@@ -18,12 +18,24 @@
 //   - partyMemberStatus(vid)
 //   - partyPanelHTML()
 //   - allyStripHTML()
+//   - groupWithYou() -> you plus the people travelling with you
+//   - placeCover(tx, ty) -> 1 when 15+ of the place's 81 squares are trees, walls or tents
+//   - monsterSenses(mdef) -> nose (scentHunter 2) + ears (follows 1) + hunger (hungry/pack 1)
+//   - groupNoiseReach(n, cover, senses) -> squares farther a group is noticed from (0-3)
+//   - noiseReachOf(mdef) -> the same for the group with you where you stand
+//   - trailClock(), trailLay(tx, ty, n), trailScentOf(e, now), trailScent(tx, ty) -> a group's trail and how fresh it is
+//   - trailPull(m) -> the neighbouring place a monster follows the trail to, or null
+//   - villagersHeard(m, mdef, ids) -> {heard, vid}: whether a monster hears villagers on its ground and who it goes for
 // rules:
 //   - one_bearer_body: formal and traveling companions exclude the current bearer by canonical ID and deduplicate real members, including after succession (code: partyMembers, travelingWith)
 //   - party_panel_truth: member status via displayName (knowledge-gated); HP from v.health (persistent, default/cap 100) or the live fighter in combat; conditions from real tracked state only (v.sick; hp-derived hurt/critical<=20) (code: partyMemberStatus, partyPanelHTML, Steve 2026-10-09)
 //   - ally_strip: in-combat ally strip uses the enemy line's visual language; downed allies greyed with X, never silently dropped (code: allyStripHTML, Steve 2026-10-09)
+//   - party_noise: a group is noticed from farther (every two people past the first add a square, thick ground takes one back, a sharp hunter hears a crowd one further); no roll (code: groupNoiseReach, noiseReachOf, Steve 2026-12-17)
+//   - party_trail: a group of two or more leaves a trail where it went, scent 2 per person past the first, fading one per world tick; a monster that hunts by ear or nose follows it when scent plus senses reach 4, instead of drifting (code: trailLay, trailPull, wanderWorldMonsters, Steve 2026-12-17)
+//   - heard_not_rolled: villagers on a monster's ground are heard by its own ground (territorial) or by people plus senses beating the ground's cover; a hunter goes for the weakest; one who got away today is lost to it (code: villagersHeard, villagerMonsterTick, review 2026-12-17)
 // consumes:
 //   - state.party
+//   - state.trail, state.trailClock
 // ============ PARTY SYSTEM ============
 // Formal parties are a SYSTEM UNLOCK (day 7+). Before that, people follow you
 // informally — high trust, their own choice, no UI, no cap. Just relationships.
@@ -1128,6 +1140,124 @@
       }
       if (this.tbEndCheck()) return;
     },
+
+    // ---------- NOISE AND TRAIL (review 2026-12-17) ----------
+    // Steve 2026-12-17: "threat an sale with paarty but dont make it a
+    // guarantee. more party makes more noise and leaves more of a trail."
+    // and "ver few things in this should be 'dice3 driven". So nothing here
+    // rolls: who hears whom comes from how many people move together, how
+    // thick the ground is, and how the monster hunts.
+
+    // How many people move with you: you, your party and your followers.
+    groupWithYou() {
+      try { return 1 + this.travelingWith().length; } catch (e) { console.warn('[party] group', e); return 1; }
+    },
+    // Thick ground muffles a group: a place where 15 or more of its 81
+    // squares are trees, walls or tents (most forest floor; not the open
+    // creek, meadow or trail edge).
+    placeCover(tx, ty) {
+      let n = 0;
+      try {
+        const d = this.genDetail(tx, ty);
+        for (const row of d || []) for (const c of row || []) if (c === 'tree' || c === 'bigtree' || c === 'wall' || c === 'tent') n++;
+      } catch (e) { console.warn('[party] cover', e); }
+      return n >= 15 ? 1 : 0;
+    },
+    // How it hunts: a nose (the scent hunters), a follower's ears, and a
+    // hunter's hunger (hungry or pack monsters listen for prey).
+    monsterSenses(mdef) {
+      mdef = mdef || {};
+      let s = 0;
+      if (mdef.scentHunter) s += 2;
+      if (mdef.follows === true) s += 1;
+      const ag = String(mdef.aggression || ''), bh = String(mdef.behavior || '');
+      if (ag === 'hungry' || ag === 'pack' || bh === 'pack') s += 1;
+      return s;
+    },
+    // How many squares farther off a group is noticed: every two people
+    // past the first add one, thick ground takes one back, and a sharp
+    // hunter hears a crowd one further. Never below 0, never past 3.
+    groupNoiseReach(n, cover, senses) {
+      n = Math.max(1, n | 0);
+      let r = Math.floor((n - 1) / 2) - (cover ? 1 : 0) + (n >= 3 && (senses || 0) >= 2 ? 1 : 0);
+      return Math.max(0, Math.min(3, r));
+    },
+    // The same for the group with you, in the place you stand.
+    noiseReachOf(mdef) {
+      return this.groupNoiseReach(this.groupWithYou(), this.placeCover(this.map.px, this.map.py), this.monsterSenses(mdef));
+    },
+
+    // A trail: each place a group passes keeps its scent. A lone walker
+    // leaves none; each person past the first adds two. It fades by one each
+    // time the world moves (worldTick: every place you enter).
+    trailClock() { return (this.state && this.state.trailClock) || 0; },
+    trailLay(tx, ty, n) {
+      n = n | 0;
+      if (n < 2 || tx == null || ty == null) return;
+      const T = this.state.trail || (this.state.trail = {});
+      const now = this.trailClock();
+      for (const k of Object.keys(T)) if (this.trailScentOf(T[k], now) <= 0) delete T[k];
+      T[tx + ',' + ty] = { n, at: now };
+    },
+    trailScentOf(e, now) {
+      if (!e) return 0;
+      return Math.max(0, 2 * ((e.n | 0) - 1) - ((now == null ? this.trailClock() : now) - (e.at | 0)));
+    },
+    trailScent(tx, ty) {
+      const T = (this.state && this.state.trail) || {};
+      return this.trailScentOf(T[tx + ',' + ty]);
+    },
+    // Where a wanderer that hunts by ear or nose goes next: the neighbouring
+    // place where the trail is fresher than here and strong enough for its
+    // senses (scent + senses >= 4). Null when it has nothing to follow.
+    trailPull(m) {
+      if (!m || m.lairOf || m.titan || m.lingering || m.networkNode || m.heldPlace || m.held || m.lostYou) return null;
+      let mdef = null;
+      try { mdef = (this.data.monsters || []).find(d => d.id === m.id) || null; } catch (e) { console.warn('[party] trail mdef', e); }
+      if (!mdef) return null;
+      const senses = this.monsterSenses(mdef);
+      if (senses < 1) return null;
+      const here = this.trailScent(m.tx, m.ty);
+      let best = null;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = m.tx + dx, y = m.ty + dy;
+        if (x < 0 || x > 8 || y < 0 || y > 8) continue;
+        const sc = this.trailScent(x, y);
+        if (sc <= here || sc + senses < 4) continue;
+        if (this.isSafeTile && this.isSafeTile(x, y)) continue;
+        if (this.monsterAt && this.monsterAt(x, y)) continue;
+        if (!best || sc > best.scent) best = { x, y, scent: sc, dx, dy };
+      }
+      return best;
+    },
+
+    // Villagers on a monster's ground (villagerMonsterTick): does it hear
+    // them, and who does it go for? A territorial monster knows its own
+    // ground; any other hears them when their noise and its senses beat the
+    // thickness of the ground (people + senses > cover: one person alone in
+    // thick woods slips by a monster that does not hunt by ear or nose; two
+    // are heard, and anyone in the open). A hunter (hungry or pack) goes for the weakest of them;
+    // any other for the first it meets. Someone who got away from it today
+    // is lost to it (the escape rule, as for you).
+    villagersHeard(m, mdef, ids) {
+      mdef = mdef || {};
+      const day = (this.state.scholar || {}).day || 0;
+      const lost = (m && m.lostVids) || {};
+      const here = (ids || []).filter(id => lost[id] !== day);
+      if (!here.length) return { heard: false, why: 'lost' };
+      const st = m.stance || (this.stanceFor ? this.stanceFor(mdef) : '');
+      const territorial = st === 'territorial' || String(mdef.behavior || '') === 'territorial' || String(mdef.aggression || '') === 'territorial';
+      const cover = this.placeCover(m.tx, m.ty), senses = this.monsterSenses(mdef);
+      if (!territorial && here.length + senses <= cover) return { heard: false, why: 'quiet', n: here.length, cover, senses };
+      const ag = String(mdef.aggression || ''), bh = String(mdef.behavior || '');
+      let vid = here[0];
+      if (ag === 'hungry' || ag === 'pack' || bh === 'pack') {
+        const hp = ((this.state.village || {}).health) || {};
+        const hpOf = id => (hp[id] === undefined ? 100 : Number(hp[id]) || 0);
+        for (const id of here) if (hpOf(id) < hpOf(vid)) vid = id;
+      }
+      return { heard: true, vid, n: here.length, cover, senses, territorial };
+    },
   };
 
   // Attach.
@@ -1153,6 +1283,7 @@
 
   const origTravelTo = Game.travelTo;
   Game.travelTo = function (x, y, force, combatExit) {
+    const fromX = this.map ? this.map.px : null, fromY = this.map ? this.map.py : null;
     const r = origTravelTo.call(this, x, y, force, combatExit);
     try {
       // ARRIVAL-ONLY (break-it travel 2026-10-08): the engine can refuse
@@ -1163,6 +1294,11 @@
       // travel banter fired without moving. Side effects only on a real
       // arrival: standing on the destination node, alive.
       if (this.map.px === x && this.map.py === y && !this.over) {
+        // A group leaves a trail where it went (NOISE AND TRAIL above).
+        try {
+          const n = this.groupWithYou();
+          if (n >= 2) { if (fromX != null) this.trailLay(fromX, fromY, n); this.trailLay(x, y, n); }
+        } catch (e) { console.warn('[party] trail', e); }
         // Party travels WITH you. They're at your new node, near you.
         this.placePartyAtPlayer();
         this.partyBanter('travel');
@@ -1172,6 +1308,15 @@
     } catch (e) {}
     return r;
   };
+
+  // The trail's clock: the world moves when you enter a place (worldTick).
+  const origWorldTick = Game.worldTick;
+  if (typeof origWorldTick === 'function') {
+    Game.worldTick = function () {
+      this.state.trailClock = (this.state.trailClock || 0) + 1;
+      return origWorldTick.apply(this, arguments);
+    };
+  }
 
   const origStartCombat = Game.startCombat;
   Game.startCombat = function (monsterId) {

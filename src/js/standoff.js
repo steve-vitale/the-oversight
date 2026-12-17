@@ -24,7 +24,8 @@
 //   - standoffLeave() -> {ok, kind:'clean'|'edge'|'caught'|'blocked', why}: no side effects
 //   - standoffTryLeave() -> {ok, caught, blocked}: journeyLeg calls it; blocked walks nothing, caught starts the fight
 //   - standoffStrike() -> starts the fight; a first strike when it has not seen you
-//   - monsterNoticeAt(m, mdef) -> how close a grazing monster lets the player come before it notices (5; 4 when you move quietly)
+//   - monsterNoticeAt(m, mdef) -> how close a grazing monster lets the player come before it notices (5; 4 when you move quietly; plus the group's noise reach)
+//   - monsterWarnAt(m, mdef) -> how near a territorial monster lets you come before it warns (4, plus the group's noise reach)
 // rules:
 //   - real_stance: awareness comes from the world monster's own stance machine (stanceFor / monsterTurn) and canSee, never a roll; a territorial monster within its 4 squares and in sight is warning you, one that has frozen at you (m.noticed) and that you have backed away from is wary
 //   - real_steps: every move is microMove steps (or, lying low, the monster's own turns); the walk stops when its attention rises, a fight starts or it is gone, so you always choose again at the moment things change
@@ -32,9 +33,11 @@
 //   - own_skills: quiet (Soft Step's travel.encounter_chance, Stalk's stealth.move_silent) shortens how close a grazing monster lets you come; your speed against the monster's and its follows decide how close is too close at the edge
 //   - first_strike: unseen (it has not noticed you, or it cannot see you) = startCombat(mid, {unaware:true}): you act first and it hesitates one turn
 //   - one_space: the fight starts from the squares you and it stand on; the moves before it decide the opening distance
+//   - group_noise: a group with you is noticed and warned from farther, by party.js noiseReachOf (people, the ground's cover, the monster's senses; no roll) (code: monsterNoticeAt, monsterWarnAt, review 2026-12-17)
 //   - stranger: a stranger on the place (alienPlayers.js strangerHere) is met through the same read, moves and leaving, plus talk; its fight is strangerFight (code: live, begin)
 // consumes:
 //   - Game.strangerHere, strangerFight, strangerTalk, strangerName (alienPlayers.js)
+//   - Game.noiseReachOf (party.js)
 //   - Game.playerMonster, stanceFor, canSee, sightBlocked, monsterDisplayName, monsterNoun, startCombat, modTarget, playerSpeed, isSafeTile, inCombat, tbGridMax, microMove, monsterTurn, animalTurn, villagerTurn, ensureVillagerPositions, tickAction, genDetail, cellProps
 (function () {
   'use strict';
@@ -71,6 +74,11 @@
     return Math.max(0, Math.min(0.9, q));
   }
 
+  // How much farther the group with you carries (party.js).
+  function reachOfNoise(mdef) {
+    try { return G.noiseReachOf ? G.noiseReachOf(mdef || {}) : 0; } catch (e) { warn('noise', e); return 0; }
+  }
+
   // Where its attention is. Unaware and lost are the two states you can
   // act from unseen; warning, watching and coming mean it is on you.
   const LABEL = {
@@ -92,7 +100,7 @@
       // Within its ground and in sight it is about to warn you; past it, one
       // that has already frozen at you knows you are there but lets you be.
       const d = Math.max(Math.abs(p.x - m.mx), Math.abs(p.y - m.my));
-      if (sees && d <= 4) return 'warning';
+      if (sees && d <= G.monsterWarnAt(m, mdef)) return 'warning';
       if (m.noticed) return 'wary';
       return sees ? 'unaware' : 'lost';
     }
@@ -218,10 +226,11 @@
       const nd = cheb(c.x, c.y, m.mx, m.my);
       let why = 'Further off', risky = false;
       if (a === 'warning') {
-        // Its ground is four squares; it charges on the second warning turn.
-        // Only a first step that already clears its ground is sure.
+        // Its ground is four squares (farther for a noisy group: it hears
+        // you from farther); it charges on the second warning turn. Only a
+        // first step that already clears its ground is sure.
         const f = c.path[0];
-        if (f && cheb(f[0], f[1], m.mx, m.my) > 4) why = 'Out of its ground. It lets you go';
+        if (f && cheb(f[0], f[1], m.mx, m.my) > G.monsterWarnAt(m, mdef)) why = 'Out of its ground. It lets you go';
         else { why = 'Out of its ground, if it lets you'; risky = true; }
       } else if (a === 'coming') { why = mdef.follows ? 'It follows' : 'It may not follow'; risky = !!mdef.follows; }
       else if (a === 'watching') why = 'It watches you go';
@@ -286,8 +295,14 @@
   }
 
   Object.assign(G, {
+    // A group is noticed from farther: its noise against the ground and the
+    // monster's senses (party.js noiseReachOf; review 2026-12-17).
     monsterNoticeAt(m, mdef) {
-      return quiet() >= 0.3 ? 4 : 5;
+      return (quiet() >= 0.3 ? 4 : 5) + reachOfNoise(mdef);
+    },
+    // How near a territorial monster lets you come before it warns you.
+    monsterWarnAt(m, mdef) {
+      return 4 + reachOfNoise(mdef);
     },
 
     standoffLeave() { return leaveOf(live()); },

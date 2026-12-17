@@ -1644,14 +1644,17 @@ Villagers answer each other's help calls. When a villager gets
 ### party (`party.js`)
 Party system. Companions travel and fight with you.
 
-**Provides:** inviteToParty(vid), dismissFromParty(vid), partyState(), partyMembers(), inParty(vid), partyCap(), partyFull(), partyTrustFloor(), travelingWith(), placePartyAtPlayer(), partyHud(), togglePartyPanel(), isPartyPanelOpen(), partyMemberStatus(vid), partyPanelHTML(), allyStripHTML()
+**Provides:** inviteToParty(vid), dismissFromParty(vid), partyState(), partyMembers(), inParty(vid), partyCap(), partyFull(), partyTrustFloor(), travelingWith(), placePartyAtPlayer(), partyHud(), togglePartyPanel(), isPartyPanelOpen(), partyMemberStatus(vid), partyPanelHTML(), allyStripHTML(), groupWithYou() -> you plus the people travelling with you, placeCover(tx, ty) -> 1 when 15+ of the place's 81 squares are trees, walls or tents, monsterSenses(mdef) -> nose (scentHunter 2) + ears (follows 1) + hunger (hungry/pack 1), groupNoiseReach(n, cover, senses) -> squares farther a group is noticed from (0-3), noiseReachOf(mdef) -> the same for the group with you where you stand, trailClock(), trailLay(tx, ty, n), trailScentOf(e, now), trailScent(tx, ty) -> a group's trail and how fresh it is, trailPull(m) -> the neighbouring place a monster follows the trail to, or null, villagersHeard(m, mdef, ids) -> {heard, vid}: whether a monster hears villagers on its ground and who it goes for
 
 **Rules:**
 - one_bearer_body: formal and traveling companions exclude the current bearer by canonical ID and deduplicate real members, including after succession (code: partyMembers, travelingWith)
 - party_panel_truth: member status via displayName (knowledge-gated); HP from v.health (persistent, default/cap 100) or the live fighter in combat; conditions from real tracked state only (v.sick; hp-derived hurt/critical<=20) (code: partyMemberStatus, partyPanelHTML, Steve 2026-10-09)
 - ally_strip: in-combat ally strip uses the enemy line's visual language; downed allies greyed with X, never silently dropped (code: allyStripHTML, Steve 2026-10-09)
+- party_noise: a group is noticed from farther (every two people past the first add a square, thick ground takes one back, a sharp hunter hears a crowd one further); no roll (code: groupNoiseReach, noiseReachOf, Steve 2026-12-17)
+- party_trail: a group of two or more leaves a trail where it went, scent 2 per person past the first, fading one per world tick; a monster that hunts by ear or nose follows it when scent plus senses reach 4, instead of drifting (code: trailLay, trailPull, wanderWorldMonsters, Steve 2026-12-17)
+- heard_not_rolled: villagers on a monster's ground are heard by its own ground (territorial) or by people plus senses beating the ground's cover; a hunter goes for the weakest; one who got away today is lost to it (code: villagersHeard, villagerMonsterTick, review 2026-12-17)
 
-**Consumes:** state.party
+**Consumes:** state.party, state.trail, state.trailClock
 
 ### party-tactics (`partyTactics.js`)
 Party-aware monster tactics (Steve 2026-10-10, PROGRESSION.md settled law #8: "Monsters are party-aware"). Pack hunters, party-splitters, and group punishers — tactics that scale, not flat bigger numbers. Every behavior keys off the player-side fighter count (>= 3): solo scouts face the same monsters as fair duels; parties face coordination.

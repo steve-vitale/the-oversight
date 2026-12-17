@@ -5003,6 +5003,112 @@
    "file": "src/js/encounters.js",
    "find": "        if (pal) { fighters.push(pal); inFight[pm[q]] = 1; }",
    "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "party-noise-silent",
+   "why": "a party of five is noticed and warned from as near as one person alone",
+   "file": "src/js/party.js",
+   "find": "      return Math.max(0, Math.min(3, r));",
+   "replace": "      return 0;",
+   "mustKill": "Steve 2026-12-17: \"more party makes more noise and leaves more of a trail.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "party-leaves-no-trail",
+   "why": "a party travels and leaves no trail for anything to follow",
+   "file": "src/js/party.js",
+   "find": "      if (n < 2 || tx == null || ty == null) return;",
+   "replace": "      return;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "trail-followers-drift-by-roll",
+   "why": "monsters that hunt by ear or nose ignore a fresh trail and drift by the 35% roll",
+   "file": "src/js/game.js",
+   "find": "        try { pulled = this.trailPull ? this.trailPull(m) : null; } catch (e) { console.warn('[trail] pull', e); }",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "villager-tick-coin",
+   "why": "a coin again decides whether a monster falls on the villagers on its ground",
+   "file": "src/js/game.js",
+   "find": "        if (!_heard.heard) continue;",
+   "replace": "        if (!_heard.heard || Math.random() > 0.5) continue;",
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "villager-quiet-heard-anyway",
+   "why": "one person alone in thick woods is heard by a monster with no ears or nose",
+   "file": "src/js/party.js",
+   "find": "      if (!territorial && here.length + senses <= cover) return",
+   "replace": "      if (!territorial && here.length + senses < cover) return"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "hunter-takes-first-not-weakest",
+   "why": "a hunter facing a group goes for whoever is first, not the weakest",
+   "file": "src/js/party.js",
+   "find": "        for (const id of here) if (hpOf(id) < hpOf(vid)) vid = id;",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "villager-escape-not-lost",
+   "why": "a villager who got away is fought again by the same monster that day",
+   "file": "src/js/party.js",
+   "find": "      const here = (ids || []).filter(id => lost[id] !== day);",
+   "replace": "      const here = (ids || []).slice();"
+  },
+  {
+   "id": "villager-flee-not-marked",
+   "area": "combat",
+   "why": "a villager who ran from a wild fight is fought again by it on the next tick",
+   "file": "src/js/game.js",
+   "find": "        try { m.lostVids = m.lostVids || {}; m.lostVids[vid] = (this.state.scholar || {}).day || 0; } catch (e) { console.warn('[noise] lost', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ]
   }
  ]
 }

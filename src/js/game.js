@@ -21621,7 +21621,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // keeps to its den. Skipped before the move roll, so other
         // monsters' draws are unchanged.
         if (m.lairOf) continue;
-        if (Math.random() > 0.35) continue;
+        // ON YOUR TRAIL (review 2026-12-17; party.js trailPull): a monster
+        // that hunts by ear or nose follows a group's fresh trail instead of
+        // drifting. No roll: the trail's strength and its senses decide.
+        let pulled = null;
+        try { pulled = this.trailPull ? this.trailPull(m) : null; } catch (e) { console.warn('[trail] pull', e); }
+        if (!pulled && Math.random() > 0.35) continue;
         // HERALD STEER (build-herald-steer 2026-11-01): the Herald seeks
         // the village it watches. Same move chance, same one-tile step —
         // but half the time a Herald step is drawn from the Haven-ward
@@ -21631,7 +21636,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // (state.village.px/py, the convention the rest of this file
         // uses) — a place, never a roster or list of people.
         let dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-        if (m.id === 'herald') {
+        if (!pulled && m.id === 'herald') {
           const hx = (this.state.village && this.state.village.px != null) ? this.state.village.px : 4;
           const hy = (this.state.village && this.state.village.py != null) ? this.state.village.py : 4;
           const dHere = Math.abs(m.tx - hx) + Math.abs(m.ty - hy);
@@ -21640,7 +21645,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           });
           if (ward.length && Math.random() < 0.5) dirs = ward;
         }
-        const d = dirs[Math.floor(Math.random() * dirs.length)];
+        const d = pulled ? [pulled.dx, pulled.dy] : dirs[Math.floor(Math.random() * dirs.length)];
         const nx = m.tx + d[0], ny = m.ty + d[1];
         if (nx < 0 || nx > 8 || ny < 0 || ny > 8) continue; // 9x9 world (2026-10-07)
         if (this.isSafeTile(nx, ny)) continue;
@@ -21652,11 +21657,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.monsterAt(nx, ny)) continue;
         const ox = m.tx, oy = m.ty;
         m.tx = nx; m.ty = ny;
-        m.mx = Math.floor(Math.random() * 9); m.my = Math.floor(Math.random() * 9);
+        if (pulled) {
+          // It comes in on the side it followed you from.
+          m.mx = d[0] > 0 ? 0 : d[0] < 0 ? 8 : 4; m.my = d[1] > 0 ? 0 : d[1] < 0 ? 8 : 4;
+          m.trailed = true;
+        } else { m.mx = Math.floor(Math.random() * 9); m.my = Math.floor(Math.random() * 9); }
         this.touchTileScene(ox, oy); this.touchTileScene(nx, ny);
         moved = true;
         if (nx === this.map.px && ny === this.map.py) {
-          this.say(`Something pads into the clearing — ${this.monsterDisplayName(m.id)}. It's here.`);
+          if (pulled) this.say(`Something comes in on your trail — ${this.monsterDisplayName(m.id)}. It followed the noise of all of you here.`);
+          else this.say(`Something pads into the clearing — ${this.monsterDisplayName(m.id)}. It's here.`);
         }
       }
       if (moved) this.syncMonsterAlias();
@@ -21708,8 +21718,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // has a mechanism (sim-siegeroster 2026-10-15: "narration without a mechanism").
         try { npcIds = this.npcsOnNode(m.tx, m.ty).filter(id => (v.roster || []).includes(id) && !(this.isSheltered && this.isSheltered(id)) && !(this.isPostFleeResting && this.isPostFleeResting(id))); } catch (e) {}
         if (!npcIds.length) continue;
-        if (Math.random() > 0.5) continue; // not every tick is a bloodbath
-        const vid = npcIds[Math.floor(Math.random() * npcIds.length)];
+        // WHO IT HEARS (review 2026-12-17, Steve: "ver few things in this
+        // should be 'dice3 driven"): a coin used to decide each tick whether
+        // it fell on them, and a second picked who. Now a group's noise, the
+        // ground and the monster's senses decide whether it hears them, and
+        // how it hunts decides who it goes for (party.js villagersHeard).
+        let _heard = null;
+        try { _heard = this.villagersHeard ? this.villagersHeard(m, (this.data.monsters || []).find(d => d.id === m.id) || {}, npcIds) : null; } catch (e) { console.warn('[noise] heard', e); }
+        if (!_heard) _heard = { heard: true, vid: npcIds[0] };
+        if (!_heard.heard) continue;
+        const vid = _heard.vid;
         this.resolveWildMonsterEncounter(vid, m);
       }
     },
@@ -22205,6 +22223,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } else if (rec.outcome === 'vFlee') {
         // real wounds from the real fight — not a scaled table number
         try { this.hurtVillager(vid, rec.vTaken, 'monster', rec, { monsterId: m.id, monsterName: mName }); } catch (e) {}
+        // Got away: it has lost them for today (party.js villagersHeard).
+        try { m.lostVids = m.lostVids || {}; m.lostVids[vid] = (this.state.scholar || {}).day || 0; } catch (e) { console.warn('[noise] lost', e); }
         // POST-FLEE REST: fled at or below 25% of max (and not an aid-crisis
         // fight, which never flags) — the rest decision rides in the same
         // awayNews line, never a silent save.
@@ -25750,7 +25770,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // did nothing because this only checked player distance).
           const tgt = this.nearestTarget(m.mx, m.my);
           const tdist = tgt.dist;
-          if (tdist > 4) { m.warned = false; m.warnTurns = 0; break; } // not your place, not its problem
+          // A group is heard from farther off (party.js noiseReachOf).
+          const warnAt = this.monsterWarnAt ? this.monsterWarnAt(m, mdef) : 4;
+          if (tdist > warnAt) { m.warned = false; m.warnTurns = 0; break; } // not your place, not its problem
           if (!m.warned) {
             m.warned = true; m.warnTurns = 0;
             const w = this.monsterCue(m.id, 'warn');
