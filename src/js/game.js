@@ -10900,6 +10900,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // at their fire (see tickJoinedVillage). Same watermark (village.day),
     // so catch-up and live ticks never double-count. Does NOT regrow tiles;
     // callers own the regrow (catchUpSim per sim day, endDay once per day).
+    // farLandFactor(day): what the land gives a neighbour's hands on a world
+    // day, by the same reckoning Haven's own people live under
+    // (villagerMealDay): the difficulty curve's production times the
+    // season's food (villagePressure.js seasonFoodFactor). Coordinator
+    // 2026-12-17: "Off-screen neighbours shouldn't live in a kinder world
+    // than on-screen ones." Measured: the far record had lived at 1.0
+    // while Haven's people in the same days made 0.65-0.92 of it.
+    farLandFactor(day) {
+      let f = 1;
+      try { if (this.curveAt) { const p = this.curveAt(day).production; if (typeof p === 'number' && isFinite(p)) f *= p; } } catch (e) { console.warn('[far] curve', e); }
+      try { if (this.seasonFoodFactor) { const s = this.seasonFoodFactor(day); if (typeof s === 'number' && isFinite(s)) f *= s; } } catch (e) { console.warn('[far] season', e); }
+      return Math.max(0, f);
+    },
     simVillageDay(village) {
       // forage: knowledge-scaled, like the player's village. Strangers in a
       // strange land start near 60% self-sufficient and learn — the same
@@ -10941,9 +10954,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // rest is ranging, traps, and work the sim doesn't map, covering about
       // 60% of need. Strangers start near 60% self-sufficient and learn.
       // A stripped turf means lean days; lean days mean hunger.
-      const fromTurf = Math.min(village.population * perPerson * strategyBonus, turf);
+      // THE SAME YEAR (farLandFactor): the curve and the season cut their
+      // hands and their ranging as they cut Haven's people's.
+      const land = this.farLandFactor(village.day);
+      const fromTurf = Math.min(village.population * perPerson * strategyBonus * land, turf);
       const stillHungry = Math.max(0, need - fromTurf);
-      const ranged = Math.min(stillHungry, need * 0.6);
+      const ranged = Math.min(stillHungry, need * 0.6 * land);
       const forage = fromTurf + ranged;
       village.pantryKcal += forage;
       // VISIBLE COMPETITION (forager loop 2026-10-05): the world only sees
@@ -11073,9 +11089,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             else if (focus === 'forager' && ((tileTypes['grove'] || 0) + (tileTypes['forest_floor'] || 0) >= 4)) strategyBonus = 1.25;
             else if (focus === 'scavenger' && ((tileTypes['ruin'] || 0) >= 1)) strategyBonus = 1.2;
           } catch (e) {}
-          var fromTurf = Math.min(v.population * perPerson * strategyBonus, turf);
+          var land = this.farLandFactor(v.day || 0); // the same year as simVillageDay
+          var fromTurf = Math.min(v.population * perPerson * strategyBonus * land, turf);
           var stillHungry = Math.max(0, need - fromTurf);
-          var ranged = Math.min(stillHungry, need * 0.6);
+          var ranged = Math.min(stillHungry, need * 0.6 * land);
           v.pantryKcal = Math.max(0, (v.pantryKcal || 0) + fromTurf + ranged - need);
           v.pantryKcal = Math.min(v.pantryKcal, mouths * 8000);
           v.day = (v.day || 0) + 1;

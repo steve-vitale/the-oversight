@@ -3904,6 +3904,71 @@
      "cmd": "scripts/godpath/test-garden-home.js"
     }
    ]
+  },
+  {
+   "id": "far-hands-kinder-year",
+   "area": "food",
+   "why": "a neighbour off-screen makes food at the flat old rate whatever the curve and season, a kinder world than Haven lives in",
+   "file": "src/js/game.js",
+   "find": "const fromTurf = Math.min(village.population * perPerson * strategyBonus * land, turf);",
+   "replace": "const fromTurf = Math.min(village.population * perPerson * strategyBonus, turf);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
+  },
+  {
+   "id": "far-ranging-kinder-year",
+   "area": "food",
+   "why": "a neighbour's unmapped ranging covers 60% of need in any season",
+   "file": "src/js/game.js",
+   "find": "const ranged = Math.min(stillHungry, need * 0.6 * land);",
+   "replace": "const ranged = Math.min(stillHungry, need * 0.6);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
+  },
+  {
+   "id": "far-land-no-season",
+   "area": "food",
+   "why": "the far land factor drops the season, so neighbours never have a lean season",
+   "file": "src/js/game.js",
+   "find": "try { if (this.seasonFoodFactor) { const s = this.seasonFoodFactor(day);",
+   "replace": "try { if (false) { const s = this.seasonFoodFactor(day);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
+  },
+  {
+   "id": "far-land-haven-day",
+   "area": "food",
+   "why": "a catch-up reads today's land for every past day it lives, not the day being lived",
+   "file": "src/js/game.js",
+   "find": "const land = this.farLandFactor(village.day);",
+   "replace": "const land = this.farLandFactor((this.state.scholar || {}).day);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
+  },
+  {
+   "id": "far-linked-week-kinder",
+   "area": "food",
+   "why": "a linked village's light week ignores the year",
+   "file": "src/js/game.js",
+   "find": "var land = this.farLandFactor(v.day || 0);",
+   "replace": "var land = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
   }
  ]
 }
