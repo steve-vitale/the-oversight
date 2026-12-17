@@ -7510,6 +7510,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               _racksStandDown = true;
             }
           } catch (e) {}
+          // WINTER PUT-BY (foodStore.js winterPutByOpen): with a hard season coming
+          // and too little put by, every rack is used (the guard was for preserved
+          // rot, measured at 3.4% of all rot).
+          try { if (this.winterPutByOpen && this.winterPutByOpen()) _racksStandDown = true; } catch (eW) { console.warn('[foodStore] racks', eW); }
           const racksFull = preservedKcal >= rackCap && !_racksStandDown;
           if (!racksFull) {
           for (const it of eligible) {
@@ -17277,6 +17281,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const pg = (typeof this.progState === 'function') ? this.progState() : null;
         if (pg && (pg.hungryStreak || 0) >= 3) return false;
       } catch (e) {}
+      // WINTER PUT-BY (foodStore.js winterPutByOpen, agent decision 2026-12-16):
+      // nobody eases off while a hard season is coming and too little is put by.
+      try { if (this.winterPutByOpen && this.winterPutByOpen()) return false; } catch (eW) { console.warn('[foodStore] put-by', eW); }
       return this.pantryFreshDays() > 4;
     },
 
