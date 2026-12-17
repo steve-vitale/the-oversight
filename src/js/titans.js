@@ -1910,7 +1910,16 @@
         // mark the fight so tbEnd can resolve it
         try { Game.state.titans._fight = { titan: titanId, day: (Game.state.scholar || {}).day || 0 }; } catch (e) {}
       }
-      var r = orig.apply(this, arguments);
+      // A muster's blades join right after the fight is built: the opening
+      // line must not say you are on your own first (titanInjectAllies says
+      // who joins).
+      var _joining = 0;
+      if (titanId) {
+        try { var _ms = titanState().musters[titanId] || { allies: [] }; _joining = titanUniqueAllies(_ms).length + titanHavenBlades(_ms).length; } catch (e) { console.warn('[titans] joining', e); }
+      }
+      Game._titanJoining = _joining;
+      var r;
+      try { r = orig.apply(this, arguments); } finally { Game._titanJoining = 0; }
       // inject allied fighters after the fight is built
       if (titanId && r !== null) {
         try { titanInjectAllies(titanId); } catch (e) {}

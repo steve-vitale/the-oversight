@@ -1809,5 +1809,732 @@
       "tease2": "The knife crackles before you even swing now. The static is looking for a second target. Give it one."
     },
     "flags": []
+  },
+  {
+    "id": "hammer_and_anvil",
+    "name": "Hammer and Anvil",
+    "description": "A duo of two god paths (brawler and shieldbearer): You hit; you hold. Whatever lays a hand on one of yours near you is thrown a step back and loses the blow it was winding up.",
+    "requires_any": [
+      [
+        "adrenaline_surge",
+        "leech"
+      ],
+      [
+        "rage",
+        "landslide"
+      ],
+      [
+        "unbreakable",
+        "chitin_skin"
+      ],
+      [
+        "adrenaline_surge",
+        "retribution"
+      ]
+    ],
+    "minLevel": 1,
+    "modifiers": [],
+    "triggers": [
+      {
+        "on": "onAllyHit",
+        "if": {
+          "minAmount": 4,
+          "maxDist": 2,
+          "oncePerTurn": true
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "attacker",
+            "tiles": 1
+          },
+          {
+            "op": "interrupt",
+            "to": "attacker"
+          }
+        ],
+        "say": "{name}: the thing that struck {target} is shouldered back a step, its next swing lost."
+      }
+    ],
+    "flags": [
+      "duo"
+    ],
+    "flavor": "You hit; you hold. Whatever lays a hand on one of yours near you is thrown a step back and loses the blow it was winding up.",
+    "discovery": "\"The HAMMER and the WALL in ONE body?! Nobody touches your people! Nobody even FINISHES the swing! The audience is guarding their snacks!\"",
+    "discovery_method": {
+      "type": "simultaneous",
+      "hint": "Stand by your people while they are struck. Then answer for them.",
+      "tease1": "Something hit the one beside you and your shoulder moved before you did. Huh.",
+      "tease2": "Twice now your body put itself between them and the blow. Once more and it will not ask you first."
+    },
+    "paths": [
+      "brawler",
+      "shieldbearer"
+    ]
+  },
+  {
+    "id": "sanctuary",
+    "name": "Sanctuary",
+    "description": "A duo of two god paths (shieldbearer and caregiver): Once a fight, when one of yours falls under a third of their strength near you, the ground shoves everything off them and holds the one that did it.",
+    "requires_any": [
+      [
+        "aegis_link",
+        "the_touch"
+      ],
+      [
+        "leech",
+        "mending_hands"
+      ],
+      [
+        "retribution",
+        "battlefield_grace"
+      ],
+      [
+        "landslide",
+        "keepers_oath"
+      ],
+      [
+        "aegis_link",
+        "purify"
+      ],
+      [
+        "gravity_well",
+        "translator"
+      ],
+      [
+        "leech",
+        "the_touch"
+      ]
+    ],
+    "minLevel": 1,
+    "modifiers": [],
+    "triggers": [
+      {
+        "on": "onAllyHit",
+        "if": {
+          "targetHpBelow": 0.35,
+          "maxDist": 3,
+          "oncePerFight": true
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "foesNearTarget",
+            "radius": 1,
+            "tiles": 1
+          },
+          {
+            "op": "status",
+            "id": "frozen",
+            "to": "attacker",
+            "turns": 1,
+            "source": "the ground closing"
+          }
+        ],
+        "say": "{name}: the ground closes around {target}. Everything in reach of them is shoved back; the one that did it is held fast."
+      }
+    ],
+    "flags": [
+      "duo"
+    ],
+    "flavor": "Once a fight, when one of yours falls under a third of their strength near you, the ground shoves everything off them and holds the one that did it.",
+    "discovery": "\"A WALL that HEALS?! A nurse with a FORTRESS?! You made a hospital and put it on the FRONT LINE! The insurance people are weeping!\"",
+    "discovery_method": {
+      "type": "simultaneous",
+      "hint": "Keep someone alive with your hands while the wall is up.",
+      "tease1": "When they went down beside you, the dirt under them felt... held. Like a palm.",
+      "tease2": "The ground heaved around the hurt one, just a little. It wants to do more. It wants you to mean it."
+    },
+    "paths": [
+      "shieldbearer",
+      "caregiver"
+    ]
+  },
+  {
+    "id": "mourners_chorus",
+    "name": "Mourners' Chorus",
+    "description": "A duo of two god paths (caregiver and socialite): Hurt one of yours hard and the whole camp wails for them: the one that did it is blinded for a turn and loses its mark.",
+    "requires_any": [
+      [
+        "the_touch",
+        "war_cry"
+      ],
+      [
+        "translator",
+        "rally_aura"
+      ],
+      [
+        "battlefield_grace",
+        "scream_cheese"
+      ],
+      [
+        "keepers_oath",
+        "live_broadcast"
+      ],
+      [
+        "mending_hands",
+        "cheese_wheel"
+      ],
+      [
+        "purify",
+        "war_cry"
+      ],
+      [
+        "the_touch",
+        "rally_aura"
+      ]
+    ],
+    "minLevel": 1,
+    "modifiers": [],
+    "triggers": [
+      {
+        "on": "onAllyHit",
+        "if": {
+          "minAmount": 8,
+          "oncePerTurn": true
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "blind",
+            "to": "attacker",
+            "turns": 1,
+            "source": "the wailing"
+          }
+        ],
+        "say": "{name}: a wail goes up for {target}, and the thing that hurt them cannot see who to hit next."
+      }
+    ],
+    "flags": [
+      "duo"
+    ],
+    "flavor": "Hurt one of yours hard and the whole camp wails for them: the one that did it is blinded for a turn and loses its mark.",
+    "discovery": "\"GRIEF with a MICROPHONE! You turned MOURNING into a WEAPON! The audience is crying AND cheering and we cannot tell which is which!\"",
+    "discovery_method": {
+      "type": "simultaneous",
+      "hint": "Tend the hurt while the crowd is with you.",
+      "tease1": "Someone cried out when they were hit and your voice joined it without asking. The beast flinched.",
+      "tease2": "The cry went up again and the thing lost its footing. It wants more voices. It wants yours on purpose."
+    },
+    "paths": [
+      "caregiver",
+      "socialite"
+    ]
+  },
+  {
+    "id": "paid_to_leave",
+    "name": "Paid to Leave",
+    "description": "A duo of two god paths (socialite and miser): A frightened foe is a foe you can pay: a foe you frighten backs two tiles out of the fight.",
+    "requires_any": [
+      [
+        "war_cry",
+        "bribe"
+      ],
+      [
+        "rally_aura",
+        "sweetener"
+      ],
+      [
+        "scream_cheese",
+        "coin_guard"
+      ],
+      [
+        "war_cry",
+        "sweetener"
+      ],
+      [
+        "fear_aura",
+        "hoarder"
+      ],
+      [
+        "the_crowd_moves",
+        "bribe"
+      ],
+      [
+        "crowd_favorite",
+        "haggle"
+      ],
+      [
+        "rally_aura",
+        "bribe"
+      ]
+    ],
+    "minLevel": 1,
+    "modifiers": [],
+    "triggers": [
+      {
+        "on": "onStatusApplied",
+        "if": {
+          "status": "fear",
+          "targetKind": "foe"
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 2
+          }
+        ],
+        "say": "{name}: frightened and bought off at once, {target} backs two steps out of the fight."
+      }
+    ],
+    "flags": [
+      "duo"
+    ],
+    "flavor": "A frightened foe is a foe you can pay: a foe you frighten backs two tiles out of the fight.",
+    "discovery": "\"Scare them AND pay them?! That is not a fight! That is a NEGOTIATION with TEETH! The gamblers want your number!\"",
+    "discovery_method": {
+      "type": "simultaneous",
+      "hint": "Rattle them, then make an offer.",
+      "tease1": "It flinched at the noise and, for a second, looked at your coin purse. Odd.",
+      "tease2": "The frightened one backed off like it had been tipped. Make the offer louder."
+    },
+    "paths": [
+      "socialite",
+      "miser"
+    ]
+  },
+  {
+    "id": "thorn_purse",
+    "name": "Thorn Purse",
+    "description": "A duo of two god paths (miser and forager): What you keep keeps you. Strike the keeper and roots take your feet: rooted for a turn, once a turn.",
+    "requires_any": [
+      [
+        "sweetener",
+        "green_whisper"
+      ],
+      [
+        "bribe",
+        "cornucopia"
+      ],
+      [
+        "hoarder",
+        "green_thumb"
+      ],
+      [
+        "coin_guard",
+        "rain_dancer"
+      ],
+      [
+        "sweetener",
+        "pyrokinesis"
+      ],
+      [
+        "squirrel_friend",
+        "photosynthesis"
+      ],
+      [
+        "bribe",
+        "green_whisper"
+      ]
+    ],
+    "minLevel": 1,
+    "modifiers": [],
+    "triggers": [
+      {
+        "on": "onHit",
+        "if": {
+          "role": "target",
+          "minAmount": 5,
+          "oncePerTurn": true
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "bound",
+            "to": "attacker",
+            "turns": 1,
+            "source": "roots from your stores"
+          }
+        ],
+        "say": "{name}: roots come up out of what you keep and take the striker by the feet."
+      }
+    ],
+    "flags": [
+      "duo"
+    ],
+    "flavor": "What you keep keeps you. Strike the keeper and roots take your feet: rooted for a turn, once a turn.",
+    "discovery": "\"The HOARD grows ROOTS?! Your savings account BITES?! Oh, the bankers are TERRIFIED and the gardeners are TAKING NOTES!\"",
+    "discovery_method": {
+      "type": "simultaneous",
+      "hint": "Guard your stores with the green things you grow.",
+      "tease1": "Something tugged at its ankle when it hit you. A root? Here?",
+      "tease2": "The vines came up when it touched you. They know what is yours now. Let them learn more."
+    },
+    "paths": [
+      "miser",
+      "forager"
+    ]
+  },
+  {
+    "id": "ember_harvest",
+    "name": "Ember Harvest",
+    "description": "A duo of two god paths (forager and survivalist): A furnace that grows its own fuel: every foe you drop bursts into a harvest fire that burns and scatters whatever stood beside it.",
+    "requires_any": [
+      [
+        "green_whisper",
+        "iron_stomach"
+      ],
+      [
+        "pyrokinesis",
+        "stoke"
+      ],
+      [
+        "cornucopia",
+        "feast_engine"
+      ],
+      [
+        "photosynthesis",
+        "cold_blooded"
+      ],
+      [
+        "rain_dancer",
+        "second_wind"
+      ],
+      [
+        "green_thumb",
+        "deep_reserves"
+      ],
+      [
+        "long_table",
+        "extra_stomach"
+      ],
+      [
+        "green_whisper",
+        "fusion_reactor"
+      ]
+    ],
+    "minLevel": 1,
+    "modifiers": [],
+    "triggers": [
+      {
+        "on": "onKill",
+        "if": {
+          "targetKind": "foe"
+        },
+        "do": [
+          {
+            "op": "status",
+            "id": "burn",
+            "to": "foesNearTarget",
+            "radius": 1,
+            "unique": true,
+            "source": "the harvest fire"
+          },
+          {
+            "op": "push",
+            "to": "foesNearTarget",
+            "radius": 1,
+            "tiles": 1
+          }
+        ],
+        "say": "{name}: what falls feeds the fire. The ones beside it are scorched and thrown back."
+      }
+    ],
+    "flags": [
+      "duo"
+    ],
+    "flavor": "A furnace that grows its own fuel: every foe you drop bursts into a harvest fire that burns and scatters whatever stood beside it.",
+    "discovery": "\"You GROW the fuel AND you BURN it?! A closed loop of PURE APPETITE! The fire marshal has left the building!\"",
+    "discovery_method": {
+      "type": "simultaneous",
+      "hint": "Feed the fire with what the ground gives. Then let it eat.",
+      "tease1": "When it fell, the grass around it smoked. Just for a moment.",
+      "tease2": "The body caught, and the fire leaned out at the next one. It is hungry. So are you."
+    },
+    "paths": [
+      "forager",
+      "survivalist"
+    ]
+  },
+  {
+    "id": "last_breath_stalk",
+    "name": "Last Breath Stalk",
+    "description": "A duo of two god paths (survivalist and hunter): Hurt badly, the prey becomes the hunter: once a fight, the blow that takes you under a third blinds the striker and hands you three free steps.",
+    "requires_any": [
+      [
+        "iron_stomach",
+        "night_eyes"
+      ],
+      [
+        "second_wind",
+        "beast_calm"
+      ],
+      [
+        "cold_blooded",
+        "lucky_rock"
+      ],
+      [
+        "feast_engine",
+        "trophy_room"
+      ],
+      [
+        "survivor",
+        "bloodhound"
+      ],
+      [
+        "molt",
+        "night_eyes"
+      ],
+      [
+        "iron_stomach",
+        "lucky_rock"
+      ]
+    ],
+    "minLevel": 1,
+    "modifiers": [],
+    "triggers": [
+      {
+        "on": "onHit",
+        "if": {
+          "role": "target",
+          "selfHpBelow": 0.35,
+          "oncePerFight": true
+        },
+        "do": [
+          {
+            "op": "move",
+            "tiles": 3
+          },
+          {
+            "op": "status",
+            "id": "blind",
+            "to": "attacker",
+            "turns": 1,
+            "source": "you, gone into the brush"
+          }
+        ],
+        "say": "{name}: down and bleeding, the hurt one goes flat and still. The striker loses its mark."
+      }
+    ],
+    "flags": [
+      "duo"
+    ],
+    "flavor": "Hurt badly, the prey becomes the hunter: once a fight, the blow that takes you under a third blinds the striker and hands you three free steps.",
+    "discovery": "\"You get WEAKER and you get SNEAKIER?! The wounded animal is the DANGEROUS one! Everyone knows that! Now YOU know it!\"",
+    "discovery_method": {
+      "type": "simultaneous",
+      "hint": "Be hunted while you are hurt. Then stop being there.",
+      "tease1": "Bleeding, you went very still and it looked straight past you. Lucky?",
+      "tease2": "It lost you again when you were down. Your body knows how to vanish now. Let it."
+    },
+    "paths": [
+      "survivalist",
+      "hunter"
+    ]
+  },
+  {
+    "id": "called_shot",
+    "name": "Called Shot",
+    "description": "A duo of two god paths (hunter and explorer): You read the wind-up before it lands: a strike on a foe that is winding up breaks its attack and knocks it back a tile.",
+    "requires_any": [
+      [
+        "night_eyes",
+        "foresight"
+      ],
+      [
+        "lucky_rock",
+        "echo_location"
+      ],
+      [
+        "beast_calm",
+        "eyes_in_back"
+      ],
+      [
+        "trophy_room",
+        "cartographers_eye"
+      ],
+      [
+        "pack_hunt",
+        "prophecy"
+      ],
+      [
+        "bloodhound",
+        "dowsing"
+      ],
+      [
+        "lucky_rock",
+        "foresight"
+      ]
+    ],
+    "minLevel": 1,
+    "modifiers": [],
+    "triggers": [
+      {
+        "on": "onHit",
+        "if": {
+          "strike": true,
+          "targetIs": "winding",
+          "targetKind": "foe"
+        },
+        "do": [
+          {
+            "op": "interrupt",
+            "to": "target"
+          },
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          }
+        ],
+        "say": "{name}: {target} was winding up and got hit first. The swing is gone and it stumbles back."
+      }
+    ],
+    "flags": [
+      "duo"
+    ],
+    "flavor": "You read the wind-up before it lands: a strike on a foe that is winding up breaks its attack and knocks it back a tile.",
+    "discovery": "\"The HUNTER sees the TELL and the SEER sees the FUTURE and together you just... HIT IT FIRST?! Spoilers are NOT allowed!\"",
+    "discovery_method": {
+      "type": "simultaneous",
+      "hint": "Watch for the wind-up. Strike into it.",
+      "tease1": "It started to swing and you were already there. You did not plan that.",
+      "tease2": "You broke its wind-up again. Your eyes are a beat ahead of your hands now. Close the gap."
+    },
+    "paths": [
+      "hunter",
+      "explorer"
+    ]
+  },
+  {
+    "id": "slipstream",
+    "name": "Slipstream",
+    "description": "A duo of two god paths (explorer and drifter): You see the swing coming and are already gone: a blow you slip leaves its dealer a tile off balance and hesitating.",
+    "requires_any": [
+      [
+        "foresight",
+        "pocket_sand"
+      ],
+      [
+        "eyes_in_back",
+        "misdirection"
+      ],
+      [
+        "echo_location",
+        "nowhere_man"
+      ],
+      [
+        "cartographers_eye",
+        "blink"
+      ],
+      [
+        "third_eye",
+        "second_skin"
+      ],
+      [
+        "foresight",
+        "hollow_bones"
+      ],
+      [
+        "echo_location",
+        "misdirection"
+      ]
+    ],
+    "minLevel": 1,
+    "modifiers": [],
+    "triggers": [
+      {
+        "on": "onDodge",
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          },
+          {
+            "op": "status",
+            "id": "hesitate",
+            "to": "target",
+            "turns": 1,
+            "source": "grabbing at air"
+          }
+        ],
+        "say": "{name}: the blow finds nobody there. The one that threw it overreaches, stumbles a step, and hesitates."
+      }
+    ],
+    "flags": [
+      "duo"
+    ],
+    "flavor": "You see the swing coming and are already gone: a blow you slip leaves its dealer a tile off balance and hesitating.",
+    "discovery": "\"You KNOW where it will land and you are NOT THERE?! That is cheating! That is WONDERFUL cheating!\"",
+    "discovery_method": {
+      "type": "simultaneous",
+      "hint": "Know the blow, then do not be under it.",
+      "tease1": "It missed you and kept going, a step too far. You almost laughed.",
+      "tease2": "Another miss, another stumble. You are making it chase air. Make it chase more."
+    },
+    "paths": [
+      "explorer",
+      "drifter"
+    ]
+  },
+  {
+    "id": "sand_and_knuckles",
+    "name": "Sand and Knuckles",
+    "description": "A duo of two god paths (drifter and brawler): Dirty and proud of it: a foe you blind is shoved a tile and rooted for a turn.",
+    "requires_any": [
+      [
+        "pocket_sand",
+        "adrenaline_surge"
+      ],
+      [
+        "blink",
+        "rage"
+      ],
+      [
+        "turncoat",
+        "unbreakable"
+      ],
+      [
+        "nowhere_man",
+        "cornered_rat"
+      ],
+      [
+        "second_skin",
+        "adrenaline_control"
+      ]
+    ],
+    "minLevel": 1,
+    "modifiers": [],
+    "triggers": [
+      {
+        "on": "onStatusApplied",
+        "if": {
+          "status": "blind",
+          "targetKind": "foe"
+        },
+        "do": [
+          {
+            "op": "push",
+            "to": "target",
+            "tiles": 1
+          },
+          {
+            "op": "status",
+            "id": "bound",
+            "to": "target",
+            "turns": 1,
+            "source": "a knee to the back of the leg"
+          }
+        ],
+        "say": "{name}: blind, {target} eats a shove and goes down on one knee for a turn."
+      }
+    ],
+    "flags": [
+      "duo"
+    ],
+    "flavor": "Dirty and proud of it: a foe you blind is shoved a tile and rooted for a turn.",
+    "discovery": "\"SAND in the EYES and a KNEE in the BACK?! There is no honour here! There is ONLY WINNING! The audience approves!\"",
+    "discovery_method": {
+      "type": "simultaneous",
+      "hint": "Blind it. Then put it on the ground.",
+      "tease1": "It could not see and your knee knew exactly what to do. Rude. Effective.",
+      "tease2": "Blind again, and down again. Your hands and your tricks are learning each other."
+    },
+    "paths": [
+      "drifter",
+      "brawler"
+    ]
   }
 ]

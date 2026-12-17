@@ -4,7 +4,9 @@
 // of one play-loop day (docs/PHONE-FRAME.md), checked against the bytes this
 // checkout serves. Since 2026-12-16 (ledger C16) the recipe walks the play
 // loop, which replaced the old field screen on 2026-12-14; a receipt of the
-// old field-screen journey is a rejection fixture.
+// old field-screen journey is a rejection fixture. Since the same day the
+// day stops at another village's fire (its card's choices, C7) and fights in
+// the place scene itself (fightChoices.js), not on the classic field grid.
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),B=require('./build-offline-assets');
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const normalizedText=t=>sha(String(t).replace(/\r\n/g,'\n'));
@@ -22,9 +24,9 @@ const SCREENS={
 };
 // The day, in play-loop terms: [label, screen, classic-field state].
 const STAGES=[
- ['dawn map','dawn'],['dawn choice','dawn'],['travel','place'],['place action','place'],
+ ['dawn map','dawn'],['dawn choice','dawn'],['travel','place'],['village card','place'],['place action','place'],
  ['pack open','field','sheet'],['pack worn','field','sheet'],['monster met','place'],
- ['zero moves one action','field','fight'],['Wait resolved','field','fight'],['edge escape','place'],
+ ['zero moves one action','place'],['Wait resolved','place'],['escape','place'],
  ['evening at Haven','evening'],['conversation choices','field','chat'],['paged choices','field','chat'],
  ['real reply','field','chat'],['night','night'],['Continue after reload','dawn'],
 ];
@@ -59,15 +61,24 @@ function validateReceipt(root,r){
   if(row.floating.some(Boolean))throw Error('Scattered floating messages');
  }
  const at=Object.fromEntries(r.trace.map(t=>[t.label,t]));
- const pick=at['dawn choice'],trav=at['travel'],act=at['place action'];
+ const pick=at['dawn choice'],trav=at['travel'],vc=at['village card'],act=at['place action'];
  if(!pick.picked||!(trav.ticks>pick.ticks)||same(trav.pos,pick.pos)||trav.fight)throw Error('No real travel from the dawn choice');
- if(!same(act.pos,trav.pos)||!(act.ticks>trav.ticks)||act.message===trav.message)throw Error('No real action at the place');
+ const vcOffered=c=>c.filter(x=>/(^|,)plVc=/.test(x.data)).length;
+ if(!vc.villageHere||!(vcOffered(trav.controls)>0)||!vc.vcTapped||!trav.controls.some(c=>c.data.split(',').includes('plVc='+vc.vcTapped)))throw Error('No village card at the stop');
+ if(!same(vc.pos,trav.pos)||!(vc.ticks>trav.ticks)||vc.message===trav.message)throw Error('No real village card choice');
+ if(!same(act.pos,vc.pos)||!(act.ticks>vc.ticks)||act.message===vc.message)throw Error('No real action at the place');
  const open=at['pack open'],worn=at['pack worn'];
  if(!/pack/i.test(open.sheet||'')||!/pack/i.test(worn.sheet||'')||worn.worn.length!==open.worn.length+1||!open.worn.every(w=>worn.worn.includes(w)))throw Error('The pack did not Wear anything');
  const met=at['monster met'];
  if(!met.threat||!met.standoff?.shown||met.fight||!(met.sdChoices>0))throw Error('No monster met in the place');
- const zero=at['zero moves one action'],wait=at['Wait resolved'],esc=at['edge escape'];
- if(zero.player?.moves!==0||zero.player?.acted||!(zero.turnStart>0)||wait.player?.moves!==zero.turnStart||wait.player?.acted||!wait.fight||esc.fight||same(esc.pos,met.pos))throw Error('Real combat did not complete its Wait/escape journey');
+ const zero=at['zero moves one action'],wait=at['Wait resolved'],esc=at['escape'];
+ // A fight's own choices (fightChoices.js) are move:, act:, end: and escape:
+ // ids; the place's field choices (hunting, foraging) share data-pl-fc.
+ const fc=(row,re)=>row.controls.some(c=>c.data.split(',').some(d=>re.test(d))),FIGHT=/^plFc=(move|act|end|escape):/;
+ if(!zero.fight||!wait.fight||!fc(zero,FIGHT)||!fc(wait,FIGHT))throw Error('The fight is not in the place scene');
+ if(zero.player?.moves!==0||zero.player?.acted||!(zero.turnStart>0)||fc(zero,/^plFc=move:/)||!fc(zero,/^plFc=end:hold$/))throw Error('Zero moves did not leave one action and Hold still');
+ if(wait.player?.moves!==zero.turnStart||wait.player?.acted||!fc(wait,/^plFc=move:/))throw Error('Hold still did not resolve to a fresh turn');
+ if(esc.fight||esc.fled!==true||!/^escape:/.test(esc.ran||'')||fc(esc,FIGHT)||esc.message===wait.message)throw Error('Real combat did not complete its Wait/escape journey');
  if(!at['evening at Haven'].home)throw Error('The evening is not at Haven');
  const a=at['conversation choices'],b=at['paged choices'];
  if(a.kcal!==b.kcal||a.ticks!==b.ticks||a.message!==b.message||!same(a.controls,b.controls))throw Error('Choice paging changed gameplay or choices');

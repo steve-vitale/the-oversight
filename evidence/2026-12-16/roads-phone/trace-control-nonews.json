@@ -1,0 +1,148 @@
+{
+ "stage": "control-nonews",
+ "port": 53416,
+ "steps": [
+  "server 127.0.0.1:53416 (disposable)",
+  "--- 390x844",
+  "tap New Expedition",
+  "tap onward: \"Choose your story\"",
+  "tap the first home town",
+  "tap the first person: \"I am Valentina\"",
+  "tap This is me. Begin.",
+  "tap Begin (expedition named)",
+  "tap onward: \"Open your eyes\"",
+  "tap the only way on: \"Join the others\"",
+  "the play loop is up",
+  "screenshot 00-dawn-390x844.png",
+  "dawn buttons: [\" [menu]\",\"Another way (1/3) [other]\",\"Forage What grows [forage]\",\"Hunt What runs [hunt]\",\"Explore What lies past [explore]\",\"Set out [setout]\",\"Stay and tend Haven [stay]\",\"Beast-calm Animals started going quiet around you this week.\",\"Bloodhound Your nose changed days ago. Water has a smell now\",\"The Touch Wounds close a little faster when your hands are o\"]",
+  "prepared: {\"control\":\"no news prepared\"}",
+  "tap the first System offer",
+  "tap stay: \"Stay and tend Haven\"",
+  "evening: voice=null layout={\"vh\":844,\"docH\":844,\"roads\":null,\"primary\":{\"top\":768,\"bottom\":822},\"title\":{\"top\":251,\"bottom\":312}}",
+  "screenshot 01-evening-390x844.png",
+  "tap Go to the fire",
+  "fire: roads=null layout={\"vh\":844,\"docH\":844,\"roads\":null,\"primary\":{\"top\":718,\"bottom\":772},\"title\":{\"top\":209,\"bottom\":270}}",
+  "screenshot 02-fire-390x844.png",
+  "--- 390x736",
+  "tap New Expedition",
+  "tap onward: \"Choose your story\"",
+  "tap the first home town",
+  "tap the first person: \"I am Maureen\"",
+  "tap This is me. Begin.",
+  "tap Begin (expedition named)",
+  "tap onward: \"Open your eyes\"",
+  "tap the only way on: \"Join the others\"",
+  "the play loop is up",
+  "screenshot 00-dawn-390x736.png",
+  "dawn buttons: [\" [menu]\",\"Another way (1/3) [other]\",\"Forage What grows [forage]\",\"Hunt What runs [hunt]\",\"Explore What lies past [explore]\",\"Set out [setout]\",\"Stay and tend Haven [stay]\",\"Iron Gut Your stomach changed this week. Things that should \",\"Bloodhound Your nose changed days ago. Water has a smell now\",\"Green Whisper Days ago the plants started leaning toward you\"]",
+  "prepared: {\"control\":\"no news prepared\"}",
+  "tap the first System offer",
+  "tap stay: \"Stay and tend Haven\"",
+  "evening: voice=null layout={\"vh\":736,\"docH\":754,\"roads\":null,\"primary\":{\"top\":678,\"bottom\":732},\"title\":{\"top\":219,\"bottom\":281}}",
+  "screenshot 01-evening-390x736.png",
+  "tap Go to the fire",
+  "fire: roads=null layout={\"vh\":736,\"docH\":736,\"roads\":null,\"primary\":{\"top\":610,\"bottom\":664},\"title\":{\"top\":134,\"bottom\":190}}",
+  "screenshot 02-fire-390x736.png",
+  "server stopped"
+ ],
+ "views": {
+  "390x844": {
+   "prep": {
+    "control": "no news prepared"
+   },
+   "evening": {
+    "voice": null,
+    "layout": {
+     "vh": 844,
+     "docH": 844,
+     "roads": null,
+     "primary": {
+      "top": 768,
+      "bottom": 822
+     },
+     "title": {
+      "top": 251,
+      "bottom": 312
+     }
+    }
+   },
+   "fire": {
+    "roads": null,
+    "layout": {
+     "vh": 844,
+     "docH": 844,
+     "roads": null,
+     "primary": {
+      "top": 718,
+      "bottom": 772
+     },
+     "title": {
+      "top": 209,
+      "bottom": 270
+     }
+    }
+   },
+   "errors": [
+    "warning: Service Worker registration blocked by Playwright",
+    "warning: Offline worker registration failed: TypeError: Cannot read properties of undefined (reading 'waiting')\n    at http://127.0.0.1:53416/:378:33",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+   ]
+  },
+  "390x736": {
+   "prep": {
+    "control": "no news prepared"
+   },
+   "evening": {
+    "voice": null,
+    "layout": {
+     "vh": 736,
+     "docH": 754,
+     "roads": null,
+     "primary": {
+      "top": 678,
+      "bottom": 732
+     },
+     "title": {
+      "top": 219,
+      "bottom": 281
+     }
+    }
+   },
+   "fire": {
+    "roads": null,
+    "layout": {
+     "vh": 736,
+     "docH": 736,
+     "roads": null,
+     "primary": {
+      "top": 610,
+      "bottom": 664
+     },
+     "title": {
+      "top": 134,
+      "bottom": 190
+     }
+    }
+   },
+   "errors": [
+    "warning: Service Worker registration blocked by Playwright",
+    "warning: Offline worker registration failed: TypeError: Cannot read properties of undefined (reading 'waiting')\n    at http://127.0.0.1:53416/:378:33",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio",
+    "warning: The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+   ]
+  }
+ }
+}

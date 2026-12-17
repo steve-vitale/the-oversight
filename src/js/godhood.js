@@ -75,7 +75,9 @@
       const cores = Object.keys(p.subclasses || {}).map(k => p.subclasses[k].payoff).filter(Boolean);
       const synIds = new Set(g.deedSynergies || []);
       for (const sy of syns) {
-        const legs = (sy.requires || []).map(l => String(l).split(':').pop());
+        // a synergy with several leg sets (requires_any: the path-wide ones and
+        // the god-path duos) uses this path when any of its legs is on it
+        const legs = [].concat(sy.requires || [], ...(sy.requires_any || [])).map(l => String(l).split(':').pop());
         if (legs.some(l => anyLane.has(l))) synIds.add(sy.id);
       }
       out.push({

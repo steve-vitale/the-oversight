@@ -84,21 +84,26 @@ serves the checkout from a disposable loopback server (no HTTP cache, no
 service worker), opens a headless Chromium phone (touch, coarse pointer, no
 hover) and plays one day by CDP touch at each control's centre, refusing a
 control that is off screen or covered. Controls are chosen by role and data
-attributes (data-pl, data-pl-kind, data-pl-act, data-pl-sd, data-pl-menu,
-data-wear-acc, data-cid, data-reply-page), never by position, so new choices
+attributes (data-pl, data-pl-kind, data-pl-act, data-pl-vc, data-pl-sd,
+data-pl-fc, data-pl-menu, data-wear-acc, data-cid, data-reply-page), never by position, so new choices
 on a screen do not break it.
 
 Its prepared scene is labelled in the receipt: a new village, the map marked
-known, one worn accessory taken off with the game's unequip, a monster set on
-the second stop of the first two-stop plan; saved, then entered by its
-Continue button. Math.random is seeded before load (the seed is in the
+known, one worn accessory taken off with the game's unequip, the first other
+village moved onto the first stop of the first two-stop plan (whose way in is
+open ground) and caught up by the game, a monster set on the second stop and
+kept to its ground (lairOf); saved, then entered by its Continue button. A
+new village is tried up to 20 times until such a plan exists. Math.random is seeded before load (the seed is in the
 receipt). After that it only taps (and swipes once inside the opened pack
-list): no gameplay helper calls, no grants. It records actual response
-bodies, trusted touch events, frame geometry and state at 16 stages:
+list and the More here list): no gameplay helper calls, no grants. It records
+actual response bodies, trusted touch events, frame geometry and state at 17
+stages:
 
-dawn map; dawn choice; travel; place action; pack open; pack worn (Wear and
-its effect); monster met in the place; zero moves, one action; Wait resolved;
-edge escape; evening at Haven; conversation choices; paged choices; real
+dawn map; dawn choice; travel; village card (one of the other village's own
+choices, Sit & talk when offered); place action; pack open; pack worn (Wear
+and its effect); monster met in the place; zero moves, one action (the fight
+runs in the place scene: its moves spent on stated steps, then Hold still is
+left); Wait resolved; escape (Run, fled); evening at Haven; conversation choices; paged choices; real
 reply; night; Continue after reload (a fresh page on the saved dawn).
 
 `PLAYWRIGHT=<playwright package> node evidence/2026-12-16/phone-frame-playloop/replay-r1.js [outDir]`
@@ -114,15 +119,18 @@ It checks all current boot inputs, the recipe and the validator, exact
 receipt bytes, both viewport budgets, each stage's screen and its regions
 (scene, message, choices; the classic field adds its lower menu) inside the
 viewport and in order, trusted touch/coarse/no-hover evidence, real travel
-and a real action at the place, a Wear that changes what is worn, the monster
-drawn in the place, zero moves then a Wait that hands the whole turn back, an
-edge escape back to the place, the evening at Haven, reply paging that
+a village card choice at the stop that costs time and changes the message, a
+real action at the place, a Wear that changes what is worn, the monster
+drawn in the place, the fight in the place scene (no step offered at zero
+moves, Hold still offered), a Wait that hands the whole turn back with steps
+offered again, an escape that fled, the evening at Haven, reply paging that
 changes nothing, a real reply, and Continue in a fresh page landing on the
 saved dawn. Rejection fixtures: the old field-screen receipt
 (evidence/2026-11-28/assignment-refusal/standard-736-r1.json), a tampered
 receipt, a missing stage, a 3693px scrolling page, a scene clipped behind
 the message, stale playloop.js bytes, paging that costs kcal, an untrusted
-touch. Mutants phone-proof-missing-stage and phone-proof-tampered-receipt
+touch, a village card never chosen or free of time, a fight on the classic
+field grid, zero moves still offering a step, an escape that never fled. Mutants phone-proof-missing-stage and phone-proof-tampered-receipt
 must be killed. Do not hand-edit proof hashes or relax the assertions. New
 runtime inputs require new actual browser runs, just as observer changes
 require real neutral measurement panels.

@@ -24,7 +24,8 @@ const { execSync } = require('child_process');
 const assert = require('assert');
 const ROOT = path.join(__dirname, '..');
 function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = (t + Math.imul(t ^ t >>> 7, 61 | t)) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const SEED = parseInt(process.env.SEED || '7', 10);
+// Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 7 no longer stages this test's people; the assertions are unchanged.
+const SEED = parseInt(process.env.SEED || '8', 10);
 Math.random = mulberry32(SEED); // BEFORE eval: modules capture Math.random at load
 
 let pass = 0, fail = 0;

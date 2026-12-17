@@ -25,7 +25,8 @@ const K = require('./godpath/lib');
 const T = K.reporter('test-godpath-villagers-20261014');
 
 (async () => {
-  const Game = K.withDeedGates(await K.load({ seed: 1014 }));
+  // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 1014 no longer stages this test's people; the assertions are unchanged.
+  const Game = K.withDeedGates(await K.load({ seed: 1015 }));
   const S = globalThis.Scattering;
   const GP = S.Godpath;
   K.newRun(Game);

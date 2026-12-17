@@ -47,13 +47,16 @@ const T=K.reporter('item-use');
   const originalItems=Game.data.items;
   const pick=(cls,n,filter=()=>true)=>originalItems.filter(i=>i.class===cls&&filter(i)).slice(0,n);
   const fixture=[...pick('tool',2),...pick('weapon',1,i=>(i.lootTier||1)<=2&&i.origin!=='alien'),...pick('clothing',2),...pick('sentimental',2,i=>!i.kin||i.kin==='none'),def('hard_candy')];
-  const child={name:'Avery Tan',age:19,homeRegion:'Columbus, Ohio',itemPersonal:{}};
+  const young={name:'Avery Tan',age:19,homeRegion:'Columbus, Ohio',itemPersonal:{}};
   let candidates;const originalRandom=Math.random;
-  try{Game.data.items=fixture;Math.random=()=>0.5;candidates=Game.genItemCandidates({},child);}
+  try{Game.data.items=fixture;Math.random=()=>0.5;candidates=Game.genItemCandidates({},young);}
   finally{Game.data.items=originalItems;Math.random=originalRandom;}
   T.ok('fixture really exercises a restricted grandchildren keepsake', fixture.some(i=>i.id==='hard_candy'&&i.kin==='grandchildren')&&!Game.kinAgeOk('grandchildren',19));
   T.ok('generic wildcard does not bypass the kin age gate', !candidates.includes('hard_candy'),JSON.stringify(candidates));
-  const adult={name:'Avery Tan',age:45,homeRegion:'Columbus, Ohio',itemPersonal:{}};
+  // Adults only (2026-12-16): grandchildren are grown, so their grandparent
+  // is 62 or older (kinAgeOk); 45 no longer qualifies, 64 does.
+  T.ok('a 45-year-old has no grown grandchildren', !Game.kinAgeOk('grandchildren',45)&&Game.kinAgeOk('grandchildren',64));
+  const adult={name:'Avery Tan',age:64,homeRegion:'Columbus, Ohio',itemPersonal:{}};
   let eligible;
   try{Game.data.items=fixture;Math.random=()=>0.5;eligible=Game.genItemCandidates({},adult);}
   finally{Game.data.items=originalItems;Math.random=originalRandom;}
@@ -75,7 +78,7 @@ const T=K.reporter('item-use');
 
   // Final semantic pool: the named person must be the biography's person,
   // not a second randomly invented relative from the discarded generic pool.
-  const person={name:'Mara Tan',relation:'daughter',fate:'drew Avery holding the sun, age six'};
+  const person={name:'Mara Tan',relation:'daughter',fate:'sketched Avery holding the sun, the week before the sky changed'};
   const owner={name:'Avery Tan',age:45,formerOccupation:'teacher',homeRegion:'Columbus, Ohio',items:[],itemPersonal:{},lifeseed:{people:[person],places:[],skillOrigins:{}}};
   const pool=Game.genPersonalPool(owner);
   T.ok('prepared semantic pool contains the daughter keepsake',pool.pool.includes('daughters_drawing'));
