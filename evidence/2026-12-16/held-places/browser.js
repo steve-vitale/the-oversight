@@ -11,6 +11,9 @@
 // walk, the held place screen (its priced choices), Creep in.
 // Each run is a fresh random world, so which outcome a run shows (crept
 // unheard, heard and fought, or watched and refused) varies; runs are kept.
+// FIGHT=1: on the held place, tap "Fight it" instead of Creep in, and show
+// the fight that opens (after the w5 merge, a fight whose family has passed
+// parity is played as stated choices in the place scene, playloop-fight.js).
 // Usage: node evidence/2026-12-16/held-places/browser.js [outDir]
 // Needs a local playwright (PLAYWRIGHT env = path to the package; CHROME env
 // = a local Chromium/headless-shell binary when the package's own is absent).
@@ -135,6 +138,25 @@ async function run(browser, base, w, h) {
   log.push({ place });
   log.push({ placeEngine: await page.evaluate((t) => { const G = Scattering.Game; const p = G.heldPlaceAt(t.x, t.y); const sd = G.standoffRead(); return { cleared: p && p.cleared, holder: p && p.holder, onMap: G.worldMonsters().filter(m => m.tx === t.x && m.ty === t.y).map(m => m.id + (m.holds ? ':holds' : '')), aware: sd && sd.aware, combat: G.inCombat() }; }, prep.target) });
   await shot('held-place');
+  // One phone screen: everything the place offers sits in view, no page scroll.
+  log.push({ fit: { scrollH: place.scrollH, innerH: place.innerH, offscreen: place.buttons.filter(b => !b.inView).map(b => b.t) } });
+  const fightB = place.buttons.find(b => b.held === 'fight');
+  if (process.env.FIGHT === '1') {
+    if (fightB && fightB.inView) {
+      await tap('[data-held-id="fight"]');
+      await page.waitForTimeout(1200);
+      const f = await screen();
+      const fx = await page.evaluate(() => {
+        const G = Scattering.Game, t = G.tbfight;
+        const vis = [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return { t: b.innerText.replace(/\s+/g, ' ').trim().slice(0, 60), inView: r.top >= 0 && r.bottom <= innerHeight }; });
+        return { inPlace: document.body.classList.contains('pl-fight'), bodyClass: document.body.className, fighters: t ? t.fighters.map(o => ({ key: o.key, kind: o.kind, at: [o.mx, o.my], hp: o.hp })) : null, buttons: vis, scrollH: document.documentElement.scrollHeight, innerH: innerHeight };
+      });
+      log.push({ afterFight: f, fight: fx });
+      await shot('held-fight');
+    } else log.push({ fight: fightB || 'not offered' });
+    await ctx.close();
+    return { viewport: `${w}x${h}`, log, errors };
+  }
   const creep = place.buttons.find(b => b.held === 'creep');
   if (creep && creep.inView) {
     await tap('[data-held-id="creep"]');

@@ -3,7 +3,8 @@
 // early-variety "held" section, so heldPlaces.js places nothing and every
 // wrap passes through). Same engine, same seeds otherwise. Also
 // CAPABLE_HELD=0 keeps held ground in the world but turns capable's road
-// to it off; HELD_WAVES=1 (candidate) takes holders from wave 1 only.
+// to it off. (The 2026-12-16 wave-1 candidate arm, HELD_WAVES=1, ran with
+// this driver at commit 8946fdd1b8; held places now come in wave cohorts.)
 // Env: SEEDS, DAYS, POLICIES, OUT. Writes once, on purpose, into
 // this folder.
 const path = require('path');
@@ -19,17 +20,12 @@ for (const [id, pol] of [['playloop', playloop], ['capable', capable]]) {
   pol.setup = function (Game, ctx) {
     ctxOf[id] = ctx;
     if (off && Game.data && Game.data.earlyVariety) delete Game.data.earlyVariety.held;
-    // Candidate (HELD_WAVES=1): holders from wave 1 only; re-placed at setup.
-    if (!off && process.env.HELD_WAVES && Game.data.earlyVariety && Game.data.earlyVariety.held) {
-      Game.data.earlyVariety.held.waves = process.env.HELD_WAVES.split(',').map(Number);
-      delete Game.state.held;
-    }
     return s0 ? s0.call(this, Game, ctx) : undefined;
   };
 }
 (async () => {
   const rep = await runComparison({
-    label: 'C10 held places' + (off ? ' (off)' : '') + (process.env.HELD_WAVES ? ' (waves ' + process.env.HELD_WAVES + ')' : '') + (process.env.CAPABLE_HELD === '0' ? ' (capable road off)' : ''),
+    label: 'C10 held places' + (off ? ' (off)' : '') + (process.env.CAPABLE_HELD === '0' ? ' (capable road off)' : ''),
     seeds: (process.env.SEEDS || '7,42,99,1234').split(',').map(Number),
     policies: (process.env.POLICIES || 'playloop,capable').split(','), days: Number(process.env.DAYS || 60),
     extraMetrics: (Game, result) => {

@@ -1,0 +1,34 @@
+  [playloop seed 190391] days=47 end=village-lost wave=4 arc=3 rank=village table=0 won=0
+[held] actions TypeError: Cannot read properties of null (reading 'p')
+    at Object.heldHereActions (src/js/heldPlaces.js:470:207)
+    at Object.call [as heldHereActions] (C:\ow\w7\scripts\policies\playloop.js:59:68)
+    at handleHeld (C:\ow\w7\scripts\policies\playloop.js:153:18)
+    at continueDay (C:\ow\w7\scripts\policies\playloop.js:356:15)
+    at Object.upkeep (C:\ow\w7\scripts\policies\playloop.js:516:26)
+    at C:\ow\w7\scripts\sim-harness.js:610:102
+    at withOrigin (C:\ow\w7\scripts\sim-harness.js:467:18)
+    at C:\ow\w7\scripts\sim-harness.js:610:34
+    at quietLog (C:\ow\w7\scripts\sim-harness.js:69:22)
+    at runDays (C:\ow\w7\scripts\sim-harness.js:606:9)
+  [playloop seed 190392] days=43 end=village-lost wave=4 arc=3 rank=village table=0 won=0
+  [playloop seed 190393] days=52 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 190394] days=47 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 190395] days=46 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 190396] days=48 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 190397] days=45 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 190398] days=56 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 190399] days=46 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 190400] days=55 end=village-lost wave=3 arc=3 rank=regional table=0 won=0
+  [playloop seed 190401] days=48 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 190402] days=50 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 190403] days=58 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 190404] days=39 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 190405] days=46 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+  [playloop seed 190406] days=44 end=village-lost wave=4 arc=3 rank=regional table=0 won=0
+
+=== C10 held places ===  (playloop) seeds=[190391,190392,190393,190394,190395,190396,190397,190398,190399,190400,190401,190402,190403,190404,190405,190406] days=60
+policy        n  won  medD  maxD  maxWave  nat%  inv%  sat%  vests  delib/d  deaths
+playloop      16 0    47    58    4        0     0     0     1      28.5     villager:monster:48,monster:villager combat:421,monster:expedition:166,monster:combat:185,player:starvation:8,player:the wild:31,player:a stranger:2,villager:thirst:4,villager:a wound that wouldn't close:3,person:ambush:4,villager:Hushpuppy:1,villager:Gavel:1,player:the arena:2,player:the Gray Rat Snake:1,player:sickness:1
+  extra: pantryKcalEnd=0 bearerHealthEnd=73.94 roster=7.94 heldPlaces=5.31 heldCleared=3.31 heldClearedBy_you=1.31 heldClearedBy_villager=0.31 heldClearedBy_haven=1.69 heldKnown=4.38 heldIntel_seen=3.38 heldIntel_scouted=0.13 heldIntel_told=0 heldIntel_neighbour=0.88 heldIntel_rumour=0 heldIntel_tower=0 held_creeps=1.88 held_creepAlerts=0.31 held_slips=2.44 held_slipAlerts=0.19 held_scouts=0 held_takes=5.38 held_takeKcal=13444.38 held_creepKcal=1328.75 held_havenTries=6.6 held_havenClears=2.25 plMonsterMet=68.69 plMonsterMet_p0=48.56 plMonsterLeft=60.63 plHeldPlansPassed=27 capFights=25.19 plMonsterMet_p1=14.75 plHeldTakes=5.38 plHeldTakeKcal=13444.38 plHeldFights=3.38 plCaught=5.88 plHeldCreeps=5 plHeldCreepKcal=4252 plMonsterMet_p2=4.79 plJourneys=50.19 plHeldCreepAlerts=1.25 plMonsterMet_p3=4.75
+
+wrote r2/sweep-60d-pl-noscout.json

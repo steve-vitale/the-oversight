@@ -1,0 +1,776 @@
+[
+ {
+  "viewport": "390x844",
+  "log": [
+   {
+    "prepared": {
+     "home": {
+      "x": 4,
+      "y": 4
+     },
+     "target": {
+      "id": "held_cache_4_2",
+      "x": 4,
+      "y": 2,
+      "holder": "bulldozer"
+     },
+     "scouted": {
+      "ok": true,
+      "state": "held",
+      "mid": "bulldozer"
+     },
+     "known": {
+      "state": "held",
+      "mid": "bulldozer",
+      "name": "something huge, rooting in the underbrush",
+      "prize": "the sealed cellar",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_cache_4_2"
+     }
+    }
+   },
+   {
+    "tap": "Continue"
+   },
+   {
+    "dawn": {
+     "at": [
+      4,
+      4
+     ],
+     "title": null,
+     "line": null,
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Another way (1/3)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Forage What grows",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Hunt What runs",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Explore What lies past",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Visit Emberhold",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Set out",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Stay and tend Haven",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "The Touch Wounds close a little faster when your hands are on them now",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Iron Gut Your stomach changed this week. Things that should lay you fl",
+       "held": null,
+       "inView": false
+      },
+      {
+       "t": "Beast-calm Animals started going quiet around you this week. Not tame ",
+       "held": null,
+       "inView": false
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844,
+     "combat": false
+    }
+   },
+   {
+    "dawnPlans": {
+     "known": {
+      "state": "held",
+      "mid": "bulldozer",
+      "name": "something huge, rooting in the underbrush",
+      "prize": "the sealed cellar",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_cache_4_2"
+     },
+     "planTo": true,
+     "at": [
+      4,
+      4
+     ],
+     "explore": [
+      {
+       "x": 4,
+       "y": 2,
+       "held": "held_cache_4_2",
+       "spot": "the sealed cellar, held",
+       "spotHeard": true
+      }
+     ],
+     "ui": {
+      "plan": 0
+     }
+    }
+   },
+   {
+    "tap": "The Touch Wounds close a little faster when your hands are o"
+   },
+   {
+    "tap": "Explore What lies past"
+   },
+   {
+    "dawnExplore": {
+     "text": "Winter · First light Day 1 Food Water Health Emberhold Stonebridge Thornfield Orchard ruin → The old place 2 legs · back by midday · The sealed cellar, held, heard of Forage What grows Hunt What runs Explore What lies past Visit Emberhold Set out Stay and tend Haven",
+     "ring": true,
+     "on": [
+      "explore"
+     ],
+     "pick": "explore",
+     "kinds": [
+      "forage:3",
+      "hunt:3",
+      "explore:1",
+      "visit:3",
+      "tend:1"
+     ]
+    }
+   },
+   {
+    "shot": "evidence/2026-12-16/held-places/r2/browser-fight-1/dawn-held-844.png"
+   },
+   {
+    "tap": "Set out"
+   },
+   {
+    "walk": [
+     4,
+     3
+    ],
+    "title": "Orchard ruin First visit · Risk low",
+    "combat": false,
+    "held": []
+   },
+   {
+    "tap": "Go on to the old place It can't see you"
+   },
+   {
+    "walk": [
+     4,
+     2
+    ],
+    "title": "The old place First visit · Risk low · Held",
+    "combat": false,
+    "held": [
+     "Creep in for the sealed cellar It may hear you",
+     "Fight it for the sealed cellar You strike first · alone"
+    ]
+   },
+   {
+    "place": {
+     "at": [
+      4,
+      2
+     ],
+     "title": "The old place First visit · Risk low · Held",
+     "line": "You keep low behind cover and slip away. Travel 1 tile to ruin. — Pre-Burn ruin — A farmhouse foundation. Someone's kitchen. The Burn took the wires from the walls; the walls kept standing out of spite.",
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Creep in for the sealed cellar It may hear you",
+       "held": "creep",
+       "inView": true
+      },
+      {
+       "t": "Fight it for the sealed cellar You strike first · alone",
+       "held": "fight",
+       "inView": true
+      },
+      {
+       "t": "Lie low Wait for it to lose your trail",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Head home It can't see you · It may hear you",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More here (5)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844,
+     "combat": false
+    }
+   },
+   {
+    "placeEngine": {
+     "cleared": null,
+     "holder": {
+      "id": "bulldozer",
+      "hp": 81,
+      "maxHp": 81,
+      "mx": 2,
+      "my": 2,
+      "wave": 1
+     },
+     "onMap": [
+      "bulldozer:holds"
+     ],
+     "aware": "lost",
+     "combat": false
+    }
+   },
+   {
+    "shot": "evidence/2026-12-16/held-places/r2/browser-fight-1/held-place-844.png"
+   },
+   {
+    "fit": {
+     "scrollH": 844,
+     "innerH": 844,
+     "offscreen": []
+    }
+   },
+   {
+    "tap": "Fight it for the sealed cellar You strike first · alone"
+   },
+   {
+    "afterFight": {
+     "at": [
+      4,
+      2
+     ],
+     "title": "The old place",
+     "line": "It watches you · it feels dangerous.",
+     "buttons": [
+      {
+       "t": "Strike it With your hands.",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Into cover 3 steps. It cannot see you there.",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Back off 3 steps. Ends 4 squares from it · out of its reach: no free b",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Hold still Spend the rest of the turn watching.",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Run with what you carry Turning your back gives it a free blow. You ge",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More choices (5)",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844,
+     "combat": true
+    },
+    "fight": {
+     "inPlace": false,
+     "bodyClass": "playloop",
+     "fighters": [
+      {
+       "key": "p",
+       "kind": "player",
+       "at": [
+        2,
+        3
+       ],
+       "hp": 100
+      },
+      {
+       "key": "m_0",
+       "kind": "monster",
+       "at": [
+        3,
+        1
+       ],
+       "hp": 82
+      }
+     ],
+     "buttons": [
+      {
+       "t": "Strike it With your hands.",
+       "inView": true
+      },
+      {
+       "t": "Into cover 3 steps. It cannot see you there.",
+       "inView": true
+      },
+      {
+       "t": "Back off 3 steps. Ends 4 squares from it · out of its reach:",
+       "inView": true
+      },
+      {
+       "t": "Hold still Spend the rest of the turn watching.",
+       "inView": true
+      },
+      {
+       "t": "Run with what you carry Turning your back gives it a free bl",
+       "inView": true
+      },
+      {
+       "t": "More choices (5)",
+       "inView": true
+      }
+     ],
+     "scrollH": 844,
+     "innerH": 844
+    }
+   },
+   {
+    "shot": "evidence/2026-12-16/held-places/r2/browser-fight-1/held-fight-844.png"
+   }
+  ],
+  "errors": []
+ },
+ {
+  "viewport": "390x736",
+  "log": [
+   {
+    "prepared": {
+     "home": {
+      "x": 4,
+      "y": 4
+     },
+     "target": {
+      "id": "held_pool_3_7",
+      "x": 3,
+      "y": 7,
+      "holder": "white_noise_heron"
+     },
+     "scouted": {
+      "ok": true,
+      "state": "held",
+      "mid": "white_noise_heron"
+     },
+     "known": {
+      "state": "held",
+      "mid": "white_noise_heron",
+      "name": "a heron that isn't quite there when you look at it",
+      "prize": "the deep pool",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_pool_3_7"
+     }
+    }
+   },
+   {
+    "tap": "Continue"
+   },
+   {
+    "dawn": {
+     "at": [
+      4,
+      4
+     ],
+     "title": null,
+     "line": null,
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Another way (1/3)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Forage What grows",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Hunt What runs",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Explore What lies past",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Visit Emberhold",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Set out",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Stay and tend Haven",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Bloodhound Your nose changed days ago. Water has a smell now — and so ",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Beast-calm Animals started going quiet around you this week. Not tame ",
+       "held": null,
+       "inView": false
+      },
+      {
+       "t": "Green Whisper Days ago the plants started leaning toward you. You know",
+       "held": null,
+       "inView": false
+      }
+     ],
+     "scrollH": 736,
+     "innerH": 736,
+     "combat": false
+    }
+   },
+   {
+    "dawnPlans": {
+     "known": {
+      "state": "held",
+      "mid": "white_noise_heron",
+      "name": "a heron that isn't quite there when you look at it",
+      "prize": "the deep pool",
+      "how": "scouted",
+      "who": "you",
+      "day": 1,
+      "id": "held_pool_3_7"
+     },
+     "planTo": true,
+     "at": [
+      4,
+      4
+     ],
+     "explore": [
+      {
+       "x": 3,
+       "y": 7,
+       "held": "held_pool_3_7",
+       "spot": "the deep pool, held",
+       "spotHeard": true
+      }
+     ],
+     "ui": {
+      "plan": 0
+     }
+    }
+   },
+   {
+    "tap": "Bloodhound Your nose changed days ago. Water has a smell now"
+   },
+   {
+    "tap": "Explore What lies past"
+   },
+   {
+    "dawnExplore": {
+     "text": "Winter · First light Day 1 Food Water Health Emberhold Stonebridge Thornfield Creekside grove → The old place → Forest floor → Creek bend 4 legs · back by midday · The deep pool, held, heard of Forage What grows Hunt What runs Explore What lies past Visit Emberhold Set out Stay and tend Haven",
+     "ring": true,
+     "on": [
+      "explore"
+     ],
+     "pick": "explore",
+     "kinds": [
+      "forage:3",
+      "hunt:3",
+      "explore:1",
+      "visit:3",
+      "tend:1"
+     ]
+    }
+   },
+   {
+    "shot": "evidence/2026-12-16/held-places/r2/browser-fight-1/dawn-held-736.png"
+   },
+   {
+    "tap": "Set out"
+   },
+   {
+    "walk": [
+     3,
+     4
+    ],
+    "title": "Creekside grove First visit · Risk low",
+    "combat": false,
+    "held": [
+     "Scout the old place Look it over first · a while"
+    ]
+   },
+   {
+    "tap": "Go on to the old place"
+   },
+   {
+    "walk": [
+     3,
+     5
+    ],
+    "title": "The old place First visit · Risk low",
+    "combat": false,
+    "held": [
+     "Scout forest floor Look it over first · a while"
+    ]
+   },
+   {
+    "tap": "Go on to forest floor"
+   },
+   {
+    "walk": [
+     3,
+     6
+    ],
+    "title": "Forest floor First visit · Risk low",
+    "combat": false,
+    "held": []
+   },
+   {
+    "tap": "Go on to creek bend"
+   },
+   {
+    "walk": [
+     3,
+     7
+    ],
+    "title": "Creek bend First visit · Risk low · Held",
+    "combat": false,
+    "held": [
+     "Creep in for the deep pool It may hear you",
+     "Fight it for the deep pool You strike first · alone"
+    ]
+   },
+   {
+    "place": {
+     "at": [
+      3,
+      7
+     ],
+     "title": "Creek bend First visit · Risk low · Held",
+     "line": "📖 LEARNED: Old World Caches (Level 1). You know where people hid things: under floorboards, in hollow trees, behind loose bricks. You've learned Old World Caches — it carries Eagle Eye. Travel 1 tile to creek. — Moving water — Something big drank here recently — the mud is churned to soup on the far bank. You drink from the near side, upstream of whatever it was.",
+     "buttons": [
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Creep in for the deep pool It may hear you",
+       "held": "creep",
+       "inView": true
+      },
+      {
+       "t": "Fight it for the deep pool You strike first · alone",
+       "held": "fight",
+       "inView": true
+      },
+      {
+       "t": "Close in Unseen · 4 paces",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Head home It hasn't seen you · It may hear you",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More here (7)",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 736,
+     "innerH": 736,
+     "combat": false
+    }
+   },
+   {
+    "placeEngine": {
+     "cleared": null,
+     "holder": {
+      "id": "white_noise_heron",
+      "hp": 69,
+      "maxHp": 69,
+      "mx": 3,
+      "my": 6,
+      "wave": 1
+     },
+     "onMap": [
+      "white_noise_heron:holds"
+     ],
+     "aware": "unaware",
+     "combat": false
+    }
+   },
+   {
+    "shot": "evidence/2026-12-16/held-places/r2/browser-fight-1/held-place-736.png"
+   },
+   {
+    "fit": {
+     "scrollH": 736,
+     "innerH": 736,
+     "offscreen": []
+    }
+   },
+   {
+    "tap": "Fight it for the deep pool You strike first · alone"
+   },
+   {
+    "afterFight": {
+     "at": [
+      3,
+      7
+     ],
+     "title": "Creek bend",
+     "line": "It watches you · it feels dangerous.",
+     "buttons": [
+      {
+       "t": "Strike it With your hands.",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Into cover 3 steps. It cannot see you there.",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Back off 2 steps. Ends 3 squares from it · out of its reach: no free b",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Hold still Spend the rest of the turn watching.",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "Run with what you carry Turning your back gives it a free blow. You ge",
+       "held": null,
+       "inView": true
+      },
+      {
+       "t": "More choices (6)",
+       "held": null,
+       "inView": true
+      }
+     ],
+     "scrollH": 736,
+     "innerH": 736,
+     "combat": true
+    },
+    "fight": {
+     "inPlace": false,
+     "bodyClass": "playloop",
+     "fighters": [
+      {
+       "key": "p",
+       "kind": "player",
+       "at": [
+        2,
+        6
+       ],
+       "hp": 100
+      },
+      {
+       "key": "m_0",
+       "kind": "monster",
+       "at": [
+        3,
+        6
+       ],
+       "hp": 64
+      }
+     ],
+     "buttons": [
+      {
+       "t": "Strike it With your hands.",
+       "inView": true
+      },
+      {
+       "t": "Into cover 3 steps. It cannot see you there.",
+       "inView": true
+      },
+      {
+       "t": "Back off 2 steps. Ends 3 squares from it · out of its reach:",
+       "inView": true
+      },
+      {
+       "t": "Hold still Spend the rest of the turn watching.",
+       "inView": true
+      },
+      {
+       "t": "Run with what you carry Turning your back gives it a free bl",
+       "inView": true
+      },
+      {
+       "t": "More choices (6)",
+       "inView": true
+      }
+     ],
+     "scrollH": 736,
+     "innerH": 736
+    }
+   },
+   {
+    "shot": "evidence/2026-12-16/held-places/r2/browser-fight-1/held-fight-736.png"
+   }
+  ],
+  "errors": []
+ }
+]
