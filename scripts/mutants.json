@@ -5501,6 +5501,33 @@
     }
    ],
    "mustKill": "Steve: \"Paint a path towards functional godhood.\""
+  },
+  {
+   "id": "loom-endless-freeze",
+   "area": "abilities",
+   "why": "Loom freezes a monster in place every time, an endless free stall (broken-build search #6)",
+   "file": "src/js/abilityActions.js",
+   "find": "        if (moved > 0) { m.loomHesitate = true; backed++; }\n        else { m.loomHesitate = false; m.loomCornered = true; cornered++; }",
+   "replace": "        m.loomHesitate = true; backed++;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loom-board.js"
+    }
+   ],
+   "mustKill": "\"control must change the board, not the numbers\" (game.js)"
+  },
+  {
+   "id": "loom-no-ground-given",
+   "why": "Loom freezes the monster where it stands instead of making it give ground",
+   "area": "abilities",
+   "file": "src/js/abilityActions.js",
+   "find": "          m.mx = best.x; m.my = best.y; moved++;",
+   "replace": "          moved++;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loom-board.js"
+    }
+   ]
   }
  ]
 }

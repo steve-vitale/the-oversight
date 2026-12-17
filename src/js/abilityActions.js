@@ -1732,18 +1732,43 @@
         return false;
       }
       // LOOM (Steve 2026-10-07): was setting s.loomActive, which nothing
-      // read. Now each enemy hesitates one full round — consumed in
-      // tbMonsterTurn via m.loomHesitate.
-      var n = 0;
+      // read. Each enemy hesitated one full round (tbMonsterTurn,
+      // m.loomHesitate).
+      // THE BOARD, NOT A FREEZE (broken-build search 2026-12-17, #6: Loom
+      // every other turn held a hushwolf for twelve turns at 0 HP, an
+      // endless free stall; Steve: "It should be a fight. A hard one." and
+      // "control must change the board, not the numbers."). Fear now gives
+      // you ground: each enemy backs off up to two squares from you and
+      // loses its next round. One with no ground left to give is cornered:
+      // it stops being afraid of you for the rest of the fight and comes on.
+      var p = game.tbFighter ? game.tbFighter('p') : null;
+      var backed = 0, cornered = 0;
+      var cheb = function (ax, ay, bx, by) { return Math.max(Math.abs(ax - bx), Math.abs(ay - by)); };
       for (var i = 0; i < f.fighters.length; i++) {
         var m = f.fighters[i];
-        if ((m.kind === 'monster' || m.kind === 'hostile') && m.alive && !m.fled) {
-          m.loomHesitate = true;
-          n++;
+        if (!((m.kind === 'monster' || m.kind === 'hostile') && m.alive && !m.fled)) continue;
+        if (m.loomCornered) { m.loomHesitate = false; cornered++; continue; }
+        var moved = 0;
+        for (var step = 0; step < 2 && p; step++) {
+          var d0 = cheb(m.mx, m.my, p.mx, p.my), best = null;
+          for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            var nx = m.mx + dx, ny = m.my + dy, nd = cheb(nx, ny, p.mx, p.my);
+            if (nd <= d0) continue;
+            var free = false;
+            try { free = game.tbCanOccupy ? game.tbCanOccupy(m, nx, ny) : false; } catch (e) { console.warn('[loom] occupy', e); }
+            if (!free) continue;
+            if (!best || nd > best.d) best = { x: nx, y: ny, d: nd };
+          }
+          if (!best) break;
+          m.mx = best.x; m.my = best.y; moved++;
         }
+        if (moved > 0) { m.loomHesitate = true; backed++; }
+        else { m.loomHesitate = false; m.loomCornered = true; cornered++; }
       }
       game.say('You stand still. You let them look at you. Really look. ' +
-        (n > 0 ? 'They hesitate — each loses its next round. ' : '') +
+        (backed > 0 ? (backed > 1 ? 'They give ground, backing away from you, and lose their next round. ' : 'It gives ground, backing away from you, and loses its next round. ') : '') +
+        (cornered > 0 ? (cornered > 1 ? 'The ones with nowhere left to back to stop being afraid of you. ' : 'With nowhere left to back to, it stops being afraid of you. ') : '') +
         'The villagers watching lose a little trust; this isn\'t the you they know. (Loom)');
       // Trust cost: -5 per the action text (was -2, and hit the wrong entry —
       // the player's own. Now hits the villagers actually watching: the
