@@ -46,3 +46,23 @@ other havens' snares (fieldStores.js) are what changes the outcome. The
 slip stays flagged; it is not re-baselined and no threshold moved. The
 recipe for the bisect: archive a tree on D:, delete the module's line from
 its index.html, run capable 90 days per seed with the shared harness.
+
+## The 64-seed holdout on other havens' snares (coordinator's call 2, 2026-12-16)
+
+Seeds 31301-31364 (non-goal), 90 days, one harness per process, capable
+and playloop, fork point 0839ff1f43 against this branch before the merges
+(06b70f63e), each tree with its own bots (`holdout64-31301-31364.jsonl.gz`;
+fields: lost = Haven fallen or the bearer dead, played days, alive
+residents at the end).
+
+| policy | fork point lost | branch lost | discordant seeds (fork only / branch only) | days played | residents at the end |
+|---|---|---|---|---|---|
+| capable | 46/64 | 47/64 | 12 / 13 | 77.8 -> 76.5 | 8.44 -> 7.97 |
+| playloop | 63/64 | 60/64 | 4 / 1 | 71.6 -> 75.9 | 4.97 -> 16.20 |
+
+No survival effect for capable (one seed, inside 12 vs 13 discordant
+pairs); the play-loop bot loses three fewer Havens and keeps far more
+people (its evening accepts applicants with food to spare, so the bot
+changed too: not a Game-only comparison). Together with the two 16-seed
+holdouts above, the goal-seed slip on capable reads as those 16 seeds, not
+an effect of other havens' snares. The snares stay as they are (call 2a).

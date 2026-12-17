@@ -28,9 +28,9 @@ async function one(seed, days) {
   const H = Game.havenLifeLog ? Game.havenLifeLog() : {};
   const pg = Game.progState ? Game.progState() : {};
   return {
-    seed, days, dayEnd: Game.state.scholar.day, over: !!Game.over, won: !!(Game.state && Game.state.won),
+    seed, days, dayEnd: Game.state.scholar.day, over: !!Game.over, won: !!Game.won,
     pl, snares: { ...S }, loot: { taken: (L.taken || []).length, got: (L.got || []).length, refilled: (L.refilled || []).length },
-    life: H, table: { waiting: !!pg.tableWaiting, done: !!pg.tableDone, path: pg.tablePath || null },
+    life: H, table: { waiting: !!pg.tableWaiting, done: !!pg.tableDone, path: pg.tablePath || ((Game.tableState && Game.tableState()) || {}).path || null },
     errors: (ctx.plErrors || []).slice(0, 10),
   };
 }
@@ -105,7 +105,8 @@ function report(dir) {
   lines.push(`| loot taken by others first | ${lt('taken')} | ${ltSeeds('taken')}/${n} | - | |`);
   lines.push(`| loot got by the bearer (tracked spots) | ${lt('got')} | ${ltSeeds('got')}/${n} | - | |`);
   row('Table offered in the evening', tot('plTableOffered'), 'plTableOffered', tot('plTableSeat') + ' seats taken', 'waits ' + tot('plTableWaits') + ', ready ' + tot('plTableReady'));
-  row('Table choices answered', tot('plTableAnswers'), 'plTableAnswers', rows.filter(r => r.table.done).length + ' tables done', 'paths: ' + rows.map(r => r.table.path).filter(Boolean).join(', '));
+  row('Table seat taken as a last chance', tot('plTableLastChance'), 'plTableLastChance', '-', 'the shared judgment said wait; Haven was going under');
+  row('Table choices answered', tot('plTableAnswers'), 'plTableAnswers', rows.filter(r => r.table.done).length + ' tables done, ' + rows.filter(r => r.won).length + ' runs won', 'paths: ' + rows.map(r => r.table.path).filter(Boolean).join(', '));
   row('titan muster: council', tot('plTitanCouncil'), 'plTitanCouncil', '-');
   row('titan muster: commit', tot('plTitanCommit'), 'plTitanCommit', '-');
   const md = lines.join('\n');
