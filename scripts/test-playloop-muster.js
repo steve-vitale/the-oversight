@@ -9,7 +9,9 @@
 // monster kills under a stood-down threat, none with the evening unanswered
 // (evidence/2026-12-17/evening-deeds). Now the door stays barred until the
 // game's own all clear, unless Haven has under a day of food; a threat that
-// was stood down is mustered again.
+// was stood down is mustered again. The partial muster (2026-12-17) gave the
+// card a sortie and a call for help: the bot sends for help when it can, and
+// sends the sortie once neighbours stand at the door or the trick is known.
 //
 // Two parts: the rule on a stand-in card, then the real game (shared
 // harness): a real wave-4 monster at Haven, the real muster, the bot's own
@@ -20,11 +22,11 @@ const { table, field } = require('./policies/playloop.js');
 let pass = 0, fail = 0;
 function ok(cond, msg) { if (cond) { pass++; console.log('  ok   ' + msg); } else { fail++; console.log('  FAIL ' + msg); } }
 
-function stand(choices, pantryDays) {
+function stand(choices, pantryDays, text) {
   const pressed = [];
   const P = {
     over: () => false, inCombat: () => false,
-    havenAsks: () => [{ id: 'shelter', kind: 'shelter', choices }],
+    havenAsks: () => [{ id: 'shelter', kind: 'shelter', choices, text: text || '' }],
     status: () => ({ pantryDays }),
     st: () => ({ scholar: {} }),
     havenAnswer: (a, c) => { pressed.push(c); return { ok: true }; },
@@ -51,6 +53,32 @@ async function main() {
   ok(r.pressed.join() === 'muster', 'a stood-down threat: everyone back inside');
   r = stand(up, 0.5);
   ok(r.pressed.join() === 'muster', 'a stood-down threat is mustered even when hungry (the card offers nothing else)');
+  const full = (helpOk, sortieOk) => [{ id: 'sortie', ok: sortieOk }, { id: 'help', ok: helpOk }, { id: 'standdown' }];
+  r = stand(full(true, true), 6, '9 inside — something hunts the treeline (it feels wrong; nobody knows what works on it yet).');
+  ok(r.pressed.join() === 'help', 'a neighbour is linked: the bot sends for help');
+  r = stand(full(false, true), 6, '9 inside (it feels wrong; nobody knows what works on it yet; a call for help is out).');
+  ok(!r.pressed.length, 'help called, nobody here yet, nothing known: the bot waits');
+  r = stand(full(false, true), 6, '9 inside (it feels wrong; nobody knows what works on it yet; 1 party of neighbours at the door).');
+  ok(r.pressed.join() === 'sortie', 'neighbours at the door: the sortie goes out');
+  r = stand(full(false, true), 6, '9 inside (it feels wrong; what works on it: bright fire).');
+  ok(r.pressed.join() === 'sortie', 'the trick is known: the sortie goes out');
+  r = stand(full(false, false), 6, '9 inside (it feels wrong; what works on it: bright fire).');
+  ok(!r.pressed.length, 'no fit hands for a sortie: the bot waits');
+  r = stand(full(true, true), 0.5, '9 inside (what works on it: bright fire).');
+  ok(r.pressed.join() === 'standdown', 'under a day of food the bot still stands down first');
+  // The aid card the help call opens: one call at a time.
+  global.__policyRandom = require('./sim-harness.js').mulberry32(7); // pickChoice's seeded RNG (runDays sets it in a run)
+  const aid = (calls) => {
+    const pressed = [];
+    const P = { over: () => false, inCombat: () => false, status: () => ({ pantryDays: 6 }),
+      havenAsks: () => [{ id: 'aid', kind: 'aid', text: 'teeth at the door', choices: [{ id: 'runner' }, { id: 'signal' }, { id: 'system' }] }],
+      st: () => ({ scholar: {}, aidCrisis: { calls } }), havenAnswer: (x, c) => { pressed.push(c); return { ok: true }; } };
+    table.eveningAsks(P, {});
+    return pressed;
+  };
+  ok(aid([]).length === 1, 'teeth at the door and no call yet: the bot makes one');
+  ok(aid([{ tier: 'runner', result: 'sent' }]).length === 0 && aid([{ tier: 'signal' }]).length === 0, 'a call is out: the bot waits for it');
+  ok(aid([{ tier: 'runner', result: 'died' }]).length === 1, 'the runner died on the road: the bot calls again');
 
   console.log('The muster in the real game (seed 7)');
   const { Game: G } = await loadGame({ seed: 7, mode: 'test-playloop-muster' });

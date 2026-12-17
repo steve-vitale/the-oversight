@@ -865,19 +865,56 @@ function tableLastChance(P, ctx) {
   return n <= 5 || lastNight || (days < 2 && weekAgo != null && n < weekAgo);
 }
 // The muster (shelter.js): Haven barred its own door because a wave-4+
-// monster hunts the treeline ("it is beyond us"), and the card offers only
-// "Stand down". A player leaves the door barred until the game's own all
-// clear, unless Haven cannot eat without its workers (under a day of food);
-// and when a threat was stood down, they muster everyone back inside. The
-// bot used to press whatever the card offered: it stood the village down
-// into the monster most evenings and villagers died outside
+// monster hunts the treeline ("it is beyond us"). The hall's work goes on
+// and the yard in pairs; the card offers a sortie, a call for a neighbour's
+// help, and stand-down, and says what the village knows of the monster. A
+// player keeps the door barred unless Haven cannot eat (under a day of
+// food); sends for help when a neighbour is linked; sends the sortie once
+// neighbours stand at the door or the village knows what works on it; and
+// when a threat was stood down, musters everyone back inside. The bot used
+// to press whatever the card offered: it stood the village down into the
+// monster most evenings and villagers died outside
 // (evidence/2026-12-17/evening-deeds). PL_SHELTER=old is that bot, for an A/B.
 function shelterAnswer(P, a) {
   const by = id => (a.choices || []).find(x => x.id === id && x.ok !== false);
   if (by('muster')) return by('muster');
   const days = (P.status() || {}).pantryDays;
   if (by('standdown') && days != null && days < 1) return by('standdown');
+  if (by('help')) return by('help');
+  const text = String(a.text || '');
+  if (by('sortie') && (/neighbours at the door/.test(text) || /what works on it:/.test(text))) return by('sortie');
   return null;
+}
+// Teeth at the door (comms.js): the aid card offers a runner, the signal
+// fire, the System relay or an ability cry. A player makes one call and
+// waits for it to be answered; they call again only when the call died on
+// the road. The bot pressed a call every evening the card showed (pickChoice),
+// and once the muster card could ask for help the runners it kept sending
+// died on the road (19 in 8 census runs). PL_AID=old is that bot.
+function aidAnswer(P, a) {
+  const crisis = (P.st() || {}).aidCrisis;
+  const out = ((crisis && crisis.calls) || []).some(x => x && x.result !== 'died');
+  return out ? null : pickChoice(a);
+}
+// Petitioners at the fire (villageAgency.js): a player asks at most one
+// question, then calls the moot, and votes when the moot asks them to. The
+// bot used to spend its evening answer on question after question (pickChoice
+// takes the first choice, a question), so petitions expired before any moot
+// (review 2026-12-17: 21 merge asks, almost no votes). PL_PET=old is that bot.
+// The card lists only the questions not yet asked (four when none was).
+function petitionAnswer(P, a, ctx) {
+  const open = (a.choices || []).filter(x => x.ok !== false);
+  if (open.some(x => /^vote:accept$/.test(x.id)) && !open.some(x => x.id === 'moot')) return pickChoice(a);
+  const qs = open.filter(x => /^q:/.test(x.id));
+  if (qs.length >= 4) {
+    const q = qs[Math.floor(rnd() * qs.length)];
+    const r = P.havenAnswer(a.id, q.id);
+    bump(ctx, 'plPetQuestion');
+    if (!(r && r.ok)) return null;
+  }
+  const moot = ((P.havenAsks() || []).find(x => x.id === a.id) || a).choices.find(x => x.id === 'moot' && x.ok !== false);
+  if (moot) bump(ctx, 'plPetMoot');
+  return moot || null;
 }
 // PL_ASKS=0 leaves every evening ask unanswered and PL_ASK_SKIP=kind,kind
 // leaves those kinds (an A/B arm for the evening's cost to villagers' own
@@ -908,6 +945,12 @@ function eveningAsks(P, ctx) {
       const council = by(/^titan:council:/);
       if (council && !sat[council.id]) { sat[council.id] = 1; ctx.plTitanCouncil = sat; c = council; }
       else c = (rnd() < 0.5 && by(/^titan:commit:/)) || (rnd() < 0.3 && by(/^titan:outfit:/)) || null;
+      if (!c) continue;
+    } else if (a.kind === 'aid' && process.env.PL_AID !== 'old') {
+      c = aidAnswer(P, a);
+      if (!c) { bump(ctx, 'plAidHeld'); continue; }
+    } else if (a.kind === 'pet' && process.env.PL_PET !== 'old') {
+      c = petitionAnswer(P, a, ctx);
       if (!c) continue;
     } else if (a.kind === 'shelter' && process.env.PL_SHELTER !== 'old') {
       c = shelterAnswer(P, a);
