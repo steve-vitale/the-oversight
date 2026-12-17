@@ -98,13 +98,16 @@ const K = require('./lib'), T = K.reporter('haven-rout');
   const src = K.readSrc('src/js/havenGrowth.js');
   T.ok('havenRaidTick calls havenRout after the fights and tallies it', /rout = this\.havenRout\(raiders, hx, hy\)/.test(src) && /rs\.routs = \(rs\.routs \|\| 0\) \+ 1/.test(src));
   {
-    // A real raid night: everyone away but two, a full pantry, monsters near.
+    // A real raid night: everyone away but two, a full pantry, and a den of
+    // six beside Haven whose raid is due. DESIGN CHANGE ON PURPOSE (Steve
+    // 2026-12-17): raids come from a known den after its warnings, never a
+    // roll, so the scene sets the den's raid as launched (K.raidDen).
     let routs = 0, nights = 0;
     const real = G.havenRout;
     for (let i = 0; i < 30 && !routs; i++) {
       const S = scene({ raiders: 0, away: 9 });
       const mdef = G.data.monsters.find(m => (m.wave | 0) === 4) || G.data.monsters[0];
-      for (let k = 0; k < 6; k++) G.spawnWorldMonster(mdef, S.hx, S.hy, {});
+      K.raidDen(G, { mdef, broodDef: mdef, brood: 5, stage: 2, launch: true });
       S.v.lastRaidDay = 0;
       G.curveAt = () => ({ raidChance: 1, raidCooldown: 1, raidExtra: 2, raidMax: 10, raidCarryOn: 0, raidTopWave: 0 });
       if (G.havenRaidTick()) nights++;
@@ -116,7 +119,7 @@ const K = require('./lib'), T = K.reporter('haven-rout');
     for (let i = 0; i < 10; i++) {
       const S = scene({ raiders: 0, away: 9 });
       const mdef = G.data.monsters.find(m => (m.wave | 0) === 4) || G.data.monsters[0];
-      for (let k = 0; k < 6; k++) G.spawnWorldMonster(mdef, S.hx, S.hy, {});
+      K.raidDen(G, { mdef, broodDef: mdef, brood: 5, stage: 2, launch: true });
       S.v.lastRaidDay = 0; G.havenRaidTick();
       routs2 += (S.v.raidStats || {}).routs | 0;
     }

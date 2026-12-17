@@ -166,8 +166,12 @@ function buildHero(vid) {
     // seed 3 wave-1 raiders at the treeline, thin pantry (raidN=3)
     const hx = (v.px !== undefined && v.px !== null) ? v.px : 4;
     const hy = (v.py !== undefined && v.py !== null) ? v.py : 4;
-    for (const [i, mid] of monstersOfWave(1, 3).entries()) {
-      try { Game.spawnWorldMonster({ id: mid }, hx + i, hy, {}); } catch (e) {}
+    // DESIGN CHANGE ON PURPOSE (Steve 2026-12-17, raid-sources): raids
+    // come from a known den whose raid is due, never a roll; the three
+    // wave-1 raiders are that den's head and brood.
+    {
+      const mids = monstersOfWave(1, 3), defOf = (id) => (Game.data.monsters || []).find(d => d.id === id);
+      require('./godpath/lib').raidDen(Game, { x: Math.min(8, hx + 1), y: hy, mdef: defOf(mids[0]), broodDef: defOf(mids[1] || mids[0]), brood: 2, stage: 2, launch: true });
     }
     v.pantry = [{ kcalEach: 1000, units: 6 }]; // 6000 kcal -> raidN=3
     v.lastRaidDay = (Game.state.scholar.day || 140) - 8;

@@ -100,10 +100,11 @@ function spawnAt(G, x, y, pred) {
   T.ok('the camp is where the bearer stands', sc.camp.x === G.map.px && sc.camp.y === G.map.py);
   T.ok('journeys read the camp as home', G.journeyAtHome && G.journeyAtHome());
   T.ok('said aloud: Haven is lost, who runs with you', says.some(l => /is lost\./.test(l) && /with you/.test(l)), says.slice(-2).join(' | '));
-  // no raid on a Haven that is gone, even on a sure roll
-  G.data.difficultyCurve.havenRaidRare = { chanceScale: 100 };
+  // no raid on a Haven that is gone, even with a den's raid due
+  // (raids come from known dens now, Steve 2026-12-17)
   v.lastRaidDay = -100;
   for (let i = 0; i < 3; i++) spawnAt(G, hx + (i % 2 ? 1 : -1), hy + (i > 1 ? 1 : 0), weak);
+  K.raidDen(G, { stage: 2, launch: true });
   T.ok('no raid while scattered', G.havenRaidTick() === false);
   T.ok('no human raid staged while scattered', G._vaStageRaidDefense ? G._vaStageRaidDefense() == null : true);
 
@@ -330,7 +331,11 @@ function spawnAt(G, x, y, pred) {
     T.ok('400 casts at waves 5 and 6 draw no campaign piece', pieces.length === 0 && Object.keys(seen).length > 1, JSON.stringify(seen));
   }
 
-  T.section('6. the raid draft');
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-12-17, raid-sources): no raid
+  // draft of whatever stands nearest. A raid comes from a known den, its
+  // head and brood come, and those still standing go back to it; the wild
+  // monsters about Haven and the titan are not drafted.
+  T.section('6. the raid comes from its den, and nothing else is drafted');
   v = freshRun(G);
   const hx3 = v.px != null ? v.px : 4, hy3 = v.py != null ? v.py : 4;
   G.state.worldMonsters = [];
@@ -341,19 +346,23 @@ function spawnAt(G, x, y, pred) {
   // tough enough that the door meets them and they still stand
   for (const m of wild) if (m) { m.hp = m.maxHp = 400; }
   T.ok('a titan stands nearer Haven than the raiders would', !!titan && wild.every(Boolean));
-  G.data.difficultyCurve.havenRaidRare = { chanceScale: 100 };
   v.lastRaidDay = -100;
   const tx0 = titan && titan.tx, ty0 = titan && titan.ty;
+  const wpos0 = JSON.stringify(wild.map(m => [m.tx, m.ty]));
+  const dn6 = K.raidDen(G, { x: Math.min(8, hx3 + 2), y: Math.min(8, hy3 + 1), stage: 2, launch: true, mdef: monsterDef(G, weak), broodDef: monsterDef(G, weak) });
+  const denFolk = [dn6.head].concat(dn6.brood);
+  for (const m of denFolk) m.hp = m.maxHp = 400; // tough: the door meets them and they still stand
   G.map.px = 0; G.map.py = 0;  // the bearer is away
   const raided = G.havenRaidTick();
   T.ok('the raid came', raided === true);
   T.ok('the titan was not drafted', titan && !titan.raidBorn && titan.tx === tx0 && titan.ty === ty0, titan && JSON.stringify({ raidBorn: titan.raidBorn, tx: titan.tx, ty: titan.ty }));
-  T.ok('the three wild monsters were', wild.every(m => m.raidBorn));
+  T.ok('the three wild monsters were not drafted either', wild.every(m => !m.raidBorn && !m.raidHome) && JSON.stringify(wild.map(m => [m.tx, m.ty])) === wpos0, JSON.stringify(wild.map(m => [m.tx, m.ty, !!m.raidBorn])));
+  T.ok('the den\'s own came', denFolk.every(m => m.raidHome && m.raidHome.key === dn6.key));
   const onTile = G.worldMonsters().filter(m => m.tx === hx3 && m.ty === hy3 && (m.hp || 0) > 0);
-  T.ok('after the night only lingerers hold Haven\'s tile', onTile.every(m => m.lingering), JSON.stringify(onTile.map(m => ({ id: m.id, lingering: !!m.lingering }))));
-  const met = wild.filter(m => (m.hp || 0) > 0 && !m.lingering && G.worldMonsters().indexOf(m) >= 0);
-  T.ok('the door met raiders that still stand', met.length > 0, JSON.stringify(wild.map(m => ({ hp: m.hp, lingering: !!m.lingering }))));
-  T.ok('a raider met at the door and still standing went back into the dark', met.every(m => !(m.tx === hx3 && m.ty === hy3)), JSON.stringify(met.map(m => [m.tx, m.ty])));
+  T.ok('after the night no raider holds Haven\'s tile', onTile.every(m => m.lingering), JSON.stringify(onTile.map(m => ({ id: m.id, lingering: !!m.lingering }))));
+  const met = denFolk.filter(m => (m.hp || 0) > 0 && G.worldMonsters().indexOf(m) >= 0);
+  T.ok('the raiders still stand', met.length > 0, JSON.stringify(denFolk.map(m => ({ hp: m.hp }))));
+  T.ok('a raider still standing went back to its den', met.every(m => Math.max(Math.abs(m.tx - dn6.head.claimsGround.x), Math.abs(m.ty - dn6.head.claimsGround.y)) <= 1 && !m.lingering), JSON.stringify(met.map(m => [m.tx, m.ty])));
   // the same withdrawal, directly
   const stray = spawnAt(G, hx3, hy3, weak);
   stray.lingering = false;

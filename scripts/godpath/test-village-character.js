@@ -47,13 +47,30 @@ const K = require('./lib'), T = K.reporter('village-character');
     const v = ovs()[2];
     v.lostToHaven = 3; v.opinion = -60; v.population = 7;
     const young = G._raidCooldownYoung; G._raidCooldownYoung = () => false;
-    const tryRaid = () => { G.state.pendingRaidDefense = null; G.state.pendingBeg = null; for (let d = 0; d < 400; d++) { G.migrationDaily(); if (G.state.pendingRaidDefense) return G.state.pendingRaidDefense.villageId === v.id; } return false; };
+    // DESIGN CHANGE ON PURPOSE (Steve 2026-12-17, raid-sources): no daily
+    // grudge roll. The grudge builds intent day by day (raidSources.js),
+    // multiplied by the village's character and its leader's and people's
+    // temperaments; the village knows where Haven is (lore stub).
+    const knew = G.villageKnowsVillage; G.villageKnowsVillage = (x, y) => x === v.id || knew.call(G, x, y);
+    if (!v.roster) G.genVillageRoster(v);
+    const folk = (t) => v.roster.forEach(p => { if (p && p.age >= 18) p.temperament = t; });
+    const tryRaid = () => {
+      G.state.pendingRaidDefense = null; G.state.pendingBeg = null;
+      const R0 = G.raidState(); delete R0.villages[v.id];
+      for (let d = 0; d < 120; d++) { G.state.scholar.day++; G.raidSourcesDaily(); if (G.state.pendingRaidDefense) return G.state.pendingRaidDefense.villageId === v.id; }
+      return false;
+    };
     for (const o of ovs()) if (o !== v) o.lostToHaven = 0;
-    v.inner = { mind: { bold: 0.3, giving: 0.7, proud: 0.5, from: 'their people' } };
-    T.ok('a peaceable village that hates Haven never raids over it', tryRaid() === false);
-    v.inner = { mind: { bold: 0.85, giving: 0.3, proud: 0.5, from: 'their people' } };
-    T.ok('CONTROL: the same grudge in a warlike village raids', tryRaid() === true);
-    G.state.pendingRaidDefense = null; G._raidCooldownYoung = young;
+    v.inner = { mind: { bold: 0.3, giving: 0.7, proud: 0.5, from: 'their people' } }; folk('gentle');
+    T.ok('a peaceable village that hates Haven never raids over it', tryRaid() === false, JSON.stringify(G.villageRaidDrive(v)));
+    v.inner = { mind: { bold: 0.85, giving: 0.3, proud: 0.5, from: 'their people' } }; folk('bold');
+    T.ok('a warlike grudge still weighs Haven: a Haven with its people hale at home holds it off', tryRaid() === false, JSON.stringify(G.villageRaidDrive(v)));
+    const hv = G.state.village, hp0 = Object.assign({}, hv.health || {});
+    hv.health = hv.health || {};
+    hv.roster.slice(0, Math.ceil(hv.roster.length * 2 / 3)).forEach(id => { if (id !== G.villagerId) hv.health[id] = 30; });
+    T.ok('CONTROL: the same grudge in a warlike village raids a Haven that looks weak', tryRaid() === true, JSON.stringify(G.villageRaidDrive(v)));
+    hv.health = hp0;
+    G.state.pendingRaidDefense = null; G._raidCooldownYoung = young; G.villageKnowsVillage = knew;
   }
   {
     const humble = ovs()[0], proud = ovs()[1];

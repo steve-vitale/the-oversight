@@ -73,10 +73,29 @@ const K = require('./lib'), T = K.reporter('difficulty-curve');
   G.data.difficultyCurve = null;
   const flatEarly = raidRate(3), flatLate = raidRate(90);
   G.data.difficultyCurve = shipped;
-  T.ok('raids roll rarer early and likelier late on the curve', early < 0.12 && late > 0.35, `early ${early} late ${late}`);
-  const scale = (shipped.havenRaidRare || {}).chanceScale;
-  T.ok('Haven raids are rare: the shipped scale (<1) cuts the late roll by about that much', typeof scale === 'number' && scale < 1 && Math.abs(rareLate - late * scale) < 0.06, `scale ${scale} late ${late} rare ${rareLate}`);
-  T.ok('control: without the curve the roll is the old ~18% on both days', Math.abs(flatEarly - 0.18) < 0.06 && Math.abs(flatLate - 0.18) < 0.06, `flat ${flatEarly} ${flatLate}`);
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-12-17, raid-sources: "raids arent
+  // random, they are a known onsequence…"; "ver few things in this should
+  // be 'dice3 driven"): there is no raid roll left for the curve to shape.
+  // A raid comes only from a known den or village whose resolve has built
+  // through its warnings; dens arrive with the stages (a headliner nobody
+  // killed, an uncleared held place), so raids still come later, not
+  // earlier. The old curve checks become: no roll fires on any day, under
+  // any curve, without a source; and the den's raid comes on any day.
+  T.ok('no roll: without a den no raid fires early or late, curve or no curve, rich or poor', early === 0 && late === 0 && rareLate === 0 && flatEarly === 0 && flatLate === 0, JSON.stringify({ early, late, rareLate, flatEarly, flatLate }));
+  {
+    const sayH = G.sayHavenNews, sayS = G.say, crisis = G.raiseAidCrisis, fight = G.resolveWildMonsterEncounter;
+    G.sayHavenNews = () => {}; G.say = () => {}; G.raiseAidCrisis = () => null; G.resolveWildMonsterEncounter = () => null;
+    let came = 0;
+    try {
+      for (const day of [3, 90]) {
+        for (const x of G.worldMonsters().slice()) G.removeWorldMonster(x);
+        G.state.scholar.day = day; v.lastRaidDay = -99;
+        K.raidDen(G, { key: 'dc' + day, stage: 2, launch: true });
+        if (G.havenRaidTick()) came++;
+      }
+    } finally { G.sayHavenNews = sayH; G.say = sayS; G.raiseAidCrisis = crisis; G.resolveWildMonsterEncounter = fight; }
+    T.ok('CONTROL: a den whose raid is due comes on day 3 and on day 90 alike', came === 2, String(came));
+  }
 
   // Raid size reads the curve (raidExtra, raidMax) on a rich pantry.
   const raidSize = (day) => {
@@ -97,7 +116,22 @@ const K = require('./lib'), T = K.reporter('difficulty-curve');
     return n;
   };
   const sizeEarly = raidSize(5), sizeLate = raidSize(90);
-  T.ok('a rich pantry draws 5 raiders early (the old cap) and more late', sizeEarly === 5 && sizeLate > 5, `early ${sizeEarly} late ${sizeLate}`);
+  // DESIGN CHANGE ON PURPOSE (2026-12-17): nothing is drafted by the size
+  // of the pantry; nine hushwolves about Haven and no den bring no raiders.
+  T.ok('no draft: a rich pantry with nine monsters about draws no raiders, early or late', sizeEarly === 0 && sizeLate === 0, `early ${sizeEarly} late ${sizeLate}`);
+  {
+    const sayH = G.sayHavenNews, sayS = G.say, crisis = G.raiseAidCrisis, fight = G.resolveWildMonsterEncounter;
+    G.sayHavenNews = () => {}; G.say = () => {}; G.raiseAidCrisis = () => null; G.resolveWildMonsterEncounter = () => null;
+    let n = 0;
+    try {
+      for (const x of G.worldMonsters().slice()) G.removeWorldMonster(x);
+      G.state.scholar.day = 90; v.lastRaidDay = -99;
+      const dn = K.raidDen(G, { key: 'dcsize', brood: 3, stage: 2, launch: true });
+      G.havenRaidTick();
+      n = [dn.head].concat(dn.brood).filter(x => x.raidHome && x.raidHome.key === dn.key).length;
+    } finally { G.sayHavenNews = sayH; G.say = sayS; G.raiseAidCrisis = crisis; G.resolveWildMonsterEncounter = fight; }
+    T.ok('the raid is its den: the head and its brood of three come', n === 4, String(n));
+  }
 
   // Villager production and the stranger roll read the curve.
   T.ok('villager production reads the curve in villagerMealDay', /this\.villagerDayProduction\(person, vid, v\) \* _curveProd/.test(K.readSrc('src/js/game.js')));

@@ -241,8 +241,13 @@ function has(fn) { return typeof Game[fn] === 'function'; }
     const m = Game.mshipState();
     // People choose Haven only when it looks better than home (2026-11-17):
     // prepared here so an applicant exists for the waiting check.
+    // (2026-12-17, applications by cause: someone applies for a real
+    // reason; here a neighbour's famine.)
     const vs0 = Game.villageStandingOf; Game.villageStandingOf = () => -1;
+    const ov0 = (Game.state.otherVillages || []).find(o => o && !o.extinct && (o.population | 0) > 3);
+    const fam0 = ov0 && ov0.famine; if (ov0) ov0.famine = { day: 1 };
     const app = Game.genApplicant();
+    if (ov0) ov0.famine = fam0;
     Game.villageStandingOf = vs0;
     ok(!!app && !!app.fromVillage, 'an applicant names the village they would leave', JSON.stringify(app && app.fromVillage));
     app.reputation = 'good';

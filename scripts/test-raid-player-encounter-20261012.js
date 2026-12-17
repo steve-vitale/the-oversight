@@ -34,11 +34,13 @@ async function freshGame(seed) {
   // blockages — test setup, not game behavior under test)
   try { Game.map.px = hx; Game.map.py = hy; } catch (e) {}
   try { if (!Game.playerAtHaven()) Game.travelTo(hx, hy); } catch (e) {}
-  // open the raid gate: 3+ monsters, 3k+ pantry (bait — the gate isn't
-  // what's under test; the player-encounter logic is)
-  let mons = Game.worldMonsters().length;
-  const ids = ['hushwolf', 'bulldozer', 'choir_toad'];
-  for (let i = mons; i < 3; i++) { try { Game.spawnWorldMonster({ id: ids[i % 3] }, hx + 2, hy + 1, {}); } catch (e) {} }
+  // A den of three whose raid can be made due, and 3k+ pantry (bait — the
+  // gate isn't what's under test; the player-encounter logic is).
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-12-17, raid-sources): a raid comes
+  // from a known den, never a roll and a draft of whatever is about.
+  const defOf = (id) => (Game.data.monsters || []).find(d => d.id === id);
+  const den = require('./godpath/lib').raidDen(Game, { x: Math.min(8, hx + 2), y: Math.min(8, hy + 1), mdef: defOf('hushwolf'), broodDef: defOf('choir_toad'), brood: 4, stage: 2 }); // five, as the curve's raids were: enough that one can get past the door
+  Game.__testDenKey = den.key;
   try {
     const pk = Math.round(((v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0)));
     if (pk < 3000 && Game.stockPantry) Game.stockPantry(90000, 'Bait');
@@ -52,6 +54,8 @@ async function freshGame(seed) {
 // old "day - 8" no longer cleared the gate and the raid never fired. The
 // cooldown is not under test: clear whatever the curve asks for today.
 function armRaid(Game, v) {
+  const ds = Game.raidState().dens[Game.__testDenKey];
+  if (ds) ds.launch = true; // the den's raid is due (its warnings are not under test)
   const day = Game.state.scholar.day || 10;
   let cd = 7;
   try { const cv = Game.curveAt ? Game.curveAt(day) : null; if (cv) cd = cv.raidCooldown; } catch (e) { console.warn('curve', e); }
@@ -116,13 +120,16 @@ async function main() {
     Game.pendingMonsterId = 'feast_beast_test';
     armRaid(Game, v);
     let fired = false, tries = 0;
+    // (each try re-arms the den: a fired night spends its launch)
     while (!fired && tries < 60 && !Game.over) { tries++; fired = Game.havenRaidTick(); }
     Game.resolveWildMonsterEncounter = _enc2;
     ok(fired, 'raid fired');
     ok(Game.pendingMonsterId === 'feast_beast_test', `pending NOT overwritten (still '${Game.pendingMonsterId}')`);
+    // (2026-12-17) A den's raiders still standing go home after the night
+    // (no lingering siege), and the pending feast draw is still the one.
     const wms = Game.worldMonsters();
-    const lingered = wms.filter(m => m.lingering).length;
-    ok(lingered > 0, `${lingered} live raider(s) linger at the treeline instead of clobbering`);
+    const raidersBack = wms.filter(m => m.raidHome && (m.hp || 0) > 0);
+    ok(raidersBack.length > 0 && raidersBack.every(m => !m.lingering && m.tx === m.raidHome.x && m.ty === m.raidHome.y), `${raidersBack.length} live raider(s) went back to their den instead of clobbering`);
   }
 
   console.log('TEST 3: normal case — player faces a live raider');
@@ -136,6 +143,12 @@ async function main() {
     // facing branch is what is under test, so, as TEST 2 does, defenders
     // wound but do not kill; the fights themselves are not under test here.
     const { Game, v } = await freshGame(99);
+    // (2026-12-17) Five raiders against five defenders are all met at the
+    // door now (raids come from dens; no draft makes the numbers). The
+    // branch under test needs a raider past the door without a rout: all
+    // but one of the people at home shelter behind the barricade, so one
+    // defender meets one raider and Haven, mostly sheltered, stands.
+    { const home = (v.roster || []).filter(id => id !== Game.villagerId && !((v.away || {})[id])); Game.isSheltered = (id) => home.indexOf(id) > 0; }
     const _enc3 = Game.resolveWildMonsterEncounter;
     Game.resolveWildMonsterEncounter = function (vid, m) {
       try { if (m && (m.hp || 0) > 0) m.hp = Math.min(m.hp, 10); } catch (e) {}

@@ -3528,22 +3528,22 @@
   {
    "id": "haven-raid-drafts-titans",
    "area": "godpath",
-   "why": "the raid draft takes titan and campaign pieces again (the census: a Herald met at Haven up to 42 times a run)",
-   "file": "src/js/havenGrowth.js",
-   "find": "try { monsters = monsters.filter(m => !(m.titan || m.campaign || m.networkNode || (this.isTitan && this.isTitan(m.id)))); } catch (e) { console.warn('raid draft titans', e); }",
-   "replace": "/* titans drafted */",
+   "why": "a titan or campaign piece makes a raid den again, so its raids bring it to Haven (the census: a Herald met at Haven up to 42 times a run). Moved 2026-12-17: the raid draft is gone; raids come from dens (raidSources.js raidDens)",
+   "file": "src/js/raidSources.js",
+   "find": "const notTitan = (m, id) => !(m && (m.titan || m.campaign || m.networkNode)) && !(this.isTitan && this.isTitan(id));",
+   "replace": "const notTitan = () => true;",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-haven-scatter.js"
+     "cmd": "scripts/godpath/test-raid-sources.js"
     }
    ]
   },
   {
    "id": "haven-raiders-stay-at-door",
    "area": "godpath",
-   "why": "a raider the door met and that still stands stays on Haven's tile and walks onto the bearer (the commonest Haven fight in the census)",
+   "why": "a raider the door met and that still stands stays on Haven's tile and walks onto the bearer (the commonest Haven fight in the census). Moved 2026-12-17: every raider is a den's and goes home to it after the night",
    "file": "src/js/havenGrowth.js",
-   "find": "        try { this.raiderWithdraw(m); } catch (e) { console.warn('raid withdraw', e); }",
+   "find": "        try { if (this.raidGoHome) this.raidGoHome(m); } catch (e) { console.warn('raid go home', e); }",
    "replace": "",
    "checks": [
     {
@@ -4844,6 +4844,230 @@
     }
    ],
    "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (a fight a player chose or was caught into, not one the harness waited into)"
+  },
+  {
+   "id": "agency-apply-famine-ignored",
+   "area": "brain",
+   "why": "famine at home is a reason to leave",
+   "file": "src/js/membership.js",
+   "find": "      if (ctx.famine) out.famine = (A.famine || 0) * rest;",
+   "replace": "      if (false) out.famine = (A.famine || 0) * rest;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve: \"People are finite. They must come from another village.\" (newcomers leave for a cause)"
+  },
+  {
+   "id": "agency-apply-anyone-comes",
+   "area": "brain",
+   "why": "the applicant is the one who leaves, and a gone applicant does not come",
+   "file": "src/js/membership.js",
+   "find": "      if (opts.faceId) {",
+   "replace": "      if (false && opts.faceId) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "sense review 2026-12-17: _migFace removed the wrong person"
+  },
+  {
+   "id": "agency-growth-from-nowhere",
+   "area": "brain",
+   "why": "a village refills only from the finite road",
+   "file": "src/js/membership.js",
+   "find": "        if ((rds0.nomads | 0) <= 0) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve: \"People are finite.\""
+  },
+  {
+   "id": "food-scatter-carry-wounded-full",
+   "area": "food",
+   "why": "a wounded runner carries half",
+   "file": "src/js/scatter.js",
+   "find": "(h !== undefined && h <= C.woundedAt) ? C.carryKcal / 2 : C.carryKcal",
+   "replace": "C.carryKcal",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "sense review 2026-12-17: what people would grab and carry"
+  },
+  {
+   "id": "agency-scatter-peril-omniscient",
+   "area": "brain",
+   "why": "a beast near a fire is known only on ground the bearer has seen",
+   "file": "src/js/scatter.js",
+   "find": "          if (!seen[mx + ',' + my]) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "\"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "agency-raid-unwarned",
+   "area": "brain",
+   "why": "a raid comes only after tracks and scouts",
+   "file": "src/js/raidSources.js",
+   "find": "      if (s.stage === 2 && s.intent >= raidAt && d - s.stageDay >= num(A.scoutDays, 2)) {",
+   "replace": "      if (s.intent >= raidAt) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve chose: the player can see it building"
+  },
+  {
+   "id": "agency-raid-temperament-blind",
+   "area": "brain",
+   "why": "who leads and who they are weigh the push to raid",
+   "file": "src/js/raidSources.js",
+   "find": "      out.mult = ((ch.bold + lb) / 2) * (1.5 - ch.giving);",
+   "replace": "      out.mult = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve: \"plus a leader or members with certain personlities\""
+  },
+  {
+   "id": "agency-raid-allied-still-raids",
+   "area": "brain",
+   "why": "an ally does not build toward raiding Haven",
+   "file": "src/js/raidSources.js",
+   "find": "      try { if (this.isAllied && this.isAllied('haven', ov.id)) { out.checked = 'allied'; return out; } } catch (e) { warn('allied', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve chose: the player can check it (ally)"
+  },
+  {
+   "id": "agency-raid-feed-useless",
+   "area": "brain",
+   "why": "feeding a hungry neighbour cuts its resolve",
+   "file": "src/js/raidSources.js",
+   "find": "          s.intent = +(s.intent * num(A.feedKeeps, 0.4)).toFixed(4);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve chose: the player can check it (feed or trade)"
+  },
+  {
+   "id": "combat-raid-hold-whole-roster",
+   "area": "combat",
+   "why": "hold counts the able at home, not the whole roster",
+   "file": "src/js/villageAgency.js",
+   "find": "        try { fighters = this.havenAsSeen ? this.havenAsSeen().strength : (this.state.village.roster || []).length; }",
+   "replace": "        try { fighters = (this.state.village.roster || []).length; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "sense review 2026-12-17: hold won free"
+  },
+  {
+   "id": "combat-raid-fight-dice",
+   "area": "combat",
+   "why": "fight is fought, not drawn",
+   "file": "src/js/villageAgency.js",
+   "find": "        try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: true }); }",
+   "replace": "        try { rec = { outcome: Math.random() < 0.15 ? 'vDie' : 'vKill', vTaken: 0 }; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "agency-away-raid-sated-den",
+   "area": "brain",
+   "why": "only a hungry den hunts its ground",
+   "file": "src/js/villagePressure.js",
+   "find": "        if (!dn || !((RS.dens[dn.key] || {}).stage >= 1)) continue;",
+   "replace": "        if (!dn) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve: raids are a known consequence, not a roll"
+  },
+  {
+   "id": "agency-headliner-walks-on-haven",
+   "area": "brain",
+   "why": "a lapsed headliner claims ground instead of parking by Haven",
+   "file": "src/js/stageBeats.js",
+   "find": "          rec.status = 'claimed';",
+   "replace": "          rec.status = 'seeking';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve chose: \"A headliner nobody killed claims ground and builds a brood there, instead of parking by Haven\""
+  },
+  {
+   "id": "agency-den-raiders-stay",
+   "area": "brain",
+   "why": "a den's raiders go back to it",
+   "file": "src/js/raidSources.js",
+   "find": "      m.tx = m.raidHome.x; m.ty = m.raidHome.y; m.lingering = false;",
+   "replace": "      m.lingering = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "coordinator 2026-12-17: they come from a known den and go back to it"
+  },
+  {
+   "id": "agency-apply-peek-invents",
+   "area": "brain",
+   "why": "asked outright, genApplicant names someone with no reason to leave",
+   "file": "src/js/membership.js",
+   "find": "(peek ? !(push > 0) : res < (A.threshold || 1))",
+   "replace": "(peek ? false : res < (A.threshold || 1))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve 2026-11-17: \"People are finite. They must come from another village.\""
+  },
+  {
+   "id": "agency-den-never-grows",
+   "area": "brain",
+   "why": "an unchecked den holds no more brood the longer it stands",
+   "file": "src/js/raidSources.js",
+   "find": "      return Math.min(num(A.broodCap, 8), num(A.broodMax, 3) + grown);",
+   "replace": "      return num(A.broodMax, 3) + 0 * grown;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve chose: a source grows in power if unchecked"
   }
  ]
 }

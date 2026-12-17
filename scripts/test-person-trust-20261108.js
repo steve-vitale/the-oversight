@@ -238,7 +238,18 @@ const BASELINE = {
   // gives the pin above exactly (FORAGE 10, HUNT 15, entries 82, maxTrust
   // 67). Measured twice, identical. Only the failing kinds move; tolerance
   // stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 7, SEEK: 12, HUNT: 8 },
+  // Re-pinned 2026-12-17 (agent/w8, applications by cause; Steve: "People
+  // are finite. They must come from another village."): applications now
+  // come from a neighbour's own reasons, not a daily notability roll, so
+  // fewer people join this Haven in its first 30 days and the errand mix
+  // moves. FORAGE 7 -> 5 leaves the bar; WATER 214, EAT 17, SEEK 11,
+  // HUNT 6, LEAVE 1 stay inside; entries 76, maxTrust 86, trustedOpen 5.
+  // Bisected: the base 6b851af34 gives the pin above exactly (FORAGE 7);
+  // the same base with only commit c45beeb4f's files (membership.js,
+  // game.js, migration.json) gives FORAGE 5; the scatter and raid commits
+  // keep FORAGE 5. Measured twice, identical. Only the failing kind moves;
+  // tolerance stays ±25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 5, SEEK: 12, HUNT: 8 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];

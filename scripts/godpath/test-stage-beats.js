@@ -89,8 +89,12 @@ const K = require('./lib');
   Game.stageBeatsTick();
   Game.stageBeatsTick();
   const d1 = Math.abs(m2.tx - hx) + Math.abs(m2.ty - hy);
-  T.ok('lapsed headliner is seeking Haven', h2.status === 'seeking' && m2.seekHaven === true);
-  T.ok('it stepped toward Haven (or was already beside it)', d1 < d0 || d0 <= 1, `${d0} -> ${d1}`);
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-12-17, raid design): a headliner
+  // nobody killed claims the ground it stands on and grows a brood there;
+  // its raid is a known source (raidSources.js), warned first, not a walk.
+  T.ok('lapsed headliner claims its ground', h2.status === 'claimed' && !!m2.claimsGround && m2.claimsGround.x === m2.tx && m2.claimsGround.y === m2.ty, JSON.stringify(m2.claimsGround));
+  T.ok('it holds that ground (no walk on Haven)', d1 === d0, `${d0} -> ${d1}`);
+  T.ok('its den is a raid source Haven can know', Game.raidDens().some(dn => dn.head === m2), JSON.stringify(Game.raidDens().map(dn => dn.key)));
 
   T.section('stage choices change the board');
   const cap0 = Game.worldMonsterCap();

@@ -137,9 +137,13 @@ async function wipeLeg(leg) {
   const livingBefore = G.npcIds().length;
   let raids = 0, breaches = 0;
   for (let night = 0; night < 6 && G.npcIds().length; night++) {
-    // Fresh teeth each night: eight big raiders close to Haven.
+    // Fresh teeth each night: a den of eight big raiders close to Haven
+    // whose raid is due. DESIGN CHANGE ON PURPOSE (Steve 2026-12-17): raids
+    // come from a known den (raidSources.js), so the forced night is that
+    // den's launched raid, not a roll and a draft.
     for (const x of G.worldMonsters().slice()) G.removeWorldMonster(x);
-    for (let i = 0; i < 8; i++) G.spawnWorldMonster({ id: 'reunion' }, Math.min(8, hx + (i % 3)), Math.min(8, hy + 1 + (i % 2)), {});
+    const big = (G.data.monsters || []).find(d => d.id === 'reunion');
+    K.raidDen(G, { mdef: big, broodDef: big, brood: 7, x: Math.min(8, hx + 1), y: Math.min(8, hy + 1), stage: 2, launch: true });
     v.lastRaidDay = -99;
     G.pendingEncounter = false; G.pendingMonsterId = null;
     for (const id of G.npcIds()) { v.health = v.health || {}; if ((v.health[id] || 0) <= 0) continue; v.health[id] = Math.max(v.health[id], 60); }

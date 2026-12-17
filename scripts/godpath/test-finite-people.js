@@ -54,11 +54,22 @@ const K = require('./lib'), T = K.reporter('finite-people');
   T.ok('room, food and a lower home: they are drawn', G.migrantDrawn().length === G.migrantSources().length);
 
   T.section('they choose to leave: an accepted application');
-  const app = G.genApplicant();
+  // DESIGN CHANGE ON PURPOSE (2026-12-17, applications by cause): an
+  // application is a real person in a drawn village whose own reasons
+  // (famine, trouble, kin, Haven's name) carried them over the line
+  // (applicantResolveTick), never a daily draw; genApplicant writes up that
+  // person. The pick here is a famine leaver from the first drawn village.
+  const pickOf = (cause) => {
+    const ov = ovs().find(v => v.id === G.migrantDrawn()[0].id);
+    if (!ov.roster) G.genVillageRoster(ov);
+    const face = ov.roster.find(p => p && p.alive !== false && p.age >= 18);
+    return { ov, face, cause };
+  };
+  const pk = pickOf('famine');
+  const app = G.genApplicant(pk);
+  T.ok('the applicant is that village\'s own person', !!app && app.faceId === pk.face.id && app.name === pk.face.name && app.cause === 'famine');
   T.ok('the applicant names the village they live in', !!app && ovs().some(v => v.id === app.fromVillage), JSON.stringify(app && { from: app.fromVillage, name: app.name }));
   const src = ovs().find(v => v.id === app.fromVillage);
-  if (!src.roster) G.genVillageRoster(src);
-  src.roster[0].name = app.name; // their face in their village
   const pop0 = src.population, faces0 = src.roster.length, region0 = region(), op0 = src.opinion || 0;
   app.arriveDay = 0; m.arrivals.push(app);
   G.arrivalTick();
@@ -74,7 +85,7 @@ const K = require('./lib'), T = K.reporter('finite-people');
   {
     const real = G.takeMigrant;
     G.takeMigrant = (id) => ({ ok: true, id, name: 'nowhere' });
-    const a2 = Object.assign(G.genApplicant(), { arriveDay: 0 });
+    const a2 = Object.assign(G.genApplicant(pickOf('name')), { arriveDay: 0 });
     const before = region();
     m.arrivals.push(a2); G.arrivalTick();
     T.ok('CONTROL: the region gains a person from nowhere (the old leak)', region() === before + 1);
@@ -152,13 +163,26 @@ const K = require('./lib'), T = K.reporter('finite-people');
   G.state.pendingRaidDefense = null; G.state.pendingBeg = null;
   if (G.state.village) G.state.village.raidCooldownUntil = 0;
   const young = G._raidCooldownYoung; G._raidCooldownYoung = () => false;
-  let raided = false;
-  for (let d = 0; d < 400 && !raided; d++) { G.migrationDaily(); raided = !!G.state.pendingRaidDefense; }
-  T.ok('a village that lost people to Haven and hates it stages a raid', raided && G.state.pendingRaidDefense.villageId === raider.id && raider.grudgeRaids >= 1);
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-12-17, raid-sources): the grudge
+  // raid is no daily roll. The grudge grows the village's intent
+  // (raidSources.js villageRaidDrive), weighed by its leader's and its
+  // people's temperaments against how Haven looks; word reaches Haven
+  // first, then the spears. The village knows where Haven is (lore stub).
+  const knew = G.villageKnowsVillage; G.villageKnowsVillage = (a, b) => a === raider.id || knew.call(G, a, b);
+  if (!raider.roster) G.genVillageRoster(raider);
+  raider.roster.forEach(p => { if (p && p.age >= 18) p.temperament = 'bold'; });
+  const mood0 = G.raidSourcesDaily && G.villageRaidDrive(raider);
+  const runDays = (n, stop) => { for (let d = 0; d < n && !stop(); d++) { G.state.scholar.day++; G.raidSourcesDaily(); } };
+  let raided = false, wordFirst = false;
+  runDays(120, () => { const s = G.raidState().villages[raider.id]; if (s && s.stage >= 1 && !G.state.pendingRaidDefense) wordFirst = true; raided = !!G.state.pendingRaidDefense; return raided; });
+  T.ok('a village that lost people to Haven and hates it stages a raid', raided && G.state.pendingRaidDefense.villageId === raider.id && raider.grudgeRaids >= 1, JSON.stringify(mood0));
+  T.ok('and Haven heard it was coming first', wordFirst && said.some(l => l.includes(raider.name) && /talks about Haven/.test(l)));
   G.state.pendingRaidDefense = null;
   raider.opinion = 10; for (const ov of ovs()) if (ov !== raider) ov.lostToHaven = 0; let raided2 = false;
-  for (let d = 0; d < 400 && !raided2; d++) { G.migrationDaily(); raided2 = !!G.state.pendingRaidDefense; }
+  G.state.scholar.day += 30;
+  runDays(120, () => (raided2 = !!G.state.pendingRaidDefense));
   T.ok('CONTROL: the same village without the grudge does not', !raided2);
+  G.villageKnowsVillage = knew;
   G._raidCooldownYoung = young;
 
   T.section('a crowded Haven pushes its doubters out');
@@ -191,21 +215,27 @@ const K = require('./lib'), T = K.reporter('finite-people');
   T.ok('every village emptied: a road person can still be taken in', ti() && ti().ok === true, JSON.stringify(ti()));
   G._roads().nomads = 0;
   T.ok('villages emptied and nobody left on the road: take-in is off, and says why', ti() && ti().ok === false && /passing through/.test(ti().why), JSON.stringify(ti()));
-  T.ok('an emptied world: no applicant is invented', G.genApplicant() === null);
+  T.ok('an emptied world: no applicant is invented', G.applicantResolveTick() === null && G.genApplicant(G.applicantResolveTick()) === null);
 
-  T.section('villages have children, back toward their own size');
+  // DESIGN CHANGE ON PURPOSE (2026-12-17, Steve: people come from
+  // somewhere): a thinned village refills from the road, one settler per
+  // growth.everyDays, never from a daily chance.
+  T.section('villages refill from the road, back toward their own size');
   {
-    const v = ovs()[0];
+    const v = ovs()[0], rd = G._roads(), dd = () => G.state.scholar.day;
     v.extinct = false; v.famine = null; v.homePop = 9; v.population = 5;
-    R.growth.dailyChance = 1;
+    for (const o of ovs()) if (o !== v) o.lastSettlerDay = dd();
+    rd.nomads = 3; v.lastSettlerDay = dd() - R.growth.everyDays;
     G.villageGrowthTick();
-    T.ok('a fed village below its size gains one', v.population === 6);
-    v.population = 9; G.villageGrowthTick();
+    T.ok('a fed village below its size takes in one from the road', v.population === 6 && rd.nomads === 2);
+    G.villageGrowthTick();
+    T.ok('one settler per interval, not one a day', v.population === 6);
+    v.population = 9; v.lastSettlerDay = dd() - R.growth.everyDays; G.villageGrowthTick();
     T.ok('never past the size it began at (people stay finite)', v.population === 9);
     v.population = 5; v.famine = { day: 1 }; G.villageGrowthTick();
-    T.ok('CONTROL: a starving village has no children', v.population === 5);
-    v.famine = null; R.growth.dailyChance = 0; G.villageGrowthTick();
-    T.ok('CONTROL: at chance 0 nothing grows', v.population === 5);
+    T.ok('CONTROL: a starving village takes no one in', v.population === 5);
+    v.famine = null; rd.nomads = 0; G.villageGrowthTick();
+    T.ok('CONTROL: nobody on the road, nobody settles', v.population === 5);
     T.ok('the day calls it', /this\.villageGrowthTick\(\)/.test(K.readSrc('src/js/membership.js')));
   }
 

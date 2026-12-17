@@ -20,12 +20,15 @@ const K = require('./godpath/lib');
   Game.tableActive = () => false;
   const sch = Game.state.scholar;
   sch.awayNews = [];
-  let raided = false;
-  for (let i = 0; i < 200 && !raided; i++) {
-    v.lastRaidDay = -100;
-    raided = Game.havenRaidTick();
-  }
-  T.ok('a raid fired (18% roll, retried)', raided);
+  // DESIGN CHANGE ON PURPOSE (Steve 2026-12-17, raid-sources): no raid
+  // roll. The three are a den (the first claims the ground, the others are
+  // its brood) whose raid is due after its warnings.
+  mons[0].claimsGround = { x: 1, y: 1, day: 0, key: 't' };
+  mons[1].broodOf = mons[2].broodOf = 'claim:t';
+  Game.raidState().dens['claim:t'] = { intent: 1, stage: 2, stageDay: 0, lastRaid: -999, launch: true, x: 1, y: 1 };
+  v.lastRaidDay = -100;
+  const raided = Game.havenRaidTick();
+  T.ok('the den\'s raid fired', raided);
   const news = (sch.awayNews || []).filter(n => /RAID at Haven/.test(n));
   T.ok('raid while away lands in awayNews', news.length === 1, JSON.stringify(sch.awayNews));
   T.done();

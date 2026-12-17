@@ -142,6 +142,36 @@ function fight(Game, monsterId, o) {
   return mf;
 }
 
+// raidDen(Game, {x, y, mdef, wave, brood, broodDef, stage, intent, launch, key})
+//   -> {key, head, brood}: a known raid source (src/js/raidSources.js, Steve
+// 2026-12-17: raids come from a known den or village, never a roll). A
+// monster claims the ground at (x, y) (default two east of Haven), with
+// `brood` lesser monsters bound to it; its warning stage and launch are set
+// as given. launch: true makes the next havenRaidTick that den's raid.
+function raidDen(Game, o) {
+  o = o || {};
+  const v = Game.state.village || {};
+  const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+  const x = o.x != null ? o.x : Math.min(8, hx + 2), y = o.y != null ? o.y : hy;
+  const mons = (Game.data && Game.data.monsters) || [];
+  const def = o.mdef || mons.find(d => (d.wave | 0) === (o.wave || 3) && !d.titan) || mons.find(d => !d.titan);
+  const small = o.broodDef || mons.find(d => (d.wave | 0) === 1 && !d.titan) || def;
+  const day = ((Game.state && Game.state.scholar) || {}).day || 0;
+  const id = o.key || ('den_' + x + '_' + y + '_' + day);
+  const key = 'claim:' + id;
+  const head = Game.spawnWorldMonster(def, x, y, {});
+  head.tx = x; head.ty = y;
+  head.claimsGround = { x, y, day, key: id };
+  const brood = [];
+  for (let i = 0; i < (o.brood != null ? o.brood : 2); i++) {
+    const b = Game.spawnWorldMonster(small, x, y, {});
+    if (b) { b.tx = x; b.ty = y; b.broodOf = key; brood.push(b); }
+  }
+  const R0 = Game.raidState();
+  R0.dens[key] = { intent: o.intent || 0, stage: o.stage || 0, stageDay: day, lastRaid: -999, launch: !!o.launch, x, y };
+  return { key, head, brood };
+}
+
 // captureSays(Game) -> array that fills with every Game.say() line.
 function captureSays(Game) {
   const lines = [];
@@ -200,5 +230,5 @@ function withDeedGates(Game) { deedGates(Game, true); return Game; }
 module.exports = {
   ROOT, H, readJSON, readSrc, phase, reporter, load, newRun, abilityIds,
   giveAbility, openSlots, fight, captureSays, teleEvents, findConvoChoice,
-  deedGates, withDeedGates,
+  deedGates, withDeedGates, raidDen,
 };

@@ -81,8 +81,15 @@ const K = require('./lib'), T = K.reporter('roads');
     T.ok('feuding villages raid each other', G.feudTick() === 1 && B.pantryKcal + Cv.pantryKcal < k0);
     C.feud.weeklyRaidChance = wr;
     T.ok('a feuding village does not bind into a realm', G.villageInDisorder(B.id));
-    const mig = K.readSrc('src/js/membership.js');
-    T.ok('a feud turns their grudge raids away from Haven', /villageFeuding && this\.villageFeuding\(ov\.id\)\) continue/.test(mig));
+    // Raids come from known sources now (Steve 2026-12-17, raid-sources):
+    // the grudge roll is gone, and a feuding village's drive toward Haven is
+    // checked by its disorder. Design changed on purpose: the old source
+    // regex is replaced by the behaviour.
+    const knew = G.villageKnowsVillage; G.villageKnowsVillage = () => true;
+    const calm = G.state.otherVillages.find(v => v && v !== B && v !== Cv && !G.villageInDisorder(v.id));
+    T.ok('a feud turns their grudge raids away from Haven', G.villageRaidDrive(B).checked === 'disorder' && G.villageRaidDrive(B).push === 0, JSON.stringify(G.villageRaidDrive(B)));
+    T.ok('CONTROL: a village at peace is not held back by disorder', calm && G.villageRaidDrive(calm).checked !== 'disorder', JSON.stringify(calm && G.villageRaidDrive(calm)));
+    G.villageKnowsVillage = knew;
   }
 
   T.section('the chaos road climbs the rungs');
@@ -201,7 +208,20 @@ const K = require('./lib'), T = K.reporter('roads');
     G.state.otherVillages.forEach(v => { if (v && v !== kids) v.famine = true; });
     kids.famine = false; kids.homePop = 10; kids.population = 1;
     const realR = Math.random; let born = 0;
-    for (let i = 0; i < 400 && !born; i++) born = G.villageGrowthTick();
+    // People come from somewhere (Steve 2026-12-17, no dice): a thinned
+    // village refills only from the finite road, one settler per
+    // growth.everyDays. Design changed on purpose: there is no daily roll
+    // left to retry, so the test puts one nomad on the road and lets the
+    // settling interval pass.
+    const rdz = G._roads(), nom0 = rdz.nomads;
+    G.state.otherVillages.forEach(v => { if (v) v.lastSettlerDay = day(); });
+    rdz.nomads = 0; kids.lastSettlerDay = day() - 400;
+    const none = G.villageGrowthTick();
+    T.ok('CONTROL: with nobody on the road, nobody settles', none === 0 && kids.population === 1, String(none));
+    rdz.nomads = 1;
+    born = G.villageGrowthTick();
+    T.ok('the settler leaves the road', rdz.nomads === 0, String(rdz.nomads));
+    rdz.nomads = nom0;
     T.ok('a newcomer is a named adult, never a child', born === 1 && kids.population === 2 && kids.roster.length === 2 && kids.roster[1].age >= 18 && /wanderer/.test(kids.news[kids.news.length - 1]), JSON.stringify(kids.roster.map(r => r.age)));
     const fresh = { id: 'village_fx', population: 30 };
     G.genVillageRoster(fresh);
