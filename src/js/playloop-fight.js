@@ -138,26 +138,36 @@
     const threat = foe ? `<div class="pl-threat hot" role="status"><b>${esc(cap(foe.name))}</b><span>${foe.dist} pace${foe.dist === 1 ? '' : 's'}${sc.foes.length > 1 ? ` · +${sc.foes.length - 1} more` : ''} · ${healthOf(foe)}</span></div>` : '';
     const tells = sc.foes.slice(0, 2).map(f2 => tellLine(f2, sc.foes.length > 1));
     const lines = newLines(g);
+    // The signature's pinned signs (its ratings, a trial's charge) lead the
+    // message line.
+    const signs = sc.signs || [];
     const blocked = Object.values(v.blocked || {});
-    // A short phone (736) keeps three up front, a tall one four.
-    const pk = pickMain(v.choices || [], window.innerHeight < 780 ? 3 : 4);
-    const list = st8.more ? pk.rest : pk.main;
-    const body = v.mine
-      ? `<div class="pl-choices pl-fc-list">${list.map(choiceBtn).join('')}</div>
-        <div class="pl-fc-row">${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}</div>`
-      : `<div class="pl-choices pl-fc-list"><button type="button" class="pl-choice dim" disabled><span>Their turn</span><small>Watch what it does.</small></button></div>`;
-    root.innerHTML = `<div class="pl pl-place pl-fc">
-      <div class="pl-art pl-fc-art">${svg}${threat}
-        <div class="pl-pills"><span role="status" class="pl-fc-turn${v.mine ? ' on' : ''}">${esc(turn)}</span><span>Health ${hp}% · Food ${food}%</span></div></div>
-      <div class="pl-pad">
-        <div class="pl-title"><h1>${esc(name)}</h1></div>
-        <p class="pl-line pl-fc-tell" data-pl="tell">${esc(tells.join(' '))}</p>
-        ${lines.length ? `<p class="pl-taught pl-fc-log">${esc(lines.join(' '))}</p>` : ''}
-        ${blocked.length ? `<p class="pl-taught">${esc(blocked.join(' '))}</p>` : ''}
-        ${body}
-        <div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>` : '<span></span>'}</div>
-      </div></div>`;
+    // A short phone (736) keeps three up front, a tall one four; when long
+    // promises would push the list past one screen, one fewer up front (the
+    // rest stay under More choices).
     style();
+    const base = window.innerHeight < 780 ? 3 : 4;
+    for (let max = base; ; max--) {
+      const pk = pickMain(v.choices || [], max);
+      const list = st8.more ? pk.rest : pk.main;
+      const body = v.mine
+        ? `<div class="pl-choices pl-fc-list">${list.map(choiceBtn).join('')}</div>
+          <div class="pl-fc-row">${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}</div>`
+        : `<div class="pl-choices pl-fc-list"><button type="button" class="pl-choice dim" disabled><span>Their turn</span><small>Watch what it does.</small></button></div>`;
+      root.innerHTML = `<div class="pl pl-place pl-fc">
+        <div class="pl-art pl-fc-art">${svg}${threat}
+          <div class="pl-pills"><span role="status" class="pl-fc-turn${v.mine ? ' on' : ''}">${esc(turn)}</span><span>Health ${hp}% · Food ${food}%</span>${sc.allies.length ? `<span class="pl-fc-with">${sc.allies.length} with you</span>` : ''}</div></div>
+        <div class="pl-pad">
+          <div class="pl-title"><h1>${esc(name)}</h1></div>
+          <p class="pl-line pl-fc-tell" data-pl="tell">${esc(tells.join(' '))}</p>
+          ${signs.length || lines.length ? `<p class="pl-taught pl-fc-log">${signs.length ? `<b class="pl-fc-sign" data-pl="signs">${esc(signs.join(' · '))}</b> ` : ''}${esc(lines.join(' '))}</p>` : ''}
+          ${blocked.length ? `<p class="pl-taught">${esc(blocked.join(' '))}</p>` : ''}
+          ${body}
+          <div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>` : '<span></span>'}</div>
+        </div></div>`;
+      const se = document.scrollingElement || document.documentElement;
+      if (st8.more || !v.mine || max <= 2 || se.scrollHeight <= window.innerHeight + 1) break;
+    }
     root.querySelectorAll('[data-pl-fc]').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();
@@ -165,7 +175,7 @@
         st8.more = false;
         try {
           const r = g.fightChoose(btn.dataset.plFc);
-          if (r && r.ok === false && r.why) g.say(r.why);
+          if (r && r.ok === false && r.why && !r.refused) g.say(r.why);
         } catch (e) { console.warn('[pl-fight] choose', e); }
         rerender();
       };
@@ -190,6 +200,7 @@
       .pl-fc .pl-fc-look{font-style:normal;opacity:.9}
       .pl-fc .pl-fc-turn.on{background:#F5A524;color:#1A1408}
       .pl-fc .pl-fc-tell{margin:4px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      .pl-fc .pl-fc-sign{font-style:normal;font-weight:700;color:var(--pl-text)}
       .pl-fc .pl-fc-log{margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       .pl-fc .pl-fc-list .pl-choice small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       .pl-fc .pl-fc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}

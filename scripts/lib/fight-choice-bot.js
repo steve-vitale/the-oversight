@@ -83,7 +83,8 @@ function turn(P, st) {
     // that will not weaken is read in two.
     // A slow bleed is not a lost fight: the race counts only when you would
     // fall within ten turns at this rate.
-    losing = (n >= 3 && ((rtd < 10 && rtd < rtk * 0.85) || (deadly && rtk > 20))) || (death && rtk > 20);
+    // The two-turn read of a deadly thing needs it to be hurting you.
+    losing = (n >= 3 && ((rtd < 10 && rtd < rtk * 0.85) || (deadly && rtk > 20))) || (death && rtk > 20 && (n >= 3 || z.hp < 0.8));
   }
   const low = st.committed ? hpf < 0.35 : (hpf < 0.3 && foeHp > 0.4);
   if (low || losing) {

@@ -1823,6 +1823,129 @@
      "cmd": "scripts/fight-parity.js --seeds 2"
     }
    ]
+  },
+  {
+   "id": "combat-fight-choices-health-shown-unknown",
+   "area": "combat",
+   "why": "the scene shows a foe's health as a number before its attack has been survived (\"If you don't know, it doesn't show.\")",
+   "file": "src/js/fightChoices.js",
+   "find": "hp: k ? frac(m) : null,",
+   "replace": "hp: frac(m),",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    },
+    {
+     "cmd": "scripts/test-fight-choices.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-strike-behind-picket",
+   "area": "combat",
+   "why": "the union rep behind its picket line is offered as a strike the engine refuses: the card promises a blow that never lands and the turn is lost",
+   "file": "src/js/fightChoices.js",
+   "find": "        if (untouchable(m)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-counter-unnamed",
+   "area": "combat",
+   "why": "a known counter (the choir toad's shout) is not named on the choice that performs it: the choice player loses the trick the grid player uses",
+   "file": "src/js/fightChoices.js",
+   "find": "        case 'shout': mark(by('act:shout'), ctr); break;",
+   "replace": "        case 'shout': break;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-counter-unknown-named",
+   "area": "combat",
+   "why": "a monster's counter is named before it is known (no codex 'slain', no trick found): the card tells what the player has not learned",
+   "file": "src/js/fightChoices.js",
+   "find": "      if ((G.state.monsterCounters || {})[md.id] || (e && e.stage === 'slain')) return ctr;",
+   "replace": "      return ctr;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-titans-on-grid",
+   "area": "combat",
+   "why": "titans and campaign pieces fall back to the grid: the place scene does not play family 6",
+   "file": "src/js/fightChoices.js",
+   "find": "  const FAMILIES = [1, 2, 3, 4, 5, 6];",
+   "replace": "  const FAMILIES = [1, 2, 3, 4, 5];",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-haven-in-place",
+   "area": "combat",
+   "why": "a fight at Haven is played in the place scene, which Haven's raids screen owns",
+   "file": "src/js/fightChoices.js",
+   "find": "    try { if (G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    },
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-policy-fights-on-grid",
+   "area": "instruments",
+   "why": "the play-loop sim policy fights wild fights with the grid player again, so the play-loop sims no longer measure the fight a player gets",
+   "file": "scripts/policies/playloop.js",
+   "find": "    try { if (!P.fightInPlace()) return capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); return capable.fight(Game, ctx); }",
+   "replace": "    return capable.fight(Game, ctx);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-editor-cut-onto-body",
+   "area": "combat",
+   "why": "the editor's position cut drops you onto a square its own two-square body covers (only the corner square was checked), so you share a square with it",
+   "file": "src/js/sigW5.js",
+   "find": "          var occ = game.tbCanOccupy ? !game.tbCanOccupy(p, nx2, ny2) : f.fighters.some(function (o) {",
+   "replace": "          var occ = f.fighters.some(function (o) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-signs-dropped",
+   "area": "combat",
+   "why": "the card drops the signature's pinned lines (the focus group's ratings, a trial's charge, what the redactor points at), so a choice player cannot see what the grid pins",
+   "file": "src/js/fightChoices.js",
+   "find": ", signs: sigSigns(R) };",
+   "replace": ", signs: [] };",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
   }
  ]
 }

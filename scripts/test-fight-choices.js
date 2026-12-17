@@ -117,7 +117,7 @@ const DEBUG = args.includes('--debug');
       if (who.some(k => { const x = Game.tbFighter(k); const d = (x && x.mdef) || {}; return d.snake || d.blocks === false || d.flight || d.id === 'ad_sponsor'; })) continue;
       stats.overlap++;
       const mm = curId.split('@')[0]; (stats.overlapBy = stats.overlapBy || {})[mm] = (stats.overlapBy[mm] || 0) + 1;
-      note(curId, '', `${m.key}'s turn put ${pr}`);
+      note(curId, '', `${m.key}'s turn put ${pr}` + (VERBOSE ? ' :: ' + say.slice(-6).join(' | ') : ''));
     }
   }
 
@@ -151,12 +151,15 @@ const DEBUG = args.includes('--debug');
         // Met alone in the wild (scripts/lib/fight-fixture.js): the ground kind
         // rotates so cover and water vary; every third fight carries a spear and
         // a bow, so reach and shooting are offered too.
-        F.meet(Game, mid, { i: si + mi, known: knows, hp: 400, kit: (mi % 3 === 0) ? { weapon: 'hunting_spear', bow: 'bow', arrows: 'arrow', arrowN: 6 } : null });
+        // Titans and campaign pieces are met as the game opens them: with
+        // their muster (a prepared allied fire), or, every other seed for the
+        // three titans, alone (fight-fixture.js meetTitan).
+        const md0 = Game.data.monsters.find(x => x.id === mid) || {};
+        if (md0.campaignOnly || (Game.isTitan && Game.isTitan(mid))) F.meetTitan(Game, mid, { i: si + mi, known: knows, hp: 400, alone: Game.isTitan(mid) && ((si + mi) % 2) === 1 });
+        else F.meet(Game, mid, { i: si + mi, known: knows, hp: 400, kit: (mi % 3 === 0) ? { weapon: 'hunting_spear', bow: 'bow', arrows: 'arrow', arrowN: 6 } : null });
       } catch (e) { stats.errors++; note(mid, seed, 'start: ' + e.message); return; }
       if (!Game.tbfight) {
-        // Titans and campaign pieces open only from a muster or their campaign
-        // (startCombat refuses them alone): out of this test until that family
-        // is converted (ONE-GAME order: titans and the finale last).
+        // A titan or piece the fixture could not open is a failure, not a skip.
         const md1 = Game.data.monsters.find(x => x.id === mid) || {};
         if (md1.campaignOnly || (Game.isTitan && Game.isTitan(mid))) { stats.notCovered[mid] = 1; return; }
         // It left before the first turn (a sessile thing out of its own reach,
@@ -168,7 +171,10 @@ const DEBUG = args.includes('--debug');
       const mdef = Game.data.monsters.find(x => x.id === mid) || {};
       const attackNames = new Set([((mdef.attack || {}).name)].concat((mdef.attacks || []).map(a => a.name)).filter(Boolean));
       let guard = 0;
-      while (Game.tbfight === f0 && !f0.over && guard++ < 120 && !Game.over) {
+      // A coalition fight (twenty blades on a 24-square field) is slow to
+      // step: its promises are checked over its first 40 turns.
+      const turns = f0.fighters.some(x => x.kind === 'ally') ? 40 : 120;
+      while (Game.tbfight === f0 && !f0.over && guard++ < turns && !Game.over) {
         if (!Game.tbIsPlayerTurn()) { try { Game.tbAdvance(); } catch (e) { stats.errors++; note(mid, seed, 'advance: ' + e.message); break; } continue; }
         stats.turns++;
         let fc;
@@ -332,7 +338,7 @@ const DEBUG = args.includes('--debug');
     return r;
   }
   const nc = Object.keys(stats.notCovered);
-  T.ok(`fights ran (${stats.fights}, ${stats.leftAtStart || 0} left before the first turn, of ${(mons.length - nc.length) * SEEDS}; titans and campaign pieces not covered: ${nc.join(', ') || 'none'})`, stats.fights + (stats.leftAtStart || 0) === (mons.length - nc.length) * SEEDS && (stats.leftAtStart || 0) <= Math.ceil(0.03 * mons.length * SEEDS) && nc.length <= 8);
+  T.ok(`fights ran (${stats.fights}, ${stats.leftAtStart || 0} left before the first turn, of ${mons.length * SEEDS}; titans and campaign pieces not opened: ${nc.join(', ') || 'none'})`, stats.fights + (stats.leftAtStart || 0) === mons.length * SEEDS && (stats.leftAtStart || 0) <= Math.ceil(0.03 * mons.length * SEEDS) && nc.length === 0);
   T.ok(`clear offered and landed (${stats.clearOffered} offered, ${stats.clearLanded} landed)`, ONLY ? true : stats.clearLanded > 0);
   T.ok(`clear holds when the attack lands (${stats.clearBroken} broken)`, stats.clearBroken === 0);
   T.ok(`escape follows the speed rule (${stats.escapeRule} broken)`, stats.escapeRule === 0);
