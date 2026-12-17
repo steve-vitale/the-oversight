@@ -8,6 +8,7 @@
 //   - waterFavorAction(vid, favor) -> pure readiness and progress
 //   - performWaterFavor(vid, favor) -> checked departure, canonical fills or physical handoff
 //   - migrateWaterFavors() -> give previously unplayable saved promises a fair window once
+//   - favorHomePoint() -> where joint outings start and settle: the village square, else the haven tile, else 4,4 (shared by favor-forage and favor-outing)
 // consumes:
 //   - state.village
 //   - state.scholar
@@ -32,6 +33,7 @@
   for(let y=0;y<g.map.tiles.length;y++)for(let x=0;x<g.map.tiles[y].length;x++)if(g.map.tiles[y][x].type==='haven')return{x,y};
   return{x:4,y:4};
  }
+ G.favorHomePoint=function(){return homePoint(this);};
  function knownCreek(g){
   const candidates=[];
   for(let y=0;y<g.map.tiles.length;y++)for(let x=0;x<g.map.tiles[y].length;x++){

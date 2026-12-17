@@ -1,8 +1,0 @@
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "### Result\n{\"body\":\"Haven\\n☀\\n☾\\n509\\nday 13 · dawn\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\nElla\\n⬛\\n⬛\\n🛏️\\n🛏️\\n⬛\\n⬛\\nDesmond\\nDante\\nHannah\\nBillie\\n⬛\\n⬛\\nSofia\\n⬛\\n⬛\\nIngrid\\n🔥\\nNathan\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n🚪\\n🚪\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n⬛\\n↖\\n↑\\n↗\\n←\\n■\\n→\\n↙\\n↓\\n↘\\nTalk …\\nWarm hands ↙\\nActions (5 more)…\\nWalking 4 squares (8 kcal)…\\n❤ 100\\n🍽 1537/2400 kcal\\n💧 31% · 2L clean\\n🎒 5.3/22kg\\n◈ 73%\\n🎒 Pack\\n🧬 You\\nPlace\\nMessages\\nMenu\\nᱽᱪᐗ⬤ᐁⵏᐯ ᚾⵁⵧ\",\"controls\":[]}\n### Ran Playwright code\n```js\nawait (async(page)=>{const p=page.context().pages().find(p=>p.url().includes('8775'));const c=await p.context().newCDPSession(p);await c.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});const l=p.locator('[data-ent=\"vil:desmond_clarke\"]:visible');const b=await l.boundingBox();await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await p.waitForTimeout(500);return {body:await p.locator('body').innerText(),controls:await p.locator('button').evaluateAll(bs=>bs.filter(b=>b.getBoundingClientRect().width).map(b=>({text:b.innerText,id:b.id,data:{...b.dataset}})).filter(b=>/task|assign|approach|talk|close/.test(JSON.stringify(b))))};})(page);\n```"
-    }
-  ]
-}

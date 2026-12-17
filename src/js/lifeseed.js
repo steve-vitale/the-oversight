@@ -551,9 +551,9 @@
       return { errors: errors.slice(0, 40), total: errors.length, checked: n || 50 };
     },
     // takenKinOf(vid): lifeseed kin whose fate mentions the Taking — the
-    // mourning hook for the stasis-kids content (2026-10-11, KIN canon:
-    // the Taking took half the adults at the Scattering, day zero, plus
-    // their children into stasis). Returns [{name, relation, fate}].
+    // mourning hook for the stasis-pod content (2026-10-11, KIN canon:
+    // the Taking took half the adults at the Scattering, day zero; some
+    // sleep in stasis pods. Adults only, Q33). Returns [{name, relation, fate}].
     takenKinOf(vid) {
       try {
         const vp = this.vpOf ? this.vpOf(vid) : null;

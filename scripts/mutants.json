@@ -1614,6 +1614,485 @@
    ]
   },
   {
+   "id": "adults-only-reunion-kids",
+   "area": "table",
+   "why": "Q33 adults only: the beloved reunion says the pods gave back children again; the adults-only proof must hear it in the spoken reunion lines",
+   "file": "src/js/table.js",
+   "find": "You got all the sleepers back. All of them.",
+   "replace": "You got all the kids back. All of them.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    },
+    {
+     "cmd": "scripts/test-kids-stasis.js"
+    }
+   ]
+  },
+  {
+   "id": "adults-only-new-child-line",
+   "area": "table",
+   "why": "Q33 adults only: a new line puts children in the present world (the System's arrival beat); the scan of every player-facing string must refuse it until it is rewritten or argued for",
+   "file": "src/js/game.js",
+   "find": "And some of them are NAPPING! In PODS!",
+   "replace": "And their children are NAPPING! In PODS!",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-pods-adults-only.js"
+    }
+   ]
+  },
+  {
+   "id": "feast-broadcast-opens-mid-pool",
+   "area": "food",
+   "why": "the feast's broadcast loses its own count and opens wherever the SHOWENDVOICE offset lands: no declaration of the show, and a legendary feast can be called a thin table; the feast ritual proof must hear no declare beat",
+   "file": "src/js/broadcast.js",
+   "find": "    if (type === 'feast') { at = bc.feastIdx || 0; bc.feastIdx = at + 1; }",
+   "replace": "    if (type === 'feast' && false) { at = bc.feastIdx || 0; bc.feastIdx = at + 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-feast-ritual-proof.js"
+    }
+   ]
+  },
+  {
+   "id": "phone-proof-missing-stage",
+   "area": "instruments",
+   "why": "The play-loop phone gate must refuse a receipt that skips a stage of the day (ledger C16): drop the stage-list check and a receipt without its dawn map passes.",
+   "file": "scripts/phone-frame-proof-update.js",
+   "find": "if(r.trace.map(t=>t.label).join('|')!==stages.join('|'))throw",
+   "replace": "if(false)throw",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-frame-proof.js"
+    }
+   ]
+  },
+  {
+   "id": "phone-proof-tampered-receipt",
+   "area": "instruments",
+   "why": "A retained phone receipt is only proof while its bytes are the ones the proof recorded (ledger C16): drop the hash check and an edited receipt passes.",
+   "file": "scripts/phone-frame-proof-update.js",
+   "find": "if(normalizedText(text)!==entry.sha256)throw",
+   "replace": "if(false)throw",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-frame-proof.js"
+    }
+   ]
+  },
+  {
+   "id": "home-point-forage-private",
+   "area": "food",
+   "why": "Joint outings share one home point (STREAMLINING #10/#12): give favor-forage a private idea of home again and its waiting check stops following the village square.",
+   "file": "src/js/favor-forage.js",
+   "find": "const homePoint=g=>g.favorHomePoint();",
+   "replace": "const homePoint=g=>({x:g.map.px,y:g.map.py});",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-water-home-point.js"
+    }
+   ]
+  },
+  {
+   "id": "home-point-shared-copy-ignores-square",
+   "area": "food",
+   "why": "The one shared home point must keep the village-square rule the three copies had: a shared copy that always answers 4,4 moves every joint outing's home.",
+   "file": "src/js/favor-water.js",
+   "find": "G.favorHomePoint=function(){return homePoint(this);};",
+   "replace": "G.favorHomePoint=function(){return{x:4,y:4};};",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-water-home-point.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-clear-stale-cells",
+   "area": "combat",
+   "why": "'Out of its attack' predicts the attack's cells as declared, not where the engine re-aims them at the resolve; the clear square it promises is then hit (test-fight-choices.js: clear holds when the attack lands)",
+   "file": "src/js/fightChoices.js",
+   "find": "          cells = G.tbPatternCells(m, pat, x, y);",
+   "replace": "          cells = tg.cells || [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js --seeds 2"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-beam-no-turn",
+   "area": "combat",
+   "why": "the sweeping beam's predictor forgets that the beam turns toward you on every step you take; a clear square across its turn is promised and burned",
+   "file": "src/js/fightChoices.js",
+   "find": "        for (const [sx, sy] of (path || [])) a = rotate(a, m.mx, m.my, sx, sy, budget);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js --seeds 3"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-cover-sees",
+   "area": "combat",
+   "why": "'Into cover' offers a square a foe can still see; the cover promise is broken",
+   "file": "src/js/fightChoices.js",
+   "find": "      const hid = sq.filter(c => foes.every(m => !sees(m, c)));",
+   "replace": "      const hid = sq.slice();",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-escape-tie-caught",
+   "area": "combat",
+   "why": "the priced escape lets a chaser as fast as you run you down (the grid's chase, ported: only a faster chaser gains on you); the test checks the stated speed rule",
+   "file": "src/js/fightChoices.js",
+   "find": "      if (ms <= speed) { outrun.push(",
+   "replace": "      if (ms < speed) { outrun.push(",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-unknown-dodge",
+   "area": "combat",
+   "why": "an unknown monster's choices offer to dodge its attack (decision: movement facts only until survived); the test counts it as a leak",
+   "file": "src/js/fightChoices.js",
+   "find": "    const dodgeable = landing.filter(m => known(m));",
+   "replace": "    const dodgeable = landing;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-drop-keeps-pack",
+   "area": "combat",
+   "why": "dropping the pack to run keeps the take; the escape is no longer priced by what you carry",
+   "file": "src/js/fightChoices.js",
+   "find": "      s.inventory = (s.inventory || []).filter((it, i) => !drop.has(i));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js --seeds 2"
+    }
+   ]
+  },
+  {
+   "id": "combat-monster-step-onto-you",
+   "area": "combat",
+   "why": "a monster's blocked-lane step checks only terrain again, so it steps onto your square (one body per square)",
+   "file": "src/js/game.js",
+   "find": "            if ((nx !== m.mx || ny !== m.my) && (m.battleSize ? this.tbCanOccupy(m,nx,ny) : (!(cell && this.cellProps(cell).blocks) && this.tbCanOccupy(m, nx, ny)))) {",
+   "replace": "            if ((nx !== m.mx || ny !== m.my) && (m.battleSize ? this.tbCanOccupy(m,nx,ny) : !(cell && this.cellProps(cell).blocks))) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js --seeds 3"
+    }
+   ]
+  },
+  {
+   "id": "combat-spool-replay-into-body",
+   "area": "combat",
+   "why": "the spool's replayed step reads only fighters' corners again and tugs you into its own two-square body",
+   "file": "src/js/sigW3b.js",
+   "find": "        var blocked = game.tbCanOccupy ? !game.tbCanOccupy(p, nx, ny) : f.fighters.some(function (o) {",
+   "replace": "        var blocked = f.fighters.some(function (o) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js --seeds 3"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-no-escape",
+   "area": "combat",
+   "why": "the fight's choices stop offering the priced escape: the choice-only player can no longer leave a lost fight, and fight-parity.js must report a family losing strategy against the grid player",
+   "file": "src/js/fightChoices.js",
+   "find": "    for (const mode of ['haul', 'drop']) {",
+   "replace": "    for (const mode of []) {",
+   "checks": [
+    {
+     "cmd": "scripts/fight-parity.js --seeds 2"
+    }
+   ]
+  },
+  {
+   "id": "prey-wind-not-read",
+   "area": "prey",
+   "why": "animalTurn ignores the wind: an animal downwind of you notices you no faster, so Circle downwind promises nothing; the field test must see the notice rates equal",
+   "file": "src/js/encounters.js",
+   "find": "try { if (this.encWindRate) rate *= this.encWindRate(a, px, py); }",
+   "replace": "try { if (this.encWindRate) rate *= 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-wind-backwards",
+   "area": "prey",
+   "why": "the wind blows backwards: downwind of you it is hidden and upwind it smells you; the field test must see the downwind rate below 1",
+   "file": "src/js/fieldChoices.js",
+   "find": "return side > 0 ? WIND_SMELLS : side < 0 ? WIND_HIDES : 1;",
+   "replace": "return side > 0 ? WIND_HIDES : side < 0 ? WIND_SMELLS : 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-wind-told-unknowing",
+   "area": "prey",
+   "why": "a bearer who has never hunted is told the wind and offered Circle downwind (\"If you don't know, it doesn't show\"); the field test must see the unknowing bearer not told",
+   "file": "src/js/fieldChoices.js",
+   "find": "if ((s.huntXP || 0) >= 3) return true;",
+   "replace": "return true;",
+   "mustKill": "Steve (docs/CANON.md, AGENTS.md): \"If you don't know, it doesn't show.\"",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-hunt-walk-free",
+   "area": "prey",
+   "why": "the play loop walks you to an animal for free again (no step it hears): a hunt is a free approach; the field test must see areaPrepare advance the animal's turns",
+   "file": "src/js/journeys.js",
+   "find": "if ((sd && sd.shown) || (s.animal && s.animal.mx != null)) {",
+   "replace": "if ((sd && sd.shown)) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-hold-skips-animal",
+   "area": "prey",
+   "why": "Hold still passes no time for the animal: a fish under the water never surfaces and a running animal never settles; the field test must see the hidden fish wait end",
+   "file": "src/js/fieldChoices.js",
+   "find": "G.monsterTurn(); G.animalTurn();\n    try { G.villagerTurn(); } catch (e) { warn('hold villagers', e); }",
+   "replace": "G.monsterTurn();\n    try { G.villagerTurn(); } catch (e) { warn('hold villagers', e); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-strike-promise-mood-wrong",
+   "area": "prey",
+   "why": "the strike promise tells a calm animal \"cannot dodge\": the words before the press no longer match the animal; the field test must see the calm wording",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (r.mood === 'spent') why = 'Spent: it cannot dodge';",
+   "replace": "if (r.mood === 'calm' || r.mood === 'spent') why = 'Spent: it cannot dodge';",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "food-forage-names-unknown",
+   "area": "food",
+   "why": "a patch names greens the bearer does not know (\"If you don't know, it doesn't show\"); the field test must see the unknown patch described only as unfamiliar",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (pid && recognized && G.plantKnown && G.plantKnown(pid)) {",
+   "replace": "if (pid) {",
+   "mustKill": "Steve (docs/CANON.md, AGENTS.md): \"If you don't know, it doesn't show.\"",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "food-poison-not-warned",
+   "area": "food",
+   "why": "a patch with a known poison plant in it is offered without the warning; the field test must see the poison named and the choice marked risky",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (av.length) s += (s ? '. ' : '') + cap(av.join(' and ')) + ' among it';",
+   "replace": "if (false) s += av.join();",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "food-picked-patch-reoffered",
+   "area": "food",
+   "why": "a patch just picked bare is offered again as if full; the field test must see a picked patch not offered",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (t.detailRegrow && t.detailRegrow[key]) return { regrow: true };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "food-cast-water-words-swapped",
+   "area": "food",
+   "why": "the cast promise calls a still pond running water and a creek still: the words before the cast no longer say which water gives the better catch; the field test must see the right wording",
+   "file": "src/js/fieldChoices.js",
+   "find": "(running ? 'Running water' : 'Still water: small fish')",
+   "replace": "(!running ? 'Running water' : 'Still water: small fish')",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-blade-in-hand-for-nothing",
+   "area": "prey",
+   "why": "\"Take the machete in hand\" readies nothing (the choice points past the blade): the promise that a blade can take what bare hands cannot is empty; the field test must see the blade in hand and a deer taken",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (!best || wd.bonus > best.bonus) best = { i, idef, bonus: wd.bonus };",
+   "replace": "if (!best || wd.bonus > best.bonus) best = { i: i + 1, idef, bonus: wd.bonus };",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-health-shown-unknown",
+   "area": "combat",
+   "why": "the scene shows a foe's health as a number before its attack has been survived (\"If you don't know, it doesn't show.\")",
+   "file": "src/js/fightChoices.js",
+   "find": "hp: k ? frac(m) : null,",
+   "replace": "hp: frac(m),",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    },
+    {
+     "cmd": "scripts/test-fight-choices.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-strike-behind-picket",
+   "area": "combat",
+   "why": "the union rep behind its picket line is offered as a strike the engine refuses: the card promises a blow that never lands and the turn is lost",
+   "file": "src/js/fightChoices.js",
+   "find": "        if (untouchable(m)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-counter-unnamed",
+   "area": "combat",
+   "why": "a known counter (the choir toad's shout) is not named on the choice that performs it: the choice player loses the trick the grid player uses",
+   "file": "src/js/fightChoices.js",
+   "find": "        case 'shout': mark(by('act:shout'), ctr); break;",
+   "replace": "        case 'shout': break;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-counter-unknown-named",
+   "area": "combat",
+   "why": "a monster's counter is named before it is known (no codex 'slain', no trick found): the card tells what the player has not learned",
+   "file": "src/js/fightChoices.js",
+   "find": "      if ((G.state.monsterCounters || {})[md.id] || (e && e.stage === 'slain')) return ctr;",
+   "replace": "      return ctr;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-titans-on-grid",
+   "area": "combat",
+   "why": "titans and campaign pieces fall back to the grid: the place scene does not play family 6",
+   "file": "src/js/fightChoices.js",
+   "find": "  const FAMILIES = [1, 2, 3, 4, 5, 6];",
+   "replace": "  const FAMILIES = [1, 2, 3, 4, 5];",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-haven-in-place",
+   "area": "combat",
+   "why": "a fight at Haven is played in the place scene, which Haven's raids screen owns",
+   "file": "src/js/fightChoices.js",
+   "find": "    try { if (G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    },
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-policy-fights-on-grid",
+   "area": "instruments",
+   "why": "the play-loop sim policy fights wild fights with the grid player again, so the play-loop sims no longer measure the fight a player gets",
+   "file": "scripts/policies/playloop.js",
+   "find": "    try { if (!P.fightInPlace()) return capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); return capable.fight(Game, ctx); }",
+   "replace": "    return capable.fight(Game, ctx);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-editor-cut-onto-body",
+   "area": "combat",
+   "why": "the editor's position cut drops you onto a square its own two-square body covers (only the corner square was checked), so you share a square with it",
+   "file": "src/js/sigW5.js",
+   "find": "          var occ = game.tbCanOccupy ? !game.tbCanOccupy(p, nx2, ny2) : f.fighters.some(function (o) {",
+   "replace": "          var occ = f.fighters.some(function (o) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choices.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-fight-choices-signs-dropped",
+   "area": "combat",
+   "why": "the card drops the signature's pinned lines (the focus group's ratings, a trial's charge, what the redactor points at), so a choice player cannot see what the grid pins",
+   "file": "src/js/fightChoices.js",
+   "find": ", signs: sigSigns(R) };",
+   "replace": ", signs: [] };",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
    "id": "snare-set-anywhere",
    "area": "prey",
    "why": "snares become settable at Haven and in a ruin: the wilderness-only rule (Steve 2026-12-15: \"snares should be wilderness only\") is gone; test-snare-theft.js must see setTrap set one at Haven",

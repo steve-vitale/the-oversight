@@ -1,0 +1,21 @@
+goals-eval (node scripts/goals-eval.js, default par, goal seeds as configured), 2026-12-16, round 2 (HEAD bc8a0f2a2 + uncommitted evidence only)
+
+goal                         met   by policy
+food-limits                  NO    capable:no {"hungryShare":0.078,"residentDaysGain":0.018,"lostSaved":0,"aliveGain":-0.5}  playloop:yes {"hungryShare":0.069,"residentDaysGain":0.176,"lostSaved":0,"aliveGain":0.125}
+food-solution-power          yes   capable:yes {"spearman":0.642,"meanIntakePerResidentDay":184.301,"meanPowerPerResident":6.683}  playloop:yes {"spearman":0.705,"meanIntakePerResidentDay":123.617,"meanPowerPerResident":2.025}
+skills-make-or-break         yes   capable:yes {"residentDaysLoss":0.139,"lostMore":7,"aliveLoss":4.25,"lostNone":7,"lostCut":14}  playloop:yes {"residentDaysLoss":0.238,"lostMore":1,"aliveLoss":0.375,"lostNone":15,"lostCut":16}
+abilities-make-or-break      NO    capable:yes {"residentDaysLoss":0.06,"lostMore":4,"aliveLoss":2.188,"lostNone":7,"lostCut":11}  playloop:no {"residentDaysLoss":0.014,"lostMore":1,"aliveLoss":0.375,"lostNone":15,"lostCut":16}
+abilities-used               NO    capable:no {"playerUsedShare":0.864,"playerHeld":22,"villagerUsedShare":0.778,"villagerHeld":36,"playerNeverUsed":["blink","long_table","trophy_room"],"villagerNeverUsed":["blink","coin_guard","freeze_tag","gravity_well","leech","molt","second_wind","water_breathing"]}  playloop:no {"playerUsedShare":0.692,"playerHeld":26,"villagerUsedShare":0.655,"villagerHeld":29,"playerNeverUsed":["aegis_link","gravity_well","iron_stomach","long_table","second_wind","trophy_room","turncoat","war_cry"],"villagerNeverUsed":["aegis_link","blink","freeze_tag","gravity_well","molt","raise_earth","second_wind","trade_of_blows","war_cry","water_breathing"]}
+builds-gained                yes   capable:yes {"pathShare":1,"paths":10,"missing":[]}  playloop:yes {"pathShare":1,"paths":10,"missing":[]}
+villagers-own-paths          NO    capable:yes {"villagers":174,"grewShare":0.914,"topGoal":"alone","topGoalShare":0.08}  playloop:no {"villagers":134,"grewShare":0.612,"topGoal":"family","topGoalShare":0.075}
+selfishness-by-personality   NO    capable:no {"generous":73,"selfish":39,"generousWorkPerDay":387.871,"selfishWorkPerDay":485.641,"ratio":0.799}  playloop:no {"generous":74,"selfish":36,"generousWorkPerDay":433.985,"selfishWorkPerDay":457.466,"ratio":0.949}
+gardens-worth-it             yes   capable:yes {"gardenKcal":1209574,"gardenWorkDays":100.354,"gardenKcalPerDay":12053.052,"forageKcalPerDay":826.906,"ratio":14.576,"harvests":229,"bedsDiedToWeeds":15,"casts":{"player":422,"keeper":54,"other":148}}  playloop:yes {"gardenKcal":1411296,"gardenWorkDays":97.813,"gardenKcalPerDay":14428.585,"forageKcalPerDay":850.869,"ratio":16.957,"harvests":320,"bedsDiedToWeeds":0,"casts":{"player":350,"keeper":25,"other":304}}
+info-both-ways               yes   playloop:yes {"runShare":1,"heardPer10":7.208,"toldPer10":11.403}
+run-length                   yes   capable:yes {"meanEndDay":91.5,"ended":8,"runs":8,"capped":0}
+
+SLIPPED since the baseline: food-limits (capable), abilities-make-or-break (playloop)
+
+385s
+exit 1
+
+Reading: the same two goals slip as in round 1 and at the base commit's engine (goals-eval.txt). The play-loop policy now fights wild fights through the choice player, so its numbers moved: food-limits playloop still met (residentDaysGain 0.176, aliveGain 0.125; the base-engine run in goals-eval.txt read 0.392 and 1.5), abilities-make-or-break playloop still not met but closer (residentDaysLoss 0.014; -0.118 at the base engine, -0.151 in round 1). Not investigated further in this round.

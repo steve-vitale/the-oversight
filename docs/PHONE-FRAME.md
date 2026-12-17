@@ -63,54 +63,75 @@ scoped field-layout CSS. The other mobile/desktop styles also serve onboarding,
 tent, history and management views; their old in-flow comments do not define
 the current field layout.
 
+## The play loop owns the phone screen (2026-12-14)
+
+Steve approved the play loop on 2026-12-14. Dawn (the map and what the day is
+for), each place on the route (a painted scene, what you know of it, its
+choices), the evening at Haven and the night are one phone screen each
+(src/js/playloop.js, src/css/playloop.css). A monster on the place is met in
+the place screen; its fight, a conversation and the pack open in the classic
+field described above, so that field's rules still hold for them. On a short
+phone (max-height 760px) a place gives its scene less height, and less still
+under a news card, so its choices and the way home stay on the one screen.
+
 ## Repeat the actual phone proof
 
-Both390×736 and390×844 are required. Use trusted touch input and hit testing;
-no automatic scrolling or desktop clicks for core controls. The repeatable
-Playwright function is evidence/2026-10-18/phone-frame-replay-r1.js. It imports
-the unedited recorded old expedition and actual interrupted Deer save into a
-disposable loopback origin. It never grants gear/health or calls gameplay action
-methods. Use its exact saved-run selector; other local fixture saves may coexist.
+Both 390×736 and 390×844 are required. Use trusted touch input and hit
+testing; no automatic scrolling or desktop clicks for core controls. Since
+2026-12-16 (ledger C16) the repeatable recipe is
+evidence/2026-12-16/phone-frame-playloop/replay-r1.js, a node script. It
+serves the checkout from a disposable loopback server (no HTTP cache, no
+service worker), opens a headless Chromium phone (touch, coarse pointer, no
+hover) and plays one day by CDP touch at each control's centre, refusing a
+control that is off screen or covered. Controls are chosen by role and data
+attributes (data-pl, data-pl-kind, data-pl-act, data-pl-sd, data-pl-menu,
+data-wear-acc, data-cid, data-reply-page), never by position, so new choices
+on a screen do not break it.
 
-For layout iteration the loopback phone-layout-preview-server-r1.py deliberately
-disables the worker and HTTP cache. This is not installed-update evidence.
-Point the browser at that origin, set a target viewport, execute the function,
-and retain its full JSON result under a fresh evidence filename. Repeat at the
-other size. The function records actual response bodies, trusted touch events,
-frame geometry and state at16 stages:
+Its prepared scene is labelled in the receipt: a new village, the map marked
+known, one worn accessory taken off with the game's unequip, a monster set on
+the second stop of the first two-stop plan; saved, then entered by its
+Continue button. Math.random is seeded before load (the seed is in the
+receipt). After that it only taps (and swipes once inside the opened pack
+list): no gameplay helper calls, no grants. It records actual response
+bodies, trusted touch events, frame geometry and state at 16 stages:
 
-ordinary play; Pack/refusal; menus; movement; person and actual conversation;
-stable choice paging and a real reply; resumed Deer; extra combat actions;
-zero moves/one action; actual Wait resolution; normal edge escape.
+dawn map; dawn choice; travel; place action; pack open; pack worn (Wear and
+its effect); monster met in the place; zero moves, one action; Wait resolved;
+edge escape; evening at Haven; conversation choices; paged choices; real
+reply; night; Continue after reload (a fresh page on the saved dawn).
 
-Then refresh the real retained witness:
+`PLAYWRIGHT=<playwright package> node evidence/2026-12-16/phone-frame-playloop/replay-r1.js [outDir]`
+
+writes receipt-736-r1.json and receipt-844-r1.json (a failing run keeps its
+partial trace as receipt-<h>-r1.failed.json) and one screenshot per stage
+under PF_SHOTS (default outDir/shots). Then refresh the retained witness:
 
 `node scripts/phone-frame-proof-update.js <736-receipt.json> <844-receipt.json>`
 
-Run quick/full normally. check.js automatically includes
-godpath/test-phone-frame-proof.js. It validates all current boot inputs and
-the recipe/validator, exact receipt hashes, both viewport budgets, trusted
-touch/coarse/no-hover evidence, stable choices and actual Wait/escape.
-The old3693px scrolling layout, stale app bytes and resource-consuming paging
-are rejection fixtures. Do not hand-edit proof hashes or relax the assertions.
-New runtime inputs require new actual browser runs, just as observer changes
+Run quick/full normally. check.js includes godpath/test-phone-frame-proof.js.
+It checks all current boot inputs, the recipe and the validator, exact
+receipt bytes, both viewport budgets, each stage's screen and its regions
+(scene, message, choices; the classic field adds its lower menu) inside the
+viewport and in order, trusted touch/coarse/no-hover evidence, real travel
+and a real action at the place, a Wear that changes what is worn, the monster
+drawn in the place, zero moves then a Wait that hands the whole turn back, an
+edge escape back to the place, the evening at Haven, reply paging that
+changes nothing, a real reply, and Continue in a fresh page landing on the
+saved dawn. Rejection fixtures: the old field-screen receipt
+(evidence/2026-11-28/assignment-refusal/standard-736-r1.json), a tampered
+receipt, a missing stage, a 3693px scrolling page, a scene clipped behind
+the message, stale playloop.js bytes, paging that costs kcal, an untrusted
+touch. Mutants phone-proof-missing-stage and phone-proof-tampered-receipt
+must be killed. Do not hand-edit proof hashes or relax the assertions. New
+runtime inputs require new actual browser runs, just as observer changes
 require real neutral measurement panels.
 
 Inspect screenshots too. Geometry alone cannot prove readability or cadence.
-The original32-stage receipts are phone-frame-replay-736-r5.json and
-phone-frame-replay-844-r5.json. Their network capture retains two early
-navigation/body-read failures; every required input is subsequently captured
-and matched. Those instrumentation failures are not silently discarded.
-
-Latest source-matched receipts are release-placement-frame-{736,844}-r4.json.
-Additional entry-{736,844}-r5.json receipts and inspected army-r5 screenshots
-prove23 allies render before an action and cinematic bounds equal the board,
-with hidden letterbox bars. See release-placement-audit-r1.md for prepared
-encounter resolution and the separate balance review. These receipts and the
-current scripts/phone-frame-proof.json supersede earlier source witnesses.
-The duplicate titan marquee is hidden on phones: its information already lives
-in the combat strip. The board must fit inside its wrapper and stay above the
-message/control areas, not merely have bounds somewhere within the viewport.
+The first 2026-12-16 736 run lost one response body (the Network domain dropped climates.json on one load; the input was matched on a later load). Such a drop is recorded in netFailures, never hidden; the current receipts have none. Every required
+input is captured on a later load and matched. Earlier field-screen
+receipts (phone-frame-replay-*-r5, release-placement-frame-*-r4,
+assignment-refusal standard-*-r1) remain history for the classic field.
 
 These are Chromium phone-emulation checks, not physical iOS/Android installation,
 safe-area, suspension, audio or full content coverage. Follow

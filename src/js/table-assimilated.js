@@ -48,7 +48,7 @@
         choices: [
           { id: 'kitchens', label: 'The kitchens.', effects: { comfort: 2, self: 0 }, say: ['The kitchens. They feed everyone — even you, even now. Warm work, honest work. You\'ll eat well forever. You\'ll never be hungry again. Sit with that sentence for a while.'] },
           { id: 'archives', label: 'The archives.', effects: { comfort: 1, self: 1 }, say: ['The archives. Knowledge, and access — the long con\'s natural habitat. Every secret you file is a secret you *have*. The horse is inside the walls.'] },
-          { id: 'nurseries', label: 'The nurseries.', effects: function (T) { return (T.branch === 'dark') ? { comfort: 1, self: -1 } : { comfort: 1, self: 2 }; }, say: function (T) { return (T.branch === 'dark') ? ['The nurseries. Children — even theirs. You tell yourself it\'s strategic. The part of you that means it is the part that worries you.'] : ['The nurseries. Children — even theirs. Someone has to remember what small hands feel like, from the inside. That someone is you now.']; } },
+          { id: 'nurseries', label: 'The wards.', effects: function (T) { return (T.branch === 'dark') ? { comfort: 1, self: -1 } : { comfort: 1, self: 2 }; }, say: function (T) { return (T.branch === 'dark') ? ['The wards. The sick and the sleeping — even theirs. You tell yourself it\'s strategic. The part of you that means it is the part that worries you.'] : ['The wards. The sick and the sleeping — even theirs. Someone has to remember what a held hand feels like, from the inside. That someone is you now.']; } },
         ],
       },
       {

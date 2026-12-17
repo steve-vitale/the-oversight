@@ -1,5 +1,15 @@
 # KIN — The Taking
 
+> **Adults only (2026-12-16, OPEN-QUESTIONS Q33).** Steve: "There aren't
+> supposed to be kids" (2026-11-20) and "there never should have been a baby
+> system." The stasis pods hold adults: some of the Taken, asleep where the
+> cameras can find them ("the sleepers"). Every line below about children in
+> the pods is superseded by that decision. The weight, the intrusions, the
+> Jackpot, the conscript horror and the callous-oversight sting all stand,
+> about adults. The code keeps its old names (`kidsBackOutcome`,
+> `podKidsReturned`, `village.kidsReturned`) because saves and tests carry
+> them. Proof: `scripts/godpath/test-table-pods-adults-only.js`.
+
 Steve's canon (2026-10-11), in his words. Read before touching anything about
 missing relatives, the disappeared half, stasis kids, or the table's kid-return.
 
