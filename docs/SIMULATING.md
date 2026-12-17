@@ -134,6 +134,14 @@ reserve credits and food transfers are not automatically meals.
   read the difference.
 - One run is an anecdote. Use16 matched screening seeds and at least64 distinct holdout seeds for small balance effects.
 
+## Where sim output goes
+
+Raw per-seed output goes outside the repo (a temp folder, or `D:/owtmp/...`).
+Commit only a README and a gzipped summary under `evidence/<date>/<topic>/`.
+`scripts/test-evidence-size.js` (quick) rejects raw files over 256 KB, gzips over
+8 MB and more than 10 MB of raw files in one topic folder. The 32 GB of raw
+output committed before 2026-12-16 is archived (`evidence/ARCHIVE.md`).
+
 ## Policies (bots)
 
 An occupation or livelihood label does not establish an intentional ability

@@ -21,12 +21,13 @@
    "title": "The sims play the converted game",
    "status": "in-progress",
    "steve": "Thresholds need to be determined by good simulation. Have you ported over all our simulation work? Don't let that go to waste.",
-   "today": "scripts/policies/playloop.js plays the play loop (registered in sweep-compare). The ~370 engine policies still measure the engine. placeLore thresholds come from the engine sweep; the next calibration can run on playloop.",
+   "today": "scripts/policies/playloop.js plays the play loop (registered in sweep-compare). The ~370 engine policies still measure the engine. placeLore thresholds come from the engine sweep; the next calibration can run on playloop. The bot hunts, forages and fishes through the place scene's field choices (field depth 2026-12-16).",
    "done": [
     "placeLore thresholds come from scripts/place-lore-calibrate.js over the standard sweep (8 seeds x capable,reference x 150 days: 206 forage, 90 handful, 36 carcass and 980 villager-trip accounts) into src/data/place-lore.json; raw sample in evidence/2026-12-15/place-lore-calibration/raw-150d.json; scripts/test-place-lore.js proves the data is read (failing control: ignoring it fails)",
     "scripts/policies/playloop.js plays only what the play loop offers, through the same engine calls its screens make (journeys.js areaDo, counterOptions/counterDo, journeyWalk, fireEvening; standoff moves); registered in sweep-compare as playloop. scripts/test-playloop-policy.js proves the surface, the shared dispatch (app.js doContextAction -> Game.areaDo), a 12-day run, and counter presses that really change the counter",
     "Two play-loop bugs the bot found, fixed in journeys.js: a bearer moved onto a journey's end (a flee home) was \"lost\" forever; a bearer on unknown ground had no way home (now a blind way home). Browser check found the counter refactor passing the wrong container; the test now fails on a counter press that changes nothing",
-    "First play-loop sweep (8 seeds x 60 days, evidence/2026-12-15/playloop-bot): playloop survives 5/8, capable 7/8; bearers 3.6 vs 1.6, roster 5.6 vs 9.5. The gap is Haven management only the classic view offers (C12, C6)."
+    "First play-loop sweep (8 seeds x 60 days, evidence/2026-12-15/playloop-bot): playloop survives 5/8, capable 7/8; bearers 3.6 vs 1.6, roster 5.6 vs 9.5. The gap is Haven management only the classic view offers (C12, C6).",
+    "Field depth (2026-12-16, evidence/2026-12-16/field-depth): the playloop bot hunts, forages and fishes through the place scene's field choices (fieldRead/fieldChoices/fieldDo; PL_NOFIELD=1 keeps the old rows). 16 matched seeds x 60 days: Havens alive at day 60 9/16 with the field choices vs 1/16 with the old rows on the same engine (discordant 9 vs 1); pantry at the end 12698 vs 8909 kcal; first-light hunts landed 2.9 of 7.6 vs 1.1 of 5.6. scripts/field-depth-trial.js compares grid-style engine play with the place choices on matched days (kill rate 0.52-0.54 vs grid 0.48-0.49, food +2110 to +3271 kcal a day, injuries within noise)"
    ],
    "doneWhen": [
     "A play-loop policy chooses only what the play loop offers (journeyKinds plans, place actions, standoff moves, fire, sleep) and runs in sweep-compare beside capable",
@@ -35,7 +36,8 @@
    ],
    "sim": "This item is the simulation port itself.",
    "proof": [
-    "scripts/test-playloop-policy.js"
+    "scripts/test-playloop-policy.js",
+    "scripts/test-hunt-fish-forage.js"
    ]
   },
   {
@@ -62,11 +64,13 @@
     "The bot found and the commit fixes: it pressed a blocked clean and the carcass spoiled (survival 5/8 to 2/8; policy now ignores blocked choices, test added); the garden left the bearer outside the hall with no way back to the stores (1/8); a caretaker could only be named from inside the garden gate",
     "16 matched seeds x 60 days (evidence/2026-12-15/counter-garden): garden 6/16 survived vs no garden 7/16 (discordant 5 vs 6, noise); pantry at the end 2384 vs 561 kcal; roster 6.4 vs 5.4. No bed was ever harvested: neighbour raids trampled 46 beds in 4 seeds, weeds none. The raids are the commons system answering heavy foraging on their turf; the deal that stops them is classic-only (C7)",
     "Garden revamp (docs/GARDENS.md, 2026-12-15): weeds cost a tenth of the harvest a day down to 40% and only 21 untended days kill a crop; every resident at Haven holding green magic casts on the beds once a day, strongest first, paid from their own belly; with no caretaker named a resident volunteers, selfish styles only for their own magic; the sow choice says the ripening day and, for a known plant, what a harvest gives and how often, ordered by food per bed-day; a ripe bed is picked even when the pantry reads full. Proof scripts/test-garden-revamp.js; mutants garden-* in scripts/mutants.json, all killed",
-    "Measured (evidence/2026-12-15/revamp-audit): no yield x1-x8 makes an ordinary garden pay while neighbours raid every 4-6 days (2-4 harvests in 16 runs); with neighbours settled the play-loop garden gives 22 harvests and 0.89x a forage day at x1. Villagers eat 94-98% of their food from villagerDayProduction, not the pantry (Q26), so the pantry reads 40-50 days full. yieldScale stays 1 until C7 makes the commons deal playable (Q27)"
+    "Measured (evidence/2026-12-15/revamp-audit): no yield x1-x8 makes an ordinary garden pay while neighbours raid every 4-6 days (2-4 harvests in 16 runs); with neighbours settled the play-loop garden gives 22 harvests and 0.89x a forage day at x1. Villagers eat 94-98% of their food from villagerDayProduction, not the pantry (Q26), so the pantry reads 40-50 days full. yieldScale stays 1 until C7 makes the commons deal playable (Q27)",
+    "Field depth (2026-12-16, evidence/2026-12-16/field-depth): hunting, fishing and foraging in the place scene keep the grid's decisions as choices that say their promise before the press: creep, walk, hold, back off, cut off its way out, circle downwind (known wind only), run it down, wait for a fish to surface, ready a bow or spear, take a blade in hand for big game, strike (worded by the animal's state), snare, net, cast (running or still water), up to three forage patches named as known, look closely, gut it here. Each runs the engine's verb (stalkAnimal, microMove, animalTurn, huntAnimal, setTrap, setNet, fish, cellInteract, examineCell, cleanCarcass). The carry read gives pack weight, capacity and what spoils. scripts/test-hunt-fish-forage.js (51 checks, seeds 7/42/99); 11 mutants in prey and food, all killed. Browser proof by touch at 390x844 and 390x736"
    ],
    "proof": [
     "scripts/test-counter-garden.js",
-    "scripts/test-playloop-policy.js"
+    "scripts/test-playloop-policy.js",
+    "scripts/test-hunt-fish-forage.js"
    ]
   },
   {
@@ -124,7 +128,7 @@
    "title": "A place teaches what the original game teaches",
    "status": "in-progress",
    "steve": "A place should teach other stuff, again see the original built game.",
-   "today": "Places now teach from the codex (placeTaught). Still classic-only: examine and the journal's deeper reading, perception hints (peripheral notices), ground reading as a line, water. Water has no per-place knowledge store in the engine: what is learned about water arrives as sickness and its lines.",
+   "today": "Places now teach from the codex (placeTaught). Still classic-only: the journal's deeper reading, perception hints (peripheral notices), ground reading as a line, water. Water has no per-place knowledge store in the engine: what is learned about water arrives as sickness and its lines. Examine reaches the place scene as Look closely (field depth 2026-12-16).",
    "doneWhen": [
     "The place screen and the night show what was learned at a place from the existing knowledge systems, never a new parallel one",
     "If you don't know, it doesn't show"
@@ -139,10 +143,12 @@
     "journeys.js placeTaught/placeLessonsSettle: what the codex gained while the bearer was at a place (plants, animals, trees, monsters, their strikes and counters, recipes, techniques, people) is credited to that place, read from the codex stores themselves. Level-0 entries are bookkeeping; Haven's lessons and lessons across a move that was not a walk go to no place. Each lesson is said as the codex knows it (descriptor before the System)",
     "The place screen shows what the place has taught as a quiet line under the message (the classic perception line's manner); the night's The map learned leads each place with what it taught today. Browser proof by touch at 390x736 and 390x844 (prepared: two lessons granted at the place by script)",
     "scripts/test-place-teaches.js proves crediting, the K0 rule, knowledge-gated words, Haven exclusion and that the bot's real days earn lessons (seeds 7, 42, 99)",
-    "Sweep (evidence/2026-12-15/place-teaches, playloop, 8 seeds x 30 days): 18.1 lessons a run across 9.5 places (0.48 a day): monsters seen 8.7, plants 3.6, counters 2.2, strikes 3.0, people 1.5, animals 1.2, a recipe and a technique. Haven gains 62 a run (fire, counter, teaching). Before this nothing was credited or shown"
+    "Sweep (evidence/2026-12-15/place-teaches, playloop, 8 seeds x 30 days): 18.1 lessons a run across 9.5 places (0.48 a day): monsters seen 8.7, plants 3.6, counters 2.2, strikes 3.0, people 1.5, animals 1.2, a recipe and a technique. Haven gains 62 a run (fire, counter, teaching). Before this nothing was credited or shown",
+    "Field depth (2026-12-16): the place scene's field choices say only what the bearer knows. An unknown animal is read by its descriptor; a forage patch names a plant only once it is known (a bush once its patch was recognized), else \"N unfamiliar\"; a known poison is said and the choice marked; the wind is named only to a bearer with hunting practice, the Tracker gift, ambush or stalk, or a hunter's past. Look closely (examineCell) reaches the place scene. scripts/test-hunt-fish-forage.js; mutants prey-wind-told-unknowing and food-forage-names-unknown (mustKill) killed"
    ],
    "proof": [
-    "scripts/test-place-teaches.js"
+    "scripts/test-place-teaches.js",
+    "scripts/test-hunt-fish-forage.js"
    ]
   },
   {
@@ -160,10 +166,12 @@
    "done": [
     "At dusk the evening offers Out after dark: the same choice of a day out, read for the dark (risk and yield for the night, the engine's own night warning, never walked this way after dark said plainly). Plans say back by honestly past dusk (after dark; not tonight past the day's end). Browser proof by touch at 390x736 and 390x844: out at dusk, a hunt at Creekside grove, home, the fire, the night",
     "Accounts keep their hour (journeys tell, placeLore already did); places count visits after dark. placeRisk and placeYield take when (light or dark): the other half of the day weighs 0.35, an account with no hour counts in full, and a place never walked after dark is darkUnknown. scripts/test-time-of-day.js proves each (seeds 7, 42, 99); control: dropping the hour fails 4 checks",
-    "The playloop bot goes out at dusk to hunt when the pantry is short and it is fit (PL_NODUSK turns it off). 16 matched seeds x 60 days (evidence/2026-12-15/time-of-day): dusk 5/16 vs no dusk 6/16 (discordant 3 vs 4, noise); 2.7 dusk hunts a run, landing 53% of tries vs 31% at first light; monsters met at dusk 3.4 a run vs 0.5. The no-dusk arm is outcome-identical to the C14 garden runs: the engine changes are neutral by day"
+    "The playloop bot goes out at dusk to hunt when the pantry is short and it is fit (PL_NODUSK turns it off). 16 matched seeds x 60 days (evidence/2026-12-15/time-of-day): dusk 5/16 vs no dusk 6/16 (discordant 3 vs 4, noise); 2.7 dusk hunts a run, landing 53% of tries vs 31% at first light; monsters met at dusk 3.4 a run vs 0.5. The no-dusk arm is outcome-identical to the C14 garden runs: the engine changes are neutral by day",
+    "Field depth (2026-12-16): the place scene's hunt is played on the grid's own animal turns at every hour (areaPrepare walks real steps when an animal is on the place, no free walk), so the engine's day-part behaviour and night strike odds reach the play loop. A day's wind (fieldWind, a deterministic hash of day and region, no RNG) makes an animal downwind of you notice x1.25 and upwind x0.85 (encWindRate in animalTurn; fallback numbers mirroring the approach factor, recorded in evidence/2026-12-16/field-depth/README.md). scripts/test-hunt-fish-forage.js; mutants prey-wind-not-read, prey-wind-backwards, prey-hunt-walk-free killed"
    ],
    "proof": [
-    "scripts/test-time-of-day.js"
+    "scripts/test-time-of-day.js",
+    "scripts/test-hunt-fish-forage.js"
    ]
   },
   {
@@ -263,7 +271,7 @@
    "title": "Fights in the place screen",
    "status": "in-progress",
    "steve": "Don't just look at this deer fight, but the intention for every fight.",
-   "today": "2026-12-16 (w5): fights of waves 1-5 are played in the place scene (playloop-fight.js) as choices from the live tbfight (fightChoices.js): moves out of a telegraphed attack, into cover, close, flank, behind, back off; strike, shoot, swap, signature verbs, food-priced abilities, party orders and the priced escape, each stating its promise first. scripts/test-fight-choices.js (quick) holds every promise on 64 monsters (8 seeds: 353 landed attacks, 0 on a promised square; 0 cover, move, escape or unknown-name breaks); nine combat mutants killed. scripts/fight-parity.js (16 matched seeds): every wave 1-5 family at parity with the capable grid player on wins, deaths and damage; waves 3-5 cannot be won alone by either, so parity there is leaving a lost fight. Browser proof at 390x844 and 390x736: the deer from the place's Strike first to the kill, the mirror stag and the redactor, with taps only (evidence/2026-12-16/fight-choices). Open: titans and the finale (wave 6, campaign pieces) still fight on the grid; Haven raids stay on the grid (their own screen); the grid remains as the classic view and localStorage oversight.fightgrid=on; per-monster gaps belltoad and union_rep; the play-loop sim policy does not yet fight through the choices.",
+   "today": "2026-12-16 (w5, round 2): every wild fight and every titan and campaign piece (families 1-6) is played in the place scene as choices from the live tbfight (fightChoices.js, playloop-fight.js); Haven raids stay on their own screen and the grid is a hidden developer view. The card names what you know works on a monster (its found counter), shows health in words until its attack is survived, carries the signature's pinned signs (the focus group's ratings), does not offer a strike on the union rep behind its picket line, and does not offer a signature verb again once the engine refused it. scripts/test-fight-choices.js (quick, titans and pieces included) and scripts/test-fight-choice-rules.js (quick) hold the promises; 18 combat mutants killed in all. scripts/fight-parity.js, 16 matched seeds: waves 1-5 alone, waves 3-5 in a party of three and as a late bearer, titans with their muster and alone, and the campaign pieces with theirs are all at parity with the capable grid player (wins, deaths, damage, allies lost). The play-loop sim policy fights wild fights through the same choice player (scripts/lib/fight-choice-bot.js). Browser proof at 390x844 and 390x736 with taps only: the deer, mirror stag, redactor, the herald with its muster (won), the eater (wave 4) and the focus group with its ratings sign (evidence/2026-12-16/fight-choices). Open: per-monster gaps focus_group (-44 wins: the choice player never bores it out), redactor and timeslot; wave 5 is a fight neither player wins alone; titans alone are emulated through titanEntryGate until w8's roads.js titanAlone lands; the choice player uses few food-priced abilities.",
    "doneWhen": [
     "Every monster's bespoke mechanics are played in the place screen (ONE-GAME.md order)"
    ],
@@ -852,6 +860,18 @@
    "work": "C1",
    "disposition": "keep",
    "why": "Built for the play loop."
+  },
+  "fieldChoices": {
+   "status": "engine",
+   "work": "C14",
+   "disposition": "keep",
+   "why": "Built for the play loop (field depth 2026-12-16): the grid's hunting, fishing and foraging decisions as place choices, each running the engine's own verb."
+  },
+  "playloopField": {
+   "status": "native",
+   "work": "C14",
+   "disposition": "keep",
+   "why": "Built for the play loop: draws the field choices and the animal's pill in the place scene."
   },
   "pods": {
    "status": "classic-only",

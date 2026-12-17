@@ -117,3 +117,123 @@ first trace is kept in mind, not in files: the first run tapped nothing
 because the new run's knack sheet was up (now named in the prepared scene),
 and the 736 frames overflowed by 54 px until the scene shrank on short
 phones and the list kept three up front.
+
+## Second round (coordinator's list, 2026-12-16)
+
+Settled from canon, not by Steve: keep 3-4 choices plus "More choices";
+the grid stays a hidden developer view; a monster's health shows in words
+only until its attack has been survived ("If you don't know, it doesn't
+show.").
+
+### What changed on the card (src/js/fightChoices.js, playloop-fight.js)
+
+- Health in words (rule health_earned): an unknown foe shows "looks
+  unhurt / hurt / badly hurt / staggering / nearly down"; the bar (hp
+  fraction) appears once its attack has been survived (encTelegraphKnown).
+  The promise test checks 0 leaks on every fight.
+- What you know works (rule known_counter): a monster's counter
+  (mdef.counter), once found (state.monsterCounters) or read off its
+  carcass (codex slain), is named on the choice that performs it ("What
+  you know works on it: ..."), the same act checkMonsterCounter observes.
+- The union rep behind its picket line (WALKOUT) is not offered as a
+  strike (the engine refuses it) and the scene says it is out of reach of a
+  blow. This closed the union_rep gap; the belltoad gap closed with the
+  shout counter named, a progress-based losing read in the choice bot and
+  "routed" counted as a win in both arms.
+- Refused signature verbs (rule refused_not_offered): a sig verb the engine
+  refuses without spending anything ("Nothing poisonous to offer") is
+  remembered for that fight and not offered again; its own line says why.
+- Signs (rule sig_signs): the signature's pinned lines the grid shows as a
+  sig-strip (the focus group's ratings, a trial's charge, what the redactor
+  points at) are on the card as scene.signs, drawn over the scene's art.
+- Titans and campaign pieces (family 6) are played in the place: FAMILIES
+  is now 1-6, with Game.fightInPlace / Game.fightFamilies the one rule the
+  screen and the sim policy share. Haven raids stay on their own screen.
+- A "N with you" pill when allies stand on the field.
+
+Engine bug the promise test found and fixed: the editor's position cut
+(sigW5.js) checked only the corner square of its own two-square body, so it
+could drop you inside it. It now checks whole footprints (tbCanOccupy).
+Mutant combat-editor-cut-onto-body.
+
+### The shared choice player and the play-loop policy
+
+`scripts/lib/fight-choice-bot.js` is the choice-only player (it reads only
+fightChoices(): labels, promises, the scene's looks and feelings). Both
+`scripts/fight-parity.js` and the play-loop sim policy
+(`scripts/policies/playloop.js`) use it: a wild fight the place plays
+(fightInPlace) is fought through the choices, a Haven raid by the capable
+grid player. `scripts/test-playloop-policy.js` section 5 proves both.
+
+### Parity (16 matched seeds, 7301-7316; parity2-*.txt, raw rows *.json.gz)
+
+`node scripts/fight-parity.js --cohort <c> --seeds 16`. g = capable grid
+player, c = choice player. Verdict per family: wins within the margin,
+deaths no worse, allies lost no worse than 1.25x+1.
+
+| cohort | family | win g/c | death g/c | flee g/c | verdict |
+|---|---|---|---|---|---|
+| solo | wave 1 | 92/94% | 3/0% | 5/6% | parity |
+| solo | wave 2 | 96/97% | 1/0% | 3/3% | parity |
+| solo | wave 3 | 15/11% | 5/0% | 80/89% | parity |
+| solo | wave 4 | 12/11% | 13/1% | 75/88% | parity |
+| solo | wave 5 | 7/0% | 10/1% | 82/99% | parity |
+| party of 3 | wave 3 | 17/19% | 3/0% | 80/81% | parity |
+| party of 3 | wave 4 | 11/12% | 16/2% | 73/86% | parity |
+| party of 3 | wave 5 | 6/0% | 10/0% | 83/100% | parity |
+| late bearer | wave 3 | 17/21% | 4/0% | 79/79% | parity |
+| late bearer | wave 4 | 14/11% | 6/0% | 80/89% | parity |
+| late bearer | wave 5 | 9/0% | 8/0% | 82/100% | parity |
+| titans | campaign muster (5 pieces, 20 blades) | 20/21% | 26/5% | 41/74% | parity (allies lost 2.0/1.6 of 20) |
+| titans | titan alone (herald, nielsen, finale) | 2/0% | 4/0% | 94/100% | parity |
+| titans | titan muster | 29/35% | 40/4% | 19/60% | parity (allies lost 1.1/2.4 of 14: inside 1.25x+1, narrowly) |
+
+The party cohort puts three roster villagers beside you (the rest at
+Haven); the late bearer carries a shard spear, a bow and ten arrows, hide
+armour, four abilities (haymaker, mending hands, war cry, unbreakable) and
+2000+ kcal. "Titan alone" is emulated through Game.titanEntryGate (w8's
+roads.js titanAlone is the real seam); campaign pieces refuse to open alone.
+
+Honest reading: wave 5 is a fight neither player wins alone or in a small
+party. The grid's 6-9% there are routs (timeslot outlasted for 121 rounds,
+rerun, network_note, spoiler leaving), while the choice player always leaves
+at round 3. Per-monster gaps that remain (choices minus grid, wins):
+focus_group -44 (the grid player's turns sometimes bore it out: three
+boring rounds and it leaves; the choice player always acts, and the cue
+"Stay boring" lives in the message log, which sims silence), redactor -25
+to -31, timeslot -25. The choice player spends far less food on abilities
+than the grid player (kcal columns), which is the bot, not the card.
+
+### Mutants (all killed: `node scripts/mutation.js --only <ids> --par 2`)
+
+combat-fight-choices-health-shown-unknown (killed by test-fight-choice-rules
+and test-fight-choices), -strike-behind-picket, -counter-unnamed,
+-counter-unknown-named, -titans-on-grid, -haven-in-place (also by
+test-playloop-policy), -signs-dropped (test-fight-choice-rules);
+combat-editor-cut-onto-body (test-fight-choices);
+instruments-playloop-policy-fights-on-grid (test-playloop-policy).
+
+### Browser proof, round 2 (taps only, 390x844 and 390x736)
+
+| receipt | monster | start | 844 | 736 |
+|---|---|---|---|---|
+| browser-receipt-2.json | herald with its muster (PREPARED: a "proof_fire" of 10 blades, the titan set on the place) | startCombat from the prepared place | won, 32 taps, "10 with you" | won, 35 taps |
+| browser-receipt-3.json | eater (wave 4, unknown) | the place's own "Fight" | lost, 12 taps | lost, 6 taps |
+| browser-receipt-4.json | focus_group (wave 3) | the place's "Strike first" / "Fight" | routed, 26 taps | routed, 21 taps |
+
+Every frame fit one screen, 0 page errors. The eater's chip read "looks
+unhurt" until its Smack-Rush was survived, then the bar; its poison verb was
+refused once and not offered again; the after screen is the bearer's death
+and handoff. The focus group's ratings sign ("RATINGS — LOVE: DODGE (move) ·
+HATE: STRIKE · MARKED: STRIKE") leads the message line on 41 of 47 frames.
+
+Failed traces kept in mind: the first focus-group runs overflowed (by 13 px
+at 736 and up to 53 px at 844) whenever long promises (the sig Dodge's hint)
+wrapped; first with the sign as its own paragraph, then with it drawn over
+the art (where it would also have covered a two-line monster name). Fixed:
+the sign leads the existing two-line message line, and the screen drops one
+choice from the front to More choices when the list would pass one screen
+(only then; the earlier receipts never triggered it). A cancellation run
+routed at 0 taps (the place's own standoff ended it) and was replaced by the
+eater. Engine line seen and not fixed: startCombat says "You're on your own.
+10 allies join you on the field." in one breath at a muster.

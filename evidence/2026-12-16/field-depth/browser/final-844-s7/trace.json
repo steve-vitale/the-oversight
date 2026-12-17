@@ -1,0 +1,136 @@
+{
+ "viewport": [
+  390,
+  844
+ ],
+ "seed": 7,
+ "port": 56743,
+ "steps": [
+  {
+   "grabbed": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "line": true,
+   "wetRoute": 0
+  },
+  {
+   "arrive": {
+    "place": "Unknown ground",
+    "tile": "creek",
+    "at": [
+     4,
+     0
+    ],
+    "ticks": 8,
+    "kcal": 2184,
+    "hp": 100,
+    "animal": null,
+    "wind": {
+     "from": "south-west",
+     "word": "",
+     "known": false
+    },
+    "choices": [
+     {
+      "id": "cast:7,2",
+      "label": "Cast a line",
+      "promise": "Running water · an hour"
+     },
+     {
+      "id": "patch:7,1",
+      "label": "Forage the green",
+      "promise": "1 unfamiliar"
+     },
+     {
+      "id": "look:7,1",
+      "label": "Look closely at the unfamiliar green",
+      "promise": "A close look, no harvest."
+     }
+    ],
+    "inv": 6,
+    "pack": [
+     "Sling",
+     "Flannel Shirt",
+     "Grandfather's Knife",
+     "Trail mix",
+     "Dried meat",
+     "Fishing line"
+    ],
+    "shown": [
+     "Cast a lineRunning water · an hour"
+    ],
+    "log": [
+     "Travel 1 tile to creek.\n— Moving water —\nCold, clear, moving. The best thing you've seen all day.",
+     "You see smoke on the horizon. Stonebridge — 9 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole "
+    ]
+   }
+  },
+  {
+   "shot": "forage-0-before.png"
+  },
+  {
+   "opened": "More here",
+   "for": "Forage the green"
+  },
+  {
+   "forage": "Forage the green",
+   "promise": "1 unfamiliar",
+   "got": [
+    "unknown roots (lump)"
+   ],
+   "ticks": 17
+  },
+  {
+   "shot": "forage-0-after.png"
+  },
+  {
+   "shot": "fish-0-before.png"
+  },
+  {
+   "fish": "Cast a line",
+   "promise": "Running water · an hour",
+   "kcalPaid": 60,
+   "ticks": 32,
+   "pack": [
+    "Flannel Shirt",
+    "Grandfather's Knife",
+    "Trail mix",
+    "Dried meat",
+    "Fishing line",
+    "unknown roots (lump)"
+   ],
+   "log": [
+    "A shot in the dark — you take what's green: 4× unknown roots. Into the bag, unnamed. (Not food until identified — sort them at camp.) This patch is picked clean",
+    "You splash around for a while. The fish are unimpressed. (Someone who knew water would pick a better spot.)"
+   ]
+  },
+  {
+   "shot": "fish-0-after.png"
+  },
+  {
+   "route": "no onward control",
+   "buttons": [
+    "",
+    "Cast a lineRunning water · an hour",
+    "DrinkA few minutes",
+    "Fill waterA few minutes",
+    "Field DressNo game to dress.",
+    "Fewer",
+    "Head home"
+   ]
+  }
+ ],
+ "console": [],
+ "prepared": "a fishing line was put in the pack by script (PREP_LINE)",
+ "did": {
+  "hunt": false,
+  "forage": true,
+  "fish": true
+ }
+}

@@ -18,7 +18,8 @@
 //   - close/dist/back/side/behind/together: where the move ends is what it said;
 //   - escape: a "you get clear" escape ends the fight fled; a "caught" one does not;
 //   - unknown: an unknown monster's choices never offer "clear" and never name its attack;
-//   - pressable: a move that is offered moves you.
+//   - pressable: a move that is offered moves you; a strike that is offered is taken;
+//   - health: a foe's health is a number only once its attack is survived, words before.
 // --control breaks one promise on purpose (the clear move walks to a square
 // the attack will hit) and must FAIL: the observer catches a broken promise.
 //
@@ -46,7 +47,7 @@ const DEBUG = args.includes('--debug');
   const all = (Game.data.monsters || []).map(m => m.id);
   const mons = all.filter(id => !ONLY || ONLY.split(',').includes(id));
   const stats = { fights: 0, turns: 0, clearOffered: 0, clearLanded: 0, clearBroken: 0, cover: 0, coverBroken: 0, moves: 0, moveBroken: 0, moveRefused: 0,
-    escapes: 0, escapeBroken: 0, escapeRule: 0, overlap: 0, unknownLeak: 0, errors: 0, results: {}, notCovered: {} };
+    escapes: 0, escapeBroken: 0, escapeRule: 0, overlap: 0, unknownLeak: 0, hpLeak: 0, strikes: 0, strikeRefused: 0, errors: 0, results: {}, notCovered: {} };
   const broken = [];
   const note = (id, seed, what) => { if (broken.length < 40) broken.push(`${id}@${seed}: ${what}`); };
 
@@ -116,7 +117,7 @@ const DEBUG = args.includes('--debug');
       if (who.some(k => { const x = Game.tbFighter(k); const d = (x && x.mdef) || {}; return d.snake || d.blocks === false || d.flight || d.id === 'ad_sponsor'; })) continue;
       stats.overlap++;
       const mm = curId.split('@')[0]; (stats.overlapBy = stats.overlapBy || {})[mm] = (stats.overlapBy[mm] || 0) + 1;
-      note(curId, '', `${m.key}'s turn put ${pr}`);
+      note(curId, '', `${m.key}'s turn put ${pr}` + (VERBOSE ? ' :: ' + say.slice(-6).join(' | ') : ''));
     }
   }
 
@@ -150,12 +151,15 @@ const DEBUG = args.includes('--debug');
         // Met alone in the wild (scripts/lib/fight-fixture.js): the ground kind
         // rotates so cover and water vary; every third fight carries a spear and
         // a bow, so reach and shooting are offered too.
-        F.meet(Game, mid, { i: si + mi, known: knows, hp: 400, kit: (mi % 3 === 0) ? { weapon: 'hunting_spear', bow: 'bow', arrows: 'arrow', arrowN: 6 } : null });
+        // Titans and campaign pieces are met as the game opens them: with
+        // their muster (a prepared allied fire), or, every other seed for the
+        // three titans, alone (fight-fixture.js meetTitan).
+        const md0 = Game.data.monsters.find(x => x.id === mid) || {};
+        if (md0.campaignOnly || (Game.isTitan && Game.isTitan(mid))) F.meetTitan(Game, mid, { i: si + mi, known: knows, hp: 400, alone: Game.isTitan(mid) && ((si + mi) % 2) === 1 });
+        else F.meet(Game, mid, { i: si + mi, known: knows, hp: 400, kit: (mi % 3 === 0) ? { weapon: 'hunting_spear', bow: 'bow', arrows: 'arrow', arrowN: 6 } : null });
       } catch (e) { stats.errors++; note(mid, seed, 'start: ' + e.message); return; }
       if (!Game.tbfight) {
-        // Titans and campaign pieces open only from a muster or their campaign
-        // (startCombat refuses them alone): out of this test until that family
-        // is converted (ONE-GAME order: titans and the finale last).
+        // A titan or piece the fixture could not open is a failure, not a skip.
         const md1 = Game.data.monsters.find(x => x.id === mid) || {};
         if (md1.campaignOnly || (Game.isTitan && Game.isTitan(mid))) { stats.notCovered[mid] = 1; return; }
         // It left before the first turn (a sessile thing out of its own reach,
@@ -167,13 +171,22 @@ const DEBUG = args.includes('--debug');
       const mdef = Game.data.monsters.find(x => x.id === mid) || {};
       const attackNames = new Set([((mdef.attack || {}).name)].concat((mdef.attacks || []).map(a => a.name)).filter(Boolean));
       let guard = 0;
-      while (Game.tbfight === f0 && !f0.over && guard++ < 120 && !Game.over) {
+      // A coalition fight (twenty blades on a 24-square field) is slow to
+      // step: its promises are checked over its first 40 turns.
+      const turns = f0.fighters.some(x => x.kind === 'ally') ? 40 : 120;
+      while (Game.tbfight === f0 && !f0.over && guard++ < turns && !Game.over) {
         if (!Game.tbIsPlayerTurn()) { try { Game.tbAdvance(); } catch (e) { stats.errors++; note(mid, seed, 'advance: ' + e.message); break; } continue; }
         stats.turns++;
         let fc;
         try { fc = Game.fightChoices(); } catch (e) { stats.errors++; note(mid, seed, 'choices: ' + e.message); break; }
         const list = fc.choices;
         const knownNow = f0.fighters.some(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && Game.encTelegraphKnown(x));
+        // Its health shows as a number only once its attack is survived.
+        for (const fr of (fc.scene || {}).foes || []) {
+          const m = Game.tbFighter(fr.key);
+          if (m && !Game.encTelegraphKnown(m) && fr.hp != null) { stats.hpLeak++; note(mid, seed, `${fr.key} health shown before it is known`); }
+          if (!fr.look) { stats.hpLeak++; note(mid, seed, `${fr.key} has no look`); }
+        }
         if (!knownNow) {
           if (list.some(c => c.id === 'move:clear')) { stats.unknownLeak++; note(mid, seed, 'unknown monster offered clear'); }
           for (const c of list) for (const n of attackNames) if (n && n.length > 3 && (c.label + ' ' + c.promise).includes(n)) { stats.unknownLeak++; note(mid, seed, `unknown names "${n}" in ${c.id}`); }
@@ -290,6 +303,8 @@ const DEBUG = args.includes('--debug');
         }
         try { res = Game.fightChoose(c.id); } catch (e) { stats.errors++; note(mid, seed, c.id + ': ' + e.message); break; }
         if (arrival) { const a = arrival; arrival = null; a(); }
+        // An offered strike is one the engine takes (never refused unseen).
+        if (/^act:strike:/.test(c.id)) { stats.strikes++; if (res && res.ok === false) { stats.strikeRefused++; note(mid, seed, `${c.id} refused: ${c.promise}`); } }
         if (c.group === 'escape' && plan && plan.ok) {
           stats.escapes++;
           const over = Game.tbfight !== f0 || f0.over;
@@ -323,7 +338,7 @@ const DEBUG = args.includes('--debug');
     return r;
   }
   const nc = Object.keys(stats.notCovered);
-  T.ok(`fights ran (${stats.fights}, ${stats.leftAtStart || 0} left before the first turn, of ${(mons.length - nc.length) * SEEDS}; titans and campaign pieces not covered: ${nc.join(', ') || 'none'})`, stats.fights + (stats.leftAtStart || 0) === (mons.length - nc.length) * SEEDS && (stats.leftAtStart || 0) <= Math.ceil(0.03 * mons.length * SEEDS) && nc.length <= 8);
+  T.ok(`fights ran (${stats.fights}, ${stats.leftAtStart || 0} left before the first turn, of ${mons.length * SEEDS}; titans and campaign pieces not opened: ${nc.join(', ') || 'none'})`, stats.fights + (stats.leftAtStart || 0) === mons.length * SEEDS && (stats.leftAtStart || 0) <= Math.ceil(0.03 * mons.length * SEEDS) && nc.length === 0);
   T.ok(`clear offered and landed (${stats.clearOffered} offered, ${stats.clearLanded} landed)`, ONLY ? true : stats.clearLanded > 0);
   T.ok(`clear holds when the attack lands (${stats.clearBroken} broken)`, stats.clearBroken === 0);
   T.ok(`escape follows the speed rule (${stats.escapeRule} broken)`, stats.escapeRule === 0);
@@ -333,6 +348,8 @@ const DEBUG = args.includes('--debug');
   T.ok(`offered moves move you (${stats.moveRefused} refused)`, stats.moveRefused === 0);
   T.ok(`escape does what it said (${stats.escapes} escapes, ${stats.escapeBroken} broken)`, stats.escapeBroken === 0);
   T.ok(`unknown monsters: movement facts only (${stats.unknownLeak} leaks)`, stats.unknownLeak === 0);
+  T.ok(`health in words until its attack is survived (${stats.hpLeak} leaks)`, stats.hpLeak === 0);
+  T.ok(`offered strikes are taken (${stats.strikes} strikes, ${stats.strikeRefused} refused)`, stats.strikes > 0 && stats.strikeRefused === 0);
   T.ok(`no errors (${stats.errors})`, stats.errors === 0);
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });
