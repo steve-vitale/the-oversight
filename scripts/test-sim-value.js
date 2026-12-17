@@ -13,6 +13,12 @@
 // - run enders are grouped by phase, with the Haven's loss and its causes;
 // - the probe reads fights, loot, NPC casts, builds and the lost Haven off a
 //   fixture, and leaves a real run unchanged (same end with and without it);
+// - pack rows count by canonical id (itemId, plantId, base id), never by
+//   display name or instance id;
+// - a fight's result is read as the game ends it: routed (the monsters were
+//   driven off) is not a loss;
+// - each fight carries what the bearer brought (allies, named build,
+//   abilities), read as it starts, and the late fights split by it;
 // - the first-run player reaches the game only through the play loop's
 //   surface and its two cards, taps any offer (not always the first), and
 //   plays real days with no errors.
@@ -23,7 +29,7 @@ const path = require('path');
 const cp = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const L = require('./lib/sim-value-lib');
-const { finish } = require('./sim-value-probe');
+const { finish, observe } = require('./sim-value-probe');
 const NV = require('./policies/naive');
 
 let pass = 0, fail = 0;
@@ -118,6 +124,16 @@ const runs = Promise.all([
   ok('deaths by phase: day 10 early, day 38 mid, day 120 late', en.phases.early.bearerDeaths === 1 && en.phases.mid.humanDeaths === 1 && en.phases.late.topBearerCauses[0].cause === 'The Redactor');
   const fb = L.fightsWithBearerDeaths({ deaths: [{ day: 7, cause: 'the wild', bearer: true }], fights: [{ day: 7, result: 'won' }, { day: 7, result: 'lost' }, { day: 8, result: 'lost' }] });
   ok('a bearer killed in a fight (recorded after combat_end) is that day\'s lost fight', fb[1].bearerDied && !fb[0].bearerDied && !fb[2].bearerDied, JSON.stringify(fb));
+  const ro = L.runEnders([{ policy: 'a', seed: 3, outcome: { havenKept: true, days: 150 }, deaths: [], fights: [{ wave: 1, result: 'won', lootTier: 1 }, { wave: 3, result: 'routed' }, { wave: 3, result: 'routed' }, { wave: 3, result: 'lost' }, { wave: 3, result: 'fled' }] }]);
+  ok('driving monsters off (routed) is not a loss; fleeing and losing are told apart', ro.waves[3].risk.lossRate === 0.25 && ro.waves[3].risk.fledRate === 0.25 && ro.waves[3].reward.droveOffRate === 0.5 && ro.waves[3].results.routed === 0.5, JSON.stringify(ro.waves[3]));
+  const fc = L.fightContext([
+    { policy: 'a', seed: 1, outcome: { won: true, havenKept: true }, deaths: [], fights: [{ wave: 3, result: 'won', allies: 2, build: 'brawler/berserker', abilities: 6 }, { wave: 3, result: 'won', allies: 1, build: 'brawler', abilities: 4 }, { wave: 1, result: 'lost', allies: 0, build: null, abilities: 0 }] },
+    { policy: 'b', seed: 1, outcome: { won: false, havenKept: false }, deaths: [], fights: [{ wave: 4, result: 'lost', allies: 0, build: null, abilities: 1 }, { wave: 3, result: 'routed', allies: 0, build: null, abilities: 2 }, { wave: 3, result: 'lost' }] },
+  ], 3);
+  const FC = fc.cuts;
+  ok('late fights split by build, allies and run outcome (wave 1 left out; old records without context counted apart)',
+    fc.fights === 5 && fc.withContext === 4 && FC.build['named build'].results.won === 1 && FC.build["no build"].results.lost === 0.5 && FC.allies.alone.fights === 2 && FC.allies['2+ allies'].fights === 1
+    && FC.buildAndAllies['named build, with allies'].fights === 2 && FC.runOutcome['run won'].fights === 2 && FC.path.brawler.fights === 2 && FC.abilities['6+'].fights === 1, JSON.stringify(fc));
   ok('risk and reward per wave', en.waves[2].risk.lossRate === 1 && en.waves[2].reward.lootTierPerFight === 3 && en.waves[2].verdict === 'high risk, high reward' && en.waves[1].verdict === 'the baseline', JSON.stringify(en.waves[2]));
 
   // 6. The probe on a fixture world.
@@ -144,6 +160,45 @@ const runs = Promise.all([
   ok('monsters killed and the monster that killed a person', rec.reach.monsters.killed.cliffhanger === 1 && rec.reach.monsters.killedPeople.redactor === 1);
   ok('a lost Haven, why, and the deaths before it', rec.outcome.havenKept === false && rec.outcome.lostWhy === 'scattered' && rec.outcome.lastDeaths.includes('starvation') && rec.deaths.filter(d => d.bearer).length === 1 && rec.outcome.days === 40);
   ok('contests won are read', rec.reach.contests.won.pit === 1 && rec.landing === 'l1');
+  G.state.telemetry.push({ type: 'godpath_deed', day: 9, who: 'v1', event: 'outmatched_escape' });
+  const A2 = Object.assign({}, A, { coheld: { rain_catcher: 4 }, foods: { blackberry: 3 }, fightCtx: { 1: { party: 2, build: 'brawler/berserker', abilities: 5, god: null } } });
+  const rec2 = finish(G, A2, cat, 150, { seed: 1, policy: 'x' });
+  ok('a fight carries the context read at its start (by telemetry index)', rec2.fights[0].allies === 2 && rec2.fights[0].build === 'brawler/berserker' && rec2.fights[0].abilities === 5 && rec2.fights[0].pack === 0 && rec2.reach.foods.held.blackberry === 3, JSON.stringify(rec2.fights[0]));
+  ok('days a synergy\'s legs were held together, and god deeds by the god they serve', rec2.reach.synergies.coheld.rain_catcher === 4 && rec2.reach.gods.deed.the_between === 1 && cat.godDeed.outmatched_escape === 'the_between', JSON.stringify([rec2.reach.synergies.coheld, rec2.reach.gods.deed]));
+
+  // Pack rows by canonical id.
+  const ci = (row) => { const c = L.canonicalItem(row, cat); return c && c.group + ':' + c.id; };
+  ok('pack rows count by canonical id, not display name or instance id',
+    ci({ plantId: 'blackberry', name: 'Blackberry', kcalEach: 5 }) === 'foods:blackberry'
+    && ci({ plantId: 'meat_belltoad', foodKind: 'meat', name: 'Something (carcass)' }) === 'foods:meat_belltoad'
+    && ci({ itemId: 'pemmican', name: 'Pemmican' }) === 'foods:pemmican'
+    && ci({ itemId: 'audience_token', id: 'audience_token_mgpspjgr_9130', name: 'Audience token' }) === 'items:audience_token'
+    && ci({ id: 'alien_boots_mgpspi31_977', name: 'Alien boots' }) === 'items:alien_boots'
+    && ci({ name: 'Canned beans', kcalEach: 300 }) === 'foods:canned_beans'
+    && ci({ name: 'Trail mix', kcalEach: 400 }) === 'foods:name:Trail mix'
+    && ci({ material: 'bark', name: 'Bark strip', kcalEach: 0 }) === 'other:bark'
+    && ci({ material: 'fiber', name: 'Plant fiber', kcalEach: 0 }) === 'items:fiber'
+    && ci({ plantId: 'whispering_compass', name: 'Whispering Compass', kcalEach: 0, units: 1 }) === 'items:whispering_compass',
+    [ci({ plantId: 'blackberry', name: 'Blackberry', kcalEach: 5 }), ci({ name: 'Canned beans', kcalEach: 300 }), ci({ id: 'alien_boots_mgpspi31_977' })].join(' '));
+  ok('the food catalog comes from plants, animals, edible monsters and food items', cat.groups.foods.includes('blackberry') && cat.groups.foods.includes('meat_belltoad') && cat.groups.foods.includes('pemmican'));
+
+  // The fight-context reader, on a stand-in Game.
+  const FG = { state: { scholar: { day: 9, abilities: [{ id: 'a1' }, { id: 'a2' }] }, telemetry: [] }, holderGod: () => null,
+    tele(type, d) { this.state.telemetry.push(Object.assign({ type }, d)); },
+    tbfight: { fighters: [{ kind: 'monster', alive: true }, { kind: 'monster', alive: true }, { kind: 'villager', alive: true }, { kind: 'player', alive: true }] } };
+  const keepS = globalThis.Scattering;
+  globalThis.Scattering = Object.assign({}, keepS, { Godpath: { godpathClass: (w) => (w === 'player' ? { path: 'brawler', subclass: 'berserker' } : null) } });
+  const ob = observe(FG, { systems: [], groups: { abilities: [] } });
+  FG.tele('combat_start', { vs: 'x', pack: 2 });
+  FG.tele('combat_end', { result: 'won' });
+  globalThis.Scattering = keepS;
+  const fx = ob.A.fightCtx[0] || {};
+  // A god's final ability is held by holding the god.
+  const GG = { state: { scholar: { day: 4, abilities: [] }, village: { roster: ['v1'] }, telemetry: [] }, villagerId: 'p', holderGod: (w) => (w === 'player' || w === 'v1' ? 'unkillable' : null) };
+  const og = observe(GG, { systems: [], groups: { abilities: ['phoenix_clause'] }, godFinal: cat.godFinal });
+  og.sample();
+  ok('a god\'s final ability counts as held by whoever holds the god (phoenix_clause by unkillable)', cat.godFinal.phoenix_clause === 'unkillable' && og.A.playerHeld.phoenix_clause === 4 && og.A.held.phoenix_clause === 2, JSON.stringify([cat.godFinal, og.A.playerHeld, og.A.held]));
+  ok('at a fight\'s start the probe reads the allies (not the monsters), the named build and the abilities held', fx.party === 1 && fx.build === 'brawler/berserker' && fx.abilities === 2 && FG.state.telemetry.length === 2, JSON.stringify(ob.A.fightCtx));
 
   // 7. The first-run player.
   const src = fs.readFileSync(path.join(ROOT, 'scripts/policies/naive.js'), 'utf8').replace(/\r\n/g, '\n');
