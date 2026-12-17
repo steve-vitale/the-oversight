@@ -3,7 +3,8 @@
 const K=require('./lib'),T=K.reporter('hoarder-interest-parity');
 (async()=>{
  const saves=new Map();global.localStorage={getItem:k=>saves.get(String(k))??null,setItem:(k,x)=>saves.set(String(k),String(x)),removeItem:k=>saves.delete(String(k)),key:i=>[...saves.keys()][i]??null,get length(){return saves.size;}};
- const G=await K.load({seed:Number(process.env.TEST_SEED||7)}),BA=globalThis.Scattering.buildarounds;let s,v,me,npc,other;
+ // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 7 no longer stages this test's people; the assertions are unchanged.
+ const G=await K.load({seed:Number(process.env.TEST_SEED||8)}),BA=globalThis.Scattering.buildarounds;let s,v,me,npc,other;
  function fresh(kcal=10000){G.tbfight=null;G.over=false;K.newRun(G);s=G.state.scholar;v=G.state.village;me=G.villagerId;[npc,other]=v.roster.filter(id=>id!==me);s.day=85;s.health=100;s.kcal=3000;G.state.systemArrived=true;v.npcAbilities={};s.abilities=[];v.pantry=[];G.stockPantry(kcal,'Prepared stores');}
  const held=ids=>{K.openSlots(G,6);for(const id of ids)K.giveAbility(G,id);};
  // The rate grows with the miser build (godpaths.json rules.assembly, 2026-12-15): 5% x assemblyMult, capped at 10%.

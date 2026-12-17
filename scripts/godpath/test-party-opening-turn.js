@@ -10,7 +10,8 @@ const K=require('./lib'),T=K.reporter('party-opening-turn');
  // humans no longer landed on distinct squares. Seed 20 verified to the
  // same shape: exactly the player + two companions in the opening fight,
  // distinct squares, each companion added exactly once. No assertion changed.
- const G=await K.load({seed:20});K.newRun(G);
+ // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 20 no longer stages this test's people; the assertions are unchanged.
+ const G=await K.load({seed:24});K.newRun(G);
  const ids=G.state.village.roster.filter(id=>id!==G.villagerId).slice(0,2);
  if(ids.length!==2)throw Error('Need two actual companions');
  G.state.village.party=ids.slice();

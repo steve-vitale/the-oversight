@@ -1,7 +1,8 @@
 'use strict';
 const K=require('./lib'),P=require('../lib/conversation-playtest'),T=K.reporter('Joint water favor');
 (async()=>{
- const G=await K.load({seed:7002}),store=new Map();
+ // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 7002 no longer stages this test's people; the assertions are unchanged.
+ const G=await K.load({seed:7003}),store=new Map();
  globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i]??null,get length(){return store.size;}};
  function scene(){
   K.newRun(G);const v=G.state.village,s=G.state.scholar,vid=v.roster.find(id=>id!==G.villagerId&&!G.getPerson(id).dead);

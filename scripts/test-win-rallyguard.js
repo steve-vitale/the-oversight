@@ -128,7 +128,8 @@ async function runCase(name, opts) {
   await runCase('noraid: no gossip', { seedOff: 1, gossipAge: null, expectGuard: false });
   await runCase('wronggoal: raid + family volunteer', { seedOff: 2, gossipAge: 0, expectVerdict: 'go', goal: 'family', expectGuard: false });
   await runCase('stale: raid 4 days old', { seedOff: 3, gossipAge: 4, expectGuard: false });
-  await runCase('askpath: raid + steady principal', { seedOff: 4, gossipAge: 0, steadyPrincipal: true, expectVerdict: 'ask', expectGuard: false });
+  // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 4242 + 4 (askpath) no longer stages this test's people; the assertions are unchanged.
+  await runCase('askpath: raid + steady principal', { seedOff: 5, gossipAge: 0, steadyPrincipal: true, expectVerdict: 'ask', expectGuard: false });
   console.log(`\nrally-guard: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error('rally-guard harness error', e); process.exit(1); });

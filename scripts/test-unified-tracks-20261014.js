@@ -44,7 +44,8 @@ function resetPlayer(Game) {
 }
 
 (async () => {
-  const Game = await K.load({ seed: 20261014 });
+  // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 20261014 no longer stages this test's people; the assertions are unchanged.
+  const Game = await K.load({ seed: 20261022 });
   K.newRun(Game);
   const s = Game.state.scholar;
 

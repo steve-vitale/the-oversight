@@ -1757,9 +1757,21 @@
     // says so. The item IS the relationship: if Lily's drawing is in your
     // pack, Lily is your daughter. No name is invented that the fiction
     // can't support: kin are age-gated (no grandchildren at 19).
+    // ADULTS ONLY (Steve: "There aren't supposed to be kids."; family ages
+    // decided 2026-12-16): every relative is an adult, 18 or older, so a
+    // relation is only possible when the character is old enough for that
+    // relative to be grown: a son or daughter needs a parent of 40 or more,
+    // grandchildren a grandparent of 62 or more, a niece or nephew an aunt or
+    // uncle of 32 or more. Keepsake picks and lifeseed people both read this.
     kinAgeOk(kin, age) {
-      if (kin === 'grandchildren' || kin === 'grandmother' || kin === 'grandfather') return age >= 38;
-      if (kin === 'daughter' || kin === 'spouse') return age >= 20;
+      if (kin === 'grandchildren') return age >= 62;
+      if (kin === 'grandmother' || kin === 'grandfather') return age >= 38;
+      if (kin === 'daughter' || kin === 'son') return age >= 40;
+      if (kin === 'niece' || kin === 'nephew') return age >= 32;
+      // A younger sibling is grown too (the lifeseed's younger sister "was
+      // nineteen"), so the character is at least 20.
+      if (kin === 'younger sister' || kin === 'younger brother') return age >= 20;
+      if (kin === 'spouse') return age >= 20;
       return true;
     },
     // villagerCuriousExamine(vid): curiosity as inclination. Villagers with a
@@ -1837,15 +1849,16 @@
       const isFamily = !['friend', 'neighbor'].includes(kin);
       const full = (isFamily && charLast) ? `${first} ${charLast}`
         : `${first} ${lasts.length ? pick(lasts) : 'Reyes'}`;
-      // kin age: plausible relative to the character
+      // kin age: plausible relative to the character, and always an adult
+      // (kinAgeOk keeps the relation possible; the floor is 18).
       let kinAge = null;
-      if (kin === 'daughter') kinAge = Math.max(3, age - (22 + Math.floor(Math.random() * 9)));
-      else if (kin === 'grandchildren') kinAge = 4 + Math.floor(Math.random() * 7);
+      if (kin === 'daughter') kinAge = Math.max(18, age - (22 + Math.floor(Math.random() * 9)));
+      else if (kin === 'grandchildren') kinAge = Math.max(18, age - (44 + Math.floor(Math.random() * 7)));
       else if (kin === 'spouse') kinAge = Math.max(18, age + Math.floor(Math.random() * 11) - 5);
       else if (kin === 'mother' || kin === 'father') kinAge = age + 22 + Math.floor(Math.random() * 9);
-      else if (kin === 'sister' || kin === 'brother') kinAge = Math.max(8, age + Math.floor(Math.random() * 17) - 8);
+      else if (kin === 'sister' || kin === 'brother') kinAge = Math.max(18, age + Math.floor(Math.random() * 17) - 8);
       else if (kin === 'grandmother' || kin === 'grandfather') kinAge = age + 45 + Math.floor(Math.random() * 16);
-      else kinAge = Math.max(16, age + Math.floor(Math.random() * 21) - 10);
+      else kinAge = Math.max(18, age + Math.floor(Math.random() * 21) - 10);
       return { first, full, age: kinAge };
     },
     // personalizeKeepsake: rewrite a kin keepsake's name/flavor around the
@@ -1854,8 +1867,8 @@
       const first = char.name.split(' ')[0];
       const per = {
         daughters_drawing: () => ({
-          name: `${kp.first}'s Drawing`,
-          flavor: `${kp.full}, ${kp.age}. Crayon on printer paper: you, holding a sun. She drew it the week before the sky changed.`,
+          name: `${kp.first}'s Sketch`,
+          flavor: `${kp.full}, ${kp.age}. Pencil on printer paper: you, holding a sun. She sketched it the week before the sky changed.`,
         }),
         mothers_ring: () => ({
           name: `${kp.first}'s Ring`,

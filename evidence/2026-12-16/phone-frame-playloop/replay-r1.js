@@ -12,18 +12,24 @@
 // role and data attributes, never by position.
 //
 // PREPARED SCENE (labelled; Game API, before any screen is read): a new
-// village (the first generated survivor), the bearer departed, the map
-// marked known so the dawn has routes, one worn accessory taken off with the
-// game's own unequip (so the pack has something to Wear), and a monster set
-// on the second stop of the first plan with two stops (the first stop
-// cleared). Saved, then the page reloads and the run is entered by its
-// Continue button. Math.random is seeded before any script loads (a
+// village (the first generated survivor; a new one again, up to 20 times,
+// until the dawn offers a non-visit plan with two stops whose second stop is
+// open ground), the bearer departed, the map marked known so the dawn has
+// routes, one worn accessory taken off with the game's own unequip (so the
+// pack has something to Wear), another village moved onto the first stop
+// and brought up to date with the game's own catch-up (so the place has its
+// village card), and a monster set on the second stop (the first cleared),
+// kept to its ground with the den-guardian rule (lairOf) so the village talk
+// cannot walk it away. The route is found again by its stops after that.
+// Saved, then the page reloads and the run is entered by its Continue button. Math.random is seeded before any script loads (a
 // deterministic world for the recipe; seed in the receipt). After that,
 // everything is a tap: no gameplay helper calls, no grants.
 //
-// 16 stages: dawn map; dawn choice; travel; place action; pack open; pack
+// 17 stages: dawn map; dawn choice; travel; village card (one of the other
+// village's own choices); place action; pack open; pack
 // worn (Wear and its effect); monster met in the place; zero moves one
-// action; Wait resolved; edge escape; evening at Haven; conversation
+// action, Wait resolved (Hold still) and escape (run), all in the place
+// scene's own fight (playloop-fight.js); evening at Haven; conversation
 // choices; paged choices (resource-neutral); real reply; night; Continue
 // after reload (a fresh page, the saved dawn).
 //
@@ -162,19 +168,6 @@ async function run(browser, base, height) {
     for (let t = 0; t < 60; t++) { const s = await fightState(); if (s.over || s.mine) return s; await page.waitForTimeout(250); }
     throw Error('The enemy turn never handed back');
   }
-  // A lit square (the play loop marks only squares the move will reach),
-  // read from the board: the one that spends exactly the moves left, an
-  // edge first; with keep > 0, an edge square that leaves that many.
-  const pickSquare = (keep) => page.evaluate((keep) => {
-    const G = Scattering.Game, p = G.tbFighter('p'), gm = G.tbGridMax();
-    const cells = [...document.querySelectorAll('body.pl-fight .field-layout .detail .cell.pl-reach[data-cx]')].map(el => {
-      const cx = +el.dataset.cx, cy = +el.dataset.cy, path = G.findPath(p.mx, p.my, cx, cy) || [];
-      return { cx, cy, cost: path.reduce((s, [tx, ty]) => s + G.tbTerrainCost(tx, ty), 0), edge: cx === 0 || cy === 0 || cx === gm || cy === gm };
-    }).filter(q => keep ? (q.edge && q.cost <= p.moveLeft - keep) : true);
-    cells.sort((a, b) => keep ? (b.cost - a.cost) : ((b.cost === p.moveLeft) - (a.cost === p.moveLeft) || b.edge - a.edge || b.cost - a.cost));
-    return cells[0] || null;
-  }, keep || 0);
-  const cellSel = q => 'body.pl-fight .field-layout .detail .cell[data-cx="' + q.cx + '"][data-cy="' + q.cy + '"]';
 
   let prep = null, failure = null;
   try {
@@ -184,20 +177,54 @@ async function run(browser, base, height) {
     prep = await page.evaluate(() => {
       const G = Scattering.Game;
       localStorage.setItem('oversight.playloop', 'on');
-      G.genRoster('Columbus, Ohio');
-      G.newGame('Columbus, Ohio', null, G.generatedRoster[0].id);
-      G.depart();
-      for (let y = 0; y < G.map.tiles.length; y++) for (let x = 0; x < G.map.tiles[0].length; x++) G.markSeen(x, y, 'shared', 'prepared');
-      let pick = null;
-      for (const k of G.journeyKinds()) k.plans.forEach((p, i) => { if (!pick && k.id !== 'visit' && p.path.length >= 2) pick = { kind: k.id, plan: i, path: p.path.map(q => ({ x: q.x, y: q.y })) }; });
-      if (!pick) throw Error('No two-stop plan on this map');
+      // A new village whose dawn offers a plan with two stops; the monster
+      // waits three squares in from the side you walk in by, and the band of
+      // ground between must not block sight (you meet it, it meets you). A
+      // map without such a route is set aside and the next new village tried
+      // (at most 20).
+      const BLOCK = ['wall', 'tree', 'bigtree', 'tent'];
+      const spot = (a, b) => {
+        const dx = b.x - a.x, dy = b.y - a.y, vert = Math.abs(dy) >= Math.abs(dx);
+        const m = vert ? { mx: 4, my: dy < 0 ? 5 : 3 } : { mx: dx > 0 ? 3 : 5, my: 4 };
+        const d = G.genDetail(b.x, b.y), cells = [];
+        for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+          const inBand = vert ? (dy < 0 ? y >= m.my : y <= m.my) : (dx > 0 ? x <= m.mx : x >= m.mx);
+          if (inBand) cells.push(d[y] && d[y][x]);
+        }
+        return cells.some(c => BLOCK.includes(c)) ? null : m;
+      };
+      const open = (p) => !!spot(p.path[0], p.path[1]);
+      let pick = null, tries = 0;
+      while (!pick && tries++ < 20) {
+        G.genRoster('Columbus, Ohio');
+        G.newGame('Columbus, Ohio', null, G.generatedRoster[0].id);
+        G.depart();
+        for (let y = 0; y < G.map.tiles.length; y++) for (let x = 0; x < G.map.tiles[0].length; x++) G.markSeen(x, y, 'shared', 'prepared');
+        for (const k of G.journeyKinds()) k.plans.forEach((p, i) => { if (!pick && k.id !== 'visit' && p.path.length >= 2 && open(p)) pick = { kind: k.id, plan: i, path: p.path.map(q => ({ x: q.x, y: q.y })) }; });
+      }
+      if (!pick) throw Error('No two-stop plan with an open approach on 20 new maps');
+      pick.tries = tries;
       const [a, b] = pick.path;
       G.state.worldMonsters = G.worldMonsters().filter(m => !((m.tx === a.x && m.ty === a.y) || (m.tx === b.x && m.ty === b.y)));
-      const mon = G.spawnWorldMonster({ id: 'gallowdeer' }, b.x, b.y, { mx: 4, my: 1 });
+      // Another village's fire at the first stop: its card's choices come first there.
+      const vil = (G.state.otherVillages || []).find(v => !(v.x === b.x && v.y === b.y));
+      if (!vil) throw Error('No other village to meet');
+      vil.x = a.x; vil.y = a.y;
+      G.catchUpSim(vil, { how: 'seen-nearby' });
+      // It keeps to its ground while the village talk passes the morning
+      // (lairOf: the den-guardian rule that skips the wander roll; no den has this id).
+      const at = spot(a, b);
+      const mon = G.spawnWorldMonster({ id: 'gallowdeer' }, b.x, b.y, { mx: at.mx, my: at.my, lairOf: 'phone-proof-prepared' });
+      // The village and the monster change the dawn's ranking: find the
+      // prepared route again by its stops, not by its old position.
+      const again = (G.journeyKinds().find(k => k.id === pick.kind) || { plans: [] }).plans
+        .findIndex(p => p.path.length >= 2 && p.path[0].x === a.x && p.path[0].y === a.y && p.path[1].x === b.x && p.path[1].y === b.y);
+      if (again < 0) throw Error('The prepared route is no longer offered');
+      pick.plan = again;
       const off = Object.keys(G.state.scholar.equipped || {}).filter(k => /^acc/.test(k) && G.state.scholar.equipped[k]).pop();
       if (off) G.unequip(off);
       G.save();
-      return { pick, monster: { id: mon.id, tx: mon.tx, ty: mon.ty, mx: mon.mx, my: mon.my }, unequipped: off || null, key: G.state.runKey, bearer: G.villagerId };
+      return { pick, village: { id: vil.id, name: vil.name, x: vil.x, y: vil.y, generated: !!vil.generated }, monster: { id: mon.id, tx: mon.tx, ty: mon.ty, mx: mon.mx, my: mon.my }, unequipped: off || null, key: G.state.runKey, bearer: G.villagerId };
     });
     await page.reload();
     await page.waitForFunction(() => document.querySelector('[data-load]'), null, { timeout: 60000 });
@@ -214,8 +241,28 @@ async function run(browser, base, height) {
     // ---- travel, the place and its action ----
     await tap('[data-pl="setout"]'); await page.waitForTimeout(600);
     await frame('travel');
-    await tap('.pl-choices [data-pl-act]'); await page.waitForTimeout(600);
+
+    // ---- the other village's card: one of its own choices ----
+    const vcChoices = await page.locator('.pl-choices [data-pl-vc]').count();
+    if (!vcChoices) throw Error('No village card at the first stop');
+    const vcPick = await page.evaluate(() => { const b = [...document.querySelectorAll('.pl-choices [data-pl-vc]')]; const t = b.find(x => x.dataset.plVc === 'talk') || b.find(x => !x.classList.contains('risky')); return t ? t.dataset.plVc : null; });
+    if (!vcPick) throw Error('No safe village choice');
+    await tap('.pl-choices [data-pl-vc="' + vcPick + '"]'); await page.waitForTimeout(700);
+    await frame('village card', { vcChoices, vcTapped: vcPick, villageHere: await page.evaluate(() => { const G = Scattering.Game; return (G.state.otherVillages || []).some(v => v.generated && v.x === G.map.px && v.y === G.map.py); }) });
+
+    // The place's own action: with the village's choices first it may wait
+    // under "More here"; open it and bring the action into view by touch.
+    const actSel = '.pl-choices [data-pl-act]';
+    const actInView = () => page.locator(actSel).first().evaluate(e => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.y >= 0 && r.bottom <= innerHeight && (at === e || e.contains(at)); }).catch(() => false);
+    if (!(await actInView())) {
+      if (await page.locator('[data-pl="more"]').count()) await tap('[data-pl="more"]');
+      for (let i = 0; i < 6 && !(await actInView()); i++) await swipe('.pl-choices', 120);
+    }
+    if (!(await actInView())) throw Error('The place action is out of reach');
+    await tap(actSel); await page.waitForTimeout(600);
     await frame('place action');
+    // Fold "More here" back so the route's next step is on the one screen.
+    if (await page.locator('[data-pl="more"]').count() && /Fewer/.test(await page.locator('[data-pl="more"]').innerText())) await tap('[data-pl="more"]');
 
     // ---- the pack: Wear and its effect ----
     await tap('[data-pl="menu"]');
@@ -235,33 +282,50 @@ async function run(browser, base, height) {
 
     // ---- a monster met in the place ----
     await tap('[data-pl="next"]'); await page.waitForTimeout(700);
-    const met = await frame('monster met', { sdChoices: await page.locator('.pl-choices [data-pl-sd]').count() });
+    const met = await frame('monster met', { sdChoices: await page.locator('.pl-choices [data-pl-sd]').count(), monsterNow: await page.evaluate((id) => { const G = Scattering.Game, m = (G.worldMonsters() || []).find(x => x.id === id); return m ? { tx: m.tx, ty: m.ty, mx: m.mx, my: m.my, stance: m.stance || null, hp: m.hp } : null; }, prep.monster.id) });
     if (!met.threat) throw Error('No monster drawn in the place');
 
-    // ---- the fight from where you stood: zero moves, Wait, the edge ----
-    await tap('.pl-choices [data-pl-sd="strike"]'); await page.waitForTimeout(900);
+    // ---- the fight, drawn in the place (playloop-fight.js): every step
+    // spent without acting, Hold still, then run ----
+    // Strike from the standoff: from far off the first taps close the ground
+    // (it notices you); the fight starts when you reach it. At most three.
+    for (let i = 0; i < 3; i++) {
+      await tap('.pl-choices [data-pl-sd="strike"]'); await page.waitForTimeout(900);
+      if (await page.evaluate(() => { const f = Scattering.Game.tbfight; return !!(f && !f.over); })) break;
+      if (!(await page.locator('.pl-choices [data-pl-sd="strike"]').count())) break;
+    }
     let fs0 = await untilMyTurn();
     if (fs0.over) throw Error('The fight ended before a turn');
     const turnStart = fs0.moves;
-    for (let i = 0; i < 4; i++) {
-      const q = await pickSquare(0);
-      if (!q) break;
-      await tap(cellSel(q)); await page.waitForTimeout(300);
-      if (!(await fightState()).moves) break;
+    // Each move choice states its steps; take one that fits what is left
+    // (the list's "More choices" swaps in the rest when none up front fits).
+    const moveFits = () => page.evaluate(() => {
+      const left = (Scattering.Game.tbFighter('p') || {}).moveLeft || 0;
+      const b = [...document.querySelectorAll('.pl-fc .pl-choices [data-pl-fc^="move:"]')].map(e => ({ id: e.dataset.plFc, steps: Number(((e.innerText || '').match(/(\d+) steps?/) || [])[1] || 99) }))
+        .filter(x => x.steps <= left).sort((a, c) => c.steps - a.steps);
+      return b[0] ? b[0].id : null;
+    });
+    for (let i = 0; i < 8; i++) {
+      const st = await fightState();
+      if (st.over) throw Error('The fight ended while moving');
+      if (!(await page.evaluate(() => (Scattering.Game.tbFighter('p') || {}).moveLeft || 0))) break;
+      let id = await moveFits();
+      if (!id && await page.locator('[data-pl-fcmore]').count()) { await tap('[data-pl-fcmore]'); id = await moveFits(); }
+      if (!id) break;
+      await tap('.pl-fc .pl-choices [data-pl-fc="' + id + '"]'); await page.waitForTimeout(400);
     }
-    const zero = await frame('zero moves one action', { turnStart });
+    const inPlace = () => page.evaluate(() => !!document.querySelector('body.playloop .pl.pl-fc'));
+    const zero = await frame('zero moves one action', { turnStart, inPlace: await inPlace() });
     if (!zero.fight || zero.player.moves !== 0 || zero.player.acted) throw Error('Did not reach the zero-move, one-action turn');
-    await tap('#c-wait');
+    await tap('[data-pl-fc="end:hold"]');
     fs0 = await untilMyTurn();
-    if (fs0.over) throw Error('The fight ended during Wait');
-    await frame('Wait resolved');
-    if (!(await page.locator('.pl-run button').count())) {
-      const q = await pickSquare(1);
-      if (!q) throw Error('No edge in reach');
-      await tap(cellSel(q)); await page.waitForTimeout(300);
-    }
-    await tap('.pl-run button'); await page.waitForTimeout(900);
-    await frame('edge escape');
+    if (fs0.over) throw Error('The fight ended during Hold still');
+    await frame('Wait resolved', { inPlace: await inPlace() });
+    const run = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-pl-fc^="escape:"]')]; const c = b.find(x => x.dataset.plFc === 'escape:haul') || b[0]; return c ? c.dataset.plFc : null; });
+    if (!run) throw Error('No way to run');
+    await page.evaluate(() => { window.__pfFight = Scattering.Game.tbfight; }); // read after: did this fight end with you fled?
+    await tap('[data-pl-fc="' + run + '"]'); await page.waitForTimeout(900);
+    await frame('escape', { ran: run, fled: await page.evaluate(() => { const f = window.__pfFight, p = f && f.fighters.find(x => x.key === 'p'); return !!(f && f.over && p && p.fled); }) });
 
     // ---- home: the evening at Haven ----
     for (let i = 0; i < 6 && !(await page.evaluate(() => Scattering.Game.journeyAtHome())); i++) {
@@ -290,7 +354,21 @@ async function run(browser, base, height) {
       if (!st.person && st.inside != null) { await tap('.phone-primary-actions [data-ctx="' + st.inside + '"]'); await page.waitForTimeout(500); continue; }
       const to = st.person || st.lodge;
       if (!to) throw Error('Nobody at Haven to talk to, and no way in');
-      await tap('button[data-dx="' + Math.sign(to.x - st.me[0]) + '"][data-dy="' + Math.sign(to.y - st.me[1]) + '"]');
+      // The next step of a walkable path to a square beside them (the board's
+      // own pathfinder, read only); straight at them when none is found.
+      const step = await page.evaluate(({ me, to }) => {
+        const G = Scattering.Game; let best = null;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const tx = to.x + dx, ty = to.y + dy;
+          if (tx === me[0] && ty === me[1]) return null;
+          const p = G.findPath(me[0], me[1], tx, ty);
+          if (p && p.length && (!best || p.length < best.length)) best = p;
+        }
+        return best ? [best[0][0] - me[0], best[0][1] - me[1]] : null;
+      }, { me: st.me, to });
+      const d = step || [Math.sign(to.x - st.me[0]), Math.sign(to.y - st.me[1])];
+      await tap('button[data-dx="' + d[0] + '"][data-dy="' + d[1] + '"]');
     }
     if (!talked) throw Error('Never close enough to talk');
     await page.waitForTimeout(400);
@@ -335,7 +413,7 @@ async function run(browser, base, height) {
   }
   await ctx.close();
   return {
-    fixture: 'Play-loop phone frame (ledger C16). PREPARED SCENE, labelled: new village, map marked known, one accessory taken off with unequip, a monster set on the second stop of the first two-stop plan; saved and entered by Continue. Math.random seeded before load. After that trusted touch only (taps; one slow swipe inside the opened pack list); no gameplay helper calls or grants.',
+    fixture: 'Play-loop phone frame (ledger C16). PREPARED SCENE, labelled: new village, map marked known, one accessory taken off with unequip, the first other village moved onto the first stop of the first two-stop plan and caught up by the game, a monster set on the second stop and kept to its ground (lairOf); saved and entered by Continue. Math.random seeded before load. After that trusted touch only (taps; slow swipes only inside an opened list (the pack, the More here list)); no gameplay helper calls or grants.',
     recipe: 'evidence/2026-12-16/phone-frame-playloop/replay-r1.js', seed: SEED, height, prepared: prep,
     taps, trace, networkInputs, networkFailures, pageErrors: errors, failure,
   };

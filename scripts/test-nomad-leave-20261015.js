@@ -10,7 +10,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const { loadGame, setupGame } = require('./sim-harness');
 
-const SEED = parseInt(process.env.SEED || '41', 10);
+// Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 41 no longer stages this test's people; the assertions are unchanged.
+const SEED = parseInt(process.env.SEED || '44', 10);
 // SEED 41 (2026-11-15, lane D): kin are now placed only in playable regions
 // (stub regions hidden from release), which moved seed 46's kin draw so the
 // player starts knowing a kin region and no_known_kin never fires. Seed 41
