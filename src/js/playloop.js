@@ -611,7 +611,11 @@
     let fsTop = [], fsRows = [];
     try { const fsr = PLH() ? PLH().placeRowsSplit() : null; if (fsr) { fsTop = fsr.top; fsRows = fsr.later; } } catch (e) { console.warn('[playloop] field stores', e); }
     const fh = fv ? fv.hunt : [], fo = fv ? fv.other : [];
-    const rows = (enc ? encRows : []).concat(fsTop, fh, vRows, lmRows, fo.slice(0, 1), actRows.slice(0, 1), sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
+    // Scattered, at a haven's fire (scatter.js): asking them to take you in
+    // is why you walked here; it comes first, before a crow on a branch.
+    const askIn = vRows.filter(r => /data-pl-vc="askin"/.test(r));
+    const vRest = vRows.filter(r => !/data-pl-vc="askin"/.test(r));
+    const rows = askIn.concat(enc ? encRows : [], fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
@@ -1231,9 +1235,12 @@
       ui.fighting = false;
       let table = '';
       try { table = PLH() ? PLH().tableScreen(st) : ''; } catch (e) { console.warn('[playloop] table', e); }
-      const html = table ? table : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
+      // A scattered party's dawn and camp (playloop-scatter.js).
+      const sc = S.PlayLoopScatter, kit = sc && sc.takes(st, m) ? { ui, esc, meters, menuBtn, menuSheet, lastLine, walkOn, ensureSnap, rerender, decisionCard, troubleCard, sceneSVG } : null;
+      const html = table ? table : kit ? sc.screen(st, m, kit) : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
       root.innerHTML = html;
       wire(root);
+      if (kit) sc.wire(root, kit);
       pill().classList.add('hidden');
       try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }
       return m;

@@ -201,17 +201,42 @@ const BASELINE = {
   // VISIT 2 -> 6; entries 43 -> 71, maxTrust 69, trustedOpen 5. Bisected:
   // the tree before the kin change (01bdb12b56) passes the previous pin.
   // Measured twice, identical. Tolerance stays ±25%; no assertion loosened.
-  // Re-pinned 2026-12-16 at the merge of agent/w12 (C8, C9) onto the adults-only
-  // tree: the same two daily systems as above move this seed again. EAT
-  // 24 -> 35 and HAUL 2 -> 0 leave the bar; WATER 184 -> 204, SEEK 17 -> 18,
-  // HUNT 11 -> 10, LEAVE, FORAGE, VISIT unchanged; entries 71 -> 81,
-  // trustedOpen 5 -> 6, maxTrust 69 -> 64. Bisected: the merged tree with
-  // fieldStores.js and lootClaims.js out of index.html gives the previous
-  // pin exactly. Measured twice, identical. Tolerance stays ±25%.
+  // Re-pinned 2026-12-17 (food kept back is real, on purpose: agent
+  // decisions on Q25-Q34 recorded in docs/SURVIVAL-LEVERS.md; Steve
+  // 2026-12-15: "Food should be one of the biggest limiters to success and
+  // survival of a haven." and "To varying degree of selfishness depending on
+  // personality."): own stores, Feed it, keepers sharing in a hungry Haven,
+  // the winter put-by and the larger racks change what this Haven eats and
+  // when. First this tree failed EAT 24 -> 43: 20 of the 43 were keepers
+  // walking to the hall for the pot while holding up to 9,900 kcal of their
+  // own. That was a game defect and is fixed in the same commit
+  // (villager-objectives.js, a keeper with a meal of their own does not take
+  // the EAT errand; test-food-store.js claim 9, mutant
+  // food-keeper-walks-to-the-pot). What remains is this one seed's 30-day
+  // trajectory moving under the food design: SEEK 17 -> 12, FORAGE 2 -> 5,
+  // HAUL 2 -> 0 leave the bar; EAT 24 -> 19, HUNT 11 -> 10, WATER 184 -> 223,
+  // EXPEDITION 2 -> 3; entries 71 -> 68, maxTrust 69 -> 64, trustedOpen
+  // 5 -> 7, living 9 -> 8 (two dehydration deaths, days 19 and 23, in place
+  // of one dehydration and one ambush). Switching off any one lever (own
+  // stores, Feed it, hunger share, put-by, racks) still fails, with a
+  // different death list each time: no single lever restores the old run.
+  // Bisected: e972d70af passes the previous pin. Measured twice, identical.
+  // Tolerance stays ±25%; no assertion loosened.
+  // Merged with agent/w8's rare Haven raids (chanceScale 0.25, Steve "Haven
+  // fights should be rare"; w8 had re-pinned for it alone): the combined
+  // tree passes this pin, measured twice identical (EAT 19, SEEK 12, FORAGE
+  // 6, HUNT 11, WATER 223, no HAUL; entries 78, maxTrust 58, trustedOpen 6).
   maxTrust: 64,
-  entries: 81,
-  trustedOpen: 6,
-  kinds: { LEAVE: 1, WATER: 204, EAT: 35, VISIT: 6, FORAGE: 2, SEEK: 18, HUNT: 10, HAUL: 0 },
+  entries: 68,
+  trustedOpen: 7,
+  // Merged with agent/w12 (2026-12-17; snares, stashes and loot claims,
+  // fieldStores.js and lootClaims.js, and one store per keeper): FORAGE
+  // 5 -> 8 leaves the bar; WATER 236, EAT 17, HUNT 8, SEEK 12, HAUL 1 stay
+  // inside it; entries 94, maxTrust 90, trustedOpen 8. Bisected: the merged
+  // tree with those two modules out of index.html gives the combined pin's
+  // run above exactly (FORAGE 6, entries 78, maxTrust 58). Measured twice,
+  // identical. Tolerance stays �25%; only FORAGE moves.
+  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 8, SEEK: 12, HUNT: 10 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];

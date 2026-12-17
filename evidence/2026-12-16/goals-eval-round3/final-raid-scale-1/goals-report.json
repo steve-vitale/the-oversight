@@ -1,0 +1,86 @@
+{
+ "schemaVersion": 1,
+ "source": "838d6a21c694678f",
+ "mutant": "cs1.json",
+ "seeds": [
+  5001,
+  5002,
+  5003,
+  5004,
+  5005,
+  5006,
+  5007,
+  5008,
+  5009,
+  5010,
+  5011,
+  5012,
+  5013,
+  5014,
+  5015,
+  5016
+ ],
+ "days": 90,
+ "policies": [
+  "capable",
+  "playloop"
+ ],
+ "node": "v24.13.0",
+ "at": "2026-12-17T04:35:05.120Z",
+ "errors": [],
+ "goals": [
+  {
+   "id": "food-solution-power",
+   "steve": "Places that find a great food solution gain quite a bit of power whether they are physical or magic build.",
+   "thresholdBy": "proposed",
+   "ledger": "C14",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "spearman": 0.494,
+      "meanIntakePerResidentDay": 206.896,
+      "meanPowerPerResident": 5.424
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "spearman": 0.747,
+      "meanIntakePerResidentDay": 138.338,
+      "meanPowerPerResident": 3.684
+     }
+    }
+   },
+   "met": true
+  },
+  {
+   "id": "villagers-own-paths",
+   "steve": "Each villager needs to pursue their own path to success and power.",
+   "thresholdBy": "proposed",
+   "ledger": "C6",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "villagers": 182,
+      "grewShare": 0.808,
+      "topGoal": "record",
+      "topGoalShare": 0.088
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "villagers": 164,
+      "grewShare": 0.799,
+      "topGoal": "record",
+      "topGoalShare": 0.085
+     }
+    }
+   },
+   "met": true
+  }
+ ],
+ "slipped": []
+}
