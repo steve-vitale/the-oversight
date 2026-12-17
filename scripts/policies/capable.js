@@ -947,21 +947,35 @@ function stakesOnScreen(prompt) {
 // door list prints only the price it opens at. A door's bar is fixed (data,
 // table-beats.json, and printed at its first beat), so a player who has sat
 // before knows it; the bot reads it from the same rules (Game.tableBar). What
-// the beats add from the opening price is the door's usual climb, measured:
-// the median of 397 closes in paths-win on 2026-12-16 (evidence/2026-12-16/
-// paths), have minus open, per door. Margin = open + climb - bar; at margin 2
-// or more 95% of closes held, at 0-1 about 60%, below 0 one in five. A door
-// the run cannot carry is passed over for one it can. CAPABLE_READ_BAR=0
-// restores the bot that read only the price.
-const DOOR_CLIMB = { feared: 11, beloved: 15, 'beloved/dark': 17, indispensable: 16, witness: 13, relay: 12, defiant: 12, storm: 13 };
-function doorBarTerm(Game, pid, d) {
-  if (process.env.CAPABLE_READ_BAR === '0' || !d || !d.priced || typeof Game.tableBar !== 'function') return 0;
+// a run will hold at the close grows with the opening price, and faster than
+// one for one on most doors (a run that opens low stays weaker): have is about
+// a + b x price, fitted per light door on 550 paths-win closes (2026-12-16: the
+// 16-case table before and after the merge, and 64 physical holdouts; seeds
+// 27001-27016 and 27101-27164, never goal seeds). The first version added one
+// median climb per door, which walked low-priced runs into Beloved; those runs
+// closed 2-4 short, and 22 of the 54 runs whose door it changed won
+// (evidence/2026-12-16/paths-bar). Margin = have - bar: at 2 or more nearly
+// every close held, below 0 most failed. A door the run cannot carry is
+// passed over for one it can. Doors without a fit (Defiant, dark Beloved)
+// keep an additive climb. CAPABLE_READ_BAR=0 restores the bot that read only
+// the price.
+const DOOR_HAVE = { feared: [12.6, 0.76], beloved: [11.6, 1.29], witness: [12.4, 1.08], indispensable: [11.9, 1.36], relay: [11.0, 1.05], storm: [13.4, 0.97] };
+const DOOR_CLIMB = { 'beloved/dark': 17, defiant: 12 };
+function doorMargin(Game, pid, price) {
+  if (typeof Game.tableBar !== 'function') return null;
   const br = (Game.tableBranch && Game.tableBranch(pid)) || {};
   const branch = br.branch || 'light';
   const b = Game.tableBar({ path: pid, branch, opening: { path: pid }, meters: {} });
-  if (!b || b.bar == null) return 0;
+  if (!b || b.bar == null) return null;
+  const fit = branch === 'light' ? DOOR_HAVE[pid] : null;
   const climb = DOOR_CLIMB[pid + '/' + branch] != null ? DOOR_CLIMB[pid + '/' + branch] : (DOOR_CLIMB[pid] != null ? DOOR_CLIMB[pid] : 12);
-  const margin = d.price + climb - b.bar;
+  const have = fit ? fit[0] + fit[1] * price : price + climb;
+  return have - b.bar;
+}
+function doorBarTerm(Game, pid, d) {
+  if (process.env.CAPABLE_READ_BAR === '0' || !d || !d.priced) return 0;
+  const margin = doorMargin(Game, pid, d.price);
+  if (margin == null) return 0;
   return 4 * Math.max(-3, Math.min(2, margin));
 }
 function scoreTableOption(Game, o, T, prompt, ctx) {
@@ -1469,4 +1483,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, capableTalk, tableRoad, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, capableTalk, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

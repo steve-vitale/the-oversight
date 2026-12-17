@@ -3,14 +3,17 @@
 // (Steve 2026-12-16, decided from canon). capable.js scoreTableOption, which
 // every reference bot and the play-loop bot use at the Table, scores each
 // earned door by its printed price and met reads, and now also by its margin:
-// the opening price plus the door's usual climb against the bar it closes on
-// (Game.tableBar, the game's own rule). On the real Game:
+// what a run holds at the close given the opening price (a per-door fit,
+// capable.js DOOR_HAVE) against the bar it closes on (Game.tableBar, the
+// game's own rule). On the real Game:
 //   1. a door priced high whose bar the run cannot reach loses to a cheaper
 //      door the run can carry; with CAPABLE_READ_BAR=0 the old choice returns;
 //   2. the bar the bot reads is the game's: a door at margin 2 or more scores
 //      the same however far above it is (no reward past a safe margin);
 //   3. a door with no printed price (a weakened downgrade door) is scored as
-//      before: nothing to read the bar against.
+//      before: nothing to read the bar against;
+//   4. a low-priced Beloved (4, the 2026-12-16 losses at 15-18 of 19) is not
+//      read as carried: it does not beat a Witness the run can carry.
 // Usage: node scripts/test-table-door-bar.js [seed]   Exit 0 pass, 1 fail. No repo writes.
 'use strict';
 const path = require('path');
@@ -27,7 +30,7 @@ function ok(name, cond, extra) {
   const { Game } = await loadGame({ seed });
   await quietLog(() => setupGame(Game, 'Columbus, Ohio'));
   global.__policyRandom = () => 0; // no jitter: the scores are the rule
-  const { scoreTableOption } = require(path.join(__dirname, 'policies', 'capable.js'));
+  const { scoreTableOption, doorMargin } = require(path.join(__dirname, 'policies', 'capable.js'));
   Game.tableEarnedPaths = () => []; // no standing term: price, reads and bar only
 
   const barOf = (pid) => {
@@ -37,9 +40,12 @@ function ok(name, cond, extra) {
   const barI = barOf('indispensable'), barF = barOf('feared');
   ok('the game prints a bar for both doors', barI > 0 && barF > 0, JSON.stringify({ barI, barF }));
 
-  // Indispensable climbs about 16 from its price; Feared about 11.
-  const pI = barI - 18;   // margin -2: the table will not be moved
-  const pF = barF - 9;    // margin 2: it holds
+  // Prices from the bot's own margin: the first price at which Feared holds
+  // (margin 2) and an Indispensable price two short (margin <= -2).
+  const priceAt = (pid, want, up) => { for (let p = 1; p <= 30; p++) { const m = doorMargin(Game, pid, p); if (up ? m >= want : m > want) return up ? p : p - 1; } return null; };
+  const pF = priceAt('feared', 2, true);
+  const pI = priceAt('indispensable', -2, false);
+  ok('the margins come from the game\'s bar', pF > 0 && pI > 0 && doorMargin(Game, 'indispensable', pI) <= -2, JSON.stringify({ pF, pI, mF: doorMargin(Game, 'feared', pF), mI: doorMargin(Game, 'indispensable', pI) }));
   const reads = (n) => Array.from({ length: n }, (_, i) => `fact${i} 1+ (you have 2)`).join('; ');
   const door = (name, price, nReads) => `<p><b>◈ ${name}</b> — earned. The table's price on this door: +${price}. It will read: ${reads(nReads)}.</p>`;
   const prompt = '<p>Choose your door.</p>' + door('Indispensable', pI, 4) + door('Feared', pF, 0);
@@ -59,8 +65,8 @@ function ok(name, cond, extra) {
   delete process.env.CAPABLE_READ_BAR;
 
   // 2. Past a safe margin, no extra pull.
-  const pr2 = '<p>Choose.</p>' + door('Feared', barF - 9, 0);
-  const pr3 = '<p>Choose.</p>' + door('Feared', barF - 7, 0);
+  const pr2 = '<p>Choose.</p>' + door('Feared', pF, 0);
+  const pr3 = '<p>Choose.</p>' + door('Feared', pF + 2, 0);
   const s2 = scoreTableOption(Game, oF, {}, pr2, {}), s3 = scoreTableOption(Game, oF, {}, pr3, {});
   ok('margin 2 and margin 4 differ only by the price term', Math.abs((s3 - s2) - 4) < 1e-9, JSON.stringify({ s2, s3 }));
 
@@ -72,6 +78,13 @@ function ok(name, cond, extra) {
   const sOff = scoreTableOption(Game, oW, {}, prW, {});
   delete process.env.CAPABLE_READ_BAR;
   ok('an unpriced door is scored as before', sOn === sOff, JSON.stringify({ sOn, sOff }));
+
+  // 4. Beloved at a price of 4 against a Witness the run can carry.
+  const pW = priceAt('witness', 2, true);
+  const prB = '<p>Choose.</p>' + door('Beloved', 4, 2) + door('Witness', pW, 0);
+  const oB = { id: 'path:beloved', label: 'Walk the path of Beloved' }, oWt = { id: 'path:witness', label: 'Walk the path of Witness' };
+  const sB = scoreTableOption(Game, oB, {}, prB, {}), sW = scoreTableOption(Game, oWt, {}, prB, {});
+  ok('a Beloved opened at 4 is not read as carried', doorMargin(Game, 'beloved', 4) < 0 && sW > sB, JSON.stringify({ mB: doorMargin(Game, 'beloved', 4), pW, sB, sW }));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
