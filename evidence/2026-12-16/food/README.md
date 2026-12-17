@@ -26,7 +26,7 @@ run. Paired differences are mean +/- standard error.
   Kept food feeds no growth while Haven is hungry (f36df631b0).
 - **Plenty line** (58ecc1027d). Haven's pantry feeds growth only above 8
   fresh days. Prices are unchanged.
-- **Winter put-by** (132398953). While a hard season is near and less than
+- **Winter put-by** (132398953, **reverted** in the next commit: it did not replicate on the holdout, and it broke the green-list test godpath/test-explorer-assignment.js, which expects the plenty throttle to redirect forage to wood). While a hard season is near and less than
   leanReserveDays is preserved, nobody eases off food work, and the cook's
   racks-full guard stands down.
 
