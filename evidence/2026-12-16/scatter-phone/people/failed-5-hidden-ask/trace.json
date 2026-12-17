@@ -1,0 +1,238 @@
+{
+ "seed": "61101",
+ "results": [
+  {
+   "tag": "390x844",
+   "ok": false,
+   "error": "their card does not say they have food to spare",
+   "errors": [],
+   "trace": [
+    {
+     "prepared": "newGame + depart; neighbours known; scatterHaven(raid) stands in for a rout; nearest haven opinion 60 / trust 40, warm people, 3.5 days of food",
+     "prep": {
+      "scatter": {
+       "party": 2,
+       "home": 0,
+       "neighbours": 5,
+       "wanderers": 4,
+       "kcal": 3600
+      },
+      "warm": "village_0",
+      "warmName": "Emberhold"
+     }
+    },
+    {
+     "tap": "opening sheet: first choice",
+     "sel": ".sheet [data-sheetbtn]",
+     "box": {
+      "x": 16,
+      "y": 380,
+      "w": 358,
+      "h": 238
+     },
+     "inView": true
+    },
+    {
+     "step": "road dawn",
+     "state": {
+      "day": 1,
+      "at": [
+       5,
+       4
+      ],
+      "over": false,
+      "scattered": true,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "gen_wv27awg",
+        "raj_patel"
+       ],
+       "adoptedDay": null,
+       "adoptedBy": null,
+       "history": []
+      },
+      "roster": [
+       "gen_jwta64o",
+       "gen_wv27awg",
+       "raj_patel"
+      ],
+      "joined": null,
+      "screen": "pl pl-dawn pl-scatter",
+      "fits": true,
+      "buttons": [
+       "",
+       "Emberhold2 legs away · no room to spare, they think well of ",
+       "Thornfield4 legs away · they are hungry, and you bring nothi",
+       "StonebridgeNo way you know there · they are hungry, and you ",
+       "Rest at camp today"
+      ]
+     }
+    },
+    {
+     "tap": "seek Emberhold",
+     "sel": "[data-sc-seek=\"village_0\"]",
+     "box": {
+      "x": 20,
+      "y": 297,
+      "w": 350,
+      "h": 71
+     },
+     "inView": true
+    },
+    {
+     "tap": "walk on",
+     "sel": "[data-pl=\"next\"]",
+     "box": {
+      "x": 20,
+      "y": 714,
+      "w": 350,
+      "h": 52
+     },
+     "inView": true
+    },
+    {
+     "step": "at their fire",
+     "state": {
+      "day": 1,
+      "at": [
+       6,
+       3
+      ],
+      "over": false,
+      "scattered": true,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "gen_wv27awg",
+        "raj_patel"
+       ],
+       "adoptedDay": null,
+       "adoptedBy": null,
+       "history": []
+      },
+      "roster": [
+       "gen_jwta64o",
+       "gen_wv27awg",
+       "raj_patel"
+      ],
+      "joined": null,
+      "screen": "pl pl-place",
+      "fits": true,
+      "buttons": [
+       "",
+       "Ask them to take you inHaven is gone.",
+       "Ask, and offer food (700 kcal)Food from your pack, into thei",
+       "Sit & talk (a while)Trade news and plant knowledge.",
+       "More here (9)",
+       "Head home"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "tag": "390x736",
+   "ok": false,
+   "error": "no way on and no ask: [\"\",\"Creep closerOne quiet step. A creep is noticed slowest.\",\"Walk straight inA step closer. Head-on reads as a threat.\",\"Hold stillOne still beat. Quieter than walking.\",\"More here (13)\",\"Head home\"]",
+   "errors": [],
+   "trace": [
+    {
+     "prepared": "newGame + depart; neighbours known; scatterHaven(raid) stands in for a rout; nearest haven opinion 60 / trust 40, warm people, 3.5 days of food",
+     "prep": {
+      "scatter": {
+       "party": 2,
+       "home": 0,
+       "neighbours": 4,
+       "wanderers": 5,
+       "kcal": 3600
+      },
+      "warm": "village_0",
+      "warmName": "Emberhold"
+     }
+    },
+    {
+     "tap": "opening sheet: first choice",
+     "sel": ".sheet [data-sheetbtn]",
+     "box": {
+      "x": 16,
+      "y": 334,
+      "w": 358,
+      "h": 213
+     },
+     "inView": true
+    },
+    {
+     "step": "road dawn",
+     "state": {
+      "day": 1,
+      "at": [
+       3,
+       4
+      ],
+      "over": false,
+      "scattered": true,
+      "scatter": {
+       "day": 1,
+       "party": [
+        "gen_4sv5gp9",
+        "liam_davis"
+       ],
+       "adoptedDay": null,
+       "adoptedBy": null,
+       "history": []
+      },
+      "roster": [
+       "gen_xp6s62f",
+       "gen_4sv5gp9",
+       "liam_davis"
+      ],
+      "joined": null,
+      "screen": "pl pl-dawn pl-scatter",
+      "fits": true,
+      "buttons": [
+       "",
+       "Emberhold3 legs away · no room to spare, they think well of ",
+       "Thornfield5 legs away · no room to spare, they hardly know y",
+       "AshfordNo way you know there · they are hungry, and you brin",
+       "Rest at camp today"
+      ]
+     }
+    },
+    {
+     "tap": "seek Emberhold",
+     "sel": "[data-sc-seek=\"village_0\"]",
+     "box": {
+      "x": 20,
+      "y": 297,
+      "w": 350,
+      "h": 71
+     },
+     "inView": true
+    },
+    {
+     "tap": "walk on",
+     "sel": "[data-pl=\"next\"]",
+     "box": {
+      "x": 20,
+      "y": 567,
+      "w": 350,
+      "h": 52
+     },
+     "inView": true
+    },
+    {
+     "tap": "walk on",
+     "sel": "[data-pl=\"next\"]",
+     "box": {
+      "x": 20,
+      "y": 570,
+      "w": 350,
+      "h": 52
+     },
+     "inView": true
+    }
+   ]
+  }
+ ]
+}

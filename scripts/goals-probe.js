@@ -239,7 +239,9 @@ async function probe({ seed, policyName, days, arm }) {
   // are nobody's residents (the first version counted them alive, so a run
   // that scattered on day 7 looked like a full Haven).
   const runEnd = G.state.runEnd || null;
-  const villageLost = !!G.villageLost || !!(runEnd && runEnd.reason === 'village-lost');
+  // A raid that broke Haven scattered it too (scatter.js, 2026-12-16): the
+  // run goes on as a party on the road, but Haven is lost.
+  const villageLost = !!G.villageLost || !!(runEnd && runEnd.reason === 'village-lost') || !!(G.state.scatter && G.state.scatter.day != null);
   const aliveRaw = residents().length;
   const alive = villageLost ? 0 : aliveRaw;
   const abilityDefs = {};

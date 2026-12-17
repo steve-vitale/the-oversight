@@ -72,8 +72,21 @@ function run(Game, vid, deedsPerDay, days, o) {
 
   R.section('villager parity');
   const npc = (Game.state.village.roster || []).find(id => !Game.isPlayer(id));
+  // DESIGN CHANGE ON PURPOSE (2026-12-16, foodStore.js deedForHaven; Steve
+  // 2026-12-15: "To varying degree of selfishness depending on personality."):
+  // pulling weight is work given to Haven. On a Haven duty a villager's deed
+  // counts whole, the same as the bearer's; on their own pursuit it counts by
+  // the share their nature gives Haven. The parity claim is for the same
+  // work done for Haven; the first resident on this seed is now a hoarder.
+  const v0 = Game.state.village; v0.assignments = v0.assignments || {};
+  const asg0 = v0.assignments[npc];
+  v0.assignments[npc] = { task: 'hunt' };
   const npcHunter = run(Game, npc, work, 20);
-  R.ok('a villager doing the same work is credited the same', npcHunter.rate === hunter.rate && !npcHunter.voted, JSON.stringify(npcHunter));
+  R.ok('a villager doing the same work for Haven is credited the same', npcHunter.rate === hunter.rate && !npcHunter.voted, JSON.stringify(npcHunter));
+  delete v0.assignments[npc]; if (asg0) v0.assignments[npc] = asg0;
+  const share = 1 - Game.selfishness(npc);
+  const ownHunter = run(Game, npc, work, 20);
+  R.ok('on their own pursuit the same work is credited at the share they give Haven', Math.abs(ownHunter.rate - Math.round(hunter.rate * share)) <= 1, JSON.stringify({ ownHunter, share }));
 
   R.section('failing control');
   const T = Game.trackData();

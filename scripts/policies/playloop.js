@@ -38,6 +38,7 @@ const { capable, chooseOffers, capableTalk } = require('./capable');
 const FB = require('../lib/fight-choice-bot');
 const { counterPlay, workWater } = require('./competent');
 const CT = require('./commons-talk');
+const SC = require('./scatter-seek');
 
 // The play loop's own choices: nothing else is reached on Game.
 const SURFACE = [
@@ -47,6 +48,7 @@ const SURFACE = [
   'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'contestChoose', 'startCombat',
   'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
+  'scatterActive', 'scatterOutlook',
   'placeSkillActions', 'placeSkillDo',
   'feedGate', 'feedOptions', 'feedIt', 'hardSeasonAhead',
   'placeSkillActions', 'placeSkillDo', 'fieldRead', 'fieldChoices', 'fieldDo',
@@ -108,6 +110,10 @@ function chooseKind(P, ctx, st) {
   const has = id => { const k = kinds.find(x => x.id === id); return k && k.plans.length ? k : null; };
   const r = rnd();
   let order;
+  // Haven broke (scatter.js): the day is for reaching a haven that may take
+  // the party in (scatter-seek.js); with no way there known, food.
+  const seek = SC.seekPlan(P, ctx);
+  if (seek) return seek;
   // A village has said something about the shared ground: go and answer it
   // at their fire, unless the pantry is nearly bare (C7).
   const grievance = days >= 2 ? CT.wanted(P.view, ctx) : [];
@@ -209,6 +215,9 @@ function workPlace(P, ctx, kind) {
   let acted = 0;
   // At another village's fire: its card's choices (commons-talk).
   const tv = ctx.plToday && ctx.plToday.target && ctx.plToday.target.village;
+  if (kind === 'visit' && tv && P.scatterActive()) {
+    try { if (SC.askHere(P, ctx, tv)) return acted + 1; } catch (e) { note(ctx, 'scatter ask: ' + e.message); }
+  }
   if (kind === 'visit' && tv) {
     try { CT.atFire(P.view, ctx, tv, id => P.villageCardAction(tv, id, {})); acted++; }
     catch (e) { note(ctx, 'village card: ' + e.message); }

@@ -98,8 +98,14 @@ async function wipe() {
   const curve = run('curve'), flat = run('flat'), walled = run('palisade'), one = run('one'), hid = run('sheltered');
   T2.ok('the raids ran in every leg', [curve, flat, walled, one, hid].every(x => x.raids > 0), JSON.stringify({ curve, flat, walled, one, hid }));
   T2.ok('late raids on an unprepared village at home go through the houses', curve.breaches > 0, JSON.stringify(curve));
-  T2.ok('an unprepared village at home can be wiped out (nobody left to succeed)', curve.livingAfter === 0 && curve.livingBefore >= 4, JSON.stringify(curve));
-  T2.ok('with nobody left, the bearer\'s death ends the village', curve.villageLost === true, JSON.stringify(curve));
+  // Since 2026-12-16 (Steve: "if there's a monster or human raid, we should
+  // give people a chance to basically scatter with a couple villagers"), a
+  // raid that goes through the houses breaks Haven: whoever it does not kill
+  // is on the road with the bearer, or wiped out if nobody lives. No village
+  // is left at home either way.
+  const wipedOrScattered = (curve.livingAfter === 0 && curve.villageLost === true) || (curve.scattered === true && curve.livingAfter === curve.party);
+  T2.ok('an unprepared village at home is broken: wiped out, or only the scattered party lives', wipedOrScattered && curve.livingBefore >= 4 && curve.livingAfter <= 2, JSON.stringify(curve));
+  T2.ok('the raid that breaks it kills most of the village first', curve.livingBefore - curve.livingAfter >= Math.ceil(curve.livingBefore * 0.75), JSON.stringify(curve));
   T2.ok('control: with carry-on 0 the same raids never enter the houses', flat.breaches === 0, JSON.stringify(flat));
   T2.ok('control: with carry-on 0 the village is not wiped', flat.livingAfter > 0, JSON.stringify(flat));
   T2.ok('preparation counts: a palisade takes a step off the carry-on (carry-on 1: through the houses without it, not with it)', one.breaches > 0 && walled.breaches === 0, JSON.stringify({ walled, one }));
@@ -118,6 +124,7 @@ async function wipeLeg(leg) {
   // night raids (the test is about what a raid does, not how often).
   const c = JSON.parse(JSON.stringify(G.data.difficultyCurve));
   for (const k of c.keyframes) { k.raidChance = 1; k.raidCooldown = 1; if (leg === 'flat') k.raidCarryOn = 0; if (leg === 'palisade' || leg === 'one') k.raidCarryOn = 1; }
+  delete c.havenRaidRare; // forced nights: the rare scale (2026-12-16) off too
   G.data.difficultyCurve = c;
   if (leg === 'palisade') v.havenTier = Math.max(2, v.havenTier || 0);
   else v.havenTier = 0;
@@ -144,5 +151,8 @@ async function wipeLeg(leg) {
   const livingAfter = G.npcIds().length;
   let villageLost = null;
   if (!livingAfter) { try { G.playerDeath('a raid'); } catch (e) { console.warn('playerDeath', e); } villageLost = !!G.villageLost; }
-  console.log('WIPE ' + JSON.stringify({ leg, raids, breaches, livingBefore, livingAfter, villageLost }));
+  const sc = G.scatterState ? G.scatterState() : null;
+  const scattered = !!(sc && G.scatterActive());
+  const party = sc ? (sc.party || []).filter(id => G.npcIds().indexOf(id) >= 0).length : 0;
+  console.log('WIPE ' + JSON.stringify({ leg, raids, breaches, livingBefore, livingAfter, villageLost, scattered, party }));
 }

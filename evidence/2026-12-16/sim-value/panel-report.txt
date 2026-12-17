@@ -1,275 +1,323 @@
 sim-value: 160 runs, policies capable, caregiver, maker, merchant, naive, playloop, reference, reference-chaos, reference-dark, reference-league, 150 days
 
 == 1. Coverage: how often runs reach each item (primary measure; runs reaching / items) ==
-monsters      71/72   met (fought 71, killed 69, killedPeople 11)
-titans         3/4    omen (mustered 3, fought 3, slain 3)
-abilities    141/142  held (playerHeld 141, offered 93, picked 93, used 58)
-synergies     41/57   active (villager 33, track 0)
+monsters      71/72   met (fought 71, killed 69, killedPeople 9)
+titans         4/4    omen (mustered 4, fought 3, slain 3)
+abilities    142/142  held (playerHeld 142, offered 93, picked 93, used 58)
+synergies     44/67   active (villager 50, track 0, coheld 58)
 paths         10/10   recognized (playerRecognized 10)
-subclasses    20/20   recognized (playerRecognized 18)
-gods           8/10   active (verbUsed 7)
+subclasses    20/20   recognized (playerRecognized 20)
+gods          10/10   active (verbUsed 9, deed 8)
 contests      44/44   fired (won 44)
 events        22/22   fired
 crises         6/6    answered (opened 6)
 stages        16/16   reached
-doors          8/8    earned (chosen 7, won 6)
-codas         20/35   ending
+doors          8/8    earned (chosen 6, won 6)
+codas         15/35   ending
 landmarks      6/6    known (worked 6)
 wayfarers      6/6    met (answered 6)
 beats          4/5    spoken
-items        206/217  held (dropped 76)
-signals      117/136  emitted
-systems      119/124  called
+items        209/217  held (dropped 76)
+foods        102/389  held
+signals      119/136  emitted
+systems      121/125  called
 
 Never reached by any policy (dead content, or a gap every bot shares):
   monsters (1): network_heart
-  titans (1): the_network
-  abilities (1): phoenix_clause
-  synergies (16): undying_fury, rain_catcher, perfect_chrysalis, delver, refuses_death, trade_of_blows, trailblazers_promise, stones_remember, unstoppable, fear_itself, one_person_army, war_chest, living_armor, fevers_end, blood_iron, static_edge
-  gods (2): the_between, market_god
-  codas (15): class:caregiver/keeper, track:combat, god:the_between, god:market_god, class:brawler/juggernaut, class:shieldbearer/bulwark, class:shieldbearer/warden, class:drifter/trickster, class:explorer/seer, class:survivalist/undying, class:miser/hoarder, class:miser/dealer, track:field, track:craft, track:strange
+  synergies (23): crimson_circuit, undying_fury, rain_catcher, perfect_chrysalis, delver, refuses_death, tidecaller, trailblazers_promise, stones_remember, read_the_patch, unstoppable, fear_itself, one_person_army, war_chest, living_armor, fevers_end, blood_rage, shattering_blow, blood_iron, static_edge, hammer_and_anvil, paid_to_leave, sand_and_knuckles
+  codas (20): class:caregiver/keeper, track:combat, god:undying_ward, god:market_god, class:brawler/berserker, class:brawler/juggernaut, class:shieldbearer/warden, class:hunter/stalker, class:caregiver/healer, class:drifter/trickster, class:explorer/seer, class:explorer/cartographer, class:socialite/showrunner, class:survivalist/furnace, class:survivalist/undying, class:miser/dealer, class:forager/feaster, track:social, track:craft, track:strange
   beats (1): question
-  items (11): dried_apples, pemmican, hardtack, canned_beans, peanut_butter, trail_mix_bag, venison_jerky, fiber, whispering_compass, memory_seed_vault, confessional_seal
-  signals (19): ability_evolved, armor_gift, favor_company_complete, favor_company_interrupted, favor_company_join, favor_water_collect, god_aspirant_wake, network_fallen, network_lost, network_summoned, npc_pit, npc_trap, pit_overhear, pit_teach, place_known, rearm_take, track_level_empty, villager_gear_trade, weapon_teach
-  systems (5): network-campaign, perceive, presentation, timeSettlement, voice-system
+  items (8): dried_apples, pemmican, hardtack, canned_beans, peanut_butter, trail_mix_bag, venison_jerky, toxin_library
+  foods (287): abiu, acacia_gum, acai, aconite, acorn_pedunculate_oak, amaranth, american_ginseng, amla, asian_persimmon, autumn_crocus, bacaba, bael, bamboo_shoot, banana, banyan_fig, baobab, beechnut, bilberry, birch_sap, biriba, bitter_cassava, bitter_leaf, bittersweet_nightshade, bracken_fern, brazil_nut, cacao, camu_camu, canned_beans, cashew, cassava, castor_bean, chanterelle, chickpea, chinese_chestnut, chinese_chive, chinese_jujube, chinese_water_chestnut, chrysanthemum_greens, coconut, colocasia, common_sorrel, cow_parsley, cowpea, crab_apple, cupuacu, curry_leaf, cushcush_yam, datura, daylily, deadly_nightshade, death_cap, desert_date, doum_palm, dried_apples, egusi_melon, european_elder, european_hazelnut, fat_african_buffalo, fat_amur_tiger, fat_dhole, fat_japanese_eel, fat_japanese_macaque, fat_javelina, fat_lion, fat_raccoon_dog, fat_red_crowned_crane, fat_ringneck_pheasant, fat_sika_deer, fat_warthog, field_mustard, fly_agaric, fonio, giant_puffball, ginger, ginkgo_nut, goji_berry, good_king_henry, grewia, ground_elder, guava, hanza, hardtack, hawthorn, hemlock, hibiscus_bissap, houttuynia, huckleberry, inaja, jackfruit, jamun, jimsonweed, jujube, kapok_seed, knotweed_shoot, kudzu_root, lantana, lemongrass, lily_of_the_valley, loquat, lotus, lotus_root, mahua, makhana, mango, maracuja, masoor_lentil, meat_abyssinian_ground_hornbill, meat_ad_break, meat_african_buffalo, meat_african_catfish, meat_agouti, meat_algorithm, meat_alien_tick, meat_amur_tiger, meat_audit, meat_bengal_tiger, meat_bison, meat_black_naped_hare, meat_bright_idea, meat_brown_trout, meat_buffering, meat_burmese_python, meat_callback, meat_cancellation, meat_cape_hare, meat_capybara, meat_catla, meat_chital, meat_chorus_line, meat_collared_peccary, meat_common_carp, meat_common_pheasant, meat_congregation, meat_crucian_carp, meat_dhole, meat_dorcas_gazelle, meat_double_spurred_francolin, meat_dustboar, meat_edible_dormouse, meat_edible_snail, meat_editor, meat_eulogy, meat_eurasian_badger, meat_european_hare, meat_european_hedgehog, meat_european_perch, meat_finale, meat_finale_crew, meat_finale_opening, meat_florida_panther, meat_focus_group, meat_gavel, meat_giant_mosquito, meat_gila_monster, meat_golden_jackal, meat_gray_wolf, meat_heckler, meat_helmeted_guineafowl, meat_herald, meat_hilsa, meat_honey_badger, meat_indian_crested_porcupine, meat_indian_gray_mongoose, meat_indian_palm_squirrel, meat_indian_peafowl, meat_influencer, meat_jaguar, meat_japanese_eel, meat_japanese_macaque, meat_javelina, meat_landlord, meat_lion, meat_lowland_tapir, meat_mandarin_duck, meat_memory_projector, meat_moderator, meat_murkcap, meat_network_heart, meat_network_limb, meat_network_note, meat_network_tower, meat_nielsen, meat_nile_perch, meat_nile_tilapia, meat_nilgai, meat_northern_pike, meat_paparazzo, meat_piranha, meat_pirarucu, meat_prairie_dog, meat_pronghorn, meat_raccoon_dog, meat_red_crowned_crane, meat_red_deer, meat_red_howler, meat_redactor, meat_rerun, meat_reunion, meat_review_drone, meat_rhesus_macaque, meat_ringneck_pheasant, meat_roadrunner, meat_rock_hyrax, meat_rohu, meat_roosevelt_elk, meat_scarlet_macaw, meat_sika_deer, meat_spoiler, meat_spool, meat_spotted_owl, meat_statickite, meat_strike, meat_suburb, meat_tambaqui, meat_terms_of_service, meat_timeslot, meat_toco_toucan, meat_understudy, meat_union_rep, meat_vervet_monkey, meat_voice_mimic_radio, meat_warranty_caller, meat_warthog, mesquite, moringa, moso_bamboo_shoot, mugwort, mulberry_white, murumuru, neem, nux_vomica, okra, paddy_rice, palmyra, papaya, pataua, peanut, peanut_butter, pearl_millet, peepal_fig, pemmican, perilla, physic_nut, pineapple, piquiarana, porcini, prickly_pear, pupunha, rice_wild, rosary_pea, rose_hip, rubber_seed, salmonberry, sandbox_tree, saw_palmetto, senegal_date_palm, shea, shepherds_purse, sodom_apple, sorghum, soursop, soybean_wild, sugar_maple, sweet_cassava, sweet_potato, tamarind, taro, tea_leaf, thorn_apple, tiger_nut, trail_mix_bag, tucuma, tulsi, turmeric, venison_jerky, victoria_lily, water_chestnut, water_hemlock, water_lily, wild_amaranth, wild_carrot, wild_garlic, wild_ginger, wild_rice, woodland_strawberry, yam, yaupon_holly
+  signals (17): ability_evolved, armor_gift, favor_company_complete, favor_company_interrupted, favor_company_join, god_aspirant_wake, network_fallen, network_lost, npc_pit, npc_trap, pit_teach, place_known, rearm_take, shortfall_voice, track_level_empty, villager_gear_trade, weapon_teach
+  systems (4): perceive, presentation, timeSettlement, voice-system
 
 Reached by some policies only (a bot gap for the others):
-  monsters (13): cancellation [not naive/playloop], editor [not naive/playloop], rerun [not naive/playloop], spoiler [not capable/naive/playloop], timeslot [not naive/playloop], nielsen [not capable/caregiver/maker/naive/playloop], finale [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-league], finale_crew [not maker/naive/playloop], finale_opening [not caregiver/maker/merchant/naive/playloop], network_note [not naive/playloop], herald [not naive], network_tower [not capable/maker/merchant/naive/playloop/reference-chaos/reference-league], network_limb [not capable/maker/merchant/naive/playloop/reference-league]
-  titans (2): finale [not naive/playloop], nielsen [not maker/naive/playloop]
-  abilities (28): squirrel_friend [not caregiver/merchant/playloop], hoarder [not merchant/naive/playloop], chitin_skin [not playloop], molt [not naive], blood_magic [not playloop], cannibal_frenzy [not capable/naive/reference], pact [not caregiver/maker/merchant/naive/playloop/reference], taste_vision [not caregiver/merchant/naive/playloop/reference-chaos], time_skip [not caregiver/maker/playloop/reference-league], second_skin [not caregiver/maker], leech [not playloop], hollow_bones [not caregiver/maker/naive], symbiote [not naive], unbreakable [not naive], blood_frenzy [not naive], retribution [not naive], raise_earth [not capable/naive/playloop], lifeline [not naive], keepers_oath [not playloop], last_rites [not capable], switcheroo [not naive], foresight [not naive], live_broadcast [not naive], ember_heart [not naive/playloop], coin_guard [not merchant] ...
-  synergies (31): apex_sense [not capable/caregiver/maker/merchant], sun_garden [not naive], closed_loop [not capable/caregiver/merchant/naive/playloop], peacemakers_voice [not naive], crimson_circuit [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-league], sees_the_weave [not naive/reference/reference-dark], efficient_machine [not caregiver/maker/naive/reference-league], field_pharmacy [not capable/naive/reference-chaos], surgeons_calm [not maker/naive/playloop], critter_network [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-dark], clean_plate [not capable/caregiver/maker/merchant/naive/playloop/reference], tidecaller [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-dark], wildreader [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos], ringcraft [not capable/caregiver/maker/merchant/naive/playloop/reference], rooms_go_quiet [not capable/maker/merchant/naive/playloop/reference/reference-chaos/reference-dark/reference-league], borrowed_surge [not caregiver/maker/merchant/naive/reference/reference-chaos/reference-dark/reference-league], talked_down [not naive], trails_end [not capable/caregiver/maker/naive/playloop], smokehouse [not capable/caregiver/maker/merchant/naive/playloop/reference-dark/reference-league], green_highway [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-league], read_the_patch [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-dark/reference-league], clean_kill [not caregiver/maker/merchant/naive], blood_tracker [not capable/caregiver/maker/merchant/naive], apex_predator [not capable/caregiver/maker/merchant/naive], iron_gut [not capable/caregiver/maker/merchant/naive/playloop] ...
-  paths (4): brawler [not naive], shieldbearer [not naive/playloop], drifter [not naive], miser [not merchant/naive/playloop]
-  subclasses (10): berserker [not naive], juggernaut [not naive], bulwark [not naive/playloop], warden [not merchant/naive/playloop/reference-league], phantom [not caregiver/maker/naive], trickster [not naive/playloop], seer [not naive/playloop/reference], undying [not caregiver/naive/reference-chaos], hoarder [not merchant/naive/playloop/reference-dark], dealer [not caregiver/maker/merchant/naive/playloop/reference/reference-league]
-  gods (7): one_person_army [not caregiver/naive], undying_ward [not naive/playloop], apex_predator [not capable/caregiver/maker/merchant/naive/playloop], all_seeing [not caregiver/maker/naive/reference], voice_of_the_relay [not naive/playloop], unkillable [not capable/maker/naive/playloop/reference-league], living_garden [not naive/playloop]
-  contests (17): drop [not naive], starve [not playloop/reference-dark], moot [not naive], lies [not reference-chaos], pattern [not playloop], whoate [not maker/playloop], pantry_raid [not naive], wheel [not naive], lottery [not naive], maw [not reference-league], oath [not maker/reference], guest [not reference-dark], vigil [not caregiver/naive], cache [not reference], impress [not naive], auction [not naive], lockpick [not caregiver]
-  events (6): runner_at_the_gate [not naive], the_long_table [not naive], wall_of_names [not naive], other_village_show [not naive/playloop], machine_in_barley [not naive/playloop], count_before_table [not naive/playloop/reference-league]
-  crises (2): schism [not merchant/naive/playloop/reference/reference-dark/reference-league], blood-on-air [not capable/caregiver/maker/reference/reference-chaos/reference-league]
-  stages (6): arc4 [not naive/playloop], rankNational [not naive/playloop], rankGlobal [not naive/playloop/reference-dark], wave5 [not naive/playloop], wave6 [not capable/maker/merchant/naive/playloop/reference/reference-league], tableSet [not naive/playloop]
-  doors (8): feared [not maker/naive/playloop], indispensable [not maker/naive/playloop], beloved [not maker/naive/playloop], witness [not maker/naive/playloop], assimilated [not maker/naive/playloop], defiant [not maker/naive/playloop], relay [not maker/naive/playloop], storm [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-dark/reference-league]
-  codas (20): god:one_person_army [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos], god:undying_ward [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-league], god:apex_predator [not capable/caregiver/maker/merchant/naive/playloop], god:shepherd_of_the_dead [not capable/caregiver/maker/merchant/naive/playloop], god:all_seeing [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-dark], god:voice_of_the_relay [not caregiver/maker/merchant/naive/playloop], god:unkillable [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-league], god:living_garden [not capable/caregiver/maker/merchant/naive/playloop], class:brawler/berserker [not capable/maker/merchant/naive/playloop/reference/reference-chaos/reference-dark/reference-league], class:hunter/stalker [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-dark/reference-league], class:hunter/beastmaster [not caregiver/maker/merchant/naive/playloop/reference/reference-dark/reference-league], class:caregiver/healer [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-dark/reference-league], class:drifter/phantom [not capable/caregiver/maker/merchant/naive/playloop/reference-dark/reference-league], class:explorer/cartographer [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-dark/reference-league], class:socialite/showrunner [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-dark], class:socialite/demagogue [not capable/caregiver/maker/naive/playloop/reference/reference-chaos/reference-dark/reference-league], class:survivalist/furnace [not capable/caregiver/maker/merchant/naive/playloop], class:forager/gardener [not capable/maker/merchant/naive/playloop/reference-dark], class:forager/feaster [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-dark], track:social [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-dark]
-  landmarks (1): spring [not merchant]
-  beats (4): offer [not naive/playloop], news [not naive/playloop], feeling [not naive/playloop], small [not naive/playloop]
-  items (111): grandfathers_knife [not caregiver/maker/merchant], whetstone [not caregiver/merchant/playloop/reference/reference-dark], dead_phone [not capable], stethoscope [not capable/caregiver/maker/merchant/reference-dark], bandana [not capable/reference-chaos], protein_bar [not capable/caregiver/merchant/naive/reference/reference-dark/reference-league], trail_mix [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-dark/reference-league], bus_map [not caregiver], energy_drink [not maker/playloop/reference-chaos/reference-league], dice_set [not caregiver/merchant/playloop], thermos [not capable/caregiver/maker/merchant], leather_jacket [not caregiver/merchant/naive/playloop/reference-league], riot_gear [not capable/caregiver/merchant/naive/playloop/reference/reference-chaos/reference-dark/reference-league], military_vest [not caregiver/merchant/reference-dark/reference-league], padded_cloth [not capable/caregiver/merchant/naive/reference/reference-chaos/reference-dark/reference-league], swat_vest [not maker/reference-league], tinder_bundle [not caregiver/maker/merchant/playloop/reference-chaos], torch [not merchant/reference-league], gill_net [not merchant/reference-dark], duffel_bag [not capable/caregiver/maker/merchant/playloop/reference/reference-dark/reference-league], knit_cap [not maker], camp_pot [not playloop/reference-league], wood [not capable/caregiver/maker/merchant/reference/reference-chaos/reference-dark/reference-league], arrow [not playloop], branch [not capable/reference/reference-chaos/reference-dark/reference-league] ...
-  signals (40): ability_replaced [not naive], ammo_craft [not naive/playloop], challenge_site [not capable/caregiver/maker/merchant/naive/playloop], convo_build [not capable/caregiver/maker/merchant/naive/playloop], craft [not naive/playloop], cured [not capable/caregiver/maker/merchant/naive/reference/reference-chaos/reference-dark/reference-league], favor_forage_depart [not naive/playloop], favor_forage_return [not naive/playloop], favor_forage_talk [not naive/playloop], favor_forage_together [not capable/caregiver/maker/merchant/naive/playloop], favor_water_depart [not capable/maker/merchant/naive/playloop/reference/reference-chaos/reference-dark], favor_water_return [not capable/maker/merchant/naive/playloop/reference/reference-chaos/reference-dark/reference-league], fight_escape [not capable/caregiver/maker/merchant/reference/reference-chaos/reference-dark/reference-league], fish [not capable/caregiver/maker/merchant], gear_avoided_damage [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-dark/reference-league], god_verb [not naive], godpath_bribe [not maker/merchant/naive/reference-league], godpath_ember [not capable/caregiver/merchant/naive/playloop/reference-league], godpath_feed_camp [not capable/caregiver/maker/merchant/naive/playloop], godpath_lifeline [not capable/caregiver/merchant/naive/playloop/reference], grave_raised [not capable/caregiver/maker/merchant/naive/playloop], grounding_changed [not naive/playloop], loot_taken [not naive/playloop], offer_banished [not naive/reference/reference-dark], offer_rerolled [not naive] ...
-  systems (16): care-explore [not playloop], conversation [not naive/playloop], convo-beats [not naive/playloop], convo-dialogue [not naive/playloop], convo-mood [not naive/playloop], convo-scene [not naive/playloop], convo-wants [not naive/playloop], conversation-topics [not naive/playloop], ending-key [not maker/naive/playloop], fieldChoices [not caregiver/maker/merchant], fight-choices [not capable/caregiver/maker/merchant/reference/reference-chaos/reference-dark/reference-league], finale-campaign [not naive], graves [not capable/caregiver/maker/merchant/naive/playloop], journeys [not capable/caregiver/maker/merchant/reference/reference-chaos/reference-dark/reference-league], relay-dialogue [not naive/playloop], systemFeed [not capable/caregiver/maker/merchant/reference/reference-chaos/reference-dark/reference-league]
+  monsters (13): cancellation [not naive], editor [not naive/playloop], rerun [not naive], spoiler [not naive], timeslot [not naive], nielsen [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos], finale [not capable/caregiver/maker/merchant/naive/playloop/reference-league], finale_crew [not capable/merchant/naive/playloop], finale_opening [not capable/caregiver/maker/merchant/naive/playloop], network_note [not naive/playloop], herald [not naive], network_tower [not caregiver/maker/merchant/naive/playloop/reference-league], network_limb [not capable/caregiver/maker/merchant/naive/playloop/reference-league]
+  titans (3): finale [not naive], nielsen [not naive/playloop], the_network [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-league]
+  abilities (28): adrenaline_surge [not naive], squirrel_friend [not playloop], hoarder [not playloop], second_wind [not naive], deep_reserves [not naive], eyes_in_back [not merchant/naive], molt [not naive], blood_magic [not maker/naive/playloop], cannibal_frenzy [not capable/caregiver/maker/naive/playloop/reference-chaos], pact [not capable/playloop], taste_vision [not capable/merchant], time_skip [not playloop], hive_mind [not naive], second_skin [not capable], phoenix_clause [not naive], fusion_reactor [not reference-dark], blood_frenzy [not capable], nowhere_man [not naive], aegis_link [not naive], raise_earth [not naive], landslide [not naive], lifeline [not naive], mourners_bond [not caregiver/naive], last_rites [not maker/naive], switcheroo [not maker/naive] ...
+  synergies (35): apex_sense [not capable/caregiver/maker/merchant], closed_loop [not capable/caregiver/maker/merchant/naive/playloop/reference], peacemakers_voice [not naive/playloop], sees_the_weave [not naive/playloop], efficient_machine [not capable/caregiver/maker/merchant/naive/reference/reference-dark], field_pharmacy [not capable/naive/reference-chaos], surgeons_calm [not capable/caregiver/maker/merchant/naive/reference-dark], critter_network [not capable/maker/naive/playloop/reference], cornered_fury [not merchant/naive], clean_plate [not capable/caregiver/maker/merchant/naive/playloop/reference-dark], wildreader [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-league], ringcraft [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-dark/reference-league], trade_of_blows [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-dark/reference-league], rooms_go_quiet [not capable/caregiver/maker/merchant/naive/reference/reference-chaos/reference-dark], borrowed_surge [not caregiver/maker/merchant/naive/playloop/reference-chaos], talked_down [not naive], trails_end [not capable/caregiver/maker/merchant/naive/playloop], smokehouse [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos], green_highway [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-dark/reference-league], clean_kill [not maker/merchant/naive], blood_tracker [not caregiver/maker/merchant/naive], apex_predator [not capable/caregiver/maker/merchant/naive], iron_gut [not capable/caregiver/maker/merchant/naive/playloop], loud_and_proud [not caregiver/maker/merchant/naive/reference-chaos/reference-league], master_of_flame [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-dark] ...
+  paths (5): brawler [not naive], shieldbearer [not naive], drifter [not naive], explorer [not naive], miser [not naive]
+  subclasses (12): berserker [not naive], juggernaut [not naive], bulwark [not naive], warden [not naive], keeper [not naive], phantom [not naive], trickster [not naive], seer [not capable/caregiver/merchant/naive/reference-league], cartographer [not naive], showrunner [not naive], hoarder [not capable/naive], dealer [not naive]
+  gods (9): one_person_army [not naive], undying_ward [not naive], shepherd_of_the_dead [not naive], the_between [not capable/caregiver/maker/merchant/naive], all_seeing [not naive], voice_of_the_relay [not naive], unkillable [not naive], market_god [not capable/caregiver/maker/naive/playloop/reference/reference-chaos/reference-dark], living_garden [not naive]
+  contests (22): drop [not merchant], starve [not capable/naive], moot [not reference/reference-dark], lies [not maker], cookfight [not maker/merchant], hide [not caregiver], box [not reference-chaos/reference-dark], pattern [not playloop], calorie_run [not playloop], oath [not naive], beastmaster [not reference], riddle [not maker/naive], confession [not naive], honey [not reference], secrets [not maker], vigil [not reference-chaos], longodds [not reference-dark], price [not naive], auction [not maker], wrongmap [not merchant], alibi [not naive], windfall [not reference-chaos]
+  events (7): creek_runs_thin [not naive], runner_at_the_gate [not naive], the_long_table [not naive], wall_of_names [not naive], other_village_show [not merchant/naive], machine_in_barley [not merchant/naive], count_before_table [not maker/merchant/naive]
+  crises (2): schism [not caregiver/maker/naive/reference/reference-chaos/reference-dark/reference-league], blood-on-air [not capable/caregiver/naive/playloop]
+  stages (6): arc4 [not naive], rankNational [not naive/playloop], rankGlobal [not naive/playloop], wave5 [not naive], wave6 [not caregiver/maker/naive/playloop/reference-chaos/reference-league], tableSet [not naive]
+  doors (8): feared [not naive/playloop], indispensable [not naive/playloop], beloved [not naive/playloop], witness [not naive/playloop], assimilated [not naive/playloop], defiant [not naive/playloop], relay [not naive/playloop], storm [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-dark/reference-league]
+  codas (15): god:one_person_army [not capable/caregiver/maker/merchant/naive/playloop/reference-dark], god:apex_predator [not capable/maker/naive/playloop], god:shepherd_of_the_dead [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-league], god:the_between [not capable/caregiver/maker/merchant/naive/playloop/reference-dark], god:all_seeing [not capable/caregiver/maker/merchant/naive/playloop/reference-dark], god:voice_of_the_relay [not capable/caregiver/maker/merchant/naive/playloop/reference], god:unkillable [not capable/caregiver/maker/merchant/naive/playloop], god:living_garden [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-dark], class:shieldbearer/bulwark [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-league], class:hunter/beastmaster [not caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-dark/reference-league], class:drifter/phantom [not capable/merchant/naive/playloop/reference/reference-chaos/reference-dark/reference-league], class:socialite/demagogue [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-league], class:miser/hoarder [not capable/caregiver/maker/merchant/naive/playloop/reference-league], class:forager/gardener [not capable/caregiver/maker/merchant/naive/playloop/reference-league], track:field [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-dark]
+  beats (4): offer [not naive], news [not naive], feeling [not naive], small [not naive]
+  items (115): lighter [not capable/caregiver/merchant/playloop/reference-chaos], daughters_drawing [not capable/caregiver/merchant/playloop/reference], tin_cup [not merchant/reference-chaos], fishing_line [not caregiver/maker], hard_candy [not caregiver/maker/merchant/reference/reference-chaos/reference-dark], dead_phone [not playloop], stethoscope [not capable/maker/reference-league], bandana [not merchant/reference-dark/reference-league], protein_bar [not caregiver/maker/merchant/naive/playloop/reference/reference-league], trail_mix [not caregiver/maker/merchant/playloop/reference/reference-dark/reference-league], binoculars [not capable/caregiver], bus_map [not maker/merchant], energy_drink [not capable/maker/merchant/naive/playloop/reference/reference-dark/reference-league], dice_set [not capable/caregiver/playloop/reference], thermos [not maker/merchant], leather_jacket [not caregiver/merchant/naive/playloop/reference], riot_gear [not caregiver/maker/merchant], military_vest [not capable/caregiver/merchant/playloop], padded_cloth [not capable/merchant], hide_armor [not capable/caregiver/merchant], swat_vest [not caregiver/maker/merchant/playloop/reference/reference-chaos/reference-league], tinder_bundle [not capable/caregiver/naive/playloop/reference-chaos/reference-dark], hand_drill [not merchant], gill_net [not capable], rain_poncho [not caregiver] ...
+  foods (79): black_walnut [not caregiver/maker/merchant], elderberry [not capable/caregiver/maker], fat_black_bear [not capable/caregiver/maker/merchant], fat_wild_boar [not capable/caregiver/maker/merchant/playloop/reference/reference-chaos/reference-league], goldenrod [not caregiver/maker/merchant], greenbrier [not capable/caregiver/merchant], jewelweed [not caregiver/maker/merchant/reference-chaos], meat_american_alligator [not capable/caregiver/maker/merchant/naive/reference-dark], meat_american_crow [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-league], meat_american_mink [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-league], meat_american_woodcock [not capable/caregiver/maker/merchant], meat_anaconda_empress [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-league], meat_belltoad [not naive/playloop/reference-league], meat_big_brown_bat [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-league], meat_black_bear [not capable/caregiver/maker/merchant], meat_bluegill [not capable/caregiver/maker/merchant/reference-chaos], meat_bobcat [not capable/caregiver/maker/merchant/naive/reference/reference-league], meat_box_turtle [not capable/caregiver/maker/merchant], meat_bulldozer [not capable/caregiver/maker/merchant/naive/playloop/reference-chaos/reference-dark], meat_bullfrog [not capable/caregiver/maker/merchant/naive/playloop/reference-dark], meat_canada_goose [not capable/caregiver/maker/merchant/playloop/reference-chaos], meat_cliffhanger [not naive/playloop], meat_cottonmouth [not capable/caregiver/maker/merchant], meat_cottontail_rabbit [not maker/playloop], meat_crayfish [not capable/caregiver/maker/merchant/playloop/reference/reference-chaos] ...
+  signals (45): ability_replaced [not naive], ammo_craft [not naive/playloop], challenge_site [not capable/caregiver/maker/merchant/naive/playloop], convo_build [not capable/caregiver/maker/merchant/naive/playloop], craft [not naive/playloop], cured [not capable/caregiver/maker/merchant/naive/reference/reference-chaos/reference-dark/reference-league], favor_forage_depart [not capable/merchant/naive/playloop], favor_forage_return [not capable/merchant/naive/playloop/reference-league], favor_forage_talk [not capable/merchant/naive/playloop/reference-chaos/reference-league], favor_forage_together [not capable/caregiver/maker/merchant/naive/playloop], favor_water_collect [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-dark], favor_water_depart [not caregiver/naive/playloop/reference/reference-dark], favor_water_return [not caregiver/naive/playloop/reference/reference-dark], fight_escape [not capable/caregiver/maker/merchant/reference/reference-chaos/reference-dark/reference-league], fish [not capable/caregiver/maker/merchant/naive/playloop], gear_avoided_damage [not capable/caregiver/maker/merchant/naive/playloop], gear_option [not merchant], god_verb [not naive], godpath_bribe [not merchant/naive], godpath_ember [not capable/merchant/playloop/reference/reference-league], godpath_feed_camp [not capable/caregiver/maker/merchant/naive], godpath_lifeline [not capable/caregiver/maker/merchant/naive/reference-chaos], grave_raised [not capable/caregiver/maker/merchant/naive/playloop], grounding_changed [not naive], loot_taken [not naive/playloop] ...
+  systems (17): conversation [not naive], convo-beats [not naive], convo-dialogue [not naive], convo-mood [not naive], convo-scene [not naive], convo-wants [not naive], conversation-topics [not naive], ending-key [not naive/playloop], fieldChoices [not caregiver/maker/merchant], fight-choices [not capable/caregiver/maker/merchant/reference/reference-chaos/reference-dark/reference-league], graves [not capable/caregiver/maker/merchant/naive/playloop], journeys [not capable/caregiver/maker/merchant/reference/reference-chaos/reference-dark/reference-league], network-campaign [not capable/caregiver/maker/merchant/naive/playloop/reference/reference-chaos/reference-league], relay-dialogue [not naive/playloop], standoff [not caregiver/maker/merchant], systemFeed [not capable/caregiver/maker/merchant/reference/reference-chaos/reference-dark/reference-league], voice-piper [not naive]
 
 Systems the call census cannot see (no provided function on Game: DOM, engine helpers, data): ui, audio-registry, build-version, buildarounds, debug, calorie-engine, combat-engine, day-engine, forage-engine, equipment, examine-recognition, exposure, feel-audio, godhood, move-anim, nomad-drive, nomad-wild, nomad, party-formal, playloopField, playloop-fight, playloop, runRecords, regional-audio, sprites, table-assimilated, table-beloved, table-defiant, table-indispensable, table-relay, table-storm, table-witness, temperature, text, tile-scenes
 
 Abilities with actions, held in some run but never used by anyone (3): thief, grave_robber, scarecrow
-Passive abilities held but never seen to trigger (80; many passives have no trigger signal): triage, steady_hands, preservation_instinct, soft_step, adrenaline_surge, diplomat, camp_cook, generous, scrounger, squirrel_friend, rain_dancer, loud_chewer, hoarder, photosynthesis, lucky_rock, bird_whisperer, chitin_skin, extra_stomach, deep_reserves, eyes_in_back, blood_magic, cannibal_frenzy, pact, taste_vision, poisoner, time_skip, hive_mind, cold_blooded, echo_location, compost_king, beard_moss, dowsing, cornered_rat, second_skin, open_book, hollow_bones, third_eye, symbiote, survivor, wanderer, swimmer, night_eyes, translator, field_medicine, herbal_remedy, adrenaline_control, silver_tongue, pathfinder, eagle_eye, lie_detector, evidence_board, bloodhound, beast_calm, still_hands, storm_ear, the_touch, draw_fire, bodyguard, shield_wall, rally, blood_frenzy, feast_engine, battlefield_grace, nowhere_man, cartographers_eye, crowd_favorite, hoarders_interest, cornucopia, lifeline, keepers_oath, mourners_bond, last_rites, misdirection, prophecy, rally_aura, ember_heart, back_from_the_brink, haggle, sweetener, harvest_table
+Passive abilities held but never seen to trigger (81; many passives have no trigger signal): triage, steady_hands, preservation_instinct, soft_step, adrenaline_surge, diplomat, camp_cook, generous, scrounger, squirrel_friend, rain_dancer, loud_chewer, hoarder, photosynthesis, lucky_rock, bird_whisperer, chitin_skin, extra_stomach, deep_reserves, eyes_in_back, blood_magic, cannibal_frenzy, pact, taste_vision, poisoner, time_skip, hive_mind, cold_blooded, echo_location, compost_king, beard_moss, dowsing, cornered_rat, second_skin, open_book, hollow_bones, third_eye, phoenix_clause, symbiote, survivor, wanderer, swimmer, night_eyes, translator, field_medicine, herbal_remedy, adrenaline_control, silver_tongue, pathfinder, eagle_eye, lie_detector, evidence_board, bloodhound, beast_calm, still_hands, storm_ear, the_touch, draw_fire, bodyguard, shield_wall, rally, blood_frenzy, feast_engine, battlefield_grace, nowhere_man, cartographers_eye, crowd_favorite, hoarders_interest, cornucopia, lifeline, keepers_oath, mourners_bond, last_rites, misdirection, prophecy, rally_aura, ember_heart, back_from_the_brink, haggle, sweetener, harvest_table
 
 Reached ids the catalog does not list:
-  monsters (25): ad_sponsor, belltoad_legs, bibi, bluegill, cottontail_rabbit, countess_sable, creek_chub, dr_fenwick, focus_group_eye, gray_rat_snake, gray_squirrel, howl, kess, muskrat, nine_banded_armadillo, north_american_porcupine, nutria, old_tam, opossum, pip_quindle, quill, rax_dentist, sarge, snapping_turtle, vex_marlowe
+  monsters (22): ad_sponsor, belltoad_legs, bibi, black_bear, bluegill, countess_sable, crayfish, creek_chub, dr_fenwick, focus_group_eye, gray_squirrel, great_horned_owl, howl, kess, nine_banded_armadillo, old_tam, opossum, pip_quindle, quill, rax_dentist, sarge, vex_marlowe
   abilities (3): god, keepsake, settle_debt
   synergies (5): craft_taught_recipe, fight_with_ability, forage_new_plant, heal_save, teach_learned_skill
   beats (6): bondproposal, comfort, favor, invitation, linkraise, warning
-  items (1641): American Hazelnut (in shell), Bark strip, Bone, Bones, Branch, Burdock, Cattail, Fan care package (unopened), Feathers, Foraged food, Garden harvest, Gland sac, Gray Squirrel (trapped), Groundnut, Hickory Nuts (in shell), Hide, Hides, Muscadine Grapes, Plant fiber, Purslane, Quills, Shell, Sinew cord, Stick, Stone, Stripped hide, System Field Manual: Small Game (Rev. 5), Teeth, Vine, Virginia Opossum (trapped) ...
+  items (29): Bark strip, Blackberry, Bone, Branch, Cottontail Rabbit (cooked), Fan care package (unopened), Gland sac, Gray Squirrel (trapped), Hair ties (suspiciously strong cordage), Hide, Muscadine Grapes, Plant fiber, Quills, Rubber duck, Sassafras, Shell, Sinew cord, Staghorn Sumac, Stick, Stone, Stripped hide, System Field Manual: Small Game (Rev. 5), Teeth, Vine, White Oak Acorns (in shell), [object Object], hawker_food, titan_first_omen, war horn
+  foods (23): meat_belltoad_legs, name:Aid crew haul, name:Aid from Emberhold, name:Aid from Stonebridge, name:Cached beans and jerky, name:Den-cached meat, name:Dried meat, name:Expedition haul, name:Expedition haul (dried), name:Expedition meat, name:Foraged food, name:Foraged food (dried), name:Game meat, name:Garden harvest, name:Hoarder's interest, name:Smoked fish (downriver), name:Stolen rations, name:Taken rations, name:Trail mix, name:unknown berries, name:unknown nuts, name:unknown roots, name:unknown shoots
   signals (2): statusInteraction, trigger
 
 == 2. Pick rate against outcome (offered: picked vs passed; gained: landmark at the median first day; both within policy (policies with 2+ runs on each side); flags at a permutation p < 0.01; 95% bootstrap intervals shown) ==
-Flagged (permutation p < 0.01 within policy; broken-strong: better on won or Haven kept, or 5+ days longer; trap: worse; mixed: both): 1 of 202 tested items; about 6.1 would be flagged by chance alone
-  trap          ability lucky_rock: won -0.23, Haven kept -0.05, days -9.3 (n 28 with / 99 without)
+Flagged (permutation p < 0.01 within policy; broken-strong: better on won or Haven kept, or 5+ days longer; trap: worse; mixed: both): 0 of 202 tested items; about 6.1 would be flagged by chance alone
 
 Offered abilities (93), most offered first: id, offered runs, pick rate, Haven kept picked-vs-passed [95%], days [95%], flag
-  green_thumb            134  59%  kept +0.02 [-0.03,+0.07]  days +3.2 [-1.9,+7.6]  no-clear-effect
-  translator             127  57%  kept +0.01 [-0.07,+0.09]  days +0.9 [-6.2,+8]  no-clear-effect
-  cold_blooded           105  44%  kept -0.01 [-0.05,+0.03]  days +3.4 [-2.2,+9.2]  no-clear-effect
-  night_eyes             100  70%  kept +0.01 [-0.08,+0.08]  days +4.4 [-2.4,+11.6]  no-clear-effect
-  echo_location           94  56%  kept -0.05 [-0.13,+0.02]  days -5.7 [-11.7,-0.1]  no-clear-effect
-  lucky_rock              78  60%  kept -0.01 [-0.1,+0.11]  days -9.8 [-16.6,-2.2]  no-clear-effect
-  cornucopia              76  45%  kept +0.03 [-0.07,+0.13]  days +5.2 [-2.9,+12.6]  no-clear-effect
-  rain_dancer             75  55%  kept -0.01 [-0.11,+0.09]  days -0.5 [-8.3,+7.6]  no-clear-effect
-  third_eye               70  31%  kept +0.03 [-0.07,+0.14]  days -5.5 [-16.8,+5.7]  no-clear-effect
-  crowd_favorite          69  45%  kept +0.07 [-0.07,+0.23]  days +3.7 [-7.6,+15.5]  no-clear-effect
-  survivor                69  29%  kept -0.03 [-0.09,0]  days +8 [-1.4,+17]  no-clear-effect
-  trophy_room             69  52%  kept -0.06 [-0.2,+0.08]  days +0.7 [-9.9,+11.5]  no-clear-effect
-  purify                  68  53%  kept +0.11 [0,+0.22]  days +1.4 [-10.1,+14.1]  no-clear-effect
-  cornered_rat            67  36%  kept +0.05 [0,+0.11]  days +5.8 [+4.1,+7.6]  no-clear-effect
-  bird_whisperer          65  48%  kept -0.1 [-0.17,-0.03]  days -3.1 [-11.9,+6.1]  no-clear-effect
-  scream_cheese           65  54%  kept +0.08 [-0.06,+0.22]  days +3 [-8.3,+14.3]  no-clear-effect
-  battlefield_grace       63  32%  kept +0.05 [0,+0.14]  days +8.4 [+3.7,+13.9]  no-clear-effect
-  photosynthesis          63  49%  kept +0.07 [0,+0.13]  days +12.1 [+4.6,+19.6]  no-clear-effect
-  war_cry                 62  45%  kept -0.01 [-0.11,+0.08]  days -0.8 [-10.2,+8.3]  no-clear-effect
-  bloodhound              61  56%  kept -0.03 [-0.12,+0.06]  days -4.1 [-11,+2.8]  no-clear-effect
-  pyrokinesis             61  57%  kept 0 [0,0]  days +0 [-3,+3]  no-clear-effect
-  trade_of_blows          61  33%  kept +0.09 [0,+0.17]  days +14.8 [+0.2,+27.8]  no-clear-effect
-  beast_calm              60  47%  kept -0.02 [-0.1,+0.07]  days +0.6 [-7.8,+9]  no-clear-effect
-  feast_engine            60  55%  kept 0 [0,0]  days +0.8 [-5.9,+7.5]  no-clear-effect
-  rage                    60  52%  kept -0.09 [-0.19,0]  days -7 [-16.2,+1.4]  no-clear-effect
-  loud_chewer             59  56%  kept -0.12 [-0.35,+0.12]  days -11.8 [-26.5,+5]  no-clear-effect
-  rally_aura              59  29%  kept +0.06 [-0.06,+0.15]  days +3.7 [-6,+12.9]  no-clear-effect
-  fear_aura               58  40%  kept -0.07 [-0.24,+0.09]  days +4.3 [-11,+19.6]  no-clear-effect
-  mending_hands           57  44%  kept +0.06 [0,+0.18]  days +0.6 [-9,+10.1]  no-clear-effect
-  pack_hunt               57  54%  kept 0 [0,0]  days 0 [0,0]  no-clear-effect
-  beard_moss              56  45%  kept -0.09 [-0.18,0]  days +1.2 [-8,+10.1]  no-clear-effect
-  cartographers_eye       56  21%  kept 0 [0,0]  days 0 [0,0]  no-clear-effect
-  squirrel_friend         56  23%  kept 0 [0,0]  days +1.6 [-3,+9]  no-clear-effect
-  the_crowd_moves         56  46%  kept -0.02 [-0.21,+0.15]  days +2.2 [-13.9,+17.4]  no-clear-effect
-  cheese_wheel            55  42%  kept 0 [-0.13,+0.13]  days -4 [-13.5,+5.6]  no-clear-effect
-  dowsing                 55  26%  kept 0 [0,0]  days -3.8 [-4.9,-2.6]  no-clear-effect
-  adrenaline_control      54  35%  kept +0.06 [0,+0.12]  days +5 [-3.7,+14.4]  no-clear-effect
-  extra_stomach           54  61%  kept 0 [0,0]  days -2 [-5.6,+1.7]  no-clear-effect
-  haggle                  53   9%  kept 0 [0,0]  days 0 [0,0]  too-few
-  static_toss             53  45%  kept +0.06 [0,+0.18]  days +8.2 [+1,+16.7]  no-clear-effect
-  long_table              52  27%  kept 0 [-0.15,+0.15]  days +3.4 [-7.8,+14.4]  no-clear-effect
-  taste_vision            52   4%  kept - [-,-]  days - [-,-]  too-few
-  bird_strike             51  61%  kept +0.06 [0,+0.12]  days +5.9 [-0.3,+12.5]  no-clear-effect
-  bribe                   51  18%  kept +0.18 [-0.23,+0.59]  days +18 [-11.3,+47.3]  too-few
-  unbreakable             51  22%  kept -0.1 [-0.3,0]  days +0.4 [-21.2,+21.5]  no-clear-effect
-  blood_magic             49  43%  kept 0 [0,0]  days 0 [0,0]  no-clear-effect
-  fusion_reactor          49 100%  kept - [-,-]  days - [-,-]  too-few
-  nowhere_man             49  12%  kept 0 [0,0]  days +6.5 [-3,+15.5]  too-few
-  hoarders_interest       45  11%  kept - [-,-]  days - [-,-]  too-few
-  hoarder                 44   5%  kept - [-,-]  days - [-,-]  too-few
-  misdirection            44  11%  kept 0 [0,0]  days +12.5 [-3.5,+27.3]  too-few
-  second_wind             44  46%  kept 0 [0,0]  days 0 [0,0]  no-clear-effect
-  blood_frenzy            43  19%  kept 0 [0,0]  days 0 [0,0]  too-few
-  harvest_table           43  49%  kept 0 [0,0]  days 0 [0,0]  no-clear-effect
-  leech                   43  37%  kept 0 [-0.29,+0.29]  days +12.6 [-4.9,+30.1]  no-clear-effect
-  water_breathing         43  21%  kept -0.1 [-0.29,0]  days -9.3 [-25.2,+4.5]  no-clear-effect
-  cannibal_frenzy         42  19%  kept 0 [0,0]  days 0 [0,0]  no-clear-effect
-  green_whisper           41  34%  kept +0.6 [+0.2,+1]  days +48.7 [+29.3,+66]  no-clear-effect
-  lifeline                41  44%  kept 0 [0,0]  days -3.4 [-8.2,+1.3]  no-clear-effect
-  turncoat                41  34%  kept 0 [0,0]  days 0 [0,0]  no-clear-effect
+  green_thumb            140  58%  kept -0.1 [-0.17,-0.04]  days -6.6 [-13.2,-1.4]  no-clear-effect
+  translator             117  56%  kept +0.02 [-0.06,+0.1]  days +0.3 [-6.7,+7.3]  no-clear-effect
+  cold_blooded           103  48%  kept -0.01 [-0.07,+0.02]  days -0.7 [-7.6,+5.6]  no-clear-effect
+  lucky_rock              93  52%  kept +0 [-0.07,+0.08]  days +0.1 [-8.1,+8.7]  no-clear-effect
+  echo_location           90  50%  kept -0.05 [-0.11,0]  days -2.3 [-7.8,+3.2]  no-clear-effect
+  night_eyes              88  67%  kept +0 [-0.07,+0.07]  days -0.1 [-6.2,+5.8]  no-clear-effect
+  cornucopia              84  43%  kept -0.01 [-0.07,+0.05]  days +0.4 [-6,+6]  no-clear-effect
+  loud_chewer             82  54%  kept -0.06 [-0.13,0]  days -1.7 [-8.2,+5]  no-clear-effect
+  trophy_room             78  53%  kept +0.01 [-0.12,+0.12]  days -0.1 [-7.5,+7.5]  no-clear-effect
+  crowd_favorite          77  53%  kept +0.02 [-0.04,+0.08]  days +6.5 [-1.4,+14.3]  no-clear-effect
+  rain_dancer             76  51%  kept -0.02 [-0.06,0]  days +1.3 [-4,+5.9]  no-clear-effect
+  bird_whisperer          73  60%  kept +0.11 [0,+0.23]  days +10.8 [+1.1,+21.1]  no-clear-effect
+  beard_moss              71  51%  kept -0.11 [-0.2,-0.04]  days -8.2 [-14.2,-1.5]  no-clear-effect
+  squirrel_friend         71  20%  kept -0.15 [-0.3,0]  days -3.4 [-9.9,+3.1]  no-clear-effect
+  bloodhound              70  60%  kept +0.03 [0,+0.09]  days +4 [-2,+10.4]  no-clear-effect
+  scream_cheese           70  56%  kept 0 [0,0]  days -1.3 [-6.1,+3.1]  no-clear-effect
+  dowsing                 69  32%  kept -0.03 [-0.1,0]  days -3.7 [-10.5,+2.6]  no-clear-effect
+  rally_aura              69  26%  kept +0.05 [0,+0.15]  days +3.6 [-4.2,+12.4]  no-clear-effect
+  war_cry                 69  45%  kept +0.05 [0,+0.16]  days +3.7 [-3.9,+11.2]  no-clear-effect
+  bird_strike             65  49%  kept -0.09 [-0.22,+0.04]  days -4.3 [-13.1,+5.4]  no-clear-effect
+  feast_engine            65  40%  kept -0.02 [-0.1,+0.06]  days -3.7 [-13,+5.2]  no-clear-effect
+  pyrokinesis             65  52%  kept -0.06 [-0.17,0]  days -3.7 [-12.6,+4.1]  no-clear-effect
+  cartographers_eye       64  17%  kept -0.01 [-0.13,+0.1]  days -0.2 [-13.4,+13.7]  no-clear-effect
+  purify                  63  52%  kept +0.07 [0,+0.14]  days +2.3 [-3,+7.4]  no-clear-effect
+  rage                    63  33%  kept 0 [0,0]  days -6 [-12,0]  no-clear-effect
+  photosynthesis          62  68%  kept -0.04 [-0.11,0]  days +2.9 [-2.1,+7.4]  no-clear-effect
+  third_eye               62  18%  kept +0.23 [0,+0.46]  days +21.6 [+6,+36.9]  too-few
+  pack_hunt               61  64%  kept +0.03 [-0.07,+0.13]  days +3.5 [-2.7,+10.2]  no-clear-effect
+  fear_aura               60  40%  kept -0.06 [-0.17,0]  days +1.3 [-8.1,+10.5]  no-clear-effect
+  battlefield_grace       59  34%  kept +0.01 [-0.07,+0.08]  days -1.5 [-8.7,+5.6]  no-clear-effect
+  cheese_wheel            59  34%  kept -0.05 [-0.15,+0.04]  days -1.9 [-9.6,+5.5]  no-clear-effect
+  cornered_rat            59  32%  kept 0 [0,0]  days -5.3 [-15.1,+4.7]  no-clear-effect
+  harvest_table           59  56%  kept -0.13 [-0.25,0]  days -5.5 [-13.4,+1.7]  no-clear-effect
+  beast_calm              55  47%  kept -0.05 [-0.19,+0.06]  days -3.3 [-11,+4.8]  no-clear-effect
+  bribe                   54  13%  kept -0.2 [-0.6,0]  days +2.2 [-29,+25.2]  too-few
+  pact                    54  13%  kept 0 [0,0]  days +12.4 [-1.1,+34.5]  no-clear-effect
+  the_crowd_moves         54  43%  kept +0.08 [0,+0.16]  days +7.9 [+2.5,+13.3]  no-clear-effect
+  pocket_sand             53  45%  kept +0.21 [0,+0.43]  days +20.4 [+4.6,+35.2]  no-clear-effect
+  blood_frenzy            52  19%  kept -0.05 [-0.16,0]  days -4.5 [-13.6,+5.1]  no-clear-effect
+  turncoat                52  25%  kept +0.19 [0,+0.39]  days +11 [-2.8,+25.2]  no-clear-effect
+  adrenaline_control      51  41%  kept -0.02 [-0.11,+0.08]  days -1.1 [-8.7,+6.4]  no-clear-effect
+  iron_stomach            51  43%  kept -0.1 [-0.29,0]  days -6.1 [-19.5,+4.7]  no-clear-effect
+  water_breathing         51  18%  kept -0.08 [-0.24,0]  days -9.5 [-21.4,-0.9]  no-clear-effect
+  hoarder                 50  14%  kept - [-,-]  days - [-,-]  too-few
+  misdirection            50  12%  kept 0 [0,0]  days -8.8 [-19.5,+1.3]  too-few
+  live_broadcast          49  37%  kept -0.08 [-0.23,0]  days -5.5 [-15.5,+3.1]  no-clear-effect
+  static_toss             49  57%  kept -0.05 [-0.15,0]  days -5.4 [-11.8,+0.5]  no-clear-effect
+  second_wind             47  38%  kept -0.04 [-0.11,0]  days -5.1 [-13.3,+3]  no-clear-effect
+  extra_stomach           46  52%  kept -0.09 [-0.28,0]  days -7.1 [-21.2,+5.1]  no-clear-effect
+  haggle                  46  15%  kept 0 [0,0]  days 0 [0,0]  too-few
+  nowhere_man             46  17%  kept 0 [0,0]  days +4.2 [-0.7,+9.2]  no-clear-effect
+  survivor                46  28%  kept 0 [0,0]  days +3.7 [-1.2,+10.1]  no-clear-effect
+  the_touch               46  46%  kept +0.08 [0,+0.15]  days +4 [-2.8,+10.9]  no-clear-effect
+  cannibal_frenzy         45   9%  kept 0 [0,0]  days 0 [0,0]  too-few
+  deep_reserves           45  44%  kept +0.08 [0,+0.16]  days +0.8 [-11.2,+11.8]  no-clear-effect
+  eyes_in_back            45  13%  kept +0.12 [0,+0.35]  days +3.9 [0,+11.6]  no-clear-effect
+  mending_hands           45  49%  kept +0.16 [0,+0.33]  days +5.5 [-4.1,+16.2]  no-clear-effect
+  taste_vision            45  18%  kept 0 [0,0]  days +0.5 [-5.5,+5]  no-clear-effect
+  long_table              43  33%  kept 0 [0,0]  days +0.3 [-11.3,+12.4]  no-clear-effect
+  foresight               42  12%  kept - [-,-]  days - [-,-]  too-few
 
 build (bearer, landmark at the median first day): id, runs, day, won/kept/days with-vs-without, flag
-  hunter/stalker            30 d17  won -0.04 kept 0 [0,0] days +4.2  no-clear-effect
-  survivalist/furnace       26 d18  won +0.2 kept 0 [0,0] days +0.9  no-clear-effect
-  forager/gardener          22 d23  won -0.15 kept -0.13 [-0.22,-0.03] days -3.8  no-clear-effect
-  caregiver/healer          11 d17  won +0.18 kept +0.18 [-0.14,+0.47] days +2.9  too-few
-  socialite/showrunner      11 d23  won 0 kept 0 [0,0] days -20  too-few
-  socialite/demagogue        7 d36  won 0 kept +0.29 [-0.36,+0.93] days +4.1  too-few
-  brawler/juggernaut         5 d27  won - kept - [-,-] days -  too-few
-  explorer/cartographer      5 d20  won +0.07 kept 0 [0,0] days 0  too-few
-  forager/feaster            5 d28  won 0 kept -0.21 [-0.43,-0.07] days +4.1  too-few
-  hunter/beastmaster         5 d16  won - kept - [-,-] days -  too-few
-  caregiver/keeper           3 d10  won - kept - [-,-] days -  too-few
-  drifter/phantom            3 d16  won - kept - [-,-] days -  too-few
-  brawler/berserker          2 d27  won - kept - [-,-] days -  too-few
-  miser/hoarder              2 d23  won - kept - [-,-] days -  too-few
-  shieldbearer/bulwark       2 d34  won - kept - [-,-] days -  too-few
-  shieldbearer/warden        1 d35  won - kept - [-,-] days -  too-few
+  forager/gardener          32 d17  won -0.01 kept -0.07 [-0.2,0] days +0.3  no-clear-effect
+  hunter/stalker            24 d22  won -0.02 kept 0 [0,0] days 0  no-clear-effect
+  caregiver/healer          14 d14  won -0.04 kept +0.43 [-0.07,+0.93] days +35.1  too-few
+  socialite/showrunner      14 d20  won -0.07 kept -0.05 [-0.12,0] days -3.9  no-clear-effect
+  survivalist/furnace       14 d24  won - kept - [-,-] days -  too-few
+  hunter/beastmaster        12 d20  won -0.29 kept +0.07 [0,+0.21] days +7.3  too-few
+  brawler/juggernaut         9 d22  won - kept - [-,-] days -  too-few
+  explorer/cartographer      7 d26  won - kept - [-,-] days -  too-few
+  forager/feaster            4 d13  won - kept - [-,-] days -  too-few
+  socialite/demagogue        4 d25  won - kept - [-,-] days -  too-few
+  brawler/berserker          2 d23  won - kept - [-,-] days -  too-few
+  caregiver/keeper           2 d23  won - kept - [-,-] days -  too-few
+  drifter/phantom            2 d28  won - kept - [-,-] days -  too-few
+  miser/hoarder              2 d20  won - kept - [-,-] days -  too-few
+  shieldbearer/warden        2 d30  won - kept - [-,-] days -  too-few
+  survivalist/undying        2 d24  won - kept - [-,-] days -  too-few
+  drifter/trickster          1 d37  won - kept - [-,-] days -  too-few
+  miser/dealer               1 d31  won - kept - [-,-] days -  too-few
 
 path (bearer, landmark at the median first day): id, runs, day, won/kept/days with-vs-without, flag
-  hunter                    38 d17  won -0.05 kept 0 [0,0] days +2.6  no-clear-effect
-  forager                   34 d29  won -0.07 kept -0.11 [-0.19,-0.05] days +1.7  no-clear-effect
-  survivalist               33 d24  won +0.14 kept 0 [0,0] days -5.4  no-clear-effect
-  socialite                 27 d36  won +0.07 kept +0.07 [-0.08,+0.21] days +0.3  no-clear-effect
-  caregiver                 21 d20  won +0.18 kept +0.11 [-0.08,+0.3] days +1.7  no-clear-effect
-  brawler                   13 d38  won +0.21 kept 0 [0,0] days 0  too-few
-  explorer                  11 d37  won +0.08 kept 0 [0,0] days 0  too-few
-  drifter                    3 d16  won - kept - [-,-] days -  too-few
-  shieldbearer               3 d35  won - kept - [-,-] days -  too-few
-  miser                      2 d23  won - kept - [-,-] days -  too-few
+  hunter                    44 d25  won -0.1 kept 0 [-0.03,+0.03] days -0.4  no-clear-effect
+  forager                   40 d18  won -0.03 kept -0.05 [-0.15,0] days +0.7  no-clear-effect
+  socialite                 24 d23  won -0.06 kept -0.06 [-0.13,0] days -9.9  no-clear-effect
+  survivalist               21 d31  won +0.04 kept -0.04 [-0.09,0] days -1  no-clear-effect
+  caregiver                 19 d14  won +0.1 kept +0.29 [-0.05,+0.62] days +23.4  no-clear-effect
+  brawler                   13 d23  won +0.36 kept 0 [0,0] days 0  too-few
+  explorer                   9 d32  won 0 kept -0.07 [-0.21,0] days -5.7  too-few
+  miser                      5 d31  won - kept - [-,-] days -  too-few
+  drifter                    4 d38  won - kept - [-,-] days -  too-few
+  shieldbearer               4 d45  won - kept - [-,-] days -  too-few
 
 subclass (bearer, landmark at the median first day): id, runs, day, won/kept/days with-vs-without, flag
-  furnace                   33 d24  won +0.14 kept 0 [0,0] days -5.4  no-clear-effect
-  stalker                   32 d17  won -0.04 kept 0 [0,0] days +4.2  no-clear-effect
-  gardener                  27 d24  won -0.11 kept -0.1 [-0.17,-0.02] days +5.4  no-clear-effect
-  showrunner                20 d34  won 0 kept -0.11 [-0.23,0] days -19.2  no-clear-effect
-  healer                    18 d22  won +0.01 kept +0.11 [-0.08,+0.27] days +1.7  no-clear-effect
-  demagogue                 14 d37  won +0.11 kept +0.04 [-0.16,+0.28] days +1.6  no-clear-effect
-  cartographer              11 d37  won +0.08 kept 0 [0,0] days 0  too-few
-  feaster                    9 d34  won 0 kept -0.23 [-0.46,0] days +9  too-few
-  beastmaster                8 d29  won - kept - [-,-] days -  too-few
-  juggernaut                 8 d33  won - kept - [-,-] days -  too-few
-  keeper                     7 d23  won - kept - [-,-] days -  too-few
-  berserker                  5 d44  won +0.21 kept 0 [0,0] days 0  too-few
-  bulwark                    3 d36  won - kept - [-,-] days -  too-few
-  phantom                    3 d16  won - kept - [-,-] days -  too-few
-  hoarder                    2 d23  won - kept - [-,-] days -  too-few
-  seer                       1 d33  won - kept - [-,-] days -  too-few
-  undying                    1 d85  won - kept - [-,-] days -  too-few
-  warden                     1 d35  won - kept - [-,-] days -  too-few
+  gardener                  36 d18  won -0.03 kept -0.06 [-0.18,0] days +0.3  no-clear-effect
+  stalker                   35 d26  won +0.07 kept 0 [-0.04,+0.04] days -0.1  no-clear-effect
+  furnace                   20 d35  won -0.06 kept -0.04 [-0.13,0] days -6.9  no-clear-effect
+  showrunner                20 d23  won -0.06 kept -0.06 [-0.12,0] days -6.9  no-clear-effect
+  beastmaster               18 d29  won -0.02 kept +0.19 [0,+0.38] days +15  no-clear-effect
+  healer                    17 d14  won -0.04 kept +0.43 [-0.04,+0.93] days +35.1  too-few
+  juggernaut                10 d23  won - kept - [-,-] days -  too-few
+  cartographer               9 d32  won 0 kept -0.07 [-0.21,0] days -5.7  too-few
+  demagogue                  9 d33  won 0 kept -0.07 [-0.21,0] days +14.9  too-few
+  feaster                    6 d18  won - kept - [-,-] days -  too-few
+  berserker                  5 d33  won +0.36 kept 0 [0,0] days 0  too-few
+  bulwark                    3 d56  won - kept - [-,-] days -  too-few
+  hoarder                    3 d20  won - kept - [-,-] days -  too-few
+  phantom                    3 d38  won - kept - [-,-] days -  too-few
+  undying                    3 d31  won - kept - [-,-] days -  too-few
+  warden                     3 d33  won - kept - [-,-] days -  too-few
+  dealer                     2 d36  won - kept - [-,-] days -  too-few
+  keeper                     2 d23  won - kept - [-,-] days -  too-few
+  seer                       2 d42  won - kept - [-,-] days -  too-few
+  trickster                  2 d52  won - kept - [-,-] days -  too-few
 
 god (bearer, landmark at the median first day): id, runs, day, won/kept/days with-vs-without, flag
-  living_garden             26 d84  won -0.06 kept +0.01 [-0.15,+0.19] days +3.5  no-clear-effect
-  shepherd_of_the_dead      23 d47  won +0.07 kept +0.05 [-0.09,+0.25] days +4.4  no-clear-effect
-  voice_of_the_relay        17 d68  won -0.21 kept 0 [0,0] days 0  too-few
-  apex_predator             11 d57  won +0.54 kept 0 [0,0] days +5.5  too-few
-  one_person_army            8 d68  won - kept - [-,-] days -  too-few
-  all_seeing                 5 d32  won +0.07 kept 0 [0,0] days 0  too-few
-  unkillable                 4 d73  won - kept - [-,-] days -  too-few
-  undying_ward               2 d104  won - kept - [-,-] days -  too-few
+  apex_predator             46 d42  won -0.02 kept -0.02 [-0.07,+0.02] days -3.3  no-clear-effect
+  unkillable                23 d62  won -0.05 kept +0.02 [0,+0.07] days -6.3  no-clear-effect
+  voice_of_the_relay        22 d60  won +0.03 kept -0.02 [-0.06,0] days +5.6  no-clear-effect
+  shepherd_of_the_dead      20 d46  won -0.05 kept +0.02 [0,+0.07] days +2.5  no-clear-effect
+  living_garden              9 d94  won -0.21 kept 0 [0,0] days 0  too-few
+  one_person_army            7 d55  won - kept - [-,-] days -  too-few
+  all_seeing                 6 d45  won +0.29 kept +0.07 [0,+0.21] days +7.3  too-few
+  the_between                5 d71  won - kept - [-,-] days -  too-few
+  undying_ward               2 d48  won - kept - [-,-] days -  too-few
 
 synergy (bearer, landmark at the median first day): id, runs, day, won/kept/days with-vs-without, flag
-  airtight                 135 d23  won -0.05 kept -0.07 [-0.14,-0.01] days -3.9  no-clear-effect
-  string_wall              135 d25  won -0.05 kept -0.07 [-0.13,-0.01] days -3.9  no-clear-effect
-  tells                    135 d24  won -0.05 kept -0.07 [-0.13,-0.02] days -3.9  no-clear-effect
-  word_of_mouth            111 d48  won -0.02 kept +0.02 [-0.06,+0.11] days +4.1  no-clear-effect
-  everybodys_friend         93 d52  won -0.01 kept +0.01 [-0.06,+0.08] days +4.2  no-clear-effect
-  owl_hours                 91 d15  won -0.13 kept -0.06 [-0.09,-0.03] days -6.3  no-clear-effect
-  blood_tracker             77 d25  won +0.15 kept 0 [0,0] days -1.8  no-clear-effect
-  clean_kill                69 d46  won +0.05 kept -0.02 [-0.04,-0.01] days -1.6  no-clear-effect
-  talked_down               69 d69  won -0.13 kept +0.03 [-0.06,+0.12] days +7.4  no-clear-effect
-  farsight                  65 d47  won -0.02 kept +0.01 [-0.04,+0.08] days -3.7  no-clear-effect
-  polyglots_ledger          59 d23  won -0.03 kept -0.07 [-0.15,+0.02] days -3.3  no-clear-effect
-  apex_predator             47 d67  won -0.02 kept 0 [0,0] days +2.1  no-clear-effect
-  sun_garden                44 d57  won -0.13 kept 0 [-0.09,+0.09] days +4.1  no-clear-effect
-  apex_sense                30 d38  won +0.13 kept 0 [0,0] days +1.2  no-clear-effect
-  stand_together            30 d61  won +0.01 kept 0 [0,0] days +3.9  no-clear-effect
-  field_pharmacy            23 d66  won 0 kept +0.01 [-0.2,+0.24] days -7.3  no-clear-effect
-  iron_gut                  23 d25  won +0.09 kept 0 [0,0] days -6.1  no-clear-effect
-  peacemakers_voice         22 d77  won +0.21 kept 0 [0,0] days 0  no-clear-effect
-  closed_loop               18 d93  won -0.13 kept 0 [0,0] days 0  no-clear-effect
-  trails_end                16 d89  won -0.14 kept 0 [0,0] days 0  no-clear-effect
-  cornered_fury             15 d52  won 0 kept -0.21 [-0.43,0] days -19.6  too-few
-  sees_the_weave            15 d31  won +0.08 kept 0 [0,0] days 0  too-few
-  surgeons_calm             15 d75  won +0.05 kept +0.1 [-0.12,+0.33] days +15.3  no-clear-effect
-  efficient_machine          7 d47  won - kept - [-,-] days -  too-few
-  master_of_flame            7 d106  won - kept - [-,-] days -  too-few
-  clean_plate                6 d53  won +0.21 kept 0 [0,0] days 0  too-few
-  wildreader                 5 d71  won -0.07 kept 0 [0,0] days +5.1  too-few
-  borrowed_surge             4 d49  won - kept - [-,-] days -  too-few
-  shattering_blow            4 d10  won - kept - [-,-] days -  too-few
-  ringcraft                  3 d58  won - kept - [-,-] days -  too-few
+  airtight                 144 d16  won +0.07 kept +0.02 [-0.06,+0.08] days -1  no-clear-effect
+  string_wall              144 d18  won +0.07 kept +0.02 [-0.05,+0.08] days -1  no-clear-effect
+  tells                    144 d17  won +0.07 kept +0.02 [-0.05,+0.09] days -1  no-clear-effect
+  word_of_mouth            111 d44  won -0.02 kept -0.04 [-0.09,+0.02] days -1.4  no-clear-effect
+  everybodys_friend        100 d56  won +0.04 kept -0.04 [-0.11,+0.02] days -0.1  no-clear-effect
+  owl_hours                 87 d22  won +0.09 kept -0.02 [-0.08,+0.05] days -4  no-clear-effect
+  blood_tracker             79 d26  won +0.2 kept +0.04 [0,+0.1] days +3.5  no-clear-effect
+  clean_kill                79 d43  won +0.02 kept +0.01 [-0.04,+0.08] days -3.4  no-clear-effect
+  farsight                  70 d43  won -0.13 kept -0.01 [-0.07,+0.06] days -5.4  no-clear-effect
+  talked_down               68 d68  won +0.14 kept -0.07 [-0.14,-0.01] days -0.9  no-clear-effect
+  polyglots_ledger          56 d23  won +0.05 kept +0.05 [-0.06,+0.15] days +3.5  no-clear-effect
+  apex_predator             51 d66  won +0.3 kept +0.03 [0,+0.09] days +3  no-clear-effect
+  sun_garden                46 d37  won -0.03 kept -0.07 [-0.16,0] days +3.1  no-clear-effect
+  stand_together            34 d70  won -0.04 kept -0.01 [-0.08,+0.03] days +0.8  no-clear-effect
+  apex_sense                26 d40  won +0.16 kept +0.02 [0,+0.06] days +2  no-clear-effect
+  iron_gut                  23 d61  won -0.05 kept +0.02 [0,+0.07] days -6.3  no-clear-effect
+  peacemakers_voice         21 d51  won +0.09 kept +0.02 [0,+0.06] days +1.9  no-clear-effect
+  field_pharmacy            20 d72  won 0 kept -0.12 [-0.37,0] days -9.4  too-few
+  trails_end                16 d85  won +0.26 kept 0 [0,0] days 0  no-clear-effect
+  cornered_fury             14 d34  won +0.04 kept 0 [0,0] days 0  too-few
+  sees_the_weave            11 d38  won +0.29 kept +0.07 [0,+0.21] days +7.3  too-few
+  closed_loop               10 d91  won -0.18 kept 0 [0,0] days 0  too-few
+  clean_plate                6 d67  won -0.29 kept +0.07 [0,+0.21] days +7.3  too-few
+  mourners_chorus            6 d38  won - kept - [-,-] days -  too-few
+  surgeons_calm              6 d93  won - kept - [-,-] days -  too-few
+  critter_network            5 d26  won - kept - [-,-] days -  too-few
+  efficient_machine          5 d60  won - kept - [-,-] days -  too-few
+  last_breath_stalk          5 d22  won - kept - [-,-] days -  too-few
+  borrowed_surge             4 d51  won - kept - [-,-] days -  too-few
+  loud_and_proud             4 d15  won - kept - [-,-] days -  too-few
 
 == 3. Seed against choice (two-way decomposition, matched seeds) ==
-  won       seeds 16 x policies 10: seed 4%, policy 68%, seed-by-policy and noise 28% (mean 0.3)
-  havenKept seeds 16 x policies 10: seed 3%, policy 78%, seed-by-policy and noise 19% (mean 0.469)
-  days      seeds 16 x policies 10: seed 6%, policy 72%, seed-by-policy and noise 22% (mean 112.694)
+  won       seeds 16 x policies 10: seed 5%, policy 55%, seed-by-policy and noise 40% (mean 0.294)
+  havenKept seeds 16 x policies 10: seed 3%, policy 82%, seed-by-policy and noise 15% (mean 0.438)
+  days      seeds 16 x policies 10: seed 3%, policy 78%, seed-by-policy and noise 19% (mean 106.65)
   Same policy across seeds:
-    capable            runs 16, days median 89.5 (p10 67, p90 150), won 0, Haven kept 3
-    caregiver          runs 16, days median 98 (p10 68, p90 150), won 0, Haven kept 3
-    maker              runs 16, days median 83.5 (p10 71.5, p90 130.5), won 0, Haven kept 0
-    merchant           runs 16, days median 96.5 (p10 69, p90 150), won 0, Haven kept 4
-    naive              runs 16, days median 60.5 (p10 45, p90 68.5), won 0, Haven kept 1
-    playloop           runs 16, days median 72.5 (p10 60, p90 92), won 0, Haven kept 0
-    reference          runs 16, days median 150 (p10 150, p90 150), won 9, Haven kept 16
-    reference-chaos    runs 16, days median 150 (p10 150, p90 150), won 11, Haven kept 16
-    reference-dark     runs 16, days median 150 (p10 150, p90 150), won 13, Haven kept 16
-    reference-league   runs 16, days median 150 (p10 150, p90 150), won 15, Haven kept 16
-  Within the reference family: won seed 29% / policy 10% / rest 60%; havenKept seed - / policy - / rest -; days seed 24% / policy 5% / rest 71%
-  Within the livelihood family: won seed - / policy - / rest -; havenKept seed 41% / policy 7% / rest 53%; days seed 41% / policy 3% / rest 56%
-  Landing site: 13 landings over 16 seeds explain 90% of the seed means' variance in days survived
+    capable            runs 16, days median 76.5 (p10 54.5, p90 121.5), won 0, Haven kept 1
+    caregiver          runs 16, days median 75.5 (p10 63.5, p90 150), won 1, Haven kept 3
+    maker              runs 16, days median 75 (p10 68, p90 109.5), won 0, Haven kept 1
+    merchant           runs 16, days median 72.5 (p10 62, p90 97), won 1, Haven kept 1
+    naive              runs 16, days median 53.5 (p10 46.5, p90 62.5), won 0, Haven kept 0
+    playloop           runs 16, days median 78 (p10 66, p90 104.5), won 0, Haven kept 1
+    reference          runs 16, days median 150 (p10 133.5, p90 150), won 12, Haven kept 15
+    reference-chaos    runs 16, days median 150 (p10 150, p90 150), won 10, Haven kept 16
+    reference-dark     runs 16, days median 150 (p10 150, p90 150), won 11, Haven kept 16
+    reference-league   runs 16, days median 150 (p10 150, p90 150), won 12, Haven kept 16
+  Within the reference family: won seed 23% / policy 1% / rest 75%; havenKept seed 24% / policy 5% / rest 71%; days seed 23% / policy 9% / rest 69%
+  Within the livelihood family: won seed 48% / policy 3% / rest 48%; havenKept seed 45% / policy 3% / rest 52%; days seed 45% / policy 1% / rest 53%
+  Landing site: 15 landings over 16 seeds explain 94% of the seed means' variance in days survived
 
 == 4. What ends runs ==
-  ends: village-lost:scattered 80, won 48, table:downgraded 21, village-lost:last-bearer 5, alive at the cap 4, lone-death:exiled 2
-  early: 1 runs ended (lone-death:exiled 1); Havens lost 0 (-)
-     human deaths 271: monster 76, the wild 44, ambush 34, a stranger 26, starvation 11, dehydration 10
-     bearer deaths 118: the wild 44, a stranger 26, starvation 11, dehydration 10, the night 6, sickness 6
-  mid: 87 runs ended (village-lost:scattered 56, village-lost:last-bearer 5, won 25, lone-death:exiled 1); Havens lost 61 (scattered 56, last-bearer 5)
-     human deaths 1094: monster 552, the wild 113, combat 80, alien 77, a stranger 60, starvation 31
-     bearer deaths 270: the wild 113, a stranger 60, dehydration 30, the night 14, the arena 13, starvation 10
-     deaths in the 14 days before a lost Haven: the wild 31, monster 25, starvation 12, dehydration 8, alien 7, thirst 7
-  late: 68 runs ended (table:downgraded 21, village-lost:scattered 24, won 23); Havens lost 24 (scattered 24)
-     human deaths 188: alien 38, monster 37, combat 20, starvation 19, thirst 19, a stranger 19
-     bearer deaths 47: a stranger 19, dehydration 10, the arena 4, the night 3, the wild 3, sickness 3
-     deaths in the 14 days before a lost Haven: starvation 11, thirst 8, monster 6, alien 5, betrayal 1, the arena 1
-  Per wave, the bearer's fights: risk (lost or fled, deaths per fight, bearer death rate, HP lost) / reward (won, kills, loot tier per fight)
-    wave 1: 823 fights in 153 runs; lost/fled 32% [29%-35%], deaths/fight 0, bearer death 5%, HP lost 9.6 / won 68%, kills 1.301, loot tier 0.418: the baseline
-    wave 2: 895 fights in 147 runs; lost/fled 26% [23%-29%], deaths/fight 0.008, bearer death 3%, HP lost 4.5 / won 74%, kills 0.797, loot tier 0.394: low risk, low reward
-    wave 3: 929 fights in 153 runs; lost/fled 72% [69%-75%], deaths/fight 0.005, bearer death 8%, HP lost 11.5 / won 27%, kills 0.414, loot tier 0.194: risk without reward
-    wave 4: 1871 fights in 144 runs; lost/fled 76% [74%-78%], deaths/fight 0.02, bearer death 5%, HP lost 69.2 / won 15%, kills 0.157, loot tier 0.095: risk without reward
-    wave 5: 970 fights in 79 runs; lost/fled 77% [74%-80%], deaths/fight 0.047, bearer death 4%, HP lost 7.9 / won 10%, kills 0.178, loot tier 0.075: risk without reward
-    wave 6: 42 fights in 16 runs; lost/fled 33% [21%-48%], deaths/fight 0.167, bearer death 19%, HP lost 38.2 / won 19%, kills 0, loot tier 0.071: risk without reward
+  ends: village-lost:scattered 80, won 47, table:downgraded 19, village-lost:last-bearer 10, alive at the cap 3, lone-death:exiled 1
+  early: 0 runs ended (none); Havens lost 0 (-)
+     human deaths 248: monster 55, the wild 40, ambush 38, a stranger 18, dehydration 14, starvation 12
+     bearer deaths 102: the wild 40, a stranger 18, dehydration 14, starvation 12, sickness 7, the night 3
+  mid: 98 runs ended (village-lost:scattered 66, village-lost:last-bearer 10, won 20, lone-death:exiled 1, table:downgraded 1); Havens lost 76 (scattered 66, last-bearer 10)
+     human deaths 1207: monster 669, the wild 109, alien 78, combat 60, a stranger 58, starvation 40
+     bearer deaths 264: the wild 109, a stranger 58, dehydration 30, the arena 16, the night 15, starvation 11
+     deaths in the 14 days before a lost Haven: the wild 45, monster 42, starvation 16, thirst 13, dehydration 12, a wound that wouldn't close 7
+  late: 59 runs ended (village-lost:scattered 14, table:downgraded 18, won 27); Havens lost 14 (scattered 14)
+     human deaths 184: monster 67, alien 27, combat 27, starvation 19, a stranger 10, thirst 6
+     bearer deaths 37: a stranger 10, starvation 9, dehydration 5, the night 4, sickness 3, the wild 2
+     deaths in the 14 days before a lost Haven: monster 8, starvation 6, combat 3, alien 2, the expedition 1, a wound that wouldn't close 1
+  Per wave, the bearer's fights. Results: won (all dead), drove off (routed: no meat, no trophy), calmed, fled, lost. Risk: lost, fled, deaths per fight, bearer death rate, HP lost / reward: won, kills, loot tier per fight
+    wave 1: 825 fights in 159 runs; won 70%, drove off 21%, calmed 0%, fled 5%, lost 4% [3%-6%]; deaths/fight 0, bearer death 4%, HP lost 7.6 / won 70%, kills 1.378, loot tier 0.373: the baseline
+    wave 2: 934 fights in 156 runs; won 74%, drove off 17%, calmed 1%, fled 6%, lost 3% [2%-4%]; deaths/fight 0.006, bearer death 3%, HP lost 4.8 / won 74%, kills 0.809, loot tier 0.43: reward without risk
+    wave 3: 915 fights in 152 runs; won 30%, drove off 50%, calmed 2%, fled 12%, lost 6% [4%-7%]; deaths/fight 0.005, bearer death 5%, HP lost 9.6 / won 30%, kills 0.48, loot tier 0.196: risk without reward
+    wave 4: 1985 fights in 144 runs; won 16%, drove off 49%, calmed 9%, fled 21%, lost 5% [4%-6%]; deaths/fight 0.016, bearer death 5%, HP lost 34.6 / won 16%, kills 0.167, loot tier 0.115: risk without reward
+    wave 5: 822 fights in 78 runs; won 14%, drove off 54%, calmed 11%, fled 17%, lost 4% [3%-6%]; deaths/fight 0.066, bearer death 4%, HP lost 8 / won 14%, kills 0.217, loot tier 0.085: risk without reward
+    wave 6: 27 fights in 13 runs; won 15%, drove off 0%, calmed 56%, fled 15%, lost 15% [6%-33%]; deaths/fight 0.148, bearer death 7%, HP lost 25.2 / won 15%, kills 0, loot tier 0: risk without reward
+  The bearer's fights from wave 3 on, by what they brought (3749 of 3749 fights carry the context):
+    by build:
+      named build: 3351 fights in 148 runs; won 19% [18%-21%], drove off 50%, calmed 9%, fled 18%, lost 4% [4%-5%]; bearer death 4%, loot tier 0.131, HP lost 20.2
+      no build: 398 fights in 71 runs; won 16% [13%-20%], drove off 47%, calmed 5%, fled 17%, lost 14% [11%-18%]; bearer death 15%, loot tier 0.093, HP lost 42.5
+    by path:
+      forager: 788 fights in 62 runs; won 20% [18%-23%], drove off 44%, calmed 10%, fled 20%, lost 6% [5%-8%]; bearer death 5%, loot tier 0.137, HP lost 35.6
+      hunter: 771 fights in 65 runs; won 20% [17%-23%], drove off 53%, calmed 6%, fled 16%, lost 4% [3%-6%]; bearer death 4%, loot tier 0.144, HP lost 34.7
+      survivalist: 453 fights in 44 runs; won 20% [17%-24%], drove off 49%, calmed 10%, fled 17%, lost 4% [2%-6%]; bearer death 4%, loot tier 0.097, HP lost 7.8
+      socialite: 429 fights in 36 runs; won 15% [12%-19%], drove off 62%, calmed 6%, fled 13%, lost 3% [2%-5%]; bearer death 4%, loot tier 0.105, HP lost 5.6
+      no build: 398 fights in 71 runs; won 16% [13%-20%], drove off 47%, calmed 5%, fled 17%, lost 14% [11%-18%]; bearer death 15%, loot tier 0.093, HP lost 42.5
+      caregiver: 299 fights in 27 runs; won 18% [14%-23%], drove off 43%, calmed 9%, fled 25%, lost 4% [3%-7%]; bearer death 5%, loot tier 0.164, HP lost 9.7
+      miser: 198 fights in 9 runs; won 13% [9%-18%], drove off 60%, calmed 10%, fled 17%, lost 1% [0%-4%]; bearer death 1%, loot tier 0.086, HP lost 3.1
+      brawler: 143 fights in 13 runs; won 24% [18%-31%], drove off 43%, calmed 14%, fled 18%, lost 2% [1%-6%]; bearer death 2%, loot tier 0.084, HP lost 9.1
+      explorer: 124 fights in 11 runs; won 30% [23%-38%], drove off 41%, calmed 8%, fled 18%, lost 3% [1%-8%]; bearer death 3%, loot tier 0.226, HP lost 9.9
+      drifter: 102 fights in 11 runs; won 23% [16%-32%], drove off 55%, calmed 8%, fled 13%, lost 1% [0%-5%]; bearer death 0%, loot tier 0.216, HP lost 3.3
+      shieldbearer: 44 fights in 9 runs; won 16% [8%-29%], drove off 41%, calmed 16%, fled 21%, lost 7% [2%-18%]; bearer death 7%, loot tier 0.091, HP lost 12.8
+    by abilities:
+      6+: 3122 fights in 145 runs; won 20% [18%-21%], drove off 51%, calmed 9%, fled 17%, lost 4% [3%-4%]; bearer death 3%, loot tier 0.131, HP lost 17.2
+      3-5: 513 fights in 102 runs; won 17% [14%-20%], drove off 45%, calmed 6%, fled 21%, lost 11% [8%-14%]; bearer death 11%, loot tier 0.129, HP lost 54.5
+      0-2: 114 fights in 29 runs; won 14% [9%-22%], drove off 41%, calmed 3%, fled 18%, lost 24% [17%-32%]; bearer death 25%, loot tier 0.026, HP lost 26.7
+    by allies:
+      alone: 2344 fights in 157 runs; won 19% [17%-21%], drove off 46%, calmed 11%, fled 18%, lost 6% [5%-7%]; bearer death 6%, loot tier 0.125, HP lost 28.2
+      2+ allies: 910 fights in 129 runs; won 20% [17%-23%], drove off 62%, calmed 2%, fled 13%, lost 3% [2%-5%]; bearer death 3%, loot tier 0.12, HP lost 16.2
+      1 ally: 495 fights in 132 runs; won 18% [15%-22%], drove off 47%, calmed 6%, fled 25%, lost 4% [3%-6%]; bearer death 4%, loot tier 0.149, HP lost 7.7
+    by buildAndAllies:
+      named build, alone: 2046 fights in 145 runs; won 19% [18%-21%], drove off 46%, calmed 12%, fled 18%, lost 5% [4%-6%]; bearer death 5%, loot tier 0.127, HP lost 24.7
+      named build, with allies: 1305 fights in 139 runs; won 19% [17%-22%], drove off 57%, calmed 3%, fled 18%, lost 3% [2%-4%]; bearer death 2%, loot tier 0.139, HP lost 13.2
+      no build, alone: 298 fights in 64 runs; won 16% [12%-21%], drove off 45%, calmed 5%, fled 19%, lost 15% [12%-20%]; bearer death 14%, loot tier 0.117, HP lost 52.4
+      no build, with allies: 100 fights in 45 runs; won 17% [11%-26%], drove off 54%, calmed 4%, fled 13%, lost 11% [6%-19%]; bearer death 15%, loot tier 0.02, HP lost 13
+    by runOutcome:
+      run won: 1815 fights in 47 runs; won 19% [18%-21%], drove off 49%, calmed 11%, fled 18%, lost 3% [2%-4%]; bearer death 3%, loot tier 0.112, HP lost 18.3
+      Haven lost: 996 fights in 89 runs; won 21% [19%-24%], drove off 50%, calmed 3%, fled 15%, lost 11% [9%-13%]; bearer death 10%, loot tier 0.189, HP lost 35.1
+      Haven kept, not won: 938 fights in 23 runs; won 16% [14%-19%], drove off 52%, calmed 9%, fled 20%, lost 3% [2%-5%]; bearer death 3%, loot tier 0.092, HP lost 17.6
+    by policy:
+      reference-dark: 760 fights in 16 runs; won 18% [16%-21%], drove off 52%, calmed 10%, fled 17%, lost 3% [2%-4%]; bearer death 3%, loot tier 0.126, HP lost 20.1
+      reference-chaos: 672 fights in 16 runs; won 19% [16%-22%], drove off 49%, calmed 8%, fled 21%, lost 3% [2%-5%]; bearer death 3%, loot tier 0.08, HP lost 22.7
+      reference-league: 626 fights in 16 runs; won 16% [13%-19%], drove off 49%, calmed 13%, fled 18%, lost 3% [2%-5%]; bearer death 3%, loot tier 0.091, HP lost 22.9
+      reference: 589 fights in 16 runs; won 18% [15%-21%], drove off 47%, calmed 11%, fled 23%, lost 2% [1%-4%]; bearer death 2%, loot tier 0.073, HP lost 6.9
+      playloop: 292 fights in 16 runs; won 21% [16%-26%], drove off 54%, calmed 3%, fled 12%, lost 11% [8%-15%]; bearer death 10%, loot tier 0.192, HP lost 14.1
+      capable: 208 fights in 16 runs; won 30% [24%-37%], drove off 50%, calmed 3%, fled 14%, lost 3% [1%-6%]; bearer death 3%, loot tier 0.226, HP lost 8.4
+      naive: 180 fights in 16 runs; won 10% [6%-15%], drove off 41%, calmed 1%, fled 20%, lost 28% [22%-35%]; bearer death 25%, loot tier 0.078, HP lost 83.1
+      caregiver: 152 fights in 16 runs; won 32% [25%-40%], drove off 50%, calmed 2%, fled 11%, lost 5% [2%-9%]; bearer death 4%, loot tier 0.283, HP lost 76.5
+      maker: 151 fights in 16 runs; won 17% [12%-24%], drove off 63%, calmed 2%, fled 12%, lost 6% [3%-11%]; bearer death 5%, loot tier 0.238, HP lost 11.5
+      merchant: 119 fights in 15 runs; won 27% [20%-36%], drove off 50%, calmed 4%, fled 11%, lost 8% [4%-14%]; bearer death 7%, loot tier 0.261, HP lost 12.9
   Villagers' field fights per wave (won, villager down):
-    wave 4: 4446 fights, won 6%, villager down 11%
-    wave 5: 1156 fights, won 6%, villager down 5%
-    wave 6: 4 fights, won 0%, villager down 0%
+    wave 4: 4609 fights, won 7%, villager down 13%
+    wave 5: 1186 fights, won 8%, villager down 8%
+    wave 6: 63 fights, won 0%, villager down 22%
 
 == 5. The first-run player (naive) ==
-  16 runs: days median 60.5 (p10 45, p90 68.5), Haven kept 1, won 0, fights per run 22.8
-  ends: village-lost:last-bearer 5, village-lost:scattered 10, lone-death:exiled 1
-  what killed its bearers: the wild 67, dehydration 19, contest 13, the arena 5, a stranger 5, sickness 4, the night 3, the expedition 2
-  first bearer death: early 15, mid 1
+  16 runs: days median 53.5 (p10 46.5, p90 62.5), Haven kept 0, won 0, fights per run 24.6
+  ends: village-lost:scattered 8, village-lost:last-bearer 8
+  what killed its bearers: the wild 84, dehydration 23, contest 5, the night 5, starvation 4, the arena 3, a stranger 3, sickness 2
+  first bearer death: early 16

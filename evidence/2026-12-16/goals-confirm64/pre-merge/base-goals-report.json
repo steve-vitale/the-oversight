@@ -1,0 +1,134 @@
+{
+ "schemaVersion": 1,
+ "source": "78eab286ad802e26",
+ "mutant": null,
+ "seeds": [
+  34001,
+  34002,
+  34003,
+  34004,
+  34005,
+  34006,
+  34007,
+  34008,
+  34009,
+  34010,
+  34011,
+  34012,
+  34013,
+  34014,
+  34015,
+  34016,
+  34017,
+  34018,
+  34019,
+  34020,
+  34021,
+  34022,
+  34023,
+  34024,
+  34025,
+  34026,
+  34027,
+  34028,
+  34029,
+  34030,
+  34031,
+  34032,
+  34033,
+  34034,
+  34035,
+  34036,
+  34037,
+  34038,
+  34039,
+  34040,
+  34041,
+  34042,
+  34043,
+  34044,
+  34045,
+  34046,
+  34047,
+  34048,
+  34049,
+  34050,
+  34051,
+  34052,
+  34053,
+  34054,
+  34055,
+  34056,
+  34057,
+  34058,
+  34059,
+  34060,
+  34061,
+  34062,
+  34063,
+  34064
+ ],
+ "days": 90,
+ "policies": [
+  "capable",
+  "playloop"
+ ],
+ "node": "v24.13.0",
+ "at": "2026-12-17T05:54:17.451Z",
+ "errors": [],
+ "goals": [
+  {
+   "id": "food-solution-power",
+   "steve": "Places that find a great food solution gain quite a bit of power whether they are physical or magic build.",
+   "thresholdBy": "proposed",
+   "ledger": "C14",
+   "perPolicy": {
+    "capable": {
+     "met": false,
+     "metrics": {
+      "spearman": 0.214,
+      "meanIntakePerResidentDay": 189.964,
+      "meanPowerPerResident": 6.495
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "spearman": 0.446,
+      "meanIntakePerResidentDay": 141.537,
+      "meanPowerPerResident": 3.279
+     }
+    }
+   },
+   "met": false
+  },
+  {
+   "id": "villagers-own-paths",
+   "steve": "Each villager needs to pursue their own path to success and power.",
+   "thresholdBy": "proposed",
+   "ledger": "C6",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "villagers": 734,
+      "grewShare": 0.891,
+      "topGoal": "lead",
+      "topGoalShare": 0.08
+     }
+    },
+    "playloop": {
+     "met": false,
+     "metrics": {
+      "villagers": 590,
+      "grewShare": 0.722,
+      "topGoal": "lead",
+      "topGoalShare": 0.071
+     }
+    }
+   },
+   "met": false
+  }
+ ],
+ "slipped": []
+}

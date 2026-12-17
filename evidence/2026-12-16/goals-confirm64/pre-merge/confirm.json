@@ -1,0 +1,114 @@
+{
+ "capable": {
+  "runs": {
+   "base": 64,
+   "tip": 64
+  },
+  "food-solution-power": {
+   "bar": 0.3,
+   "base": 0.214,
+   "tip": 0.233,
+   "ci95": {
+    "base": [
+     -0.058,
+     0.441
+    ],
+    "tip": [
+     0.003,
+     0.452
+    ],
+    "diff": [
+     -0.366,
+     0.322
+    ]
+   },
+   "tipUnderBarWithConfidence": false,
+   "confirmed": false
+  },
+  "villagers-own-paths": {
+   "bar": 0.75,
+   "base": 0.891,
+   "tip": 0.85,
+   "villagers": {
+    "base": 734,
+    "tip": 732
+   },
+   "twoProportion": {
+    "z": 2.35,
+    "pOneSided": 0.0093
+   },
+   "ci95": {
+    "base": [
+     0.87,
+     0.911
+    ],
+    "tip": [
+     0.795,
+     0.897
+    ],
+    "diff": [
+     -0.01,
+     0.099
+    ]
+   },
+   "tipUnderBarWithConfidence": false,
+   "confirmed": false
+  }
+ },
+ "playloop": {
+  "runs": {
+   "base": 64,
+   "tip": 64
+  },
+  "food-solution-power": {
+   "bar": 0.3,
+   "base": 0.446,
+   "tip": 0.324,
+   "ci95": {
+    "base": [
+     0.22,
+     0.634
+    ],
+    "tip": [
+     0.086,
+     0.534
+    ],
+    "diff": [
+     -0.195,
+     0.428
+    ]
+   },
+   "tipUnderBarWithConfidence": false,
+   "confirmed": false
+  },
+  "villagers-own-paths": {
+   "bar": 0.75,
+   "base": 0.722,
+   "tip": 0.685,
+   "villagers": {
+    "base": 590,
+    "tip": 686
+   },
+   "twoProportion": {
+    "z": 1.44,
+    "pOneSided": 0.0753
+   },
+   "ci95": {
+    "base": [
+     0.687,
+     0.757
+    ],
+    "tip": [
+     0.616,
+     0.746
+    ],
+    "diff": [
+     -0.032,
+     0.114
+    ]
+   },
+   "tipUnderBarWithConfidence": true,
+   "confirmed": false
+  }
+ }
+}

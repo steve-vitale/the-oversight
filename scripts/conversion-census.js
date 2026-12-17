@@ -33,7 +33,7 @@ const ROOT = path.join(__dirname, '..');
 const JS = path.join(ROOT, 'src', 'js');
 const OUT_DIR = path.join(ROOT, 'docs', 'conversion');
 // The play loop's own files: the screens and the layers they drive.
-const PLAYLOOP = ['playloop.js', 'journeys.js', 'standoff.js', 'placeLore.js', 'intuitions.js', 'playloop-feed.js', 'playloop-fight.js'];
+const PLAYLOOP = ['playloop.js', 'playloop-scatter.js', 'journeys.js', 'standoff.js', 'placeLore.js', 'intuitions.js', 'playloop-feed.js', 'playloop-fight.js'];
 const CLASSIC = ['app.js'];
 
 function listJs(dir) {

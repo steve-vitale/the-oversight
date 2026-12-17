@@ -457,7 +457,19 @@
       // (meals-like-people 2026-10-08: hunger is a real need now, driven by
       // real individual meals in villageEats — the EAT objective is the
       // visible behavior: they go to the hall and eat, like people.)
-      if ((n.hunger || 0) > 55 && pantry > 500) {
+      // A KEEPER'S OWN FOOD (foodStore.js, agent decision on Q25, 2026-12-16):
+      // who keeps for themself eats from what they kept before the pot
+      // (villagerMealDay), so a keeper holding a meal of their own does not
+      // walk to the hall for Haven's pantry. Same 500 kcal line as the pantry.
+      var ownMeal = false;
+      try {
+        if (this.ownStoreKcal && this.ownStoreKcal(vid) > 500) {
+          var _kp = this.getPerson ? this.getPerson(vid) : null;
+          var _kt = (v.trust && v.trust[vid] !== undefined) ? v.trust[vid] : 10;
+          ownMeal = !(this.sharesThePot && _kp && this.sharesThePot(_kp, _kt));
+        }
+      } catch (eK) { console.warn('[obj] keeper own meal', eK); }
+      if ((n.hunger || 0) > 55 && pantry > 500 && !ownMeal) {
         o.kind = 'EAT'; o.purpose = 'eat'; o.state = 'indoor';
         o.indoor = true; o.targetVid = null; o.companion = null;
         o.partsLeft = 1 + Math.floor(R() * 2);

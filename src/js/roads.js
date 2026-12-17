@@ -12,6 +12,7 @@
 //   - _checkChaosNational(), answerChaosCrown(how), chaosRealmHolds() -> The Broken Crown (national by chaos)
 //   - titanNeed(titanId) -> blades a titan needs now: sized to the region's fighters, fewer when wounded (the Network keeps its number)
 //   - titanPiece(titanId), titanHavenCap(), titanRegionFighters() -> the piece the march faces, Haven's own cap, the region's fighters
+//   - titanAlone() -> true when no neighbour has an adult left to send: Haven may face a titan alone (Steve 2026-12-16)
 //   - titanLevyFor(link), titanRealmQuotaMult(link) -> the road-shaped musters
 //   - baitTitan(titanId, villageId), baitTargets(titanId) -> lead a titan into a rival's land
 //   - roadsDaily() -> called from hierarchyDaily
@@ -21,6 +22,7 @@
 //   - feuds_turn_raids: a village feuding with another raids it, not Haven. (code: feudTick, membership.js migrationDaily)
 //   - disorder_core: a village in disorder keeps the core in roads.json disorder.keepFloor (4, as in peace: lower emptied the region). (code: membership.js migrantSources)
 //   - wounded_titan_needs_fewer: a titan's blade gate scales with its remaining health, floored. (code: titanNeed, titans.js)
+//   - alone_is_allowed: in a bled-out region (no neighbour adult left, as titanRegionFighters counts them) the blade gate opens to Haven alone; the titan is not made weaker (Steve 2026-12-16: "Yes, alone is allowed"). (code: titanAlone; titans.js titanMusterReady; finale-campaign.js floors)
 // consumes:
 //   - state.otherVillages, foreignPolities(), hierarchyState(), linkWith(), _otherVillage(), _nudgeOpinion(), _removePantryKcal()
 //   - _fireRegionalDawn(), _musterAway(), _sendAwayParty(), takeCaptives(), registerDeath(), havenViewership(), recordMoment(), ledgerAdd()
@@ -427,6 +429,14 @@
         } else n += Math.floor((v.population | 0) * share);
       });
       return n + this.titanHavenCap();
+    },
+    // titanAlone(): no neighbour has an adult left to send (Steve
+    // 2026-12-16, asked whether Haven may face a titan alone in a bled-out
+    // region: "Yes, alone is allowed"). The neighbours are counted as
+    // titanRegionFighters counts them; a region where no neighbour stands at
+    // all is alone too. Read by the blade gates (titans.js, finale-campaign.js).
+    titanAlone() {
+      try { return Math.max(0, this.titanRegionFighters() - this.titanHavenCap()) === 0; } catch (e) { console.warn('[roads] titanAlone', e && e.message); return false; }
     },
     // titanNeed: the blades a titan needs now (Steve 2026-11-19, "Yes do 1,
     // 2, and 3"). Sized to the world: Haven's own cap plus a share of the
