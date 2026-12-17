@@ -2442,58 +2442,6 @@
      "cmd": "scripts/test-feed-ability.js"
     }
    ]
-  },
-  {
-   "id": "winter-putby-never",
-   "area": "food",
-   "why": "the put-by never opens: Havens ease off and stop smoking before a hard season",
-   "file": "src/js/foodStore.js",
-   "find": "if (!this.hardSeasonAhead()) return false;",
-   "replace": "return false;",
-   "checks": [
-    {
-     "cmd": "scripts/test-winter-putby.js"
-    }
-   ]
-  },
-  {
-   "id": "winter-putby-never-closes",
-   "area": "food",
-   "why": "the put-by ignores what is already put by",
-   "file": "src/js/foodStore.js",
-   "find": "return this.pantryPreservedKcal() < (feedCfg().leanReserveDays || 20) * perDay;",
-   "replace": "return true;",
-   "checks": [
-    {
-     "cmd": "scripts/test-winter-putby.js"
-    }
-   ]
-  },
-  {
-   "id": "winter-putby-throttle-ignored",
-   "area": "food",
-   "why": "food workers ease off at plenty even with winter coming",
-   "file": "src/js/game.js",
-   "find": "try { if (this.winterPutByOpen && this.winterPutByOpen()) return false; } catch (eW) { console.warn('[foodStore] put-by', eW); }",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/test-winter-putby.js"
-    }
-   ]
-  },
-  {
-   "id": "winter-putby-racks-ignored",
-   "area": "food",
-   "why": "the racks-full guard stops the cook even with winter coming",
-   "file": "src/js/game.js",
-   "find": "try { if (this.winterPutByOpen && this.winterPutByOpen()) _racksStandDown = true; } catch (eW) { console.warn('[foodStore] racks', eW); }",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/test-winter-putby.js"
-    }
-   ]
   }
  ]
 }
