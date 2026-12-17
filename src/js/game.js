@@ -13512,7 +13512,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.state.scholar.insideHaven = false;
       // Party/followers travel with you — they're outside too, same sub-state.
       try { for (const vid of this.travelingWith()) this.npcSetInside(vid, false); } catch (e) {}
-      const ht = this.tileAt(4, 4);
+      // the home fire's tile (w8 2026-12-17: the village's own position, not (4,4))
+      const _hh = this.gardenHome ? this.gardenHome() : { x: 4, y: 4 };
+      const ht = this.tileAt(_hh.x, _hh.y);
       if (ht && ht.type === 'haven') ht.detail = null;
       // WORLD MONSTERS (Steve 2026-10-06): monsters live on tiles, not on
       // you. The one you left behind STAYS behind (continuity — it's still
@@ -19574,7 +19576,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     villageEvent(type, opts) {
       opts = opts || {};
       const v = this.state.village;
-      const atHaven = this.map.px === 4 && this.map.py === 4;
+      // at the fire of the village you live in (w8 2026-12-17: an adopted
+      // fire is not tile (4,4); gardenHome is the village's own position)
+      const _home = this.gardenHome ? this.gardenHome() : { x: 4, y: 4 };
+      const atHaven = this.map.px === _home.x && this.map.py === _home.y;
       if (type === 'monster_attack') {
         if (!atHaven) return;
         // KNOWLEDGE (2026-11-14): a villager who knows Managing Fear takes

@@ -3862,6 +3862,48 @@
      "cmd": "scripts/godpath/test-villager-kin-adults.js"
     }
    ]
+  },
+  {
+   "id": "garden-keeper-walks-out",
+   "area": "gardens",
+   "why": "the standing garden keeper walks out on a voluntary forage again, so the beds lose the hand named for them",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (v.gardenKeeper === rid && this.gardenPlots && this.gardenPlots().length) {",
+   "replace": "if (false && v.gardenKeeper === rid) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-garden-cultivation.js"
+    }
+   ]
+  },
+  {
+   "id": "village-fright-old-tile",
+   "area": "gardens",
+   "why": "a monster attack rattles the village only when the bearer stands on tile (4,4), never at an adopted fire",
+   "file": "src/js/game.js",
+   "find": "const atHaven = this.map.px === _home.x && this.map.py === _home.y;",
+   "replace": "const atHaven = this.map.px === 4 && this.map.py === 4;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "leave-hall-old-tile",
+   "area": "gardens",
+   "why": "walking out clears the first Haven tile's grounds, never the adopted fire's",
+   "file": "src/js/game.js",
+   "find": "const ht = this.tileAt(_hh.x, _hh.y);",
+   "replace": "const ht = this.tileAt(4, 4);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
   }
  ]
 }
