@@ -102,6 +102,12 @@
     return null;
   }
   function sigLiveRedactor(game) { return liveFighter(game, isRedactor); }
+  // A hidden counter becomes a pinned sign once the monster's attack has
+  // been survived (coordinator from canon, 2026-12-16: "If you don't know,
+  // it doesn't show"; after you know, it shows), on the grid and the card.
+  function sigKnown(game, m) {
+    try { return !!(game.encTelegraphKnown && game.encTelegraphKnown(m)); } catch (e) { console.warn('[sigW3a] known', e); return false; }
+  }
   function sigFocusLead(game) { return liveFighter(game, isFocusLead); }
   function sigLiveGavelTrial(game) {
     try {
@@ -773,13 +779,18 @@
         var RT = lead.sigFG.rating;
         html += '<div class="sig-strip">📊 RATINGS — LOVE: ' + escHtml(sigVerbName(RT.loved)) +
           ' · HATE: ' + escHtml(sigVerbName(RT.hated)) +
-          (lead.sigFG.marked ? ' · MARKED: ' + escHtml(String(lead.sigFG.marked).toUpperCase()) : '') + '</div>';
+          (lead.sigFG.marked ? ' · MARKED: ' + escHtml(String(lead.sigFG.marked).toUpperCase()) : '') +
+          (sigKnown(this, lead) && !lead.sigFG.neverBored ? ' · BORED: ' + (lead.sigFG.bored || 0) + '/3 (three boring rounds and they leave)' : '') + '</div>';
         if (!p.acted && !p.sigDodging) {
           html += '<button class="self-btn" data-sig-act="dodge" title="Dodge — focus on evasion: +35% dodge until your next turn. The ratings may change the math.">🌀 Dodge</button>';
         }
       }
       // REDACTOR pointing.
       var red = sigLiveRedactor(this);
+      if (red && sigKnown(this, red)) {
+        var RQ = red.sigR || { quiet: 0, starved: false };
+        html += '<div class="sig-strip">🤫 ' + (RQ.starved ? 'STARVING: one more quiet turn and it flees' : 'QUIET: ' + (RQ.quiet || 0) + '/2 turns with nothing loud (two and it starves)') + '</div>';
+      }
       if (red && red.sigR && red.sigR.phase === 'point' && red.sigR.target) {
         html += '<div class="sig-strip">👉 POINTING at ' + escHtml(red.sigR.target.label) + ' — redaction lands next round.</div>';
       }

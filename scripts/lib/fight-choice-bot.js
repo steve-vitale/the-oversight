@@ -15,6 +15,12 @@
 //   B.turn(P, st)                        // one press; P = {fightChoices, fightChoose}
 //   B.drive(Game, st)                    // a whole fight (sims: tbAdvance between turns)
 'use strict';
+// The grid player's ability plan (scripts/policies/capable.js ACTION_PLAN),
+// fed only what the card shows: the same food-priced abilities in the same
+// situations, so a sim plays its abilities either way.
+const { ACTION_PLAN } = require('../policies/capable');
+const ESCAPE = { 'peacemaker.walk_in': 1, 'animal_ken.calm_beast': 1, 'scream_cheese.scream': 1, 'war_cry.bellow': 1, 'pocket_sand.throw_sand': 1, 'fear_aura.loom': 1, 'intimidating_presence.stare_down': 1, 'keepsake.hold': 1, 'keepsake.find_the_gap': 1, 'god.buy_passage': 1, 'raise_earth.raise': 1, 'landslide.quake': 1, 'bribe.pay_off': 1, 'blink.blink': 1, 'switcheroo.swap': 1, 'pack_hunt.sic': 1, 'coin_guard.coins': 1 };
+const LOADS = /^(dead_aim|haymaker|ambush|patient_aim|rage|trade_of_blows)\./;
 
 // Before its attack is survived, a foe's health is only how it looks
 // (fightChoices.js health_earned): read the words as a rough fraction.
@@ -26,13 +32,14 @@ function seen(f) { return f.hp != null ? f.hp : (LOOK[f.look] != null ? LOOK[f.l
 // when low, as the grid player does with the same commitment.
 function state(o) {
   o = o || {};
-  return { turn: 0, round: -1, used: {}, log: [], dodged: false, closed: false, backed: false, flipped: false, hist: [], committed: !!o.committed };
+  return { turn: 0, round: -1, used: {}, abil: {}, log: [], dodged: false, closed: false, backed: false, flipped: false, hist: [], committed: !!o.committed, hp0: null, loaded: false, escTried: false };
 }
 
 // Start of a new turn of yours: remember how the fight looked.
 function sample(v, st) {
   if (v.round === st.round) return;
-  st.round = v.round; st.turn++; st.dodged = false; st.closed = false; st.backed = false; st.flipped = false;
+  st.round = v.round; st.turn++;
+  if (st.hp0 == null && v.scene && v.scene.you) st.hp0 = v.scene.you.hp; st.dodged = false; st.closed = false; st.backed = false; st.flipped = false;
   const sc = v.scene;
   if (!sc) return;
   const foes = {};
@@ -49,6 +56,56 @@ function targetOf(foes, strikes) {
   return strikes.slice().sort((a, b) => seen(of(a) || { hp: 1 }) - seen(of(b) || { hp: 1 }))[0];
 }
 
+// The card's ability choices scored by the grid player's plan. The plan's
+// view is built from the card alone: foes as the scene draws them (how far,
+// which way, how they look, whether a blow is winding up), allies, your
+// health and food. outmatched: only the verbs that end or stall a fight.
+function abilityPick(v, st, outmatched) {
+  const sc = v.scene || {}, you = sc.you || {};
+  const kcal = you.kcal || 0;
+  if (kcal < 500) return null; // the hunger gate refuses everything
+  const abil = (v.choices || []).filter(c => /^act:ability:/.test(c.id));
+  if (!abil.length) return null;
+  const foes = (sc.foes || []).filter(x => !x.untouchable);
+  if (!foes.length) return null;
+  const mons = foes.map(x => ({ key: x.key, mx: x.dx || 0, my: x.dy || 0, dist: x.dist, hp: Math.round(seen(x) * 100), maxHp: 100,
+    telegraph: x.tell ? { turnsLeft: x.tell.landsNext ? 1 : 2 } : null, stunned: x.stunned ? 1 : 0, mdef: { id: x.id } }));
+  const allies = (sc.allies || []).map(a => ({ key: a.key, kind: a.kind || 'ally', alive: true, fled: false, hp: Math.round((a.hp || 0) * 100), maxHp: 100, dist: a.dist, mx: a.dx || 0, my: 0 }));
+  const dist = (x) => (x.dist != null ? x.dist : Math.max(Math.abs(x.mx || 0), Math.abs(x.my || 0)));
+  const inReach = (m) => (v.choices || []).some(c => c.id === 'act:strike:' + m.key);
+  const I = {
+    f: { fighters: allies }, p: { key: 'p', mx: 0, my: 0, hp: you.hp, maxHp: you.maxHp }, s: { kcal, fightDamageTaken: Math.max(0, (st.hp0 || you.hp || 0) - (you.hp || 0)) },
+    mons, turn: st.turn, hp: (you.hp || 0) / Math.max(1, you.maxHp || 100),
+    strongest: mons.slice().sort((a, b) => b.hp - a.hp)[0], nearest: mons.slice().sort((a, b) => dist(a) - dist(b))[0],
+    adj: mons.filter(m => dist(m) <= 1), dist,
+    telegraphed: mons.some(m => m.telegraph && m.telegraph.turnsLeft <= 1),
+    canLoad: !st.loaded && mons.some(m => inReach(m) && m.hp >= 25),
+    outmatched: !!outmatched, n: (k) => st.abil[k] || 0, want: () => false,
+  };
+  let best = null;
+  const seenKey = {};
+  for (const c of abil) {
+    const rest = c.id.slice('act:ability:'.length);
+    const key = rest.split(':')[0];
+    if (seenKey[key] || st.used['refused:' + key]) continue;
+    seenKey[key] = 1;
+    const plan = ACTION_PLAN[key];
+    if (!plan) continue;
+    if (outmatched && !ESCAPE[key]) continue;
+    const kc = (c.cost && c.cost.kcal) || 0;
+    if (kc && kcal < 500 + kc + 50) continue; // stay above the hunger gate after paying
+    let r = null;
+    try { r = plan(I); } catch (e) { console.warn('[choice-bot] plan ' + key, e.message); }
+    if (r == null) continue;
+    const sc2 = typeof r === 'number' ? r : r.s;
+    const tgt = typeof r === 'number' ? null : r.t;
+    const opts = abil.filter(x => x.id.slice('act:ability:'.length).split(':')[0] === key);
+    const pick = (tgt && opts.find(x => x.id.endsWith(':' + tgt))) || opts[0];
+    if (!best || sc2 > best.sc) best = { c: pick, key, sc: sc2 };
+  }
+  return best;
+}
+
 function turn(P, st) {
   const v = P.fightChoices();
   if (!v || !v.mine) return false;
@@ -60,7 +117,22 @@ function turn(P, st) {
   const hpf = you.maxHp ? you.hp / you.maxHp : 1;
   const foes = v.scene.foes;
   const foeHp = foes.length ? Math.max(...foes.map(seen)) : 0;
-  const press = (c) => { st.log.push(c.id); P.fightChoose(c.id); return true; };
+  const choose = (c) => { st.log.push(c.id); const r = P.fightChoose(c.id); if (/^act:strike:/.test(c.id)) st.loaded = false; return r; };
+  const press = (c) => { choose(c); return true; };
+  const pressAbility = (b) => {
+    st.abil[b.key] = (st.abil[b.key] || 0) + 1;
+    const r = choose(b.c);
+    if (r && r.ok === false) st.used['refused:' + b.key] = 1;
+    else if (LOADS.test(b.key)) st.loaded = true;
+    return true;
+  };
+  // The signature's pinned signs, once it is known: a count you can play
+  // to. Boring (the focus group's walkout, the timeslot's bump): hold
+  // still, no move, no blow. Quiet (the redactor's starving): nothing loud,
+  // no blow and no ability; stepping is fine.
+  const signs = (v.scene.signs || []).join(' | ');
+  const boring = /BORED: \d\/3|BORING: (\d\/2|bumped)/.test(signs);
+  const quiet = /QUIET: \d\/2|STARVING/.test(signs);
 
   // Run when it is lost, read off the scene the way a person would: how
   // the foes look over the last turns says who falls first, or you are low
@@ -68,6 +140,16 @@ function turn(P, st) {
   // weaken; and the card says running gets clear.
   const h = st.hist, n = h.length;
   let losing = false;
+  const counting = boring || quiet;
+  // How many more turns the count needs (the sign says where it stands).
+  const need = (() => {
+    let m;
+    if (/STARVING/.test(signs)) return 1;
+    if ((m = /QUIET: (\d)\/2/.exec(signs))) return 3 - +m[1];
+    if ((m = /BORED: (\d)\/3/.exec(signs))) return 3 - +m[1];
+    if ((m = /BORING: (\d)\/2/.exec(signs))) return 2 - +m[1];
+    return 1;
+  })();
   if (n >= 2 && !st.committed) {
     const a = h[Math.max(0, n - 4)], z = h[n - 1], turns = (n - 1) - Math.max(0, n - 4);
     // Progress on them: how much each one seen then has weakened since (one
@@ -84,10 +166,24 @@ function turn(P, st) {
     // A slow bleed is not a lost fight: the race counts only when you would
     // fall within ten turns at this rate.
     // The two-turn read of a deadly thing needs it to be hurting you.
-    losing = (n >= 3 && ((rtd < 10 && rtd < rtk * 0.85) || (deadly && rtk > 20))) || (death && rtk > 20 && (n >= 3 || z.hp < 0.8));
+    // Blows that leave you a few turns from falling are read at once.
+    losing = (n >= 3 && ((rtd < 10 && rtd < rtk * 0.85) || (deadly && rtk > 20))) || (death && rtk > 20 && (n >= 3 || z.hp < 0.8)) || (n >= 2 && rtd < 4 && rtd < rtk * 0.85);
+    // Playing to a count, the count is the progress: run only when you
+    // would fall before it comes due.
+    // The last blow is the rate to fear while you wait out a count.
+    const last = Math.max(0, h[n - 2].hp - z.hp);
+    const rtdLast = last > 0 ? z.hp / last : Infinity;
+    if (counting) losing = Math.min(rtd, rtdLast) < need + 0.5;
   }
   const low = st.committed ? hpf < 0.35 : (hpf < 0.3 && foeHp > 0.4);
   if (low || losing) {
+    // One try at a verb that ends or stalls the fight before running (the
+    // grid player's escape ability).
+    if (!st.escTried && !v.acted) {
+      st.escTried = true;
+      const esc = abilityPick(v, st, true);
+      if (esc) return pressAbility(esc);
+    }
     const runs = pre('escape:').filter(c => c.check);
     const run = runs.filter(c => c.check.clear)
       .sort((a, b) => (a.check.blows.length - b.check.blows.length) || (a.id === 'escape:haul' ? -1 : 1))[0];
@@ -101,6 +197,8 @@ function turn(P, st) {
     const wear = runs.find(c => c.id === 'escape:haul' && /tires after/.test(c.promise));
     if (wear && (losing || low) && hpf > 0.2) return press(wear);
   }
+  // Playing to the count: a still turn (boring), or a quiet one.
+  if (boring && !v.acted && by('end:hold')) return press(by('end:hold'));
   // Dodge first: the card promised it misses you there.
   if (!st.dodged && by('move:clear')) { st.dodged = true; return press(by('move:clear')); }
   // What you know works on it, once per foe per fight (the trick, as the
@@ -108,14 +206,21 @@ function turn(P, st) {
   st.ctr = st.ctr || {};
   const trick = C.find(c => c.counter && !/^act:strike:/.test(c.id) && !st.ctr[c.id] && (c.group !== 'move' || v.moveLeft > 0) && (c.group === 'move' || !v.acted));
   if (trick) { st.ctr[trick.id] = st.turn; return press(trick); }
+  if (quiet) {
+    // Quiet is not standing in its reach: step back (a step is not loud).
+    const back = by('move:back');
+    if (back && v.moveLeft > 0 && !st.backed) { st.backed = true; return press(back); }
+    const e = by('end:done') || by('end:hold');
+    if (e) return press(e);
+  }
   if (!v.acted) {
-    // Mend when hurt (a food-priced ability that heals).
-    const mend = pre('act:ability:').find(c => /heal|mend|patch|tend|bandage/i.test(c.label + ' ' + (c.promise || '')));
-    if (hpf < 0.45 && mend && !st.used[mend.id]) { st.used[mend.id] = st.turn; return press(mend); }
     // The monster's own counter, when the card offers one (not every turn
     // the same: a verb pressed last turn waits a turn).
     const sig = pre('act:sig:').filter(c => !c.risky && !(st.used[c.id] >= st.turn - 1))[0];
     if (sig) { st.used[sig.id] = st.turn; return press(sig); }
+    // Food-priced abilities where the grid player would use them.
+    const ab = abilityPick(v, st, false);
+    if (ab) return pressAbility(ab);
     // With people beside you, call them together once (rally, war cry).
     for (const id of ['act:warcry', 'act:rally']) { const c = by(id); if (c && foeHp > 0.5 && !st.used[id]) { st.used[id] = st.turn; return press(c); } }
     const strikes = pre('act:strike:').filter(c => !c.risky);
@@ -133,10 +238,8 @@ function turn(P, st) {
     const close = closes[0];
     if (close) { st.closed = true; return press(close); }
   }
-  // Out of reach and nothing else: an offensive ability now and then.
+  // Out of reach and nothing else.
   if (!v.acted) {
-    const atk = pre('act:ability:').find(c => !st.used[c.id] && !/heal|mend|patch|tend|bandage/i.test(c.label));
-    if (atk && foeHp > 0.5 && (st.turn - (st.lastAbility || -9)) >= 3) { st.used[atk.id] = st.turn; st.lastAbility = st.turn; return press(atk); }
     const strikes = pre('act:strike:');
     if (strikes.length) return press(strikes[0]);
   }

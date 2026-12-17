@@ -2091,6 +2091,84 @@
      "cmd": "scripts/test-fight-choice-rules.js"
     }
    ]
+  },
+  {
+   "id": "combat-sig-signs-boredom-unknown",
+   "area": "combat",
+   "why": "the focus group's boredom count shows before its attack has been survived (If you don't know, it doesn't show)",
+   "file": "src/js/sigW3a.js",
+   "find": "          (sigKnown(this, lead) && !lead.sigFG.neverBored ?",
+   "replace": "          (!lead.sigFG.neverBored ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-sig-signs-redactor-hidden",
+   "area": "combat",
+   "why": "the redactor's quiet count is never pinned, even once you know it",
+   "file": "src/js/sigW3a.js",
+   "find": "      if (red && sigKnown(this, red)) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-sig-signs-timeslot-unknown",
+   "area": "combat",
+   "why": "the timeslot's venue and boring count show before its attack has been survived",
+   "file": "src/js/sigW5.js",
+   "find": "      if (ts && ts.tsInit && knownTo(ts)) {",
+   "replace": "      if (ts && ts.tsInit) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-titan-muster-on-your-own",
+   "area": "combat",
+   "why": "a titan muster opens with \"You're on your own.\" and then ten allies join in the same breath",
+   "file": "src/js/game.js",
+   "find": "(this._titanJoining ? '' : \"You're on your own.\")",
+   "replace": "\"You're on your own.\"",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-choice-bot-no-abilities",
+   "area": "instruments",
+   "why": "the choice player never spends food on abilities, so play-loop sims and parity never play them",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "    if (ab) return pressAbility(ab);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-choice-bot-ignores-count",
+   "area": "instruments",
+   "why": "the choice player ignores a pinned count (the focus group's boredom) and keeps acting, so the sign changes nothing in sims",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  if (boring && !v.acted && by('end:hold')) return press(by('end:hold'));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-fight-choice-rules.js"
+    }
+   ]
   }
  ]
 }
