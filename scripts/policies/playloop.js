@@ -979,6 +979,23 @@ function eatIfHungry(P, ctx) {
   if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6) { P.eat(); bump(ctx, 'plMeals'); }
 }
 
+// Stranded outside the gate (review 2026-12-17, item 10, trace of seed
+// 61003): a bearer left one step from Haven with no journey (a fight's
+// flight, a walk cut short) is "at Haven" to the village but not in the
+// hall, so the meal and the pantry are out of reach; the bot only set out
+// from home and only did its evening at home, so it stood there doing
+// nothing until it starved (two bearers in a row, 117k kcal in the stores).
+// The place screen offers "Head home" (journeyWalk(true)); the bot presses
+// it, and the walk goes on through continueDay if anything stops it.
+function strandedHome(P, ctx) {
+  if (process.env.PL_NOSTRANDED || P.over() || P.inCombat() || P.journeyAtHome() || P.st().journey) return false;
+  bump(ctx, 'plStrandedHome');
+  const r = P.journeyWalk(true) || {};
+  if (P.st().journey && !P.inCombat()) ctx.plToday = { kind: 'home', worked: true, target: null, stranded: true };
+  else if (r.stop === 'home' || P.journeyAtHome()) finishAtHome(P, ctx);
+  return true;
+}
+
 // Before sleep at Haven (review 2026-12-17, item 10: bearers starved and
 // died of thirst in the hall beside full stores, 7 in 15 runs). The night
 // takes a day's food and over half the Water meter before the morning meal,
@@ -991,8 +1008,11 @@ function eatIfHungry(P, ctx) {
 // stores (the pantry under "Everyone at Haven", the classic pantry sheet's
 // Pack) and eats it: what spoils first, enough to fill the meter. Bottles
 // run low: two refilled from the well when the cistern has water to spare.
+// The marks are the sleep warning's own ("the night drinks ~58-64
+// hydration", "burns ~2200 kcal"): Water to 90 and Food to near full, so the
+// night ends above empty instead of taking health (traces 61001/61010).
 // PL_NOBEDTIME=1 is the A/B arm.
-const BED_WATER = 70, BED_FOOD = 0.8, WELL_SPARE = 10;
+const BED_WATER = 90, BED_FOOD = 0.95, WELL_SPARE = 10;
 function bedtime(P, ctx) {
   if (process.env.PL_NOBEDTIME || P.over() || P.inCombat()) return;
   const s = P.st().scholar, v = P.st().village || {};
@@ -1368,6 +1388,10 @@ const playloop = {
       eatIfHungry(P, ctx);
       if (!shownMonster(P)) water(P, ctx);
       if (ctx.plToday) { continueDay(P, ctx); return; }
+      if (strandedHome(P, ctx)) return;
+      // The night often falls inside the day's last wait, before the evening
+      // call: the last part at home is bedtime too.
+      if (P.journeyAtHome() && P.part() >= 3) bedtime(P, ctx);
       if (P.journeyAtHome() && P.part() === 0 && !P.journeyPlanned()) {
         // The dawn screen takes the overnight broadcast before the day is chosen.
         const cast = P.feedDawn();
@@ -1384,6 +1408,7 @@ const playloop = {
     try {
       if (!P.inCombat()) { strangerOver(P, ctx); answerOffer(Game, P, ctx); }
       if (ctx.plToday) continueDay(P, ctx);
+      else strandedHome(P, ctx);
       if (P.journeyAtHome() && !P.st().journey) {
         finishAtHome(P, ctx);
         if (!process.env.PL_NOGARDEN) garden(P, ctx);
@@ -1430,4 +1455,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strangerMet, strangerRun, strangerOver, FOOD_ACTS } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, FOOD_ACTS } };

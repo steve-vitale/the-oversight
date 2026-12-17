@@ -224,6 +224,24 @@ function monsterP(sd, o) {
     S.bedtime(P2, {});
     ok('fed and watered: nothing taken, nothing drunk', took.length === n0, JSON.stringify(took.slice(n0)));
   }
+  // 10, stranded: one step outside the gate with no journey, the bot
+  // presses "Head home" (the meal and the stores are in the hall).
+  {
+    const walked = [];
+    let home = false, jr = null;
+    const P = {
+      over: () => false, inCombat: () => false, journeyAtHome: () => home, st: () => ({ journey: jr, scholar: { day: 3 }, village: {} }),
+      journeyWalk: (h) => { walked.push(h); jr = { kind: 'home', at: 0, path: [1] }; return { stop: 'interrupted', interrupted: 'watched' }; },
+    };
+    const cx = {};
+    const was = process.env.PL_NOSTRANDED; delete process.env.PL_NOSTRANDED;
+    const r = S.strandedHome(P, cx);
+    home = true; jr = null;
+    const r2 = S.strandedHome(P, {});
+    if (was != null) process.env.PL_NOSTRANDED = was;
+    ok('stranded outside the gate: it heads home, and the walk is carried on', r && walked[0] === true && cx.plStrandedHome === 1 && cx.plToday && cx.plToday.kind === 'home', JSON.stringify({ walked, cx }));
+    ok('at home: nothing to do', !r2 && walked.length === 1);
+  }
   // 11. The Table's door, no coin: the best score wins, a tie goes to the first door.
   {
     const sc = { tableChoices: { frame: 'f', prompt: '', options: [{ id: 'path:beloved' }, { id: 'path:feared' }, { id: 'path:third' }] } };
@@ -276,6 +294,16 @@ function monsterP(sd, o) {
       PL.playloop.daily(Game, dc);
       if (wasB != null) process.env.PL_NOBEDTIME = wasB;
       ok('the evening at Haven drinks and eats from the stores before the night', (dc.plBedDrinks || 0) >= 1 && s.hydration >= 70 && (dc.plBedTakes || 0) >= 1 && Game.pantryKcal() < pk0 && s.kcal > 600, JSON.stringify({ hyd: s.hydration, kcal: s.kcal, drinks: dc.plBedDrinks, takes: dc.plBedTakes, errs: dc.plErrors }));
+      // The night often falls inside the day's last wait, before the evening
+      // call: the last part at home (the policy's upkeep) is bedtime too.
+      for (let i = 0; i < 4 && (Game.dayPart || 0) < 3 && !Game.over; i++) Game.endDayPart();
+      if (Game.journeyAtHome() && Game.dayPart === 3) {
+        s.hydration = 20;
+        s.water = [{ liters: 1, quality: 'clean', source: 'Haven well' }, { liters: 1, quality: 'clean', source: 'Haven well' }];
+        const uc = { notes: [] };
+        PL.playloop.upkeep(Game, uc);
+        ok('the last part at home is bedtime too (the policy\'s upkeep)', (uc.plBedDrinks || 0) >= 1 && s.hydration >= 70, JSON.stringify({ hyd: s.hydration, drinks: uc.plBedDrinks, part: Game.dayPart }));
+      } else ok('the last part at home is bedtime too', false, JSON.stringify({ part: Game.dayPart, home: Game.journeyAtHome() }));
     } else ok('the evening at Haven drinks and eats (skipped: the bearer is not home)', false, 'set-up left the bearer away');
   });
   function Scattering_slot(d) { try { return globalThis.Scattering.equipment.slotForItem(d); } catch (e) { return null; } }

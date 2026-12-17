@@ -5054,6 +5054,34 @@
     }
    ],
    "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-stranded-outside",
+   "area": "instruments",
+   "why": "a bearer left one step outside Haven with no journey stands there until it starves (seed 61003 trace: two bearers in a row, 117k kcal in the stores); test-playloop-sense.js must see Head home pressed",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (process.env.PL_NOSTRANDED || P.over() || P.inCombat() || P.journeyAtHome() || P.st().journey) return false;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "review 2026-12-17 item 10: bearers starved or went thirsty at Haven beside full stores"
+  },
+  {
+   "id": "instruments-playloop-bedtime-only-evening",
+   "area": "instruments",
+   "why": "bedtime only in the evening call, which often runs after the night has already fallen inside the last wait (seed 61003 trace: 29 of 93 nights cost over 10 health); test-playloop-sense.js must see the last part at home drink",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (P.journeyAtHome() && P.part() >= 3) bedtime(P, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "review 2026-12-17 item 10: bearers starved or went thirsty at Haven beside full stores"
   }
  ]
 }
