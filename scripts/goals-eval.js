@@ -11,7 +11,8 @@
 //   node scripts/goals-eval.js [--goal <id>[,<id>]] [--n <seeds>] [--seeds a,b]
 //        [--policies capable,playloop] [--par N] [--out <dir>] [--strict]
 //        [--baseline <file>] [--write-baseline] [--from <runs.jsonl>]
-//        [--confirm-baseline <file>] [--no-confirm]
+//        [--confirm-baseline <file.json|runs.jsonl>] [--confirm-runs <runs.jsonl>[,..]]
+//        [--no-confirm]
 //        [--write-confirm-baseline --reference <what the game is>]
 // Screen 16, confirm 64 (Steve 2026-12-16, docs/godpath/STEVE-ANSWERS.md,
 // "Evidence size and goal slips"): the 16 goal seeds are a screen. A goal
@@ -23,7 +24,9 @@
 // missed side (the goal is met in at most 10% of resamples), and the
 // confirmation baseline (scripts/goals-confirm-baseline.json, the same
 // reference game as goals-baseline.json) met it. Otherwise the screen slip is
-// reported "not confirmed" with both numbers.
+// reported "not confirmed" with both numbers. Saved confirmation runs of
+// this tree are reused (--confirm-runs); --confirm-baseline may name a base
+// tree's runs.jsonl on the confirmation seeds instead of the reference.
 // Exit: with --strict, 0 only when every selected goal is met. Otherwise 1
 // only for a confirmed slip; 2 when a screen slip cannot be judged (no
 // comparable confirmation baseline, or confirmation runs failed).
@@ -242,22 +245,47 @@ function judgeSlip(g, pol, R, confirmBaseEntry, spec, key) {
   const pMet = bootstrapMet(g, R, c.bootstrapSamples, key);
   const baseMet = !!(confirmBaseEntry && confirmBaseEntry.met);
   const confirmed = baseMet && !m.met && pMet != null && pMet <= 1 - c.confidence;
+  // Met first: a goal met on the confirmation seeds is not a slip whatever
+  // the baseline did, and saying so is the news.
   const why = confirmed ? `missed on ${R[g.arms[0]].length} confirmation seeds; met in ${Math.round(pMet * 1000) / 10}% of resamples`
-    : !baseMet ? 'the confirmation baseline did not meet it either'
-    : m.met ? 'met on the confirmation seeds'
+    : m.met ? 'met on the confirmation seeds' + (baseMet ? '' : ' (the confirmation baseline missed it)')
+    : !baseMet ? 'missed on the confirmation seeds, as in the confirmation baseline'
     : `missed on the confirmation seeds, but met in ${Math.round(pMet * 1000) / 10}% of resamples (interval reaches the threshold)`;
   return { id: g.id, policy: pol, verdict: confirmed ? 'confirmed' : 'not confirmed', why, confirmMet: m.met, metrics: m.metrics, pMet: r3(pMet), confirmBaselineMet: baseMet, confirmBaselineMetrics: confirmBaseEntry ? confirmBaseEntry.metrics : null };
 }
+// A confirmation baseline measured from saved runs (a base tree's
+// runs.jsonl on the confirmation seeds), in the shape of
+// goals-confirm-baseline.json; a goal whose runs are not all there has no
+// entry, so its slips are unjudged, never passed.
+function baselineFromRuns(runs, spec, days) {
+  const seeds = confirmSeeds(spec), goals = [];
+  for (const g of spec.goals) {
+    const long = g.panel === 'long', perPolicy = {};
+    for (const pol of long ? [spec.long.policy] : (g.policies || spec.policies)) {
+      const R = gather(runs, g, pol, seeds, long ? spec.long.days : days);
+      if (R) perPolicy[pol] = MEASURE[g.id](R, g);
+    }
+    goals.push({ id: g.id, perPolicy });
+  }
+  return { seeds, days, source: 'measured from saved runs', goals };
+}
+const readRuns = f => fs.readFileSync(path.resolve(f), 'utf8').trim().split(/\r?\n/).filter(Boolean).map(l => JSON.parse(l));
 // Exit for the slip check: only a confirmed slip fails.
 function exitCode(verdicts) { return verdicts.some(v => v.verdict === 'confirmed') ? 1 : 0; }
 
-async function runJobs(list, par, saved, from, t0) {
-  if (saved) return list.map(j => saved.find(r => r.policy === j.policy && r.arm === j.arm && r.seed === j.seed && r.days === j.days) || Object.assign({}, j, { error: 'not in ' + from }));
-  const results = new Array(list.length);
+// Runs a list of jobs. A job found among saved runs is reused; with --from
+// (only saved runs) a missing one is an error, otherwise it is run.
+async function runJobs(list, par, saved, from, t0, reuse) {
+  const find = (pool, j) => pool && pool.find(r => !r.error && r.policy === j.policy && r.arm === j.arm && r.seed === j.seed && r.days === j.days);
+  const results = list.map(j => find(reuse, j) || (saved && find(saved, j)) || null);
+  if (reuse) console.log(`  ${list.filter(j => find(reuse, j)).length} of ${list.length} runs reused from --confirm-runs`);
+  if (saved) return results.map((r, i) => r || Object.assign({}, list[i], { error: 'not in ' + from }));
+  const todo = results.map((r, i) => r ? -1 : i).filter(i => i >= 0);
+  if (!todo.length) return results;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'goals-'));
   let next = 0, done = 0;
-  await Promise.all(Array.from({ length: Math.min(par, list.length) }, async () => {
-    while (next < list.length) { const i = next++; results[i] = await runProbe(list[i], tmp); if (++done % 20 === 0) console.log(`  ${done}/${list.length} runs, ${Math.round((Date.now() - t0) / 1000)}s`); }
+  await Promise.all(Array.from({ length: Math.min(par, todo.length) }, async () => {
+    while (next < todo.length) { const i = todo[next++]; results[i] = await runProbe(list[i], tmp); if (++done % 20 === 0) console.log(`  ${done}/${todo.length} runs, ${Math.round((Date.now() - t0) / 1000)}s`); }
   }));
   fs.rmSync(tmp, { recursive: true, force: true });
   return results;
@@ -313,7 +341,7 @@ async function main(argv) {
   // of running them. Never with a mutant, never to write a baseline unless
   // every run the goals need is there.
   const from = opt('--from', null);
-  if (from && mutantTouchesGame()) { console.error('--from measures saved runs; it cannot apply a mutant of the game'); return 2; }
+  if ((from || opt('--confirm-runs', null)) && mutantTouchesGame()) { console.error('--from and --confirm-runs reuse saved runs; they cannot apply a mutant of the game'); return 2; }
   const saved = from ? fs.readFileSync(path.resolve(from), 'utf8').trim().split(/\r?\n/).filter(Boolean).map(l => JSON.parse(l)) : null;
   const results = await runJobs(list, par, saved, from, t0);
   const errors = results.filter(r => r.error);
@@ -343,7 +371,7 @@ async function main(argv) {
   if (errors.length) console.log(`\n${errors.length} runs failed:\n  ` + report.errors.slice(0, 10).join('\n  '));
   // ---- baseline comparison: the screen
   const basePath = path.resolve(ROOT, opt('--baseline', 'scripts/goals-baseline.json'));
-  let slipped = [], screen = [], verdicts = [], unjudged = null;
+  let slipped = [], screen = [], verdicts = [], unjudged = null, confirmResults = [];
   if (!writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {
     const base = JSON.parse(fs.readFileSync(basePath, 'utf8'));
     const comparable = JSON.stringify(base.seeds) === JSON.stringify(seeds) && base.days === days;
@@ -354,14 +382,21 @@ async function main(argv) {
   }
   // ---- the confirmation run
   if (screen.length && !has('--no-confirm')) {
+    // The confirmation baseline: the reference (goals-confirm-baseline.json),
+    // or a base tree's saved runs on the confirmation seeds (a .jsonl), to
+    // judge a change against its own base.
     const cbPath = path.resolve(ROOT, opt('--confirm-baseline', 'scripts/goals-confirm-baseline.json'));
-    const cb = fs.existsSync(cbPath) ? JSON.parse(fs.readFileSync(cbPath, 'utf8')) : null;
+    const cb = !fs.existsSync(cbPath) ? null : /\.jsonl$/.test(cbPath) ? baselineFromRuns(readRuns(cbPath), SPEC, days) : JSON.parse(fs.readFileSync(cbPath, 'utf8'));
+    // --confirm-runs <runs.jsonl>[,...]: confirmation runs already made on
+    // this tree (an earlier --out, a sibling's 64-seed run) are reused.
+    const reuse = opt('--confirm-runs', null) ? opt('--confirm-runs').split(',').flatMap(readRuns) : null;
     const cbOk = cb && JSON.stringify(cb.seeds) === JSON.stringify(confirmSeeds(SPEC)) && cb.days === days;
     const plan = confirmPlan(screen, SPEC, days);
     if (!cbOk) unjudged = 'no comparable confirmation baseline at ' + path.relative(ROOT, cbPath);
     else {
       console.log(`\nconfirming on ${confirmSeeds(SPEC).length} confirmation seeds: ${plan.length} runs`);
-      const cres = await runJobs(plan, par, saved, from, Date.now());
+      const cres = await runJobs(plan, par, saved, from, Date.now(), reuse);
+      confirmResults = cres;
       const cerr = cres.filter(r => r.error);
       if (cerr.length) { unjudged = cerr.length + ' confirmation runs failed'; report.errors.push(...cerr.map(e => `confirm ${e.policy}/${e.arm}/${e.seed}: ${e.error}`)); }
       for (const sl of screen) {
@@ -369,6 +404,7 @@ async function main(argv) {
         const R = gather(cres, g, long ? SPEC.long.policy : sl.pol, confirmSeeds(SPEC), long ? SPEC.long.days : days);
         const be = ((cb.goals || []).find(x => x.id === sl.id) || { perPolicy: {} }).perPolicy[sl.pol];
         if (!R) { verdicts.push({ id: sl.id, policy: sl.pol, verdict: 'unjudged', why: 'confirmation runs missing' }); unjudged = unjudged || 'confirmation runs missing'; continue; }
+        if (!be) { verdicts.push({ id: sl.id, policy: sl.pol, verdict: 'unjudged', why: 'the confirmation baseline has no measure for it' }); unjudged = unjudged || 'the confirmation baseline has no measure for ' + sl.id + ' (' + sl.pol + ')'; continue; }
         verdicts.push(judgeSlip(g, sl.pol, R, be, SPEC, `${sl.id}|${sl.pol}`));
       }
       if (has('--out')) report.confirmRuns = cres.length;
@@ -391,8 +427,9 @@ async function main(argv) {
     fs.mkdirSync(path.resolve(outDir), { recursive: true });
     fs.writeFileSync(path.join(path.resolve(outDir), 'goals-report.json'), JSON.stringify(report, null, 1));
     fs.writeFileSync(path.join(path.resolve(outDir), 'goals-report.md'), markdown(report));
-    // The raw runs, for audits that ask more than the goals do.
-    fs.writeFileSync(path.join(path.resolve(outDir), 'runs.jsonl'), results.map(r => JSON.stringify(r)).join('\n') + '\n');
+    // The raw runs, screen and confirmation, for audits that ask more than
+    // the goals do and for reuse (--from, --confirm-runs).
+    fs.writeFileSync(path.join(path.resolve(outDir), 'runs.jsonl'), results.concat(confirmResults).map(r => JSON.stringify(r)).join('\n') + '\n');
   }
   if (has('--write-baseline')) {
     if (process.env.SIM_MUTANT) { console.error('refusing to write a baseline under a mutant'); return 2; }
@@ -424,4 +461,4 @@ function markdown(r) {
 }
 
 if (require.main === module) main().then(c => process.exit(c), e => { console.error(e && e.stack || e); process.exit(2); });
-module.exports = { MEASURE, spearman, sourceHash, screenSlips, confirmSeeds, confirmPlan, gather, bootstrapMet, judgeSlip, exitCode, main };
+module.exports = { MEASURE, spearman, sourceHash, screenSlips, confirmSeeds, confirmPlan, gather, bootstrapMet, judgeSlip, baselineFromRuns, exitCode, main };

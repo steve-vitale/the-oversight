@@ -3862,6 +3862,74 @@
      "cmd": "scripts/godpath/test-villager-kin-adults.js"
     }
    ]
+  },
+  {
+   "id": "goals-confirm-runs-ignored",
+   "area": "instruments",
+   "why": "confirmation runs already made (--confirm-runs) must be reused; here they are ignored, so the slip goes unjudged or is run again",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "const reuse = opt('--confirm-runs', null) ? opt('--confirm-runs').split(',').flatMap(readRuns) : null;",
+     "replace": "const reuse = null;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-base-runs-always-met",
+   "area": "instruments",
+   "why": "a base tree's runs as the confirmation baseline must be measured, not assumed: here every goal counts as met in the base, so a slip the base shared is confirmed",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "if (R) perPolicy[pol] = MEASURE[g.id](R, g);",
+     "replace": "if (R) perPolicy[pol] = Object.assign(MEASURE[g.id](R, g), { met: true });"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-confirm-runs-not-kept",
+   "area": "instruments",
+   "why": "--out must keep the confirmation runs beside the screen runs, or they cannot be audited or reused",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "results.concat(confirmResults).map(",
+     "replace": "results.map("
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-reason-baseline-first",
+   "area": "instruments",
+   "why": "a goal met on the confirmation seeds is said to be met first, whatever the baseline did; here the baseline's miss hides it",
+   "edits": [
+    {
+     "file": "scripts/goals-eval.js",
+     "find": "    : m.met ? 'met on the confirmation seeds' + (baseMet ? '' : ' (the confirmation baseline missed it)')\n    : !baseMet ? 'missed on the confirmation seeds, as in the confirmation baseline'",
+     "replace": "    : !baseMet ? 'missed on the confirmation seeds, as in the confirmation baseline'\n    : m.met ? 'met on the confirmation seeds' + (baseMet ? '' : ' (the confirmation baseline missed it)')"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
   }
  ]
 }
