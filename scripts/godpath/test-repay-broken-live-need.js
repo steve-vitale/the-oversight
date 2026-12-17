@@ -10,7 +10,8 @@
 const K = require('./lib'), P = require('../lib/conversation-playtest'),
   T = K.reporter('Repay broken favor with a live need');
 (async () => {
-  const G = await K.load({ seed: 7001 });
+  // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 7001 no longer stages this test's people; the assertions are unchanged.
+  const G = await K.load({ seed: 7006 });
   const SETTLED = /it's done now|we'?re square|that one'?s settled/i;
   const LIVE = /still open/i;
   function scene() {

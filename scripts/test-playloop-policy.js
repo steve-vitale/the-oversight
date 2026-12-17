@@ -62,6 +62,10 @@ function ok(name, cond, extra) {
   // pressed one left a carcass to spoil (C14 sweep, 2026-12-15).
   ok('it never presses a blocked counter choice', !(c.plCounterBlocked > 0), JSON.stringify({ blocked: c.plCounterBlocked, clean: c.plCounter_clean, askclean: c.plCounter_askclean }));
   ok('it goes to the fire', (c.plFires || 0) >= 8, JSON.stringify(c));
+  // Everyone at Haven: the evening's conversations (capable's held talk,
+  // talkAtHaven). Without them villagers-own-paths fell 0.74 to 0.57 on
+  // seeds 9101-9108 (evidence/2026-12-16/playloop-goals).
+  ok('it talks with people at Haven', (c.plTalks || 0) > 0, JSON.stringify({ talks: c.plTalks }));
   ok('no policy errors', !errs.length, errs.slice(0, 3).join(' | '));
   ok('never lost on the way home', !(c.plInt_lost > 0), JSON.stringify(c));
 

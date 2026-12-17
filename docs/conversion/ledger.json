@@ -78,7 +78,7 @@
    "title": "Abilities and skills make or break the run",
    "status": "in-progress",
    "steve": "This is a roguelike and the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
-   "today": "Audit (evidence/2026-12-15/paths-audit, capable bot, 16 seeds x 60 days): stripping every human skill loses 7/16 runs against 1/16 (6 vs 0 discordant, p about 0.03); stripping every System ability, the player's, the villagers' or both, changes nothing measurable (1/16 lost, same villagers alive, same fights won). Of the active abilities the player held, 8 of 22 were never used; villagers' most-held abilities (green_whisper, iron_stomach) are never cast. The play loop offered no ability outside fights (now fixed for explore, field and camp; social actions still live only in the classic conversation, C12). gossip_network is never referenced in code. 2026-12-15: builds compound with commitment (godpaths.json rules.assembly, test-assembly.js, five mutants), and cost more food as they grow. Villagers' casts are now counted honestly (the probe missed subclass verbs; villager use 0.19 to about 0.6) and Long Table has a villager half (test-villager-abilities.js, six mutants). Goals eval asm90: skills-make-or-break and builds-gained met; abilities-make-or-break and abilities-used not met. Next: the player half of ROGUELIKE-NOTES 3.1 (verb toggles in the play loop) and villager paths for the combat verbs whose triggers rarely hold.",
+   "today": "Audit (evidence/2026-12-15/paths-audit, capable bot, 16 seeds x 60 days): stripping every human skill loses 7/16 runs against 1/16 (6 vs 0 discordant, p about 0.03); stripping every System ability, the player's, the villagers' or both, changes nothing measurable (1/16 lost, same villagers alive, same fights won). Of the active abilities the player held, 8 of 22 were never used; villagers' most-held abilities (green_whisper, iron_stomach) are never cast. The play loop offered no ability outside fights (now fixed for explore, field and camp; social actions still live only in the classic conversation, C12). gossip_network is never referenced in code. 2026-12-15: builds compound with commitment (godpaths.json rules.assembly, test-assembly.js, five mutants), and cost more food as they grow. Villagers' casts are now counted honestly (the probe missed subclass verbs; villager use 0.19 to about 0.6) and Long Table has a villager half (test-villager-abilities.js, six mutants). Goals eval asm90: skills-make-or-break and builds-gained met; abilities-make-or-break and abilities-used not met. Next: the player half of ROGUELIKE-NOTES 3.1 (verb toggles in the play loop) and villager paths for the combat verbs whose triggers rarely hold. 2026-12-16: Leech and Water Breathing have villager halves (godpath.js villagerLeech: Leech Stance takes half a monster's blow on a hurt ally within two tiles; villagerDive: one find a day on the fish duty at creek or wetland, to the stash only for a sharer); the play-loop bot presses non-combat System abilities (dive, push through, share the pot, shed skin, mark). Ten duo synergies, one for each god path with its neighbour (Q32, the Hades duo model), on the existing discovery rules; villagers now find requires_any synergies (npcSynergyTick), and a duo serves both paths' godhood synergy leg. The play-loop bot now talks with people at Haven as capable does: villagers-own-paths met in the play loop on non-goal seeds (0.60-0.66 to 0.78-0.80; after the merge of 2026-12-16, 0.57 to 0.74 on 9101-9108, under the 0.75 bar). abilities-make-or-break is still not met in the play loop (resident days -0.05 to 0.15 on 24 non-goal seeds; nearly every play-loop village is lost by day 90 in both arms).",
    "doneWhen": [
     "An ablation shows System abilities matter as much as skills: stripping them costs runs, on the same panel",
     "Abilities are powered by food (Steve: \"they were always meant to be powered by food\") and strong enough to change what a run can do",
@@ -89,11 +89,17 @@
    "done": [
     "A character's own actions reach the play loop (Steve 2026-12-15: \"Did we trash our character diversity in the port over?\"): the classic ability bar's explore/field/camp entries that need no picked target are offered on the place and Haven screens (journeys placeSkillActions/placeSkillDo through activateAbility; playloop.js). scripts/test-playloop-own-actions.js proves parity with the bar every day of a 12-day run for three offered characters, no social leak, refusal of an id not offered, the press reaching play; 6 mutants killed. Browser check at 390x844 and 390x736 (desktop clicks): evidence/2026-12-15/diversity/browser",
     "The play-loop bot answers the System's offer card (capable's chooser), so its runs hold System abilities as a player's would (evidence/2026-12-15/diversity: 0 held before)",
-    "Measured: evidence/2026-12-15/diversity (10 occupations x 3 origins x 8 offered seeds x 60 days, playloop and capable, baseline frozen at 7509b53b39 vs after)"
+    "Measured: evidence/2026-12-15/diversity (10 occupations x 3 origins x 8 offered seeds x 60 days, playloop and capable, baseline frozen at 7509b53b39 vs after)",
+    "Villagers use Leech and Water Breathing (scripts/test-villager-leech-dive.js, quick list, 26 checks; 8 mutants villager-leech-*, villager-dive-* killed); both count as usable in a villager's build brain (NPC_WIRED).",
+    "Duo synergies (src/data/synergies.json flags duo): ten, every path in two, each leg set one ability from each path, every trigger changes the board. scripts/test-duo-synergies.js (quick list, 76 checks: census, player discovery by use, villager discovery by holding, Hammer and Anvil in the tactical fight for player and villager, both godhoods count it); mutants duo-villager-ignores-requires-any, duo-godhood-ignores-requires-any, duo-hammer-never-fires killed. Gained in play: in paths-win (16 cases x 16 seeds) all ten were found, each by a bearer at least once and by villagers far more often (evidence/2026-12-16/paths).",
+    "Play-loop bot talks at Haven (talkAtHaven, capable's held conversations): villagers-own-paths met in the play loop on non-goal seeds 9101-9124 before the 2026-12-16 merge; after it, 0.741 with talk and 0.573 without on 9101-9108, under the 0.75 bar either way (evidence/2026-12-16/playloop-goals); mutant playloop-bot-never-talks killed by test-playloop-policy.js (it talks with people at Haven)."
    ],
    "proof": [
     "scripts/test-playloop-own-actions.js",
-    "scripts/diversity-probe.js"
+    "scripts/diversity-probe.js",
+    "scripts/test-villager-leech-dive.js",
+    "scripts/test-duo-synergies.js",
+    "evidence/2026-12-16/playloop-goals"
    ]
   },
   {
@@ -202,15 +208,22 @@
   {
    "id": "C6",
    "title": "Villagers pursue their own paths to success and power, as selfish as their personality",
-   "status": "todo",
+   "status": "in-progress",
    "steve": "Each villager needs to pursue their own path to success and power. To varying degree of selfishness depending on personality.",
-   "today": "The engine runs villager goals, objectives, win plans, agency, builds and NPC godhood every day; the play loop shows almost none of it. Temperaments and personalities exist (villager-brain, minds, characterGen); how selfishly a villager pursues their path is not yet tied to them. Audit (evidence/2026-12-15/paths-audit): the 12 sharing styles do not predict a villager's work for Haven or their growth (the two bots disagree in sign); sharing style is read only for a rare big haul's share (kept food vanishes) and pantry theft. party_up is the top goal for 43 of 103 villagers.",
+   "today": "The engine runs villager goals, objectives, win plans, agency, builds and NPC godhood every day; the play loop shows almost none of it. Temperaments and personalities exist (villager-brain, minds, characterGen); how selfishly a villager pursues their path is not yet tied to them. Audit (evidence/2026-12-15/paths-audit): the 12 sharing styles do not predict a villager's work for Haven or their growth (the two bots disagree in sign); sharing style is read only for a rare big haul's share (kept food vanishes) and pantry theft. party_up is the top goal for 43 of 103 villagers. 2026-12-16: the evening and the fire now carry villagers' own roads in their words (playloop-roads.js): what a villager's day added (a power, a level, two powers grown into one, a calling, a god, a power used) is said by them, felt and never named, closed in the voice of their sharing temperament (the selfish keep it, the generous give it to Haven); a villager whose calling is the bearer's road says so, as rival or company. Not done: the mechanics of selfish pursuit beyond the voice (w9's food and own-store work; Water Breathing's finds already go to the stash only for a villager who shares the pot) and competing/cooperating paths beyond words.",
    "doneWhen": [
     "The evening and the fire show villagers' progress on their own paths in their words",
     "Their paths compete and cooperate with the player's in visible ways",
     "How selfishly each villager pursues power follows their personality, from existing temperament data"
    ],
-   "sim": "NPC progression per run (existing npcExposure metrics) unchanged or explained."
+   "sim": "NPC progression per run (existing npcExposure metrics) unchanged or explained.",
+   "done": [
+    "Doneness 1 of 3 (the evening and the fire show villagers' progress on their own paths in their words): playloop-roads.js, the dawn record on the endDay wrap, the fire's 'Their own roads' section and the evening's first sentence in the third action row's room. scripts/test-playloop-roads.js (quick list, 27 checks); mutants roads-no-dawn-snapshot, roads-temperament-ignored, roads-bearer-road-silent, roads-fire-unhooked killed. Browser proof at 390x844 and 390x736 by touch, failing pilots kept (evidence/2026-12-16/roads-phone)."
+   ],
+   "proof": [
+    "scripts/test-playloop-roads.js",
+    "evidence/2026-12-16/roads-phone"
+   ]
   },
   {
    "id": "C7",
@@ -296,18 +309,25 @@
    "title": "The long game: growth, gods, titans and the Table",
    "status": "todo",
    "steve": "There's basically nothing in the game that can't get ported in terms of gameplay and content designed.",
-   "today": "Progression and godpath run in the engine and are felt at night (intuitions); titans, the godpath choices and the Table seat are classic screens.",
+   "today": "Progression and godpath run in the engine and are felt at night (intuitions); titans, the godpath choices and the Table seat are classic screens. 2026-12-16 (evidence/2026-12-16/paths): with the classic reference bots, every god path, road and build is won at the Table on 16 matched seeds (27001-27016, 250 days): god paths 9/11 to 14/14, no class or god 3/4 and a physical build (no magic) 2/3 when that bearer is the one at the Table (most bearers on every arm die and a successor, usually with magic, sits: 13/16 and 12/16 counting those; after merging the base at 439467feb: 2/4 and 0/2, the physical bearer losing both doors by one point), roads reference 12/16, league 10/15, chaos 15/16, dark 12/16 (11/16 after the merge). Losses are doors closed one to three short of the bar (24 of 31 closes). The play-loop bot does not reach the Table: on 90-day goal runs nearly every play-loop Haven was lost first (measured before the fight-choice merge of 2026-12-16), so Table wins per policy with the play-loop policy are not yet measured.",
    "doneWhen": [
     "A run can be won at the Table without leaving the play loop"
    ],
-   "sim": "Table wins per policy with the play-loop policy."
+   "sim": "Table wins per policy with the play-loop policy.",
+   "done": [
+    "paths-win.js reads none/physical per bearer (tenure) and records duo synergies found and the Table's close records; mutant paths-table-gates-on-godhood moved to the strict column (--require-win-as none) after the per-bearer reading let it survive, killed again; table-shuts-physical (the Table seats only a magic holder) killed by test-table-seat-rules.js"
+   ],
+   "proof": [
+    "scripts/paths-win.js",
+    "evidence/2026-12-16/paths"
+   ]
   },
   {
    "id": "C16",
    "title": "The standing phone proof plays the play loop",
    "status": "in-progress",
    "steve": "Focus on Apple level minimalist design",
-   "today": "2026-12-16: the standing proof plays the play loop. evidence/2026-12-16/phone-frame-playloop/replay-r1.js walks one day by trusted touch at 390x736 and 390x844 in 16 stages (dawn map, dawn choice, travel, place action, pack open, pack worn, monster met in the place, zero moves one action, Wait resolved, edge escape, evening at Haven, conversation choices, paged choices, real reply, night, Continue after reload), selecting controls by data attributes. scripts/phone-frame-proof-update.js validates those stages (each screen's scene/message/choices regions, no scroll, trusted touch, resource-neutral paging, Wait hands the turn back, Continue lands on the saved dawn in a fresh page); test-phone-frame-proof.js 18/18 with the old field-screen receipt, a tampered receipt and a missing stage as rejection fixtures (mutants phone-proof-missing-stage, phone-proof-tampered-receipt killed). The proof found a real one-screen failure at 736 (a place with a news card overran by 70px, three choices by 6px), fixed in playloop.css. Not yet: the other village's fire card (data-pl-vc) is not one of the 16 stages; the lead refreshes the receipts after merging, and full has not been run on this branch.",
+   "today": "2026-12-16: the standing proof plays the play loop. evidence/2026-12-16/phone-frame-playloop/replay-r1.js walks one day by trusted touch at 390x736 and 390x844 in 16 stages (dawn map, dawn choice, travel, place action, pack open, pack worn, monster met in the place, zero moves one action, Wait resolved, edge escape, evening at Haven, conversation choices, paged choices, real reply, night, Continue after reload), selecting controls by data attributes. scripts/phone-frame-proof-update.js validates those stages (each screen's scene/message/choices regions, no scroll, trusted touch, resource-neutral paging, Wait hands the turn back, Continue lands on the saved dawn in a fresh page); test-phone-frame-proof.js 18/18 with the old field-screen receipt, a tampered receipt and a missing stage as rejection fixtures (mutants phone-proof-missing-stage, phone-proof-tampered-receipt killed). The proof found a real one-screen failure at 736 (a place with a news card overran by 70px, three choices by 6px), fixed in playloop.css. Later the same day the recipe grew to 17 stages: a village card stage (the first other village moved onto the first stop and caught up by the game; one of its card's own choices tapped, Sit & talk when offered), and the fight stages follow the fight into the place scene (moves spent on stated steps, Hold still, Run). The validator checks the card choice costs time and changes the message, the fight's choices at zero moves (no step, Hold still offered), steps offered again after Hold still, and an escape that fled; four new rejection fixtures. The 736 run found a village stop overrunning by 4px, fixed in playloop.css. Both heights pass 17 stages in scratch runs; not yet: the retained receipts are re-recorded after the other merges land (the lead's call), and full has not been run on this branch.",
    "doneWhen": [
     "A play-loop recipe plays dawn, place, evening and night screens, the village card, a conversation with resource-neutral paging, a fight that opens from the place with a zero-move Wait and an escape, with trusted touch at 390x736 and 390x844",
     "test-phone-frame-proof.js validates that recipe's receipts the way it validated the old ones (boot inputs, budgets, trusted touch, no scrolling), with the old layout kept as a rejection fixture",
@@ -861,6 +881,12 @@
    "disposition": "keep",
    "why": "Built for the play loop."
   },
+  "playloop-roads": {
+   "status": "engine",
+   "work": "C6",
+   "disposition": "keep",
+   "why": "Built for the play loop: villagers' own roads in their words; engine reads and the dawn record here, drawn by playloop.js at the evening and the fire."
+  },
   "fieldChoices": {
    "status": "engine",
    "work": "C14",
@@ -1203,10 +1229,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-roster": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C12",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The play loop's menu asks officeRoster whether a roster exists before it offers People (2026-12-16, so day 1 opens no empty roster); the roster itself and its decisions are still the classic sheet. Port its decisions into the play loop; its content and rules stay."
   },
   "voice-piper": {
    "status": "infrastructure",

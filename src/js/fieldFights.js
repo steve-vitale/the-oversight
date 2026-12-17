@@ -2366,7 +2366,7 @@
                 if (_leechShare > 0) {
                   vHp -= _leechShare; rec.vTaken += _leechShare; abRoundTaken += _leechShare;
                   if (vHp <= 0) vAlive = false;
-                  if (!abLeechTold) { abLeechTold = true; ffFired('leech'); }
+                  if (!abLeechTold) { abLeechTold = true; ffFired('leech'); try { if (this.villagerAbilityEffect) this.villagerAbilityEffect(vid, 'leech', { field: true, ward: _hVid || null, took: _leechShare }); } catch (eLr) { console.warn('[fieldAbilities] leech record', eLr); } }
                   rec.log.push('R' + round + ': ' + rAtkName + ' hits ' + _hName + ' for ' + (total - _leechShare) + ' (' + Math.max(0, _hHp) + ' left) — ' + vName + ' takes the other half, ' + _leechShare + ', on their own body. (Leech)');
                 } else {
                   rec.log.push('R' + round + ': ' + rAtkName + ' hits ' + _hName + ' for ' + total + ' (' + Math.max(0, _hHp) + ' left)');

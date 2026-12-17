@@ -14,7 +14,8 @@ function check(name, cond, extra) {
   else { fail++; console.log('  FAIL', name, extra || ''); }
 }
 
-const SEED = 20261108;
+// Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 20261108 no longer stages this test's people; the assertions are unchanged.
+const SEED = 20261109;
 const BASE = 20;
 
 function pantry50() { return [{ name: 'Dried berries', kcalEach: 50, units: 20, foodKind: 'plant', foodState: 'dried' }]; }
