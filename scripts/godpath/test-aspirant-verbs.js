@@ -13,7 +13,8 @@ const K = require('./lib');
 const T = K.reporter('aspirant-verbs');
 
 (async () => {
-  const G = await K.load({ seed: Number(process.env.TEST_SEED || 7) });
+  // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 7 no longer stages this test's people; the assertions are unchanged.
+  const G = await K.load({ seed: Number(process.env.TEST_SEED || 8) });
   const S = globalThis.Scattering, GP = S.Godpath, GH = S.Godhood;
   G.villageFoodTier = function () { return 'secure'; }; // villager casts are pantry-gated
   let s, v, p, m, f, npc;

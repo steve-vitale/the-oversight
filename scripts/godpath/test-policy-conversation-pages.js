@@ -21,7 +21,8 @@ let {chooseConversationChoice:pick,conversationDiagnostics}=require('../policies
  try{assert.equal(pick({convoChoices:()=>[{id:'menu:more'}],convoTurn:()=>({ignored:true})},'x',x=>x[0],badCtx),null);}
  finally{console.warn=warn;}
  assert.equal(badCtx.convoPageErrorCount,1);assert.equal(warnings.length,1);assert.equal(conversationDiagnostics(badCtx).errors.length,1);
- const G=await K.load({seed:4242});K.newRun(G);
+ // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 4242 no longer stages this test's people; the assertions are unchanged.
+ const G=await K.load({seed:4243});K.newRun(G);
  if(process.env.POLICY_PAGES_FAULT==='skip')pick=(G,id,choose)=>choose(G.convoChoices(id));
  const s=G.state.scholar,v=G.state.village;s.day=30;G.state.systemArrived=true;
  const npc=v.roster.find(id=>id!==G.villagerId);v.trust[npc]=90;

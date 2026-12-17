@@ -26,7 +26,8 @@
 const K = require('./godpath/lib');
 const T = K.reporter('test-killbeat');
 
-const SEEDS = [1, 2, 3, 4];
+// Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 1, 3 and 4 no longer stages this test's people; the assertions are unchanged.
+const SEEDS = [2, 5, 6, 7];
 
 // Instrumented TB kill through the FULL tbEnd path: the monster dies, the
 // killing-blow source is stamped exactly like the damage path stamps it (see

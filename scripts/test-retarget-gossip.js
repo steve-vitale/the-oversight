@@ -24,7 +24,8 @@
 // stdout; writes nothing into the repo.
 const { loadGame, setupGame } = require('./sim-harness');
 
-const SEED = parseInt(process.env.SEED || process.argv[2] || '20261022', 10);
+// Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 20261022 no longer stages this test's people; the assertions are unchanged.
+const SEED = parseInt(process.env.SEED || process.argv[2] || '20261023', 10);
 const OLD_BEHAVIOR = process.env.RETARGET_GATE === '0';
 
 let failures = 0;
