@@ -642,10 +642,14 @@ function answerOffer(Game, P, ctx) {
   if (!P.st().scholar.abilityChoices) bump(ctx, 'plOffersTaken');
 }
 
-// Haven's duties: "Everyone at Haven" (People, stores, plans) is where a
-// player asks people to fish, cook, work the deadfalls and fetch water
-// (classic_reachable). The bot staffs them as competent does (counterPlay
-// without the beds, which the play loop works itself; workWater). Without
+// Haven's duties: the play loop's own people card is where a player asks
+// someone to fish, cook, work the deadfalls or fetch water (havenLife.js
+// havenPersonActs 'ask', "Ask for help", with the trust line a player meets:
+// "I don't take orders from strangers"). Competent's counterPlay (without
+// the beds, which the play loop works itself) and workWater choose who and
+// what; every one of their asks goes through that card (askThroughCard),
+// not the engine's assignTask. PL_STAFF_DIRECT=1 is the old direct route,
+// kept to measure the fold (evidence/2026-12-17/staff-ask). Without
 // it the play-loop village stood on wood/water/stone and starved: villages
 // lost by day 90 on non-goal seeds 9101-9116, 13/16 without and 6/16 with
 // (with w12's Haven evening; evidence/2026-12-16/playloop-staffing).
@@ -654,8 +658,23 @@ function staffHaven(Game, P, ctx) {
   if (process.env.PL_NOSTAFF || P.over() || P.inCombat()) return;
   const k = () => (ctx.cookStaffed || 0) + (ctx.fishStaffed || 0);
   const b = k();
-  try { counterPlay(Game, ctx, { noGarden: true }); workWater(Game, ctx); } catch (e) { note(ctx, 'staff: ' + e.message); }
+  const G = process.env.PL_STAFF_DIRECT ? Game : askThroughCard(Game, P, ctx);
+  try { counterPlay(G, ctx, { noGarden: true }); workWater(G, ctx); } catch (e) { note(ctx, 'staff: ' + e.message); }
   bump(ctx, 'plStaffed', k() - b);
+}
+
+// The Game the staffing rules see: the real one, except that an ask is a press
+// of "Ask for help" on that person's card (P.havenPersonDo), refused when the
+// card refuses it. The rules read the result as they read assignTask's.
+function askThroughCard(Game, P, ctx) {
+  const G = Object.create(Game);
+  G.assignTask = (vid, task) => {
+    bump(ctx, 'plStaffAsk');
+    const r = P.havenPersonDo(vid, 'ask', task);
+    if (r && r.ok) { bump(ctx, 'plStaffAskOk'); return { ok: true }; }
+    return { ok: false, refused: true, why: r && r.why };
+  };
+  return G;
 }
 
 // Feed it (playloop-feed.js, the evening's row): when the stores can spare

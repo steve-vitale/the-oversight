@@ -68,6 +68,10 @@ for (const p of GODPATHS) CASES[p] = { id: p, kind: 'god', policy: 'reference', 
 CASES.none = { id: 'none', kind: 'none', policy: 'reference', env: { AMBITION_PATH: 'none' }, build: 'magic, no class' };
 CASES.physical = { id: 'physical', kind: 'physical', policy: 'reference', env: { AMBITION_PATH: 'physical' }, build: 'physical' };
 for (const [id, r] of Object.entries(ROADS)) CASES[id] = { id, kind: 'road', policy: r.policy, env: r.env || {}, lead: r.lead, link: !!r.link, build: 'unforced' };
+// door:<path> (2026-12-17, policies/doorseek.js): the reference bot that takes that
+// Table door when offered, without reading the bar, so the doors the reference
+// bots rarely close are measured. Counted when the run closed that door.
+for (const door of ['relay', 'storm', 'defiant', 'assimilated']) CASES['door:' + door] = { id: 'door:' + door, kind: 'door', policy: 'doorseek', env: { DOORSEEK_DOOR: door }, door, build: 'unforced' };
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -100,7 +104,20 @@ function observe(Game, obs) {
   // bearer held while they bore Haven's System: most magic, a class, gods.
   const who = Game.villagerId || '?';
   let ten = obs.tenure[obs.tenure.length - 1];
-  if (!ten || ten.who !== who) { ten = { who, from: d, magic: 0, cls: false, gods: [] }; obs.tenure.push(ten); }
+  if (!ten || ten.who !== who) { const prev = ten; ten = { who, from: d, magic: 0, cls: false, gods: [], heirsFree: prev ? prev.free : null }; obs.tenure.push(ten); }
+  // physical heirs (2026-12-17, tracks.json systemRefusal): how many living
+  // villagers hold no magic, so a successor could be physical. heirsFree on a
+  // row is the count the day before that bearer took the System.
+  try {
+    const v = (Game.state && Game.state.village) || {};
+    let free = 0;
+    for (const id of (Game.npcIds ? Game.npcIds() : [])) {
+      if (id === who) continue;
+      const held = (v.npcAbilities || {})[id] || [];
+      if (!held.some(a => { const def = Game.abilityDef ? Game.abilityDef((a && (a.evolvedFrom || a.id)) || a) : null; return def && def.lane === 'magic'; })) free++;
+    }
+    ten.free = free;
+  } catch (e) { obs.errors.push('heirs: ' + e.message); }
   try {
     const cls = Game.godpathClass ? Game.godpathClass('player') : null;
     obs.endClass = (cls && !cls.lapsed && cls.path) ? cls.path + ':' + (cls.subclass || '-') : null;
@@ -203,6 +220,10 @@ function taken(C, obs) {
   }
   if (C.kind === 'none') { const ok = !gods.length && !obs.endClass; return { taken: ok, atEnd: ok, pure: ok && !Object.keys(obs.classes).length, why: gods.length ? 'god ascended ' + gods.join(', ') : obs.endClass ? 'ended as ' + obs.endClass : (Object.keys(obs.classes).length ? 'no class at the end (named earlier: ' + Object.keys(obs.classes).join(', ') + ')' : 'never a class') }; }
   if (C.kind === 'physical') { const ok = !gods.length && obs.endMagic === 0; return { taken: ok, atEnd: ok, pure: ok && obs.maxMagic === 0, why: gods.length ? 'god ascended ' + gods.join(', ') : obs.endMagic ? `ended holding ${obs.endMagic} magic` : (obs.maxMagic ? `no magic at the end (held up to ${obs.maxMagic} earlier)` : 'never magic') }; }
+  if (C.kind === 'door') {
+    const cl = (obs.closes || []).filter(c => c.path === C.door), last = (obs.closes || [])[(obs.closes || []).length - 1];
+    return { taken: cl.length > 0, atEnd: !!last && last.path === C.door, why: cl.length ? `closed ${C.door} ${cl.map(c => c.have + '/' + c.bar).join(', ')}` : `never closed ${C.door} (closed ${(obs.closes || []).map(c => c.path).join(', ') || 'none'})` };
+  }
   const lead = obs.leads[C.lead] || 0, ok = lead > 0 && (!C.link || obs.leagueLinkDays > 0);
   return { taken: ok, atEnd: ok && obs.endLead === C.lead, why: ok ? `${C.lead} led ${lead} days` : `${C.lead} never led (${JSON.stringify(obs.leads)}${C.link ? ', league link days ' + obs.leagueLinkDays : ''})` };
 }
@@ -213,7 +234,7 @@ function runChild(job, tmp, days, timeoutS) {
     const C = CASES[job.id];
     const file = path.join(tmp, job.id.replace(/[^a-z0-9]/gi, '_') + '-' + job.seed + '.json');
     const env = Object.assign({}, process.env, C.env);
-    for (const k of ['AMBITION_PATH', 'AMBITION_SUB', 'ROAD_HOLD']) if (!(k in C.env)) delete env[k];
+    for (const k of ['AMBITION_PATH', 'AMBITION_SUB', 'ROAD_HOLD', 'DOORSEEK_DOOR']) if (!(k in C.env)) delete env[k];
     const child = spawn(process.execPath, [__filename, '--child', job.id, '--seed', String(job.seed), '--days', String(days), '--out-file', file], { cwd: ROOT, env, stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     child.stderr.on('data', d => { err += d; if (err.length > 200000) err = err.slice(-100000); });

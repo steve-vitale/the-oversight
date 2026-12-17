@@ -164,6 +164,14 @@
         for (const vid of roster) {
           const vp = this.vpOf ? this.vpOf(vid) : null;
           if (vp && vp.dead) continue;
+          // WHO REFUSES THE SYSTEM (villager-build.js villagerRefusesSystem):
+          // they turn down the first gift too, once (marked slotted). The world
+          // draw is kept, once, so the others' knacks are drawn as before.
+          if (this.villagerRefusesSystem && this.villagerRefusesSystem(vid).refuses) {
+            v.npcKnackSlotted = v.npcKnackSlotted || {};
+            if (!v.npcKnackSlotted[vid]) { if (!v.npcKnacks[vid]) R(); v.npcKnackSlotted[vid] = true; }
+            continue;
+          }
           let id = v.npcKnacks[vid];
           // OLD SAVES: knacks stored before the lanes change can be human
           // skills now (still_hands, storm_ear, pathfinder) — re-choose from

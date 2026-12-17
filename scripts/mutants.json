@@ -4329,6 +4329,149 @@
    ]
   },
   {
+   "id": "refusal-grant-gate-gone",
+   "area": "godpath",
+   "why": "WHO REFUSES THE SYSTEM (tracks.json systemRefusal, w10 agent decision 2026-12-17): some villagers turn down the System by who they are, so a physical heir can exist when the bearer falls (evidence/2026-12-17/physical-heir); a magic grant to a refuser is refused",
+   "file": "src/js/game.js",
+   "find": "        if (this.villagerRefusesSystem && this.villagerRefusesSystem(vid).refuses) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-knack-gate-gone",
+   "area": "godpath",
+   "why": "WHO REFUSES THE SYSTEM (tracks.json systemRefusal, w10 agent decision 2026-12-17): some villagers turn down the System by who they are, so a physical heir can exist when the bearer falls (evidence/2026-12-17/physical-heir); a refuser takes no first knack",
+   "file": "src/js/spawn-knack.js",
+   "find": "          if (this.villagerRefusesSystem && this.villagerRefusesSystem(vid).refuses) {",
+   "replace": "          if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-sheet-taken",
+   "area": "godpath",
+   "why": "WHO REFUSES THE SYSTEM (tracks.json systemRefusal, w10 agent decision 2026-12-17): some villagers turn down the System by who they are, so a physical heir can exist when the bearer falls (evidence/2026-12-17/physical-heir); a refuser's System sheet is turned down whole",
+   "file": "src/js/villager-build.js",
+   "find": "          if (this.villagerRefusesSystem(vid).refuses) {\n            q.shift(); x.seekFor = null;",
+   "replace": "          if (false) {\n            q.shift(); x.seekFor = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-ignores-curiosity",
+   "area": "godpath",
+   "why": "WHO REFUSES THE SYSTEM (tracks.json systemRefusal, w10 agent decision 2026-12-17): some villagers turn down the System by who they are, so a physical heir can exist when the bearer falls (evidence/2026-12-17/physical-heir); how a person meets the unknown is part of the reading",
+   "file": "src/js/villager-build.js",
+   "find": "          curiosity: (R.curiosity || {})[pers.curiosity] || 0,",
+   "replace": "          curiosity: 0,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "doorseek-reads-bar",
+   "area": "instruments",
+   "why": "doorseek measures the doors the reference bots rarely close (coordinator decision 2026-12-17: keep the winning bots, measure the risky doors with a separate policy; evidence/2026-12-17/doorseek); it takes the risk the reference bot declines, so it must not read the bar",
+   "file": "scripts/policies/doorseek.js",
+   "find": "  return { capReadBar: false, capDoorPref: doorPrefs(env) };",
+   "replace": "  return { capDoorPref: doorPrefs(env) };",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
+  },
+  {
+   "id": "doorseek-no-door-pref",
+   "area": "instruments",
+   "why": "doorseek measures the doors the reference bots rarely close (coordinator decision 2026-12-17: keep the winning bots, measure the risky doors with a separate policy; evidence/2026-12-17/doorseek); it takes its named door when offered",
+   "file": "scripts/policies/doorseek.js",
+   "find": "  for (const id of ids) out[id] = PREF;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
+  },
+  {
+   "id": "capable-ignores-read-bar-flag",
+   "area": "instruments",
+   "why": "doorseek measures the doors the reference bots rarely close (coordinator decision 2026-12-17: keep the winning bots, measure the risky doors with a separate policy; evidence/2026-12-17/doorseek); capable honours ctx.capReadBar === false",
+   "file": "scripts/policies/capable.js",
+   "find": "      const bt = (ctx && ctx.capReadBar === false) ? 0 : doorBarTerm(Game, pid, d);",
+   "replace": "      const bt = doorBarTerm(Game, pid, d);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-late-joiners-not-split",
+   "area": "instruments",
+   "why": "villagers-own-paths reports the grew share of villagers present 30-49 days and 50+ beside its 30-day figure (coordinator decision 2026-12-17: keep the cut, report both figures)",
+   "file": "scripts/goals-eval.js",
+   "find": "  const a = vs.filter(v => v.days < 50), b = vs.filter(v => v.days >= 50);",
+   "replace": "  const a = vs, b = vs;",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-pellet-to-refuser",
+   "area": "godpath",
+   "why": "WHO REFUSES THE SYSTEM (2026-12-17): the fusion pellet passes only to hands that will take it; passing it to a hungry refuser strips the old holder and the reactor vanishes",
+   "file": "src/js/progression.js",
+   "find": "            if (h > hungriestHunger && !(this.villagerRefusesSystem && this.villagerRefusesSystem(vid).refuses)) { hungriestHunger = h; hungriest = vid; }",
+   "replace": "            if (h > hungriestHunger) { hungriestHunger = h; hungriest = vid; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-staff-skips-card",
+   "area": "instruments",
+   "why": "The play-loop bot staffs Haven's duties only through the people card's \"Ask for help\" (havenPersonDo 'ask', with the trust line a player meets), not the engine's assignTask directly (w12's ask, folded 2026-12-17)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const G = process.env.PL_STAFF_DIRECT ? Game : askThroughCard(Game, P, ctx);",
+   "replace": "  const G = Game;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-ask-ok-on-refusal",
+   "area": "conversation",
+   "why": "An ask the person refuses (assignTask {ok:false, refused}) is reported not ok; it was reported ok because the refusal object is truthy",
+   "file": "src/js/havenLife.js",
+   "find": "      if (actId === 'ask') { const r = G.assignTask(vid, arg, { via: 'in-person' }); return { ok: !!(r && r.ok), arg, result: r }; }",
+   "replace": "      if (actId === 'ask') return { ok: !!G.assignTask(vid, arg, { via: 'in-person' }), arg };",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk.js"
+    }
+   ]
+  },
+  {
    "id": "held-shows-unknown",
    "area": "combat",
    "why": "a held place is known with no visit, scout or word: heldKnown answers for ground nobody has looked at; test-held-places.js must see held ground show before it is known",

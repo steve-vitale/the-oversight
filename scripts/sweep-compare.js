@@ -133,6 +133,9 @@ try { const sp = require('./policies/competent-sit'); POLICY_REGISTRY['competent
 try { const nb = require('./policies/competent-sit-nobundle'); POLICY_REGISTRY['competent-sit-nobundle'] = nb.competentSitNoBundle; } catch (e) {}
 const RANK_ORDER = { village: 0, regional: 1, national: 2, global: 3 };
 
+// doorseek (2026-12-17): the reference bot that takes a risky Table door (relay, storm, defiant, assimilated) without reading the bar, to measure those doors (policies/doorseek.js). Its own block, so other panels keep their harness digest.
+try { POLICY_REGISTRY['doorseek'] = require('./policies/doorseek').doorseek; } catch (e) { console.warn('doorseek policy failed to load: ' + e.message); }
+
 function stdSnapshot(Game) {
   // Everything behind try/catch: a hostile read must never kill a run.
   const out = {

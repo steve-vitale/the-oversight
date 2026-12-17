@@ -3,6 +3,7 @@
 // description: PARITY (Steve 2026-10-14: "Villagers and players should get the same XP, when in doubt we treat them the same way. You should get to swap on level up or keep existing. ... villagers need to act in smart ways, including towards getting good gear and builds. They want to win as well." / "Villagers can't just take the next ability, they need to seek knowledge about the abilities and go for a build that suits their technology."). THE build brain for the player's bots and every villager: buildScore scores an ability for whoever would hold it (what they hold, synergies, build-around paths, their technology = gear, tools, skills and job lean, their target build, what they know). Villagers keep ability KNOWLEDGE (0-3, the player's codex levels), seek it from people who hold or know abilities, keep a target build, choose on the same 1-of-3 level-up sheet the player gets (swap or keep, same rule), and gear up from their own things, gifts and the village armory with a daily greedy allocation.
 // provides:
 //   - buildScore(who, abilityId, opts) -> number; who = 'player' or a villager id (THE one scoring function)
+//   - villagerRefusesSystem(vid | person) -> {refuses, score, parts}; who turns down the System's offers by who they are (tracks.json systemRefusal): no knack, no sheet, no magic grant
 //   - villagerCalling(vid, opts) -> {path, count, lead, counts} | null; the god path a villager is growing into (their leading held path, else their job's)
 //   - buildPathLean(who, abilityId) -> 0; the god-path redesign adds path/subclass lean HERE (single hook)
 //   - buildTechnology(who) -> {melee, ranged, armor, tools, skillTracks, lean} — what their hands and kit can use
@@ -359,6 +360,39 @@
         return +(Math.max(0.05, sc) * kf * uf).toFixed(3);
       } catch (e) { warn('buildScore', e); return 0; }
     },
+    // villagerRefusesSystem(vid) -> {refuses, score, parts}: WHO REFUSES THE
+    // SYSTEM (tracks.json systemRefusal; w10 agent decision 2026-12-17). A
+    // player can turn down every System offer and stay physical; so can a
+    // villager, by who they are: curiosity, temperament, how much their old
+    // work leaned on systems, what they secretly fear. Never a roll. The
+    // bearer is not asked (their choices are their own).
+    // (Failing-control seam: systemRefusalOff.)
+    villagerRefusesSystem(vid) {
+      const no = { refuses: false, score: 0, parts: {} };
+      try {
+        if (this.systemRefusalOff || !vid || vid === 'player' || vid === this.villagerId) return no;
+        const given = typeof vid === 'object' ? vid : null; // a person record (a roster not yet in play)
+        const R = ((this.trackData ? this.trackData() : null) || (this.data && this.data.tracks) || {}).systemRefusal;
+        if (!R) return no;
+        const p = given || (this.getPerson && this.getPerson(vid)) || (((this.state.village || {}).rosterChars || {})[vid]) || null;
+        if (!p) return no;
+        const pers = p.personality || {};
+        let occSys = (p.abilityWeights || {}).system;
+        if (occSys == null) {
+          const occ = ((this.data.characterGen || {}).occupations || []).find(o => o.id === p.occupationId);
+          occSys = occ && occ.abilityWeights ? occ.abilityWeights.system : null;
+        }
+        const parts = {
+          curiosity: (R.curiosity || {})[pers.curiosity] || 0,
+          temperament: (R.temperament || {})[pers.temperament] || 0,
+          occupation: occSys == null ? 0 : ((R.occupationSystem || {})[String(occSys)] || 0),
+          fear: (R.secretFear || {})[p.secretFear] || 0,
+        };
+        const score = parts.curiosity + parts.temperament + parts.occupation + parts.fear;
+        return { refuses: score >= (R.refuseAt == null ? 3 : R.refuseAt), score, parts };
+      } catch (e) { warn('villagerRefusesSystem', e); return no; }
+    },
+
     // villagerAbilityUsable(id) -> 'cast' | 'passive' | null: can a
     // villager's own engines use this ability? (see features().npcUse)
     villagerAbilityUsable(id) {
@@ -485,6 +519,21 @@
         while (q.length) {
           const sh = q[0];
           if (sh.day == null) sh.day = day;
+          // WHO REFUSES THE SYSTEM: the sheet is turned down whole; the level
+          // stands (the XP counts, the track's human skills still come).
+          if (this.villagerRefusesSystem(vid).refuses) {
+            q.shift(); x.seekFor = null;
+            const v = this.state.village; v.npcRefusalSaid = v.npcRefusalSaid || {};
+            if (!v.npcRefusalSaid[vid]) {
+              v.npcRefusalSaid[vid] = day;
+              const vname = (() => { try { return this.displayName ? this.displayName(vid) : 'Someone'; } catch (e) { return 'Someone'; } })();
+              this.say(`${vname} looks at what the System holds out, and closes their hand. "Not in me. I'll do it the long way."`);
+              try { this.journalNote && this.journalNote('village', 'refuses-system-' + vid, `${vname} turned down the System's offer. They will grow by their own hands.`); } catch (e) { warn('journalNote', e); }
+            }
+            try { this.tele('villager_level_up', { vid, track: sh.track, level: sh.level, kept: true, refused: 'system' }); } catch (e) { warn('tele', e); }
+            last = 'refused-system';
+            continue;
+          }
           const offers = this.villagerLevelUpOffers(vid, sh.track, sh.level);
           if (!offers.length) { q.shift(); last = 'empty'; continue; } // the shelf is bare: the XP still counts
           for (const id of offers) this.npcLearnAbility(vid, id, 2, 'system-sheet'); // the System shows what each does

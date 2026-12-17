@@ -14,6 +14,15 @@
   "thresholds": [18, 32, 50, 72, 98, 130, 168, 215],
   "offerSize": 3,
   "maxAbilities": 6,
+  "_systemRefusal": "WHO REFUSES THE SYSTEM (w10 agent decision, 2026-12-17, recorded in docs/OPEN-QUESTIONS.md; Steve: \"the table prices the run, never gates on godhood; reachable by competent non-god play\" and \"Villagers and players should get the same XP, when in doubt we treat them the same way.\"). A player can turn down every System offer and stay physical; so can a villager, and some do, by who they are: how they meet the unknown (curiosity), their temperament, how much their old work leaned on systems (the occupation's abilityWeights.system), and what they secretly fear. The parts add; at refuseAt or more the person takes no System ability: no first knack, every sheet kept, no magic grant. Their deeds still raise track levels and they still learn human skills. Read by villagerRefusesSystem (src/js/villager-build.js). The weights are set by simulation on non-goal seeds (evidence/2026-12-17/physical-heir).",
+  "systemRefusal": {
+    "refuseAt": 3,
+    "curiosity": { "skeptical": 2, "wary": 2, "guarded": 1, "disengaged": 1, "curious": -1, "hungry-to-learn": -2 },
+    "temperament": { "stoic": 1, "prickly": 1, "cautious": 1, "withdrawn": 1, "bold": -1, "earnest": -1 },
+    "occupationSystem": { "1": 1, "2": 0, "3": -1 },
+    "secretFear": { "waking up with someone else's name": 2, "the person they become when angry": 1 }
+  },
+
   "_kits": "Power order, weakest first; the god-path subclass abilities (2026-10-14) sit after the originals and surface through the path lean (godpath.js shapeOffers). Interleaving kits by path for class diversity was measured and not kept: it cost the village (more combat deaths on 32 seeds) for +1-2 subclasses formed, because the early entries are the ones that keep people alive (evidence/2026-10-14/godpath-buff.md). Every magic ability sits in exactly one kit (fusion_reactor excluded: one per world, its own pellet offer). Kit order still matters: it sets each ability's rarity (abilities.json `rarity`: first 40% of a kit common, next 35% uncommon, last 25% rare) and the old fixed window used when rules.offers.draft is off; with the draft on everyone is offered 3 from the whole pool, with this track's kit weighted up.",
   "kits": {
     "combat": ["adrenaline_surge", "rage", "war_cry", "adrenaline_control", "phoenix_clause", "survivor", "cornered_rat", "trade_of_blows", "unbreakable", "blood_frenzy", "retribution", "trophy_room", "blood_magic", "aegis_link", "gravity_well", "raise_earth", "landslide", "back_from_the_brink"],

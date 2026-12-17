@@ -50166,6 +50166,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.npcLearnSkill(vid, id);
           return true;
         }
+        // WHO REFUSES THE SYSTEM (villager-build.js villagerRefusesSystem;
+        // w10 2026-12-17): a person who will not take the System's gifts
+        // takes none. Callers must not narrate a refused grant.
+        if (this.villagerRefusesSystem && this.villagerRefusesSystem(vid).refuses) return false;
         const v = this.state.village; v.npcAbilities = v.npcAbilities || {};
         v.npcAbilities[vid] = v.npcAbilities[vid] || [];
         if (!v.npcAbilities[vid].includes(id)) v.npcAbilities[vid].push(id);

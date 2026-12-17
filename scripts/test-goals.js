@@ -106,6 +106,11 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   ok(MEASURE['villagers-own-paths']({ none: [run({ villagers: seeds(8).map(i => v({ goal: goalsSpread[i % 4] })) })] }, G('villagers-own-paths')).met, 'own paths: all grow, goals spread -> met');
   ok(!MEASURE['villagers-own-paths']({ none: [run({ villagers: seeds(8).map(i => v({ goal: goalsSpread[i % 4], levelsGained: i < 4 ? 0 : 1 })) })] }, G('villagers-own-paths')).met, 'own paths: half never grow -> not met');
   ok(!MEASURE['villagers-own-paths']({ none: [run({ villagers: seeds(8).map(() => v({ goal: 'party_up' })) })] }, G('villagers-own-paths')).met, 'own paths: everyone wants the same thing -> not met');
+  { // late joiners reported beside the 30-day figure (2026-12-17), the rule unchanged
+    const lv = seeds(8).map(i => v({ goal: goalsSpread[i % 4], days: i < 4 ? 40 : 60, levelsGained: i < 2 ? 0 : 1 }));
+    const m = MEASURE['villagers-own-paths']({ none: [run({ villagers: lv })] }, G('villagers-own-paths')).metrics;
+    ok(m.grewShare === 0.75 && m.villagers30to49 === 4 && m.grewShare30to49 === 0.5 && m.villagers50plus === 4 && m.grewShare50plus === 1, 'own paths: the grew share of those present 30-49 days and 50+ is reported beside the 30-day figure');
+  }
   const gen = seeds(6).map(() => v({ sharing: 'generous', work: 600 })), sel = seeds(6).map(() => v({ sharing: 'hoarder', work: 400 }));
   ok(MEASURE['selfishness-by-personality']({ none: [run({ villagers: gen.concat(sel) })] }, G('selfishness-by-personality')).met, 'selfishness: generous give 1.5x the selfish -> met');
   ok(!MEASURE['selfishness-by-personality']({ none: [run({ villagers: gen.map(x => Object.assign({}, x, { work: 400 })).concat(sel) })] }, G('selfishness-by-personality')).met, 'selfishness: no difference by personality -> not met');

@@ -92,6 +92,18 @@ function ok(name, cond, extra) {
   ok('the name is bestowed and they carry it', r4.ok && (G.getPerson(adult) || {}).calledName === 'Wren' && /Wren/.test(G.displayName(adult)), JSON.stringify(r4));
   ok('their true name stays on the record', !!(G.getPerson(adult) || {}).name && (G.getPerson(adult) || {}).name !== 'Wren');
 
+  // 4b. Ask for help: a person who says no (assignTask refused) is not ok,
+  // a yes is, and they take the duty (the play-loop bot staffs through this).
+  {
+    const real = G.checkObedience;
+    G.checkObedience = () => ({ ok: false, reason: 'Not today.' });
+    const no = await quietLog(() => G.havenPersonDo(adult, 'ask', 'water'));
+    G.checkObedience = real;
+    ok('an ask the person refuses is not ok, and no duty is taken', !!no && no.ok === false && !(v.assignments || {})[adult], JSON.stringify(no));
+    const yes = await quietLog(() => G.havenPersonDo(adult, 'ask', 'water'));
+    ok('an ask they accept is ok, and they take the duty', !!yes && yes.ok === true && ((v.assignments || {})[adult] || {}).task === 'water', JSON.stringify(yes));
+  }
+
   // 5. The fire: respects at a grave, a feast.
   const dead = ppl[ppl.length - 1].vid;
   let gr = [];

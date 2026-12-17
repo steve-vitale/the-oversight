@@ -240,7 +240,9 @@
         // magic waits for the System and takes a slot (six, same as you);
         // a skill takes neither.
         if (!isSkill && (!sysUp || held.length >= 6)) return;
-        if (g.npcGrantAbility) g.npcGrantAbility(vid, id);
+        // WHO REFUSES THE SYSTEM (villager-build.js villagerRefusesSystem): a
+        // refused grant is never narrated as given.
+        if (g.npcGrantAbility) { if (g.npcGrantAbility(vid, id) === false) return; }
         else {
           v.npcAbilities = v.npcAbilities || {};
           v.npcAbilities[vid] = held.concat([id]);

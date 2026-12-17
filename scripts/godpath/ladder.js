@@ -80,7 +80,8 @@ const T = K.reporter('godpath-ladder');
   s.abilityChoices = null;
 
   T.section('class recognition: villagers (the same function)');
-  const vid = (Game.state.village.roster || []).find(id => id !== Game.villagerId);
+  // a villager who takes the System (some refuse it by who they are, 2026-12-17)
+  const vid = (Game.state.village.roster || []).find(id => id !== Game.villagerId && !Game.villagerRefusesSystem(id).refuses);
   Game.state.village.npcAbilities = Game.state.village.npcAbilities || {};
   Game.state.village.npcAbilities[vid] = [];
   for (const id of ['bird_strike', 'bird_whisperer']) Game.npcGrantAbility(vid, id);

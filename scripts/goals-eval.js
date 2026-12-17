@@ -75,6 +75,17 @@ function spearman(xs, ys) {
 const r3 = x => x == null ? null : Math.round(x * 1000) / 1000;
 const lost = r => !r || r.error ? null : (r.alive === 0 || !!r.communityLost);
 
+// Late joiners (coordinator decision 2026-12-17: keep the 30-day cut, report
+// both figures): the grew share of those present 30-49 days and of those
+// present 50 or more, beside the goal's own figure. Informational only: the
+// rule reads grewShare.
+function lateJoiners(vs) {
+  const grew = v => v.levelsGained > 0 || v.abilitiesGained > 0;
+  const part = list => list.length ? r3(list.filter(grew).length / list.length) : null;
+  const a = vs.filter(v => v.days < 50), b = vs.filter(v => v.days >= 50);
+  return { villagers30to49: a.length, grewShare30to49: part(a), villagers50plus: b.length, grewShare50plus: part(b) };
+}
+
 // ---- each goal's measure: (runs by arm for one policy, goal) -> {met, metrics, note}
 const MEASURE = {
   'food-limits'(R, g) {
@@ -133,7 +144,7 @@ const MEASURE = {
     const top = Object.entries(goals).sort((a, b) => b[1] - a[1])[0] || ['none', 0];
     const topShare = vs.length ? top[1] / vs.length : null;
     return { met: grew != null && grew >= g.threshold.grewShareMin && topShare <= g.threshold.topGoalShareMax,
-      metrics: { villagers: vs.length, grewShare: r3(grew), topGoal: top[0], topGoalShare: r3(topShare) } };
+      metrics: { villagers: vs.length, grewShare: r3(grew), topGoal: top[0], topGoalShare: r3(topShare), ...lateJoiners(vs) } };
   },
   'selfishness-by-personality'(R, g) {
     const vs = R.none.flatMap(r => (r.villagers || []).filter(v => v.days >= 10));

@@ -186,6 +186,9 @@ async function main() {
     Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
   });
   const st = Game.state;
+  // The landing bearer: their kin are the R5 subject (six days on, a successor
+  // may bear the System; a successor's kin are placed for them on demand).
+  const lander = Game.villagerId;
   ok(st.region === FX, 'debugRegion lands the run in the fixture', st.region);
   ok(fx.landingVariants.includes(st.startLocation), 'landing variant comes from the region', st.startLocation);
   ok(Game.biome().id === 'fx_scrub', 'Game.biome() is the region biome');
@@ -266,10 +269,10 @@ async function main() {
   ok(kin.filter(k => k.fate === 'scattered').every(k => Game.regionDef(k.region)), 'every scattered kin region exists');
   ok(kin.filter(k => k.fate === 'taken').every(k => k.region === null), 'the Taken are off-world (region null, KIN.md)');
   ok(kin.every(k => k.fate === 'scattered' || k.fate === 'taken'), 'fates are scattered|taken');
-  const pk = Game.worldKin();
-  ok(pk.length > 0 && pk.every(k => k.owner === Game.villagerId), 'worldKin() = the player\'s kin');
-  const vp = Game.vpOf(Game.villagerId);
-  const takenNames = (Game.takenKinOf(Game.villagerId) || []).map(p => p.name);
+  const pk = Game.worldKin(lander);
+  ok(pk.length > 0 && pk.every(k => k.owner === lander) && JSON.stringify(Game.worldKin()) === JSON.stringify(Game.worldKin(Game.villagerId)), 'worldKin(owner) = that person\'s kin; worldKin() = the bearer\'s', 'bearer ' + (Game.villagerId === lander ? 'unchanged' : 'succeeded'));
+  const vp = Game.vpOf(lander);
+  const takenNames = (Game.takenKinOf(lander) || []).map(p => p.name);
   ok(pk.filter(k => k.fate === 'taken').every(k => takenNames.includes(k.name)), 'taken fate matches lifeseed takenKinOf');
   ok(((vp.lifeseed || {}).people || []).filter(p => !/\bburied\b|\bdied\b/i.test(p.fate || '')).length === pk.length, 'every living lifeseed person is placed once');
   const w = Game.state.world.regions;
