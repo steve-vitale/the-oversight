@@ -83,6 +83,56 @@
       "kind": "device_observation",
       "protocol": "docs/RELEASE-CANDIDATE.md",
       "cannotEstablish": "Clearance from a worker-disabled preview or emulated phone frame."
+    },
+    "content-coverage": {
+      "question": "How often do whole runs reach each monster, ability, synergy, god path, contest, event, crisis, stage, Table door and ending, landmark, wayfarer, conversation beat, item, telemetry signal and ontology system, per policy, and which are never reached?",
+      "tool": "scripts/sim-value.js",
+      "seeds": "27001-27016",
+      "policies": ["reference", "reference-chaos", "reference-dark", "reference-league", "capable", "maker", "merchant", "caregiver", "playloop", "naive"],
+      "days": 150,
+      "args": ["--report", "coverage"],
+      "kind": "reach_census",
+      "cannotEstablish": "That a zero-reach item is dead rather than a gap every bot shares; that reaching an item meant using it well; human discovery."
+    },
+    "pick-vs-outcome": {
+      "question": "For each ability, synergy, god path, god and build type: how often is it taken, and do runs that take it win, survive longer or keep the Haven more than runs that pass it (within each policy, with intervals)?",
+      "tool": "scripts/sim-value.js",
+      "seeds": "27001-27016",
+      "policies": ["reference", "reference-chaos", "reference-dark", "reference-league", "capable", "maker", "merchant", "caregiver", "playloop", "naive"],
+      "days": 150,
+      "args": ["--report", "pickwin"],
+      "kind": "association_screen",
+      "cannotEstablish": "Cause: a bot's pick follows its own state, so a flag is a lead to test with a forced-pick arm, not a verdict; human pick rates."
+    },
+    "seed-vs-choice": {
+      "question": "How much of the outcome (won, days survived, Haven kept) does the seed explain against the policy, and how wide is one policy's spread across seeds?",
+      "tool": "scripts/sim-value.js",
+      "seeds": "27001-27016",
+      "policies": ["reference", "reference-chaos", "reference-dark", "reference-league", "capable", "maker", "merchant", "caregiver", "playloop", "naive"],
+      "days": 150,
+      "args": ["--report", "seed"],
+      "kind": "variance_decomposition",
+      "cannotEstablish": "Which part of the seed matters beyond the landing site; human choice variance (bots are narrower than people)."
+    },
+    "run-enders": {
+      "question": "What ends runs in the early, mid and late game (deaths, lost Havens, scatters, the Table), and does the bearer's fighting stay high-risk high-reward at every wave?",
+      "tool": "scripts/sim-value.js",
+      "seeds": "27001-27016",
+      "policies": ["reference", "reference-chaos", "reference-dark", "reference-league", "capable", "maker", "merchant", "caregiver", "playloop", "naive"],
+      "days": 150,
+      "args": ["--report", "enders"],
+      "kind": "descriptive_screen",
+      "cannotEstablish": "Whether a cause is fair or readable to a player; reward beyond loot tiers and kills (wave progress, standing, trophies taken later)."
+    },
+    "naive-first-run": {
+      "question": "How long does a first-run player last on the play loop (random plausible choices, no game knowledge), and what ends it?",
+      "tool": "scripts/sim-value.js",
+      "seeds": "27001-27016",
+      "policies": ["naive", "playloop", "capable"],
+      "days": 150,
+      "args": ["--report", "naive"],
+      "kind": "newcomer_proxy",
+      "cannotEstablish": "A real newcomer's learning across runs, reading of text or sense of fairness; the naive bot never learns."
     }
   }
 }
