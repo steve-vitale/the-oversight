@@ -2354,6 +2354,23 @@
      "cmd": "scripts/test-goals.js"
     }
    ]
+  },
+  {
+   "id": "kin-son-fate-a-child",
+   "area": "brain",
+   "why": "adults only (Steve: \"There aren't supposed to be kids.\"): the son's fates must be a grown man's; here one is a child's again",
+   "edits": [
+    {
+     "file": "src/data/lifeseeds.json",
+     "find": "\"left his work boots by {first}'s door the last time he visited\",",
+     "replace": "\"left his shoes by the door\","
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-kin-adults.js"
+    }
+   ]
   }
  ]
 }
