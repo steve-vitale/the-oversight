@@ -5511,7 +5511,7 @@
   },
   {
    "id": "god-kit-bot-priority-sheds",
-   "area": "brain",
+   "area": "instruments",
    "why": "a draft priority does not make a player-bot god give up its kit",
    "file": "scripts/policies/capable.js",
    "find": "replace = owned.filter(id => id !== 'fusion_reactor' && !kitOf(id) && rank(id) > rank(preferred))",
