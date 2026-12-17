@@ -15,6 +15,7 @@
 //   - vbrainNotePlace(vid, x, y, patch)
 //   - vbrainTellPlace(fromVid, toVid)
 //   - vbrainForageYield(vid, away, roll)
+//   - vbrainKnowTurf(vid, cx, cy, ring, count)
 //   - vbrainExpeditionQuarry(vid, pool, roll)
 //   - vbrainGridIntent(vid)
 //   - vbrainExecuteDepart(vid, hx, hy, announce)
@@ -28,7 +29,7 @@
 //   - vbrain_top3_deterministic: the pick is a weighted draw among the top three distinct activities scoring at least 34% of the best, rolled from a hash of villager, day and a per-villager sequence — never Math.random; opts.rng is a test probe only (code: vbrainScorePick)
 //   - vbrain_pursuit_commitment: what a villager chose yesterday scores 15% higher today while it is still offered; the pursuit survives a day's gate interruption and lapses after three days unchosen (code: vbrainScorePick)
 //   - vbrain_assignment_binding: a standing assignment's weight keeps every other candidate under the 34% band, so the player's order stays the day's pick (code: assignFeedCand, vbrainScorePick)
-//   - vbrain_own_places: outdoor targets, away-forage yield and expedition quarry read only the villager's own place memory (walked, told, origin-seeded) and own sightings; unknown ground is a scored exploration choice (code: vbrainSpatialTarget, vbrainForageYield, vbrainExpeditionQuarry)
+//   - vbrain_own_places: outdoor targets, away-forage yield and expedition quarry read only the villager's own place memory (walked, told, origin-seeded, or an adopted far record's turf) and own sightings; unknown ground is a scored exploration choice (code: vbrainSpatialTarget, vbrainForageYield, vbrainExpeditionQuarry)
 //   - vbrain_no_codex_no_roster_scan: known prey is the village animal ledger or game the villager saw; a teach ad needs a present person the teacher has not yet taught — never the scholar's Codex or other heads (code: dutyFeedCands)
 //   - vbrain_grid_acts_commitment: on the watched grid a calm villager walks to and stays at the dawn commitment's work; it is movement and narration only, pays no energy/work/social, and the needs ladder still interrupts (code: vbrainGridIntent)
 //   - vbrain_feeders_not_deciders: goals bias, win-plan stage intents, EXPEDITION, bond/link social ads, and duty ads from believed needs feed candidates here; agency chance-rolls and win-plan re-decides stop owning the day when this module is loaded (code: vbrainFeedExtras, vbrainExecuteDepart)
@@ -1751,6 +1752,42 @@
         var p = br && br.places && br.places[vid] ? br.places[vid][x + ',' + y] : null;
         return (p && p.visits) || 0;
       } catch (e) { brainWarn('placeVisits', e); return 0; }
+    },
+    // THE FAR RECORD'S GROUND (adoption 2026-12-16): a neighbour's people
+    // worked the ground around their fire every day of their far record
+    // (simVillageDay forages that turf), so an adopted person knows `count`
+    // tiles of the ring as walked ground, nearest the fire first (each
+    // person their own pick among tiles as near), with what a trip there
+    // yields today: the expected haul vbrainForageYield would note at the
+    // mean roll, for this person's own knowledge. Returns places noted.
+    vbrainKnowTurf: function (vid, cx, cy, ring, count) {
+      try {
+        if (!vid || cx == null || cy == null) return 0;
+        ring = Math.max(0, ring | 0);
+        count = count == null ? Infinity : Math.max(0, count | 0);
+        var tiles = [];
+        for (var dy = -ring; dy <= ring; dy++) for (var dx = -ring; dx <= ring; dx++) {
+          if (!dx && !dy) continue;
+          var x = cx + dx, y = cy + dy;
+          if (x < 0 || x > 8 || y < 0 || y > 8) continue;
+          var ter = terrainAt(this, x, y);
+          if (!ter) continue;
+          var key = vid + '|' + x + ',' + y, h = 2166136261;
+          for (var i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+          h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h = (h ^ (h >>> 16)) >>> 0;
+          tiles.push({ x: x, y: y, ter: ter, d: Math.max(Math.abs(dx), Math.abs(dy)), h: h });
+        }
+        tiles.sort(function (a, b) { return (a.d - b.d) || (a.h - b.h); });
+        var n = 0, know = forageKnowledge(this, vid);
+        for (var j = 0; j < tiles.length && n < count; j++) {
+          var t = tiles[j];
+          var rich = TERRAIN_RICH[t.ter] != null ? TERRAIN_RICH[t.ter] : 0.9;
+          var tile = this.tileAt ? this.tileAt(t.x, t.y) : null;
+          if (tile && tile.maxStock > 0) rich *= 0.7 + 0.3 * clamp01((tile.stock || 0) / tile.maxStock);
+          if (notePlace(this, vid, t.x, t.y, { forage: Math.max(60, Math.round(400 * rich * know)) })) n++;
+        }
+        return n;
+      } catch (e) { brainWarn('knowTurf', e); return 0; }
     },
     // A teller passes on the best foraging ground they know. The listener's
     // copy is secondhand and fuzzed (distortion is canon, as mapmemTell).

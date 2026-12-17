@@ -11,7 +11,7 @@ Systems: 161. Reached from the play loop: 32. Classic screens only: 60. Engine o
 | abilityActions | `abilityActions.js` | play-loop | 1/5 | 1 |
 | alienPlayers | `alienPlayers.js` | engine | 0/78 | 0 |
 | audio-registry | `audio-registry.js` | classic | 0/6 | 1 |
-| betrayal | `betrayal.js` | classic | 0/42 | 4 |
+| betrayal | `betrayal.js` | classic | 0/44 | 4 |
 | bond-initiation | `bond-initiation.js` | engine | 0/23 | 0 |
 | broadcast | `broadcast.js` | classic | 0/9 | 2 |
 | build-version | `build.js` | engine | 0/1 | 0 |
@@ -156,7 +156,7 @@ Systems: 161. Reached from the play loop: 32. Classic screens only: 60. Engine o
 | villageAgency | `villageAgency.js` | classic | 0/34 | 7 |
 | villagePressure | `villagePressure.js` | engine | 0/7 | 0 |
 | villager-agency | `villager-agency.js` | engine | 0/10 | 0 |
-| villager-brain | `villager-brain.js` | play-loop | 1/20 | 0 |
+| villager-brain | `villager-brain.js` | play-loop | 1/21 | 0 |
 | villager-build | `villager-build.js` | engine | 0/24 | 0 |
 | villager-goals | `villager-goals.js` | engine | 0/5 | 0 |
 | villager-mapmem | `villager-mapmem.js` | engine | 0/10 | 0 |

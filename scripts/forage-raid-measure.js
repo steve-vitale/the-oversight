@@ -59,10 +59,47 @@ function summarise(arm) {
     for (const ad of (r.adoptions || [])) {
       const after = r.days.filter(d => d.day >= ad.day);
       const firstHungry = after.find(d => d.hungryStreak >= 3);
-      adoptions.push({ seed, day: ad.day, theirKcal: ad.ovPantryKcal, theirPopulation: ad.ovPopulation, newPantry: ad.newPantry, mouths: ad.roster, daysOfFood: +(ad.newPantry / (Math.max(1, ad.roster) * 2000)).toFixed(2), runEnd: r.runEnd, livedAfter: r.day - ad.day, firstHungryStreakDay: firstHungry ? firstHungry.day : null, tripsAfter: r.trips.filter(t => t.day >= ad.day).length });
+      // what the new people knew the day after (knowSnap): theirs and Haven's carried
+      const ks = (r.knowledge || []).find(k => k.adoptedFrom === ad.day);
+      const mean = (ps, f) => ps.length ? +(ps.reduce((a, p) => a + p[f], 0) / ps.length).toFixed(1) : null;
+      const theirs = ks ? ks.people.filter(p => p.adopted) : [], ours = ks ? ks.people.filter(p => !p.adopted) : [];
+      const knew = ks ? { theirs: { n: theirs.length, field: mean(theirs, 'field'), plants: mean(theirs, 'plants'), seen: mean(theirs, 'seen') }, carried: { n: ours.length, field: mean(ours, 'field'), plants: mean(ours, 'plants'), seen: mean(ours, 'seen') } } : null;
+      const tripsAfter = r.trips.filter(t => t.day >= ad.day);
+      const tdAfter = tripsAfter.reduce((a, t) => a + Math.max(1, t.duration) / 4, 0);
+      adoptions.push({ seed, day: ad.day, knew, kcalPerTripDayAfter: tdAfter ? Math.round(tripsAfter.reduce((a, t) => a + t.kcal, 0) / tdAfter) : null, theirKcal: ad.ovPantryKcal, theirPopulation: ad.ovPopulation, newPantry: ad.newPantry, mouths: ad.roster, daysOfFood: +(ad.newPantry / (Math.max(1, ad.roster) * 2000)).toFixed(2), runEnd: r.runEnd, livedAfter: r.day - ad.day, firstHungryStreakDay: firstHungry ? firstHungry.day : null, tripsAfter: r.trips.filter(t => t.day >= ad.day).length });
     }
   }
+  // What home villagers know by day (forage-raid-probe knowSnap): the rates
+  // an adopted far record's people are given (migration.json adoptKnow).
+  // Home only: snapshots after an adoption are another village's people.
+  // Experts = the two with the most field XP on the day (a far profile
+  // names two); practice is the most-practised food duty of each person.
+  const K = {};
+  for (let seed = from; seed < from + n; seed++) {
+    const f = path.join(raw, `s${arm.name}-${seed}.json`);
+    if (!fs.existsSync(f)) continue;
+    const r = JSON.parse(fs.readFileSync(f, 'utf8'));
+    for (const snap of (r.knowledge || [])) {
+      if (snap.adoptedFrom != null || snap.day % 15 !== 0 || !snap.people.length) continue;
+      const home = snap.people.filter(p => !p.adopted).sort((a, b) => b.field - a.field);
+      if (home.length < 3) continue;
+      const k = K[snap.day] = K[snap.day] || { runs: 0, people: 0, field: 0, top2: 0, rest: 0, restN: 0, prac: 0, top2prac: 0, restPrac: 0, plants: 0, seen: 0 };
+      k.runs++;
+      home.forEach((p, i) => {
+        const prac = Math.max(p.forage, p.fish, p.garden);
+        k.people++; k.field += p.field; k.prac += prac; k.plants += p.plants; k.seen += p.seen;
+        if (i < 2) { k.top2 += p.field; k.top2prac += prac; } else { k.rest += p.field; k.restPrac += prac; k.restN++; }
+      });
+    }
+  }
+  const knowByDay = Object.fromEntries(Object.entries(K).map(([d, k]) => [d, {
+    runs: k.runs, people: k.people,
+    field: +(k.field / k.people).toFixed(1), expertField: +(k.top2 / (2 * k.runs)).toFixed(1), restField: +(k.rest / Math.max(1, k.restN)).toFixed(1),
+    practice: +(k.prac / k.people).toFixed(1), expertPractice: +(k.top2prac / (2 * k.runs)).toFixed(1), restPractice: +(k.restPrac / Math.max(1, k.restN)).toFixed(1),
+    plants: +(k.plants / k.people).toFixed(1), seenPlaces: +(k.seen / k.people).toFixed(1),
+  }]));
   return {
+    knowByDay,
     runs: A.runs, meanEndDay: +(A.end / Math.max(1, A.runs)).toFixed(1), aliveAtEnd: A.alive, ends: A.ends, raids: A.raids, scatters: A.scat, adopted: A.adopt,
     trips: A.trips, tripsPerRunDay: +(A.trips / Math.max(1, A.runDays)).toFixed(3), kcalPerTripDay: Math.round(A.kcal / Math.max(1, A.tdays)), tripKcalPerRunDay: Math.round(A.kcal / Math.max(1, A.runDays)),
     byFortnight: Object.fromEntries(Object.entries(A.byDay).map(([k, x]) => [k, { samples: x.n, pantry: Math.round(x.pantry / x.n), outForaging: +(x.foraging / x.n).toFixed(2), living: +(x.living / x.n).toFixed(1) }])),

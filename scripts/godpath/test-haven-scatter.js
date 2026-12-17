@@ -23,6 +23,7 @@
 //      it in with food enough or a skill it lacks; a generous, well-fed
 //      haven takes in even strangers; the same haven thinking poorly of
 //      Haven, or a close-fisted one, does not promise it; the card says so
+//      and the party walks in knowing what it knew (tracks, skills, plants)
 //   5. while scattered, the haven card offers the ask instead of the petition
 //   6. titans are never drafted as raiders; a raider met at the door and
 //      still standing leaves Haven's tile (only lingerers hold it)
@@ -166,10 +167,18 @@ function spawnAt(G, x, y, pred) {
   T.ok('the card offers the ask', acts.some(a => a.id === 'askin'), JSON.stringify(acts.map(a => a.id)));
   T.ok('the card drops the petition while scattered', !acts.some(a => a.id === 'petition'));
   const party = sc.party.slice();
+  // what the party knows walks in with them (betrayal.js carryPersonKnowledge)
+  G.gainTrackXP(party[0], 'field', 40, 'test');
+  const knew = { field: G.npcXp(party[0]).field, skills: ((G.state.village.npcSkills || {})[party[0]] || []).slice(), plants: G.plantsKnownBy(party[0]).length };
   const carried = Math.round(G.pantryKcalLive(G.state.village)), theirs = Math.round(warm.pantryKcal || 0);
   const ans = G.villageCardAction(warm.id, 'askin', { giftKcal: 0 });
   T.ok('a haven that thinks well of Haven takes the party in', ans === 'adopted', String(ans));
   T.ok('the party walked in with the bearer', party.every(id => (G.state.village.roster || []).indexOf(id) >= 0), JSON.stringify(G.state.village.roster));
+  T.ok('the party walked in knowing what they knew (field track, skills, plants)', (() => {
+    const nv = G.state.village, x = (nv.npcXp || {})[party[0]] || {};
+    const sk = (nv.npcSkills || {})[party[0]] || [];
+    return knew.field >= 40 && x.field === knew.field && knew.skills.length > 0 && knew.skills.every(id => sk.indexOf(id) >= 0) && G.plantsKnownBy(party[0]).length >= knew.plants;
+  })(), JSON.stringify({ knew, now: (G.state.village.npcXp || {})[party[0]] }));
   T.ok('what the party still carried went into the new stores', carried > 400 && G.pantryKcalLive(G.state.village) >= Math.floor((carried + theirs) / 400) * 400 - 1, JSON.stringify({ carried, theirs, now: G.pantryKcalLive(G.state.village) }));
   T.ok('adopted: no longer scattered; the record stays', !G.scatterActive() && G.scatterState().adoptedId === warm.id);
 

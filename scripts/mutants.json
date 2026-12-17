@@ -2406,6 +2406,87 @@
      "cmd": "scripts/godpath/test-haven-scatter.js"
     }
    ]
+  },
+  {
+   "id": "adopt-know-nothing",
+   "area": "godpath",
+   "why": "an adopted neighbour's people know nothing their far record lived (coordinator 2026-12-16: give them the field tracks and place knowledge it implies)",
+   "file": "src/js/betrayal.js",
+   "find": "try { this.adoptedKnowFarRecord(ov, people); } catch",
+   "replace": "try { void 0; } catch",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-know-no-experts",
+   "area": "godpath",
+   "why": "the far record's experts know no more than the rest",
+   "file": "src/js/betrayal.js",
+   "find": "at(expert ? 'expertField' : 'field', lived)",
+   "replace": "at('field', lived)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-know-whole-turf",
+   "area": "godpath",
+   "why": "every adopted person knows the whole turf, more than a home villager has walked in as many days",
+   "file": "src/js/villager-brain.js",
+   "find": "count = count == null ? Infinity : Math.max(0, count | 0);",
+   "replace": "count = Infinity;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "adopt-know-not-nearest",
+   "area": "godpath",
+   "why": "the far record's walked ground is not nearest the fire first",
+   "file": "src/js/villager-brain.js",
+   "find": "return (a.d - b.d) || (a.h - b.h);",
+   "replace": "return (a.h - b.h);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
+  },
+  {
+   "id": "carry-forgets-knowledge",
+   "area": "godpath",
+   "why": "Haven's carried people (fold-in, scattered party) arrive blank: tracks, skills, plants and walked ground left behind",
+   "file": "src/js/betrayal.js",
+   "find": "this.carryPersonKnowledge(old, v, id);",
+   "replace": "void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
+  },
+  {
+   "id": "carry-shares-record",
+   "area": "godpath",
+   "why": "a carried person's knowledge is the archived village's own object, so new learning rewrites the old village's closed record",
+   "file": "src/js/betrayal.js",
+   "find": "v[k][id] = copyOf(src[id]);",
+   "replace": "v[k][id] = src[id];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-adopt-knowledge.js"
+    }
+   ]
   }
  ]
 }

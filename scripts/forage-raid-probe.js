@@ -19,13 +19,36 @@ const fs = require('fs');
 const path = require('path');
 const { loadGame, setupGame, quietLog, runDays } = require('./sim-harness.js');
 
+// What each living person knows on a day: field-track XP, practice in the
+// three food duties, plants known, places seen with their own eyes. Home
+// villagers' curves are what a far record's people would have lived
+// (coordinator 2026-12-16: give adopted people "the field tracks and place
+// knowledge their far record implies"); adopted people are marked.
+function knowSnap(G, day) {
+  const v = G.state.village || {};
+  const places = ((v.vbrain || {}).places) || {};
+  const people = [];
+  for (const id of (v.roster || [])) {
+    if (id === G.villagerId || (G.deadMarked && G.deadMarked(id))) continue;
+    try {
+      const x = (v.npcXp || {})[id] || {};
+      const vp = G.vpOf ? G.vpOf(id) : null;
+      const pr = (vp && vp.practice) || {};
+      const pl = places[id] || {};
+      const seen = Object.keys(pl).filter(k => pl[k] && pl[k].src === 'seen' && pl[k].visits > 0).length;
+      people.push({ id, adopted: String(id).indexOf('gen_adopt_') === 0, field: x.field || 0, forage: pr.forage || 0, fish: pr.fish || 0, garden: pr.garden || 0, plants: (G.plantsKnownBy ? G.plantsKnownBy(id) : []).length, seen });
+    } catch (e) { console.warn('[forage-probe] know', e && e.message); }
+  }
+  return { day, adoptedFrom: v.adoptedFrom ? v.adoptedFrom.day : null, people };
+}
+
 async function probe({ seed, policyName, days }) {
   const pmod = require(path.join(__dirname, 'policies', policyName + '.js'));
   const policy = pmod[policyName] || pmod;
   const { Game: G } = await loadGame({ seed, fullTelemetry: false });
   await quietLog(() => setupGame(G, 'Columbus, Ohio'));
   if (process.env.HAVEN_RAID_SCALE != null && G.data.difficultyCurve) G.data.difficultyCurve.havenRaidRare = Object.assign({}, G.data.difficultyCurve.havenRaidRare || {}, { chanceScale: Number(process.env.HAVEN_RAID_SCALE) });
-  const trips = [], daysRec = [];
+  const trips = [], daysRec = [], knowledge = [];
   let raids = 0;
   const haul = G.placeLoreVillagerHaul;
   G.placeLoreVillagerHaul = function (vid, away, kcal) {
@@ -76,13 +99,15 @@ async function probe({ seed, policyName, days }) {
       try { pantry = Math.round(G.pantryKcalLive ? G.pantryKcalLive(v) : 0); } catch (e) { console.warn('[forage-probe] pantry', e && e.message); }
       let wm = 0;
       try { wm = (G.worldMonsters ? G.worldMonsters() : []).filter(m => m && (m.hp || 0) > 0).length; } catch (e) { console.warn('[forage-probe] monsters', e && e.message); }
+      const dd = (G.state.scholar || {}).day || 0;
+      if (dd % 15 === 0 || (v.adoptedFrom && v.adoptedFrom.day === dd - 1)) knowledge.push(knowSnap(G, dd));
       daysRec.push({ day: (G.state.scholar || {}).day, living: ids.length, foraging, pantry, raids, monsters: wm, scattered: !!(G.scatterActive && G.scatterActive()), adopted: !!v.adoptedFrom, hungryStreak: (() => { try { return ((G.progState ? G.progState() : {}) || {}).hungryStreak || 0; } catch (e) { console.warn("[forage-probe] streak", e && e.message); return 0; } })() });
     } catch (e) { console.warn('[forage-probe] day', e && e.message); }
     return r;
   };
   await quietLog(() => runDays(G, policy, { days }));
   const runEnd = G.state.runEnd || null;
-  return { seed, policy: policyName, scale: process.env.HAVEN_RAID_SCALE || 'shipped', day: (G.state.scholar || {}).day, over: !!G.over, runEnd: runEnd ? runEnd.reason + (runEnd.why ? ':' + runEnd.why : '') : null, raids, trips, days: daysRec, adoptions, scatter: G.state.scatter ? { day: G.state.scatter.day, adoptedDay: G.state.scatter.adoptedDay || null, ended: G.state.scatter.ended || null, cause: G.state.scatter.cause || null } : null };
+  return { seed, policy: policyName, scale: process.env.HAVEN_RAID_SCALE || 'shipped', day: (G.state.scholar || {}).day, over: !!G.over, runEnd: runEnd ? runEnd.reason + (runEnd.why ? ':' + runEnd.why : '') : null, raids, trips, days: daysRec, knowledge, adoptions, scatter: G.state.scatter ? { day: G.state.scatter.day, adoptedDay: G.state.scatter.adoptedDay || null, ended: G.state.scatter.ended || null, cause: G.state.scatter.cause || null } : null };
 }
 
 if (require.main === module) {
