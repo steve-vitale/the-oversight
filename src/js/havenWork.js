@@ -16,9 +16,10 @@
 //   - work_not_numbers: upkeep never draws kcal from the pantry; its cost is the workers' day, the wood and the stone (code: havenUpkeepDay; villagePressure.js pressureDaily)
 //   - zero_early: no wear and no extra burn while the curve's upkeepPer is 0, and none for a Haven at or under upkeepBase (code: upkeepScale)
 //   - never_everyone: at most maxShare of the fit villagers at Haven work upkeep in a day (code: havenUpkeepDay)
+//   - food_first: while Haven is hungry (havenHungerLevel above 0) mending and building wait; only the wood the fire and the boiling need is cut; under a muster the sheltered only mend and build inside (code: havenUpkeepDay)
 //   - each_job_matters: wood feeds the fire and the boiling, a cold night without it hurts; mending holds work speed; the cistern and the carriers cut hauling (code: havenUpkeepDay, toolsFactor, waterCarryL)
 // consumes:
-//   - curveAt(), isLeanSeason(), season(), seasonWaterFactor(), npcIds(), vpOf(), npcGoal(), say(), playerAtHaven(), displayName(), creditDeed()
+//   - curveAt(), isLeanSeason(), season(), seasonWaterFactor(), npcIds(), vpOf(), npcGoal(), isSheltered(), havenHungerLevel(), say(), playerAtHaven(), displayName(), creditDeed()
 (function () {
   'use strict';
   const S = globalThis.Scattering || {};
@@ -171,21 +172,34 @@
       const [clo, chi] = cut.logsPerWorkerDay || [10, 16];
       const woodJobs = woodWant > 0 ? Math.ceil(woodWant / ((clo + chi) / 2)) : 0;
       const mendJobs = Math.floor((hw.wear || 0) / (m.perWorkerDay || 6));
+      // A hungry Haven goes for food first: mending and building wait, and
+      // only the wood the fire and the boiling need is cut.
+      let hungry = false;
+      try { hungry = !!(this.havenHungerLevel && this.havenHungerLevel() > 0); } catch (e) { console.warn('[havenWork] hunger', e); }
+      out.hungry = hungry;
       if (cold) for (let i = 0; i < woodJobs; i++) jobs.push('wood');
-      for (let i = 0; i < mendJobs; i++) jobs.push('mend');
+      if (!hungry) for (let i = 0; i < mendJobs; i++) jobs.push('mend');
       if (!cold) for (let i = 0; i < woodJobs; i++) jobs.push('wood');
       // Projects: the next carrier Haven is big enough to need, the cistern
       // while a full one holds under targetDays of drinking.
       const kitNext = KIT_ORDER[KIT_ORDER.indexOf(this.waterKit()) + 1];
       const kc = kitNext ? (c.kit || {})[kitNext] : null;
-      if (kc && living >= (kc.minPeople || 99)) jobs.push('kit');
+      if (!hungry && kc && living >= (kc.minPeople || 99)) jobs.push('kit');
       const cap = this.waterCapL ? this.waterCapL() : 40;
-      if (extra > 0 && cap / (2 * Math.max(1, living)) < (cis.targetDays || 3)) jobs.push('cistern');
+      if (!hungry && extra > 0 && cap / (2 * Math.max(1, living)) < (cis.targetDays || 3)) jobs.push('cistern');
       const hands = this.havenUpkeepHands(day);
       const maxN = Math.floor(hands.length * (c.maxShare || 0.5));
       const names = { wood: [], mend: [], kit: [], cistern: [] };
+      // Under a muster nobody walks the treeline: the sheltered mend and
+      // build inside the hall, and only those outside cut wood or dig.
+      const inside = id => !!(this.isSheltered && this.isSheltered(id));
+      const taken = new Set();
       for (let i = 0; i < jobs.length && out.workers.length < maxN; i++) {
-        const job = jobs[i], id = hands[out.workers.length];
+        const job = jobs[i];
+        const indoor = job === 'mend' || job === 'kit';
+        const id = hands.find(h => !taken.has(h) && (indoor || !inside(h)));
+        if (!id) continue;
+        taken.add(id);
         out.workers.push(id);
         names[job].push(id);
         if (job === 'wood') {

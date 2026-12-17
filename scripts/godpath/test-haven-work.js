@@ -75,7 +75,7 @@ const K = require('./lib'), T = K.reporter('haven-work');
   s.day = 90; G.state.weather = 'clear';
   v.water = { clean: 50, dirty: 0 }; v.wood = 0; v.waterKit = 'cart'; v.waterCapL = 100000;
   v.havenWork = { wear: 60 };
-  v.pantry = (v.pantry || []).concat([{ id: 't_grain', name: 'grain', kcalEach: 500, units: 40 }]);
+  v.pantry = (v.pantry || []).concat([{ id: 't_grain', name: 'grain', kcalEach: 500, units: 400 }]);
   const k0 = G.pantryKcalLive(v);
   const hands = G.havenUpkeepHands(90);
   const out = G.havenUpkeepDay();
@@ -92,6 +92,23 @@ const K = require('./lib'), T = K.reporter('haven-work');
   v.away = Object.assign({}, v.away, { [away]: { purpose: 'water', sinceDay: 90 } });
   T.ok('nobody away is put to work', !G.havenUpkeepHands(90).includes(away));
   delete v.away[away];
+  // Under a muster nobody walks the treeline: the sheltered mend inside the
+  // hall; nobody is sent out for wood.
+  const shel = G.isSheltered; G.isSheltered = () => true;
+  v.wood = 0; v.havenWork = { wear: 60 };
+  const om = G.havenUpkeepDay();
+  G.isSheltered = shel;
+  T.ok('a muster: the sheltered mend inside, nobody walks out to cut wood', om.mended > 0 && om.cut === 0, JSON.stringify(om));
+  // A hungry Haven goes for food first: no mending or building, only the
+  // wood the fire needs. Control: the same day fed mends.
+  const hl = G.havenHungerLevel; G.havenHungerLevel = () => 1;
+  v.wood = 0; v.havenWork = { wear: 60 };
+  const oh = G.havenUpkeepDay();
+  G.havenHungerLevel = hl;
+  T.ok('a hungry Haven: mending and building wait, wood is still cut', oh.mended === 0 && !oh.built.length && oh.cut > 0 && oh.hungry === true, JSON.stringify(oh));
+  v.wood = 0; v.havenWork = { wear: 60 };
+  const of = G.havenUpkeepDay();
+  T.ok('control: fed, the same day mends', of.mended > 0 && of.hungry === false, JSON.stringify(of));
 
   T.section('5. each job matters');
   const cold = G.havenColdNow; G.havenColdNow = () => true;
