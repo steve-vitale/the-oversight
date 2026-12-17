@@ -1,0 +1,593 @@
+// @ontology
+// system: fieldChoices
+// description: Hunting, fishing and foraging in the play loop's place scene,
+//   with the decisions the classic grid gave them. Steve 2026-12-16: "I like
+//   the place scene, but we need to find a way to give that scene the same
+//   amount of character and strategy as the old grid fights have. Same for
+//   all content, hunting, fishing, foraging etc." On the grid a hunt was
+//   played step by step (each step the animal's own turn answers: closing
+//   head-on scares it, stillness is quiet, a creep is quietest), a fish was
+//   waited out, a forage was a choice of which green to stand in. The place
+//   scene only offered "Hunt" (which put you beside the animal for free) and
+//   "Forage" (the nearest green). This module reads the same engine state
+//   the grid drew and offers each grid decision as a plain choice that says
+//   what it will do before it is pressed; every choice runs the game's own
+//   function (stalkAnimal, microMove, animalTurn, huntAnimal, fish, setNet,
+//   setTrap, equip, unequip, cellInteract, examineCell, cleanCarcass).
+// provides:
+//   - fieldRead() -> {animal, wind, carry}: what the bearer can see and feel here (the animal's distance, side, state; the wind; the pack)
+//   - fieldChoices() -> [{id, group:'hunt'|'fish'|'forage'|'carry', label, promise, risky, cost}]: every field decision here, each with its promise
+//   - fieldDo(id) -> {ok, ran, why}: run one through the engine's own function
+//   - fieldWind() -> {from, to:[dx,dy], word}: today's wind (deterministic per day, no RNG drawn)
+//   - encWindRate(a, px, py) -> number: how the wind changes how fast an animal notices you (animalTurn reads it)
+//   - fieldHoldStill() -> true: stay still one beat; the world (monsters, the animal, villagers) takes its turn
+// rules:
+//   - real_engine: each choice is one engine call (or a path of microMove steps) the grid already made; nothing here rolls an outcome of its own
+//   - promise_first: a choice says what it does before it is pressed (distance kept or closed, what the patch holds as far as you know, what the line is for), and a test holds each promise
+//   - doesnt_show: an unknown animal's habits, an unknown plant's name and the wind's meaning to prey are not named until learned (Steve: "If you don't know, it doesn't show.")
+//   - no_free_steps: moving inside a place with an animal on it walks real microMove steps it answers (journeys.js areaPrepare, ledger C1 field-depth)
+//   - wind_from_engine_numbers: the wind multiplies the animal's notice rate by the engine's own approach factors (1.25 closing, 0.85 drifting); fallback until a calibration sets it (evidence/2026-12-16/field-depth)
+// consumes:
+//   - Game.stalkAnimal, microMove, animalTurn, monsterTurn, villagerTurn, tickAction, huntAnimal, encStrikeReact, encAnimalDef, encAnimalLabel, encAnimalKnown, encAnimalCue, encWaterPrey, encWaterCell, encWeaponMethod, encMethodToolReady, encPreyPhaseBadge, equippedWeapon, equip, unequip, fish, setNet, setTrap, hasItem, fishKnown, cellInteract, examineCell, cleanCarcass, hasCuttingTool, stashClock, packWeight, packCapacity, plantKnown, plantCalledName, treeName, cellScorched, genDetail, cellProps, findPath, areaPrepare, standoffRead, abilityLevel, hasAbility
+(function () {
+  'use strict';
+  const S = globalThis.Scattering;
+  if (!S || !S.Game) return;
+  const G = S.Game;
+  const warn = (where, e) => console.warn('[fieldChoices] ' + where, e);
+  const BLOCKS = { wall: 1, water: 1, bigtree: 1, tree: 1, tent: 1, fire: 1 };
+  const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+  const cap = (s) => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+
+  // ---------- wind ----------
+  // One wind a day over the whole map, from a hash of the day (no
+  // Math.random: a wind must never move a seeded run). Eight directions.
+  const DIRS = [['north', 0, -1], ['north-east', 1, -1], ['east', 1, 0], ['south-east', 1, 1], ['south', 0, 1], ['south-west', -1, 1], ['west', -1, 0], ['north-west', -1, -1]];
+  function windHash(day) {
+    let h = ((day | 0) * 2654435761 + String(G.homeRegion || 'x').length * 40503) >>> 0;
+    h = (h ^ (h >>> 15)) * 2246822519 >>> 0;
+    return (h ^ (h >>> 13)) >>> 0;
+  }
+  G.fieldWind = function () {
+    const day = (G.state && G.state.scholar && G.state.scholar.day) || 1;
+    const d = DIRS[windHash(day) % 8];
+    // `from` names where it blows from; `to` is where your scent goes.
+    return { from: d[0], to: [-d[1], -d[2]], word: 'from the ' + d[0] };
+  };
+  // Scent: the animal downwind of you smells you (it notices as fast as when
+  // you close on it head-on); you downwind of it, it notices as slowly as a
+  // drifting approach. The two factors are the engine's own (animalTurn's
+  // closing 1.25 / drifting 0.85), a fallback until the field-depth trial
+  // sets them (evidence/2026-12-16/field-depth).
+  const WIND_SMELLS = 1.25, WIND_HIDES = 0.85;
+  function windSide(ax, ay, px, py) {
+    const w = G.fieldWind();
+    const vx = ax - px, vy = ay - py, n = Math.hypot(vx, vy), wn = Math.hypot(w.to[0], w.to[1]);
+    if (!n || !wn) return 0;
+    const c = (vx * w.to[0] + vy * w.to[1]) / (n * wn); // +1: it is straight downwind of you
+    return c >= 0.5 ? 1 : c <= -0.5 ? -1 : 0;
+  }
+  G.encWindRate = function (a, px, py) {
+    try {
+      if (!a || a.mx == null) return 1;
+      const side = windSide(a.mx, a.my, px, py);
+      return side > 0 ? WIND_SMELLS : side < 0 ? WIND_HIDES : 1;
+    } catch (e) { warn('wind rate', e); return 1; }
+  };
+  // Who knows the wind matters to prey: a hunter's hands (practice from
+  // strikes, a hunter's past seeds it), the tracker's gift, the ambusher's
+  // or stalker's craft. Unknowing, the wind blows the same; it is not named.
+  function windKnown() {
+    try {
+      const s = G.state.scholar;
+      if ((s.huntXP || 0) >= 3) return true;
+      if (G.abilityLevel && G.abilityLevel('tracker') >= 1) return true;
+      if (G.hasAbility && (G.hasAbility('ambush') || G.hasAbility('stalk'))) return true;
+      const v = (G.data.villagers || []).find(x => x.id === G.villagerId);
+      return !!(v && /hunter|trapper|guide/i.test(String(v.formerOccupation || '')));
+    } catch (e) { warn('wind known', e); return false; }
+  }
+
+  // ---------- reading the place ----------
+  function busy() {
+    try {
+      if (G.over || (G.inCombat && G.inCombat()) || G.pendingEncounter) return true;
+      const sd = G.standoffRead ? G.standoffRead() : null;
+      return !!(sd && sd.shown); // a monster here is met by its own moves first
+    } catch (e) { warn('busy', e); return true; }
+  }
+  function detail() { return G.genDetail(G.map.px, G.map.py); }
+  function you() { const s = G.state.scholar; return { x: s.mx ?? 4, y: s.my ?? 4 }; }
+  function walkable(d, x, y) {
+    if (x < 0 || y < 0 || x > 8 || y > 8) return false;
+    const c = d[y] && d[y][x];
+    return !!c && !G.cellProps(c).blocks;
+  }
+  function reach() { try { return (G.equippedWeapon().range) || 1; } catch (e) { return 1; } }
+  function weaponWord() {
+    try {
+      const w = G.equippedWeapon();
+      if (!w || w.unarmed) return 'your hands';
+      return 'your ' + String(w.name || 'weapon').replace(/^your\s+/i, '').toLowerCase();
+    } catch (e) { return 'your hands'; }
+  }
+  const WATERY = { aquatic: 1, aquatic_ambush: 1, architect: 1, semiaquatic: 1, sentinel: 1 };
+  // Where this animal goes when it runs: the water for a diver (when water
+  // is near it), the trees for a climber, else the nearest edge of the
+  // place. Read from what you can see (the place, the animal); a habit you
+  // have not learned is not named in the promise.
+  function exitOf(a, d) {
+    const beh = (G.encAnimalDef(a.id) || {}).behavior || '';
+    const near = (kinds) => {
+      let best = null;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+        const c = d[y] && d[y][x];
+        if (!kinds[c]) continue;
+        const dd = cheb(x, y, a.mx, a.my);
+        if (dd <= 3 && (!best || dd < best.d)) best = { x, y, d: dd };
+      }
+      return best;
+    };
+    if (WATERY[beh] && !G.encWaterPrey(a.id)) { const w = near({ water: 1, creek: 1 }); if (w) return { kind: 'water', x: w.x, y: w.y }; }
+    if (beh === 'arboreal') { const t = near({ tree: 1, bigtree: 1 }); if (t) return { kind: 'trees', x: t.x, y: t.y }; }
+    // the nearest edge cell straight out from it
+    const opts = [{ x: 0, y: a.my, d: a.mx }, { x: 8, y: a.my, d: 8 - a.mx }, { x: a.mx, y: 0, d: a.my }, { x: a.mx, y: 8, d: 8 - a.my }];
+    opts.sort((p, q) => p.d - q.d);
+    return { kind: 'edge', x: opts[0].x, y: opts[0].y };
+  }
+  const EXIT_WORD = { water: 'the water', trees: 'the trees', edge: 'its nearest edge' };
+
+  // The animal, as the grid showed it: how far, which side, what it is
+  // doing (the same badge the grid cell carried), named only as the codex
+  // knows it.
+  function animalRead() {
+    const s = G.state.scholar;
+    const a = s.animal;
+    if (!a || a.mx == null) return null;
+    const def = G.encAnimalDef(a.id);
+    if (!def) return null;
+    const p = you();
+    const dist = cheb(a.mx, a.my, p.x, p.y);
+    let badge = '';
+    try { badge = G.encPreyPhaseBadge ? G.encPreyPhaseBadge(a) : ''; } catch (e) { warn('badge', e); }
+    const hidden = a.pstate === 'hiding';
+    const known = !!(G.encAnimalKnown && G.encAnimalKnown(a.id));
+    const aware = a.aware || 0;
+    const mood = a.pstate === 'winded' ? 'spent' : hidden ? 'hidden' : (a.pstate === 'bolt' || a.pstate === 'regroup' || a.pstate === 'taunt') ? 'running'
+      : aware >= 0.9 ? 'seen' : aware >= 0.5 ? 'watching' : 'calm';
+    const MOOD = { calm: "Hasn't seen you", watching: 'Watching you', seen: 'Knows you are there', running: 'Running', spent: 'Spent, sides heaving', hidden: 'Under the water' };
+    return {
+      id: a.id, name: G.encAnimalLabel(a), known, dist, dx: a.mx - p.x, dy: a.my - p.y, mood, moodWord: MOOD[mood], badge,
+      water: G.encWaterPrey(a.id), hidden, reach: reach(), weapon: weaponWord(),
+      cue: known && G.encAnimalCue ? G.encAnimalCue(a.id) : null,
+    };
+  }
+  function carryRead() {
+    const s = G.state.scholar;
+    let kg = 0, capKg = 0;
+    try { kg = G.packWeight(); capKg = G.packCapacity(); } catch (e) { warn('carry', e); }
+    const spoils = [];
+    (s.inventory || []).forEach((it, i) => {
+      if (it && it.foodState === 'carcass') spoils.push({ i, name: G.itemDisplayName ? G.itemDisplayName(it) : it.name, clock: G.stashClock ? G.stashClock(it) : '' });
+    });
+    return { kg: Math.round(kg * 10) / 10, cap: Math.round(capKg * 10) / 10, spoils };
+  }
+  G.fieldRead = function () {
+    let animal = null;
+    try { animal = busy() ? null : animalRead(); } catch (e) { warn('read animal', e); }
+    const w = G.fieldWind();
+    const known = windKnown();
+    let windWord = known ? 'Wind ' + w.word : '';
+    if (animal && known && !animal.hidden) {
+      const side = windSide(G.state.scholar.animal.mx, G.state.scholar.animal.my, you().x, you().y);
+      windWord += side > 0 ? ' · it can smell you' : side < 0 ? ' · you are downwind' : '';
+    }
+    return { animal, wind: { from: w.from, word: windWord, known }, carry: carryRead() };
+  };
+
+  // ---------- the moves of a hunt ----------
+  // Every step candidate around you, with what it does to distance, to the
+  // wind and to the animal's way out.
+  function steps(a, d) {
+    const p = you();
+    const out = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const x = p.x + dx, y = p.y + dy;
+      if (!walkable(d, x, y) || (x === a.mx && y === a.my)) continue;
+      out.push({ x, y, dist: cheb(x, y, a.mx, a.my) });
+    }
+    return out;
+  }
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  // The shortest walk round the animal, never nearer to it than minDist,
+  // to the cell scoring best (lowest) by goal(x, y) (null = not a goal).
+  // At most ARC_STEPS steps. -> {path:[[x,y]..], target:{x,y}, score} | null
+  const ARC_STEPS = 6;
+  function arcTo(a, d, minDist, goal) {
+    const p = you();
+    const key = (x, y) => x + ',' + y;
+    const seen = new Map([[key(p.x, p.y), null]]);
+    let frontier = [[p.x, p.y]], best = null;
+    for (let depth = 1; depth <= ARC_STEPS && frontier.length; depth++) {
+      const next = [];
+      for (const [fx, fy] of frontier) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = fx + dx, y = fy + dy;
+        if ((!dx && !dy) || seen.has(key(x, y)) || !walkable(d, x, y) || cheb(x, y, a.mx, a.my) < minDist) continue;
+        seen.set(key(x, y), [fx, fy]);
+        next.push([x, y]);
+        const sc = goal(x, y);
+        if (sc != null && (!best || sc < best.score)) best = { x, y, score: sc, depth };
+      }
+      frontier = next;
+    }
+    if (!best) return null;
+    const path = [];
+    for (let c = [best.x, best.y]; c && !(c[0] === p.x && c[1] === p.y); c = seen.get(key(c[0], c[1]))) path.unshift(c);
+    return { path, target: { x: best.x, y: best.y }, score: best.score };
+  }
+  function huntMoves(a, r) {
+    const d = detail();
+    const p = you();
+    const dist = r.dist;
+    const cand = steps(a, d);
+    const moves = [];
+    const running = r.mood === 'running';
+    // Creep: the stalk verb, one quiet step (the grid's crouch-sneak).
+    if (!running && !r.hidden && dist > 1 && dist <= 6) {
+      moves.push({ id: 'creep', label: 'Creep closer', promise: 'One quiet step. A creep is noticed slowest.', cost: '15 kcal' });
+    }
+    // Walk in: a plain step that closes; cheaper, louder, read as a charge.
+    const closer = cand.filter(c => c.dist < dist).sort((u, v) => u.dist - v.dist)[0];
+    if (closer && !r.hidden) {
+      moves.push(running
+        ? { id: 'chase', label: 'Run it down', promise: 'After it. Running tires it.', to: closer }
+        : { id: 'walk', label: 'Walk straight in', promise: 'A step closer. Head-on reads as a threat.', to: closer, risky: r.mood !== 'calm' });
+    }
+    if (!running && !r.hidden && dist >= 2) {
+      // Circle downwind: only a hunter who knows the wind sees it. A walk
+      // round the animal (never nearer than you are), to the nearest cell
+      // where your scent blows away from it.
+      if (windKnown()) {
+        const now = windSide(a.mx, a.my, p.x, p.y);
+        const arc = arcTo(a, d, dist, (x, y) => { const sd = windSide(a.mx, a.my, x, y); return sd < now ? sd : null; });
+        if (arc) moves.push({ id: 'downwind', label: 'Circle downwind', promise: (arc.score < 0 ? 'Round to downwind of it' : 'Round, out of its nose') + ', same distance · ' + plural(arc.path.length, 'step'), path: arc.path, target: arc.target });
+      }
+      // Cut off: walk round it (never nearer) toward where it would run.
+      const ex = exitOf(a, d);
+      const toEx = cheb(p.x, p.y, ex.x, ex.y);
+      const cut = arcTo(a, d, dist, (x, y) => { const e = cheb(x, y, ex.x, ex.y); return e < toEx ? e : null; });
+      if (cut) moves.push({ id: 'cutoff', label: ex.kind === 'edge' ? 'Cut off its way out' : 'Get between it and ' + EXIT_WORD[ex.kind], promise: 'Round toward ' + EXIT_WORD[ex.kind] + ', same distance · ' + plural(cut.path.length, 'step'), path: cut.path, target: cut.target, exit: ex });
+    }
+    // Hold still: the grid's stillness. The animal still takes its turn.
+    const beh = (G.encAnimalDef(a.id) || {}).behavior || '';
+    let holdLabel = 'Hold still', holdWhy = 'One still beat. Quieter than walking.';
+    if (r.hidden) { holdLabel = 'Wait for it to surface'; holdWhy = 'Still at the water: it comes back up.'; }
+    else if (r.known && beh === 'stalker') { holdLabel = 'Hold your ground'; holdWhy = 'Prey that holds loses its interest.'; }
+    else if (running) { holdWhy = 'Let it run: out of notice it settles.'; }
+    moves.push({ id: 'hold', label: holdLabel, promise: holdWhy });
+    // Back off: give it room.
+    const away = cand.filter(c => c.dist > dist).sort((u, v) => v.dist - u.dist)[0];
+    if (away && !r.hidden) {
+      const settles = r.known && /territorial|charger|defensive|aggressive|stalker/.test(beh);
+      moves.push({ id: 'back', label: 'Back off', promise: settles ? 'A step back: this one stands down.' : 'A step away from it.', to: away });
+    }
+    return moves;
+  }
+  function strikeChoice(a, r) {
+    if (r.hidden) {
+      const beh = (G.encAnimalDef(a.id) || {}).behavior || '';
+      if (beh !== 'bedding') return null; // you cannot hit what you cannot see
+    }
+    if (r.dist > r.reach) return null;
+    const method = G.encWeaponMethod ? G.encWeaponMethod() : 'hands';
+    const verb = method === 'bow' ? 'Loose at it' : method === 'spear' ? 'Spear it' : /hands/.test(r.weapon) ? 'Grab it' : 'Strike at it';
+    const def = G.encAnimalDef(a.id) || {};
+    let why, risky = false;
+    if (r.mood === 'spent') why = 'Spent: it cannot dodge';
+    else if (r.mood === 'seen' || r.mood === 'running') { why = 'It knows you: likely dodges'; risky = true; }
+    else if (r.mood === 'watching') { why = 'Watching you: may dodge'; risky = true; }
+    else why = "It hasn't seen you";
+    const unarmed = method === 'hands' && /hands/.test(r.weapon);
+    if (unarmed && (def.calories || 0) >= 10000) { why = 'Too much animal for bare hands'; risky = true; }
+    else if (r.known && (def.method || []).length && !(def.method || []).includes(method)) why += ' · wrong tool for it';
+    return { id: 'strike', label: verb, promise: why + ' · in reach', risky, cost: '100 kcal' };
+  }
+  // A weapon in the pack, or a bow worn behind a melee weapon: ready it.
+  function weaponChoices(a, r) {
+    const out = [];
+    const s = G.state.scholar;
+    const def = G.encAnimalDef(a.id) || {};
+    const fits = (m) => r.known ? (def.method || []).includes(m) : true;
+    const curM = G.encWeaponMethod ? G.encWeaponMethod() : 'hands';
+    const curR = reach();
+    (s.inventory || []).forEach((it, i) => {
+      if (!it || !it.itemId) return;
+      const idef = (G.data.items || []).find(x => x.id === it.itemId);
+      if (!idef || idef.class !== 'weapon' || !idef.weapon) return;
+      const rng = idef.weapon.range || 1;
+      const m = (idef.weapon.type === 'ranged' || rng >= 3) ? 'bow' : /spear/i.test(idef.id + ' ' + idef.name) ? 'spear' : 'hands';
+      if (m === 'hands' || m === curM || !fits(m)) return;
+      if (rng <= curR && !(r.known && !(def.method || []).includes(curM))) return;
+      let slot = 'weapon';
+      try { slot = (S.equipment && S.equipment.slotForItem(idef)) || 'weapon'; } catch (e) { warn('slot', e); }
+      out.push({ id: 'ready:' + i + ':' + slot, label: 'Ready the ' + String(idef.name).toLowerCase(), promise: 'Reaches ' + rng + (rng === 1 ? ' pace.' : ' paces.') });
+    });
+    // Bare-handed with a blade or club in the pack: the grid let you take it
+    // in hand. Offered only where it is surely better (huntAnimal): big game
+    // that bare hands cannot take at all, or an animal known to be taken by
+    // hand, where the weapon adds its bonus. Never a spear or bow (above).
+    try {
+      const cur = G.equippedWeapon ? G.equippedWeapon() : null;
+      const big = (def.calories || 0) >= 10000;
+      if (cur && cur.unarmed && (big || (r.known && (def.method || []).includes('hands')))) {
+        let best = null;
+        (s.inventory || []).forEach((it, i) => {
+          const idef = it && it.itemId && (G.data.items || []).find(x => x.id === it.itemId);
+          const wd = idef && idef.class === 'weapon' && idef.weapon;
+          if (!wd || wd.type === 'ranged' || (wd.range || 1) >= 3 || /spear/i.test(idef.id + ' ' + idef.name) || !(wd.bonus > 0)) return;
+          if (!best || wd.bonus > best.bonus) best = { i, idef, bonus: wd.bonus };
+        });
+        if (best) {
+          let slot = 'weapon';
+          try { slot = (S.equipment && S.equipment.slotForItem(best.idef)) || 'weapon'; } catch (e) { warn('slot', e); }
+          out.push({ id: 'ready:' + best.i + ':' + slot, label: 'Take the ' + String(best.idef.name).toLowerCase() + ' in hand',
+            promise: big ? 'Bare hands cannot take it. A blade can, now and then.' : 'A better strike than bare hands.' });
+        }
+      }
+    } catch (e) { warn('in hand', e); }
+    // A bow worn in the ranged slot sits behind the melee weapon in hand.
+    try {
+      const eq = s.equipped || {};
+      if (eq.melee && eq.ranged && curM !== 'bow' && fits('bow')) {
+        const bdef = (G.data.items || []).find(x => x.id === eq.ranged.itemId);
+        const rng = (bdef && bdef.weapon && bdef.weapon.range) || 3;
+        if (rng > curR) out.push({ id: 'unready:melee', label: 'Hunt with the ' + String((bdef && bdef.name) || 'bow').toLowerCase(), promise: 'Reaches ' + rng + ' paces; the ' + String(eq.melee.name || 'weapon in hand').toLowerCase() + ' to your pack.' });
+      }
+    } catch (e) { warn('ranged slot', e); }
+    return out;
+  }
+  function wildGround(t) {
+    return !!t && !/^(haven|oldhaven|street|plaza|building|ruin|cache)$/.test(t.type) && !(G.isSafeTile && G.isSafeTile(G.map.px, G.map.py));
+  }
+  function snareChoice() {
+    const s = G.state.scholar;
+    const t = G.playerTile();
+    if (!wildGround(t)) return null;
+    const tool = (s.tools || []).find(x => x && x.recipeId === 'snare');
+    if (!tool && !(G.hasItem && G.hasItem('snare_wire'))) return null;
+    return { id: 'snare', group: 'hunt', label: 'Set a snare here', promise: 'Checked at dawn. Catches what lives here.', cost: 'A short job' };
+  }
+
+  // ---------- fishing ----------
+  function waterCells(d) {
+    const out = [];
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (G.encWaterCell(d, x, y)) out.push({ x, y });
+    return out;
+  }
+  function fishChoices() {
+    const out = [];
+    const d = detail();
+    const wet = waterCells(d);
+    if (!wet.length) return out;
+    const t = G.playerTile();
+    const p = you();
+    wet.sort((u, v) => cheb(u.x, u.y, p.x, p.y) - cheb(v.x, v.y, p.x, p.y));
+    const spot = wet[0];
+    const running = t.type === 'creek' || t.type === 'wetland';
+    const reads = G.fishKnown && G.fishKnown();
+    if (G.hasItem && G.hasItem('fishing_line')) {
+      out.push({ id: 'cast:' + spot.x + ',' + spot.y, group: 'fish', label: 'Cast a line',
+        promise: (running ? 'Running water' : 'Still water: small fish') + (reads ? ', and you read it' : '') + ' · an hour', cost: '60 kcal' });
+    }
+    if (G.hasItem && G.hasItem('gill_net') && /^(creek|wetland|pond)$/.test(t.type)) {
+      out.push({ id: 'net:' + spot.x + ',' + spot.y, group: 'fish', label: 'Stake the gill net', promise: 'Checked at dawn. Fishes this water.', cost: 'A short job' });
+    }
+    return out;
+  }
+
+  // ---------- foraging ----------
+  // A patch is the 3x3 a forage sweeps, centred on a plant or bush you step
+  // onto. It is described only as far as you know it: plants whose species
+  // you have met here and know are named; the rest are "unfamiliar".
+  const FORAGEABLE = { plant: 1, bush: 1, tree: 1, bigtree: 1 };
+  function cellKnowing(t, d, x, y) {
+    const c = d[y] && d[y][x];
+    if (!FORAGEABLE[c]) return null;
+    try { if (G.cellScorched && G.cellScorched(x, y)) return null; } catch (e) { warn('scorched', e); }
+    const key = x + ',' + y;
+    if (t.detailRegrow && t.detailRegrow[key]) return { regrow: true };
+    if (c === 'tree' || c === 'bigtree') {
+      const mod = t.modifiers && t.modifiers[key];
+      const nm = mod && mod.known && G.treeName ? G.treeName(mod.species) : null;
+      return { wood: true, name: nm ? String(nm).toLowerCase() : null };
+    }
+    const pid = c === 'bush' ? (t.bushSpecies || {})[key] : (t.plantSpecies || {})[key];
+    // A bush is named once you have recognized that patch (its note);
+    // greens once their species here has been handled and you know it.
+    const recognized = c === 'bush' ? (pid && (t.bushNotes || {})[key] === pid) : !!pid;
+    if (pid && recognized && G.plantKnown && G.plantKnown(pid)) {
+      const pdef = (G.data.plants || []).find(p => p.id === pid) || {};
+      return { pid, name: String(G.plantCalledName(pid)).toLowerCase(), avoid: pdef.edibility === 'avoid' };
+    }
+    return { unknown: true, bush: c === 'bush' };
+  }
+  function patches() {
+    const t = G.playerTile();
+    if (!t || /^(ruin|building|cache|street|plaza)$/.test(t.type)) return [];
+    const d = detail();
+    const p = you();
+    const all = [];
+    for (let cy = 0; cy < 9; cy++) for (let cx = 0; cx < 9; cx++) {
+      const c = d[cy] && d[cy][cx];
+      if (c !== 'plant' && c !== 'bush') continue;
+      const centre = cellKnowing(t, d, cx, cy);
+      if (!centre || centre.regrow) continue;
+      const names = {}, avoid = {};
+      let unknown = 0, wood = 0, cells = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const k = cellKnowing(t, d, cx + dx, cy + dy);
+        if (!k || k.regrow) continue;
+        cells++;
+        if (k.wood) { wood++; continue; }
+        if (k.unknown) { unknown++; continue; }
+        (k.avoid ? avoid : names)[k.name] = ((k.avoid ? avoid : names)[k.name] || 0) + 1;
+      }
+      const nKnown = Object.values(names).reduce((a, b) => a + b, 0);
+      const nAvoid = Object.values(avoid).reduce((a, b) => a + b, 0);
+      const score = nKnown * 2 + unknown - nAvoid * 2 + wood * 0.2 - cheb(cx, cy, p.x, p.y) * 0.05;
+      all.push({ cx, cy, names, avoid, unknown, wood, cells, score });
+    }
+    all.sort((u, v) => v.score - u.score);
+    // Distinct patches: centres at least two apart (a sweep is 3x3).
+    const out = [];
+    for (const q of all) {
+      if (out.some(o => cheb(o.cx, o.cy, q.cx, q.cy) < 2)) continue;
+      out.push(q);
+      if (out.length >= 3) break;
+    }
+    return out;
+  }
+  function patchWords(q) {
+    const bits = Object.keys(q.names).map(n => n);
+    if (q.unknown) bits.push(q.unknown + ' unfamiliar');
+    if (q.wood) bits.push(q.wood === 1 ? 'a tree' : q.wood + ' trees');
+    let s = bits.join(', ');
+    const av = Object.keys(q.avoid);
+    if (av.length) s += (s ? '. ' : '') + cap(av.join(' and ')) + ' among it';
+    return s;
+  }
+  function forageChoices() {
+    const out = [];
+    const ps = patches();
+    ps.forEach((q, i) => {
+      const named = Object.keys(q.names);
+      const label = named.length ? 'Gather ' + named.slice(0, 2).join(' and ') : i === 0 ? 'Forage the green' : 'Forage the other patch';
+      out.push({ id: 'patch:' + q.cx + ',' + q.cy, group: 'forage', label, promise: cap(patchWords(q)), risky: Object.keys(q.avoid).length > 0, cost: 'A short job', info: q });
+    });
+    // A close look at a green you do not know (the grid's Examine).
+    const t = G.playerTile();
+    const d = detail();
+    const p = you();
+    let look = null;
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+      const c = d[y] && d[y][x];
+      if (c !== 'plant' && c !== 'bush') continue;
+      const k = cellKnowing(t, d, x, y);
+      if (!k || !k.unknown) continue;
+      const dd = cheb(x, y, p.x, p.y);
+      if (!look || dd < look.d) look = { x, y, d: dd, bush: k.bush };
+    }
+    if (look && ps.length) out.push({ id: 'look:' + look.x + ',' + look.y, group: 'forage', label: look.bush ? 'Look closely at the bush' : 'Look closely at the unfamiliar green', promise: 'A close look, no harvest.', cost: 'A few minutes' });
+    return out;
+  }
+
+  // ---------- the pack ----------
+  function carryChoices() {
+    const out = [];
+    const c = carryRead();
+    if (c.spoils.length && G.hasCuttingTool && G.hasCuttingTool()) {
+      const sp = c.spoils[0];
+      out.push({ id: 'dress:' + sp.i, group: 'carry', label: 'Dress the ' + String(sp.name).replace(/\s*\(.*\)\s*$/, '').toLowerCase() + ' here', promise: 'Gut it here' + (sp.clock ? ' · ' + sp.clock : ''), cost: '8 ticks' });
+    }
+    return out;
+  }
+
+  G.fieldChoices = function () {
+    if (busy()) return [];
+    const out = [];
+    try {
+      const a = G.state.scholar.animal;
+      const r = a ? animalRead() : null;
+      if (a && r) {
+        const st = strikeChoice(a, r);
+        if (st) out.push(Object.assign({ group: 'hunt' }, st));
+        for (const m of huntMoves(a, r)) out.push(Object.assign({ group: 'hunt' }, m));
+        for (const w of weaponChoices(a, r)) out.push(Object.assign({ group: 'hunt' }, w));
+      }
+      const sn = snareChoice();
+      if (sn) out.push(sn);
+      for (const f of fishChoices()) out.push(f);
+      for (const f of forageChoices()) out.push(f);
+      for (const f of carryChoices()) out.push(f);
+    } catch (e) { warn('choices', e); }
+    return out;
+  };
+
+  // ---------- doing it ----------
+  G.fieldHoldStill = function () {
+    if (G.over || (G.inCombat && G.inCombat())) return null;
+    G.monsterTurn(); G.animalTurn();
+    try { G.villagerTurn(); } catch (e) { warn('hold villagers', e); }
+    G.tickAction(1);
+    return true;
+  };
+  function stepTo(c) {
+    const s = G.state.scholar;
+    if (!c) return false;
+    // The step is re-read from where you stand now (the screen may be stale).
+    if (cheb(c.x, c.y, s.mx ?? 4, s.my ?? 4) !== 1) return false;
+    return !!G.microMove(c.x, c.y);
+  }
+  // Walk an arc step by step; it stops the moment the animal pays you more
+  // attention (crosses into watching, or runs), or goes, or a fight starts:
+  // you choose again from there, as on the grid.
+  function walkArc(path) {
+    const s = G.state.scholar;
+    let n = 0;
+    for (const [x, y] of path || []) {
+      const a = s.animal;
+      const was = a ? a.aware || 0 : 0, ran = a && a.pstate;
+      if (!stepTo({ x, y })) break;
+      n++;
+      if (G.inCombat && G.inCombat()) return { ok: n > 0, steps: n, stop: 'fight' };
+      const b = s.animal;
+      if (!b) return { ok: true, steps: n, stop: 'gone' };
+      if ((was < 0.5 && (b.aware || 0) >= 0.5) || (b.pstate === 'bolt' && ran !== 'bolt')) return { ok: true, steps: n, stop: 'seen' };
+    }
+    return { ok: n > 0, steps: n, stop: n === (path || []).length ? 'done' : 'blocked' };
+  }
+  function findChoice(id) { return (G.fieldChoices() || []).find(c => c.id === id) || null; }
+  G.fieldDo = function (id) {
+    id = String(id || '');
+    if (busy()) return { ok: false, why: 'not now' };
+    const ch = findChoice(id);
+    if (!ch) return { ok: false, why: 'not offered' };
+    const [head, rest, slot] = id.split(':');
+    const xy = (rest || '').split(',').map(Number);
+    try {
+      switch (head) {
+        case 'strike': return { ok: G.huntAnimal() != null, ran: 'huntAnimal' };
+        case 'creep': return { ok: G.stalkAnimal() != null, ran: 'stalkAnimal' };
+        case 'walk': case 'chase': case 'back':
+          return { ok: stepTo(ch.to), ran: 'microMove' };
+        case 'downwind': case 'cutoff': return Object.assign(walkArc(ch.path), { ran: 'microMove' });
+        case 'hold': return { ok: !!G.fieldHoldStill(), ran: 'animalTurn' };
+        case 'ready': {
+          const it = G.state.scholar.inventory[+rest];
+          const want = it && it.itemId;
+          G.equip(+rest, slot || 'weapon');
+          const worn = (G.state.scholar.equipped || {})[slot || 'weapon'];
+          return { ok: !!(want && worn && worn.itemId === want), ran: 'equip' };
+        }
+        case 'unready': { G.unequip(rest); return { ok: true, ran: 'unequip' }; }
+        case 'snare': return { ok: G.setTrap('snare') != null, ran: 'setTrap' };
+        case 'cast':
+          if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the water' };
+          return { ok: G.fish() != null, ran: 'fish' };
+        case 'net':
+          if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the water' };
+          return { ok: G.setNet() != null, ran: 'setNet' };
+        case 'patch':
+          if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the patch' };
+          return { ok: G.cellInteract(xy[0], xy[1]) != null, ran: 'cellInteract' };
+        case 'look':
+          if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach it' };
+          G.examineCell(xy[0], xy[1]);
+          return { ok: true, ran: 'examineCell' };
+        case 'dress': G.cleanCarcass(+rest); return { ok: true, ran: 'cleanCarcass' };
+      }
+    } catch (e) { warn('do ' + id, e); return { ok: false, why: 'error' }; }
+    return { ok: false, why: 'unknown' };
+  };
+})();
