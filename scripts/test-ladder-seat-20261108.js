@@ -101,6 +101,11 @@ function livingVillager(Game) {
 async function main() {
   const T = K.reporter('test-ladder-seat-20261108');
   const Game = await K.load({ seed: 7 });
+  // Sense review 2026-12-17 #4: the live rung thresholds are set by
+  // simulation (ladderCfg; test-stage-pacing.js). This test proves the
+  // rung and cap arithmetic on the leg-1 numbers, pinned as a fixture.
+  const liveLadderCfg = Game.ladderCfg;
+  Game.ladderCfg = function () { return Object.assign(liveLadderCfg.call(this), { thresholds: [12, 26, 40] }); };
   K.newRun(Game);
 
   // --- L2-5 data: ladder-capstones.json loads (not the in-code mirror) ---

@@ -5104,6 +5104,84 @@
      "cmd": "scripts/godpath/test-hunt-reads.js"
     }
    ]
+  },
+  {
+   "id": "ladder-rung-before-system",
+   "area": "goals",
+   "why": "no ladder rung is held before the System arrives",
+   "file": "src/js/ladder.js",
+   "find": "for (let s = 1; s <= 3 && sysOn; s++) {",
+   "replace": "for (let s = 1; s <= 3; s++) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stage-pacing.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-tick-before-system",
+   "area": "goals",
+   "why": "ladderTick records and says nothing before the System",
+   "file": "src/js/ladder.js",
+   "find": "if (!this.state.systemArrived) return; // the System has to be here to rank anyone",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stage-pacing.js"
+    }
+   ]
+  },
+  {
+   "id": "ladder-counts-lean",
+   "area": "goals",
+   "why": "the occupation lean is not counted as earned work",
+   "file": "src/js/ladder.js",
+   "find": "if (x) total += Math.max(0, ((x[track] | 0) || 0) - this._ladderLean(vid, track, 'npc'));",
+   "replace": "if (x) total += ((x[track] | 0) || 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stage-pacing.js"
+    }
+   ]
+  },
+  {
+   "id": "stage-beat-before-system",
+   "area": "goals",
+   "why": "no stage beat is detected before the System arrives",
+   "file": "src/js/stageBeats.js",
+   "find": "if (!this.state.systemArrived) return false;\n        if (d.kind === 'wake') return true;",
+   "replace": "if (d.kind === 'wake') return !!this.state.systemArrived;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stage-pacing.js"
+    }
+   ]
+  },
+  {
+   "id": "arc2-ignores-ladder",
+   "area": "goals",
+   "why": "Arc II waits for Village Standing",
+   "file": "src/js/progression.js",
+   "find": "&& deedDone && ladPeak >= 1) want = 2;",
+   "replace": "&& deedDone) want = 2;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stage-pacing.js"
+    }
+   ]
+  },
+  {
+   "id": "arc3-ignores-ladder",
+   "area": "goals",
+   "why": "Arc III waits for Regional Standing",
+   "file": "src/js/progression.js",
+   "find": "&& crises >= 2 && (ladPeak >= 2 || seatNow !== 'none')) want = 3;",
+   "replace": "&& crises >= 2) want = 3;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stage-pacing.js"
+    }
+   ]
   }
  ]
 }

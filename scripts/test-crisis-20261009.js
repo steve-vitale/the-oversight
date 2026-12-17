@@ -184,6 +184,9 @@ function crisisCount(name) {
     // new things since landing. Set baseBreadth with a first checkArc BEFORE
     // teaching the 12 plants, or deedDone never fires.
     Game.state.systemArrived = true;
+    // Sense review 2026-12-17 #4: arcs follow earned standing (Arc II needs
+    // Village Standing, Arc III Regional). The rig holds Regional Standing.
+    Game.state._ladderPeakStage = 2;
     const s = Game.state.scholar;
     s.day = 30;
     s.integration = 50; // stage 2
