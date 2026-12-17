@@ -180,17 +180,6 @@ const BASELINE = {
   // Bisected by emptying characterGen sharingPot.pot: EAT 48 -> 28 and the
   // rest unchanged. Panel: EAT 28 -> 48, HAVEN_CHORE 3 -> 7, HAUL 0 -> 1,
   // EXPLORE 0 -> 2; entries 36 -> 43, maxTrust 62 -> 91, trustedOpen 5.
-  // Re-pinned 2026-12-16 (ledger C8 and C9, on purpose: Steve "Anyone's
-  // snares, including other havens" and "others are first come first
-  // serve"): other havens now set and check snares on the tiles around
-  // Haven (fieldStores.js havenSnareDaily) and other havens and Haven's own
-  // people away reach first-come loot (lootClaims.js lootDaily), which moves
-  // the shared RNG and the wildlife on the tiles. EAT 48 -> 31 and HAUL
-  // 1 -> 3 (outside the bar), WATER 211 -> 204, SEEK 18 -> 20, VISIT 2 -> 0,
-  // HAVEN_CHORE 7 -> 5, EXPLORE 2 -> 5; entries 43 -> 53, trustedOpen 5 -> 6,
-  // maxTrust 91 -> 66. Bisected: with both modules out of index.html the
-  // old panel returns byte for byte; either one alone moves it. Measured
-  // twice, identical. Tolerance stays ±25%.
   // Re-pinned 2026-12-16 (adults only, on purpose: Steve "There aren't
   // supposed to be kids."): a relation is possible only when the relative
   // can be grown (kinAgeOk), which changes which keepsakes and lifeseed
@@ -226,17 +215,30 @@ const BASELINE = {
   // fights should be rare"; w8 had re-pinned for it alone): the combined
   // tree passes this pin, measured twice identical (EAT 19, SEEK 12, FORAGE
   // 6, HUNT 11, WATER 223, no HAUL; entries 78, maxTrust 58, trustedOpen 6).
+  // Re-pinned 2026-12-17 (the real draft's distinct-roles swap looks
+  // through the whole draw, on purpose: agent/w10 90dd73b3f. The duo legs
+  // made a draw all payoffs, and the old near-3 window could not find a
+  // distinct role, so ladder.js "the sheet's roles are distinct" failed):
+  // a different sheet is offered on this seed, so its 30-day trajectory
+  // moves. FORAGE 5 -> 10 and HUNT 10 -> 15 leave the bar; WATER 223 -> 224,
+  // EAT 19, SEEK 12 -> 13, LEAVE 1 stay inside; entries 82, maxTrust 67,
+  // trustedOpen 7. Bisected: the base garden-revamp-goals b4af5d3f2 passes
+  // the previous pin. The same base with only godpath.js and godpaths.json
+  // from agent/w10 fails with these exact numbers. Measured on both trees,
+  // identical. Only the failing kinds move; tolerance stays ±25%; no
+  // assertion loosened.
   maxTrust: 64,
   entries: 68,
   trustedOpen: 7,
   // Merged with agent/w12 (2026-12-17; snares, stashes and loot claims,
   // fieldStores.js and lootClaims.js, and one store per keeper): FORAGE
-  // 5 -> 8 leaves the bar; WATER 236, EAT 17, HUNT 8, SEEK 12, HAUL 1 stay
-  // inside it; entries 94, maxTrust 90, trustedOpen 8. Bisected: the merged
-  // tree with those two modules out of index.html gives the combined pin's
-  // run above exactly (FORAGE 6, entries 78, maxTrust 58). Measured twice,
-  // identical. Tolerance stays �25%; only FORAGE moves.
-  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 8, SEEK: 12, HUNT: 10 },
+  // 10 -> 7 and HUNT 15 -> 8 leave the bar; WATER 241, EAT 17, SEEK 12,
+  // LEAVE 1, HAUL 1 stay inside; entries 96, maxTrust 78, trustedOpen 7.
+  // Bisected: the merged tree with those two modules out of index.html
+  // gives the pin above exactly (FORAGE 10, HUNT 15, entries 82, maxTrust
+  // 67). Measured twice, identical. Only the failing kinds move; tolerance
+  // stays ±25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 7, SEEK: 12, HUNT: 8 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];

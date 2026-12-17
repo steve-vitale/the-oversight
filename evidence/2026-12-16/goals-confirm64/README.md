@@ -11,6 +11,7 @@ On the 16 goal seeds (evidence/2026-12-16/goals-eval-round3) the rare raids
 villagers-own-paths (capable and playloop).
 
 Tool: `scripts/goals-confirm-slip.js <base runs.jsonl> <tip runs.jsonl>`.
+(Since folded into `scripts/goals-eval.js`, docs/EVALUATION.md Goals: the script was removed on 2026-12-17; read it with `git show 80b2cd16b:scripts/goals-confirm-slip.js`.)
 It recomputes both measures from the runs exactly as goals-eval does (90-day
 runs, the no-feed arm), and calls a slip confirmed only when the base meets
 the bar, the tip does not, and the difference holds: rho by a 95% bootstrap

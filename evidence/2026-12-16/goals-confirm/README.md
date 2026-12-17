@@ -30,7 +30,7 @@ So three goals the screen baseline counts as met were not met by the reference g
 
 ## 2. The eval on the current garden-revamp-goals
 
-Tree: garden-revamp-goals at **53ba1db25** (sparse worktree on D:) with this branch's goals-eval.js and goals.json. Command: `node scripts/goals-eval.js --par 2 --out <D:>`. 136 screen runs + 384 confirmation runs, 8543 s, **exit 0: no confirmed slip.** Files: `current-goals-eval.txt` (the printout), `current-goals-report.md/json`, `current-runs.jsonl.gz` (screen and confirmation runs), `goals-table.md` (every goal and policy with all four measures).
+Tree: garden-revamp-goals at **53ba1db25** (sparse worktree on D:) with this branch's goals-eval.js and goals.json. Command: `node scripts/goals-eval.js --par 2 --out <D:>`. 136 screen runs + 384 confirmation runs, 8543 s, **exit 0: no confirmed slip.** Files: `current-goals-eval.txt` (the printout), `current-goals-report.md/json`, `current-runs.jsonl.gz` (the 136 screen runs only: `--out` did not yet keep the confirmation runs, corrected 2026-12-17; their measures are in the report and the printout), `goals-table.md` (every goal and policy with all four measures).
 
 | goal (policy) | screen, 16 seeds | confirmation, 64 seeds (met in % of resamples) | confirmation baseline | verdict |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ Tree: garden-revamp-goals at **53ba1db25** (sparse worktree on D:) with this bra
 | food-limits, food-solution-power, builds-gained, villagers-own-paths, gardens-worth-it, info-both-ways (both bots where measured), skills-make-or-break (playloop) | met | - | - | held, or met now where the baseline missed |
 | abilities-used, selfishness-by-personality | missed | - | - | not met in the baseline either |
 
-The printed reason lists "the confirmation baseline did not meet it either" before "met on the confirmation seeds" when both hold (judgeSlip checks the baseline first); the verdict is the same either way.
+The printed reason lists "the confirmation baseline did not meet it either" before "met on the confirmation seeds" when both hold (judgeSlip checks the baseline first); the verdict is the same either way. Since 2026-12-17 "met on the confirmation seeds" is said first.
 
 ## Limits
 

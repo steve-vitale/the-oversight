@@ -80,5 +80,10 @@ const MIN_PARENT = { daughter: 40, son: 40, grandchildren: 62, niece: 32, nephew
   const son = (((G.data.lifeseeds || {}).kin || []).find(k => k.relation === 'son') || {}).fates || [];
   T.ok('the son\'s fates are a grown man\'s', son.length === 4 && !son.some(f => /other parent|truck on the road|shoes by the door|school|toy|bedtime|homework/i.test(f)) && son.some(f => /taken/.test(f) && /grown man/.test(f)) && son.some(f => /drove|work boots|driving/.test(f)), son.join(' | '));
 
+  // The daughter too (decided 2026-12-17: the same rewrite as the son's):
+  // no custody reading, her own home, and her Taking line gives her age.
+  const daughter = (((G.data.lifeseeds || {}).kin || []).find(k => k.relation === 'daughter') || {}).fates || [];
+  T.ok('the daughter\'s fates are a grown woman\'s', daughter.length === 4 && !daughter.some(f => /other parent|custody|school|toy|bedtime|homework/i.test(f)) && daughter.some(f => /own place/.test(f)) && daughter.some(f => /twenty-six/.test(f)), daughter.join(' | '));
+
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -137,8 +137,22 @@ async function probe({ seed, policyName, days }) {
     return r;
   };
   await quietLog(() => runDays(G, policy, { days }));
+  // NEIGHBOURS (coordinator 2026-12-17: the far sim lives the same year):
+  // after the run, every remaining neighbour is caught up to the last day
+  // (catchUpSim; after the run, so the measured run is untouched) and
+  // counted: people living of those generated, hunger deaths, stores.
+  const neighbours = [];
+  try {
+    const endD = (G.state.scholar || {}).day || 0;
+    for (const ov of (G.state.otherVillages || [])) {
+      if (!ov) continue;
+      try { if ((ov.day || 0) < endD) G.catchUpSim(ov); } catch (e) { console.warn('[forage-probe] catch up', e && e.message); }
+      const ro = Array.isArray(ov.roster) ? ov.roster : [];
+      neighbours.push({ id: ov.id, pop: ov.population || 0, generated: ro.length, hunger: ro.filter(p => p && p.alive === false && p.cause === 'hunger').length, pantry: Math.round(ov.pantryKcal || 0), day: ov.day || 0 });
+    }
+  } catch (e) { console.warn('[forage-probe] neighbours', e && e.message); }
   const runEnd = G.state.runEnd || null;
-  return { seed, policy: policyName, scale: process.env.HAVEN_RAID_SCALE || 'shipped', day: (G.state.scholar || {}).day, over: !!G.over, runEnd: runEnd ? runEnd.reason + (runEnd.why ? ':' + runEnd.why : '') : null, raids, trips, days: daysRec, knowledge, adoptions, econ, scatter: G.state.scatter ? { day: G.state.scatter.day, adoptedDay: G.state.scatter.adoptedDay || null, ended: G.state.scatter.ended || null, cause: G.state.scatter.cause || null, party: (G.state.scatter.party || []).length, history: G.state.scatter.history || [] } : null };
+  return { seed, policy: policyName, scale: process.env.HAVEN_RAID_SCALE || 'shipped', day: (G.state.scholar || {}).day, over: !!G.over, runEnd: runEnd ? runEnd.reason + (runEnd.why ? ':' + runEnd.why : '') : null, raids, trips, days: daysRec, knowledge, adoptions, econ, neighbours, scatter: G.state.scatter ? { day: G.state.scatter.day, adoptedDay: G.state.scatter.adoptedDay || null, ended: G.state.scatter.ended || null, cause: G.state.scatter.cause || null, party: (G.state.scatter.party || []).length, history: G.state.scatter.history || [] } : null };
 }
 
 if (require.main === module) {

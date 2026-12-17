@@ -186,15 +186,22 @@ const E = require('./goals-eval.js');
   const write = (name, obj) => { const f = path.join(tmp, name); fs.writeFileSync(f, typeof obj === 'string' ? obj : JSON.stringify(obj)); return f; };
   const baseFile = write('base.json', { seeds: SPEC.seeds, days: SPEC.days, goals: [{ id: g.id, perPolicy: { capable: { met: true } } }] });
   const cbFile = met => write(`cb-${met}.json`, { seeds: SPEC.confirm.seeds, days: SPEC.days, goals: [{ id: g.id, perPolicy: { capable: { met } } }] });
-  const evalOn = (name, screenRuns, world, cbMet) => {
-    const conf = world ? SPEC.confirm.seeds.flatMap((s, i) => [rec('none', s), rec('skills', s, worlds[world](i))]) : [];
-    const runs = write(name + '.jsonl', screenRuns.concat(conf).map(r => JSON.stringify(r)).join('\n') + '\n');
+  const confRuns = (world, arms) => SPEC.confirm.seeds.flatMap((s, i) => (arms || ['none', 'skills']).map(a => a === 'none' ? rec('none', s) : rec(a, s, worlds[world](i))));
+  const jsonl = (name, runs) => write(name, runs.map(r => JSON.stringify(r)).join('\n') + '\n');
+  // o.confirmRuns: confirmation runs in a file of their own (--confirm-runs);
+  // o.cb: a confirmation baseline file in place of the made-up json.
+  const evalOn = (name, screenRuns, world, cbMet, o = {}) => {
+    const conf = world && !o.confirmRuns ? confRuns(world) : [];
+    const runs = jsonl(name + '.jsonl', screenRuns.concat(conf));
     const out = path.join(tmp, name);
-    const r = spawnSync(process.execPath, [path.join(__dirname, 'goals-eval.js'), '--from', runs, '--goal', g.id, '--policies', 'capable', '--baseline', baseFile, '--confirm-baseline', cbFile(cbMet), '--out', out], { encoding: 'utf8', env: process.env, timeout: 120000 });
+    const extra = o.confirmRuns ? ['--confirm-runs', jsonl(name + '-confirm.jsonl', confRuns(world))] : [];
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'goals-eval.js'), '--from', runs, '--goal', g.id, '--policies', 'capable', '--baseline', baseFile, '--confirm-baseline', o.cb || cbFile(cbMet), '--out', out, ...extra], { encoding: 'utf8', env: process.env, timeout: 120000 });
     let report = null;
     try { report = JSON.parse(fs.readFileSync(path.join(out, 'goals-report.json'), 'utf8')); } catch (e) { console.log('  no report for ' + name + ': ' + e.message + '\n' + (r.stdout || '').slice(-800) + (r.stderr || '').slice(-800)); }
     const vd = report && report.confirmation && report.confirmation.verdicts[0];
-    return { code: r.status, report, vd, out: r.stdout || '' };
+    let saved = 0;
+    try { saved = fs.readFileSync(path.join(out, 'runs.jsonl'), 'utf8').trim().split(/\r?\n/).length; } catch (e) { saved = -1; }
+    return { code: r.status, report, vd, out: r.stdout || '', saved };
   };
   const A = evalOn('confirmed', screen, 'clear', true);
   ok(A.report && A.report.screenSlips.length === 1, 'e2e: the screen slip is found');
@@ -212,6 +219,26 @@ const E = require('./goals-eval.js');
   ok(F.report && F.report.screenSlips.length === 0 && !F.report.confirmation && F.code === 0, `e2e: no screen slip -> no confirmation, exit 0 (exit ${F.code})`);
   const H = evalOn('no-confirm-runs', screen, null, true);
   ok(H.code === 2 && H.report && H.report.confirmation && H.report.confirmation.unjudged, `e2e: confirmation runs missing -> unjudged, exit 2, never a pass (exit ${H.code})`);
+  ok(A.saved === screen.length + 128, `e2e: --out keeps the screen and the confirmation runs (${A.saved} of ${screen.length + 128})`);
+  ok(C.vd && /^met on the confirmation seeds/.test(C.vd.why) && /^met on the confirmation seeds \(the confirmation baseline missed it\)/.test((evalOn('met-base-missed', screen, 'met', false).vd || {}).why || ''), 'e2e: met on the confirmation seeds is said first, even when the confirmation baseline missed it');
+  ok(D.vd && /as in the confirmation baseline/.test(D.vd.why), 'e2e: missed, as the confirmation baseline did -> said so');
+  // Reuse: confirmation runs already made (an earlier --out, another
+  // worker's 64-seed run) are read, not run again.
+  const RU = evalOn('reuse', screen, 'clear', true, { confirmRuns: true });
+  ok(RU.vd && RU.vd.verdict === 'confirmed' && RU.code === 1 && /128 of 128 runs reused from --confirm-runs/.test(RU.out), `e2e: confirmation runs from --confirm-runs are reused and judged (exit ${RU.code})`);
+  // A change judged against its own base: the base tree's runs on the
+  // confirmation seeds stand in for the reference baseline.
+  const baseRunsMet = jsonl('base-met.jsonl', confRuns('met'));
+  const baseRunsMissed = jsonl('base-missed.jsonl', confRuns('clear'));
+  const baseRunsPart = jsonl('base-part.jsonl', confRuns('met', ['none']));
+  const BM = evalOn('base-runs-met', screen, 'clear', true, { cb: baseRunsMet });
+  ok(BM.vd && BM.vd.verdict === 'confirmed' && BM.vd.confirmBaselineMet && BM.code === 1, `e2e: a base tree's runs met it, the tip misses it on 64 seeds -> confirmed (exit ${BM.code})`);
+  const BX = evalOn('base-runs-missed', screen, 'clear', true, { cb: baseRunsMissed });
+  ok(BX.vd && BX.vd.verdict === 'not confirmed' && !BX.vd.confirmBaselineMet && BX.code === 0, `e2e: the base tree's runs missed it too -> not confirmed (exit ${BX.code})`);
+  const BP = evalOn('base-runs-part', screen, 'clear', true, { cb: baseRunsPart });
+  ok(BP.code === 2 && BP.vd && BP.vd.verdict === 'unjudged', `e2e: base runs without every arm -> unjudged, exit 2, never a pass (exit ${BP.code})`);
+  const bfr = E.baselineFromRuns(fs.readFileSync(baseRunsMet, 'utf8').trim().split('\n').map(l => JSON.parse(l)), SPEC, SPEC.days);
+  ok(bfr.goals.find(x => x.id === g.id).perPolicy.capable.met && !('playloop' in bfr.goals.find(x => x.id === g.id).perPolicy), 'baseline from runs: measured where every run is there, absent where none is');
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -3517,13 +3517,15 @@ function staffDeadfallDuty(Game, ctx) {
   } catch (e) { return 0; }
 }
 
-function counterPlay(Game, ctx) {
+// opts.noGarden: staff the duties without working the beds (the play-loop
+// bot gardens through its own screen, playloop.js garden()).
+function counterPlay(Game, ctx, opts) {
   try {
     if (!Game.playerAtHaven || !Game.playerAtHaven()) return;
     const day = (Game.state.scholar || {}).day || 0;
     if ((ctx._cpDay || 0) === day) return;
     ctx._cpDay = day;
-    workGarden(Game,ctx);
+    if (!(opts && opts.noGarden)) workGarden(Game,ctx);
     // fishing: the creek crew. Two fishers from day one — the early deficit
     // kills before the garden matures. Three when the pantry is critical.
     // (Three from day one was tried: more exposure killed more than the
@@ -6135,5 +6137,7 @@ module.exports.DEADFALL_PILE_WANT = DEADFALL_PILE_WANT;
 module.exports.DEADFALL_WANT = DEADFALL_WANT;
 module.exports.DOORSTEP_HUNGER = DOORSTEP_HUNGER;
 module.exports.donateSurplus = donateSurplus;
+module.exports.counterPlay = counterPlay; // playloop.js staffHaven
+module.exports.workWater = workWater; // playloop.js staffHaven
 module.exports.assignAnother = assignAnother; // sim-fishfallback-b proof test
 module.exports.abilityPressPlay = abilityPressPlay; // test-keepsake-payoffs (2026-11-14)
