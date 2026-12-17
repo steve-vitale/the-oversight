@@ -4569,7 +4569,7 @@
   "workFood": {
     "_doc": "Villager food comes from the work they actually did (foodStore.js, game.js villagerMealDay and the forage return; Steve 2026-12-17: \"tie to work, but villagers are pursuing different path with diffferent roles. some gaather wa more, others do moree hunting or looting, others stay home and ook or proess. but it should be tied to reality.\" and \"ver few things in this should be 'dice3 driven\"). There is no flat daily production: a villager who hauled water, kept the fire or walked away brought no food that day. A food trip brings home what the place held for this person: kcalPerPart for each part out working, times the ground (terrain, how picked over it is, its vigor, the plants this person knows there), the season, their body (job, age, health, how settled they are, what they learned at your side) and a small spread (spread, plus or minus) inside those causes. A hunter takes the game actually on the ground they walk, a fisher the fish in the water there, and both deplete it. Who goes is each person's lean: their path (pathLean), job (jobLean), temperament (temperLean) and range (homebodies cook), weighed against how short Haven is of targetDays of food for its people (leanWeight). Home cooks run the smoke racks. waterWork is the pulling-weight credit (kcal-equivalent) of one water run. Agent decision 2026-12-17; the numbers are set by simulation on non-goal seeds (evidence/2026-12-17/food).",
     "on": true,
-    "kcalPerPart": 2600,
+    "kcalPerPart": 5000,
     "spread": 0.1,
     "targetDays": 6,
     "leanWeight": 16,

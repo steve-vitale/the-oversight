@@ -2357,8 +2357,8 @@
    "area": "abilities",
    "why": "the fish duty never lets a Water Breathing holder dive (no villager path, as before 2026-12-16)",
    "file": "src/js/game.js",
-   "find": "if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) takes = Math.max(0, takes - 1);",
-   "replace": "if (false) takes = Math.max(0, takes - 1);",
+   "find": "if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) fParts = Math.max(0, fParts - 1 / (Number(FC.takesPerPart) || 1.5));",
+   "replace": "if (false) fParts = Math.max(0, fParts - 1 / (Number(FC.takesPerPart) || 1.5));",
    "checks": [
     {
      "cmd": "scripts/test-villager-leech-dive.js"

@@ -346,7 +346,12 @@ if (require.main === module) { (async () => {
   const panel = spawnSync(process.execPath, [path.join(__dirname, 'person-trust-panel-20261108.js')], {
     cwd: REPO,
     encoding: 'utf8',
-    env: process.env,
+    // WORK FOOD (2026-12-17, design change on purpose): the prereg errand
+    // baseline was recorded on the flat food day; with food from work,
+    // villagers forage instead of hauling water by design. This claim
+    // guards the trust writers, so the panel runs on the flat day it was
+    // registered on (WORKFOOD=0).
+    env: Object.assign({}, process.env, { WORKFOOD: '0' }),
     timeout: 120000,
   });
   if (panel.status !== 0) {
