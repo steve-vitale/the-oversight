@@ -36,6 +36,7 @@
 'use strict';
 const { capable, chooseOffers, capableTalk } = require('./capable');
 const FB = require('../lib/fight-choice-bot');
+const { counterPlay, workWater } = require('./competent');
 const CT = require('./commons-talk');
 
 // The play loop's own choices: nothing else is reached on Game.
@@ -496,6 +497,22 @@ function answerOffer(Game, P, ctx) {
   if (!P.st().scholar.abilityChoices) bump(ctx, 'plOffersTaken');
 }
 
+// Haven's duties: "Everyone at Haven" (People, stores, plans) is where a
+// player asks people to fish, cook, work the deadfalls and fetch water
+// (classic_reachable). The bot staffs them as competent does (counterPlay
+// without the beds, which the play loop works itself; workWater). Without
+// it the play-loop village stood on wood/water/stone and starved: villages
+// lost by day 90 on non-goal seeds 9101-9116, 13/16 without and 6/16 with
+// (with w12's Haven evening; evidence/2026-12-16/playloop-staffing).
+// PL_NOSTAFF=1 is the counterfactual arm.
+function staffHaven(Game, P, ctx) {
+  if (process.env.PL_NOSTAFF || P.over() || P.inCombat()) return;
+  const k = () => (ctx.cookStaffed || 0) + (ctx.fishStaffed || 0);
+  const b = k();
+  try { counterPlay(Game, ctx, { noGarden: true }); workWater(Game, ctx); } catch (e) { note(ctx, 'staff: ' + e.message); }
+  bump(ctx, 'plStaffed', k() - b);
+}
+
 // The people at Haven: "Everyone at Haven" opens the classic panel, where a
 // player sits and talks with whoever needs it most (playloop.js
 // classic_reachable: conversations open in the classic view). Capable's
@@ -571,6 +588,7 @@ const playloop = {
       if (P.journeyAtHome() && !P.st().journey) {
         finishAtHome(P, ctx);
         if (!process.env.PL_NOGARDEN) garden(P, ctx);
+        staffHaven(Game, P, ctx);
         talkAtHaven(Game, P, ctx);
         eatIfHungry(P, ctx);
         const told = P.fireEvening() || [];

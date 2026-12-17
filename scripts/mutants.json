@@ -2702,6 +2702,19 @@
      "cmd": "scripts/test-sim-value.js"
     }
    ]
+  },
+  {
+   "id": "playloop-bot-never-staffs",
+   "area": "instruments",
+   "why": "The play-loop bot staffs Haven's duties (fish, cook, deadfalls, water) as a player does through Everyone at Haven; without it the village stood on wood/water/stone and starved (villages lost by day 90 on non-goal seeds 9101-9116: 13/16 without, 6/16 with, on the tree merged with w12's Haven evening, evidence/2026-12-16/playloop-staffing)",
+   "file": "scripts/policies/playloop.js",
+   "find": "        staffHaven(Game, P, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
   }
  ]
 }
