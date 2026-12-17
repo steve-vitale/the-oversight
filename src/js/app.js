@@ -17599,7 +17599,9 @@
     if (s.relicChoices && !sheetQueued('offer-relic')) {
       relicSheet();
     }
-    if (s.tableChoices && !sheetQueued('the-table')) {
+    // The play loop draws the Table as its own screen (playloop-haven.js, C13).
+    const plTable = (() => { try { const H = globalThis.Scattering.PlayLoopHaven; return !!(H && H.drawsTable()); } catch (e) { console.warn('[playloop] table sheet', e); return false; } })();
+    if (s.tableChoices && !sheetQueued('the-table') && !plTable) {
       tableSheet();
     }
     // MOOT REDESIGN: post-System accusations auto-offer the case file sheet.

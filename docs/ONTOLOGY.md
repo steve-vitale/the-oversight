@@ -863,6 +863,21 @@ Off-screen blow-by-blow fights for villager-vs-monster meetings. Real rounds, re
 
 **Consumes:** Scattering.combat.roll, village health, agency xp, equipment, monsters data
 
+### field-stores (`fieldStores.js`)
+Snares, stashes and theft out in the wild (ledger C8; Steve 2026-12-15: "Idk about snare setting. Seems like snares should be wilderness only and they should be marked in the map. Anyone's snares, including other havens. Stealing is an event that can occur. Stashes should still exist, again."). Agent decision (OPEN-QUESTIONS, C8): setting stays, in the wilderness only; every haven keeps snare lines on the ground near its fire, and every snare you have seen is marked on the map, yours and theirs; a catch can be stolen out of a snare, both ways, as an event. Stashes are the classic personal caches (storage.js buryCache/digUpCache), made and dug up from the place screen. The engine rules stay the game's own: the player's snares are checkTraps (40% a day while the ground holds the animal, trap shyness), the other havens' lines roll the same odds on the same wildlife.
+
+**Provides:** isWildTile(x, y) -> true for open country (not Haven, a village, a ruin, a building, a street or a plaza), fieldStoreActions() -> the place screen's choices here: set a snare (each trap you hold), make and set one from what you carry (craft, a recipe you know), bury a stash, dig up your stash, empty another haven's snare, fieldStoreBuryOptions() -> what you could bury here [{id, label, sub}], fieldStoreDo(id) -> runs the choice through the game's own call (setTrap, buryCache, digUpCache) or the snare theft; {ok, line}, havenSnareDaily() -> the other havens' snare lines: set, sprung, emptied by their own people (called with checkTraps at the day's end), snaresOnMap() -> [{x, y, mine, owner, ownerName, holding}] every snare you have seen, and your stashes [{x, y, stash: true}], snareLedger() -> state.snareLog {mine, theirs, stolenFromUs, stolenByUs, seen} for sims and tests, ownStoreToPack(vid) -> kcal: a villager who becomes the bearer carries what they had put by (their own store, foodStore.js) in the pack; called from mantleBecome (wrapped)
+
+**Rules:**
+- wilderness_only: setTrap refuses on Haven, a village's ground, a ruin, a building, a street or a plaza, in the game's voice (code: setTrap wrapper)
+- same_odds_for_everyone: another haven's snare catches with the player's base odds (hunt.trap_catch base 0.4), only what the tile's wildlife holds, and each catch takes the animal off the tile and teaches it shyness (code: havenSnareDaily)
+- theft_is_an_event: a catch stolen from your snare is said, where and whose tracks, and the food goes to the thief's pantry; one you take from theirs may be seen, and then their trust and the shared ground's tension move (commons.js state, the same fields that stage raids) (code: checkTraps wrapper, fieldStoreDo 'rob')
+- if_you_dont_know_it_doesnt_show: another haven's snare is marked only once you have stood on its ground since it was set; yours always (code: snaresOnMap, travelTo wrapper)
+- one_store_per_keeper: the bearer's food is the pack and the stashes; a villager's own store (foodStore.js) is for villagers, so a successor's comes into the pack whole (kind, keeping, spoil day) and the Haven store closes; nothing kept is counted twice or lost (code: ownStoreToPack, mantleBecome wrapper)
+- numbers_from_simulation: the theft and seen rates are fallbacks marked here until a calibration replaces them; the catch odds are the engine's own (code: RATES)
+
+**Consumes:** mantleBecome (wrapped), ownStoreTake, stacksMatch, stockPantry, setTrap, craft, checkTraps, _trapCatchLine, tileAt (wrapped during checkTraps), travelTo (wrapped), foodCarcass, buryCache, digUpCache, playerCaches, hasItem, materialCount, stashState, state.otherVillages (x, y, name, pantryKcal, trust, commons), map.tiles[].traps/.wildlife/.trapShy
+
 ### fight-choices (`fightChoices.js`)
 The fight as choices, built from the real tbfight (ledger C11;
 
@@ -1155,6 +1170,21 @@ Haven growth milestones — the 12→24 population ladder (PROGRESSION.md §10, 
 
 **Consumes:** state.village.pantry, state.village.wood, stashState().materials (wood, stone), pantryKcalLive(v), worldMonsters(), spawnWorldMonster(), removeWorldMonster(), fieldFight(), resolveWildMonsterEncounter(), progDaily() (wrapped: daily tier check + raid tick), pantryCapKcal() (wrapped: longhouse +25%)
 
+### haven-life (`havenLife.js`)
+Haven's social life as the play loop's evening decisions (ledger C12, Steve 2026-12-15: "So many social mechanics."; and C13, the Table seat and titans' musters). The classic screens reach these through "Everyone at Haven" (the beats row, the Haven panel, the person card, the chat box, the feast sheet, the grave markers). This layer gathers the same decisions, with the classic's own authored words, as data the play loop draws one at a time and the play-loop bot answers: what Haven is waiting on you for (asks), the people at Haven and what you can do with each (people), and what you can call the whole fire to (gatherings). Every choice runs the game's own function, the one the classic button runs. Nothing here decides an outcome.
+
+**Provides:** havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, a justice confrontation, the Table's seat and the titans' war, havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice, havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each, havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, amends, mediate, support, rally, confront, their request, a use-name), havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName), havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); backing someone for the Table, havenGatherDo(id, arg) -> {ok, why}, havenTalk(vid) -> {ok}: opens the conversation (startConvo), havenTalkState(vid) -> {active, name, line, last, choices} (convoUI), havenTalkReply(vid, choiceId) -> {ok, ended} (convoTurn), havenTalkEnd(vid) -> {ok, ended} (endConvo), havenLifeLog() -> state.havenLifeLog {asks, answers, acts, talks, replies, gathers} counts by id for sims and tests
+
+**Rules:**
+- real_engine: every choice calls the same Game function with the same arguments as the classic button (code: ASKS[].answer, havenPersonDo, havenGatherDo)
+- authored_words: the text of each ask is the classic beat's own sentence (app.js beatsRowHTML, the Haven panel), its emoji dropped (code: ASKS[].text)
+- one_at_a_time: asks come in the classic row's order; the play loop shows the first (code: havenAsks)
+- adults_only: naming is a use-name for a living adult resident, through useNameAvailable and bestowUseName; there are no newborns (code: havenPersonActs 'usename')
+- doesnt_show: people show as Haven knows them (displayName), trust as the game's own bands (trustTone), never numbers (code: havenPeople)
+- table_never_gates_on_godhood: the seat is offered exactly when tablePreview says it is ready; nothing here reads godhood (code: ASKS table)
+
+**Consumes:** state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge, answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo, startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, npcMood, npcNeeds, trustTone, personActivityLine, hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink, callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage, villageLadder, feastBundleBuyOut, ladderCapstones, ladderCapstoneReady, ladderCapstoneDelivered, ladderDeliverCapstone, answerNationalChoice, _leaguePoolRate, nomadDrive.pendingChoice/changedTap/pendingVillageEncounter/villageTap, switchboard, switchboardCandidates, appointSwitchboard, claimRelay, switchboardLog, confrontSwitchboard, relayProbe, relayReroute, relayDeepen, relayCommune, pendingRelayScene, relaySceneById, relayAnswer, relayHas, relayLeanLabel, relayTranslate, relaySanctuary, relayAdvocate, relayRewrite, relaySkim, relaySight, relayCarry
+
 ### hierarchy (`hierarchy.js`)
 Inter-village hierarchy. Villages have relationships, rivalries, trade.
 
@@ -1352,6 +1382,19 @@ Procedural foundation. Procedural depth before more systems.
 - lived_events_written: true (code: lifeseed.js — recordLifeseedEvent writes vp.lifeseed.lived; convoDrift reads it)
 
 **Consumes:** state.seed
+
+### loot-claims (`lootClaims.js`)
+Who gets the loot (ledger C9; Steve 2026-12-15: "Yes some loot items should refill, others are first come first serve is my instinct but might need to be simulated"). Three classes of found loot already in the world: the rooms of a ruin or building (searchRoom), the found caches and wrecks (landmarks: cache, wreck) and a den's hoard (landmarks: lair, once its guardian is gone). Each class is either first come, first served (paid once, and the people of other havens and Haven's own people out working can take it before you) or refilling (it comes back some days after it was taken). Which class is which is set by the panel scripts/loot-panel.js and written to early-variety.json "loot"; the rates are marked fallbacks there.
+
+**Provides:** lootRules() -> {classes: {rooms, caches, hoard}} the rules in force (early-variety.json loot), lootClassOf(kind) -> 'rooms' | 'caches' | 'hoard' | null for a landmark kind ('lair' is the hoard), lootDaily() -> the day's claims: first-come loot taken by others, refilling loot come back (called from progDaily), lootTakenHere() -> {by, day, cls} when someone else took the loot on the bearer's tile and it is not yet told, lootLedger() -> state.lootClaims {taken: [...], refilled: [...], got: [...]} for sims and tests
+
+**Rules:**
+- first_come_is_real: loot another haven or Haven's own people took is gone for you; its food goes to them (the other haven's pantryKcal; one of ours carries it home as a haul, their keeper's share into their own store and the rest to Haven's pantry, never both), never into thin air (code: lootDaily, _lootGiveTaker)
+- learned_at_the_spot: you learn it was taken when you get there (the room, the cache), in the place's own words, with whose tracks if you could know them (code: searchRoom and landmarkArrive wrappers)
+- refill_is_the_same_loot: a refilled spot pays its own authored reward again (landmarks _lmGive, searchRoom's finds), never a new table (code: lootDaily)
+- numbers_from_simulation: the mode per class comes from scripts/loot-panel.js; take and refill rates are fallbacks marked in the data until a calibration replaces them (code: early-variety.json loot)
+
+**Consumes:** Game.data.earlyVariety.loot, state.pois (landmarks), state.searchedRooms (searchRoom), state.otherVillages, state.village, searchRoom (wrapped), landmarkArrive (wrapped), progDaily (wrapped), stockPantry, keepHaul, catchKindNamed, displayName, getPerson
 
 ### membership (`membership.js`)
 Village membership. Joining, leaving, exile status.
@@ -1680,6 +1723,18 @@ The fight in the play loop's place scene (ledger C11; Steve
 —
 
 **Consumes:** —
+
+### playloop-haven (`playloop-haven.js`)
+The play loop's Haven, its people and the wild's snares and stashes, drawn as the play loop's own cards (ledger C8, C12, C13). Evening at Haven: what Haven is waiting on you for, one decision at a time (havenAsks); Haven's people tonight and what you can do with each, the conversation itself, a use-name, and the whole fire (feast, graves, shelter, the realm's links, backing someone for the Table). The Table's own sitting (the seat, the doors, the finals) as a play-loop screen. On a place: set a snare, bury or dig up a stash, empty another haven's snare. On the dawn map: every snare you have seen and your stashes. DOM only: in node it does nothing; the engine is havenLife.js and fieldStores.js.
+
+**Provides:** Scattering.PlayLoopHaven.eveningCard(st) -> the evening's Haven card, or '' (an ask, the people list, a person, a conversation, a naming), Scattering.PlayLoopHaven.peopleRow() -> the evening's "Haven's people" choice, Scattering.PlayLoopHaven.tableScreen(st) -> the Table's sitting as a full play-loop screen while the Table waits on a choice, or '', Scattering.PlayLoopHaven.drawsTable() -> true while the play loop draws the Table (app.js then opens no Table sheet), Scattering.PlayLoopHaven.placeRows() -> the place screen's snare and stash choices, Scattering.PlayLoopHaven.placeRowsSplit() -> {top, later}: setting a held snare, digging your stash and an open bury list on top; the rest under "More here", Scattering.PlayLoopHaven.mapMarks(known) -> SVG marks for snares and stashes on the dawn map, Scattering.PlayLoopHaven.wire(root, h) -> wires this file's buttons (h: {rerender}), Scattering.PlayLoopHaven.ui -> this file's screen state
+
+**Rules:**
+- one_screen: one decision at a time; long lists (people, replies, the Table's prompt) are opened lists that scroll inside their card (DIRECTIVES, PHONE-FRAME) (code: askCard, listCard, talkCard, tableScreen)
+- real_engine: every press calls Game.havenAnswer / havenPersonDo / havenTalkReply / havenGatherDo / fieldStoreDo / chooseTableOption, which run the game's own functions (code: wire)
+- classic_reachable: "Everyone at Haven" stays at the foot of the people list (code: listCard)
+
+**Consumes:** Game.havenAsks/havenAnswer/havenPeople/havenPersonActs/havenPersonDo/havenTalkState/havenTalkReply/havenTalkEnd/havenGatherings/havenGatherDo (havenLife.js), Game.fieldStoreActions/fieldStoreBuryOptions/fieldStoreDo/snaresOnMap (fieldStores.js), Game.fieldChoices (fieldChoices.js: its snare row replaces ours), Game.chooseTableOption, state.scholar.tableChoices (table.js), Scattering.PlayLoop.ui (playloop.js)
 
 ### playloop-roads (`playloop-roads.js`)
 Villagers' own roads, told in their own words at the evening

@@ -2509,41 +2509,145 @@
    ]
   },
   {
-   "id": "table-bot-ignores-bar",
-   "area": "instruments",
-   "why": "the bots choose a door by its printed price and reads only, blind to the bar it closes on (before 2026-12-16), so they walk into doors the run cannot carry",
-   "file": "scripts/policies/capable.js",
-   "find": "      sc += bt;\n",
-   "replace": "",
+   "id": "snare-set-anywhere",
+   "area": "prey",
+   "why": "snares become settable at Haven and in a ruin: the wilderness-only rule (Steve 2026-12-15: \"snares should be wilderness only\") is gone; test-snare-theft.js must see setTrap set one at Haven",
+   "file": "src/js/fieldStores.js",
+   "find": "      if (this.map && !this.isWildTile(this.map.px, this.map.py)) {",
+   "replace": "      if (false && this.map && !this.isWildTile(this.map.px, this.map.py)) {",
    "checks": [
     {
-     "cmd": "scripts/test-table-door-bar.js"
+     "cmd": "scripts/test-snare-theft.js"
     }
    ]
   },
   {
-   "id": "table-bot-bar-unclamped",
-   "area": "instruments",
-   "why": "the bar term keeps rewarding margin past a safe one, so a far-over-the-bar door outbids a better-priced safe one for nothing",
-   "file": "scripts/policies/capable.js",
-   "find": "Math.max(-3, Math.min(2, margin))",
-   "replace": "Math.max(-3, margin)",
+   "id": "snare-theft-into-thin-air",
+   "area": "prey",
+   "why": "a catch stolen from your snare vanishes instead of feeding the thief's pantry; test-snare-theft.js must see their pantry not gain it",
+   "file": "src/js/fieldStores.js",
+   "find": "            near.pantryKcal = (near.pantryKcal || 0) + (kcal || 0);",
+   "replace": "            near.pantryKcal = (near.pantryKcal || 0) + 0;",
    "checks": [
     {
-     "cmd": "scripts/test-table-door-bar.js"
+     "cmd": "scripts/test-snare-theft.js"
     }
    ]
   },
   {
-   "id": "draft-role-swap-near-window",
-   "area": "godpath",
-   "why": "the real draft keeps the old kit-order look-ahead for distinct roles (before 2026-12-16), so a payoff-heavy draw shows two payoffs though the draw holds other roles",
-   "file": "src/js/godpath.js",
-   "find": "    if (R.roleWindow != null) shapeOpts.roleWindow = R.roleWindow > 0 ? R.roleWindow : rest.length;",
-   "replace": "",
+   "id": "haven-ask-answer-dropped",
+   "area": "conversation",
+   "why": "the evening's beg ask no longer runs the classic answer (answerBeg); test-haven-talk.js must see the beg still pending",
+   "file": "src/js/havenLife.js",
+   "find": "      answer: (G, p, c) => G.answerBeg(c) },",
+   "replace": "      answer: (G, p, c) => ({ ok: true }) },",
    "checks": [
     {
-     "cmd": "scripts/godpath/ladder.js"
+     "cmd": "scripts/test-haven-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-talk-reply-not-a-turn",
+   "area": "conversation",
+   "why": "a reply in the play loop's conversation no longer takes a turn (convoTurn); test-haven-talk.js must see the transcript not grow",
+   "file": "src/js/havenLife.js",
+   "find": "      const st = this.convoTurn(vid, choiceId);",
+   "replace": "      const st = { ended: false };",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-usename-for-anyone",
+   "area": "conversation",
+   "why": "a use-name is offered to anyone, trust or not (the naming rite's gate dropped); test-haven-talk.js must see a stranger offered one",
+   "file": "src/js/havenLife.js",
+   "find": "      try { if (G.useNameAvailable && G.useNameAvailable(vid)) out.push(",
+   "replace": "      try { if (G.useNameAvailable) out.push(",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "table-evening-seat-unready",
+   "area": "table",
+   "why": "the evening's seat can be pressed when the Table says it is not ready; test-table-evening.js must see the unready seat offered as pressable",
+   "file": "src/js/havenLife.js",
+   "find": "choices: [ch('seat', 'Take your seat', '', !!tp.ready, tp.why || '')], later: true };",
+   "replace": "choices: [ch('seat', 'Take your seat', '', true, '')], later: true };",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-evening.js"
+    }
+   ]
+  },
+  {
+   "id": "table-evening-seat-skips-taker",
+   "area": "table",
+   "why": "the evening's seat skips who sits (tableOfferSeatTaker) and sits as the bearer; test-table-evening.js must see no seat-taker choice",
+   "file": "src/js/havenLife.js",
+   "find": "      answer: (G, tp) => { const r = G.tableOfferSeatTaker ? G.tableOfferSeatTaker() : G.tableTakeSeat();",
+   "replace": "      answer: (G, tp) => { const r = G.tableTakeSeat();",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-evening.js"
+    }
+   ]
+  },
+  {
+   "id": "loot-taken-into-thin-air",
+   "area": "food",
+   "why": "loot another haven takes first never reaches their pantry; test-loot-pantry.js must see their pantry not gain the cache's food",
+   "file": "src/js/lootClaims.js",
+   "find": "      if (c.kind === 'haven') c.v.pantryKcal = Math.max(0, (c.v.pantryKcal || 0) + kcal);",
+   "replace": "      if (c.kind === 'haven') c.v.pantryKcal = Math.max(0, (c.v.pantryKcal || 0) + 0);",
+   "checks": [
+    {
+     "cmd": "scripts/test-loot-pantry.js"
+    }
+   ]
+  },
+  {
+   "id": "loot-refill-never",
+   "area": "food",
+   "why": "a refilling class never comes back; test-loot-pantry.js must see the cache still taken after refillDays",
+   "file": "src/js/lootClaims.js",
+   "find": "          if (r.mode === 'refill' && p.doneDay != null && d - p.doneDay >= r.refillDays) {",
+   "replace": "          if (r.mode === 'refill' && p.doneDay != null && d - p.doneDay >= r.refillDays * 99) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-loot-pantry.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-links-never-asked",
+   "area": "conversation",
+   "why": "the evening reads Haven's links from a field that does not exist, so a link's demand never reaches the evening; test-haven-talk-asks.js must miss the link ask",
+   "file": "src/js/havenLife.js",
+   "find": "try { links = G.villageLinks ? G.villageLinks('haven') : []; }",
+   "replace": "try { links = ((G.hierarchyState ? G.hierarchyState() : {}).links || []); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk-asks.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-national-answer-dropped",
+   "area": "conversation",
+   "why": "the national court ask no longer calls answerNationalChoice; test-haven-talk-asks.js must notice",
+   "file": "src/js/havenLife.js",
+   "find": "      answer: (G, pn, c) => G.answerNationalChoice(c) },",
+   "replace": "      answer: (G, pn, c) => ({ ok: true }) },",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-talk-asks.js"
     }
    ]
   },
@@ -2704,41 +2808,28 @@
    ]
   },
   {
-   "id": "playloop-bot-never-staffs",
+   "id": "table-last-chance-never",
    "area": "instruments",
-   "why": "The play-loop bot staffs Haven's duties (fish, cook, deadfalls, water) as a player does through Everyone at Haven; without it the village stood on wood/water/stone and starved (villages lost by day 90 on non-goal seeds 9101-9116: 13/16 without, 6/16 with, on the tree merged with w12's Haven evening, evidence/2026-12-16/playloop-staffing)",
+   "why": "the play-loop bot never takes the Table seat while Haven goes under, so play-loop sims never play a Table (C13); test-table-last-chance.js must see the seat left untaken at four people",
    "file": "scripts/policies/playloop.js",
-   "find": "        staffHaven(Game, P, ctx);",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/test-playloop-policy.js"
-    }
-   ]
-  },
-  {
-   "id": "playloop-bot-walks-out-hurt",
-   "area": "instruments",
-   "why": "Hurt at dawn (Health under 40 of 100) with food at home, the play-loop bot rests at Haven as a player would; without the read a guide caught twice was walked out at 20 HP on day 7 and died (w6, 2026-12-17). 40 was neutral for the village on 64 non-goal holdouts, 70 lost 9 more villages (evidence/2026-12-17/playloop-rest)",
-   "file": "scripts/policies/playloop.js",
-   "find": "  return hp < h && days >= 1;",
+   "find": "  if (process.env.PL_TABLE_STRICT === '1') return false;",
    "replace": "  return false;",
    "checks": [
     {
-     "cmd": "scripts/test-playloop-policy.js"
+     "cmd": "scripts/test-table-last-chance.js"
     }
    ]
   },
   {
-   "id": "playloop-rest-ignores-empty-pantry",
+   "id": "table-last-chance-last-night-ignored",
    "area": "instruments",
-   "why": "With under a day of food at home, the hurt bearer still goes out: someone has to bring food in (the dawn rest read yields to an empty pantry, evidence/2026-12-17/playloop-rest)",
+   "why": "the play-loop bot lets Haven scatter on the last empty night with the Table seat ready (Havens fell that way with full rosters); test-table-last-chance.js must see the seat left untaken on that night",
    "file": "scripts/policies/playloop.js",
-   "find": "  return hp < h && days >= 1;",
-   "replace": "  return hp < h;",
+   "find": "  const lastNight = !!rs.warning && (rs.kcal || 0) <= 0 && rs.remaining <= 1;",
+   "replace": "  const lastNight = false;",
    "checks": [
     {
-     "cmd": "scripts/test-playloop-policy.js"
+     "cmd": "scripts/test-table-last-chance.js"
     }
    ]
   },
@@ -3236,6 +3327,32 @@
    "checks": [
     {
      "cmd": "scripts/test-garden-keeper-cover.js"
+    }
+   ]
+  },
+  {
+   "id": "loot-ours-kept-and-stocked",
+   "area": "food",
+   "why": "what one of ours finds first is counted twice: the keeper's share goes into their own store and the whole find into Haven's pantry too (one store per keeper, foodStore.js); test-loot-pantry.js must see pantry plus kept exceed the find",
+   "file": "src/js/lootClaims.js",
+   "find": "        const toPantry = kcal - kept;",
+   "replace": "        const toPantry = kcal;",
+   "checks": [
+    {
+     "cmd": "scripts/test-loot-pantry.js"
+    }
+   ]
+  },
+  {
+   "id": "successor-store-left-behind",
+   "area": "prey",
+   "why": "a villager who becomes the bearer leaves their kept food in a Haven store no keeper draws on (the bearer is never a keeper), a second store for one keeper; test-snare-theft.js must see the pack not holding it",
+   "file": "src/js/fieldStores.js",
+   "find": "        try { this.ownStoreToPack(newId); } catch (e) { console.warn('[fieldStores] own store to pack', e); }",
+   "replace": "        try { void newId; } catch (e) { console.warn('[fieldStores] own store to pack', e); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-snare-theft.js"
     }
    ]
   },
@@ -3942,6 +4059,84 @@
    ]
   },
   {
+   "id": "table-bot-ignores-bar",
+   "area": "instruments",
+   "why": "the bots choose a door by its printed price and reads only, blind to the bar it closes on (before 2026-12-16), so they walk into doors the run cannot carry",
+   "file": "scripts/policies/capable.js",
+   "find": "      sc += bt;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
+  },
+  {
+   "id": "table-bot-bar-unclamped",
+   "area": "instruments",
+   "why": "the bar term keeps rewarding margin past a safe one, so a far-over-the-bar door outbids a better-priced safe one for nothing",
+   "file": "scripts/policies/capable.js",
+   "find": "Math.max(-3, Math.min(2, margin))",
+   "replace": "Math.max(-3, margin)",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
+  },
+  {
+   "id": "draft-role-swap-near-window",
+   "area": "godpath",
+   "why": "the real draft keeps the old kit-order look-ahead for distinct roles (before 2026-12-16), so a payoff-heavy draw shows two payoffs though the draw holds other roles",
+   "file": "src/js/godpath.js",
+   "find": "    if (R.roleWindow != null) shapeOpts.roleWindow = R.roleWindow > 0 ? R.roleWindow : rest.length;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/ladder.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-bot-never-staffs",
+   "area": "instruments",
+   "why": "The play-loop bot staffs Haven's duties (fish, cook, deadfalls, water) as a player does through Everyone at Haven; without it the village stood on wood/water/stone and starved (villages lost by day 90 on non-goal seeds 9101-9116: 13/16 without, 6/16 with, on the tree merged with w12's Haven evening, evidence/2026-12-16/playloop-staffing)",
+   "file": "scripts/policies/playloop.js",
+   "find": "        staffHaven(Game, P, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-bot-walks-out-hurt",
+   "area": "instruments",
+   "why": "Hurt at dawn (Health under 40 of 100) with food at home, the play-loop bot rests at Haven as a player would; without the read a guide caught twice was walked out at 20 HP on day 7 and died (w6, 2026-12-17). 40 was neutral for the village on 64 non-goal holdouts, 70 lost 9 more villages (evidence/2026-12-17/playloop-rest)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return hp < h && days >= 1;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-rest-ignores-empty-pantry",
+   "area": "instruments",
+   "why": "With under a day of food at home, the hurt bearer still goes out: someone has to bring food in (the dawn rest read yields to an empty pantry, evidence/2026-12-17/playloop-rest)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return hp < h && days >= 1;",
+   "replace": "  return hp < h;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
    "id": "kin-daughter-fate-custody",
    "area": "brain",
    "why": "adults only (Steve: \"There aren't supposed to be kids.\"): the daughter's fates must be a grown woman's; here the custody line is back",
@@ -4023,6 +4218,113 @@
    "checks": [
     {
      "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-walks-out",
+   "area": "gardens",
+   "why": "the standing garden keeper walks out on a voluntary forage again, so the beds lose the hand named for them",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (v.gardenKeeper === rid && this.gardenPlots && this.gardenPlots().length) {",
+   "replace": "if (false && v.gardenKeeper === rid) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-garden-cultivation.js"
+    }
+   ]
+  },
+  {
+   "id": "village-fright-old-tile",
+   "area": "gardens",
+   "why": "a monster attack rattles the village only when the bearer stands on tile (4,4), never at an adopted fire",
+   "file": "src/js/game.js",
+   "find": "const atHaven = this.map.px === _home.x && this.map.py === _home.y;",
+   "replace": "const atHaven = this.map.px === 4 && this.map.py === 4;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "leave-hall-old-tile",
+   "area": "gardens",
+   "why": "walking out clears the first Haven tile's grounds, never the adopted fire's",
+   "file": "src/js/game.js",
+   "find": "const ht = this.tileAt(_hh.x, _hh.y);",
+   "replace": "const ht = this.tileAt(4, 4);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-home.js"
+    }
+   ]
+  },
+  {
+   "id": "far-hands-kinder-year",
+   "area": "food",
+   "why": "a neighbour off-screen makes food at the flat old rate whatever the curve and season, a kinder world than Haven lives in",
+   "file": "src/js/game.js",
+   "find": "const fromTurf = Math.min(village.population * perPerson * strategyBonus * land, turf);",
+   "replace": "const fromTurf = Math.min(village.population * perPerson * strategyBonus, turf);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
+  },
+  {
+   "id": "far-ranging-kinder-year",
+   "area": "food",
+   "why": "a neighbour's unmapped ranging covers 60% of need in any season",
+   "file": "src/js/game.js",
+   "find": "const ranged = Math.min(stillHungry, need * 0.6 * land);",
+   "replace": "const ranged = Math.min(stillHungry, need * 0.6);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
+  },
+  {
+   "id": "far-land-no-season",
+   "area": "food",
+   "why": "the far land factor drops the season, so neighbours never have a lean season",
+   "file": "src/js/game.js",
+   "find": "try { if (this.seasonFoodFactor) { const s = this.seasonFoodFactor(day);",
+   "replace": "try { if (false) { const s = this.seasonFoodFactor(day);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
+  },
+  {
+   "id": "far-land-haven-day",
+   "area": "food",
+   "why": "a catch-up reads today's land for every past day it lives, not the day being lived",
+   "file": "src/js/game.js",
+   "find": "const land = this.farLandFactor(village.day);",
+   "replace": "const land = this.farLandFactor((this.state.scholar || {}).day);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
+    }
+   ]
+  },
+  {
+   "id": "far-linked-week-kinder",
+   "area": "food",
+   "why": "a linked village's light week ignores the year",
+   "file": "src/js/game.js",
+   "find": "var land = this.farLandFactor(v.day || 0);",
+   "replace": "var land = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-far-season.js"
     }
    ]
   },
