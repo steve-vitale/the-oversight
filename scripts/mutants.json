@@ -2095,10 +2095,10 @@
   {
    "id": "haven-scatter-never-breaks",
    "area": "godpath",
-   "why": "a rout that catches someone unsheltered no longer breaks Haven (Steve 2026-12-16: a monster or human raid lets people scatter); test-haven-scatter must notice",
+   "why": "a rout that overwhelms Haven no longer breaks it (Steve 2026-12-16: a monster or human raid lets people scatter); test-haven-scatter must notice",
    "file": "src/js/havenGrowth.js",
-   "find": "const breaks = unsheltered.length > 0 && typeof this.scatterHaven === 'function';",
-   "replace": "const breaks = false && unsheltered.length > 0 && typeof this.scatterHaven === 'function';",
+   "find": "const breaks = overwhelmed && typeof this.scatterHaven === 'function';",
+   "replace": "const breaks = false && overwhelmed && typeof this.scatterHaven === 'function';",
    "checks": [
     {
      "cmd": "scripts/godpath/test-haven-scatter.js"
