@@ -70,9 +70,12 @@ const K = require('./lib'), T = K.reporter('haven-rout');
     // Two caught outside, the rest sheltered at home (coordinator decision
     // 2026-12-16: one or two caught out do not break a Haven): Haven stands,
     // and those caught outside run off at about scatterChance, as before.
+    // Since 2026-12-17 the sheltered hold the hall (havenRout counts them as
+    // able defenders), so this raid outnumbers all 11 at home (was 8; test
+    // updated with the change).
     let ran = 0, could = 0, broke = 0;
     for (let i = 0; i < 60; i++) {
-      const S = scene({ raiders: 8, away: 0 });
+      const S = scene({ raiders: 12, away: 0 });
       const out = new Set(S.npcs.slice(0, 2));
       G.isSheltered = (id) => !out.has(id);
       const o = G.havenRout(S.raiders, S.hx, S.hy);
@@ -88,10 +91,16 @@ const K = require('./lib'), T = K.reporter('haven-rout');
   { const S = scene({ raiders: 1, away: 11 }); T.ok('CONTROL: one raider alone is not a rout', G.havenRout(S.raiders, S.hx, S.hy) === null); }
   { const S = scene({ raiders: 3, away: 9 }); S.raiders.forEach(m => { m.hp = 0; }); T.ok('CONTROL: raiders killed in the night rout no one', G.havenRout(S.raiders, S.hx, S.hy) === null); }
   {
-    const S = scene({ raiders: 5, away: 0, sheltered: true });
+    // The sheltered hold the hall (2026-12-17): 11 able behind the door
+    // against 5 is no rout; against 12 the stores are sacked, nobody
+    // scatters (was: 5 raiders sacked a fully sheltered Haven; test updated
+    // with the change).
+    const S0 = scene({ raiders: 5, away: 0, sheltered: true });
+    T.ok('CONTROL: everyone sheltered and able, 11 against 5: they hold the hall, no rout', G.havenRout(S0.raiders, S0.hx, S0.hy) === null);
+    const S = scene({ raiders: 12, away: 0, sheltered: true });
     const r0 = S.v.roster.length;
     const out = G.havenRout(S.raiders, S.hx, S.hy);
-    T.ok('everyone sheltered: the stores are sacked, nobody scatters', !!out && out.scattered.length === 0 && S.v.roster.length === r0);
+    T.ok('everyone sheltered but outnumbered: the stores are sacked, nobody scatters', !!out && out.scattered.length === 0 && S.v.roster.length === r0);
   }
 
   T.section('wired into the raid night');

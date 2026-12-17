@@ -294,7 +294,10 @@ function spawnAt(G, x, y, pred) {
   const held2 = G.havenRout(r2, hx2, hy2);
   T.ok('raiders not outnumbering the able at home: no rout', held2 === null && !G.scatterState());
   {
-    // One caught outside, the rest of the village sheltered at home.
+    // One caught outside, the rest of the village sheltered at home. Since
+    // 2026-12-17 the sheltered hold the hall (havenRout counts them as able
+    // defenders; coordinator's review of the muster), so the raid that routs
+    // must outnumber everyone able at home (test updated with the change).
     v = freshRun(G);
     const all3 = others(G);
     const out1 = all3[0];
@@ -302,7 +305,7 @@ function spawnAt(G, x, y, pred) {
     G.isSheltered = (id) => id !== out1;
     const hx4 = v.px != null ? v.px : 4, hy4 = v.py != null ? v.py : 4;
     v.away = {}; v.health = v.health || {}; v.health[out1] = 90;
-    const r4 = [spawnAt(G, hx4, hy4, weak), spawnAt(G, hx4, hy4, weak), spawnAt(G, hx4, hy4, weak)];
+    const r4 = all3.map(() => spawnAt(G, hx4, hy4, weak)).concat([spawnAt(G, hx4, hy4, weak)]);
     const one = G.havenRout(r4, hx4, hy4);
     T.ok('one caught outside among many sheltered: a rout, but Haven stands', !!one && !one.scatter && !G.scatterState() && G.tileAt(hx4, hy4).type === 'haven', JSON.stringify(one && { standing: one.standing, scattered: one.scattered, home: all3.length }));
     // The same night, but the one caught outside is down: the defenders fell.
@@ -312,7 +315,7 @@ function spawnAt(G, x, y, pred) {
     G.isSheltered = (id) => id !== out2;
     const hx5 = v.px != null ? v.px : 4, hy5 = v.py != null ? v.py : 4;
     v.away = {}; v.health = v.health || {}; v.health[out2] = 30;
-    const r5 = [spawnAt(G, hx5, hy5, weak), spawnAt(G, hx5, hy5, weak), spawnAt(G, hx5, hy5, weak)];
+    const r5 = all4.map(() => spawnAt(G, hx5, hy5, weak)).concat([spawnAt(G, hx5, hy5, weak)]);
     const fell = G.havenRout(r5, hx5, hy5);
     G.isSheltered = keep3;
     T.ok('every one caught outside is down: the defenders fell, Haven breaks', !!fell && !!fell.scatter && G.scatterActive(), JSON.stringify(fell && { standing: fell.standing, scatter: !!fell.scatter }));
