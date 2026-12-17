@@ -104,19 +104,23 @@ function observe(Game, obs) {
   // bearer held while they bore Haven's System: most magic, a class, gods.
   const who = Game.villagerId || '?';
   let ten = obs.tenure[obs.tenure.length - 1];
-  if (!ten || ten.who !== who) { const prev = ten; ten = { who, from: d, magic: 0, cls: false, gods: [], heirsFree: prev ? prev.free : null }; obs.tenure.push(ten); }
+  if (!ten || ten.who !== who) { const prev = ten; ten = { who, from: d, magic: 0, cls: false, gods: [], heirsFree: prev ? prev.free : null, heirTrust: prev ? prev.topTrust : null, heirFreeTrust: prev ? prev.freeTrust : null }; obs.tenure.push(ten); }
   // physical heirs (2026-12-17, tracks.json systemRefusal): how many living
   // villagers hold no magic, so a successor could be physical. heirsFree on a
   // row is the count the day before that bearer took the System.
   try {
     const v = (Game.state && Game.state.village) || {};
-    let free = 0;
+    // topTrust / freeTrust: the most any villager, and any magic-free one,
+    // trusts the bearer (the village hands the System to the top one).
+    let free = 0, topTrust = null, freeTrust = null;
     for (const id of (Game.npcIds ? Game.npcIds() : [])) {
       if (id === who) continue;
+      const t = (v.trust || {})[id] || 0;
+      if (topTrust == null || t > topTrust) topTrust = t;
       const held = (v.npcAbilities || {})[id] || [];
-      if (!held.some(a => { const def = Game.abilityDef ? Game.abilityDef((a && (a.evolvedFrom || a.id)) || a) : null; return def && def.lane === 'magic'; })) free++;
+      if (!held.some(a => { const def = Game.abilityDef ? Game.abilityDef((a && (a.evolvedFrom || a.id)) || a) : null; return def && def.lane === 'magic'; })) { free++; if (freeTrust == null || t > freeTrust) freeTrust = t; }
     }
-    ten.free = free;
+    ten.free = free; ten.topTrust = topTrust; ten.freeTrust = freeTrust;
   } catch (e) { obs.errors.push('heirs: ' + e.message); }
   try {
     const cls = Game.godpathClass ? Game.godpathClass('player') : null;

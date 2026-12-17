@@ -1167,11 +1167,14 @@ function tableRoad(Game, ctx) {
 }
 
 // ---------- 4. HELD CONVERSATIONS ----------
-function needScore(Game, vid) {
+function needScore(Game, vid, ctx) {
   let sc = 0;
   try { const c = Game.convoGet ? Game.convoGet(vid) : null; const w = c && c.want; if (w && w.id && !w.resolution) sc += 100; } catch (e) { /* no convo record yet */ }
   try { const m = Game.npcMood ? Game.npcMood(vid) : null; if (m === 'grieving' || m === 'scared') sc += 50; } catch (e) { /* mood unreadable */ }
   try { const t = ((Game.state.village || {}).trust || {})[vid]; sc += Math.max(0, 60 - (t == null ? 15 : t)); } catch (e) { /* no trust row */ }
+  // ctx.capCourt (2026-12-17, ambition.js, the physical arm): who the bearer
+  // means to win over sits higher in the evening's talk. Unset: unchanged.
+  if (ctx && typeof ctx.capCourt === 'function') { try { sc += ctx.capCourt(Game, vid) || 0; } catch (e) { note(ctx, 'capCourt: ' + e.message); } }
   return sc + rnd();
 }
 function capableTalk(Game, ctx) {
@@ -1185,7 +1188,7 @@ function capableTalk(Game, ctx) {
       try { const p = Game.getPerson(id); return p && !p.dead; } catch (e) { return false; }
     });
     if (!alive.length) return;
-    const ranked = alive.map(v => ({ v, sc: needScore(Game, v) })).sort((a, b) => b.sc - a.sc);
+    const ranked = alive.map(v => ({ v, sc: needScore(Game, v, ctx) })).sort((a, b) => b.sc - a.sc);
     for (const { v } of ranked.slice(0, 2)) {
       if (Game.over) break;
       const before = ctx.deepTurns || 0;

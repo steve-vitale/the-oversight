@@ -227,7 +227,7 @@ function godIntent(Game, ctx) {
   _ambGame = Game;
   if (process.env.AMBITION_INTENT === '0') return;
   const mode = process.env.AMBITION_PATH;
-  if (mode === 'none' || mode === 'physical') { ctx.ambPath = null; ctx.capOfferPriority = null; ctx.offerGuard = (G) => guardSheet(G, ctx, mode); guardSheet(Game, ctx, mode); return; }
+  if (mode === 'none' || mode === 'physical') { ctx.ambPath = null; ctx.capOfferPriority = null; ctx.offerGuard = (G) => guardSheet(G, ctx, mode); if (mode === 'physical') ctx.capCourt = courtFree; guardSheet(Game, ctx, mode); return; }
   const pick = choosePath(Game, ctx);
   if (!pick) return;
   if (ctx.ambPath !== pick.path) { if (ctx.ambPath) bump(ctx, 'ambPathChanges'); ctx.ambPathWhy = pick.why; ctx.ambPathDay = day(Game); }
@@ -237,6 +237,43 @@ function godIntent(Game, ctx) {
   const { c } = pathCounts(Game);
   ctx.ambPathHeld = c[pick.path] || 0;
   try { const cls = Game.godpathClass && Game.godpathClass('player'); if (cls && !cls.lapsed && !ctx.ambClassDay) { ctx.ambClassDay = day(Game); ctx.ambClass = cls.path + ':' + cls.subclass; } } catch (e) { note(ctx, 'class read: ' + e.message); }
+}
+
+// COURT THE FREE (2026-12-17, coordinator Q1 b): the physical bearer wants a
+// physical heir, and the village hands the System to whoever trusts the
+// bearer most (ledger.js playerDeath). So once the System is here, the
+// evening's talk (capable.js capableTalk, ctx.capCourt) seeks out the people
+// who hold no magic, the ones who refused it (tracks.json systemRefusal).
+// What a player sees: who holds an ability and who does not. COURT_FREE=0
+// turns it off (the counterfactual).
+const COURT_BONUS = 120;
+function holdsMagic(Game, vid) {
+  const held = (V(Game).npcAbilities || {})[vid] || [];
+  return held.some(a => { const id = (a && (a.evolvedFrom || a.id)) || a; const d = has(Game, 'abilityDef') ? Game.abilityDef(id) : null; return !!(d && d.lane === 'magic'); });
+}
+function courtFree(Game, vid) {
+  if (process.env.COURT_FREE === '0' || !Game.state.systemArrived) return 0;
+  return holdsMagic(Game, vid) ? 0 : COURT_BONUS;
+}
+// The gift half. Past 90, trust moves one point at a time and only for a
+// real meal (game.js trustGainProgressive; giveFood's deed scales with the
+// meal), and a village's favourites sit at 90 together, so talk alone never
+// lifts a magic-free person above them (evidence/2026-12-17/court-free).
+// Once a day at Haven, while the most trusting magic-free person present
+// trusts the bearer no more than the most trusting magic holder, the bearer
+// gives them a meal from the pack, when fed enough to spare it.
+function courtGift(Game, ctx) {
+  if (!ctx.capCourt || process.env.COURT_FREE === '0' || !Game.state.systemArrived) return;
+  if (busy(Game) || !atHaven(Game) || !has(Game, 'giveFood') || kcalFrac(Game) < 0.5) return;
+  if (!oncePer(ctx, 'courtgift', day(Game))) return;
+  const tr = V(Game).trust || {}, me = Game.villagerId, at = (id) => (tr[id] == null ? 10 : tr[id]);
+  let held = -1;
+  for (const id of (has(Game, 'npcIds') ? Game.npcIds() : [])) if (id !== me && holdsMagic(Game, id)) held = Math.max(held, at(id));
+  const free = harvestNeighbors(Game).present.filter(id => !holdsMagic(Game, id)).sort((a, b) => at(b) - at(a))[0];
+  if (!free || at(free) > held) return;
+  bump(ctx, 'ambCourtTries');
+  if (!ownFoodFirst(Game, ctx)) { bump(ctx, 'ambCourtNoFood'); return; } // the bearer's own food, never the pot's
+  if (Game.giveFood(free, 'meal')) bump(ctx, 'ambCourtGifts');
 }
 
 // A1 THE COMMITTED SHEET (2026-12-15, paths-win.js): one rule for every
@@ -947,4 +984,4 @@ function ambitionSummary(ctx) {
   return out;
 }
 
-module.exports = { godIntent, draftForPath, workTheDeed, harvestFeed, deedUpkeep, deedFight, gateSnapshot, vetHunt, refusalReady, capstones, peerBonds, courtAFire, lateWar, enterContest, holdFull, ambitionSummary, choosePath, priorityFor, fullMissing, guard };
+module.exports = { godIntent, courtFree, courtGift, draftForPath, workTheDeed, harvestFeed, deedUpkeep, deedFight, gateSnapshot, vetHunt, refusalReady, capstones, peerBonds, courtAFire, lateWar, enterContest, holdFull, ambitionSummary, choosePath, priorityFor, fullMissing, guard };
