@@ -3864,6 +3864,23 @@
    ]
   },
   {
+   "id": "kin-daughter-fate-custody",
+   "area": "brain",
+   "why": "adults only (Steve: \"There aren't supposed to be kids.\"): the daughter's fates must be a grown woman's; here the custody line is back",
+   "edits": [
+    {
+     "file": "src/data/lifeseeds.json",
+     "find": "\"had her own place across town, and a key to {first}'s\",",
+     "replace": "\"is with her other parent, or was\","
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-kin-adults.js"
+    }
+   ]
+  },
+  {
    "id": "goals-confirm-runs-ignored",
    "area": "instruments",
    "why": "confirmation runs already made (--confirm-runs) must be reused; here they are ignored, so the slip goes unjudged or is run again",
