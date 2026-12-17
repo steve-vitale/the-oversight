@@ -34,7 +34,7 @@
 //          is here (the pack sheet's Drink)
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
-const { capable, chooseOffers, scoreTableOption, capableTalk, heldReadsWinning } = require('./capable');
+const { capable, chooseOffers, scoreTableOption, capableTalk, heldReadsWinning, wearKeepsakes } = require('./capable');
 const { priceReady: tablePriceReady } = require('./table-judgment');
 const FB = require('../lib/fight-choice-bot');
 const { counterPlay, workWater } = require('./competent');
@@ -58,6 +58,12 @@ const SURFACE = [
   'havenAsks', 'havenAnswer', 'havenPeople', 'havenPersonDo', 'havenTalkState', 'havenTalkReply', 'havenTalkEnd',
   'havenGatherings', 'havenGatherDo', 'havenLifeLog', 'fieldStoreActions', 'fieldStoreBuryOptions', 'fieldStoreDo',
   'snaresOnMap', 'snareLedger', 'lootLedger', 'tablePreview', 'tableState', 'chooseTableOption',
+  // The pack sheet's Equip / Wear buttons (app.js invSheet: equip, the
+  // accessory Wear: equipAccessory).
+  'equip', 'equipAccessory',
+  // The classic pantry sheet's Pack (reached from "Everyone at Haven":
+  // people, stores, plans): food and the well's water into the pack.
+  'takeFromPantryBulk',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -97,10 +103,28 @@ function surface(Game) {
   // The Table screen's read, as a player reads the price at the door and
   // the prompt: capable's own judgment and scoring (table-judgment.js).
   P.tableJudge = () => tablePriceReady(Game);
-  P.tableScore = (o, T, prompt, ctx) => scoreTableOption(Game, o, T, prompt, ctx);
+  // Capable's scoring without its coin (review 2026-12-17: the door was a
+  // near tie broken by a 0-2 jitter; Steve 2026-12-17, "very few things in
+  // this should be 'dice' driven"): the door that fits what this run earned
+  // (its printed price, the reads it meets, the bar, the path's strength,
+  // the branch) wins, and a true tie goes to the first door on the screen.
+  P.tableScore = (o, T, prompt, ctx) => {
+    const coin = global.__policyRandom;
+    global.__policyRandom = () => 0;
+    try { return scoreTableOption(Game, o, T, prompt, ctx); } finally { global.__policyRandom = coin; }
+  };
   P.inTableFight = () => !!(Game.tbfight && !Game.tbfight.over);
   // The scattering clock the pantry warning reads (empty nights left).
   P.reserve = () => (typeof Game.pantryReserveStatus === 'function' ? Game.pantryReserveStatus() : null);
+  // The pack sheet's item rows: what each thing is (its data entry) and the
+  // slot its Equip/Wear button routes it to (equipment.js, the same calls
+  // the sheet makes); who the bearer is (their temperament weighs gear the
+  // way equipment.js autoEquip weighs it for every villager).
+  P.itemDef = (it) => (Game.data.items || []).find(d => d.id === (it && (it.itemId || it.id))) || null;
+  P.itemDefs = () => Game.data.items || [];
+  P.equipment = () => (globalThis.Scattering && globalThis.Scattering.equipment) || null;
+  P.personality = () => { try { const p = Game.getPerson(Game.villagerId); return (p && p.personality) || {}; } catch (e) { return {}; } };
+  P.wearKeepsakes = (ctx) => wearKeepsakes(Game, ctx);
   return P;
 }
 
@@ -111,7 +135,11 @@ function rnd() {
 function bump(ctx, k, n) { ctx[k] = (ctx[k] || 0) + (n == null ? 1 : n); }
 function note(ctx, msg) { (ctx.plErrors = ctx.plErrors || []).push(msg); if (ctx.plErrors.length > 50) ctx.plErrors.shift(); }
 
-const FOOD_ACTS = { forage: ['Forage', 'Search', 'Fish'], hunt: ['Stalk', 'Hunt', 'Forage'], explore: ['Search', 'Forage'], visit: [], tend: [] };
+// Fish comes before Search: a Search loop that reaches the turn-back hour
+// ends the place's work, so fishing listed after it was never reached (1
+// cast in 32 runs, review 2026-12-17). Where the place offers a cast (water
+// here and a line in the pack, fieldChoices.js), a day out fishes it.
+const FOOD_ACTS = { forage: ['Forage', 'Fish', 'Search'], hunt: ['Stalk', 'Hunt', 'Fish', 'Forage'], explore: ['Search', 'Fish', 'Forage'], visit: [], tend: [] };
 const MAX_TRIES = 4;     // the same action at one place before moving on
 const TURN_BACK = 1;     // turn home once the day reaches midday (day part 1), as the screen's "back by" plans it
 
@@ -141,15 +169,56 @@ function chooseKind(P, ctx, st) {
   return null;
 }
 
-// A monster on the place: the standoff's own choices.
+// A monster on the place: the standoff's own choices, read off what the
+// place screen draws (whole-game review 2026-12-17, the bot findings).
+// - A lurker the screen does not draw (standoffRead().shown false) is not
+//   there for a player: nothing is done about it. It may still spring its
+//   ambush; that is the game's, not a choice.
+// - Drawn and it has not seen you ("Hasn't seen you", "Can't see you"):
+//   strike first when you are fit and not facing an unknown alone, that is
+//   with someone beside you or having stood against its kind before (the
+//   codex's rounds seen). The old test compared the label with 0 and never
+//   fired (0 first strikes in 32 runs).
+// - At the day's own place, when it is not on you (unseen, afraid, or
+//   keeping to its ground) and the pantry is short, the place is worked
+//   beside it: the risk a player takes for food (Steve 2026-12-14: the
+//   non-fight option on a place with a monster "should risk stating the
+//   fight right away"). Its attention rising stops the work.
+// - Otherwise back off and leave.
+// No coin decides any of it (Steve 2026-12-17: "very few things ... should
+// be dice driven"). PL_FIRSTSTRIKE=0 / PL_WORKNEAR=0 are the A/B arms.
+const STRIKE_HP = 70;        // fit enough to open a fight
+const WORK_HP = 50;          // fit enough to risk the place beside it
+const WORK_NEED_DAYS = 3;    // the pantry short enough to take the risk
+const UNSEEN = { unaware: 1, lost: 1 };
+const NOT_ON_YOU = { unaware: 1, lost: 1, fearful: 1, wary: 1 };
+function shownMonster(P) { const sd = P.standoffRead(); return sd && sd.shown ? sd : null; }
+// A drawn monster whose attention is on you: work stops.
+function monsterOnYou(P) { const sd = shownMonster(P); return !!sd && !NOT_ON_YOU[sd.aware]; }
+function standsAgainstBefore(P, mid) {
+  const e = (((P.st().codex || {}).monsters) || {})[mid];
+  return !!(e && (e.roundsSeen || 0) > 0);
+}
+function strikeFirstReads(P, sd) {
+  const s = P.st().scholar || {}, v = P.st().village || {};
+  if (!UNSEEN[sd.aware] || (s.health || 0) < STRIKE_HP) return false;
+  return (v.party || []).length >= 1 || standsAgainstBefore(P, sd.mid);
+}
+function workBesideReads(P, ctx, sd) {
+  const t = ctx.plToday, j = P.st().journey;
+  if (!t || t.worked || !j || j.kind === 'home' || j.at < j.path.length) return false;
+  if (!NOT_ON_YOU[sd.aware] || (P.st().scholar.health || 0) < WORK_HP) return false;
+  const st = P.status();
+  return (st.pantryDays == null ? 0 : st.pantryDays) < WORK_NEED_DAYS;
+}
 function handleMonster(P, ctx) {
   const sd = P.standoffRead();
   if (!sd) return 'none';
+  if (!sd.shown) { bump(ctx, 'plMonsterHidden'); return 'none'; }
   bump(ctx, 'plMonsterMet');
-  const s = P.st().scholar;
   bump(ctx, 'plMonsterMet_p' + P.part());
-  const strong = (s.health || 0) >= 70 && (sd.aware || 0) === 0;
-  if (strong && rnd() < 0.25) { bump(ctx, 'plFirstStrikes'); P.standoffStrike(); return 'fight'; }
+  if (process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd)) { bump(ctx, 'plFirstStrikes'); P.standoffStrike(); return 'fight'; }
+  if (process.env.PL_WORKNEAR !== '0' && workBesideReads(P, ctx, sd)) { bump(ctx, 'plWorkNear'); return 'work'; }
   const go = P.standoffGoPlan();
   if (go && go.kind === 'walk') {
     const r = P.standoffWalkOut();
@@ -321,7 +390,7 @@ function workPlace(P, ctx, kind) {
     if (field && label === 'Fish') { acted += fieldFish(P, ctx, turn); continue; }
     for (let t = 0; t < MAX_TRIES; t++) {
       if (P.over() || P.inCombat() || P.part() >= turn) return acted;
-      if (P.standoffRead()) return acted;
+      if (monsterOnYou(P)) return acted;
       const a = (P.areaActions() || []).find(x => x.label === label);
       if (!a) break;
       const inv0 = (s.inventory || []).length, kg0 = packKg(s);
@@ -354,7 +423,7 @@ function fieldHunt(P, ctx, turn) {
   bump(ctx, 'plHuntTry_p' + P.part());
   const kg0 = packKg(s);
   for (let i = 0; i < HUNT_PRESSES; i++) {
-    if (P.over() || P.inCombat() || P.part() >= turn || P.standoffRead() || !s.animal) break;
+    if (P.over() || P.inCombat() || P.part() >= turn || monsterOnYou(P) || !s.animal) break;
     const r = (P.fieldRead() || {}).animal;
     if (!r) break;
     const ch = P.fieldChoices() || [];
@@ -384,7 +453,7 @@ function fieldForage(P, ctx, turn) {
   const s = P.st().scholar;
   let acted = 0;
   for (let t = 0; t < MAX_TRIES; t++) {
-    if (P.over() || P.inCombat() || P.part() >= turn || P.standoffRead()) break;
+    if (P.over() || P.inCombat() || P.part() >= turn || monsterOnYou(P)) break;
     const pc = (P.fieldChoices() || []).find(c => c.group === 'forage' && /^patch:/.test(c.id) && !c.risky)
       || (P.fieldChoices() || []).find(c => c.group === 'forage' && /^patch:/.test(c.id));
     if (!pc) break;
@@ -397,18 +466,24 @@ function fieldForage(P, ctx, turn) {
   }
   return acted;
 }
+// Fishing: cast while the water gives (a cast that brings nothing ends it)
+// or until the day turns.
 function fieldFish(P, ctx, turn) {
   const s = P.st().scholar;
-  if (P.over() || P.inCombat() || P.part() >= turn || P.standoffRead()) return 0;
-  const c = (P.fieldChoices() || []).find(x => x.group === 'fish' && /^cast:/.test(x.id));
-  if (!c) return 0;
-  const kg0 = packKg(s);
-  const r = P.fieldDo(c.id);
-  bump(ctx, 'plField_cast');
-  if (!r || !r.ok) return 0;
-  bump(ctx, 'plActions'); bump(ctx, 'plAct_Fish');
-  if (packKg(s) === kg0) bump(ctx, 'plEmptyTries');
-  return 1;
+  let n = 0;
+  for (let t = 0; t < MAX_TRIES; t++) {
+    if (P.over() || P.inCombat() || P.part() >= turn || monsterOnYou(P)) break;
+    const c = (P.fieldChoices() || []).find(x => x.group === 'fish' && /^cast:/.test(x.id));
+    if (!c) break;
+    const kg0 = packKg(s);
+    const r = P.fieldDo(c.id);
+    bump(ctx, 'plField_cast');
+    if (!r || !r.ok) break;
+    n++; bump(ctx, 'plActions'); bump(ctx, 'plAct_Fish');
+    if (packKg(s) === kg0) { bump(ctx, 'plEmptyTries'); break; }
+    bump(ctx, 'plFishGot');
+  }
+  return n;
 }
 function packKg(s) { let k = 0; for (const i of (s.inventory || [])) k += (i && (i.kg || 0) * (i.units || 1)) || 0; return Math.round(k * 10) / 10; }
 
@@ -471,9 +546,29 @@ function restAtDawn(P, st) {
   const days = st.pantryDays == null ? 0 : st.pantryDays;
   return hp < h && days >= 1;
 }
+// The quiet woods (game.js evQuietWoods: "Investigate and the morning is
+// gone ... Bar the door and you learn nothing. Your call."): the place
+// action "Investigate the quiet woods" is taken at dawn when the bearer is
+// fit for what may come out of the treeline and the pantry can spare the
+// morning (review 2026-12-17: 0 of 20 investigated). From Haven the fire is
+// at hand, which is the branch that teaches. PL_NOQUIET=1 is the A/B arm.
+const QUIET_HP = 70, QUIET_DAYS = 2;
+function quietWoods(P, ctx, st) {
+  if (process.env.PL_NOQUIET) return false;
+  const a = (P.areaActions() || []).find(x => x.label === 'Investigate the quiet woods');
+  if (!a) return false;
+  bump(ctx, 'plQuietSeen');
+  const hp = st.health == null ? 100 : st.health;
+  if (hp < QUIET_HP || (st.pantryDays == null ? 0 : st.pantryDays) < QUIET_DAYS) return false;
+  if (!P.areaPrepare(a.cx, a.cy)) return false;
+  const r = P.areaDo(a.cx, a.cy, a.raw || a.label);
+  if (r && r.ok) bump(ctx, 'plQuietInvestigated');
+  return true;
+}
 function dayOut(P, ctx) {
   const st = P.status();
   if (restAtDawn(P, st)) { P.journeyStay(); bump(ctx, 'plStayed'); bump(ctx, 'plRestHurt'); return; }
+  if (quietWoods(P, ctx, st)) return;
   const k = safeKind(P, ctx, chooseKind(P, ctx, st));
   if (!k) { P.journeyStay(); bump(ctx, 'plStayed'); return; }
   const plan = k.plans[k.plans.length > 1 && rnd() < 0.2 ? 1 : 0];
@@ -512,8 +607,11 @@ function continueDay(P, ctx) {
     if (h === 'fight' || P.inCombat()) { ctx.plLastStop = 'held-' + h; return; }
     const m = handleMonster(P, ctx);
     if (m === 'fight') { ctx.plLastStop = 'monster-fight'; return; }
-    if (m === 'none') water(P, ctx);
+    if (m === 'none' || m === 'work') water(P, ctx);
     const atTarget = j.kind !== 'home' && j.at >= j.path.length;
+    // Backed off from a drawn monster at the day's place: the place is left
+    // unworked (its work is risked only when workBesideReads says so).
+    if (m === 'leave' && atTarget && !today.worked) { today.worked = true; bump(ctx, 'plLeftUnworked'); }
     if (atTarget && !today.worked) {
       today.worked = true;
       workPlace(P, ctx, today.kind);
@@ -562,7 +660,7 @@ function continueDay(P, ctx) {
 const AWAY_TRIES = 3;
 function getAway(P, ctx) {
   if (process.env.PLAYLOOP_GETAWAY === '0') return false;
-  const sd = P.standoffRead();
+  const sd = shownMonster(P);
   if (!sd) return false;
   const have = (sd.moves || []).map(m => m && m.id);
   const id = ['cover', 'low', 'back'].find(x => have.includes(x));
@@ -573,10 +671,50 @@ function getAway(P, ctx) {
   return true;
 }
 
+// Found gear (review 2026-12-17: about 5.6 weapons and pieces of armour
+// lay unworn in the pack at a run's end; the pack sheet's Equip and Wear
+// were never pressed). Pressed as a person uses them: a weapon or a piece
+// of armour goes on when its slot is empty or it is the better piece for
+// this person (equipment.js equipScore with the bearer's own temperament,
+// the rule autoEquip uses for every villager); an accessory into a free
+// accessory slot; keepsakes as capable wears them (bond grows only while
+// worn). PL_NOGEAR=1 is the A/B arm.
+function wearGear(P, ctx) {
+  if (process.env.PL_NOGEAR || P.over() || P.inCombat()) return 0;
+  const E = P.equipment();
+  if (!E) return 0;
+  const s = P.st().scholar, defs = P.itemDefs(), pers = P.personality();
+  let n = 0;
+  for (let guard = 0; guard < 8; guard++) {
+    const eq = s.equipped || {};
+    let best = null;
+    (s.inventory || []).forEach((it, idx) => {
+      const def = P.itemDef(it);
+      if (!def || (it.units || 1) <= 0) return;
+      if (def.class === 'weapon' && def.weapon || def.armor) {
+        const slot = E.slotForItem(def);
+        if (!slot) return;
+        const sc = E.equipScore(def.id, slot, pers, defs);
+        const cur = eq[slot];
+        const was = cur ? E.equipScore(cur.itemId, slot, pers, defs) : 0;
+        if (sc > 0 && sc > was && (!best || sc - was > best.gain)) best = { idx, slot, gain: sc - was, acc: false };
+      } else if (/^acc[1-4]?$/.test(def.slot || '') && ['acc1', 'acc2', 'acc3', 'acc4'].some(k => !eq[k]) && !best) best = { idx, acc: true, gain: 0 };
+    });
+    if (!best) break;
+    const before = JSON.stringify(s.equipped || {});
+    if (best.acc) P.equipAccessory(best.idx); else P.equip(best.idx, best.slot);
+    if (JSON.stringify(s.equipped || {}) === before) { bump(ctx, 'plGearRefused'); break; }
+    n++; bump(ctx, 'plGearWorn');
+  }
+  try { P.wearKeepsakes(ctx); } catch (e) { note(ctx, 'keepsakes: ' + e.message); }
+  return n;
+}
+
 // Home: the counter, a meal, the fire.
 function finishAtHome(P, ctx) {
   ctx.plToday = null;
   ctx.plSkillHere = {};
+  wearGear(P, ctx);
   useSkills(P, ctx, 'home');
   for (let i = 0; i < 16 && !P.over(); i++) {
     const c = P.counterOptions();
@@ -760,7 +898,9 @@ function choiceFight(P, ctx) {
     const army = ((v.scene && v.scene.allies) || []).some(a => a.kind === 'ally');
     ctx.plFight = { id: v.fight, st: FB.state({ committed: army }) };
     bump(ctx, 'plChoiceFights');
+    strangerMet(P, ctx, v);
   }
+  if (strangerRun(P, ctx, v)) return true;
   const look = (x) => JSON.stringify(x && x.mine ? [x.round, x.moveLeft, x.acted, x.scene && x.scene.you.x, x.scene && x.scene.you.y] : null);
   const before = look(v);
   try { FB.turn(P, ctx.plFight.st); } catch (e) { note(ctx, 'choice turn: ' + e.message); }
@@ -771,6 +911,41 @@ function choiceFight(P, ctx) {
   if (!end) return false;
   P.fightChoose(end.id);
   return true;
+}
+
+// Strangers (review 2026-12-17, item 9: strangers killed the play-loop
+// bearer 18 times in 15 runs, 48 fights). The card names one only as a
+// "Stranger" and its feel reads like any beast, so a first meeting is
+// fought as the card reads. A player remembers how it went: once a stranger
+// has killed a bearer or left one under half their health, every stranger
+// after is run from on sight, by the clear way out with the fewest blows
+// (the card's own escape check), before closing in. The memory is the
+// player's, so it outlives the bearer (ctx). PL_NOSTRANGER=1 is the A/B arm.
+const STRANGER_HURT = 0.5;
+function strangerIn(v) { return (((v && v.scene) || {}).foes || []).some(f => /stranger/i.test(String(f.name || ''))); }
+function strangerMet(P, ctx, v) {
+  strangerOver(P, ctx); // the last one ended out of the bot's hands (a death on the enemy's turn)
+  if (!strangerIn(v)) { ctx.plStranger = null; return; }
+  const s = P.st().scholar || {};
+  ctx.plStranger = { vid: s.villagerId, hp0: s.health || 0, max: (v.scene && v.scene.you && v.scene.you.maxHp) || 100 };
+  bump(ctx, 'plStrangerFights');
+}
+function strangerRun(P, ctx, v) {
+  if (process.env.PL_NOSTRANGER || !ctx.plStrangerFeared || !strangerIn(v)) return false;
+  const run = (v.choices || []).filter(c => /^escape:/.test(c.id) && c.check && c.check.clear)
+    .sort((a, b) => a.check.blows.length - b.check.blows.length)[0];
+  if (!run) return false;
+  P.fightChoose(run.id);
+  bump(ctx, 'plStrangerRan');
+  return true;
+}
+function strangerOver(P, ctx) {
+  const m = ctx.plStranger;
+  if (!m) return;
+  ctx.plStranger = null;
+  const s = P.st().scholar || {};
+  const died = s.villagerId !== m.vid || P.over();
+  if (died || (m.hp0 - (s.health || 0)) >= m.max * STRANGER_HURT) { ctx.plStrangerFeared = true; bump(ctx, died ? 'plStrangerKilled' : 'plStrangerHurt'); }
 }
 
 // A fight's end puts the place screen back, and nothing passes time until
@@ -802,6 +977,54 @@ function afterFight(P, ctx) {
 function eatIfHungry(P, ctx) {
   const st = P.status();
   if (st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6) { P.eat(); bump(ctx, 'plMeals'); }
+}
+
+// Before sleep at Haven (review 2026-12-17, item 10: bearers starved and
+// died of thirst in the hall beside full stores, 7 in 15 runs). The night
+// takes a day's food and over half the Water meter before the morning meal,
+// and a newcomer's meal is a half ration; the bot drank only at a place's
+// water and ate only from its pack, so a bearer resting at home with bottles
+// in the pack went to bed at Water 22% and woke dead. A player reads the
+// Food and Water meters at the fire: drinks from the pack's bottles (clean
+// first; the creek's risky water only when the meter is near empty), and
+// when Food is low and the pack holds nothing, takes food from Haven's
+// stores (the pantry under "Everyone at Haven", the classic pantry sheet's
+// Pack) and eats it: what spoils first, enough to fill the meter. Bottles
+// run low: two refilled from the well when the cistern has water to spare.
+// PL_NOBEDTIME=1 is the A/B arm.
+const BED_WATER = 70, BED_FOOD = 0.8, WELL_SPARE = 10;
+function bedtime(P, ctx) {
+  if (process.env.PL_NOBEDTIME || P.over() || P.inCombat()) return;
+  const s = P.st().scholar, v = P.st().village || {};
+  for (let i = 0; i < 4 && (s.hydration ?? 100) < BED_WATER; i++) {
+    const w = s.water || [];
+    const clean = w.some(b => b.quality === 'clean');
+    if (!w.length || (!clean && (s.hydration ?? 100) >= 30)) break;
+    const n0 = w.length;
+    P.drinkWater();
+    if ((s.water || []).length === n0) break;
+    bump(ctx, 'plBedDrinks');
+  }
+  const cap = (P.status() || {}).kcalCap || 2400;
+  if ((s.kcal || 0) < cap * BED_FOOD) {
+    const food = (i) => i && (i.kcalEach || 0) > 0 && (i.units || 0) > 0 && i.edible !== false && !(i.spoilDay != null && i.spoilDay <= (s.day || 0));
+    if (!(s.inventory || []).some(food)) {
+      let gap = cap - (s.kcal || 0);
+      const sel = {};
+      const rows = (v.pantry || []).map((it, idx) => ({ it, idx })).filter(r => food(r.it) && !r.it.needsCooking && r.it.foodState !== 'raw')
+        .sort((a, b) => (a.it.spoilDay ?? 99999) - (b.it.spoilDay ?? 99999));
+      for (const r of rows) {
+        if (gap <= 0) break;
+        const q = Math.min(r.it.units, Math.max(1, Math.ceil(gap / r.it.kcalEach)));
+        sel[r.idx] = q; gap -= q * r.it.kcalEach;
+      }
+      if (Object.keys(sel).length) { P.takeFromPantryBulk(sel); bump(ctx, 'plBedTakes'); }
+    }
+    const k0 = s.kcal || 0;
+    P.eat();
+    if ((s.kcal || 0) > k0) bump(ctx, 'plBedMeals');
+  }
+  if ((s.water || []).length < 2 && ((v.water || {}).clean || 0) >= WELL_SPARE) { P.takeFromPantryBulk({ water: 2 - (s.water || []).length }); bump(ctx, 'plWellFills'); }
 }
 
 // ---- The place's snares and stashes (fieldStores.js, C8) ----
@@ -836,10 +1059,90 @@ function fieldStores(P, ctx) {
 // One decision at a time, as the evening card draws them: what Haven asks
 // of you first, then the Table, then a person or two, then the fire.
 const USE_NAMES = ['Wren', 'Flint', 'Moss', 'Sparrow', 'Ridge', 'Ash', 'Bramble', 'Lark'];
-function pickChoice(a) {
+// Haven's asks, answered from what the card says and what the village has,
+// as a person at the fire would (review 2026-12-17: the old pick took the
+// first choice 60% of the time, else one at random, and Give or Pay is
+// listed first on the beg, aid and raid asks; Steve 2026-12-17, "very few
+// things in this should be 'dice' driven"). What the bot reads is what the
+// evening screen shows: the card's text and choices, the pantry meter (days
+// and kcal), the people at Haven (the People row) and the bearer's health.
+// AFFORD_DAYS: the pantry the village keeps before it gives food away;
+// GIVE_SHARE: the most of the pantry one gift may take.
+const AFFORD_DAYS = 5, GIVE_SHARE = 0.1, LINE_PEOPLE = 6;
+function cardKcal(a) { const m = /~?([\d,]+)\s*kcal/.exec(String(a.text || '')); return m ? +m[1].replace(/,/g, '') : null; }
+function havenView(P) {
+  const st = P.status() || {};
+  let people = 0;
+  try { people = (P.havenPeople() || []).length; } catch (e) { people = 0; }
+  const kcal = (() => { try { return P.view.pantryKcal() || 0; } catch (e) { return 0; } })();
+  return { days: st.pantryDays == null ? 0 : st.pantryDays, kcal, people, hp: (P.st().scholar || {}).health || 0, roster: st.rosterCount || 0 };
+}
+function askChoice(P, a, ctx) {
   const open = (a.choices || []).filter(c => c.ok !== false);
   if (!open.length) return null;
-  return rnd() < 0.6 ? open[0] : open[Math.floor(rnd() * open.length)];
+  const by = id => open.find(c => c.id === id);
+  const re = r => open.find(c => r.test(c.id));
+  const H = havenView(P);
+  const ask = cardKcal(a);
+  // Food that leaves the village: given when the pantry stays deep after it.
+  const spare = (n) => n != null && H.days >= AFFORD_DAYS && n <= H.kcal * GIVE_SHARE;
+  switch (a.kind) {
+    case 'beg': case 'aidbeg': return spare(ask) ? by('give') : by('refuse');
+    case 'favor': return spare(ask) ? by('pay') : by('refuse');
+    case 'raiddef':
+      // Paid when the stores barely feel it; a line held when Haven has the
+      // people home to stand in it; fought only by a few against a demand
+      // the pantry cannot carry.
+      if (spare(ask)) return by('give');
+      if (H.people >= LINE_PEOPLE) return by('hold');
+      return (H.people >= 3 && H.days < 2 && by('fight')) || by('give');
+    case 'fold': return (H.days < 1 && H.roster <= 5) ? by('join') : by('hold');
+    case 'aidoffer': return H.days < AFFORD_DAYS * 2 ? by('accept') : by('refuse');
+    case 'aqoffer': return H.hp >= 60 ? by('accept') : by('refuse');
+    case 'aqactive': { const m = /\((\d+)d left\)/.exec(String(a.text || '')); return (m && +m[1] <= 0) ? by('abandon') : by('handin'); }
+    case 'relief': {
+      const t = String(a.text || '');
+      if (/the fever/.test(t) && by('triage') && H.kcal >= 800 * 4) return by('triage');
+      if (/empty bins/.test(t)) return (H.people >= 3 && by('hunt')) || by('rations') || by('dismiss');
+      return by('dismiss');
+    }
+    case 'aid': return by('signal') || by('system') || open[0];
+    case 'lingerer':
+      // A sortie when it is eating stores Haven cannot spare and Haven has
+      // the people for it; otherwise endured.
+      return (H.days < AFFORD_DAYS && H.people >= LINE_PEOPLE && re(/^sortie:/)) || by('endure');
+    case 'succ': return by('stayOut') || open[open.length - 1];
+    case 'pet': {
+      // One question before the vote, then the vote by what the pantry can
+      // carry (another mouth each).
+      if (re(/^vote:accept$/)) return H.days >= AFFORD_DAYS ? by('vote:accept') : by('vote:reject');
+      const asked = (ctx.plPetAsked = ctx.plPetAsked || {});
+      if (!asked[a.id] && re(/^q:/)) { asked[a.id] = 1; return re(/^q:/); }
+      return by('moot') || by('vote:reject');
+    }
+    case 'link': {
+      if (by('yes')) return spare(ask) || H.days >= AFFORD_DAYS ? by('yes') : by('no');
+      if (by('send')) return H.people >= LINE_PEOPLE ? by('send') : by('refuse');
+      if (by('concede')) return by('hold');
+      if (by('wait')) return H.days >= AFFORD_DAYS * 2 ? by('gift') : by('wait');
+      if (by('cold')) return H.days >= AFFORD_DAYS * 2 ? by('gift') : by('visit');
+      return open[0];
+    }
+    case 'counter': return by('accept');
+    case 'warparty': return H.people >= LINE_PEOPLE ? by('strike') : by('terms');
+    case 'watchers': return H.days >= AFFORD_DAYS * 3 && H.kcal >= 5000 * 5 ? by('feast') : by('decline');
+    case 'national': {
+      const pick = ['host', 'mercy', 'pact', 'sign', 'claim'].map(by).find(Boolean);
+      if (pick) return pick;
+      return (H.days >= AFFORD_DAYS * 2 && by('swear')) || by('serve') || open[0];
+    }
+    case 'relay': return re(/^appoint:/) || by('claim');
+    case 'challenge': return by('stand');
+    case 'justice': { const owed = cardKcal({ text: (by('pay') || {}).label }); return spare(owed != null ? owed : 0) ? by('pay') : by('refuse'); }
+    case 'roadvillage': return (H.hp < 60 && by('join')) || (H.days >= AFFORD_DAYS && by('trade')) || by('leave') || open[0];
+    case 'shelter': return null; // the muster's own question (w12's lane) waits for its own answer
+    default: return open[0]; // kin, relayscene, stage: authored choices with no stake on the card
+  }
 }
 // The Table as a last chance (C13). The shared judgment (table-judgment.js)
 // waits for a strong door or day 125; a play-loop Haven usually falls well
@@ -886,15 +1189,16 @@ function eveningAsks(P, ctx) {
       const sat = ctx.plTitanCouncil || {};
       const council = by(/^titan:council:/);
       if (council && !sat[council.id]) { sat[council.id] = 1; ctx.plTitanCouncil = sat; c = council; }
-      else c = (rnd() < 0.5 && by(/^titan:commit:/)) || (rnd() < 0.3 && by(/^titan:outfit:/)) || null;
+      // Haven goes to the titan's war when it has the people and the food to
+      // send; it outfits the war when only the food is there.
+      else { const H = havenView(P); c = (H.people >= LINE_PEOPLE && H.days >= AFFORD_DAYS && by(/^titan:commit:/)) || (H.days >= AFFORD_DAYS * 2 && by(/^titan:outfit:/)) || null; }
       if (!c) continue;
     } else {
-      // Something that can wait waits now and then, as a player puts it off.
-      if (a.later && rnd() < 0.3) { bump(ctx, 'plAskLater'); continue; }
       // Someone asking to join: another mouth. Taken in when the pantry can
-      // carry them, about half the time; turned away when it cannot.
-      if (a.kind === 'app') c = a.choices.find(x => x.id === ((P.status().pantryDays || 0) >= 5 && rnd() < 0.5 ? 'accept' : 'refuse'));
-      else c = pickChoice(a);
+      // carry them, turned away when it cannot.
+      if (a.kind === 'app') c = a.choices.find(x => x.id === (havenView(P).days >= AFFORD_DAYS ? 'accept' : 'refuse'));
+      else c = askChoice(P, a, ctx);
+      if (c) bump(ctx, 'plAskJudged_' + a.kind);
     }
     if (!c) continue;
     const r = P.havenAnswer(a.id, c.id);
@@ -935,7 +1239,11 @@ function talk(P, ctx, vid) {
     if (!ts || !ts.active) break;
     const ch = (ts.choices || []).filter(c => c.id !== 'leave');
     if (!ch.length) break;
-    const c = ch[Math.floor(rnd() * Math.min(3, ch.length))];
+    // The conversation's own next thread: the first choice not yet taken
+    // with this person (no coin; review 2026-12-17).
+    const used = ((ctx.plTalkUsed = ctx.plTalkUsed || {})[vid] = ctx.plTalkUsed[vid] || {});
+    const c = ch.find(x => !used[x.id]) || ch[0];
+    used[c.id] = 1;
     const rr = P.havenTalkReply(vid, c.id);
     bump(ctx, 'plTalkReplies');
     if (!rr || rr.ended) break;
@@ -943,14 +1251,50 @@ function talk(P, ctx, vid) {
   const ts = P.havenTalkState(vid);
   if (ts && ts.active) P.havenTalkEnd(vid);
 }
+// Companions (review 2026-12-17: the bot never managed its party). A person
+// asks someone along in conversation (the "invite_party" choice, offered once
+// the party is known to them and the other trusts them). The bearer keeps
+// PARTY_WANT beside them: asked are the people at Haven who are well, most
+// trusted first. PL_NOPARTY=1 is the A/B arm.
+const PARTY_WANT = 2;
+function partyUp(P, ctx) {
+  if (process.env.PL_NOPARTY || P.over() || P.inCombat()) return;
+  const v = P.st().village || {};
+  const size = () => ((P.st().village || {}).party || []).length;
+  if (size() >= Math.min(PARTY_WANT, v.partyMax || 3)) return;
+  const trust = v.trust || {}, hp = v.health || {}, sick = v.sick || {};
+  const party = v.party || [];
+  const ppl = (P.havenPeople() || []).filter(p => !party.includes(p.vid) && !sick[p.vid] && (hp[p.vid] == null ? 100 : hp[p.vid]) >= 70
+    && (p.acts || []).some(a => a.id === 'talk' && a.ok !== false))
+    .sort((a, b) => (trust[b.vid] || 0) - (trust[a.vid] || 0));
+  for (const p of ppl.slice(0, 2)) {
+    if (size() >= PARTY_WANT) break;
+    const r = P.havenPersonDo(p.vid, 'talk');
+    if (!r || !r.ok) continue;
+    const ts = P.havenTalkState(p.vid);
+    const inv = ts && (ts.choices || []).find(c => c.id === 'invite_party');
+    if (inv) {
+      bump(ctx, 'plInviteAsked');
+      const n0 = size();
+      P.havenTalkReply(p.vid, inv.id);
+      if (size() > n0) bump(ctx, 'plInviteJoined');
+    }
+    const t2 = P.havenTalkState(p.vid);
+    if (t2 && t2.active) P.havenTalkEnd(p.vid);
+  }
+}
 function people(P, ctx, days) {
   const ppl = P.havenPeople() || [];
   if (!ppl.length) return;
   bump(ctx, 'plPeopleSeen');
-  // Who needs you first: a comfort, an amends, a request ready; then one at random.
+  // Who needs you first: a comfort, an amends, a request ready; then the one
+  // not spoken with for longest (no coin).
   const needs = ppl.filter(p => p.acts.some(a => ['comfort', 'amends', 'mediate', 'confront', 'usename'].includes(a.id) || (a.id === 'errand' && a.ok)));
   const who = needs.slice(0, 2);
-  if (rnd() < 0.5) who.push(ppl[Math.floor(rnd() * ppl.length)]);
+  const seenDay = (ctx.plPersonDay = ctx.plPersonDay || {});
+  const quiet = ppl.filter(p => !who.includes(p)).sort((a, b) => (seenDay[a.vid] || 0) - (seenDay[b.vid] || 0))[0];
+  if (quiet) who.push(quiet);
+  for (const p of who) seenDay[p.vid] = (P.st().scholar || {}).day || 0;
   for (const p of who) {
     const acts = p.acts.filter(a => a.ok !== false);
     const has = id => acts.find(a => a.id === id);
@@ -961,12 +1305,14 @@ function people(P, ctx, days) {
     else if (has('mediate')) act('mediate');
     else if (has('usename')) {
       const r = act('usename');
-      if (r && r.naming) act('usename', USE_NAMES[Math.floor(rnd() * USE_NAMES.length)]);
-    } else if (has('confront') && rnd() < 0.5) act('confront');
-    else if (rnd() < 0.5) talk(P, ctx, p.vid);
-    else if (has('askabout')) { const o = has('askabout').opts || []; if (o.length) act('askabout', o[Math.floor(rnd() * o.length)].id); }
-    if (has('give') && days >= 8 && rnd() < 0.2) { const o = (has('give').opts || [])[0]; if (o) act('give', o.id); }
-    if (has('ask') && rnd() < 0.15) { const o = (has('ask').opts || []).find(x => x.id === 'forage' || x.id === 'hunt'); if (o) act('ask', o.id); }
+      if (r && r.naming) act('usename', USE_NAMES[String(p.vid).split('').reduce((h, ch) => h + ch.charCodeAt(0), 0) % USE_NAMES.length]);
+    } else if (has('confront')) act('confront');
+    else talk(P, ctx, p.vid);
+    // Food for someone hungry when the pantry is deep; a hand with food when
+    // it is short (the People row shows who is hungry, the meter the pantry).
+    const hungry = (((P.st().village || {}).needs || {})[p.vid] || {}).hunger >= 40;
+    if (has('give') && days >= 8 && hungry) { const o = (has('give').opts || [])[0]; if (o) act('give', o.id); }
+    if (has('ask') && days < 3) { const o = (has('ask').opts || []).find(x => x.id === 'forage' || x.id === 'hunt'); if (o) act('ask', o.id); }
   }
 }
 function gatherings(P, ctx, days) {
@@ -1003,6 +1349,7 @@ function evening(P, ctx) {
     if (P.over() || P.inCombat()) return;
     if (P.st().scholar.tableChoices) tableScreen(P, ctx);
     people(P, ctx, days);
+    partyUp(P, ctx);
     gatherings(P, ctx, days);
   } catch (e) { note(ctx, 'evening: ' + e.message); }
 }
@@ -1015,10 +1362,11 @@ const playloop = {
   upkeep(Game, ctx) {
     const P = surface(Game);
     try {
+      if (!P.inCombat()) strangerOver(P, ctx);
       if (P.over() || P.inCombat()) return;
       answerOffer(Game, P, ctx);
       eatIfHungry(P, ctx);
-      if (!P.standoffRead()) water(P, ctx);
+      if (!shownMonster(P)) water(P, ctx);
       if (ctx.plToday) { continueDay(P, ctx); return; }
       if (P.journeyAtHome() && P.part() === 0 && !P.journeyPlanned()) {
         // The dawn screen takes the overnight broadcast before the day is chosen.
@@ -1034,7 +1382,7 @@ const playloop = {
   daily(Game, ctx) {
     const P = surface(Game);
     try {
-      if (!P.inCombat()) answerOffer(Game, P, ctx);
+      if (!P.inCombat()) { strangerOver(P, ctx); answerOffer(Game, P, ctx); }
       if (ctx.plToday) continueDay(P, ctx);
       if (P.journeyAtHome() && !P.st().journey) {
         finishAtHome(P, ctx);
@@ -1043,6 +1391,7 @@ const playloop = {
         talkAtHaven(Game, P, ctx);
         if (!process.env.PL_NOHAVEN) evening(P, ctx);
         eatIfHungry(P, ctx);
+        bedtime(P, ctx);
         feed(P, ctx);
         const told = P.fireEvening() || [];
         bump(ctx, 'plFires'); bump(ctx, 'plToldAtFire', told.length);
@@ -1057,6 +1406,7 @@ const playloop = {
     const was = P.inCombat();
     let r;
     try { r = P.fightInPlace() ? choiceFight(P, ctx) : capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); r = capable.fight(Game, ctx); }
+    if (was && !P.inCombat()) strangerOver(P, ctx);
     if (was) afterFight(P, ctx); // only when this press ended a fight
     return r;
   },
@@ -1080,4 +1430,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strangerMet, strangerRun, strangerOver, FOOD_ACTS } };

@@ -4844,6 +4844,216 @@
     }
    ],
    "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (a fight a player chose or was caught into, not one the harness waited into)"
+  },
+  {
+   "id": "instruments-playloop-firststrike-string",
+   "area": "instruments",
+   "why": "the old first-strike read compares the standoff's awareness label with 0, so the bot never strikes an unaware monster (0 first strikes in 32 runs); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see an unaware monster struck first",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (!UNSEEN[sd.aware] || (s.health || 0) < STRIKE_HP) return false;",
+   "replace": "if ((sd.aware || 0) !== 0 || (s.health || 0) < STRIKE_HP) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-14: \"Choosing the non fight option ... should risk stating the fight right away\""
+  },
+  {
+   "id": "instruments-playloop-hidden-lurker",
+   "area": "instruments",
+   "why": "the bot answers a lurking monster the screen does not draw (85 of 696 meetings); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see a lurker left unanswered",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!sd.shown) { bump(ctx, 'plMonsterHidden'); return 'none'; }",
+   "replace": "  if (false) { bump(ctx, 'plMonsterHidden'); return 'none'; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "instruments-playloop-never-work-near",
+   "area": "instruments",
+   "why": "the bot leaves every place a monster is on and never risks working beside an unaware one; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the place worked when the pantry is short",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (process.env.PL_WORKNEAR !== '0' && workBesideReads(P, ctx, sd))",
+   "replace": "  if (false && workBesideReads(P, ctx, sd))",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-14: \"Choosing the non fight option ... should risk stating the fight right away\""
+  },
+  {
+   "id": "instruments-playloop-fish-after-search",
+   "area": "instruments",
+   "why": "fishing sits after the search that ends the forage list, so the bot almost never casts (1 cast in 32 runs); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see Fish on forage, hunt and explore days ahead of the search",
+   "file": "scripts/policies/playloop.js",
+   "find": "const FOOD_ACTS = { forage: ['Forage', 'Fish', 'Search'], hunt: ['Stalk', 'Hunt', 'Fish', 'Forage'], explore: ['Search', 'Fish', 'Forage'], visit: [], tend: [] };",
+   "replace": "const FOOD_ACTS = { forage: ['Forage', 'Search', 'Fish'], hunt: ['Stalk', 'Hunt', 'Forage'], explore: ['Search', 'Forage'], visit: [], tend: [] };",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"we need to find a way to give that scene the same amount of character and strategy as the old grid fights have. Same for all content, hunting, fishing, foraging etc.\""
+  },
+  {
+   "id": "instruments-playloop-fish-one-cast",
+   "area": "instruments",
+   "why": "one cast and the bot walks on even when the line brought a fish; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see casts go on while they bring fish",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (packKg(s) === kg0) { bump(ctx, 'plEmptyTries'); break; }",
+   "replace": "if (true) { bump(ctx, 'plEmptyTries'); break; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Same for all content, hunting, fishing, foraging etc.\""
+  },
+  {
+   "id": "instruments-playloop-gear-unworn",
+   "area": "instruments",
+   "why": "found gear stays in the pack (5.6 unworn items a run); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see a found spear worn through the pack sheet's Equip",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (best.acc) P.equipAccessory(best.idx); else P.equip(best.idx, best.slot);",
+   "replace": "    break;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Gear is more likely to grant another type of action in certain scenarios.\" (worn gear only)"
+  },
+  {
+   "id": "instruments-playloop-party-unmanaged",
+   "area": "instruments",
+   "why": "the bot never asks anyone along; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the two most trusted well people invited",
+   "file": "scripts/policies/playloop.js",
+   "find": "  for (const p of ppl.slice(0, 2)) {",
+   "replace": "  for (const p of [].slice(0, 2)) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "review 2026-12-17 item 6: the bot never managed its party invites"
+  },
+  {
+   "id": "instruments-playloop-asks-by-coin",
+   "area": "instruments",
+   "why": "evening asks answered by option order and a coin (Give and Pay listed first); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see no coin used",
+   "file": "scripts/policies/playloop.js",
+   "find": "      else c = askChoice(P, a, ctx);",
+   "replace": "      else c = rnd() < 0.6 ? a.choices[0] : a.choices[Math.floor(rnd() * a.choices.length)];",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-beg-always-give",
+   "area": "instruments",
+   "why": "a beggar fed whatever the stores hold; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see a thin pantry refuse",
+   "file": "scripts/policies/playloop.js",
+   "find": "    case 'beg': case 'aidbeg': return spare(ask) ? by('give') : by('refuse');",
+   "replace": "    case 'beg': case 'aidbeg': return by('give');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-quiet-woods-ignored",
+   "area": "instruments",
+   "why": "the quiet woods are never investigated (0 of 20); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see them investigated when fit",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (hp < QUIET_HP || (st.pantryDays == null ? 0 : st.pantryDays) < QUIET_DAYS) return false;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "review 2026-12-17 item 8: the quiet woods were never investigated (0 of 20)"
+  },
+  {
+   "id": "instruments-playloop-stranger-unlearned",
+   "area": "instruments",
+   "why": "after strangers have killed bearers the bot still closes in on the next one (18 stranger deaths in 15 runs); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the next stranger run from",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (process.env.PL_NOSTRANGER || !ctx.plStrangerFeared || !strangerIn(v)) return false;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\" (a fight the player chose)"
+  },
+  {
+   "id": "instruments-playloop-stranger-no-memory",
+   "area": "instruments",
+   "why": "a stranger that kills the bearer leaves no memory; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the death remembered",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (died || (m.hp0 - (s.health || 0)) >= m.max * STRANGER_HURT)",
+   "replace": "  if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"If they learn and experiment enough, people can get there\""
+  },
+  {
+   "id": "instruments-playloop-bedtime-unwired",
+   "area": "instruments",
+   "why": "the evening at Haven goes to sleep thirsty and hungry beside full stores (7 bearer hunger/thirst deaths in 15 runs); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the policy's daily drink and eat before the night",
+   "file": "scripts/policies/playloop.js",
+   "find": "        bedtime(P, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "review 2026-12-17 item 10: bearers starved or went thirsty at Haven beside full stores"
+  },
+  {
+   "id": "instruments-playloop-bedtime-no-stores",
+   "area": "instruments",
+   "why": "with an empty pack the bot never takes food from Haven's stores; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the stores opened",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (!(s.inventory || []).some(food)) {",
+   "replace": "    if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"does this let you skip dinner?\" (dinner is real)"
+  },
+  {
+   "id": "instruments-playloop-table-coin",
+   "area": "instruments",
+   "why": "the Table's door chosen by a 0-2 jitter when doors are close; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the score the same whatever the coin",
+   "file": "scripts/policies/playloop.js",
+   "find": "    global.__policyRandom = () => 0;",
+   "replace": "    void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
   }
  ]
 }

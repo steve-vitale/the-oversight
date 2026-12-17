@@ -1,0 +1,285 @@
+#!/usr/bin/env node
+// The play-loop bot plays the way a phone player does (whole-game review
+// 2026-12-17, evidence/2026-12-17/sense-review; Steve 2026-12-17: "ver few
+// things in this should be 'dice3 driven"). Each check stages what the
+// screen shows and asserts what the bot presses:
+//  1. an unaware monster, fit and with people beside you (or a beast you
+//     have stood against): first strike;
+//  2. a monster the screen does not draw (lurking) is not answered at all;
+//  3. an unaware monster at the day's place, the pantry short: the place is
+//     worked beside it (the risk a player takes); a full pantry: left;
+//  4. fishing is on the forage, hunt and explore days, and casts go on
+//     while they bring something;
+//  5. found gear is worn (the pack sheet's Equip, real engine);
+//  6. companions are asked along in conversation, most trusted first;
+//  7. evening asks are answered from the card and the village (no coin);
+//  8. the quiet woods are investigated when fit and the pantry can spare it;
+//  9. a stranger the card names as a beam-carrier is run from;
+// 10. at Haven the bearer drinks and eats before the night takes its cut;
+// 11. the Table's door is scored without a coin.
+// Usage: node scripts/test-playloop-sense.js
+'use strict';
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const { loadGame, setupGame, quietLog } = require(path.join(ROOT, 'scripts', 'sim-harness.js'));
+const PL = require(path.join(ROOT, 'scripts', 'policies', 'playloop.js'));
+const S = PL.sense;
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('ok - ' + name); }
+  else { fail++; console.log('FAIL - ' + name + (extra ? ' :: ' + extra : '')); }
+}
+// No coin anywhere in a judged answer: the policy's random source throws.
+function noCoin(fn) {
+  const was = global.__policyRandom;
+  let used = 0;
+  global.__policyRandom = () => { used++; return 0.5; };
+  try { return { r: fn(), used }; } finally { global.__policyRandom = was; }
+}
+
+// A place with one monster on it, as the standoff read draws it.
+function monsterP(sd, o) {
+  o = o || {};
+  const calls = [];
+  const sc = { day: 4, health: o.hp == null ? 90 : o.hp };
+  const P = {
+    calls,
+    over: () => false, inCombat: () => false, part: () => 0,
+    st: () => ({ scholar: sc, village: { party: o.party || [] }, codex: { monsters: o.codex || {} }, journey: o.journey || null }),
+    status: () => ({ pantryDays: o.days == null ? 4 : o.days }),
+    standoffRead: () => sd,
+    standoffStrike: () => { calls.push('strike'); return { ok: true }; },
+    standoffGoPlan: () => { calls.push('goplan'); return { kind: 'walk' }; },
+    standoffWalkOut: () => { calls.push('walkout'); return { ok: true }; },
+    standoffMove: (id) => { calls.push('move:' + id); return { ok: true }; },
+  };
+  return P;
+}
+
+(async () => {
+  // 1. First strike.
+  {
+    const sd = { mid: 'gallowdeer', name: 'Gallowdeer', aware: 'unaware', shown: true };
+    const a = monsterP(sd, { party: ['v1'] }), ca = {};
+    const ra = S.handleMonster(a, ca);
+    ok('unaware, fit, a companion beside you: the bot strikes first', ra === 'fight' && a.calls[0] === 'strike' && ca.plFirstStrikes === 1, JSON.stringify({ ra, calls: a.calls }));
+    const b = monsterP(sd, { codex: { gallowdeer: { roundsSeen: 3 } } }), cb = {};
+    ok('unaware, alone, a beast you have stood against: strikes first', S.handleMonster(b, cb) === 'fight' && b.calls[0] === 'strike');
+    const c = monsterP(sd, {}), cc = {};
+    ok('unaware, alone, never fought it: no first strike', S.handleMonster(c, cc) !== 'fight' && !c.calls.includes('strike'), JSON.stringify(c.calls));
+    const d = monsterP(Object.assign({}, sd, { aware: 'watching' }), { party: ['v1'] });
+    ok('it has seen you: no first strike', S.handleMonster(d, {}) !== 'fight' && !d.calls.includes('strike'));
+    const e = monsterP(sd, { party: ['v1'], hp: 40 });
+    ok('hurt: no first strike', S.handleMonster(e, {}) !== 'fight' && !e.calls.includes('strike'));
+    const f = monsterP(Object.assign({}, sd, { aware: 'lost' }), { party: ['v1'] });
+    ok('it lost you: first strike', S.handleMonster(f, {}) === 'fight' && f.calls[0] === 'strike');
+  }
+  // 2. Lurking: not drawn, not answered.
+  {
+    const P = monsterP({ mid: 'x', aware: 'lurking', shown: false }, { party: ['v1'] }), cx = {};
+    const r = S.handleMonster(P, cx);
+    ok('a lurker the screen does not draw is not answered', r === 'none' && P.calls.length === 0 && cx.plMonsterHidden === 1 && !cx.plMonsterMet, JSON.stringify({ r, calls: P.calls }));
+  }
+  // 3. Working beside an unaware monster.
+  {
+    const sd = { mid: 'x', aware: 'unaware', shown: true };
+    const journey = { kind: 'forage', at: 3, path: [1, 2, 3] };
+    const short = monsterP(sd, { days: 1, journey }), cs = { plToday: { kind: 'forage', worked: false } };
+    ok('at the day\'s place, pantry short, it has not seen you: work beside it', S.handleMonster(short, cs) === 'work' && cs.plWorkNear === 1 && !short.calls.length, JSON.stringify(short.calls));
+    const full = monsterP(sd, { days: 6, journey }), cf = { plToday: { kind: 'forage', worked: false } };
+    ok('the pantry deep: the place is left', S.handleMonster(full, cf) === 'leave');
+    const watched = monsterP(Object.assign({}, sd, { aware: 'coming' }), { days: 1, journey }), cw = { plToday: { kind: 'forage', worked: false } };
+    ok('it is coming for you: the place is left', S.handleMonster(watched, cw) === 'leave');
+    const onWay = monsterP(sd, { days: 1, journey: { kind: 'forage', at: 1, path: [1, 2, 3] } }), co = { plToday: { kind: 'forage', worked: false } };
+    ok('on the way, not yet at the place: left', S.handleMonster(onWay, co) === 'leave');
+  }
+  // 4. Fishing.
+  {
+    const FA = S.FOOD_ACTS;
+    ok('fishing is on forage, hunt and explore days', ['forage', 'hunt', 'explore'].every(k => (FA[k] || []).includes('Fish')), JSON.stringify(FA));
+    ok('fishing comes before the search on a forage day', FA.forage.indexOf('Fish') >= 0 && FA.forage.indexOf('Fish') < FA.forage.indexOf('Search'));
+    const sc = { inventory: [] };
+    let casts = 0;
+    const P = {
+      over: () => false, inCombat: () => false, part: () => 0, standoffRead: () => null,
+      st: () => ({ scholar: sc }),
+      fieldChoices: () => [{ group: 'fish', id: 'cast:pool' }],
+      fieldDo: () => { casts++; if (casts <= 2) sc.inventory.push({ name: 'fish', kg: 0.5, units: 1 }); return { ok: true }; },
+    };
+    const cx = {};
+    S.fieldFish(P, cx, 2);
+    ok('casts go on while they bring fish, and stop at an empty one', casts === 3 && cx.plFishGot === 2, JSON.stringify({ casts, got: cx.plFishGot }));
+  }
+  // 6. Companions.
+  {
+    const v = { party: [], partyMax: 3, trust: { a: 25, b: 60, c: 90 }, health: { a: 100, b: 100, c: 100 }, sick: { c: true } };
+    const talks = [];
+    let open = null;
+    const P = {
+      over: () => false, inCombat: () => false, st: () => ({ village: v, scholar: { day: 9 } }),
+      havenPeople: () => ['a', 'b', 'c'].map(vid => ({ vid, acts: [{ id: 'talk', ok: true }] })),
+      havenPersonDo: (vid) => { talks.push(vid); open = vid; return { ok: true }; },
+      havenTalkState: (vid) => (open === vid ? { active: true, choices: [{ id: 'ask:goal' }, { id: 'invite_party' }] } : null),
+      havenTalkReply: (vid, id) => { if (id === 'invite_party') v.party.push(vid); return { ok: true }; },
+      havenTalkEnd: () => { open = null; },
+    };
+    const cx = {};
+    const was = process.env.PL_NOPARTY; delete process.env.PL_NOPARTY;
+    S.partyUp(P, cx);
+    if (was != null) process.env.PL_NOPARTY = was;
+    ok('companions asked along: the most trusted well people, two of them', v.party.join(',') === 'b,a' && cx.plInviteJoined === 2 && !talks.includes('c'), JSON.stringify({ party: v.party, talks, cx }));
+  }
+  // 7. Evening asks: from the card and the village, never a coin.
+  {
+    const H = (days, kcal, people) => ({
+      status: () => ({ pantryDays: days, rosterCount: people }), st: () => ({ scholar: { health: 90 } }),
+      havenPeople: () => Array.from({ length: people }, (_, i) => ({ vid: 'p' + i })), view: { pantryKcal: () => kcal },
+    });
+    const beg = { kind: 'beg', text: 'Ana of Ridge begs food (~1,500 kcal).', choices: [{ id: 'give' }, { id: 'refuse' }] };
+    const raid = { kind: 'raiddef', text: 'Raiders at the treeline — ~2,000 kcal or blood.', choices: [{ id: 'give' }, { id: 'hold' }, { id: 'fight' }] };
+    const fav = { kind: 'favor', text: '3,000 kcal of tribute.', choices: [{ id: 'pay' }, { id: 'refuse' }] };
+    const ans = (P, a) => noCoin(() => (S.askChoice(P, a, {}) || {}).id);
+    const deep = H(12, 120000, 10), thin = H(2, 8000, 10), few = H(1, 3000, 4);
+    const r = [ans(deep, beg), ans(thin, beg), ans(deep, raid), ans(thin, raid), ans(few, raid), ans(deep, fav), ans(thin, fav)];
+    ok('a beggar is fed only when the stores barely feel it', r[0].r === 'give' && r[1].r === 'refuse', JSON.stringify(r));
+    ok('raiders are paid when it is cheap, met by a line when Haven has the people, fought by a few with nothing to give', r[2].r === 'give' && r[3].r === 'hold' && r[4].r === 'fight', JSON.stringify(r));
+    ok('the System\'s tribute is paid only from deep stores', r[5].r === 'pay' && r[6].r === 'refuse', JSON.stringify(r));
+    ok('no answer used the coin', r.every(x => x.used === 0), JSON.stringify(r.map(x => x.used)));
+    // The put-off ("later") is not a coin either: the same evening gives the same answers.
+    const asks = [beg, raid].map((a, i) => Object.assign({ id: 'k' + i }, a));
+    const run = () => { const got = []; const P = Object.assign(H(12, 120000, 10), { over: () => false, inCombat: () => false, havenAsks: () => asks.filter(a => !got.some(g => g[0] === a.id)), havenAnswer: (id, c) => { got.push([id, c]); return { ok: true }; }, st: () => ({ scholar: { health: 90 } }) }); const u = noCoin(() => S.eveningAsks(P, {})).used; return JSON.stringify(got) + (u ? ' coin:' + u : ''); };
+    const e1 = run(), e2 = run();
+    ok('the evening\'s asks get the same answers every time, with no coin', e1 === e2 && !/coin:/.test(e1) && e1.includes('"k0","give"') && e1.includes('"k1","give"'), e1 + ' / ' + e2);
+  }
+  // 8. The quiet woods.
+  {
+    const mk = (hp, days) => {
+      const did = [];
+      const P = {
+        areaActions: () => [{ label: 'Investigate the quiet woods', cx: 2, cy: 2 }],
+        areaPrepare: () => true, areaDo: (x, y, l) => { did.push(l); return { ok: true }; },
+      };
+      return { P, did, st: { health: hp, pantryDays: days } };
+    };
+    const was = process.env.PL_NOQUIET; delete process.env.PL_NOQUIET;
+    const a = mk(90, 4), ca = {}; const ra = S.quietWoods(a.P, ca, a.st);
+    const b = mk(50, 4); const rb = S.quietWoods(b.P, {}, b.st);
+    const c = mk(90, 1); const rc = S.quietWoods(c.P, {}, c.st);
+    if (was != null) process.env.PL_NOQUIET = was;
+    ok('fit, the pantry can spare the morning: the quiet woods are investigated', ra && a.did[0] === 'Investigate the quiet woods' && ca.plQuietInvestigated === 1, JSON.stringify({ ra, did: a.did }));
+    ok('hurt, or the pantry short: not today', !rb && !b.did.length && !rc && !c.did.length);
+  }
+  // 9. Strangers: a first one is fought as the card reads; once one has
+  // killed a bearer (or left one under half), the next is run from.
+  {
+    const sc = { villagerId: 'b1', health: 100 };
+    const pressed = [];
+    const view = { fight: 'f1', mine: true, scene: { foes: [{ name: 'Stranger', feel: 'it feels skittish' }], you: { hp: 100, maxHp: 100 } },
+      choices: [{ id: 'move:close:ap_x' }, { id: 'escape:haul', check: { clear: false, blows: [] } }, { id: 'escape:drop', check: { clear: true, blows: [] } }, { id: 'escape:edge', check: { clear: true, blows: [1] } }] };
+    const P = { st: () => ({ scholar: sc }), over: () => false, fightChoose: (id) => { pressed.push(id); return { ok: true }; } };
+    const cx = {};
+    const was = process.env.PL_NOSTRANGER; delete process.env.PL_NOSTRANGER;
+    S.strangerMet(P, cx, view);
+    const first = S.strangerRun(P, cx, view); const firstPressed = pressed.length;
+    sc.villagerId = 'b2'; sc.health = 100; // the bearer fell; the next one carries on
+    S.strangerOver(P, cx);
+    S.strangerMet(P, cx, Object.assign({}, view, { fight: 'f2' }));
+    const second = S.strangerRun(P, cx, view);
+    const beast = S.strangerRun(P, cx, Object.assign({}, view, { scene: { foes: [{ name: 'Gallowdeer' }] } }));
+    if (was != null) process.env.PL_NOSTRANGER = was;
+    ok('a first stranger is fought as the card reads', !first && firstPressed === 0, JSON.stringify(pressed));
+    ok('after a stranger killed a bearer, the next one is run from by the clearest way out', second && pressed[0] === 'escape:drop' && cx.plStrangerKilled === 1 && cx.plStrangerRan === 1, JSON.stringify({ pressed, cx }));
+    ok('a beast is not run from on that memory', !beast && pressed.length === 1);
+    const sc2 = { villagerId: 'c1', health: 100 }, cx2 = {};
+    const P2 = { st: () => ({ scholar: sc2 }), over: () => false };
+    S.strangerMet(P2, cx2, view); sc2.health = 70; S.strangerOver(P2, cx2);
+    const light = !!cx2.plStrangerFeared;
+    S.strangerMet(P2, cx2, view); sc2.health = 20; S.strangerOver(P2, cx2);
+    ok('a stranger that costs a little is not feared; one that leaves you under half is', !light && cx2.plStrangerFeared && cx2.plStrangerHurt === 1, JSON.stringify(cx2));
+  }
+  // 10. Bedtime at Haven: drink the pack's bottles, and with an empty pack
+  // take food from the stores and eat before the night.
+  {
+    const sc = { day: 9, hydration: 22, kcal: 1000, water: [{ quality: 'clean' }, { quality: 'risky' }], inventory: [] };
+    const vil = { pantry: [{ name: 'Stew', kcalEach: 500, units: 10, spoilDay: 20 }, { name: 'Raw haunch', kcalEach: 900, units: 3, foodState: 'raw', spoilDay: 11 }, { name: 'Jerky', kcalEach: 300, units: 4, spoilDay: 12 }], water: { clean: 30 } };
+    const took = [];
+    const P = {
+      over: () => false, inCombat: () => false, st: () => ({ scholar: sc, village: vil }), status: () => ({ kcalCap: 2400 }),
+      drinkWater: () => { const i = sc.water.findIndex(b => b.quality === 'clean'); const j = i >= 0 ? i : 0; sc.water.splice(j, 1); sc.hydration = Math.min(100, sc.hydration + 50); },
+      takeFromPantryBulk: (sel) => { took.push(sel); for (const [k, q] of Object.entries(sel)) { if (k === 'water') { for (let i = 0; i < q; i++) sc.water.push({ quality: 'clean' }); continue; } const it = vil.pantry[+k]; sc.inventory.push(Object.assign({}, it, { units: q })); } },
+      eat: () => { for (const it of sc.inventory) while (it.units > 0 && sc.kcal < 2400) { it.units--; sc.kcal += it.kcalEach; } },
+    };
+    const cx = {};
+    const was = process.env.PL_NOBEDTIME; delete process.env.PL_NOBEDTIME;
+    S.bedtime(P, cx);
+    if (was != null) process.env.PL_NOBEDTIME = was;
+    const foodTake = took.find(t => !t.water) || {};
+    ok('thirsty at bedtime: it drinks a clean bottle (the meter up), the risky one kept', sc.hydration >= 70 && cx.plBedDrinks === 1 && sc.water.some(b => b.quality === 'risky'), JSON.stringify({ hyd: sc.hydration, water: sc.water, cx }));
+    ok('hungry with an empty pack: food from the stores, what spoils first, never the raw haunch, eaten', foodTake['2'] >= 1 && !foodTake['1'] && sc.kcal >= 2000 && cx.plBedTakes === 1 && cx.plBedMeals === 1, JSON.stringify({ took, kcal: sc.kcal }));
+    ok('bottles refilled from the well when the cistern has water to spare', took.some(t => t.water) && sc.water.length >= 2, JSON.stringify(took));
+    const sc2 = { day: 9, hydration: 90, kcal: 2300, water: [{ quality: 'clean' }, { quality: 'clean' }], inventory: [] };
+    const P2 = Object.assign({}, P, { st: () => ({ scholar: sc2, village: vil }), takeFromPantryBulk: (sel) => took.push(['fed', sel]), drinkWater: () => took.push(['fed', 'drink']) });
+    const n0 = took.length;
+    S.bedtime(P2, {});
+    ok('fed and watered: nothing taken, nothing drunk', took.length === n0, JSON.stringify(took.slice(n0)));
+  }
+  // 11. The Table's door, no coin: the best score wins, a tie goes to the first door.
+  {
+    const sc = { tableChoices: { frame: 'f', prompt: '', options: [{ id: 'path:beloved' }, { id: 'path:feared' }, { id: 'path:third' }] } };
+    const chose = [];
+    const P = {
+      over: () => false, inTableFight: () => false, tableState: () => ({}), st: () => ({ scholar: sc }),
+      tableScore: (o) => ({ 'path:beloved': 3, 'path:feared': 5, 'path:third': 5 })[o.id],
+      chooseTableOption: (id) => { chose.push(id); sc.tableChoices = null; },
+    };
+    const cx = {};
+    S.tableScreen(P, cx);
+    ok('the Table: the best-scored door, a tie to the first on the screen', chose[0] === 'path:feared' && cx.plTablePath === 'feared', JSON.stringify(chose));
+  }
+
+  // Real engine: gear (5) and the Table's score (11).
+  const { Game } = await loadGame({ seed: 61901, mode: 'test-playloop-sense', fullTelemetry: false });
+  await setupGame(Game);
+  await quietLog(async () => {
+    const P = PL.field.surface(Game);
+    // 5. Found gear is worn: a spear and a coat in the pack.
+    const s = Game.state.scholar;
+    const defs = Game.data.items || [];
+    const weapon = defs.find(d => d.id === 'hunting_spear');
+    const armor = defs.find(d => d.armor && Scattering_slot(d) === 'body') || defs.find(d => d.armor);
+    s.equipped = {};
+    for (const d of [weapon, armor].filter(Boolean)) s.inventory.push({ itemId: d.id, name: d.name, units: 1, kg: d.kg || 1 });
+    const was = process.env.PL_NOGEAR; delete process.env.PL_NOGEAR;
+    const cx = {};
+    const n = S.wearGear(P, cx);
+    if (was != null) process.env.PL_NOGEAR = was;
+    const worn = Object.values(s.equipped || {}).filter(Boolean).map(x => x.itemId || x.id || x);
+    ok('found gear is worn through the pack sheet\'s Equip', !!weapon && n >= 1 && worn.includes('hunting_spear') && cx.plGearWorn >= 1, JSON.stringify({ n, worn, cx }));
+    // 11. The door's score, the same whatever the coin says.
+    const o = { id: 'path:beloved', label: 'Beloved' };
+    const coin = global.__policyRandom;
+    global.__policyRandom = () => 0.95; const s1 = P.tableScore(o, {}, '', {});
+    global.__policyRandom = () => 0.05; const s2 = P.tableScore(o, {}, '', {});
+    global.__policyRandom = coin;
+    ok('the Table\'s door is scored without the coin', s1 === s2, JSON.stringify({ s1, s2 }));
+    // 10, wired: the evening at Haven (the policy's daily) puts the bedtime
+    // drink and meal before the night.
+    if (Game.journeyAtHome() && !Game.state.journey) {
+      s.hydration = 20; s.kcal = 600;
+      s.water = [{ liters: 1, quality: 'clean', source: 'Haven well' }, { liters: 1, quality: 'clean', source: 'Haven well' }];
+      s.inventory = s.inventory.filter(i => !((i.kcalEach || 0) > 0));
+      const pk0 = Game.pantryKcal();
+      global.__policyRandom = global.__policyRandom || (() => 0.5);
+      const dc = { notes: [] };
+      const wasB = process.env.PL_NOBEDTIME; delete process.env.PL_NOBEDTIME;
+      PL.playloop.daily(Game, dc);
+      if (wasB != null) process.env.PL_NOBEDTIME = wasB;
+      ok('the evening at Haven drinks and eats from the stores before the night', (dc.plBedDrinks || 0) >= 1 && s.hydration >= 70 && (dc.plBedTakes || 0) >= 1 && Game.pantryKcal() < pk0 && s.kcal > 600, JSON.stringify({ hyd: s.hydration, kcal: s.kcal, drinks: dc.plBedDrinks, takes: dc.plBedTakes, errs: dc.plErrors }));
+    } else ok('the evening at Haven drinks and eats (skipped: the bearer is not home)', false, 'set-up left the bearer away');
+  });
+  function Scattering_slot(d) { try { return globalThis.Scattering.equipment.slotForItem(d); } catch (e) { return null; } }
+
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
