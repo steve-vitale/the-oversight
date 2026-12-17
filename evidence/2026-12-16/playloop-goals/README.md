@@ -56,3 +56,20 @@ proven: the bearer pays each held ability's `metabolic.daily` kcal (game.js
 `metabolicDaily`, e.g. photosynthesis 150) in a village that is starving, so in the
 play loop's food economy abilities cost about what they return. Not tuned here (no
 flat lever without simulation and Steve's call); see the final report.
+
+## After merging garden-revamp-goals (439467feb)
+
+Same command, seeds 9101-9108, playloop, 90 days (`merged-talk-9101-9108.md`,
+`merged-notalk-9101-9108.md`, PL_NOTALK=1 for the second):
+
+| arm | grewShare | villagers |
+|---|---|---|
+| talk at Haven | 0.741 | 85 |
+| PL_NOTALK=1 | 0.573 | 82 |
+
+Talk still lifts villagers' own growth by about 0.17, but after the merge (the
+play-loop bot now fights through the fight's choices, and the base moved) the
+goal's 0.75 is not met on these seeds with talk either. Nothing was tuned. The
+mutant `playloop-bot-never-talks` now checks the talk itself
+(`scripts/test-playloop-policy.js`: "it talks with people at Haven", seeds 7,
+1 and 42), since the goals-eval check had no passing baseline after the merge.

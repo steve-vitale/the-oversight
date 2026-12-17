@@ -2290,13 +2290,13 @@
   {
    "id": "playloop-bot-never-talks",
    "area": "instruments",
-   "why": "The play-loop bot holds the evening's conversations at Haven, as a player reaches them through Everyone at Haven; without them villagers' own growth falls under the villagers-own-paths goal (non-goal seeds 9101-9108: 0.797 with, 0.662 without).",
+   "why": "The play-loop bot holds the evening's conversations at Haven, as a player reaches them through Everyone at Haven; without them villagers' own growth falls (villagers-own-paths grewShare, non-goal seeds 9101-9108: 0.797 with, 0.662 without before the 2026-12-16 merge; 0.741 with, 0.573 without after it, when the goal is no longer met there either way, so the goals-eval check had no passing baseline and the policy test checks the talk itself)",
    "file": "scripts/policies/playloop.js",
    "find": "capableTalk(Game, ctx);",
    "replace": "void 0;",
    "checks": [
     {
-     "cmd": "scripts/goals-eval.js --goal villagers-own-paths --policies playloop --seeds 9101,9102,9103,9104,9105,9106,9107,9108 --par 2 --strict"
+     "cmd": "scripts/test-playloop-policy.js"
     }
    ]
   },
