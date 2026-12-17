@@ -1321,6 +1321,18 @@
         }
       }
       if (w5monster(this, 'timeslot')) out.push(btn('tbTsOwnVenue', '🏟️ Own venue', 'Declare this venue yours — its hazards skip you until reschedule'));
+      // Hidden counters as pinned signs once its attack has been survived
+      // ("If you don't know, it doesn't show"; after you know, it shows).
+      const knownTo = (m) => { try { return !!(this.encTelegraphKnown && this.encTelegraphKnown(m)); } catch (e) { console.warn('[sigW5] known', e); return false; } };
+      const strip = (t) => '<div class="sig-strip">' + t + '</div>';
+      const ts = w5monster(this, 'timeslot');
+      if (ts && ts.tsInit && knownTo(ts)) {
+        const V = TS_VENUES[ts.tsIdx] || {};
+        const H = ts.tsHi != null ? TS_VENUES[ts.tsHi] : null;
+        out.push(strip('📅 NOW: ' + (V.name || '?') + (H ? ' · NEXT: ' + (ts.tsBump ? TS_VENUES[5].name + ' (bumped)' : H.name) : '') + ' · BORING: ' + (ts.tsBump ? 'bumped' : (ts.tsBoring || 0) + '/2 (two still turns and you are bumped to daytime)')));
+      }
+      const cx = w5monster(this, 'cancellation');
+      if (cx && (cx.cxDescend || 0) > 0 && knownTo(cx)) out.push(strip('❌ STAMP: ' + cx.cxDescend + '/3' + (cx.cxDescend >= 3 ? ' — it falls next' : '')));
       if (w5monster(this, 'nielsen')) out.push(btn('tbNiPlayToCamera', '📸 Camera', 'Mug for the camera — +15 viewers, but the next gaze is just watching'));
       const fi = fiMonster(this);
       if (fi && (fi.fiCountdown || 0) > 0) {

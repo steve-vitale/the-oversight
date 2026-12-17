@@ -57,8 +57,17 @@ const F = require('./lib/fight-fixture');
   const wild = Game.fightInPlace();
   Game.map.px = Game.state.village.px ?? 4; Game.map.py = Game.state.village.py ?? 4;
   const haven = Game.fightInPlace();
+  const said = [];
+  Game.say = (t) => { said.push(String(t)); };
   F.meetTitan(Game, 'herald', { i: 4, known: true });
+  Game.say = () => {};
   const titanMuster = Game.fightInPlace() && Game.tbfight.fighters.filter(x => x.kind === 'ally').length >= 10;
+  T.ok('a muster\'s opening line does not say you are on your own', said.some(t => /allies join you/.test(t)) && !said.some(t => /on your own/.test(t)), said.filter(t => /join|own/.test(t)).join(' | '));
+  said.length = 0;
+  Game.say = (t) => { said.push(String(t)); };
+  F.meet(Game, 'gallowdeer', { i: 12, known: true, hp: 400 });
+  Game.say = () => {};
+  T.ok('a lone fight still says you are on your own', said.some(t => /on your own/.test(t)), said.slice(0, 3).join(' | '));
   F.meetTitan(Game, 'nielsen', { i: 5, known: false, alone: true });
   const titanAlone = !!Game.tbfight && !Game.tbfight.over && Game.fightInPlace();
   F.meetTitan(Game, 'finale_crew', { i: 6, known: false });
@@ -81,6 +90,63 @@ const F = require('./lib/fight-fixture');
   }
   T.ok('the focus group\'s ratings are a sign on the card', signs.some(t => /RATINGS/.test(t) && /LOVE/.test(t) && /HATE/.test(t)), JSON.stringify(signs));
   T.ok('a fight without a pinned line has no signs', (() => { F.meet(Game, 'gallowdeer', { i: 8, known: true, hp: 400 }); return (Game.fightChoices().scene.signs || []).length === 0; })());
+  // Hidden counters are pinned signs once its attack has been survived,
+  // never before (coordinator from canon: "If you don't know, it doesn't
+  // show"). Read at your second turn (the first after its hook has run).
+  const signsAt = (mid, known, i) => {
+    F.meet(Game, mid, { i, known, hp: 400 });
+    let seen = null, mine = 0;
+    for (let g = 0; g < 14 && Game.tbfight && !Game.tbfight.over; g++) {
+      const v = Game.fightChoices();
+      if (!v.mine) { Game.tbAdvance(); continue; }
+      if (++mine === 2) { seen = v.scene.signs || []; break; }
+      Game.fightChoose('end:hold');
+    }
+    if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+    return (seen || []).join(' | ');
+  };
+  const fgK = signsAt('focus_group', true, 9), fgU = signsAt('focus_group', false, 9);
+  T.ok('known focus group: its boredom count is a sign', /BORED: \d\/3/.test(fgK), fgK);
+  T.ok('unknown focus group: no boredom count', /RATINGS/.test(fgU) && !/BORED/.test(fgU), fgU);
+  const rdK = signsAt('redactor', true, 10), rdU = signsAt('redactor', false, 10);
+  T.ok('known redactor: how quiet you have been is a sign', /QUIET: \d\/2|STARVING/.test(rdK), rdK);
+  T.ok('unknown redactor: no quiet count', !/QUIET|STARVING/.test(rdU), rdU);
+  const tsK = signsAt('timeslot', true, 11), tsU = signsAt('timeslot', false, 11);
+  T.ok('known timeslot: the venue and the boring count are a sign', /NOW: .*BORING/.test(tsK), tsK);
+  T.ok('unknown timeslot: no venue sign', !/NOW:/.test(tsU), tsU);
+  // The choice player spends food on abilities where the grid player
+  // would (capable.js ACTION_PLAN fed only what the card shows).
+  const B = require('./lib/fight-choice-bot');
+  let pressed = [];
+  for (const mid of ['gallowdeer', 'hushwolf', 'bulldozer']) {
+    F.meet(Game, mid, { i: 13, known: true, hp: 400, late: true });
+    if (!Game.tbfight) continue;
+    pressed = pressed.concat(B.drive(Game, B.state()).log.filter(id => /^act:ability:/.test(id)));
+    if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+    if (Game.over) Game.over = false;
+  }
+  T.ok('the choice player uses its food-priced abilities', pressed.length > 0, JSON.stringify(pressed));
+  // Playing to the count: a choice player who knows the focus group holds
+  // still until it is bored out (its sign says how far along it is).
+  F.meet(Game, 'focus_group', { i: 14, known: true, hp: 400 });
+  const fgf = Game.tbfight;
+  const fgLog = fgf ? B.drive(Game, B.state()).log : [];
+  T.ok('a known focus group is bored out by a player who holds still', !!fgf && fgf.over && fgf.result === 'routed', (fgf && fgf.result) + ' ' + fgLog.join(' '));
+  if (Game.over) Game.over = false;
+  // The same rule on a card alone: while the boredom count is pinned, the
+  // choice player holds still rather than dodge or strike.
+  const fake = (signs) => {
+    const pressedIds = [];
+    const v = { mine: true, round: 3, moveLeft: 3, acted: false, choices: [
+      { id: 'move:clear', group: 'move', label: 'Out of its attack', promise: '' },
+      { id: 'act:strike:m_0', group: 'act', label: 'Strike', promise: '' },
+      { id: 'end:hold', group: 'end', label: 'Hold still', promise: '' }],
+      scene: { foes: [{ key: 'm_0', dist: 1, look: 'unhurt', hp: null }], allies: [], you: { hp: 100, maxHp: 100, kcal: 2000 }, signs } };
+    B.turn({ fightChoices: () => v, fightChoose: (id) => { pressedIds.push(id); return { ok: true }; } }, B.state());
+    return pressedIds[0];
+  };
+  T.ok('a pinned boredom count: the choice player holds still', fake(['RATINGS — LOVE: STRIKE · BORED: 1/3 (three boring rounds and they leave)']) === 'end:hold');
+  T.ok('no count pinned: it dodges first', fake([]) === 'move:clear');
   if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
   Game.say = quiet;
   T.done();

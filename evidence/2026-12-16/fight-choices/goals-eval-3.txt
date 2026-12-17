@@ -1,0 +1,27 @@
+goals-eval (node scripts/goals-eval.js), 2026-12-16, round 3 (HEAD db2b46ec3, merged with garden-revamp-goals 9e4002928 + 8d8f9138d)
+
+goal                         met   by policy
+food-limits                  yes   capable:yes {"hungryShare":0.077,"residentDaysGain":0.061,"lostSaved":4,"aliveGain":1.563}  playloop:yes {"hungryShare":0.067,"residentDaysGain":0.161,"lostSaved":0,"aliveGain":0}
+food-solution-power          yes   capable:yes {"spearman":0.403,"meanIntakePerResidentDay":188.204,"meanPowerPerResident":6.151}  playloop:yes {"spearman":0.676,"meanIntakePerResidentDay":140.853,"meanPowerPerResident":2.25}
+skills-make-or-break         yes   capable:yes {"residentDaysLoss":0.1,"lostMore":4,"aliveLoss":2.625,"lostNone":10,"lostCut":14}  playloop:yes {"residentDaysLoss":0.174,"lostMore":0,"aliveLoss":0,"lostNone":16,"lostCut":16}
+abilities-make-or-break      NO    capable:no {"residentDaysLoss":0.017,"lostMore":1,"aliveLoss":0.563,"lostNone":10,"lostCut":11}  playloop:no {"residentDaysLoss":0.087,"lostMore":-1,"aliveLoss":-0.375,"lostNone":16,"lostCut":15}
+abilities-used               NO    capable:no {"playerUsedShare":0.704,"playerHeld":27,"villagerUsedShare":0.806,"villagerHeld":36,"playerNeverUsed":["blink","freeze_tag","gravity_well","long_table","retribution","second_wind","stoke","trophy_room"],"villagerNeverUsed":["coin_guard","freeze_tag","gravity_well","leech","molt","second_wind","water_breathing"]}  playloop:no {"playerUsedShare":0.893,"playerHeld":28,"villagerUsedShare":0.645,"villagerHeld":31,"playerNeverUsed":["iron_stomach","trophy_room","water_breathing"],"villagerNeverUsed":["aegis_link","freeze_tag","gravity_well","leech","retribution","second_wind","switcheroo","trade_of_blows","trophy_room","turncoat","war_cry"]}
+builds-gained                yes   capable:yes {"pathShare":1,"paths":10,"missing":[]}  playloop:yes {"pathShare":1,"paths":10,"missing":[]}
+villagers-own-paths          NO    capable:yes {"villagers":171,"grewShare":0.871,"topGoal":"alone","topGoalShare":0.082}  playloop:no {"villagers":139,"grewShare":0.64,"topGoal":"lead","topGoalShare":0.079}
+selfishness-by-personality   NO    capable:no {"generous":73,"selfish":38,"generousWorkPerDay":392.067,"selfishWorkPerDay":465.299,"ratio":0.843}  playloop:no {"generous":74,"selfish":43,"generousWorkPerDay":442.226,"selfishWorkPerDay":450.221,"ratio":0.982}
+gardens-worth-it             yes   capable:yes {"gardenKcal":849915,"gardenWorkDays":88.771,"gardenKcalPerDay":9574.26,"forageKcalPerDay":837.748,"ratio":11.429,"harvests":183,"bedsDiedToWeeds":17,"casts":{"player":348,"keeper":57,"other":152}}  playloop:yes {"gardenKcal":1229104,"gardenWorkDays":92.854,"gardenKcalPerDay":13236.929,"forageKcalPerDay":833.333,"ratio":15.884,"harvests":392,"bedsDiedToWeeds":0,"casts":{"player":482,"keeper":45,"other":374}}
+info-both-ways               yes   playloop:yes {"runShare":1,"heardPer10":6.431,"toldPer10":8.715}
+run-length                   yes   capable:yes {"meanEndDay":88.125,"ended":8,"runs":8,"capped":0}
+
+SLIPPED since the baseline: abilities-make-or-break (capable), abilities-make-or-break (playloop)
+
+609s
+exit 1
+
+Base check: the merged base's own fight files (sigW3a, sigW5, fightChoices, titans, game.js and the choice player from garden-revamp-goals), --goal abilities-make-or-break:
+goal                         met   by policy
+abilities-make-or-break      NO    capable:no {"residentDaysLoss":0.017,"lostMore":1,"aliveLoss":0.563,"lostNone":10,"lostCut":11}  playloop:no {"residentDaysLoss":0.059,"lostMore":0,"aliveLoss":0,"lostNone":16,"lostCut":16}
+
+SLIPPED since the baseline: abilities-make-or-break (capable), abilities-make-or-break (playloop)
+
+Reading: abilities-make-or-break (capable) reads the same with and without round 3 (residentDaysLoss 0.017, lostMore 1), so its slip comes with the merged base, not this work. The play-loop policy's abilities-make-or-break is not met either way and moves 0.059 -> 0.087 with round 3's choice player (it now spends food on abilities). food-limits is met for both policies in this run.
