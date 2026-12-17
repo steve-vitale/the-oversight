@@ -1,0 +1,94 @@
+24 seeds, 60 days, policy playloop
+per run (mean)                                         on        off     on-off
+-- how runs end
+end reasons on {"village-lost":3,"survived":18,"over-other":3}  off {"survived":22,"over-other":2}
+runEnd why on {"scattered":3,"exiled":1}  off {"exiled":1}
+village lost: both 0, on only 3, off only 0
+days                                                57.33      58.13      -0.79
+nights counted (endDay)                             82.58      78.17       4.42
+-- the pantry
+pantry at end (0 when the village is lost)          50004     104336     -54332
+  median at end                                     35154     136769
+pantry, mean over nights                           114055     123770      -9716
+  on day 15 (both alive, 24 seeds)                  80720      71721       8999
+  on day 30 (both alive, 24 seeds)                 153696     155109      -1413
+  on day 45 (both alive, 23 seeds)                 154332     165660     -11328
+-- the village (per night)
+residents                                           22.29      22.89       -0.6
+resident-days                                        1845       1806      38.92
+villager health (mean)                              92.05      93.85      -1.79
+villager trust (mean)                                71.9      69.07       2.83
+production per resident-day                          2433       2463     -29.98
+production, run total                             4083961    4087351      -3390
+-- the ledger, kcal per run (P = pantry, Q = bearer pack)
+P in: villagers' surplus (villagerMealDay)        1099250    1054667      44583
+P in: villagers' work, other                       254747     321550     -66803
+P in: the bearer's pack put away                    86112      68895      17217
+P in: time passing (advancePart)                    53359      50165       3195
+P in: everything else                              125918     124853       1065
+P out: villagers' meals                           1263502    1191250      72252
+P out: spoiled                                      72074     105999     -33925
+P out: draws at the top (harness, policy)           86362      87710      -1348
+P out: raids and theft                              96490      78727      17763
+P out: everything else                             205885     196010       9875
+P net of top-level frames                         -104926     -39567     -65360
+Q in: forage/hunt/field (bearer)                    94889      88875       6014
+Q in: held takes and creeps                          5097          0       5097
+Q out: eaten (policy eat)                           18436      11538       6898
+Q out: spoiled                                      19438      29465     -10027
+Q out: lost in fights/flights                        5201       3527       1674
+-- the bearer
+nights out                                           2.21       0.71        1.5
+journeys                                            58.08      58.75      -0.67
+  kind forage                                       21.54      23.63      -2.08
+  kind hunt                                            12      10.96       1.04
+  kind explore                                      13.21      11.83       1.38
+  kind visit                                        11.33      12.33         -1
+  kind tend                                             0          0          0
+monsters met                                        82.58      77.88       4.71
+  on held ground / wild                              2.29          0       2.29
+  wild                                              68.17      65.88       2.29
+caught leaving                                       4.75       3.38       1.38
+fights with a holder                                 5.54          0       5.54
+fights with a wanderer                              13.96      15.58      -1.63
+  wanderer fights lost or fled                       2.46       2.54      -0.08
+held plans passed                                   24.13          0      24.13
+held takes (kcal)                                   11548          0      11548
+rest days hurt                                       0.96       0.63       0.33
+villagers meeting a wanderer                        74.08      68.08          6
+villagers meeting a holder                              2          0          2
+roster at end                                          30      32.33      -2.33
+-- time: game nights per bot day, and the press each night fell in
+game nights per bot day                              1.45       1.35        0.1
+watched stops (journey refused, in its sight)        2.79       2.46       0.33
+  got away (cover / lie low / back off)              2.38       2.33       0.04
+  still stuck after the moves                        0.42       0.13       0.29
+harness waits mid-journey                            7.38       4.13       3.25
+harness waits on held ground                         0.96          0       0.96
+holder fights started outside a press                0.79          0       0.79
+  night in do_wait>do_wait>tickAction               27.13      23.42       3.71
+  night in pol_upkeep>pol_upkeep>counterDo           0.83       0.33        0.5
+  night in gardenDo>gardenDo>makePlot                1.38          1       0.38
+  night in sleep>sleep>tickAction                   52.54      52.88      -0.33
+  night in pol_fight>pol_fight>counterDo             0.25       0.04       0.21
+  night in gardenDo>gardenDo>cultivateGarden         0.17       0.08       0.08
+  night in none                                      0.25       0.33      -0.08
+  night in gardenDo>gardenDo>sowPlot                    0       0.04      -0.04
+  night in counterDo>counterDo>cookFood              0.04          0       0.04
+  night in counterDo>counterDo>testCautiously           0       0.04      -0.04
+-- pantry at equal game days (seeds alive in both arms that day)
+  game day 10 (24 seeds)                            49979      44160       5820
+  game day 15 (24 seeds)                            80720      71721       8999
+  game day 20 (24 seeds)                           122991     111544      11446
+  game day 25 (24 seeds)                           138678     141451      -2773
+  game day 30 (24 seeds)                           153696     155109      -1413
+  game day 35 (24 seeds)                           157271     159475      -2204
+  game day 40 (23 seeds)                           155670     154641       1029
+  game day 45 (23 seeds)                           154332     165660     -11328
+  game day 50 (23 seeds)                           151867     152277       -410
+  game day 55 (23 seeds)                           134350     153582     -19233
+  game day 60 (23 seeds)                           135449     159118     -23669
+  game day 65 (22 seeds)                           118381     126196      -7815
+  game day 70 (21 seeds)                            89811     128902     -39091
+  game day 75 (19 seeds)                            94310     130880     -36569
+  game day 80 (10 seeds)                           104846     138297     -33451

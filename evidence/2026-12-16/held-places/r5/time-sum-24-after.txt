@@ -1,0 +1,25 @@
+24 seeds; per run, in day-parts (128 ticks), on / off / on-off
+game nights per bot day                                 1.45      1.35      0.10
+  home: counterDo                                      16.40     10.11      6.29
+  harness waits                                       139.52    145.21     -5.69
+  held: take                                            2.56      0.00      2.56
+  walking                                              19.54     17.30      2.25
+  home: gardenDo                                       10.11      8.05      2.07
+  held: scout                                           1.70      0.00      1.70
+  working places                                       17.11     15.48      1.63
+  sleep                                                62.47     61.80      0.67
+  other: pol_upkeep                                     8.09      8.32     -0.23
+  fights                                                1.49      1.34      0.15
+  standoff: standoffMove                                0.31      0.24      0.06
+  standoff: standoffWalkOut                             0.06      0.03      0.03
+  other: clearBlockage                                  0.01      0.03     -0.02
+  held: scout>tickAction                                0.01      0.00      0.01
+  held: creep                                           0.01      0.00      0.01
+-- why the bot's turn had ended when a harness wait found it out
+  MidWhy_combat                                         0.00      0.04     -0.04
+  MidWhy_contest                                        0.33      0.33      0.00
+  MidWhy_guard                                          1.75      0.75      1.00
+  MidWhy_interrupted_watched                            0.38      0.13      0.25
+  MidWhy_walk_combat                                    3.33      1.25      2.08
+  OnHeldWhy_monster_fight                               0.13      0.00      0.13
+  OnHeldWhy_walk_combat                                 0.04      0.00      0.04

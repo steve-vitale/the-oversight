@@ -698,3 +698,116 @@ the threat bar's text or logic changed. At 844 and up nothing changes.
   the name fits whole on two lines. There are 0 overlaps in both runs, and
   the page is 736/736.
 - 844: unchanged (161 to 229, 0 overlaps, 844/844).
+
+### Task 2: the pantry gap and villages lost with held places on
+
+**Question.** With held places on, the play loop's pantry is lower at the
+end of a 60-bot-day run and more villages are lost. Is that time and food
+a phone player would not spend (bot or scene waste), or the honest price
+of held ground?
+
+**Short answer (provisional).** Mostly the honest price of held ground,
+and a horizon effect. Two bot habits were waste and are fixed. With them
+fixed, held-on runs still live about 0.10 more game nights per bot day,
+which is why they are still alive into the late-game raids and decline
+where villages are lost. At equal game nights the loss rates look
+similar. The sample is small at the late nights, so this stays
+provisional.
+
+#### Main evidence: villages lost by game night (64 holdouts 290001-290064, 60 bot days)
+
+"Lost by night D" counts lost villages out of runs observed to night D or
+lost before it (`r5/villages-lost-by-game-night.txt`, `r5/km.js`).
+
+| arm | by 60 | by 70 | by 75 | by 80 | by 85 |
+|---|---|---|---|---|---|
+| held on (getAway bot) | 0/64 | 1/61 | 2/61 | 3/54 | 6/41 |
+| held off (getAway bot) | 0/63 | 2/59 | 2/54 | 4/39 | 4/15 |
+| held on (first panel, before getAway) | 1/63 | 2/61 | 4/60 | 5/56 | 6/41 |
+| held off (first panel) | 0/63 | 2/62 | 2/56 | 3/40 | 3/17 |
+
+- Losses cluster late, at nights 66-92, from raids and the late decline.
+- Held-on runs reach a median of 86 game nights against 80 off (min 63
+  vs 37). Over the whole run, on loses 10 and off 5. By night 80 it is 3
+  of 54 against 4 of 39.
+- Pantry at equal game days (seeds alive in both arms) is not
+  significantly different: day 30 -4.3k (t -1.1), day 45 -9.0k (t -1.4),
+  day 60 -5.7k (`r5/food-ledger-h64-fixed-on-off.txt`).
+- Production per resident-day is the same in both arms. The village
+  economy is the villagers' surplus (about 1.0-1.2M kcal a run); the
+  bearer brings about 80k.
+
+#### Where the extra game time goes (24 seeds 290001-290024, 60 bot days)
+
+`diag.js` counts the ticks of each traced call, net of nested calls, per
+run in day-parts (128 ticks). Files: `r5/time-sum-24-before.txt`,
+`r5/time-sum-24-after.txt`, and the gzipped panels `r5/why-*.json.gz`
+(before) and `r5/why2-*.json.gz` (after).
+
+| per run, day-parts | before: on | off | on-off | after: on | off | on-off |
+|---|---|---|---|---|---|---|
+| game nights per bot day | 1.45 | 1.35 | +0.10 | 1.45 | 1.35 | +0.10 |
+| home counter (clean, cook, smoke) | 16.60 | 10.13 | +6.47 | 16.40 | 10.11 | +6.29 |
+| working places | 19.11 | 15.96 | +3.15 | 17.11 | 15.48 | +1.63 |
+| walking | 17.90 | 17.50 | +0.41 | 19.54 | 17.30 | +2.25 |
+| garden | 9.32 | 8.25 | +1.07 | 10.11 | 8.05 | +2.07 |
+| held: take | 2.40 | 0 | +2.40 | 2.56 | 0 | +2.56 |
+| held: scout | 1.85 | 0 | +1.85 | 1.70 | 0 | +1.70 |
+| fights | 1.14 | 1.18 | -0.03 | 1.49 | 1.34 | +0.15 |
+| harness waits | 139.30 | 142.59 | -3.29 | 139.52 | 145.21 | -5.69 |
+
+Why the bot's turn had ended when a harness wait found it out (per run):
+
+| | before: on | off | after: on | off |
+|---|---|---|---|---|
+| mid-journey after a fight on the walk | 4.54 | 1.71 | 3.33 | 1.25 |
+| mid-journey, guard | 1.50 | 1.38 | 1.75 | 0.75 |
+| mid-journey, watched | 0.38 | 0.13 | 0.38 | 0.13 |
+| mid-journey after a held fight | 0.21 | 0 | 0 | 0 |
+| on held ground (any reason) | 0.96 | 0 | 0.17 | 0 |
+| holder fights started outside a press | 0.79 | 0 | 0.25 | 0 |
+
+**Verdict.**
+- **Bot waste, fixed** (`scripts/policies/playloop.js`, f0f7a1323):
+  - Scouting on a 35% coin flip with no reason. Now the bot scouts only
+    when the dawn gave one: the next stop is the day's own unknown end,
+    or the dawn showed held ground on the way. Scout time hardly moved
+    (1.85 to 1.70 parts), so most scouts already fell on such days.
+  - One turn after a fight per part. A second fight on the same walk
+    left the bearer beside the foe while the harness waited out the
+    part. The bot now takes up to three turns a part after fights (still
+    capped, because a flight takes no time; seed 290051 looped 153k times
+    with no cap). Harness waits on held ground went from 0.96 to 0.17 a
+    run, and holder fights nobody pressed from 0.79 to 0.25.
+- **Honest held-ground time, left alone.** The gap in game nights per bot
+  day did not move (+0.10 before and after). It goes to:
+  - the home counter processing more catch (+6.3 parts);
+  - takes (+2.6);
+  - walking past and around held ground (+2.3);
+  - the garden (+2.1);
+  - reasoned scouts (+1.7);
+  - working places (+1.6).
+  Held-on runs spend about 5.7 parts less in harness waits.
+- **Kcal.** More catch comes in (bearer pack in +7.3k a run, takes +4.8k
+  on 64 seeds), and more villager-days eat it. Raids take +12.5k a run on
+  the longer runs. At equal game days the pantry difference is not
+  significant. The end-of-run gap is mostly runs living into the late
+  nights where raids and the decline empty pantries.
+- **On the same 24 seeds after the fix:** villages lost on 4 vs off 1
+  (before: 3 vs 0). Pantry at equal days: day 30 -0.5k, day 45 -9.9k.
+  The 24-seed panel is too small to read losses; the 64-holdout
+  by-night table above is the main evidence.
+- **Provisional:** the horizon reading. Few runs reach nights 85+, so
+  "similar at equal game time" rests on small late samples.
+
+**Proof.**
+- `scripts/test-playloop-policy.js` 27/27. New staged checks:
+  - an unknown step with no reason is walked;
+  - the day's own end is scouted;
+  - held ground on the dawn route is scouted;
+  - up to three turns after fights a part, then the cap.
+- Killed mutants (area instruments): `instruments-playloop-scout-coinflip`
+  and `instruments-playloop-afterfight-once`.
+- Quick on f0f7a1323: 474 passed, 3 failed. All three are the expected
+  stale proofs: test-measurement-proof-update, test-measurement-workflow
+  and test-phone-frame-proof.
