@@ -1,0 +1,1278 @@
+[
+ {
+  "mid": "herald",
+  "mode": "muster",
+  "size": "390x844",
+  "prep": {
+   "x": 0,
+   "y": 0,
+   "tile": "forest_floor",
+   "blades": 10
+  },
+  "presses": [
+   "move:close:m_0",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0"
+  ],
+  "frames": [
+   {
+    "tell": "It has lost sight of you.",
+    "chip": "The sky, with a face in it3 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:close:m_0",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:left",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "5 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "5 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "5 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "5 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up First Omen at where you stand.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "5 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up First Omen at where you stand.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "5 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up First Omen at where you stand — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "5 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up First Omen at where you stand — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "5 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Second Omen.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "4 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Second Omen.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "4 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Second Omen — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "4 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Second Omen — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "4 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Naming.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Naming.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Naming.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Naming.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Naming — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Naming — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:side:right",
+     "move:side:left",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Second Omen.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "1 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 844,
+    "vh": 844,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:back",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   }
+  ],
+  "errors": [],
+  "result": "won",
+  "start": "none found: startCombat from the prepared place",
+  "afterText": "Forest floorFirst visit · Risk low"
+ },
+ {
+  "mid": "herald",
+  "mode": "muster",
+  "size": "390x736",
+  "prep": {
+   "x": 0,
+   "y": 0,
+   "tile": "forest_floor",
+   "blades": 10
+  },
+  "presses": [
+   "move:close:m_0",
+   "act:rally",
+   "move:close:m_0",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "move:clear",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0",
+   "end:done",
+   "act:strike:m_0"
+  ],
+  "frames": [
+   {
+    "tell": "It has lost sight of you.",
+    "chip": "The sky, with a face in it7 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:close:m_0",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It has lost sight of you.",
+    "chip": "The sky, with a face in it4 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:shout",
+     "act:rally",
+     "act:warcry",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it4 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:back",
+     "move:close:m_0",
+     "move:side:right",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "10 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:clear",
+     "act:strike:m_0",
+     "move:cover",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack at where you stand — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up First Omen at where you stand.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up First Omen at where you stand.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up First Omen at where you stand — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up First Omen at where you stand — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up First Omen at where you stand.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up First Omen at where you stand.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up First Omen at where you stand — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up First Omen at where you stand — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up its attack — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "6 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Naming.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "3 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Naming.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "3 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Naming.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "3 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Naming.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "3 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Naming — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "3 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Naming — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "3 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Second Omen.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "3 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Second Omen.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "3 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "move:cover",
+     "move:back",
+     "move:side:right",
+     "end:done",
+     "escape:haul"
+    ]
+   },
+   {
+    "tell": "It winds up Second Omen — it lands before your turn.",
+    "chip": "The sky, with a face in it2 paces ·",
+    "withYou": "3 with you",
+    "fc": true,
+    "fits": true,
+    "sh": 736,
+    "vh": 736,
+    "offscreen": [],
+    "choices": [
+     "act:strike:m_0",
+     "move:cover",
+     "move:back",
+     "end:hold",
+     "escape:haul"
+    ]
+   }
+  ],
+  "errors": [],
+  "result": "won",
+  "start": "none found: startCombat from the prepared place",
+  "afterText": "Forest floorFirst visit · Risk low"
+ },
+ {
+  "mid": "cancellation",
+  "mode": "alone",
+  "size": "390x844",
+  "prep": {
+   "x": 0,
+   "y": 0,
+   "tile": "creek",
+   "blades": 0
+  },
+  "presses": [],
+  "frames": [],
+  "errors": [],
+  "result": "routed",
+  "start": "FightIt knows you are here",
+  "afterText": "Creek bendFirst visit"
+ },
+ {
+  "mid": "cancellation",
+  "mode": "alone",
+  "size": "390x736",
+  "prep": {
+   "x": 0,
+   "y": 0,
+   "tile": "thicket",
+   "blades": 0
+  },
+  "presses": [],
+  "frames": [],
+  "errors": [],
+  "result": "routed",
+  "start": "FightIt knows you are here",
+  "afterText": "Edge thicketFirst visit"
+ }
+]

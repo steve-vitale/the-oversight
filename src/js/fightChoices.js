@@ -23,24 +23,31 @@
 //   rally, war cry), food-priced abilities, signature counters, hold, end
 //   turn, and the priced escape.
 // provides:
-//   - Game.fightChoices() -> {mine, moveLeft, acted, blocked:{move?, strike?}, choices:[{id, group, label, promise, risky, steps, dest, cost, check}], scene}
+//   - Game.fightChoices() -> {mine, fight, round, moveLeft, acted, blocked:{move?, strike?}, choices:[{id, group, label, promise, risky, steps, dest, cost, check, counter?}], scene}
 //   - Game.fightChoose(id) -> {ok, why}: runs the choice through the engine's own verb
-//   - Game.fightScene() -> {foes:[...], allies:[...], place, line}: what the place scene draws (the tell: phase, line, sound)
+//   - Game.fightScene() -> {foes:[...], allies:[...], you, signs:[text]}: what the place scene draws (the tell: phase, line, sound; the signature's pinned signs)
 //   - Game.fightClearSquare(m, tg, x, y, path) -> true | false | null: would this square be out of tg if it lands before your next turn (null: not dodgeable by moving)
 //   - Game.fightEscapePlan(mode) -> {ok, why, mode, blows, caught, lost, outrun, take, clear}: the priced escape, no side effects
 //   - Game.fightEscape(mode) -> {ok, clear, caught}: runs it
 //   - Game.fightSigActions() -> [{key, label, hint, call}]: the signature counter buttons as data
+//   - Game.fightInPlace() -> true when the place scene plays this fight as choices (its family has passed strategy parity; not at Haven); the play-loop screen and the play-loop sim policy share this one rule
+//   - Game.fightFamilies: the monster families played as choices (1-5 the waves, 6 titans and campaign pieces)
 // rules:
 //   - real_state: every choice is computed from the live tbfight, the map's own findPath/tbTerrainCost and the engine's pattern geometry; nothing is rolled to make a choice
 //   - shown_before_commit: each choice states its promise (steps, where it ends, what it costs) before it is pressed
 //   - earned_danger: an attack is named, and "clear" is offered, only once that monster's attack is known (encTelegraphKnown); before that, moves state movement facts only
 //   - same_turn_shape: a move spends steps (tbPlayerMove), an action spends the action; the engine ends the turn as it always has
+//   - refused_not_offered: a signature verb the engine refuses without spending anything (its own line says why) is not offered again in that fight
+//   - known_counter: once a monster's trick is known (found, or its carcass read: codex 'slain'), the choice that performs it says so ("What you know works on it: ..."); unknown, nothing is marked
+//   - sig_signs: the signature's pinned lines (the grid's sig-strip: ratings, a trial's charge, what is pointed at) are on the card as scene.signs
+//   - health_earned: a foe's health bar shows once its attack has been survived (known); before that the scene says how it looks in words (unhurt, hurt, badly hurt, staggering, nearly down), never a number
 //   - priced_escape: running is priced by what you carry: laden speed against its speed (only a faster chaser runs you down; one as fast tires, as the grid's chase does), a free blow from anything within reach, cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten
 // consumes:
 //   - Game.tbfight, tbFighter, tbIsPlayerTurn, tbPlayerMove, tbPlayerStrike, tbPlayerWait, tbAfterPlayerAction, tbSwapWeapon, weaponChoices, equippedWeapon, ammoCount, tbShotCover
 //   - Game.findPath, tbTerrainCost, fighterDistTo, fighterTiles, tbPatternCells, tbLungePath, tbMothArcCells, tbBeamCells, canSee, encConfig, encTelegraphKnown, encAttackName, encSubject, tbMonsterReach
 //   - Game.activatableAbilities, combatBarAbilityActions, abilityTargetChoices, useAbility, sig*CombatButtons, sigCombatAct
 //   - Game.playerSpeed, packWeight, packCapacity, tbDamage, tbEnd, tileAt, monsterDisplayName
+//   - Game.counterIsLead, urIs, isTitan, playerAtHaven, state.monsterCounters, state.codex.monsters (what you know of it)
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -306,7 +313,7 @@
   // ---------- actions ----------
   // The signature counters are the engine's own buttons (sig*CombatButtons
   // build them as HTML for the grid). Read them as data: label, hint, enabled.
-  function sigActions(R) {
+  function sigHtml(R) {
     let html = '';
     const grab = (fn, args) => { try { const h = fn.apply(G, args || []); if (h) html += h; } catch (e) { warn('sig buttons', e); } };
     if (G.sigCombatButtonsHTML) grab(G.sigCombatButtonsHTML, [R.foes, R.p]);
@@ -314,6 +321,22 @@
     if (G.sigW3cCombatButtons) grab(G.sigW3cCombatButtons, [R.foes, R.p]);
     if (G.sigW4CombatButtons) grab(G.sigW4CombatButtons);
     if (G.sigW5CombatButtons) grab(G.sigW5CombatButtons);
+    return html;
+  }
+  const unHtml = (t) => String(t).replace(/<[^>]+>/g, '').replace(/&ldquo;|&rdquo;/g, '"').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&mdash;/g, '—').replace(/&middot;/g, '·').replace(/\s+/g, ' ').trim();
+  // The signature's pinned lines (the grid's sig-strip: a focus group's
+  // ratings, a trial's charge, what the redactor points at) are signs on
+  // the card: the same facts the grid pins, in its words.
+  function sigSigns(R) {
+    const out = [];
+    const re = /<div class="sig-strip">([\s\S]*?)<\/div>/g;
+    const html = sigHtml(R);
+    let mm;
+    while ((mm = re.exec(html))) { const t = unHtml(mm[1]); if (t) out.push(t); }
+    return out;
+  }
+  function sigActions(R) {
+    const html = sigHtml(R);
     const W3C = { 'c-funeral': 'tbPlayerFuneral', 'c-nameit': 'tbPlayerNameIt', 'c-closeeyes': 'tbPlayerCloseEyes', 'c-skipad': 'tbPlayerSkipAd', 'c-lookaway': 'tbPlayerLookAway' };
     const out = [];
     const re = /<button([^>]*)>([\s\S]*?)<\/button>/g;
@@ -337,6 +360,19 @@
     }
     return out;
   }
+  // What a press could change: every body's place, health and turn, the
+  // round, the fighters' state flags, the pack and the food. Unchanged after
+  // a verb means the engine refused it.
+  function footprint() {
+    const f = G.tbfight;
+    if (!f) return 'none';
+    const flat = (o) => Object.keys(o).filter(k => o[k] == null || typeof o[k] !== 'object').map(k => k + '=' + o[k]).join(',');
+    const sc = G.state.scholar || {};
+    return [f.round, f.turnIdx, flat(f), f.fighters.map(x => flat(x) + '|' + JSON.stringify(x.telegraph || null)).join(';'), (sc.inventory || []).length, sc.kcal].join('#');
+  }
+  function untouchable(m) {
+    try { return !!(G.urIs && G.urIs(m) && m.urWalkout); } catch (e) { warn('untouchable', e); return false; }
+  }
   function isControlled(m) { return (m.stunned || 0) > 0 || (m._frozen || 0) > 0 || (m._bound || 0) > 0 || (m.blind || 0) > 0 || (m.hesitate || 0) > 0; }
   function actChoices(R) {
     const out = [];
@@ -349,6 +385,9 @@
         const d = G.fighterDistTo(m, p.mx, p.my);
         if (d > (w.range || 1)) continue;
         if (!ready) continue;
+        // Behind the picket line (the union rep's WALKOUT) it cannot be
+        // struck at all (tbPlayerStrike refuses): not offered.
+        if (untouchable(m)) continue;
         let cover = null;
         try { cover = G.tbShotCover ? G.tbShotCover(p, m, w) : null; } catch (e) { warn('cover', e); }
         const ranged = (w.type === 'ranged') && d > 1;
@@ -367,7 +406,10 @@
     } catch (e) { warn('swap', e); }
     if (p.acted) return out;
     // SIGNATURE counters (the monster's own answers).
-    for (const s of sigActions(R)) out.push({ id: 'act:sig:' + s.key, group: 'act', label: s.label, promise: s.hint || 'Its answer.', sig: true });
+    for (const s of sigActions(R)) {
+      if ((f._fcRefused || {})[s.key]) continue; // refused once this fight: not offered again
+      out.push({ id: 'act:sig:' + s.key, group: 'act', label: s.label, promise: s.hint || 'Its answer.', sig: true });
+    }
     // FOOD-PRICED abilities (the combat bar's own list).
     try {
       for (const a of (G.combatBarAbilityActions ? G.combatBarAbilityActions() : [])) {
@@ -564,6 +606,10 @@
   }
 
   // ---------- the scene ----------
+  function frac(m) { return Math.max(0, Math.min(1, (m.hp || 0) / (m.maxHp || 1))); }
+  // How hurt it looks, in words (five bands, no number).
+  const LOOKS = [[0.95, 'unhurt'], [0.7, 'hurt'], [0.4, 'badly hurt'], [0.15, 'staggering'], [0, 'nearly down']];
+  function lookOf(x) { for (const [at, w] of LOOKS) if (x >= at) return w; return 'nearly down'; }
   function scene() {
     const R = read();
     if (!R) return null;
@@ -588,14 +634,67 @@
       return {
         key: m.key, id: (m.mdef || {}).id || m.monsterId, name: nameOf(m), size: (G.fighterSize && G.fighterSize(m)) || 1,
         dist: G.fighterDistTo(m, p.mx, p.my), dx: m.mx - p.mx, dy: m.my - p.my,
-        hp: Math.max(0, Math.min(1, (m.hp || 0) / (m.maxHp || 1))), known: k, tell, seesYou,
-        phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0,
+        // Its health: the bar once you have survived what it does (known),
+        // before that only how it looks (coordinator's call from canon,
+        // 2026-12-16: "If you don't know, it doesn't show.").
+        hp: k ? frac(m) : null, look: lookOf(frac(m)), known: k, tell, seesYou,
+        phase: m.beamPhase || null, stunned: (m.stunned || 0) > 0, untouchable: untouchable(m),
         // A feeling, never a number (monsterThreatSense): what the body says.
         feel: G.monsterThreatSense ? G.monsterThreatSense(m.mdef || {}) : null,
       };
     });
-    const allyRows = allies.map(a => ({ key: a.key, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));
-    return { foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my } };
+    const allyRows = allies.map(a => ({ key: a.key, kind: a.kind, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));
+    return { foes: foeRows, allies: allyRows, you: { hp: p.hp, maxHp: p.maxHp, moveLeft: p.moveLeft || 0, acted: !!p.acted, x: p.mx, y: p.my }, signs: sigSigns(R) };
+  }
+
+  // ---------- what you know works ----------
+  // A monster's counter (mdef.counter) is known once its trick has been
+  // found (state.monsterCounters) or its carcass read (codex 'slain': the
+  // codex shows the hint). The card then names it on the choice that
+  // performs it, the same act the engine observes (checkMonsterCounter).
+  function counterOf(m) {
+    const md = m.mdef || {};
+    const ctr = md.counter;
+    if (!ctr || !ctr.kind || !md.id) return null;
+    try {
+      const e = ((G.state.codex || {}).monsters || {})[md.id];
+      if ((G.state.monsterCounters || {})[md.id] || (e && e.stage === 'slain')) return ctr;
+    } catch (e) { warn('counter', e); }
+    return null;
+  }
+  function markCounters(R, list) {
+    const { f, foes } = R;
+    const by = (id) => list.find(c => c.id === id);
+    const mark = (c, ctr) => {
+      if (!c || c.counter) return;
+      c.counter = ctr.trick || 'its weakness';
+      c.promise = `What you know works on it: ${String(ctr.trick || 'this').replace(/\.$/, '')}. ` + (c.promise || '');
+    };
+    for (const m of foes) {
+      const ctr = counterOf(m);
+      if (!ctr) continue;
+      const strike = by('act:strike:' + m.key);
+      switch (ctr.kind) {
+        case 'shout': mark(by('act:shout'), ctr); break;
+        case 'offer_food': mark(by('act:offer'), ctr); break;
+        case 'wait': mark(by('end:hold'), ctr); break;
+        case 'strike_lead': if (G.counterIsLead && G.counterIsLead(m)) mark(strike, ctr); break;
+        case 'strike_windup': case 'eyes': if (m.telegraph) mark(strike, ctr); break;
+        case 'strike_recovery': if (m._counterDischarged && !m.telegraph) mark(strike, ctr); break;
+        case 'strike_first': if (!((f._counterStrikes | 0) !== 0) && !m.urWalkout) mark(strike, ctr); break;
+        case 'strike_nonhead': if (((m.segmentIndex | 0) > 0)) mark(strike, ctr); break;
+        case 'move_windup': case 'blindside': case 'sidestep':
+          if (m.telegraph) mark(by('move:clear') || by('move:side:left') || by('move:side:right'), ctr);
+          break;
+        case 'keep_distance': case 'face_it': {
+          const b = by('move:back');
+          if (b && (!b.check || ctr.kind === 'face_it' || (b.check.d || 0) >= (ctr.tiles || 3))) mark(b, ctr);
+          break;
+        }
+        default: break;
+      }
+    }
+    return list;
   }
 
   // THE MODERATOR mutes a verb inside its field (modVerbBlocked spends the
@@ -615,7 +714,7 @@
     const R = read();
     if (!R) return { mine: false, choices: [], scene: null };
     const mine = !!G.tbIsPlayerTurn();
-    if (!mine) return { mine: false, moveLeft: 0, acted: true, choices: [], scene: scene() };
+    if (!mine) return { mine: false, fight: R.f.id || null, round: R.f.round || 0, moveLeft: 0, acted: true, choices: [], scene: scene() };
     const blocked = {};
     if (muted('move')) blocked.move = 'Moving is muted here. Strike or hold still to flip it.';
     if (muted('strike')) blocked.strike = 'Striking is muted here. Move or hold still to flip it.';
@@ -627,7 +726,8 @@
     if (!p.acted) list.push({ id: 'end:hold', group: 'end', label: 'Hold still', promise: 'Spend the rest of the turn watching.' });
     else if (p.moveLeft > 0) list.push({ id: 'end:done', group: 'end', label: 'Stay here', promise: 'End your turn where you stand.' });
     try { list = list.concat(escapeChoices(R)); } catch (e) { warn('escape', e); }
-    return { mine: true, moveLeft: p.moveLeft || 0, acted: !!p.acted, blocked, choices: list, scene: scene() };
+    try { markCounters(R, list); } catch (e) { warn('counters', e); }
+    return { mine: true, fight: R.f.id || null, round: R.f.round || 0, moveLeft: p.moveLeft || 0, acted: !!p.acted, blocked, choices: list, scene: scene() };
   }
 
   function choose(id) {
@@ -657,7 +757,18 @@
       if (parts[1] === 'sig') {
         const s = sigActions(R).find(x => x.key === parts.slice(2).join(':'));
         if (!s) return { ok: false, why: 'Gone.' };
+        // The engine's signature verb can refuse without spending anything
+        // ("Nothing poisonous to offer."): the grid's button stays lit. Here a
+        // refusal is remembered for the fight and the verb is not offered
+        // again; the engine's own line says why.
+        const before = footprint();
+        const log0 = (G.log || []).length;
         s.call();
+        if (G.tbfight === R.f && !R.f.over && footprint() === before) {
+          const said = (G.log || []).slice(log0).map(e => String((e && e.text) || e)).filter(Boolean).pop() || 'It does not take.';
+          (R.f._fcRefused = R.f._fcRefused || {})[s.key] = said;
+          return { ok: false, why: said, choice: c, refused: true };
+        }
         return { ok: true, choice: c };
       }
       if (parts[1] === 'ability') {
@@ -678,7 +789,27 @@
     return { ok: false, why: 'Unknown choice.' };
   }
 
+  // Which fights the place scene plays as choices: the families that have
+  // passed strategy parity (scripts/fight-parity.js: waves 1-5 alone, in a
+  // party and late; titans and campaign pieces with their muster and the
+  // titans alone), anywhere but Haven (Haven's raids are their own screen's
+  // work).
+  const FAMILIES = [1, 2, 3, 4, 5, 6];
+  function familyOf(m) {
+    const md = m.mdef || {};
+    if (md.campaignOnly || (G.isTitan && G.isTitan(md.id))) return 6;
+    return md.wave || 0;
+  }
+  function inPlace() {
+    const R = read();
+    if (!R || !R.foes.length) return false;
+    try { if (G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }
+    return R.foes.every(m => m.kind === 'hostile' || FAMILIES.includes(familyOf(m)));
+  }
+
   Object.assign(G, {
+    fightInPlace: inPlace,
+    fightFamilies: FAMILIES,
     fightChoices: choices,
     fightChoose: choose,
     fightScene: scene,
