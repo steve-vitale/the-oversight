@@ -168,6 +168,51 @@ function stepOff(G, p) {
     } finally { G.unlockedWave = uw; }
   }
 
+  // ---------- the dawn keeps its ordinary ways ----------
+  // Held ground is a choice beside the day's ordinary ways, never all of
+  // them: with every held place known, each kind gains at most one held way
+  // (the nearest), the ordinary ways it had stay on offer behind it, and a
+  // way the day offers that ends on known held ground is marked held.
+  {
+    const I = G.state.held.intel, saved = JSON.parse(JSON.stringify(I));
+    for (const k of Object.keys(I)) delete I[k];
+    const open = places.filter(p => !p.cleared);
+    // Prepared: the held places and the ground around them known, so there
+    // is a way to each; the rest of the map stays as it was (explore's own
+    // ways are the unexplored ones).
+    const hidden = [];
+    for (const p of open) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const t = G.tileAt(p.x + dx, p.y + dy);
+      if (t && !t.revealed) { hidden.push(t); t.revealed = true; }
+    }
+    const at = (pl) => pl.target.x + ',' + pl.target.y;
+    const kindsNow = () => (G.journeyKinds() || []).map(k => ({ id: k.id, plans: (k.plans || []).filter(pl => pl && pl.target) }));
+    const before = kindsNow();
+    for (const p of open) I[p.id] = { state: 'held', mid: p.holder.id, how: 'told', who: null, day: G.state.scholar.day, x: p.x, y: p.y };
+    const after = kindsNow();
+    const info = JSON.stringify(after.map(k => [k.id, k.plans.map(pl => at(pl) + (pl.target.held ? 'H' : ''))]));
+    const addedIn = (id) => { const b = (before.find(k => k.id === id) || { plans: [] }).plans.map(at); return (after.find(k => k.id === id) || { plans: [] }).plans.filter(pl => pl.target.held && !b.includes(at(pl))).length; };
+    const exB = (before.find(k => k.id === 'explore') || { plans: [] }).plans.map(at);
+    const exA = (after.find(k => k.id === 'explore') || { plans: [] }).plans.map(at);
+    const addable = open.filter(p => !exB.includes(p.x + ',' + p.y) && G.journeyPlanTo('explore', { x: p.x, y: p.y })).length;
+    ok('several held places with a way to them (the scene)', addable >= 2, `${addable} ${info}`);
+    ok('the dawn adds one held way to a kind, not all of them', after.every(k => addedIn(k.id) <= 1) && addedIn('explore') === 1, info);
+    ok('and keeps the ordinary ways it had', exB.length >= 1 && exB.filter(t => exA.includes(t)).length >= Math.min(exB.length, 2), JSON.stringify(exB) + ' ' + info);
+    // Prepared: a held place stands where the day already offers a way.
+    const way = (before.find(k => k.id === 'forage') || { plans: [] }).plans.find(pl => !open.some(p => p.x === pl.target.x && p.y === pl.target.y));
+    const P0 = open[0], px = P0.x, py = P0.y;
+    if (way) {
+      P0.x = way.target.x; P0.y = way.target.y;
+      I[P0.id] = Object.assign({}, I[P0.id], { x: P0.x, y: P0.y });
+      const fw = (kindsNow().find(k => k.id === 'forage') || { plans: [] }).plans.find(pl => at(pl) === at(way));
+      ok('a way the day offers that ends on known held ground is marked held', !!(fw && fw.target.held === P0.id && /, held$/.test(fw.target.spot || '')), JSON.stringify(fw && fw.target));
+      P0.x = px; P0.y = py;
+    } else ok('a forage way for the marking scene', false, info);
+    for (const k of Object.keys(I)) delete I[k];
+    Object.assign(I, saved);
+    for (const t of hidden) t.revealed = false;
+  }
+
   // ---------- nothing shows until known ----------
   ok('unknown: heldKnown is empty for every place', places.every(p => !G.heldKnown(p.x, p.y)));
   ok('unknown: no map marks', G.heldMapMarks().length === 0);

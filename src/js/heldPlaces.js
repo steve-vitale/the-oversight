@@ -32,6 +32,7 @@
 //   - holders_keep_their_ground: a holder is a world monster only while someone (the bearer, a villager) stands on its place; otherwise it rests in state.held, never wandering, never drafted into raids, never counted against the roaming cap, never following the bearer off its ground (code: materialize/rest around travelTo and villagerMonsterTick; settle)
 //   - beaten_opens_it: the prize is taken whole only once the holder is beaten (tbEnd 'won', a villager's vKill, another haven's kill); a flee or a loss puts the holder back with its wounds (startCombat worldOrigin, as titans hold their ground)
 //   - ordinary_after: once cleared the place's holder never comes back; checkEncounter's own spawn chance applies there again
+//   - held_way_is_one_choice: the dawn offers at most one held way per kind (the nearest known), ahead of the day's ordinary ways, which stay on offer; an offered way that ends on known held ground is marked held like the held way (code: journeyKinds wrap)
 //   - if_you_dont_know_it_doesnt_show: whether a place is held, and by what, is known only from seeing it, scouting it, a villager home at the fire, or a neighbour's word; heldKnown reads state.held.intel only (code: heldKnown, heldMapMarks, heldRouteNote)
 //   - stealth_is_a_real_roll: creeping in or slipping past rolls the existing stealth profile (fieldFights awareness: speed, notice range, size, behaviour) against the bearer's quiet (Soft Step, Stalk), tracking and the holder's hours; alerted, it attacks through startCombat
 //   - priced_once_known: the alert chance is shown as a number only after you have survived this kind of monster (a fought or met account anywhere); before that the choice says only that it may hear you
@@ -937,6 +938,10 @@
     try {
       if (!cfg() || !G.journeyPlanTo) return kinds;
       const from = { x: G.map.px, y: G.map.py };
+      // One held way per kind, the nearest you know of: held ground is a
+      // choice beside the day's ordinary ways, never all of them (with three
+      // held places known, three held ways left nothing ordinary to pick).
+      const best = {};
       for (const p of heldEnsure()) {
         if (p.x === from.x && p.y === from.y) continue;
         const k = heldKnown(p.x, p.y);
@@ -948,10 +953,22 @@
         if (!(p.prize.left > 0) && (p.prize.takenDay != null || p.prize.seenEmpty != null)) continue;
         const kindId = k.state === 'clear' ? 'forage' : 'explore';
         const kk = kinds.find(q => q.id === kindId);
-        if (!kk || kk.plans.some(q => q.target && q.target.x === p.x && q.target.y === p.y)) continue;
-        const pl = G.journeyPlanTo(kindId, { x: p.x, y: p.y, held: p.id, spot: k.state === 'clear' ? prizeName(p) : `${prizeName(p)}, held`, spotHeard: k.how !== 'seen' });
-        if (pl) { kk.plans.unshift(pl); if (kk.plans.length > 3) kk.plans.length = 3; }
+        const spot = k.state === 'clear' ? prizeName(p) : `${prizeName(p)}, held`;
+        // A way the day already offers that ends on known held ground says
+        // so, as the held way would: you never walk into a holder you know
+        // of on an unmarked plan.
+        let offered = false;
+        for (const q of kinds) for (const pl of (q.plans || [])) {
+          const t = pl && pl.target;
+          if (!t || t.x !== p.x || t.y !== p.y) continue;
+          if (q === kk) offered = true;
+          if (!t.held) Object.assign(t, { held: p.id, spot, spotHeard: k.how !== 'seen' });
+        }
+        if (!kk || offered) continue;
+        const pl = G.journeyPlanTo(kindId, { x: p.x, y: p.y, held: p.id, spot, spotHeard: k.how !== 'seen' });
+        if (pl && (!best[kindId] || pl.path.length < best[kindId].pl.path.length)) best[kindId] = { kk, pl };
       }
+      for (const { kk, pl } of Object.values(best)) { kk.plans.unshift(pl); if (kk.plans.length > 3) kk.plans.length = 3; }
     } catch (e) { warn('journeys', e); }
     return kinds;
   };
