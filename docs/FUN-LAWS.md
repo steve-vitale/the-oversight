@@ -321,3 +321,9 @@ For each reading, the gap is its distance outside the proposed band, in band uni
 - **Everything about the dice.** The dice arm moves only the shared game stream (`Math.random`). A system that seeds its own stream from the world counts as world here.
 - **Slow decisions or warnings.** The daily sample can miss a decision or a warning that came and went within a day.
 - **Conversation, classic-grid fights and the Table.** Their menus are not counted, so their presses are recorded as open presses.
+- **Which roll mattered.** Burning one draw reshuffles every later draw. The dice share is how far the outcome moves under another stream. It does not say which roll moved it, and it counts world content generated during play from the shared stream (ecology, gossip, wandering monsters) as dice.
+- **Run length where a bot sits at the Table.** The bots share a Table rule that waits for a strong door or day 125 (`CAPABLE_HOLD_LASTDAY`). Runs that end on day 125 measure that rule, not the game's pacing.
+
+## First reading
+
+[evidence/2026-12-17/fun-laws](../evidence/2026-12-17/fun-laws/README.md): 324 runs, the laws ranked by distance from healthy, and the top causes.
