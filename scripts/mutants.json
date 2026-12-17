@@ -4027,15 +4027,54 @@
    ]
   },
   {
-   "id": "goals-late-joiners-not-split",
-   "area": "instruments",
-   "why": "villagers-own-paths reports the grew share of villagers present 30-49 days and 50+ beside its 30-day figure (coordinator decision 2026-12-17: keep the cut, report both figures)",
-   "file": "scripts/goals-eval.js",
-   "find": "  const a = vs.filter(v => v.days < 50), b = vs.filter(v => v.days >= 50);",
-   "replace": "  const a = vs, b = vs;",
+   "id": "refusal-grant-gate-gone",
+   "area": "godpath",
+   "why": "WHO REFUSES THE SYSTEM (tracks.json systemRefusal, w10 agent decision 2026-12-17): some villagers turn down the System by who they are, so a physical heir can exist when the bearer falls (evidence/2026-12-17/physical-heir); a magic grant to a refuser is refused",
+   "file": "src/js/game.js",
+   "find": "        if (this.villagerRefusesSystem && this.villagerRefusesSystem(vid).refuses) return false;",
+   "replace": "",
    "checks": [
     {
-     "cmd": "scripts/test-goals.js"
+     "cmd": "scripts/godpath/test-system-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-knack-gate-gone",
+   "area": "godpath",
+   "why": "WHO REFUSES THE SYSTEM (tracks.json systemRefusal, w10 agent decision 2026-12-17): some villagers turn down the System by who they are, so a physical heir can exist when the bearer falls (evidence/2026-12-17/physical-heir); a refuser takes no first knack",
+   "file": "src/js/spawn-knack.js",
+   "find": "          if (this.villagerRefusesSystem && this.villagerRefusesSystem(vid).refuses) {",
+   "replace": "          if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-sheet-taken",
+   "area": "godpath",
+   "why": "WHO REFUSES THE SYSTEM (tracks.json systemRefusal, w10 agent decision 2026-12-17): some villagers turn down the System by who they are, so a physical heir can exist when the bearer falls (evidence/2026-12-17/physical-heir); a refuser's System sheet is turned down whole",
+   "file": "src/js/villager-build.js",
+   "find": "          if (this.villagerRefusesSystem(vid).refuses) {\n            q.shift(); x.seekFor = null;",
+   "replace": "          if (false) {\n            q.shift(); x.seekFor = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-ignores-curiosity",
+   "area": "godpath",
+   "why": "WHO REFUSES THE SYSTEM (tracks.json systemRefusal, w10 agent decision 2026-12-17): some villagers turn down the System by who they are, so a physical heir can exist when the bearer falls (evidence/2026-12-17/physical-heir); how a person meets the unknown is part of the reading",
+   "file": "src/js/villager-build.js",
+   "find": "          curiosity: (R.curiosity || {})[pers.curiosity] || 0,",
+   "replace": "          curiosity: 0,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-refusal.js"
     }
    ]
   },
@@ -4075,6 +4114,32 @@
    "checks": [
     {
      "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
+  },
+  {
+   "id": "goals-late-joiners-not-split",
+   "area": "instruments",
+   "why": "villagers-own-paths reports the grew share of villagers present 30-49 days and 50+ beside its 30-day figure (coordinator decision 2026-12-17: keep the cut, report both figures)",
+   "file": "scripts/goals-eval.js",
+   "find": "  const a = vs.filter(v => v.days < 50), b = vs.filter(v => v.days >= 50);",
+   "replace": "  const a = vs, b = vs;",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-pellet-to-refuser",
+   "area": "godpath",
+   "why": "WHO REFUSES THE SYSTEM (2026-12-17): the fusion pellet passes only to hands that will take it; passing it to a hungry refuser strips the old holder and the reactor vanishes",
+   "file": "src/js/progression.js",
+   "find": "            if (h > hungriestHunger && !(this.villagerRefusesSystem && this.villagerRefusesSystem(vid).refuses)) { hungriestHunger = h; hungriest = vid; }",
+   "replace": "            if (h > hungriestHunger) { hungriestHunger = h; hungriest = vid; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-refusal.js"
     }
    ]
   }

@@ -101,7 +101,11 @@ function freshVillager(Game, vid) {
     const held = vids.map(id => (v.npcAbilities[id] || []));
     const knackIds = new Set(Game.knackPool().map(a => a.id));
     const withKnack = vids.filter(id => v.npcKnacks && v.npcKnacks[id]);
-    T.ok('every starting villager has a magic knack', withKnack.length === vids.length && withKnack.every(id => knackIds.has(v.npcKnacks[id])));
+    // WHO REFUSES THE SYSTEM (2026-12-17, tracks.json systemRefusal): a
+    // villager who turns the System down by who they are takes no knack,
+    // as a player may; everyone else takes one, as before.
+    const takers = vids.filter(id => !Game.villagerRefusesSystem(id).refuses);
+    T.ok('every starting villager who takes the System has a magic knack; a refuser has none', withKnack.length === takers.length && takers.every(id => withKnack.includes(id) && knackIds.has(v.npcKnacks[id])), JSON.stringify({ takers: takers.length, withKnack: withKnack.length }));
     // pickVillagerKnack chooses from the 3 lifeseed choices by buildScore
     const vb = vids[1];
     const choices = Game.knackChoicesFor(Game.vpOf(vb));
@@ -224,7 +228,8 @@ function freshVillager(Game, vid) {
     if (!evK.replaced) T.ok('full + weak offers: KEEP (nothing changes)', JSON.stringify(v.npcAbilities[va]) === JSON.stringify(heldK));
     else T.ok('full + strong offer: REPLACE the weakest', v.npcAbilities[va].includes(evK.pick) && !v.npcAbilities[va].includes(evK.replaced) && heldK.includes(evK.replaced) && v.npcAbilities[va].length === 6, JSON.stringify({ pick: evK.pick, replaced: evK.replaced }));
     // force the other branch: six junk utility abilities vs a known, fitting offer
-    const vb = vids[8];
+    // a villager who takes the System (a refuser keeps every sheet, 2026-12-17)
+    const vb = vids.filter(id => !Game.villagerRefusesSystem(id).refuses)[7] || vids[8];
     freshVillager(Game, vb);
     v.npcAbilities[vb] = ['lucky_rock', 'dowsing', 'rain_dancer', 'squirrel_friend', 'beard_moss', 'translator'];
     Game.npcLearnAbility(vb, 'static_toss', 3, 'test');

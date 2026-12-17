@@ -1176,7 +1176,10 @@
           try { h = ((this.npcNeeds && this.npcNeeds(vid)) || {}).hunger || 0; } catch (e) { h = 0; }
           if (h > 70) {
             hungryCount++;
-            if (h > hungriestHunger) { hungriestHunger = h; hungriest = vid; }
+            // a person who refuses the System is hungry too, but the pellet
+            // passes only to hands that will take it (villager-build.js
+            // villagerRefusesSystem): else the old bearer is stripped for nothing.
+            if (h > hungriestHunger && !(this.villagerRefusesSystem && this.villagerRefusesSystem(vid).refuses)) { hungriestHunger = h; hungriest = vid; }
           }
         }
         if (hungryCount < 3) return false;

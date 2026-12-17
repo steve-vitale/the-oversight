@@ -104,7 +104,20 @@ function observe(Game, obs) {
   // bearer held while they bore Haven's System: most magic, a class, gods.
   const who = Game.villagerId || '?';
   let ten = obs.tenure[obs.tenure.length - 1];
-  if (!ten || ten.who !== who) { ten = { who, from: d, magic: 0, cls: false, gods: [] }; obs.tenure.push(ten); }
+  if (!ten || ten.who !== who) { const prev = ten; ten = { who, from: d, magic: 0, cls: false, gods: [], heirsFree: prev ? prev.free : null }; obs.tenure.push(ten); }
+  // physical heirs (2026-12-17, tracks.json systemRefusal): how many living
+  // villagers hold no magic, so a successor could be physical. heirsFree on a
+  // row is the count the day before that bearer took the System.
+  try {
+    const v = (Game.state && Game.state.village) || {};
+    let free = 0;
+    for (const id of (Game.npcIds ? Game.npcIds() : [])) {
+      if (id === who) continue;
+      const held = (v.npcAbilities || {})[id] || [];
+      if (!held.some(a => { const def = Game.abilityDef ? Game.abilityDef((a && (a.evolvedFrom || a.id)) || a) : null; return def && def.lane === 'magic'; })) free++;
+    }
+    ten.free = free;
+  } catch (e) { obs.errors.push('heirs: ' + e.message); }
   try {
     const cls = Game.godpathClass ? Game.godpathClass('player') : null;
     obs.endClass = (cls && !cls.lapsed && cls.path) ? cls.path + ':' + (cls.subclass || '-') : null;

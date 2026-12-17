@@ -95,7 +95,8 @@ function strike(G, mKey, dmg, srcKey, srcLabel) {
   try { G.state.fusionReactorHolder = null; } catch (e) {}
   try { s.fusionReactor = null; } catch (e) {}
   try { s.abilities = (s.abilities || []).filter(a => (a.id || a) !== 'fusion_reactor'); } catch (e) {}
-  const roster = ((G.state.village || {}).roster || []).filter(id => id && id !== G.villagerId);
+  // people who take the System (a refuser turns the pellet down, 2026-12-17)
+  const roster = ((G.state.village || {}).roster || []).filter(id => id && id !== G.villagerId && !G.villagerRefusesSystem(id).refuses);
   check('setup: roster has a villager for the bearer test', roster.length >= 1, 'roster=' + roster.length);
   const bearerVid = roster[0];
   let granted = false;
