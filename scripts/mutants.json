@@ -4760,6 +4760,19 @@
      "cmd": "scripts/godpath/test-court-free.js"
     }
    ]
+  },
+  {
+   "id": "muster-latecomers-left-out",
+   "area": "combat",
+   "why": "a muster no longer takes in anyone who joins Haven or comes home while it holds, so newcomers stand outside the barred door with the wave-4+ monster and the raid draft takes them (about 30 of 60 play-loop villager deaths once the muster was held, evidence/2026-12-17/evening-deeds); test-muster-latecomers.js must see the newcomer brought inside at the next daily check",
+   "file": "src/js/shelter.js",
+   "find": "      try { n = this.shelterEveryoneBut(away, { reason: 'muster', quiet: true }); } catch (e) { console.warn('[shelter] latecomers', e && e.message); }",
+   "replace": "      n = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-latecomers.js"
+    }
+   ]
   }
  ]
 }

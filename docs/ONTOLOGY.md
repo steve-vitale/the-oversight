@@ -1949,6 +1949,7 @@ The shelter/evacuate verb — engine-honest villager protection during apex thre
 - engine_honest_movement: sheltering moves real node state (npcSetNode) and the real door sub-state (npcSetInside) — never narration alone (code: shelter.js — shelterVillagers)
 - protection_is_mechanical: the wild jump, raid draft, and duty loops each exclude sheltered villagers by flag read, not by beat text (code: shelter.js — isSheltered; game.js — villagerMonsterTick; havenGrowth.js — havenRaidTick; game.js — duty loops)
 - shelter_has_cost: sheltered villagers perform no duties and still eat — over-sheltering starves the village through lost production, which is the policy's episode-length pressure, not a verb bug (code: shelter.js — duty skip)
+- latecomers_brought_in: while a muster holds, anyone on the roster at Haven and not yet inside (a newcomer, someone back from away) is brought inside at the daily check; the away are brought in when they return (code: shelter.js — shelterMusterCheck)
 - scholar_never_auto_sheltered: the verb skips the player's villager id — the scholar is the player's, never mustered by policy (code: shelter.js — shelterVillagers)
 
 **Consumes:** —
