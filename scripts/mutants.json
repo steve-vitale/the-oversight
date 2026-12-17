@@ -2809,7 +2809,7 @@
   },
   {
    "id": "table-last-chance-never",
-   "area": "table",
+   "area": "instruments",
    "why": "the play-loop bot never takes the Table seat while Haven goes under, so play-loop sims never play a Table (C13); test-table-last-chance.js must see the seat left untaken at four people",
    "file": "scripts/policies/playloop.js",
    "find": "  if (process.env.PL_TABLE_STRICT === '1') return false;",
@@ -2822,7 +2822,7 @@
   },
   {
    "id": "table-last-chance-last-night-ignored",
-   "area": "table",
+   "area": "instruments",
    "why": "the play-loop bot lets Haven scatter on the last empty night with the Table seat ready (Havens fell that way with full rosters); test-table-last-chance.js must see the seat left untaken on that night",
    "file": "scripts/policies/playloop.js",
    "find": "  const lastNight = !!rs.warning && (rs.kcal || 0) <= 0 && rs.remaining <= 1;",
