@@ -15,8 +15,10 @@ limiters to success and survival of a haven. Everyone has to eat." Evidence:
 | A keeper's meals | villagerMealDay | own catch, then the pantry | own catch, then their own store, then the pantry |
 | Kinds in the pot | stockSurplus, duty catches | generic "Foraged food" | meat / fish / greens by duty, path and former work |
 | Trampled garden bed | commonsRaid | dies | growth starts over, crop lives |
-| Feed it (bearer) | foodStore.js feedIt, play loop evening | none | 1,500 kcal for L1->L2, 3,000 for L2->L3 of a held ability or skill, from the pantry above 4 fresh days, once a day |
+| Feed it (bearer) | foodStore.js feedIt, play loop evening | none | 1,500 kcal for L1->L2, 3,000 for L2->L3 of a held ability or skill, from the pantry above 8 fresh days (was 4; set on non-goal seeds), once a day |
 | Feed it (villagers) | villageFeedTick after the evening meal | none | 2,000 kcal for 5 track XP; the pantry feeds one resident a night (least grown); a keeper from their own store above 2 days of their meals |
+| Hungry Haven sharing | foodStore.js hungerShareTick, from villageEats before the empty-pantry count (characterGen.json sharingPot.hungerShare) | keepers held their stores while Haven starved | when the pantry is under 2 days of what Haven eats, keepers bring out their stores by temperament: keep under 0.3 at once (holding 4 days x keep), under 0.6 once the pot is under half a day, the rest only on the last hungry night and then half, bonded friends first; an unbonded hoarder (keep 0.7+) may slip away with their store (25% a night); a dead keeper's store goes to the pot |
+| Keeper growth while Haven is hungry | feedGate | a keeper fed from their store above 2 days of their meals | no growth from a keeper's store while Haven is hungry (hunger level above 0) |
 | Winter first | feedHeadroomKcal, feedGate | none | with a hard season within 14 days (season food -20%), the pantry feeds no growth until 20 days of what Haven eats are preserved; keepers hold their whole store |
 | Pulling-weight ledger | tracks.js creditDeed (deedForHaven) | every deed counted whole | a deed on Haven duty counts whole; on their own pursuit only 1 - keep share |
 | Brain: Haven work vs own pursuit | villager-brain.js scoreCand | personality blind | Haven chores x(1 - 0.4 keep), own pursuits x(1 - 0.25 (1 - keep)) |
