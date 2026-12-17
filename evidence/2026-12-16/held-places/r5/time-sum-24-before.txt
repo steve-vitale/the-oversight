@@ -1,0 +1,30 @@
+24 seeds; per run, in day-parts (128 ticks), on / off / on-off
+game nights per bot day                                 1.45      1.35      0.10
+  home: counterDo                                      16.60     10.13      6.47
+  harness waits                                       139.30    142.59     -3.29
+  working places                                       19.11     15.96      3.15
+  held: take                                            2.40      0.00      2.40
+  held: scout                                           1.85      0.00      1.85
+  sleep                                                62.31     60.86      1.45
+  other: pol_upkeep                                     8.03      9.13     -1.09
+  home: gardenDo                                        9.32      8.25      1.07
+  walking                                              17.90     17.50      0.41
+  standoff: standoffMove                                0.30      0.25      0.05
+  fights                                                1.14      1.18     -0.03
+  standoff: standoffWalkOut                             0.06      0.03      0.03
+  other: clearBlockage                                  0.01      0.03     -0.02
+  held: creep                                           0.02      0.00      0.02
+-- why the bot's turn had ended when a harness wait found it out
+  MidWhy_combat                                         0.13      0.21     -0.08
+  MidWhy_contest                                        0.25      0.29     -0.04
+  MidWhy_guard                                          1.50      1.38      0.13
+  MidWhy_held_fight                                     0.21      0.00      0.21
+  MidWhy_interrupted_refused                            0.04      0.00      0.04
+  MidWhy_interrupted_watched                            0.38      0.13      0.25
+  MidWhy_monster_fight                                  0.33      0.33      0.00
+  MidWhy_walk_combat                                    4.54      1.71      2.83
+  MidWhy_work_fight                                     0.00      0.08     -0.08
+  OnHeldWhy_held_fight                                  0.13      0.00      0.13
+  OnHeldWhy_monster_fight                               0.38      0.00      0.38
+  OnHeldWhy_walk_combat                                 0.38      0.00      0.38
+  OnHeldWhy_work_fight                                  0.08      0.00      0.08
