@@ -2149,7 +2149,7 @@
    "area": "instruments",
    "why": "the choice player never spends food on abilities, so play-loop sims and parity never play them",
    "file": "scripts/lib/fight-choice-bot.js",
-   "find": "    if (ab) return pressAbility(ab);",
+   "find": "    if (ab && (ab.sc >= 4 || !strikesNow.length)) return pressAbility(ab);",
    "replace": "",
    "checks": [
     {

@@ -167,7 +167,7 @@ function turn(P, st) {
     // fall within ten turns at this rate.
     // The two-turn read of a deadly thing needs it to be hurting you.
     // Blows that leave you a few turns from falling are read at once.
-    losing = (n >= 3 && ((rtd < 10 && rtd < rtk * 0.85) || (deadly && rtk > 20))) || (death && rtk > 20 && (n >= 3 || z.hp < 0.8)) || (n >= 2 && rtd < 4 && rtd < rtk * 0.85);
+    losing = (n >= 3 && ((rtd < 10 && rtd < rtk * 0.85) || (deadly && rtk > 20))) || (death && rtk > 20 && (n >= 3 || z.hp < 0.8));
     // Playing to a count, the count is the progress: run only when you
     // would fall before it comes due.
     // The last blow is the rate to fear while you wait out a count.
@@ -218,9 +218,13 @@ function turn(P, st) {
     // the same: a verb pressed last turn waits a turn).
     const sig = pre('act:sig:').filter(c => !c.risky && !(st.used[c.id] >= st.turn - 1))[0];
     if (sig) { st.used[sig.id] = st.turn; return press(sig); }
-    // Food-priced abilities where the grid player would use them.
+    // A loaded blow (an aim, a haymaker) is spent on the next strike.
+    const strikesNow = pre('act:strike:').filter(c => !c.risky);
+    if (st.loaded && strikesNow.length) return press(targetOf(foes, strikesNow));
+    // Food-priced abilities where the grid player would use them; a minor
+    // one (a read, a stance) does not take the place of a blow in reach.
     const ab = abilityPick(v, st, false);
-    if (ab) return pressAbility(ab);
+    if (ab && (ab.sc >= 4 || !strikesNow.length)) return pressAbility(ab);
     // With people beside you, call them together once (rally, war cry).
     for (const id of ['act:warcry', 'act:rally']) { const c = by(id); if (c && foeHp > 0.5 && !st.used[id]) { st.used[id] = st.turn; return press(c); } }
     const strikes = pre('act:strike:').filter(c => !c.risky);
