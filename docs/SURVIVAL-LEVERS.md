@@ -2374,5 +2374,5 @@ Steve (2026-12-16): "Haven fights should be rare, but yes if there's a monster o
 | villages alive at day 90 | 7 → 2 | 0 → 0 |
 | mean end day | 80.9 → 78.0 | 71.9 → 76.4 |
 
-- Warning: capable villages alive fell; famine ends without a raid scatter rose 9 → 12. Not explained; candidate: food from raiders the capable bot killed at Haven. 16 seeds is noisy.
+- Warning: capable villages alive fell; famine ends without a raid scatter rose 9 → 12. Ablation (`evidence/2026-12-16/haven-raids/ablation`): putting back the Haven fights of before at scale 1 gives 6 alive and 9 famine ends; the capable bot lived on the raiders it killed at Haven. Goals eval: capable slips skills-make-or-break, abilities-make-or-break and villagers-own-paths against the before root (`evidence/2026-12-16/goals-eval`). Awaiting Steve's call.
 - A party taken in mostly starves with its new haven 13-24 days later.

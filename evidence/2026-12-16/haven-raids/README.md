@@ -91,3 +91,12 @@ by a raid still ends on the famine clock if its food runs out.
   at 0.25 (5 to 32 across every panel): the adopting haven's stores (its far record) are small
   and the famine clock is the same one that ends most runs on this branch.
 - 16 seeds: survival counts this small are noisy.
+- Goals eval (evidence/2026-12-16/goals-eval): against the before root this
+  change slips skills-make-or-break, abilities-make-or-break and
+  villagers-own-paths for capable (all from capable villages lost 7 -> 13 of
+  16) and mends food-limits. Ablation (`ablation/`, capable, screening
+  seeds): at 0.25 the withdrawal, the scatter break and the sleeper rule
+  each change nothing alone (1-2 alive); at scale 1, putting back the Haven
+  fights of before (raiders stay on the tile, every raider reaches the
+  sleeper) gives 6 alive, 9 famine ends. The fights at Haven fed the capable
+  bot (their kills leave carcasses) and thinned the monsters near Haven.
