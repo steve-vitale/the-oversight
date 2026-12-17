@@ -5086,10 +5086,10 @@
   {
    "id": "instruments-playloop-shelter-flip",
    "area": "instruments",
-   "why": "the muster card pressed every evening whatever it shows, so Haven flips between barred and out (682 stand-downs, 498 musters in 32 baseline runs); test-playloop-sense.js must see the muster kept while the pantry is deep",
+   "why": "the muster card pressed every evening whatever it shows, so Haven flips between barred and out (682 stand-downs, 498 musters in 32 baseline runs); test-playloop-sense.js must see the barred night kept and a stood-down threat left out",
    "file": "scripts/policies/playloop.js",
-   "find": "      if (by('standdown')) return H.days < AFFORD_DAYS ? by('standdown') : null;",
-   "replace": "      if (by('standdown')) return by('standdown');",
+   "find": "      if (!by('standdown')) return null;",
+   "replace": "      if (!by('standdown')) return open[0];",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -5306,6 +5306,34 @@
     }
    ],
    "mustKill": "Steve: \"Paint a path towards functional godhood.\""
+  },
+  {
+   "id": "instruments-playloop-shelter-forever",
+   "area": "instruments",
+   "why": "the muster kept while the pantry is deep, however long it lasts: a barred hall does no work and still eats, and on seed 61024 a Haven barred 30 days broke to a raid with 22 inside (village losses 7 to 11 of 32, end roster 949 to 568); test-playloop-sense.js must see people let back out after the barred nights",
+   "file": "scripts/policies/playloop.js",
+   "find": "(H.days < AFFORD_DAYS || d - m.from >= MUSTER_NIGHTS)",
+   "replace": "(H.days < AFFORD_DAYS)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-shelter-count-stale",
+   "area": "instruments",
+   "why": "the muster count never restarts, so a later muster is stood down on its first night; test-playloop-sense.js must see a new muster start its own count",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (m.last == null || d - m.last > 1) m.from = d;",
+   "replace": "if (m.from == null) m.from = d;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
   }
  ]
 }

@@ -146,11 +146,18 @@ function monsterP(sd, o) {
     ok('raiders are paid when it is cheap, met by a line when Haven has the people, fought by a few with nothing to give', r[2].r === 'give' && r[3].r === 'hold' && r[4].r === 'fight', JSON.stringify(r));
     ok('the System\'s tribute is paid only from deep stores', r[5].r === 'pay' && r[6].r === 'refuse', JSON.stringify(r));
     ok('no answer used the coin', r.every(x => x.used === 0), JSON.stringify(r.map(x => x.used)));
-    // The muster card (one press shown): barred only while the pantry carries it.
+    // The muster card (one press shown): the barred night is kept, then people
+    // go back to work; stood down at once when the pantry cannot carry it; a
+    // threat once stood down is not called back in (no flip every evening).
     const mustered = { kind: 'shelter', text: '9 inside, the hall door barred.', choices: [{ id: 'standdown' }] };
     const stood = { kind: 'shelter', text: 'A gallowdeer hunts the treeline and the village is out in it — your call.', choices: [{ id: 'muster' }] };
-    const sh = [ans(deep, mustered), ans(thin, mustered), ans(deep, stood), ans(thin, stood)].map(x => x.r || null);
-    ok('the muster: kept while the pantry is deep, stood down when it is short; called only when it can be carried', sh.join(',') === ',standdown,muster,', JSON.stringify(sh));
+    const onDay = (P, d) => Object.assign({}, P, { st: () => ({ scholar: { health: 90, day: d } }) });
+    const mctx = {};
+    const kept = [10, 11, 12].map(d => noCoin(() => (S.askChoice(onDay(deep, d), mustered, mctx) || {}).id || null).r);
+    const again = noCoin(() => (S.askChoice(onDay(deep, 30), mustered, mctx) || {}).id || null).r;
+    const sh = [ans(thin, mustered), ans(deep, stood), ans(thin, stood)].map(x => x.r || null);
+    ok('the muster: two barred nights kept from deep stores, then stood down; a new muster later starts its own count', kept.join(',') === ',,standdown' && again === null, JSON.stringify(kept) + ' ' + again);
+    ok('the muster: stood down at once when the pantry is short; a stood-down threat is never called back in', sh.join(',') === 'standdown,,', JSON.stringify(sh));
     // A challenge: someone trusted is let lead; anyone else is held off.
     const ch = (name) => ({ kind: 'challenge', eyebrow: name + ' is challenging your lead', text: '"Let ME run the hunting."', choices: [{ id: 'yield' }, { id: 'stand' }] });
     const town = Object.assign(H(8, 60000, 6), { havenPeople: () => [{ vid: 'a', name: 'Ana' }, { vid: 'b', name: 'Bo' }], st: () => ({ scholar: { health: 90 }, village: { trust: { a: 70, b: 20 } } }) });

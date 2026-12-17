@@ -1088,6 +1088,7 @@ const USE_NAMES = ['Wren', 'Flint', 'Moss', 'Sparrow', 'Ridge', 'Ash', 'Bramble'
 // and kcal), the people at Haven (the People row) and the bearer's health.
 // AFFORD_DAYS: the pantry the village keeps before it gives food away;
 // GIVE_SHARE: the most of the pantry one gift may take.
+const MUSTER_NIGHTS = 2; // evenings a muster is kept before people go back to work
 const AFFORD_DAYS = 5, GIVE_SHARE = 0.1, LINE_PEOPLE = 6, TRUST_YIELD = 50;
 function cardKcal(a) { const m = /~?([\d,.]+)(k?)\s*kcal/.exec(String(a.text || '')); return m ? +m[1].replace(/,/g, '') * (m[2] ? 1000 : 1) : null; }
 function havenView(P) {
@@ -1167,16 +1168,27 @@ function askChoice(P, a, ctx) {
     }
     case 'justice': { const owed = cardKcal({ text: (by('pay') || {}).label }); return spare(owed != null ? owed : 0) ? by('pay') : by('refuse'); }
     case 'roadvillage': return (H.hp < 60 && by('join')) || (H.days >= AFFORD_DAYS && by('trade')) || by('leave') || open[0];
-    case 'shelter':
-      // The muster card offers one press: stand down when mustered, muster when
-      // a monster hunts the treeline with people out. Sheltered people do no
-      // work and still eat, so the hall stays barred only while the pantry
-      // can carry it; people go inside only when it can (the old answer pressed
-      // whichever was shown: Haven flipped between the two every evening).
-      // PL_SHELTER_PRESS=1 keeps the old answer (press whatever the card shows) for an A/B.
+    case 'shelter': {
+      // The muster card offers one press. The game musters Haven itself when
+      // a wave-4+ monster hunts near it and lifts it when the monster goes;
+      // the card is the player's early stand-down, at their risk. A player
+      // takes the barred night it was called for, then lets people back to
+      // work: a barred hall does no work and still eats (shelter.js), and a
+      // month inside starves Haven or leaves too few outside to meet a raid
+      // (seed 61024: a Haven barred 30 days broke to a raid with 22 inside).
+      // Stood down early when the pantry cannot carry a barred day. A threat
+      // once stood down is not called back in: a new one musters itself.
+      // (The old answer pressed whatever the card showed: Haven flipped
+      // barred/out every evening, 682 stand-downs and 498 musters in 32
+      // runs; PL_SHELTER_PRESS=1 keeps it for an A/B.)
       if (process.env.PL_SHELTER_PRESS === '1') return open[0];
-      if (by('standdown')) return H.days < AFFORD_DAYS ? by('standdown') : null;
-      return H.days >= AFFORD_DAYS ? by('muster') : null;
+      if (!by('standdown')) return null;
+      const d = (P.st().scholar || {}).day || 0;
+      const m = (ctx.plMuster = ctx.plMuster || {});
+      if (m.last == null || d - m.last > 1) m.from = d;
+      m.last = d;
+      return (H.days < AFFORD_DAYS || d - m.from >= MUSTER_NIGHTS) ? by('standdown') : null;
+    }
     default: return open[0]; // kin, relayscene, stage: authored choices with no stake on the card
   }
 }
