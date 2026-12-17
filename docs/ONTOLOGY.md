@@ -757,7 +757,7 @@ Joint foraging outings for a promised pantry run: travel together, forage the sa
 - no_gate_change: this module sets no deed, scale, stage, readiness, or table price (code: this file, convo-wants.js dispatch only)
 - end_without_partner: a gone partner blocks forage/deliver but never blocks ending at home; only the player's matched share banks, the partner's share is named lost, never deposited (code: forageFavorAction, performForageFavor)
 
-**Consumes:** state.village, state.scholar, doAction('forage'), depositPantryPieces(v, item, pieceKcal), checkPromises(kind, vid, opts), travelingWith(), placePartyAtPlayer()
+**Consumes:** favorHomePoint(), state.village, state.scholar, doAction('forage'), depositPantryPieces(v, item, pieceKcal), checkPromises(kind, vid, opts), travelingWith(), placePartyAtPlayer()
 
 ### favor-outing (`favor-outing.js`)
 Dawn attempts for promised joint outings. A forage_help or
@@ -772,7 +772,7 @@ Dawn attempts for promised joint outings. A forage_help or
 ### favor-water (`favor-water.js`)
 Joint dawn creek favors: temporary companion, real bottled cargo and home cistern settlement.
 
-**Provides:** waterFavorCompanions() -> living temporary creek companions for this bearer, waterFavorWaiting(vid) -> requester waiting at home for the agreed dawn, waterFavorOpening(vid) -> structural, current-phase joint-work opening, waterFavorAction(vid, favor) -> pure readiness and progress, performWaterFavor(vid, favor) -> checked departure, canonical fills or physical handoff, migrateWaterFavors() -> give previously unplayable saved promises a fair window once
+**Provides:** waterFavorCompanions() -> living temporary creek companions for this bearer, waterFavorWaiting(vid) -> requester waiting at home for the agreed dawn, waterFavorOpening(vid) -> structural, current-phase joint-work opening, waterFavorAction(vid, favor) -> pure readiness and progress, performWaterFavor(vid, favor) -> checked departure, canonical fills or physical handoff, migrateWaterFavors() -> give previously unplayable saved promises a fair window once, favorHomePoint() -> where joint outings start and settle: the village square, else the haven tile, else 4,4 (shared by favor-forage and favor-outing)
 
 **Rules:**
 - actual_joint_deed: only collected cargo delivered at home keeps the favor (code: performWaterFavor, game.js checkPromises)
@@ -824,6 +824,16 @@ Presentation pass A (2026-10-14, Steve: "Address all graphic and sound survey ga
 
 **Consumes:** Game.data.monsters, AudioRegistry.monsterSig, drama(), audioEvent(), tele(), playFlashback(), keepsakeLevelBeat(), hostFeast(), startCombat(), tbDamage(), tbEnd(), tableScene(), tableStartPath(), tableRunBeat(), tableFail(), tableResolveFinal(), pumpLevelUps(), say(), isTitan(), recognitionCeremony(), mythicSprite(), classLine(), tbFighter(), tableState(), progState(), systemVoiceIdFor(), localStorage.oversight_haptics, localStorage.oversight_reduce_motion
 
+### fieldChoices (`fieldChoices.js`)
+Hunting, fishing and foraging in the play loop's place scene,
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### field-fights (`fieldFights.js`)
 Off-screen blow-by-blow fights for villager-vs-monster meetings. Real rounds, real stats, the monster's real attack data — never an outcome table. (Steve 2026-10-08: "It should be a fight. A hard one.")
 
@@ -852,6 +862,16 @@ Off-screen blow-by-blow fights for villager-vs-monster meetings. Real rounds, re
 - field_medicine: once per fight, when hurt (<60% of max), the villager binds the wound instead of striking — +20 HP, the strike is spent, narrated. The player's "Heal 20 HP, once per day part", honestly translated off-screen (a field fight is the unit of a day's violence). (code: fieldFight, structural-combat 2026-10-10)
 
 **Consumes:** Scattering.combat.roll, village health, agency xp, equipment, monsters data
+
+### fight-choices (`fightChoices.js`)
+The fight as choices, built from the real tbfight (ledger C11;
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
 
 ### finale-campaign (`finale-campaign.js`)
 THE FINALE is a three-node campaign, not one fight (Steve 2026-10-11: "super special"). Node 1 THE COMMERCIAL BREAK (9x9 skirmish: the commercial break + spoiler + network_note trio — kill the production staff, take their tools). Node 2 THE OPENING CREDITS (12x12: the finale still ARRIVING, weaker card [100,140], 5-round fuse). Node 3 THE HEART (12x12: the full finale in two parts — part two at bloodied brings sky-fall zones, the credits rolling in from the edges, accelerated growth, and THE ENCORE). 20 blades to start the march (the largest army in the game); the heart demands 10 survivors or a re-muster at trust cost. Crew spoils become one-shot combat buttons in the heart. Dead allies stay dead across nodes; the coalition camps and partially heals between nodes.
@@ -1638,6 +1658,26 @@ Feed it, the play loop's evening decision at Haven (agent decision on parked Q29
 
 **Consumes:** Game.feedGate, Game.feedOptions, Game.feedIt (foodStore.js)
 
+### playloopField (`playloop-field.js`)
+The place scene's hunting, fishing and foraging choices
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
+### playloop-fight (`playloop-fight.js`)
+The fight in the play loop's place scene (ledger C11; Steve
+
+**Provides:** —
+
+**Rules:**
+—
+
+**Consumes:** —
+
 ### playloop (`playloop.js`)
 The play loop screen (Steve approved 2026-12-14: "Yes go with
 
@@ -1651,7 +1691,7 @@ The play loop screen (Steve approved 2026-12-14: "Yes go with
 ### pods (`pods.js`)
 The stasis pods as a standing weight (KIN.md: "a weight, not a meter", Steve 2026-10-11). No devotion score — a HISTORY of pod-related choices across the run: what you did at each intrusion, what it cost, who saw it. Intrusions fire on a dawn roll from day 14 (~1/28 per dawn, at least 8 days apart), the type weighted by context (high viewership → camera, thin pantry → famine); each is a real choice with real costs both ways. The village's social memory of those choices IS the system — mourners have opinions, broken promises surface (Witness especially). The System monetizes guilt (the Jackpot sells devotion back as entertainment). At the table, history determines what is POSSIBLE: championed runs can demand the pods opened at a real cost; shrugged runs get the callous-oversight epilogue; jackpot losses are part of the story. Adults stay unknown, always.
 
-**Provides:** podRemember(kind, detail) -> append a history event, podHistory() -> the event list, podIntrusionTick() -> dawn roll for intrusions, podAnswer(choice) -> resolve a pending intrusion, podAsk() -> "ask the System about the pods" (fulfills promises, costs a favor owed), podChampioned() -> history reader: championed run, podShrugged() -> history reader: shrugged run, podJackpotLost() -> history reader: jackpot lost, podJackpotWon() -> history reader: jackpot won, podConscripted() -> history reader: conscripted (dark), podBrokenPromises() -> broken-promise events, podKidsReturned() -> kids home flag, podDemandAvailable() -> table demand possible (history, not meter), podDemandCost(choice) -> the table charges; pods open, podOversightEpilogue() -> the sting for shrugged good endings, podJackpotLossEpilogue() -> the carried loss, podJackpotStage(via) -> stage the televised Jackpot, podJackpotChoose() -> the approach choice, podJackpotApproach(how) -> spin the wheel, podJackpotOdds(how) -> {chance, reads}: each spin leans on what the run built (showmanship, codex breadth, System bond), podJackpotSpin(how) -> resolve win/loss, podJackpotWin(how) -> pods open live, podJackpotLoss(how) -> the quiet beat, podConscriptOffer(pathId) -> dark offer (feared/relay), podConscriptAnswer(accept) -> horror or refusal, podWitnessMaterial() -> broken-promise lines for the Witness defense
+**Provides:** podRemember(kind, detail) -> append a history event, podHistory() -> the event list, podIntrusionTick() -> dawn roll for intrusions, podAnswer(choice) -> resolve a pending intrusion, podAsk() -> "ask the System about the pods" (fulfills promises, costs a favor owed), podChampioned() -> history reader: championed run, podShrugged() -> history reader: shrugged run, podJackpotLost() -> history reader: jackpot lost, podJackpotWon() -> history reader: jackpot won, podConscripted() -> history reader: conscripted (dark), podBrokenPromises() -> broken-promise events, podKidsReturned() -> sleepers home flag (name kept: saves carry village.kidsReturned), podDemandAvailable() -> table demand possible (history, not meter), podDemandCost(choice) -> the table charges; pods open, podOversightEpilogue() -> the sting for shrugged good endings, podJackpotLossEpilogue() -> the carried loss, podJackpotStage(via) -> stage the televised Jackpot, podJackpotChoose() -> the approach choice, podJackpotApproach(how) -> spin the wheel, podJackpotOdds(how) -> {chance, reads}: each spin leans on what the run built (showmanship, codex breadth, System bond), podJackpotSpin(how) -> resolve win/loss, podJackpotWin(how) -> pods open live, podJackpotLoss(how) -> the quiet beat, podConscriptOffer(pathId) -> dark offer (feared/relay), podConscriptAnswer(accept) -> horror or refusal, podWitnessMaterial() -> broken-promise lines for the Witness defense
 
 **Rules:**
 —

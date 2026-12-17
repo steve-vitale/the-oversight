@@ -41,7 +41,7 @@
 //   - own_actions: a character's skills reach the play loop as offers only they get (placeSkillActions); social actions stay in the conversation, targeted ones in the classic bar
 //   - fire_in_their_tongue: a fire telling from someone you share no words with is in their own tongue (foreignLine/renderForeign, never auto-translated) and is heard (langExposureGain); the food they carried shows without words
 //   - one_dispatch: the play loop's screen and the sim bots choose through areaDo / counterDo / journeyWalk / fireEvening, so a bot plays exactly what a player can press (Steve 2026-12-15: "Thresholds need to be determined by good simulation")
-//   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking), except with a monster here: then the steps are real microMove steps it answers, and a fight stops the action
+//   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking), except with a monster or an animal here: then the steps are real microMove steps it answers, and a fight stops the action
 //   - lessons_are_the_codex: Steve 2026-12-15, "A place should teach other stuff, again see the original built game." A place's lessons are the codex's own entries (plants, animals, trees, monsters, their strikes and counters, recipes, techniques, people) read before and after the time spent there; level-0 entries are bookkeeping; what is learned at Haven, or across a move that was not a walk, is credited to no place.
 // consumes:
 //   - Game.activatableAbilities, activateAbility (the classic ability bar)
@@ -626,8 +626,10 @@
       if (!best) return false;
       // A monster here sees you cross the place: the steps are real
       // (microMove), it answers each one, and a fight stops the action.
+      // So does an animal: it hears each step, as it did on the grid
+      // (field depth 2026-12-16: a hunt was a free walk to its side).
       const sd = G.standoffRead ? G.standoffRead() : null;
-      if (sd && sd.shown) {
+      if ((sd && sd.shown) || (s.animal && s.animal.mx != null)) {
         const path = G.findPath(px, py, best.x, best.y) || [];
         for (const [x, y] of path) {
           if (!G.microMove(x, y)) return false;

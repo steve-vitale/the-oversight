@@ -1,5 +1,6 @@
 // KIDS IN STASIS proof (2026-10-11) — KIN canon: the Taking at the Scattering,
-// day zero (half the adults + their children into stasis). Covers: canon timing
+// day zero (half the adults, some asleep in stasis pods; adults only since
+// Q33, 2026-12-16: the beloved closer now says 'all the sleepers back'). Covers: canon timing
 // fix, knowledge gating, mourner scanner, seek_taken want, table prize.
 // Usage: node scripts/test-kids-stasis.js [SEED] — run x3 seeds.
 const fs = require('fs');
@@ -252,7 +253,8 @@ sec('table: demand the pods opened (PODS WEIGHT — history, not ledger)');
   ok('no phantom "someone" mourners', !out.some(l => /someone pushes through/i.test(l)));
   ok('promise remembered', out.some(l => /kept your word/i.test(l)));
   ok('adults deflected, not answered', out.some(l => /NEXT SEGMENT/i.test(l)));
-  ok('beloved closer: all the kids back', out.some(l => /all the kids back\. All of them/i.test(l)));
+  ok('beloved closer: all the sleepers back', out.some(l => /all the sleepers back\. All of them/i.test(l)));
+  ok('adults only: no child in the reunion lines', !out.some(l => /\b(kids?|child(ren)?|little ones?|toddlers?)\b/i.test(l)), out.filter(l => /\b(kids?|child(ren)?|little ones?)\b/i.test(l)).join(' | '));
   ok('kidsReturned flagged', Game.state.village.kidsReturned === true);
 
   // lesser version on another light path

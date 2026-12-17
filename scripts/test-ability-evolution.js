@@ -34,7 +34,7 @@ async function main() {
   global.fetch = (f) => Promise.resolve({
     json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')))
   });
-  const order = execSync(`grep -o 'src/js/[^\\"]*\\.js' index.html | head -80`, { cwd: ROOT })
+  const order = ([...require('fs').readFileSync(require('path').join(ROOT, 'index.html'), 'utf8').matchAll(/src\/js\/[^"']*?\.js/g)].map(m => m[0]).slice(0, 80).join('\n'))
     .toString().split('\n')
     .filter(s => s && !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(s));
   global.window = global;
@@ -69,7 +69,9 @@ async function main() {
   // Impactful: every evolution has modifiers on live targets.
   const liveTargets = new Set();
   try {
-    const out = execSync(`grep -rho "modTarget('[^']*'" src/js/ 2>/dev/null`, { cwd: ROOT }).toString();
+    // Portable (Windows cmd.exe cannot run this grep): every src/js file, recursively.
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.js$/.test(e.name) ? [path.join(d, e.name)] : []);
+    const out = walk(path.join(ROOT, 'src/js')).map(f => fs.readFileSync(f, 'utf8')).join('\n');
     for (const m of out.matchAll(/modTarget\('([^']+)'/g)) liveTargets.add(m[1]);
     const modSrc = fs.readFileSync(path.join(ROOT, 'src/js/engine/modifiers.js'), 'utf8');
     for (const m of modSrc.matchAll(/target:\s*'([^']+)'/g)) liveTargets.add(m[1]);

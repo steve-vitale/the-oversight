@@ -12,6 +12,7 @@
 //   - attemptWaitingOutings() -> per-favor dawn outcomes for this dawn
 //   - attemptWaitingOuting(vid, favor) -> one favor's dawn outcome
 // consumes:
+//   - favorHomePoint()
 //   - state.village
 //   - state.scholar
 //   - forageFavorAction / performForageFavor
@@ -46,12 +47,7 @@
 (function(){
  'use strict';
  const G=(globalThis.Scattering||{}).Game;if(!G)return;
- function homePoint(g){
-  const v=g.state.village;
-  if(Number.isFinite(v.px)&&Number.isFinite(v.py))return{x:v.px,y:v.py};
-  try{for(let y=0;y<g.map.tiles.length;y++)for(let x=0;x<g.map.tiles[y].length;x++)if(g.map.tiles[y][x].type==='haven')return{x,y};}catch(e){}
-  return{x:4,y:4};
- }
+ const homePoint=g=>g.favorHomePoint(); // one copy, favor-water.js
  function firstName(g,vid){
   try{return g.displayName(vid).split(' ')[0]||'They';}catch(e){return 'They';}
  }

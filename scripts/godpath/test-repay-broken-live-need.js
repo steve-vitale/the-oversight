@@ -50,7 +50,7 @@ const K = require('./lib'), P = require('../lib/conversation-playtest'),
     void v;
   }
   {
-    // B — control: broken favor, wound healed (90 HP). Old behavior kept.
+    // B — control: broken favor, wound healed (90 HP): the settle holds.
     // r250: the SETTLE is unchanged (favor -> 'acknowledged'), but the
     // WORDING changed on purpose — "It's done now. Forget it." voids the
     // promise with no account of how the need resolved (journey-scale
@@ -68,9 +68,14 @@ const K = require('./lib'), P = require('../lib/conversation-playtest'),
     T.ok('B: opener settles a broken favor whose need is gone', favor.state === 'acknowledged', favor.state);
     const def = G.convoGet(vid).want.def;
     const beat = def.engageBeat.call(G, vid);
-    T.ok('B: engageBeat still says "we\'re square" when nothing is owed', /we\'re square/.test(beat), beat);
+    // r298 (79777a742d) and r318 (bca570cbd6) changed these two on purpose:
+    // a broken favor is never "settled" between you, even when its need was
+    // handled without you. The engage beat names how the need resolved
+    // (convoFavorResolvedWithoutYou) and never says "we're square"; the
+    // deflect beat serves the unpaid pool, never the settled one.
+    T.ok('B: engageBeat names the resolution, never "we\'re square", when the need is gone', /handled now, not by you/i.test(beat) && !/we'?re square/i.test(beat), beat);
     const cant = P.choose(G, vid, 'dlg:cant');
-    T.ok('B: deflectBeat still takes the settled pool when the need is gone', /settled|It\'s done now/.test(cant.line) && !/unpaid/.test(cant.line), cant.line);
+    T.ok('B: deflectBeat takes the unpaid pool, never the settled pool, for a broken favor', /unpaid/.test(cant.line) && !SETTLED.test(cant.line) && !/settled/i.test(cant.line), cant.line);
     void v;
   }
   {
