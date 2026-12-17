@@ -83,6 +83,37 @@ branch before the put-by):
 - Holding more food at day 40 (141k against 94k) buys a few days. The deficit
   after day 40 is structural, so storage alone cannot fix it.
 
+### Third round: merged with garden-revamp-goals e972d70af (round3/)
+
+Base = garden-revamp-goals e972d70af; tip = agent/w9 after that merge (same bots and observer).
+
+**food-solution-power on 64 non-goal seeds 33001-33064** (). Numbers are Spearman rho:
+
+| | capable | play loop |
+|---|---|---|
+| base | 0.48 | 0.03 |
+| tip | 0.35 | 0.41 |
+
+Met on the tip for both policies; the base fails for the play loop.
+
+**Goal seeds 5001-5016, screen once.**
+
+| measure | base | tip |
+|---|---|---|
+| run-length | 77.5 (not met) | 88.9 (met) |
+| capable none 90, Havens lost | 12/16 | 9/16 |
+| capable fed 90, Havens lost | 8/16 | 4/16 |
+| playloop none 90, Havens lost | 13/16 | 13/16 |
+| playloop fed 90, Havens lost | 9/16 | 7/16 |
+
+Raw misses on the tip:
+- food-solution-power, play loop: 0.18 on 16 seeds (0.41 on the 64 seeds above).
+- villagers-own-paths, play loop: grew share 0.748 against the 0.75 bar (base 0.808).
+- skills-make-or-break, abilities-make-or-break, abilities-used and selfishness-by-personality: missed on the base too.
+
+Gardens through people (the next lever) are not done in this round.
+
+
 ### Second round: the food-power regression and winter production
 
 **food-solution-power** (non-goal seeds 31001-31016; rho for capable / play loop; famine/food-solution-power.txt):
