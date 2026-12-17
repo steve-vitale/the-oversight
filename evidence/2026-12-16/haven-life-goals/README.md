@@ -96,3 +96,25 @@ confirm 64") is not on the base yet, so the coordinator confirms them.
   the relief meat and returned rations out of the intake gives 0.212 on the
   merged tip and 0.732 before the merge: the relief food explains part of
   the drop, not all of it. Not tuned here: no measure or threshold moved.
+
+## Goal seeds after w9's food merge and the store reconciliation (2026-12-17)
+
+`node scripts/goals-eval.js --par 2` on 454d7d59b (base db9fe7140 with w9's
+own stores merged, then one store per keeper); the later merge 67399832c
+changes no game or bot file. `final-tip-goal-seeds.md`. Raw, for the
+coordinator's 64-seed confirmation (no confirmation tool on the base yet):
+
+    SLIPPED since the baseline: food-solution-power (playloop),
+    skills-make-or-break (playloop), abilities-make-or-break (capable)
+
+- food-solution-power: playloop -0.074, capable -0.121 (capable was not
+  met in the baseline, so not counted as a slip). For comparison, w9's own
+  screens on the base (evidence/2026-12-16/food/round3): playloop 0.177 on
+  these 16 seeds (not met) and 0.413 on 64 (met), capable 0.421 and 0.354.
+  The measure swings by more than 0.3 between seed sets on the same tree;
+  the per-seed reading above (longer-lived, larger play-loop Havens; relief
+  meat in crises) still applies.
+- skills-make-or-break (playloop: lostMore 0, lostCut 8 of 8) and
+  abilities-make-or-break (capable: lostMore 0) are the same two that
+  slipped before the merges and went the other way on the 16-seed and
+  64-seed holdouts above.
