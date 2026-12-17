@@ -2533,6 +2533,19 @@
      "cmd": "scripts/test-table-door-bar.js"
     }
    ]
+  },
+  {
+   "id": "draft-role-swap-near-window",
+   "area": "godpath",
+   "why": "the real draft keeps the old kit-order look-ahead for distinct roles (before 2026-12-16), so a payoff-heavy draw shows two payoffs though the draw holds other roles",
+   "file": "src/js/godpath.js",
+   "find": "    if (R.roleWindow != null) shapeOpts.roleWindow = R.roleWindow > 0 ? R.roleWindow : rest.length;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/ladder.js"
+    }
+   ]
   }
  ]
 }
