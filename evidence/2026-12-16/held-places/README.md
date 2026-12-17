@@ -576,3 +576,246 @@ it, or the test fails. No held-place check was loosened.
 - **390x736:** this run met a wanderer on the way and fought it, so it
   never reached the held place. The receipt is retained as run, and the
   fight screen fits (736 of 736).
+
+## Round 5
+
+### One phone screen with a sighting card: `r5/`, `browser-fit.js`
+
+The round-4 overflow (850 of 844) was two-line held choices under a
+"Smoke on the horizon" card on the same arrival.
+
+**The pilot.** `browser-fit.js` builds that scene on purpose. It is a
+labelled prepared scene:
+- Math.random is seeded.
+- The bot picks a held place whose way from Haven passes no other
+  village's smoke, with an unseen village exactly 2 tiles from it, so
+  arriving sights it through the game's own checkVillageProximity.
+- The place is scouted.
+
+Everything after that is trusted touch: Continue, the dawn kind holding
+the held way, Set out, the walk, then the held place screen. On that
+screen the pilot measures page height, each held choice's height and its
+line count. Then it taps Creep in (one run) or Fight (the other), at
+390x736 and 390x844.
+
+**Before, retained as failing (`r5/fit-before-failing/`, seed 11).**
+- Seen arrival (the dustboar on the sealed cellar):
+  - "Creep in for the sealed cellar / It is watching you. Get out of its
+    sight first" and "Fight it for the sealed cellar / It knows you are
+    here · alone".
+  - Each is 2+2 lines, 58px.
+  - 390x844: page **850 of 844**. 390x736: 736 of 736, because the art
+    is shorter there.
+- Unseen arrival (the heron on the deep pool) was one line each.
+
+**The fix: copy, plus one scoped cap.**
+
+| choice | was | now |
+|---|---|---|
+| creep, unseen | Creep in for {prize} · {alert price} | Creep in for it · {alert price} |
+| creep, seen | ... · It is watching you. Get out of its sight first | ... · It sees you · hide first |
+| fight, unseen | Fight it for {prize} · You strike first · {side}[ · you know how it fights] | Strike first · {side}[ · you know it] |
+| fight, seen | Fight it for {prize} · It knows you are here · {side}[...] | Fight for it · {side}[ · you know it] |
+| take | {takeLabel} · Nothing holds it now · a while | {takeLabel} · Clear · a while |
+
+- The price stays on the button:
+  - the alert chance, unchanged words;
+  - first strike or not, now the fight's label (the standoff's own word
+    for it);
+  - who is with you;
+  - whether you know it.
+- The place's title still says Held, and the threat bar says how it sees
+  you.
+- A fight price with all three facts ("2 with you · you know it", 172px)
+  cannot fit the generic 45% cap on a choice's price (143px). Held rows
+  carry class `held`, and `.pl-choice.held small` gets 55%.
+- Measured in the real CSS at 390 (`r5` measure runs on scratch): every
+  variant is one line, 52px. That includes "Likely heard · 10 in 10" and
+  "12 with you · you know it".
+
+**After (`r5/fit-after-seed11`, `-seed5`, `-seed23`). 12 runs, 0 page
+errors.**
+- Every run has the smoke card on and both held choices at 52px, 1+1
+  lines, in view.
+- The page is 736 of 736 and 844 of 844 in all 12 runs, both seen and
+  unseen.
+- **Seed 11 (seen):**
+  - Creep in is dim ("It sees you · hide first"). Its tap is refused and
+    the screen is unchanged.
+  - Fight opens the fight.
+- **Seed 5:**
+  - The 844 creep run arrived unseen ("Creep in for it · It may hear
+    you", "Strike first · alone"). The creep was heard, and the fight
+    opened.
+  - The others arrived seen.
+- **Seed 23:** unseen in all four runs. The creep was heard each time and
+  the fight opened.
+
+**Tests.**
+- test-held-places pins the new wording exactly, in the same commit:
+  - 'Creep in for it';
+  - 'Strike first' unseen;
+  - the side starts the fight's price, and "you know it" appears exactly
+    when the odds say so.
+- A new staged check uses the same holder, curious and in plain sight
+  (canSee stubbed for one read). It must say "It sees you · hide first",
+  dim the creep, and offer "Fight for it".
+- No content check was loosened.
+- 3 new mutants, all killed:
+  - held-choice-label-long;
+  - held-fight-no-first-strike-label;
+  - held-seen-creep-unpriced.
+
+**Not fixed, not this lane.** At 390x736 a two-line threat bar ("Something
+heavy rooting in the grass, dust rising for no reason") overlaps the
+"Explore · First light" pills. It is visible in the before and after shots
+at 736. It is the standoff threat bar's placement in the short art.
+
+### The threat bar over the pills at 390x736 (cross-lane fix): `r5/threat-*`
+
+**Defect.** At 390x736 a place with a news card gives the scene 150px. A
+two-line threat name ("Something heavy rooting in the grass, dust rising
+for no reason") made the standoff's threat bar 68px tall at bottom 16. It
+ran from 66 to 134 and covered both time and food pills (pill bottom 84).
+`browser-fit.js` now measures the threat bar's box against each pill.
+
+**Before, retained (`r5/threat-before-failing`, seed 11).** At 736 the bar
+overlaps 2 pills in both runs. At 844 there is no overlap (the scene is
+245px there).
+
+**Fix (CSS only, `src/css/playloop.css`).** Under max-height 760, a place's
+threat bar:
+- takes the scene's full width;
+- sits 6px from the bottom with 4px padding;
+- uses 13/16 type for the name, clamped to two lines, and 12/15 for the
+  line under it.
+
+The standoff's pill is not this lane's (C10 only met it here). Nothing in
+the threat bar's text or logic changed. At 844 and up nothing changes.
+
+**After (`r5/threat-after`, seed 11, trusted touch, 0 page errors).**
+- 736: the bar runs from 89 to 144, below the pills (pill bottom 84), and
+  the name fits whole on two lines. There are 0 overlaps in both runs, and
+  the page is 736/736.
+- 844: unchanged (161 to 229, 0 overlaps, 844/844).
+
+### Task 2: the pantry gap and villages lost with held places on
+
+**Question.** With held places on, the play loop's pantry is lower at the
+end of a 60-bot-day run and more villages are lost. Is that time and food
+a phone player would not spend (bot or scene waste), or the honest price
+of held ground?
+
+**Short answer (provisional).** Mostly the honest price of held ground,
+and a horizon effect. Two bot habits were waste and are fixed. With them
+fixed, held-on runs still live about 0.10 more game nights per bot day,
+which is why they are still alive into the late-game raids and decline
+where villages are lost. At equal game nights the loss rates look
+similar. The sample is small at the late nights, so this stays
+provisional.
+
+#### Main evidence: villages lost by game night (64 holdouts 290001-290064, 60 bot days)
+
+"Lost by night D" counts lost villages out of runs observed to night D or
+lost before it (`r5/villages-lost-by-game-night.txt`, `r5/km.js`).
+
+| arm | by 60 | by 70 | by 75 | by 80 | by 85 |
+|---|---|---|---|---|---|
+| held on (getAway bot) | 0/64 | 1/61 | 2/61 | 3/54 | 6/41 |
+| held off (getAway bot) | 0/63 | 2/59 | 2/54 | 4/39 | 4/15 |
+| held on (first panel, before getAway) | 1/63 | 2/61 | 4/60 | 5/56 | 6/41 |
+| held off (first panel) | 0/63 | 2/62 | 2/56 | 3/40 | 3/17 |
+
+- Losses cluster late, at nights 66-92, from raids and the late decline.
+- Held-on runs reach a median of 86 game nights against 80 off (min 63
+  vs 37). Over the whole run, on loses 10 and off 5. By night 80 it is 3
+  of 54 against 4 of 39.
+- Pantry at equal game days (seeds alive in both arms) is not
+  significantly different: day 30 -4.3k (t -1.1), day 45 -9.0k (t -1.4),
+  day 60 -5.7k (`r5/food-ledger-h64-fixed-on-off.txt`).
+- Production per resident-day is the same in both arms. The village
+  economy is the villagers' surplus (about 1.0-1.2M kcal a run); the
+  bearer brings about 80k.
+
+#### Where the extra game time goes (24 seeds 290001-290024, 60 bot days)
+
+`diag.js` counts the ticks of each traced call, net of nested calls, per
+run in day-parts (128 ticks). Files: `r5/time-sum-24-before.txt`,
+`r5/time-sum-24-after.txt`, and the gzipped panels `r5/why-*.json.gz`
+(before) and `r5/why2-*.json.gz` (after).
+
+| per run, day-parts | before: on | off | on-off | after: on | off | on-off |
+|---|---|---|---|---|---|---|
+| game nights per bot day | 1.45 | 1.35 | +0.10 | 1.45 | 1.35 | +0.10 |
+| home counter (clean, cook, smoke) | 16.60 | 10.13 | +6.47 | 16.40 | 10.11 | +6.29 |
+| working places | 19.11 | 15.96 | +3.15 | 17.11 | 15.48 | +1.63 |
+| walking | 17.90 | 17.50 | +0.41 | 19.54 | 17.30 | +2.25 |
+| garden | 9.32 | 8.25 | +1.07 | 10.11 | 8.05 | +2.07 |
+| held: take | 2.40 | 0 | +2.40 | 2.56 | 0 | +2.56 |
+| held: scout | 1.85 | 0 | +1.85 | 1.70 | 0 | +1.70 |
+| fights | 1.14 | 1.18 | -0.03 | 1.49 | 1.34 | +0.15 |
+| harness waits | 139.30 | 142.59 | -3.29 | 139.52 | 145.21 | -5.69 |
+
+Why the bot's turn had ended when a harness wait found it out (per run):
+
+| | before: on | off | after: on | off |
+|---|---|---|---|---|
+| mid-journey after a fight on the walk | 4.54 | 1.71 | 3.33 | 1.25 |
+| mid-journey, guard | 1.50 | 1.38 | 1.75 | 0.75 |
+| mid-journey, watched | 0.38 | 0.13 | 0.38 | 0.13 |
+| mid-journey after a held fight | 0.21 | 0 | 0 | 0 |
+| on held ground (any reason) | 0.96 | 0 | 0.17 | 0 |
+| holder fights started outside a press | 0.79 | 0 | 0.25 | 0 |
+
+**Verdict.**
+- **Bot waste, fixed** (`scripts/policies/playloop.js`, f0f7a1323):
+  - Scouting on a 35% coin flip with no reason. Now the bot scouts only
+    when the dawn gave one: the next stop is the day's own unknown end,
+    or the dawn showed held ground on the way. Scout time hardly moved
+    (1.85 to 1.70 parts), so most scouts already fell on such days.
+  - One turn after a fight per part. A second fight on the same walk
+    left the bearer beside the foe while the harness waited out the
+    part. The bot now takes up to three turns a part after fights (still
+    capped, because a flight takes no time; seed 290051 looped 153k times
+    with no cap). Harness waits on held ground went from 0.96 to 0.17 a
+    run, and holder fights nobody pressed from 0.79 to 0.25.
+- **Honest held-ground time, left alone.** The gap in game nights per bot
+  day did not move (+0.10 before and after). It goes to:
+  - the home counter processing more catch (+6.3 parts);
+  - takes (+2.6);
+  - walking past and around held ground (+2.3);
+  - the garden (+2.1);
+  - reasoned scouts (+1.7);
+  - working places (+1.6).
+  Held-on runs spend about 5.7 parts less in harness waits.
+- **Kcal.** More catch comes in (bearer pack in +7.3k a run, takes +4.8k
+  on 64 seeds), and more villager-days eat it. Raids take +12.5k a run on
+  the longer runs. At equal game days the pantry difference is not
+  significant. The end-of-run gap is mostly runs living into the late
+  nights where raids and the decline empty pantries.
+- **On the same 24 seeds after the fix:** villages lost on 4 vs off 1
+  (before: 3 vs 0). Pantry at equal days: day 30 -0.5k, day 45 -9.9k.
+  The 24-seed panel is too small to read losses; the 64-holdout
+  by-night table above is the main evidence.
+- **Provisional:** the horizon reading. Few runs reach nights 85+, so
+  "similar at equal game time" rests on small late samples.
+
+**Proof.**
+- `scripts/test-playloop-policy.js` 27/27. New staged checks:
+  - an unknown step with no reason is walked;
+  - the day's own end is scouted;
+  - held ground on the dawn route is scouted;
+  - up to three turns after fights a part, then the cap.
+- Killed mutants (area instruments): `instruments-playloop-scout-coinflip`
+  and `instruments-playloop-afterfight-once`.
+- Quick on f0f7a1323: 474 passed, 3 failed. All three are the expected
+  stale proofs: test-measurement-proof-update, test-measurement-workflow
+  and test-phone-frame-proof.
+- goals-eval for playloop on f0f7a1323 (`r5/goals-eval-playloop-f0f7a1323.txt`):
+  - The screen missed food-solution-power and skills-make-or-break; both
+    were met in the baseline.
+  - Neither is confirmed on the 64 confirmation seeds:
+    - food-solution-power also misses in the confirmation baseline
+      (spearman 0.122, met in 6.4% of resamples);
+    - skills-make-or-break is met on the confirmation seeds.
+  - No goal slipped.

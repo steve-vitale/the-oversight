@@ -4636,8 +4636,8 @@
    "area": "combat",
    "why": "the fight choice hides who is with you (the read the learn-vs-fight judgment rests on); test-held-places.js must see the fight say it",
    "file": "src/js/heldPlaces.js",
-   "find": "} · ${side}${odds.knows",
-   "replace": "}${odds.knows",
+   "find": "why: `${side}${odds.knows",
+   "replace": "why: `${odds.knows",
    "checks": [
     {
      "cmd": "scripts/test-held-places.js"
@@ -4799,6 +4799,90 @@
      "cmd": "scripts/test-muster-latecomers.js"
     }
    ]
+  },
+  {
+   "id": "held-choice-label-long",
+   "area": "combat",
+   "why": "the held creep choice goes back to naming the prize (\"Creep in for the sealed cellar\"), two lines at 390 wide; with a sighting card on the same arrival the place screen ran 6px past an 844 phone (round 5); test-held-places.js must pin the one-line label",
+   "file": "src/js/heldPlaces.js",
+   "find": "label: 'Creep in for it', why: hidden ? a.word : 'It sees you · hide first',",
+   "replace": "label: `Creep in for ${pn}`, why: hidden ? a.word : 'It sees you · hide first',",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve (docs/DIRECTIVES.md): \"One mobile screen.\""
+  },
+  {
+   "id": "held-fight-no-first-strike-label",
+   "area": "combat",
+   "why": "the held fight choice stops saying you strike first when the holder has not seen you (the price moved from the why into the label in round 5); test-held-places.js must see Strike first unseen and Fight for it when seen",
+   "file": "src/js/heldPlaces.js",
+   "find": "label: hidden ? 'Strike first' : 'Fight for it',",
+   "replace": "label: 'Fight for it',",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (whether it has seen you is the price)"
+  },
+  {
+   "id": "held-seen-creep-unpriced",
+   "area": "combat",
+   "why": "seen on its ground, the creep choice stops saying it sees you and to hide first; test-held-places.js stages a watching holder and must see the reason",
+   "file": "src/js/heldPlaces.js",
+   "find": "why: hidden ? a.word : 'It sees you · hide first',",
+   "replace": "why: a.word,",
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ],
+   "mustKill": "Steve (C10): \"just because you find a monster at a place doesn't mean there aren't ways to stealth around it\""
+  },
+  {
+   "id": "instruments-playloop-watched-no-getaway",
+   "area": "instruments",
+   "why": "watched with the way out blocked, the play-loop bot ends its turn and the harness passes the day in the monster's sight (C10 round 5: 3.4 such stops a run with held ground, holders attacking during the waits); test-playloop-policy.js must see it take the place's own move and walk on",
+   "file": "scripts/policies/playloop.js",
+   "find": "        if (aw[key] <= AWAY_TRIES && getAway(P, ctx)) { if (P.inCombat()) return; continue; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ],
+   "mustKill": "Steve (C10): \"just because you find a monster at a place doesn't mean there aren't ways to stealth around it\""
+  },
+  {
+   "id": "instruments-playloop-scout-coinflip",
+   "area": "instruments",
+   "why": "the play-loop bot scouts any unknown next step on a coin flip, spending a while and kcal with no reason a player was shown (C10 round 5 time attribution: 1.85 day-parts a run); test-playloop-policy.js must see an unknown step with no reason walked, not scouted",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (scoutReason(ctx, scout)) {",
+   "replace": "      if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ],
+   "mustKill": "Steve (C10): \"This allows scouting or intel mechanics to have a real use.\""
+  },
+  {
+   "id": "instruments-playloop-afterfight-once",
+   "area": "instruments",
+   "why": "after a second fight on the same walk the play-loop bot ends its turn and the harness passes the part beside the foe (C10 round 5: 4.5 such waits a run held on, 1.7 off); test-playloop-policy.js must see up to three turns a part",
+   "file": "scripts/policies/playloop.js",
+   "find": "const AFTER_FIGHT_TURNS = 3;",
+   "replace": "const AFTER_FIGHT_TURNS = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ],
+   "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (a fight a player chose or was caught into, not one the harness waited into)"
   }
  ]
 }

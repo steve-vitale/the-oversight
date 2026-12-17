@@ -1,0 +1,849 @@
+{
+ "seed": 5,
+ "runs": [
+  {
+   "viewport": "390x736",
+   "choice": "creep",
+   "log": [
+    {
+     "prepared": {
+      "tries": 9,
+      "home": {
+       "x": 4,
+       "y": 4
+      },
+      "target": {
+       "id": "held_pool_3_6",
+       "x": 3,
+       "y": 6,
+       "holder": "speedbump_turtle"
+      },
+      "smoke": {
+       "name": "Neemkheda",
+       "x": 1,
+       "y": 6
+      },
+      "steps": 3,
+      "scouted": {
+       "ok": true,
+       "state": "held",
+       "mid": "speedbump_turtle"
+      },
+      "known": {
+       "state": "held",
+       "mid": "speedbump_turtle",
+       "name": "a boulder with opinions about where you're walking",
+       "prize": "the deep pool",
+       "how": "scouted",
+       "who": "you",
+       "day": 1,
+       "id": "held_pool_3_6"
+      }
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "The Touch Wounds close a little faster when your hands are o"
+    },
+    {
+     "way": {
+      "kind": "explore",
+      "i": 0,
+      "n": 1
+     }
+    },
+    {
+     "tap": "Explore What lies past"
+    },
+    {
+     "tap": "Set out"
+    },
+    {
+     "walk": [
+      4,
+      5
+     ],
+     "title": "Creek bend First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to creek bend"
+    },
+    {
+     "walk": [
+      3,
+      5
+     ],
+     "title": "Creek bend First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to creek bend"
+    },
+    {
+     "walk": [
+      3,
+      6
+     ],
+     "title": "Creek bend First visit · Risk low · Held",
+     "combat": false,
+     "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 2 plants — 2 new to you. They've been here the whole time."
+    },
+    {
+     "place": {
+      "at": [
+       3,
+       6
+      ],
+      "title": "Creek bend First visit · Risk low · Held",
+      "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 2 plants — 2 new to you. They've been here the whole time.",
+      "line": "Moving water — The water is cold enough to hurt your teeth. Downstream the creek bends out of sight, and you want to follow it. That's the problem with creeks.",
+      "buttons": [
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 12,
+        "h": 32
+       },
+       {
+        "t": "Creep in for it It sees you · hide first",
+        "held": "creep",
+        "inView": true,
+        "top": 447,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Fight for it alone",
+        "held": "fight",
+        "inView": true,
+        "top": 507,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Head home Slip out at the edge",
+        "held": null,
+        "inView": true,
+        "top": 567,
+        "h": 52
+       },
+       {
+        "t": "More here (7)",
+        "held": null,
+        "inView": true,
+        "top": 670,
+        "h": 44
+       },
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 670,
+        "h": 44
+       }
+      ],
+      "scrollH": 736,
+      "innerH": 736,
+      "combat": false
+     }
+    },
+    {
+     "fit": {
+      "scrollH": 736,
+      "innerH": 736,
+      "fits": true,
+      "news": true,
+      "heldChoices": [
+       {
+        "id": "creep",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       },
+       {
+        "id": "fight",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       }
+      ],
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "held-smoke-creep-736.png"
+    },
+    {
+     "tap": "Creep in for it It sees you · hide first"
+    },
+    {
+     "after": {
+      "at": [
+       3,
+       6
+      ],
+      "title": "Creek bend First visit · Risk low · Held",
+      "line": "Moving water — The water is cold enough to hurt your teeth. Downstream the creek bends out of sight, and you want to follow it. That's the problem with creeks.",
+      "combat": false,
+      "scrollH": 736,
+      "innerH": 736,
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "after-creep-736.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "viewport": "390x736",
+   "choice": "fight",
+   "log": [
+    {
+     "prepared": {
+      "tries": 9,
+      "home": {
+       "x": 4,
+       "y": 4
+      },
+      "target": {
+       "id": "held_pool_3_6",
+       "x": 3,
+       "y": 6,
+       "holder": "speedbump_turtle"
+      },
+      "smoke": {
+       "name": "Neemkheda",
+       "x": 1,
+       "y": 6
+      },
+      "steps": 3,
+      "scouted": {
+       "ok": true,
+       "state": "held",
+       "mid": "speedbump_turtle"
+      },
+      "known": {
+       "state": "held",
+       "mid": "speedbump_turtle",
+       "name": "a boulder with opinions about where you're walking",
+       "prize": "the deep pool",
+       "how": "scouted",
+       "who": "you",
+       "day": 1,
+       "id": "held_pool_3_6"
+      }
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "The Touch Wounds close a little faster when your hands are o"
+    },
+    {
+     "way": {
+      "kind": "explore",
+      "i": 0,
+      "n": 1
+     }
+    },
+    {
+     "tap": "Explore What lies past"
+    },
+    {
+     "tap": "Set out"
+    },
+    {
+     "walk": [
+      4,
+      5
+     ],
+     "title": "Creek bend First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to creek bend"
+    },
+    {
+     "walk": [
+      3,
+      5
+     ],
+     "title": "Creek bend First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to creek bend"
+    },
+    {
+     "walk": [
+      3,
+      6
+     ],
+     "title": "Creek bend First visit · Risk low · Held",
+     "combat": false,
+     "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 2 plants — 2 new to you. They've been here the whole time."
+    },
+    {
+     "place": {
+      "at": [
+       3,
+       6
+      ],
+      "title": "Creek bend First visit · Risk low · Held",
+      "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 2 plants — 2 new to you. They've been here the whole time.",
+      "line": "Moving water — The water is cold enough to hurt your teeth. Downstream the creek bends out of sight, and you want to follow it. That's the problem with creeks.",
+      "buttons": [
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 12,
+        "h": 32
+       },
+       {
+        "t": "Creep in for it It sees you · hide first",
+        "held": "creep",
+        "inView": true,
+        "top": 447,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Fight for it alone",
+        "held": "fight",
+        "inView": true,
+        "top": 507,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Head home Slip out at the edge",
+        "held": null,
+        "inView": true,
+        "top": 567,
+        "h": 52
+       },
+       {
+        "t": "More here (7)",
+        "held": null,
+        "inView": true,
+        "top": 670,
+        "h": 44
+       },
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 670,
+        "h": 44
+       }
+      ],
+      "scrollH": 736,
+      "innerH": 736,
+      "combat": false
+     }
+    },
+    {
+     "fit": {
+      "scrollH": 736,
+      "innerH": 736,
+      "fits": true,
+      "news": true,
+      "heldChoices": [
+       {
+        "id": "creep",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       },
+       {
+        "id": "fight",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       }
+      ],
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "held-smoke-fight-736.png"
+    },
+    {
+     "tap": "Fight for it alone"
+    },
+    {
+     "after": {
+      "at": [
+       3,
+       6
+      ],
+      "title": "Creek bend",
+      "line": "It watches you · it feels dangerous.",
+      "combat": true,
+      "scrollH": 736,
+      "innerH": 736,
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "after-fight-736.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "viewport": "390x844",
+   "choice": "creep",
+   "log": [
+    {
+     "prepared": {
+      "tries": 0,
+      "home": {
+       "x": 4,
+       "y": 4
+      },
+      "target": {
+       "id": "held_pool_7_6",
+       "x": 7,
+       "y": 6,
+       "holder": "speedbump_turtle"
+      },
+      "smoke": {
+       "name": "Thornfield",
+       "x": 6,
+       "y": 7
+      },
+      "steps": 5,
+      "scouted": {
+       "ok": true,
+       "state": "held",
+       "mid": "speedbump_turtle"
+      },
+      "known": {
+       "state": "held",
+       "mid": "speedbump_turtle",
+       "name": "a boulder with opinions about where you're walking",
+       "prize": "the deep pool",
+       "how": "scouted",
+       "who": "you",
+       "day": 1,
+       "id": "held_pool_7_6"
+      }
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "Beast-calm Animals started going quiet around you this week."
+    },
+    {
+     "way": {
+      "kind": "explore",
+      "i": 0,
+      "n": 1
+     }
+    },
+    {
+     "tap": "Explore What lies past"
+    },
+    {
+     "tap": "Set out"
+    },
+    {
+     "walk": [
+      5,
+      4
+     ],
+     "title": "The old trail First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to forest floor"
+    },
+    {
+     "walk": [
+      6,
+      4
+     ],
+     "title": "Forest floor First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to forest floor"
+    },
+    {
+     "walk": [
+      7,
+      4
+     ],
+     "title": "Forest floor First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to forest floor"
+    },
+    {
+     "walk": [
+      7,
+      5
+     ],
+     "title": "Forest floor First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to creek bend"
+    },
+    {
+     "walk": [
+      7,
+      6
+     ],
+     "title": "Creek bend First visit · Risk low · Held",
+     "combat": false,
+     "news": "Smoke on the horizon Thornfield — 8 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time."
+    },
+    {
+     "place": {
+      "at": [
+       7,
+       6
+      ],
+      "title": "Creek bend First visit · Risk low · Held",
+      "news": "Smoke on the horizon Thornfield — 8 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time.",
+      "line": "Moving water — Water over stone, loud enough to cover your noise. You could drink here without announcing it. Movement — a small fish flashing in the water. 👁 One splash and it's gone. Corner it away from the water.",
+      "buttons": [
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 12,
+        "h": 32
+       },
+       {
+        "t": "Creep in for it It may hear you",
+        "held": "creep",
+        "inView": true,
+        "top": 588,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Strike first alone",
+        "held": "fight",
+        "inView": true,
+        "top": 648,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Head home It hasn't seen you · It may hear you",
+        "held": null,
+        "inView": true,
+        "top": 708,
+        "h": 52
+       },
+       {
+        "t": "More here (9)",
+        "held": null,
+        "inView": true,
+        "top": 778,
+        "h": 44
+       },
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 778,
+        "h": 44
+       }
+      ],
+      "scrollH": 844,
+      "innerH": 844,
+      "combat": false
+     }
+    },
+    {
+     "fit": {
+      "scrollH": 844,
+      "innerH": 844,
+      "fits": true,
+      "news": true,
+      "heldChoices": [
+       {
+        "id": "creep",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       },
+       {
+        "id": "fight",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       }
+      ],
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "held-smoke-creep-844.png"
+    },
+    {
+     "tap": "Creep in for it It may hear you"
+    },
+    {
+     "after": {
+      "at": [
+       7,
+       6
+      ],
+      "title": "Creek bend",
+      "line": "It watches you · it feels dangerous.",
+      "combat": true,
+      "scrollH": 844,
+      "innerH": 844,
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "after-creep-844.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "viewport": "390x844",
+   "choice": "fight",
+   "log": [
+    {
+     "prepared": {
+      "tries": 9,
+      "home": {
+       "x": 4,
+       "y": 4
+      },
+      "target": {
+       "id": "held_pool_3_6",
+       "x": 3,
+       "y": 6,
+       "holder": "speedbump_turtle"
+      },
+      "smoke": {
+       "name": "Neemkheda",
+       "x": 1,
+       "y": 6
+      },
+      "steps": 3,
+      "scouted": {
+       "ok": true,
+       "state": "held",
+       "mid": "speedbump_turtle"
+      },
+      "known": {
+       "state": "held",
+       "mid": "speedbump_turtle",
+       "name": "a boulder with opinions about where you're walking",
+       "prize": "the deep pool",
+       "how": "scouted",
+       "who": "you",
+       "day": 1,
+       "id": "held_pool_3_6"
+      }
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "The Touch Wounds close a little faster when your hands are o"
+    },
+    {
+     "way": {
+      "kind": "explore",
+      "i": 0,
+      "n": 1
+     }
+    },
+    {
+     "tap": "Explore What lies past"
+    },
+    {
+     "tap": "Set out"
+    },
+    {
+     "walk": [
+      4,
+      5
+     ],
+     "title": "Creek bend First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to creek bend"
+    },
+    {
+     "walk": [
+      3,
+      5
+     ],
+     "title": "Creek bend First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to creek bend"
+    },
+    {
+     "walk": [
+      3,
+      6
+     ],
+     "title": "Creek bend First visit · Risk low · Held",
+     "combat": false,
+     "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 2 plants — 2 new to you. They've been here the whole time."
+    },
+    {
+     "place": {
+      "at": [
+       3,
+       6
+      ],
+      "title": "Creek bend First visit · Risk low · Held",
+      "news": "Smoke on the horizon Neemkheda — 12 people, 1 day in. fishing folk, by the look of it. They know 2 plants — 2 new to you. They've been here the whole time.",
+      "line": "Moving water — The water is cold enough to hurt your teeth. Downstream the creek bends out of sight, and you want to follow it. That's the problem with creeks.",
+      "buttons": [
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 12,
+        "h": 32
+       },
+       {
+        "t": "Creep in for it It sees you · hide first",
+        "held": "creep",
+        "inView": true,
+        "top": 588,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Fight for it alone",
+        "held": "fight",
+        "inView": true,
+        "top": 648,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Head home Slip out at the edge",
+        "held": null,
+        "inView": true,
+        "top": 708,
+        "h": 52
+       },
+       {
+        "t": "More here (7)",
+        "held": null,
+        "inView": true,
+        "top": 778,
+        "h": 44
+       },
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 778,
+        "h": 44
+       }
+      ],
+      "scrollH": 844,
+      "innerH": 844,
+      "combat": false
+     }
+    },
+    {
+     "fit": {
+      "scrollH": 844,
+      "innerH": 844,
+      "fits": true,
+      "news": true,
+      "heldChoices": [
+       {
+        "id": "creep",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       },
+       {
+        "id": "fight",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       }
+      ],
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "held-smoke-fight-844.png"
+    },
+    {
+     "tap": "Fight for it alone"
+    },
+    {
+     "after": {
+      "at": [
+       3,
+       6
+      ],
+      "title": "Creek bend",
+      "line": "It watches you · it feels dangerous.",
+      "combat": true,
+      "scrollH": 844,
+      "innerH": 844,
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "after-fight-844.png"
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -33,7 +33,7 @@
     let acts = [];
     try { acts = g.heldHereActions ? g.heldHereActions() : []; } catch (e) { console.warn('[playloop-held] actions', e); }
     for (const a of acts) {
-      const html = `<button type="button" class="pl-choice${a.risky ? ' risky' : ''}${a.ok ? '' : ' dim'}" data-pl-held="${esc(a.held)}" data-held-id="${esc(a.id)}"${a.ok ? '' : ' disabled'}><span>${esc(a.label)}</span><small>${esc(a.why)}</small></button>`;
+      const html = `<button type="button" class="pl-choice held${a.risky ? ' risky' : ''}${a.ok ? '' : ' dim'}" data-pl-held="${esc(a.held)}" data-held-id="${esc(a.id)}"${a.ok ? '' : ' disabled'}><span>${esc(a.label)}</span><small>${esc(a.why)}</small></button>`;
       if (a.id === 'scout') out.later.push(html); else out.first.push(html);
       if (a.id === 'fight') out.fight = true;
     }

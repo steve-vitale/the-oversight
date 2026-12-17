@@ -1,0 +1,825 @@
+{
+ "seed": 23,
+ "runs": [
+  {
+   "viewport": "390x736",
+   "choice": "creep",
+   "log": [
+    {
+     "prepared": {
+      "tries": 7,
+      "home": {
+       "x": 4,
+       "y": 4
+      },
+      "target": {
+       "id": "held_pool_2_5",
+       "x": 2,
+       "y": 5,
+       "holder": "dustboar"
+      },
+      "smoke": {
+       "name": "Dankoro",
+       "x": 2,
+       "y": 7
+      },
+      "steps": 3,
+      "scouted": {
+       "ok": true,
+       "state": "held",
+       "mid": "dustboar"
+      },
+      "known": {
+       "state": "held",
+       "mid": "dustboar",
+       "name": "something heavy rooting in the grass, dust rising for no reason",
+       "prize": "the deep pool",
+       "how": "scouted",
+       "who": "you",
+       "day": 1,
+       "id": "held_pool_2_5"
+      }
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "Night Eyes The dark stopped bothering you days ago. You see "
+    },
+    {
+     "way": {
+      "kind": "explore",
+      "i": 0,
+      "n": 1
+     }
+    },
+    {
+     "tap": "Explore What lies past"
+    },
+    {
+     "tap": "Set out"
+    },
+    {
+     "walk": [
+      3,
+      4
+     ],
+     "title": "The old trail First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to creek bend"
+    },
+    {
+     "walk": [
+      2,
+      4
+     ],
+     "title": "Creek bend First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to the shallows"
+    },
+    {
+     "walk": [
+      2,
+      5
+     ],
+     "title": "The shallows First visit · Risk low · Held",
+     "combat": false,
+     "news": "Smoke on the horizon Dankoro — 11 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time."
+    },
+    {
+     "place": {
+      "at": [
+       2,
+       5
+      ],
+      "title": "The shallows First visit · Risk low · Held",
+      "news": "Smoke on the horizon Dankoro — 11 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time.",
+      "line": "Moving water — Water over stone, loud enough to cover your noise. You could drink here without announcing it.",
+      "buttons": [
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 12,
+        "h": 32
+       },
+       {
+        "t": "Creep in for it It may hear you",
+        "held": "creep",
+        "inView": true,
+        "top": 447,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Strike first alone",
+        "held": "fight",
+        "inView": true,
+        "top": 507,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Head home It hasn't seen you · It may hear you",
+        "held": null,
+        "inView": true,
+        "top": 567,
+        "h": 52
+       },
+       {
+        "t": "More here (7)",
+        "held": null,
+        "inView": true,
+        "top": 670,
+        "h": 44
+       },
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 670,
+        "h": 44
+       }
+      ],
+      "scrollH": 736,
+      "innerH": 736,
+      "combat": false
+     }
+    },
+    {
+     "fit": {
+      "scrollH": 736,
+      "innerH": 736,
+      "fits": true,
+      "news": true,
+      "heldChoices": [
+       {
+        "id": "creep",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       },
+       {
+        "id": "fight",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       }
+      ],
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "held-smoke-creep-736.png"
+    },
+    {
+     "tap": "Creep in for it It may hear you"
+    },
+    {
+     "after": {
+      "at": [
+       2,
+       5
+      ],
+      "title": "The shallows",
+      "line": "It watches you · it feels dangerous.",
+      "combat": true,
+      "scrollH": 736,
+      "innerH": 736,
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "after-creep-736.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "viewport": "390x736",
+   "choice": "fight",
+   "log": [
+    {
+     "prepared": {
+      "tries": 7,
+      "home": {
+       "x": 4,
+       "y": 4
+      },
+      "target": {
+       "id": "held_pool_2_5",
+       "x": 2,
+       "y": 5,
+       "holder": "dustboar"
+      },
+      "smoke": {
+       "name": "Dankoro",
+       "x": 2,
+       "y": 7
+      },
+      "steps": 3,
+      "scouted": {
+       "ok": true,
+       "state": "held",
+       "mid": "dustboar"
+      },
+      "known": {
+       "state": "held",
+       "mid": "dustboar",
+       "name": "something heavy rooting in the grass, dust rising for no reason",
+       "prize": "the deep pool",
+       "how": "scouted",
+       "who": "you",
+       "day": 1,
+       "id": "held_pool_2_5"
+      }
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "Night Eyes The dark stopped bothering you days ago. You see "
+    },
+    {
+     "way": {
+      "kind": "explore",
+      "i": 0,
+      "n": 1
+     }
+    },
+    {
+     "tap": "Explore What lies past"
+    },
+    {
+     "tap": "Set out"
+    },
+    {
+     "walk": [
+      3,
+      4
+     ],
+     "title": "The old trail First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to creek bend"
+    },
+    {
+     "walk": [
+      2,
+      4
+     ],
+     "title": "Creek bend First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to the shallows"
+    },
+    {
+     "walk": [
+      2,
+      5
+     ],
+     "title": "The shallows First visit · Risk low · Held",
+     "combat": false,
+     "news": "Smoke on the horizon Dankoro — 11 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time."
+    },
+    {
+     "place": {
+      "at": [
+       2,
+       5
+      ],
+      "title": "The shallows First visit · Risk low · Held",
+      "news": "Smoke on the horizon Dankoro — 11 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time.",
+      "line": "Moving water — Water over stone, loud enough to cover your noise. You could drink here without announcing it.",
+      "buttons": [
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 12,
+        "h": 32
+       },
+       {
+        "t": "Creep in for it It may hear you",
+        "held": "creep",
+        "inView": true,
+        "top": 447,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Strike first alone",
+        "held": "fight",
+        "inView": true,
+        "top": 507,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Head home It hasn't seen you · It may hear you",
+        "held": null,
+        "inView": true,
+        "top": 567,
+        "h": 52
+       },
+       {
+        "t": "More here (7)",
+        "held": null,
+        "inView": true,
+        "top": 670,
+        "h": 44
+       },
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 670,
+        "h": 44
+       }
+      ],
+      "scrollH": 736,
+      "innerH": 736,
+      "combat": false
+     }
+    },
+    {
+     "fit": {
+      "scrollH": 736,
+      "innerH": 736,
+      "fits": true,
+      "news": true,
+      "heldChoices": [
+       {
+        "id": "creep",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       },
+       {
+        "id": "fight",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       }
+      ],
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "held-smoke-fight-736.png"
+    },
+    {
+     "tap": "Strike first alone"
+    },
+    {
+     "after": {
+      "at": [
+       2,
+       5
+      ],
+      "title": "The shallows",
+      "line": "It watches you · it feels dangerous.",
+      "combat": true,
+      "scrollH": 736,
+      "innerH": 736,
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "after-fight-736.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "viewport": "390x844",
+   "choice": "creep",
+   "log": [
+    {
+     "prepared": {
+      "tries": 7,
+      "home": {
+       "x": 4,
+       "y": 4
+      },
+      "target": {
+       "id": "held_pool_2_5",
+       "x": 2,
+       "y": 5,
+       "holder": "dustboar"
+      },
+      "smoke": {
+       "name": "Dankoro",
+       "x": 2,
+       "y": 7
+      },
+      "steps": 3,
+      "scouted": {
+       "ok": true,
+       "state": "held",
+       "mid": "dustboar"
+      },
+      "known": {
+       "state": "held",
+       "mid": "dustboar",
+       "name": "something heavy rooting in the grass, dust rising for no reason",
+       "prize": "the deep pool",
+       "how": "scouted",
+       "who": "you",
+       "day": 1,
+       "id": "held_pool_2_5"
+      }
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "Night Eyes The dark stopped bothering you days ago. You see "
+    },
+    {
+     "way": {
+      "kind": "explore",
+      "i": 0,
+      "n": 1
+     }
+    },
+    {
+     "tap": "Explore What lies past"
+    },
+    {
+     "tap": "Set out"
+    },
+    {
+     "walk": [
+      3,
+      4
+     ],
+     "title": "The old trail First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to creek bend"
+    },
+    {
+     "walk": [
+      2,
+      4
+     ],
+     "title": "Creek bend First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to the shallows"
+    },
+    {
+     "walk": [
+      2,
+      5
+     ],
+     "title": "The shallows First visit · Risk low · Held",
+     "combat": false,
+     "news": "Smoke on the horizon Dankoro — 11 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time."
+    },
+    {
+     "place": {
+      "at": [
+       2,
+       5
+      ],
+      "title": "The shallows First visit · Risk low · Held",
+      "news": "Smoke on the horizon Dankoro — 11 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time.",
+      "line": "Moving water — Water over stone, loud enough to cover your noise. You could drink here without announcing it.",
+      "buttons": [
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 12,
+        "h": 32
+       },
+       {
+        "t": "Creep in for it It may hear you",
+        "held": "creep",
+        "inView": true,
+        "top": 565,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Strike first alone",
+        "held": "fight",
+        "inView": true,
+        "top": 625,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Head home It hasn't seen you · It may hear you",
+        "held": null,
+        "inView": true,
+        "top": 685,
+        "h": 52
+       },
+       {
+        "t": "More here (7)",
+        "held": null,
+        "inView": true,
+        "top": 778,
+        "h": 44
+       },
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 778,
+        "h": 44
+       }
+      ],
+      "scrollH": 844,
+      "innerH": 844,
+      "combat": false
+     }
+    },
+    {
+     "fit": {
+      "scrollH": 844,
+      "innerH": 844,
+      "fits": true,
+      "news": true,
+      "heldChoices": [
+       {
+        "id": "creep",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       },
+       {
+        "id": "fight",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       }
+      ],
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "held-smoke-creep-844.png"
+    },
+    {
+     "tap": "Creep in for it It may hear you"
+    },
+    {
+     "after": {
+      "at": [
+       2,
+       5
+      ],
+      "title": "The shallows",
+      "line": "It watches you · it feels dangerous.",
+      "combat": true,
+      "scrollH": 844,
+      "innerH": 844,
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "after-creep-844.png"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "viewport": "390x844",
+   "choice": "fight",
+   "log": [
+    {
+     "prepared": {
+      "tries": 7,
+      "home": {
+       "x": 4,
+       "y": 4
+      },
+      "target": {
+       "id": "held_pool_2_5",
+       "x": 2,
+       "y": 5,
+       "holder": "dustboar"
+      },
+      "smoke": {
+       "name": "Dankoro",
+       "x": 2,
+       "y": 7
+      },
+      "steps": 3,
+      "scouted": {
+       "ok": true,
+       "state": "held",
+       "mid": "dustboar"
+      },
+      "known": {
+       "state": "held",
+       "mid": "dustboar",
+       "name": "something heavy rooting in the grass, dust rising for no reason",
+       "prize": "the deep pool",
+       "how": "scouted",
+       "who": "you",
+       "day": 1,
+       "id": "held_pool_2_5"
+      }
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "Night Eyes The dark stopped bothering you days ago. You see "
+    },
+    {
+     "way": {
+      "kind": "explore",
+      "i": 0,
+      "n": 1
+     }
+    },
+    {
+     "tap": "Explore What lies past"
+    },
+    {
+     "tap": "Set out"
+    },
+    {
+     "walk": [
+      3,
+      4
+     ],
+     "title": "The old trail First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to creek bend"
+    },
+    {
+     "walk": [
+      2,
+      4
+     ],
+     "title": "Creek bend First visit · Risk low",
+     "combat": false,
+     "news": null
+    },
+    {
+     "tap": "Go on to the shallows"
+    },
+    {
+     "walk": [
+      2,
+      5
+     ],
+     "title": "The shallows First visit · Risk low · Held",
+     "combat": false,
+     "news": "Smoke on the horizon Dankoro — 11 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time."
+    },
+    {
+     "place": {
+      "at": [
+       2,
+       5
+      ],
+      "title": "The shallows First visit · Risk low · Held",
+      "news": "Smoke on the horizon Dankoro — 11 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole time.",
+      "line": "Moving water — Water over stone, loud enough to cover your noise. You could drink here without announcing it.",
+      "buttons": [
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 12,
+        "h": 32
+       },
+       {
+        "t": "Creep in for it It may hear you",
+        "held": "creep",
+        "inView": true,
+        "top": 565,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Strike first alone",
+        "held": "fight",
+        "inView": true,
+        "top": 625,
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1
+       },
+       {
+        "t": "Head home It hasn't seen you · It may hear you",
+        "held": null,
+        "inView": true,
+        "top": 685,
+        "h": 52
+       },
+       {
+        "t": "More here (7)",
+        "held": null,
+        "inView": true,
+        "top": 778,
+        "h": 44
+       },
+       {
+        "t": "",
+        "held": null,
+        "inView": true,
+        "top": 778,
+        "h": 44
+       }
+      ],
+      "scrollH": 844,
+      "innerH": 844,
+      "combat": false
+     }
+    },
+    {
+     "fit": {
+      "scrollH": 844,
+      "innerH": 844,
+      "fits": true,
+      "news": true,
+      "heldChoices": [
+       {
+        "id": "creep",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       },
+       {
+        "id": "fight",
+        "h": 52,
+        "labelLines": 1,
+        "whyLines": 1,
+        "inView": true
+       }
+      ],
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "held-smoke-fight-844.png"
+    },
+    {
+     "tap": "Strike first alone"
+    },
+    {
+     "after": {
+      "at": [
+       2,
+       5
+      ],
+      "title": "The shallows",
+      "line": "It watches you · it feels dangerous.",
+      "combat": true,
+      "scrollH": 844,
+      "innerH": 844,
+      "offscreen": []
+     }
+    },
+    {
+     "shot": "after-fight-844.png"
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

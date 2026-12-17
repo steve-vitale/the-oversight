@@ -277,10 +277,22 @@ function stepOff(G, p) {
   ok('arriving learns it (seen)', (G.heldKnown(A.x, A.y) || {}).how === 'seen');
   const acts = G.heldHereActions();
   const creep = acts.find(x => x.id === 'creep'), fightA = acts.find(x => x.id === 'fight');
-  ok('the place offers creep in and fight for it, each priced', creep && fightA && /Creep in for/.test(creep.label) && /Fight it for/.test(fightA.label) && creep.why && fightA.why, JSON.stringify(acts));
+  // Short enough for one line at 390 wide (round 5: a sighting card on the
+  // same arrival pushed the two-line choices 6px past an 844 screen); the
+  // browser pilot browser-fit.js measures the lines themselves.
+  ok('the place offers creep in and fight for it, each priced', creep && fightA && creep.label === 'Creep in for it' && fightA.label === 'Strike first' && creep.why && fightA.why, JSON.stringify(acts));
+  {
+    // Staged: the same holder in plain sight of you, curious (it watches).
+    const pm = G.playerMonster(), st0 = pm.stance, cs0 = G.canSee;
+    pm.stance = 'curious'; G.canSee = () => true;
+    let seenActs = [], aw = null;
+    try { aw = (G.standoffRead() || {}).aware; seenActs = G.heldHereActions() || []; } finally { pm.stance = st0; G.canSee = cs0; }
+    const sc = seenActs.find(x => x.id === 'creep'), sf = seenActs.find(x => x.id === 'fight');
+    ok('seen: creep in says it sees you (hide first), and the fight is no first strike', aw === 'watching' && sc && sf && !sc.ok && sc.why === 'It sees you · hide first' && sf.label === 'Fight for it' && sf.ok, aw + ' ' + JSON.stringify(seenActs));
+  }
   ok('an unknown kind of beast is priced honestly ("It may hear you")', creep.priced || creep.why === 'It may hear you', creep.why);
   const od = fightA.odds || {};
-  ok('the fight says what you can tell first: who is with you and whether you know how it fights', typeof od.allies === 'number' && typeof od.knows === 'boolean' && typeof od.combat === 'number' && (od.allies ? fightA.why.indexOf(od.allies + ' with you') >= 0 : / · alone/.test(fightA.why)) && (od.knows === / · you know how it fights/.test(fightA.why)), fightA.why + ' ' + JSON.stringify(od));
+  ok('the fight says what you can tell first: who is with you and whether you know how it fights', typeof od.allies === 'number' && typeof od.knows === 'boolean' && typeof od.combat === 'number' && (od.allies ? fightA.why.indexOf(od.allies + ' with you') === 0 : /^alone\b/.test(fightA.why)) && (od.knows === / · you know it$/.test(fightA.why)), fightA.why + ' ' + JSON.stringify(od));
   const tx = mA.tx, ty = mA.ty;
   for (let i = 0; i < 4; i++) G.wanderWorldMonsters();
   ok('the holder never wanders off its ground', mA.tx === tx && mA.ty === ty && G.worldMonsters().indexOf(mA) >= 0);
