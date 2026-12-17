@@ -59,12 +59,14 @@ Game.data = global.SCATTER_DATA;
 // ---- minimal world ----
 Game.state = Game.state || {};
 Game.state.scholar = Object.assign(Game.state.scholar || {}, { day: 40, health: 200, hp: 200, maxHp: 200, inventory: [] });
+// Neighbours with adults to send (population, as live villages carry it):
+// with none, Haven may face a titan alone (roads.js titanAlone, 2026-12-16).
 Game.state.otherVillages = [
-  { id: 'ashford', name: 'Ashford', opinion: 30, roster: [
+  { id: 'ashford', name: 'Ashford', opinion: 30, population: 2, roster: [
     { id: 'ash_speaker', name: 'Mara Voss', alive: true },
     { id: 'ash_fighter', name: 'Tomm Rill', alive: true },
   ]},
-  { id: 'cinder', name: 'Cinder Hollow', opinion: -20, roster: [
+  { id: 'cinder', name: 'Cinder Hollow', opinion: -20, population: 1, roster: [
     { id: 'cin_speaker', name: 'Drell Kaan', alive: true },
   ]},
 ];

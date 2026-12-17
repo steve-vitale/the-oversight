@@ -1758,7 +1758,7 @@
   },
   {
    "id": "vassal-bot-never-pays",
-   "area": "godpath",
+   "area": "instruments",
    "why": "the vassal-road bot never pays tribute: every vassal-road measurement would read a bond in arrears",
    "file": "scripts/policies/reference-vassal.js",
    "find": "if (pantryKcal(Game) > trib * 2) {",
@@ -1771,7 +1771,7 @@
   },
   {
    "id": "vassal-bot-deaf-to-calls",
-   "area": "godpath",
+   "area": "instruments",
    "why": "the vassal-road bot never hears its primary's call",
    "file": "scripts/policies/reference-vassal.js",
    "find": "    Game.answerDemand(link.id, true);",
@@ -1836,7 +1836,7 @@
   },
   {
    "id": "vassal-bot-accord-blocks",
-   "area": "godpath",
+   "area": "instruments",
    "why": "a first accord left waiting blocks every proposal, so the vassal bot never bows in a real run (0 proposals in 16 runs before the fix)",
    "file": "scripts/policies/reference-vassal.js",
    "find": "    Game.answerAccord(how);",
