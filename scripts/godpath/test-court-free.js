@@ -77,15 +77,15 @@ const COMP = require('../policies/competent');
   // 5. The gift.
   const s = Game.state.scholar;
   s.kcal = Game.kcalCap ? Game.kcalCap() : 3000;
-  s.inventory.unshift({ itemId: 'test_stew', name: 'stew', kcalEach: 1500, units: 3, foodState: 'cooked', harvestShares: { [Game.villagerId]: 1 } }); // the bearer's own food
+  s.inventory.unshift({ itemId: 'test_stew', name: 'stew', kcalEach: 1500, units: 12, foodState: 'cooked', harvestShares: { [Game.villagerId]: 1 } }); // the bearer's own food
   v.away = {};
   for (const id of ids) v.trust[id] = 90;
-  const gift = (env, c) => { if (env) process.env.COURT_FREE = env; else delete process.env.COURT_FREE; const before = v.trust[r]; A.courtGift(Game, c); delete process.env.COURT_FREE; return { before, after: v.trust[r], gifts: c.ambCourtGifts || 0 }; };
+  const gift = (env, c) => { if (env) process.env.COURT_FREE = env; else delete process.env.COURT_FREE; const before = v.trust[r]; A.courtGift(Game, c); delete process.env.COURT_FREE; return { before, after: v.trust[r], tries: c.ambCourtTries || 0, gifts: c.ambCourtGifts || 0 }; };
   const off2 = gift('0', { capCourt: ctxPhys.capCourt });
   const on = gift(null, { capCourt: ctxPhys.capCourt });
   T.ok('tied at 90 with the magic holders, the magic-free person is given a meal and rises above them', on.gifts === 1 && on.after > 90, JSON.stringify(on));
   const again = gift(null, { capCourt: ctxPhys.capCourt });
-  T.ok('once above them, no further gift; with COURT_FREE=0, none at all', again.gifts === 0 && off2.gifts === 0 && off2.after === off2.before, JSON.stringify({ again, off2 }));
+  T.ok('once above them, no further gift; with COURT_FREE=0, none at all', again.tries === 0 && again.gifts === 0 && off2.gifts === 0 && off2.after === off2.before, JSON.stringify({ again, off2 }));
 
   // 6. Wired into the reference bot's day.
   const REF = require('../policies/reference');
