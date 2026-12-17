@@ -180,7 +180,7 @@ danger is the intent; how much is not settled by these 16 seeds.
 
 `node scripts/goals-eval.js --par 1 --out evidence/2026-12-16/held-places/goals`
 (11 goals, 136 runs, goal seeds 5001-5016, 90 days): `goals-eval.log`,
-`goals/goals-report.md`, `goals/runs.jsonl`. Exit 1: one goal slipped
+`goals/goals-report.md`, `goals/runs.jsonl.gz`. Exit 1: one goal slipped
 against `scripts/goals-baseline.json`.
 
 Met: food-limits, skills-make-or-break, builds-gained, gardens-worth-it,
@@ -261,3 +261,93 @@ to. The images were copied here.
   choices show until it is gone.
 - The first runs found the route note running off the phone's meta line.
   It was shortened (commit e67d96e766).
+
+## Round 2 (r2/): holders scale with the wave; bots read held ground as risky
+
+This round follows the coordinator's decisions (not Steve's), made from
+canon on 2026-12-16.
+
+- **Holders scale with the world's wave.** At the start, wave-1 residents
+  hold 2-3 places. Each wave that unlockedWave opens adds a cohort of held
+  places with that wave's own monsters, reaching one step farther out.
+- **Bots treat held ground as risky.** "Combat is the risky choice unless
+  build+party." Each bot creeps in or leaves, unless its party and build
+  read as winning.
+
+Also in this round:
+
+- **The fight choice says what you can tell.** It shows who is with you
+  and whether you know how the holder fights (fieldFights' learn-vs-fight
+  judgment). The read rides on the choice as `odds`.
+- **Food first, for both bots.** A take that said no kcal is not gone
+  back for. With the pantry short, only a prize known to be food is worth
+  the day. The play loop passes dawn plans that end at, or go through,
+  known held ground unless it is fit with a party.
+
+Raw panels are on scratch. The gzipped copies and their logs are in `r2/`.
+`compare.js` reads `.json.gz`.
+
+### Holdouts: 64 seeds (290001-290064), 60 days, merged code
+
+File: `r2/compare-h64-60d-on-off.txt`.
+
+| | capable on | capable off | playloop on | playloop off |
+|---|---|---|---|---|
+| bearer deaths | 1.0 | 1.0 | 3.3 | 2.5 |
+| people deaths | 3.2 | 2.7 | 8.2 | 7.8 |
+| days | 59.4 | 59.9 | 49.5 | 53.3 |
+| Havens lost | 0.1 | 0.1 | 0.8 | 0.7 |
+| pantry kcal at end | 5406 | 5392 | 5127 | 13279 |
+| held places / cleared | 5.6 / 3.3 | | 5.2 / 3.2 | |
+| held fights / creeps / takes | 1.7 / 0 / 2.2 | | 1.5 / 0.8 / 4.5 | |
+
+- **Capable:** held ground no longer costs the bearer a life (1.0 against
+  1.0; it was 1.9 against 0.6 in round 1). People deaths are 0.5 higher
+  (34 seeds worse, 24 better).
+- **Play loop:** still a tax. Bearer deaths are 0.8 higher (30 worse, 19
+  better), and runs end 3.8 days sooner. It passes 26 held plans a run,
+  yet meets about 7 more monsters a run (plMonsterMet 68.6 against 61.8).
+  Those meetings are with held ground it did not know about on its
+  routes, and it slips 1.6 times a run (0.5 heard). So this tax comes
+  from more monsters in the world, not from how the bot reads the ground
+  it knows. Whether five or six held places by day 60 is too many is a
+  design call ([needs-eyes]).
+
+### Screening diagnostics: 16 seeds, 60 days, play loop
+
+These come before the second merge. 16 seeds is noisy for "days".
+
+| arm | days | bearer deaths | people deaths |
+|---|---|---|---|
+| off | 52.9 | 2.8 | 5.9 |
+| bot leaves held ground alone (PLAYLOOP_HELD=0) | 53.2 | 3.1 | 7.8 |
+| no takes | 46.6 | 2.9 | 8.1 |
+| no scouts | 48.1 | 2.8 | 6.6 |
+| on, final bots (c) | 45.9 | 4.1 | 7.5 |
+
+Capable on 16 screening seeds, final bots: bearer deaths 0.6 against 0.9,
+people deaths 2.6 against 2.4. With the road off (noroad-b), people deaths
+are 3.3.
+
+### Browser (retained, both runs)
+
+- `r2/browser-fight-1` ran before the second merge; `r2/browser-fight-2`
+  ran after it. Both used FIGHT=1 and were kept.
+- At 390x736 and 390x844, the held place screen fits one phone screen
+  (scrollH equals innerH, nothing off screen). Creep in and "Fight it ...
+  You strike first · alone" sit beside the standoff's own moves.
+- Tapping Fight opens the fight as w5's stated choices in the place scene,
+  at 1 pace. In run 2 this includes a 2x2 holder, the bulldozer, which
+  before this fix opened 2 squares away.
+- 0 page errors.
+
+### Proof this round
+
+- test-held-places: 69/69 on seeds 7, 42, 99 and 1234.
+- held mutants: 13/13 killed (3 new).
+- test-fight-choices 13/13, test-playloop-policy 15/15,
+  test-playloop-own-actions 11/11, conversion ledger 11/11,
+  evidence-size 2/2.
+- check-wired: 0 unwired. validate-ontology: clean.
+- Balance and phone proofs were not refreshed: the lead refreshes them
+  after all merges.
