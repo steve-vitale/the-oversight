@@ -1,0 +1,769 @@
+{
+ "summary": {
+  "seeds": [
+   63001,
+   63016
+  ],
+  "days": 150,
+  "runs": 16,
+  "errors": 0,
+  "runsWithBond": 13,
+  "meanBondDay": 33.5,
+  "proposals": 34,
+  "counters": {
+   "accept": 4,
+   "walk": 4
+  },
+  "tributeWeeksPaid": 212,
+  "tributeShort": 0,
+  "tributeUnpaidWeeks": 30,
+  "tributeKcal": 1248500,
+  "demandsFired": {
+   "counsel": 9,
+   "tribute": 20,
+   "aid": 7
+  },
+  "demandsAnswered": {
+   "aid": 1,
+   "counsel": 1
+  },
+  "defenseCalls": 0,
+  "tradeCalls": 0,
+  "arrearsDays": 3,
+  "bondDays": 1347,
+  "trustMaxMean": 100,
+  "realmSizeMax": 4,
+  "runsBindingBarMet": 2,
+  "runsBindingStaged": 2,
+  "bindingAnswers": {
+   "swear": 2
+  },
+  "otherCourtsStaged": {},
+  "headshipsDeclined": 430,
+  "switches": 6,
+  "bondsBroken": 4,
+  "runEnds": {
+   "over": 9,
+   "alive": 2,
+   "village-lost:scattered": 3,
+   "village-lost:last-bearer": 2
+  },
+  "meanEndDay": 113.9
+ },
+ "rows": [
+  {
+   "seed": 63001,
+   "days": 150,
+   "day": 135,
+   "over": true,
+   "runEnd": null,
+   "bonds": [
+    {
+     "primary": "village_0",
+     "day": 20,
+     "status": "active",
+     "trust": 100,
+     "arrears": 0,
+     "tribute": 7500,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {
+    "counsel": 1
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 42,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 1,
+    "vassalBonds": 1,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_0",
+    "vassalBondDays": 113,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 18,
+    "vassalTributeKcal": 117500
+   },
+   "errors": []
+  },
+  {
+   "seed": 63002,
+   "days": 150,
+   "day": 125,
+   "over": true,
+   "runEnd": null,
+   "bonds": [
+    {
+     "primary": "village_1",
+     "day": 20,
+     "status": "active",
+     "trust": 91,
+     "arrears": 0,
+     "tribute": 11250,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {},
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 31,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 1,
+    "vassalBonds": 1,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_1",
+    "vassalBondDays": 101,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 16,
+    "vassalTributeKcal": 105000,
+    "vassalCourtBusy": 2
+   },
+   "errors": []
+  },
+  {
+   "seed": 63003,
+   "days": 150,
+   "day": 125,
+   "over": true,
+   "runEnd": null,
+   "bonds": [
+    {
+     "primary": "village_2",
+     "day": 20,
+     "status": "active",
+     "trust": 70,
+     "arrears": 0,
+     "tribute": 7500,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {
+    "tribute": 1
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 32,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 1,
+    "vassalBonds": 1,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_2",
+    "vassalBondDays": 104,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 16,
+    "vassalTributeKcal": 92500,
+    "vassalCourtBusy": 1,
+    "vassalTributeUnpaidWeeks": 1
+   },
+   "errors": []
+  },
+  {
+   "seed": 63004,
+   "days": 150,
+   "day": 96,
+   "over": true,
+   "runEnd": null,
+   "bonds": [
+    {
+     "primary": "village_0",
+     "day": 20,
+     "status": "active",
+     "trust": 100,
+     "arrears": 0,
+     "tribute": 5000,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {
+    "counsel": 1
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 30,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 1,
+    "vassalBonds": 1,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_0",
+    "vassalBondDays": 74,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 12,
+    "vassalTributeKcal": 60000,
+    "vassalCourtBusy": 1,
+    "vassalTributeUnpaidWeeks": 1
+   },
+   "errors": []
+  },
+  {
+   "seed": 63005,
+   "days": 150,
+   "day": 169,
+   "over": false,
+   "runEnd": null,
+   "bonds": [
+    {
+     "primary": "village_2",
+     "day": 123,
+     "status": "broken",
+     "trust": 58,
+     "arrears": 0,
+     "tribute": 5000,
+     "notes": {}
+    },
+    {
+     "primary": "village_2",
+     "day": 145,
+     "status": "active",
+     "trust": 43,
+     "arrears": 0,
+     "tribute": 7500,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {
+    "aid": 1,
+    "counsel": 2,
+    "tribute": 2
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 43,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 4,
+    "vassalBonds": 4,
+    "vassalBondDay": 21,
+    "vassalPrimary": "village_2",
+    "vassalBondDays": 132,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 20,
+    "vassalTributeKcal": 132500,
+    "vassalBindingReadyDay": 43,
+    "vassalBindingReadyDays": 58,
+    "vassalRealmSizeMax": 4,
+    "vassalDemands": {
+     "aid": 1,
+     "counsel": 1
+    },
+    "vassalTributeUnpaidWeeks": 10,
+    "vassalNationalStaged": {
+     "belong": 1
+    },
+    "vassalBinding": {
+     "swear": 1
+    },
+    "vassalBindingDay": 69,
+    "vassalCourtBusy": 2,
+    "vassalSwitched": "village_2->village_1",
+    "vassalCourtPoor": 1
+   },
+   "errors": []
+  },
+  {
+   "seed": 63006,
+   "days": 150,
+   "day": 94,
+   "over": true,
+   "runEnd": "village-lost:scattered",
+   "bonds": [
+    {
+     "primary": "village_1",
+     "day": 56,
+     "status": "active",
+     "trust": 35,
+     "arrears": 0,
+     "tribute": 7500,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {
+    "tribute": 1,
+    "aid": 1,
+    "counsel": 1
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 19,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 3,
+    "vassalBonds": 3,
+    "vassalBondDay": 21,
+    "vassalPrimary": "village_1",
+    "vassalBondDays": 70,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 10,
+    "vassalTributeKcal": 55000,
+    "vassalSwitched": "village_3->village_2",
+    "vassalProposalResults": {
+     "counter": 1
+    },
+    "vassalCounter": {
+     "accept": 1
+    },
+    "vassalTributeUnpaidWeeks": 4
+   },
+   "errors": []
+  },
+  {
+   "seed": 63007,
+   "days": 150,
+   "day": 126,
+   "over": true,
+   "runEnd": null,
+   "bonds": [
+    {
+     "primary": "village_2",
+     "day": 20,
+     "status": "broken",
+     "trust": 99,
+     "arrears": 0,
+     "tribute": 5000,
+     "notes": {}
+    },
+    {
+     "primary": "village_1",
+     "day": 55,
+     "status": "active",
+     "trust": 72,
+     "arrears": 0,
+     "tribute": 7500,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {
+    "counsel": 1,
+    "tribute": 1,
+    "aid": 1
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 40,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 2,
+    "vassalBonds": 2,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_1",
+    "vassalBondDays": 107,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 17,
+    "vassalTributeKcal": 87500,
+    "vassalSwitched": "village_2->village_0"
+   },
+   "errors": []
+  },
+  {
+   "seed": 63008,
+   "days": 150,
+   "day": 120,
+   "over": true,
+   "runEnd": "village-lost:last-bearer",
+   "bonds": [],
+   "demandsFired": {
+    "counsel": 2,
+    "tribute": 2,
+    "aid": 1
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 18,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 3,
+    "vassalBonds": 2,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_2",
+    "vassalBondDays": 62,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 10,
+    "vassalTributeKcal": 50000,
+    "vassalTributeUnpaidWeeks": 2,
+    "vassalProposalResults": {
+     "counter": 1
+    },
+    "vassalCounter": {
+     "walk": 1
+    },
+    "vassalCourtPoor": 12,
+    "vassalNoTarget": 11
+   },
+   "errors": []
+  },
+  {
+   "seed": 63009,
+   "days": 150,
+   "day": 87,
+   "over": true,
+   "runEnd": "village-lost:scattered",
+   "bonds": [],
+   "demandsFired": {
+    "tribute": 2
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 13,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 2,
+    "vassalBonds": 2,
+    "vassalBondDay": 21,
+    "vassalPrimary": "village_2",
+    "vassalBondDays": 60,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 9,
+    "vassalTributeKcal": 53000,
+    "vassalCourtBusy": 1,
+    "vassalProposalResults": {
+     "counter": 1
+    },
+    "vassalCounter": {
+     "accept": 1
+    },
+    "vassalNoTarget": 2,
+    "vassalCourtPoor": 2
+   },
+   "errors": []
+  },
+  {
+   "seed": 63010,
+   "days": 150,
+   "day": 125,
+   "over": true,
+   "runEnd": null,
+   "bonds": [
+    {
+     "primary": "village_0",
+     "day": 20,
+     "status": "broken",
+     "trust": 100,
+     "arrears": 0,
+     "tribute": 9000,
+     "notes": {}
+    },
+    {
+     "primary": "village_0",
+     "day": 55,
+     "status": "active",
+     "trust": 100,
+     "arrears": 0,
+     "tribute": 5000,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {
+    "tribute": 2,
+    "aid": 2
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 45,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 2,
+    "vassalProposalResults": {
+     "counter": 1
+    },
+    "vassalCounter": {
+     "accept": 1
+    },
+    "vassalBonds": 2,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_0",
+    "vassalBondDays": 105,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 16,
+    "vassalTributeKcal": 86000,
+    "vassalSwitched": "village_0->village_2",
+    "vassalTributeUnpaidWeeks": 2,
+    "vassalCourtBusy": 1
+   },
+   "errors": []
+  },
+  {
+   "seed": 63011,
+   "days": 150,
+   "day": 61,
+   "over": true,
+   "runEnd": "village-lost:last-bearer",
+   "bonds": [
+    {
+     "primary": "village_3",
+     "day": 20,
+     "status": "broken",
+     "trust": 96,
+     "arrears": 0,
+     "tribute": 5000,
+     "notes": {}
+    },
+    {
+     "primary": "village_2",
+     "day": 55,
+     "status": "active",
+     "trust": 21,
+     "arrears": 0,
+     "tribute": 5000,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {},
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 10,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 2,
+    "vassalBonds": 2,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_2",
+    "vassalBondDays": 41,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 7,
+    "vassalTributeKcal": 35000,
+    "vassalCourtBusy": 2,
+    "vassalSwitched": "village_3->village_2"
+   },
+   "errors": []
+  },
+  {
+   "seed": 63012,
+   "days": 150,
+   "day": 125,
+   "over": true,
+   "runEnd": null,
+   "bonds": [
+    {
+     "primary": "village_2",
+     "day": 20,
+     "status": "active",
+     "trust": 100,
+     "arrears": 0,
+     "tribute": 11250,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {
+    "tribute": 3
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 22,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 1,
+    "vassalBonds": 1,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_2",
+    "vassalBondDays": 103,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 16,
+    "vassalTributeKcal": 137500,
+    "vassalTributeUnpaidWeeks": 3
+   },
+   "errors": []
+  },
+  {
+   "seed": 63013,
+   "days": 150,
+   "day": 74,
+   "over": true,
+   "runEnd": null,
+   "bonds": [
+    {
+     "primary": "village_0",
+     "day": 20,
+     "status": "active",
+     "trust": 100,
+     "arrears": 0,
+     "tribute": 5000,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {
+    "tribute": 1
+   },
+   "national": true,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 27,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 1,
+    "vassalBonds": 1,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_0",
+    "vassalBondDays": 52,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 9,
+    "vassalTributeKcal": 45000,
+    "vassalCourtBusy": 2,
+    "vassalBindingReadyDay": 43,
+    "vassalBindingReadyDays": 29,
+    "vassalRealmSizeMax": 4,
+    "vassalNationalStaged": {
+     "belong": 1
+    },
+    "vassalBinding": {
+     "swear": 1
+    },
+    "vassalBindingDay": 70
+   },
+   "errors": []
+  },
+  {
+   "seed": 63014,
+   "days": 150,
+   "day": 165,
+   "over": false,
+   "runEnd": null,
+   "bonds": [],
+   "demandsFired": {
+    "tribute": 2
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 22,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 7,
+    "vassalBonds": 4,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_0",
+    "vassalBondDays": 73,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 14,
+    "vassalTributeKcal": 70000,
+    "vassalProposalResults": {
+     "counter": 3
+    },
+    "vassalCounter": {
+     "walk": 3
+    },
+    "vassalCourtPoor": 28,
+    "vassalCourtBusy": 1,
+    "vassalSwitched": "village_3->village_0",
+    "vassalNoTarget": 19,
+    "vassalTributeUnpaidWeeks": 1
+   },
+   "errors": []
+  },
+  {
+   "seed": 63015,
+   "days": 150,
+   "day": 115,
+   "over": true,
+   "runEnd": "village-lost:scattered",
+   "bonds": [
+    {
+     "primary": "village_2",
+     "day": 57,
+     "status": "active",
+     "trust": 22,
+     "arrears": 13500,
+     "tribute": 13500,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {
+    "tribute": 2,
+    "aid": 1
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 12,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 2,
+    "vassalBonds": 2,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_2",
+    "vassalBondDays": 92,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 12,
+    "vassalTributeKcal": 72000,
+    "vassalCourtBusy": 1,
+    "vassalTributeUnpaidWeeks": 6,
+    "vassalProposalResults": {
+     "counter": 1
+    },
+    "vassalCounter": {
+     "accept": 1
+    },
+    "vassalArrearsDays": 3
+   },
+   "errors": []
+  },
+  {
+   "seed": 63016,
+   "days": 150,
+   "day": 81,
+   "over": true,
+   "runEnd": null,
+   "bonds": [
+    {
+     "primary": "village_1",
+     "day": 20,
+     "status": "active",
+     "trust": 100,
+     "arrears": 0,
+     "tribute": 5000,
+     "notes": {}
+    }
+   ],
+   "demandsFired": {
+    "counsel": 1,
+    "tribute": 1
+   },
+   "national": null,
+   "nationalRefused": false,
+   "bot": {
+    "vassalHeadshipDeclined": 24,
+    "vassalAccord": {
+     "gift": 2
+    },
+    "vassalProposals": 1,
+    "vassalBonds": 1,
+    "vassalBondDay": 20,
+    "vassalPrimary": "village_1",
+    "vassalBondDays": 58,
+    "vassalTrustMax": 100,
+    "vassalTributeWeeksPaid": 10,
+    "vassalTributeKcal": 50000
+   },
+   "errors": []
+  }
+ ]
+}
