@@ -679,7 +679,7 @@
       if (qid === 'why') {
         var staying = {
           cannibal: 'staying meant getting hungry enough to do it again',
-          'famine-flight': 'staying meant watching the kids go hollow',
+          'famine-flight': 'staying meant watching the old ones go hollow',
           peaceful: "staying meant holding a spear for something we didn't choose",
           'succession-loser': 'staying meant kneeling to the winners',
         }[pet.cause] || 'staying meant dying slow';
@@ -1486,7 +1486,7 @@
       try { dir = this.directionTo(4, 4, v.x ?? 4, v.y ?? 4); } catch (e) {}
       if (kind === 'famine') {
         if (wrong) return `A traveler swears ${nm}, ${dir}, is feasting — a whole elk, they say. (They're wrong. ${nm} is starving.)`;
-        return `A traveler from ${dir} says ${nm} is starving — ${faces.speaker.name}'s been seen counting empty jars, and the kids have gone quiet.`;
+        return `A traveler from ${dir} says ${nm} is starving — ${faces.speaker.name}'s been seen counting empty jars, and the fires have gone quiet.`;
       }
       if (kind === 'succession') {
         var c = (v.inner && v.inner.crisis) || { claimants: ['Ash', 'River'], deadLeader: faces.leader.name };

@@ -1,0 +1,632 @@
+{
+ "viewport": [
+  390,
+  844
+ ],
+ "seed": 5,
+ "port": 53057,
+ "steps": [
+  {
+   "grabbed": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "line": false,
+   "wetRoute": -1
+  },
+  {
+   "arrive": {
+    "place": "Unknown ground",
+    "tile": "meadow",
+    "at": [
+     4,
+     8
+    ],
+    "ticks": 8,
+    "kcal": 2184,
+    "hp": 100,
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "calm",
+     "dist": 5
+    },
+    "wind": {
+     "from": "south-west",
+     "word": "",
+     "known": false
+    },
+    "choices": [
+     {
+      "id": "creep",
+      "label": "Creep closer",
+      "promise": "One quiet step. A creep is noticed slowest."
+     },
+     {
+      "id": "walk",
+      "label": "Walk straight in",
+      "promise": "A step closer. Head-on reads as a threat."
+     },
+     {
+      "id": "hold",
+      "label": "Hold still",
+      "promise": "One still beat. Quieter than walking."
+     },
+     {
+      "id": "patch:1,1",
+      "label": "Gather dandelion",
+      "promise": "Dandelion, 3 unfamiliar"
+     },
+     {
+      "id": "patch:5,6",
+      "label": "Gather dandelion",
+      "promise": "Dandelion, 1 unfamiliar"
+     },
+     {
+      "id": "patch:7,3",
+      "label": "Forage the other patch",
+      "promise": "3 unfamiliar"
+     },
+     {
+      "id": "look:5,8",
+      "label": "Look closely at the unfamiliar green",
+      "promise": "A close look, no harvest."
+     }
+    ],
+    "inv": 5,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "shown": [
+     "Creep closerOne quiet step. A creep is noticed slowest.",
+     "Walk straight inA step closer. Head-on reads as a threat."
+    ],
+    "log": [
+     "👁 Wary. Ears always tracking. Get close before it knows you're there.",
+     "You see smoke on the horizon. Emberhold — 11 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole t"
+    ]
+   }
+  },
+  {
+   "shot": "hunt-0-before.png"
+  },
+  {
+   "hunt": "Creep closer",
+   "promise": "One quiet step. A creep is noticed slowest.",
+   "before": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "calm",
+     "dist": 5
+    },
+    "at": [
+     4,
+     8
+    ],
+    "kcal": 2184
+   },
+   "after": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "calm",
+     "dist": 5
+    },
+    "at": [
+     5,
+     7
+    ],
+    "kcal": 2169,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "log": [
+     "You see smoke on the horizon. Emberhold — 11 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole t",
+     "You take a quiet step, low and slow. A deer, white tail raised in alarm hasn't noticed. Disturbed earth underfoot. Something passed here — you can't read the re"
+    ]
+   }
+  },
+  {
+   "hunt": "Walk straight in",
+   "promise": "A step closer. Head-on reads as a threat.",
+   "before": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "calm",
+     "dist": 5
+    },
+    "at": [
+     5,
+     7
+    ],
+    "kcal": 2169
+   },
+   "after": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "calm",
+     "dist": 4
+    },
+    "at": [
+     4,
+     6
+    ],
+    "kcal": 2167,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "log": [
+     "You see smoke on the horizon. Emberhold — 11 people, 1 day in. fishing folk, by the look of it. They know 3 plants — 3 new to you. They've been here the whole t",
+     "You take a quiet step, low and slow. A deer, white tail raised in alarm hasn't noticed. Disturbed earth underfoot. Something passed here — you can't read the re"
+    ]
+   }
+  },
+  {
+   "hunt": "Creep closer",
+   "promise": "One quiet step. A creep is noticed slowest.",
+   "before": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "calm",
+     "dist": 4
+    },
+    "at": [
+     4,
+     6
+    ],
+    "kcal": 2167
+   },
+   "after": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "calm",
+     "dist": 3
+    },
+    "at": [
+     5,
+     5
+    ],
+    "kcal": 2152,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "log": [
+     "You take a quiet step, low and slow. A deer, white tail raised in alarm hasn't noticed. Disturbed earth underfoot. Something passed here — you can't read the re",
+     "You take a quiet step, low and slow. A deer, white tail raised in alarm hasn't noticed."
+    ]
+   }
+  },
+  {
+   "hunt": "Creep closer",
+   "promise": "One quiet step. A creep is noticed slowest.",
+   "before": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "calm",
+     "dist": 3
+    },
+    "at": [
+     5,
+     5
+    ],
+    "kcal": 2152
+   },
+   "after": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "calm",
+     "dist": 2
+    },
+    "at": [
+     6,
+     4
+    ],
+    "kcal": 2137,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "log": [
+     "You take a quiet step, low and slow. A deer, white tail raised in alarm hasn't noticed. Disturbed earth underfoot. Something passed here — you can't read the re",
+     "You take a quiet step, low and slow. A deer, white tail raised in alarm hasn't noticed."
+    ]
+   }
+  },
+  {
+   "hunt": "Creep closer",
+   "promise": "One quiet step. A creep is noticed slowest.",
+   "before": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "calm",
+     "dist": 2
+    },
+    "at": [
+     6,
+     4
+    ],
+    "kcal": 2137
+   },
+   "after": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "watching",
+     "dist": 1
+    },
+    "at": [
+     7,
+     3
+    ],
+    "kcal": 2122,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "log": [
+     "A deer, white tail raised in alarm. Head snaps up — the white tail flicks, once, twice.",
+     "You take a quiet step, low and slow. A deer, white tail raised in alarm is watching you now. Careful."
+    ]
+   }
+  },
+  {
+   "hunt": "Grab it",
+   "promise": "Too much animal for bare hands · in reach",
+   "before": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "watching",
+     "dist": 1
+    },
+    "at": [
+     7,
+     3
+    ],
+    "kcal": 2122
+   },
+   "after": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "running",
+     "dist": 2
+    },
+    "at": [
+     7,
+     3
+    ],
+    "kcal": 2072,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "log": [
+     "📓 Journal: you UNDERSTAND Tracker. It resonates with: something unnamed, something unnamed.",
+     "A deer, white tail raised in alarm catches your move and explodes away! (-50 kcal)"
+    ]
+   }
+  },
+  {
+   "shot": "hunt-0-strike.png"
+  },
+  {
+   "hunt": "Run it down",
+   "promise": "After it. Running tires it.",
+   "before": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "running",
+     "dist": 2
+    },
+    "at": [
+     7,
+     3
+    ],
+    "kcal": 2072
+   },
+   "after": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "spent",
+     "dist": 2
+    },
+    "at": [
+     7,
+     2
+    ],
+    "kcal": 2070,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "log": [
+     "A deer, white tail raised in alarm catches your move and explodes away! (-50 kcal)",
+     "A deer, white tail raised in alarm is winded — sides heaving, head low. Now's your chance."
+    ]
+   }
+  },
+  {
+   "hunt": "Walk straight in",
+   "promise": "A step closer. Head-on reads as a threat.",
+   "before": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "spent",
+     "dist": 2
+    },
+    "at": [
+     7,
+     2
+    ],
+    "kcal": 2070
+   },
+   "after": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "spent",
+     "dist": 1
+    },
+    "at": [
+     7,
+     1
+    ],
+    "kcal": 2068,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "log": [
+     "A deer, white tail raised in alarm is winded — sides heaving, head low. Now's your chance.",
+     "A deer, white tail raised in alarm stands spent — sides heaving, head low. It's not running any more. Your move."
+    ]
+   }
+  },
+  {
+   "hunt": "Grab it",
+   "promise": "Too much animal for bare hands · in reach",
+   "before": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "spent",
+     "dist": 1
+    },
+    "at": [
+     7,
+     1
+    ],
+    "kcal": 2068
+   },
+   "after": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "spent",
+     "dist": 1
+    },
+    "at": [
+     7,
+     1
+    ],
+    "kcal": 1968,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "log": [
+     "A deer, white tail raised in alarm stands spent — sides heaving, head low. It's not running any more. Your move.",
+     "You can't take a deer, white tail raised in alarm with your hands. Bring a bow, a spear — or a trap."
+    ]
+   }
+  },
+  {
+   "shot": "hunt-0-strike.png"
+  },
+  {
+   "hunt": "Grab it",
+   "promise": "Too much animal for bare hands · in reach",
+   "before": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "spent",
+     "dist": 1
+    },
+    "at": [
+     7,
+     1
+    ],
+    "kcal": 1968
+   },
+   "after": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "spent",
+     "dist": 1
+    },
+    "at": [
+     7,
+     1
+    ],
+    "kcal": 1868,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "log": [
+     "A deer, white tail raised in alarm stands spent — sides heaving, head low. It's not running any more. Your move.",
+     "You can't take a deer, white tail raised in alarm with your hands. Bring a bow, a spear — or a trap."
+    ]
+   }
+  },
+  {
+   "shot": "hunt-0-strike.png"
+  },
+  {
+   "hunt": "Grab it",
+   "promise": "Too much animal for bare hands · in reach",
+   "before": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "spent",
+     "dist": 1
+    },
+    "at": [
+     7,
+     1
+    ],
+    "kcal": 1868
+   },
+   "after": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "spent",
+     "dist": 1
+    },
+    "at": [
+     7,
+     1
+    ],
+    "kcal": 1768,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "log": [
+     "A deer, white tail raised in alarm stands spent — sides heaving, head low. It's not running any more. Your move.",
+     "You can't take a deer, white tail raised in alarm with your hands. Bring a bow, a spear — or a trap."
+    ]
+   }
+  },
+  {
+   "shot": "hunt-0-strike.png"
+  },
+  {
+   "hunt": "Grab it",
+   "promise": "Too much animal for bare hands · in reach",
+   "before": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "spent",
+     "dist": 1
+    },
+    "at": [
+     7,
+     1
+    ],
+    "kcal": 1768
+   },
+   "after": {
+    "animal": {
+     "name": "a deer, white tail raised in alarm",
+     "mood": "spent",
+     "dist": 1
+    },
+    "at": [
+     7,
+     1
+    ],
+    "kcal": 1668,
+    "pack": [
+     "Neural Weave",
+     "Fire-hardened spear",
+     "Worldseed Satchel",
+     "Trail mix",
+     "Dried meat"
+    ],
+    "log": [
+     "A deer, white tail raised in alarm stands spent — sides heaving, head low. It's not running any more. Your move.",
+     "You can't take a deer, white tail raised in alarm with your hands. Bring a bow, a spear — or a trap."
+    ]
+   }
+  },
+  {
+   "shot": "hunt-0-strike.png"
+  },
+  {
+   "shot": "hunt-0-after.png"
+  },
+  {
+   "shot": "forage-0-before.png"
+  },
+  {
+   "opened": "More here",
+   "for": "Gather dandelion"
+  },
+  {
+   "forage": "Gather dandelion",
+   "promise": "Dandelion, 3 unfamiliar",
+   "got": [
+    "unknown berries (lump)",
+    "Dandelion",
+    "Vine"
+   ],
+   "ticks": 22
+  },
+  {
+   "shot": "forage-0-after.png"
+  },
+  {
+   "route": "no onward control",
+   "buttons": [
+    "",
+    "Hold stillOne still beat. Quieter than w",
+    "Back offA step away from it.",
+    "Walk straight inA step closer. Head-on r",
+    "Gather dandelionDandelion, 1 unfamiliar",
+    "Gather fallenFirewood",
+    "Forage the other patch2 unfamiliar",
+    "Forage the other patch2 unfamiliar",
+    "Look closely at the unfamiliar greenA cl",
+    "ExamineLook closely",
+    "Clear brushA while",
+    "Fewer",
+    "Head home"
+   ]
+  }
+ ],
+ "console": [],
+ "did": {
+  "hunt": true,
+  "forage": true,
+  "fish": false
+ }
+}

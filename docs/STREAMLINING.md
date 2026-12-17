@@ -437,7 +437,7 @@ Keep every public name: `startConvo` appears in 1,562 script files (84 green) an
 
 ### 10. Favor modules: one joint-outing module
 
-**What it does.** favor-forage.js (418 lines) and favor-water.js (205) share one API: `*FavorCompanions`, `*FavorWaiting`, `*FavorOpening`, `*FavorAction`, `perform*Favor` and `migrate*Favors`. Both end with the **same 4-wrap tail** on `travelingWith`, `isEngaged`, `placePartyAtPlayer` and `load` (forage :406–417, water :194–204). After normalising the forage/water tokens, **104 of water's 205 lines** are identical to lines in forage. `homePoint()` is copied 3 times.
+**What it does.** favor-forage.js (418 lines) and favor-water.js (205) share one API: `*FavorCompanions`, `*FavorWaiting`, `*FavorOpening`, `*FavorAction`, `perform*Favor` and `migrate*Favors`. Both end with the **same 4-wrap tail** on `travelingWith`, `isEngaged`, `placePartyAtPlayer` and `load` (forage :406–417, water :194–204). After normalising the forage/water tokens, **104 of water's 205 lines** are identical to lines in forage. `homePoint()` was copied 3 times; **done 2026-12-16**: favor-water owns the one body as `Game.favorHomePoint()` and forage and outing call it (`scripts/godpath/test-forage-water-home-point.js`, trajectories identical, `evidence/2026-12-16/streamlining`).
 
 Kind dispatch is written as if-chains twice (convo-wants.js:2746, convo-dialogue.js:200).
 
@@ -483,7 +483,7 @@ Kind dispatch is written as if-chains twice (convo-wants.js:2746, convo-dialogue
   - Share `meterLine` (in all 8 path files, 34 lines) and one fail-check (66 lines across 6 files).
   - Move the fail thresholds into `table-beats.json` next to the meters they guard.
   - One voice-toggle helper for the 7 `_xxxOn()` layers.
-  - Delete the dead `tableSitting`/`tableTheme` (26 lines).
+  - ~~Delete the dead `tableSitting`/`tableTheme` (26 lines).~~ Correction 2026-12-16: neither is dead. `tableSitting` has no src caller but four sim policies (competent-doorwalk-b, -feareddoor-b, -trialcombat-b, -witnessdoor-b), the journey-scale analyzers and tests such as test-table-sitting-20261117 and test-doorwalk-b-20261107 call it; `tableTheme` is a declared `provides:` of table.js for the per-path System reskin. Keep both.
   - 200–250 lines. It is content-heavy, so leave it for last.
 
 ---

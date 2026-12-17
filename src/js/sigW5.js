@@ -342,7 +342,9 @@
         while (!placed && tries++ < 40) {
           var nx2 = 1 + Math.floor(Math.random() * 7), ny2 = 1 + Math.floor(Math.random() * 7);
           var d = Math.max(Math.abs(nx2 - ox), Math.abs(ny2 - oy));
-          var occ = f.fighters.some(function (o) {
+          // Whole footprints: the editor is two squares wide (one body per
+          // square; the fight-choices test found the overlap, 2026-12-16).
+          var occ = game.tbCanOccupy ? !game.tbCanOccupy(p, nx2, ny2) : f.fighters.some(function (o) {
             return o !== p && o.alive && !o.fled && o.mx === nx2 && o.my === ny2;
           });
           if (d >= 2 && !occ) { p.mx = nx2; p.my = ny2; placed = true; }
