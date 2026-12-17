@@ -994,7 +994,8 @@ function scoreTableOption(Game, o, T, prompt, ctx) {
       const nm = Object.keys(doors).find(n => label.indexOf(n) >= 0);
       const d = nm ? doors[nm] : null;
       if (d) sc += d.price * 2 + d.met * 3;
-      const bt = doorBarTerm(Game, pid, d);
+      // ctx.capReadBar === false (doorseek.js): a risk-taker that does not read the bar.
+      const bt = (ctx && ctx.capReadBar === false) ? 0 : doorBarTerm(Game, pid, d);
       sc += bt;
       if (ctx) ctx._barTerm = bt;
       const ep = (Game.tableEarnedPaths() || []).find(p => p.id === pid);

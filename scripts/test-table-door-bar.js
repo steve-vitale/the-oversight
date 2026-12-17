@@ -14,6 +14,8 @@
 //      before: nothing to read the bar against;
 //   4. a low-priced Beloved (4, the 2026-12-16 losses at 15-18 of 19) is not
 //      read as carried: it does not beat a Witness the run can carry.
+//   5. doorseek (policies/doorseek.js) does not read the bar and takes its
+//      named risky door (Relay) where the reference bot takes Feared.
 // Usage: node scripts/test-table-door-bar.js [seed]   Exit 0 pass, 1 fail. No repo writes.
 'use strict';
 const path = require('path');
@@ -85,6 +87,21 @@ function ok(name, cond, extra) {
   const oB = { id: 'path:beloved', label: 'Walk the path of Beloved' }, oWt = { id: 'path:witness', label: 'Walk the path of Witness' };
   const sB = scoreTableOption(Game, oB, {}, prB, {}), sW = scoreTableOption(Game, oWt, {}, prB, {});
   ok('a Beloved opened at 4 is not read as carried', doorMargin(Game, 'beloved', 4) < 0 && sW > sB, JSON.stringify({ mB: doorMargin(Game, 'beloved', 4), pW, sB, sW }));
+
+  // 5. doorseek (policies/doorseek.js): the risk-taker measures the doors the
+  // bar steers the reference bots away from. It does not read the bar, and it
+  // takes its named door over a door the reference bot would take.
+  {
+    const { tableCtx } = require(path.join(__dirname, 'policies', 'doorseek.js'));
+    const seekCtx = tableCtx({ DOORSEEK_DOOR: 'relay' });
+    const sI = scoreTableOption(Game, oI, {}, prompt, seekCtx), sF = scoreTableOption(Game, oF, {}, prompt, seekCtx);
+    ok('doorseek does not read the bar (the blind choice)', sI > sF, JSON.stringify({ sI, sF }));
+    const prR = '<p>Choose.</p>' + door('Relay', Math.max(1, pF - 3), 0) + door('Feared', pF, 0);
+    const oR = { id: 'path:relay', label: 'Walk the path of Relay' };
+    const refPick = scoreTableOption(Game, oR, {}, prR, {}) > scoreTableOption(Game, oF, {}, prR, {}) ? 'relay' : 'feared';
+    const seekPick = scoreTableOption(Game, oR, {}, prR, seekCtx) > scoreTableOption(Game, oF, {}, prR, seekCtx) ? 'relay' : 'feared';
+    ok('doorseek takes its door (Relay) where the reference bot takes Feared', refPick === 'feared' && seekPick === 'relay', JSON.stringify({ refPick, seekPick }));
+  }
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

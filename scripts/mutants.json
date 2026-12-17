@@ -4038,6 +4038,45 @@
      "cmd": "scripts/test-goals.js"
     }
    ]
+  },
+  {
+   "id": "doorseek-reads-bar",
+   "area": "instruments",
+   "why": "doorseek measures the doors the reference bots rarely close (coordinator decision 2026-12-17: keep the winning bots, measure the risky doors with a separate policy; evidence/2026-12-17/doorseek); it takes the risk the reference bot declines, so it must not read the bar",
+   "file": "scripts/policies/doorseek.js",
+   "find": "  return { capReadBar: false, capDoorPref: doorPrefs(env) };",
+   "replace": "  return { capDoorPref: doorPrefs(env) };",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
+  },
+  {
+   "id": "doorseek-no-door-pref",
+   "area": "instruments",
+   "why": "doorseek measures the doors the reference bots rarely close (coordinator decision 2026-12-17: keep the winning bots, measure the risky doors with a separate policy; evidence/2026-12-17/doorseek); it takes its named door when offered",
+   "file": "scripts/policies/doorseek.js",
+   "find": "  for (const id of ids) out[id] = PREF;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
+  },
+  {
+   "id": "capable-ignores-read-bar-flag",
+   "area": "instruments",
+   "why": "doorseek measures the doors the reference bots rarely close (coordinator decision 2026-12-17: keep the winning bots, measure the risky doors with a separate policy; evidence/2026-12-17/doorseek); capable honours ctx.capReadBar === false",
+   "file": "scripts/policies/capable.js",
+   "find": "      const bt = (ctx && ctx.capReadBar === false) ? 0 : doorBarTerm(Game, pid, d);",
+   "replace": "      const bt = doorBarTerm(Game, pid, d);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-door-bar.js"
+    }
+   ]
   }
  ]
 }
