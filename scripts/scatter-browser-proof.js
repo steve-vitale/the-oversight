@@ -107,13 +107,13 @@ async function run(browser, port, w, h) {
       ov.opinion = 60; ov.trust = 40;
       // ...and is a giving people with food to spare (adoption goes through
       // people, coordinator decision 2026-12-16): "Will take you in".
-      ov.famine = false; ov.pantryKcal = Math.max(1, ov.population | 0) * 2000 * 3.5;
+      ov.famine = false; ov.pantryKcal = Math.max(1, ov.population | 0) * 2000 * 4; // a full store (catchUpSim keeps four days), over scatter.wellFedDays
       ov.roster = Array.from({ length: Math.max(1, ov.population | 0) }, (_, i) => ({ id: ov.id + '_w' + i, name: 'Neighbour ' + (i + 1), age: 30 + i, alive: true, temperament: 'warm' }));
       if (ov.inner) delete ov.inner.mind;
       window.Scattering.ui.rerender();
       return { scatter: r && { party: r.party.length, home: r.home.length, neighbours: r.neighbours.length, wanderers: r.wanderers.length, kcal: r.kcal }, warm: warm.id, warmName: warm.name };
     }, SEED);
-    trace.push({ prepared: 'newGame + depart; neighbours known; scatterHaven(raid) stands in for a rout; nearest haven opinion 60 / trust 40, warm people, 3.5 days of food', prep });
+    trace.push({ prepared: 'newGame + depart; neighbours known; scatterHaven(raid) stands in for a rout; nearest haven opinion 60 / trust 40, warm people, a full store (4 days of food)', prep });
     await page.waitForTimeout(500);
     // A new run opens with its own sheets (the knack: "Something changed in
     // you"): answered as a player would, the first choice, by touch.

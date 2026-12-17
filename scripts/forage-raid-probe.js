@@ -13,7 +13,8 @@
 // pantry, raids so far.
 //
 // Env: SEED, POLICY (capable), DAYS (90), HAVEN_RAID_SCALE (else the
-// shipped scale), OUT (else stdout).
+// shipped scale), FORCE_SCATTER_DAY (a rout stood in that day), OUT (else
+// stdout).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -49,6 +50,7 @@ async function probe({ seed, policyName, days }) {
   await quietLog(() => setupGame(G, 'Columbus, Ohio'));
   if (process.env.HAVEN_RAID_SCALE != null && G.data.difficultyCurve) G.data.difficultyCurve.havenRaidRare = Object.assign({}, G.data.difficultyCurve.havenRaidRare || {}, { chanceScale: Number(process.env.HAVEN_RAID_SCALE) });
   const trips = [], daysRec = [], knowledge = [];
+  const FORCE = Number(process.env.FORCE_SCATTER_DAY || 0);
   let raids = 0;
   const haul = G.placeLoreVillagerHaul;
   G.placeLoreVillagerHaul = function (vid, away, kcal) {
@@ -100,6 +102,11 @@ async function probe({ seed, policyName, days }) {
       let wm = 0;
       try { wm = (G.worldMonsters ? G.worldMonsters() : []).filter(m => m && (m.hp || 0) > 0).length; } catch (e) { console.warn('[forage-probe] monsters', e && e.message); }
       const dd = (G.state.scholar || {}).day || 0;
+      // FORCE_SCATTER_DAY: a raid's rout stood in on that day (scatter.js
+      // scatterHaven), so a panel sees a party on the road on every seed.
+      if (FORCE && dd === FORCE && !(G.scatterActive && G.scatterActive()) && !G.over) {
+        try { G.scatterHaven('raid', {}); } catch (e) { console.warn('[forage-probe] force scatter', e && e.message); }
+      }
       if (dd % 15 === 0 || (v.adoptedFrom && v.adoptedFrom.day === dd - 1)) knowledge.push(knowSnap(G, dd));
       daysRec.push({ day: (G.state.scholar || {}).day, living: ids.length, foraging, pantry, raids, monsters: wm, scattered: !!(G.scatterActive && G.scatterActive()), adopted: !!v.adoptedFrom, hungryStreak: (() => { try { return ((G.progState ? G.progState() : {}) || {}).hungryStreak || 0; } catch (e) { console.warn("[forage-probe] streak", e && e.message); return 0; } })() });
     } catch (e) { console.warn('[forage-probe] day', e && e.message); }
@@ -107,7 +114,7 @@ async function probe({ seed, policyName, days }) {
   };
   await quietLog(() => runDays(G, policy, { days }));
   const runEnd = G.state.runEnd || null;
-  return { seed, policy: policyName, scale: process.env.HAVEN_RAID_SCALE || 'shipped', day: (G.state.scholar || {}).day, over: !!G.over, runEnd: runEnd ? runEnd.reason + (runEnd.why ? ':' + runEnd.why : '') : null, raids, trips, days: daysRec, knowledge, adoptions, scatter: G.state.scatter ? { day: G.state.scatter.day, adoptedDay: G.state.scatter.adoptedDay || null, ended: G.state.scatter.ended || null, cause: G.state.scatter.cause || null } : null };
+  return { seed, policy: policyName, scale: process.env.HAVEN_RAID_SCALE || 'shipped', day: (G.state.scholar || {}).day, over: !!G.over, runEnd: runEnd ? runEnd.reason + (runEnd.why ? ':' + runEnd.why : '') : null, raids, trips, days: daysRec, knowledge, adoptions, scatter: G.state.scatter ? { day: G.state.scatter.day, adoptedDay: G.state.scatter.adoptedDay || null, ended: G.state.scatter.ended || null, cause: G.state.scatter.cause || null, party: (G.state.scatter.party || []).length, history: G.state.scatter.history || [] } : null };
 }
 
 if (require.main === module) {

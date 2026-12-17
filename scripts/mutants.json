@@ -2903,6 +2903,19 @@
      "cmd": "scripts/godpath/test-adopt-knowledge.js"
     }
    ]
+  },
+  {
+   "id": "adopt-skill-bar-flat",
+   "area": "godpath",
+   "why": "a skill they lack no longer follows the far record (their best hands at the land), a fixed level instead",
+   "file": "src/js/scatter.js",
+   "find": "return Math.max(C.skillLevel, lvl);",
+   "replace": "return C.skillLevel;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-scatter.js"
+    }
+   ]
   }
  ]
 }

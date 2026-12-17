@@ -5,6 +5,7 @@
 //   - betrayalState()
 //   - adoptJoinedVillage(opts) -> village|null (opts.carry: Haven's living people come too, the fold-in of 2026-11-18; loss model 2026-11-15: a voted-in foreign village becomes state.village, the new story; the old village is archived with a closing record)
 //   - carryPersonKnowledge(old, v, id) -> count of stores carried (a carried person keeps tracks, skills, abilities, plants and walked ground)
+//   - farRecordKnows(key, lived) -> number (what a home villager knows after lived days: migration.json adoptKnow.byDay, interpolated, held at the last point)
 //   - adoptedKnowFarRecord(ov, people) -> {lived, experts, task, plants, field[], practice[], places[]}|null (an adopted neighbour's people know what a home villager knows after the days their far record lived: field XP, focus practice, plants, turf)
 //   - phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09)
 //   - grievanceBetween(a, b)
@@ -2754,6 +2755,24 @@
     }
     return n;
   },
+  // farRecordKnows(key, lived): what a home villager knows after `lived`
+  // days (migration.json adoptKnow.byDay[key]: field, expertField,
+  // practice, expertPractice, places), the measured points joined by
+  // straight lines and held at the last (never past what was measured).
+  // The far record's people are read through it: adoptedKnowFarRecord, and
+  // the scatter's "a skill they lack" (their best hands' level at the land).
+  farRecordKnows(key, lived) {
+    const B = ((((this.data || {}).migration || {}).adoptKnow) || {}).byDay || {};
+    const days = Array.isArray(B.days) ? B.days : [];
+    const ys = B[key];
+    const d = Math.max(0, Number(lived) || 0);
+    if (!Array.isArray(ys) || !days.length || ys.length !== days.length) return 0;
+    if (d <= days[0]) return ys[0];
+    for (let i = 1; i < days.length; i++) {
+      if (d <= days[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (d - days[i - 1]) / Math.max(1, days[i] - days[i - 1]);
+    }
+    return ys[ys.length - 1];
+  },
   // adoptedKnowFarRecord(ov, people): THE FAR RECORD'S PEOPLE KNOW THEIR
   // LAND (coordinator 2026-12-16, through people: "Give an adopted
   // neighbour's people the field tracks and place knowledge their far
@@ -2777,19 +2796,7 @@
     const v = this.state.village;
     if (!v || !ov || !Array.isArray(people) || !people.length) return null;
     const C = ((this.data || {}).migration || {}).adoptKnow || {};
-    const B = C.byDay || {};
-    const days = Array.isArray(B.days) ? B.days : [];
-    // what a home villager knows after `d` days: the measured points, joined
-    // by straight lines, held at the last one (never past what was measured)
-    const at = (key, d) => {
-      const ys = B[key];
-      if (!Array.isArray(ys) || !days.length || ys.length !== days.length) return 0;
-      if (d <= days[0]) return ys[0];
-      for (let i = 1; i < days.length; i++) {
-        if (d <= days[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (d - days[i - 1]) / Math.max(1, days[i] - days[i - 1]);
-      }
-      return ys[ys.length - 1];
-    };
+    const at = (key, d) => this.farRecordKnows(key, d);
     const prof = ov.knowledgeProfile || {};
     const lived = Math.max(0, Math.round((ov.day || 1) - 1));
     const experts = Math.min(people.length, Math.max(0, (prof.experts || []).length));

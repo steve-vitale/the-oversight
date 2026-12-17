@@ -21,7 +21,8 @@
 //   4c. adoption goes through people (coordinator decision 2026-12-16): a
 //      hungry haven turns away a party that brings nothing it lacks, takes
 //      it in with food enough or a skill it lacks; a generous, well-fed
-//      haven takes in even strangers; the same haven thinking poorly of
+//      haven takes in even strangers; a skill counts when it is as good as
+//      their best hands are at the land (the far record's experts); the same haven thinking poorly of
 //      Haven, or a close-fisted one, does not promise it; the card says so
 //      and the party walks in knowing what it knew (tracks, skills, plants)
 //   5. while scattered, the haven card offers the ask instead of the petition
@@ -213,16 +214,20 @@ function spawnAt(G, x, y, pred) {
     };
     const temper = (ov, t) => { ov.roster = Array.from({ length: Math.max(1, ov.population | 0) }, (_, i) => ({ id: ov.id + '_t' + i, name: 'Neighbour ' + i, age: 30, alive: true, temperament: t })); if (ov.inner) delete ov.inner.mind; };
     const keepTrack = G.trackSummary;
+    // Half the hungry line (migration.json scatter.hungryDays), and a full
+    // store: the four days a neighbour keeps (catchUpSim), over wellFedDays.
+    const SC = G.data.migration.scatter;
+    const HUNGRY = SC.hungryDays / 2, FULL = 4;
     // Hungry, liked, and the party brings nothing they lack.
     let ov = scatterBy(400, 0);
-    ov.opinion = 60; ov.trust = 40; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * 0.4; temper(ov, 'steady');
+    ov.opinion = 60; ov.trust = 40; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * HUNGRY; temper(ov, 'steady');
     let o = G.scatterOutlook().find(x => x.id === ov.id) || {};
     T.ok('hungry, nothing brought, empty pack: "will turn you away", and says why', o.word === 'will turn you away' && /hungry, and you bring nothing they lack/.test(o.reasons.join('|')), JSON.stringify(o));
     T.ok('hungry: the card says so', /hungry/.test((G.villageCard(ov.id) || {}).sub || ''));
     T.ok('hungry, nothing brought: turned away however well they think of Haven', G.scatterAsk(ov.id) === 'refused');
     // The same, with food enough in the pack: the card sizes it.
     ov = scatterBy(400, 20000);
-    ov.opinion = 60; ov.trust = 40; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * 0.4; temper(ov, 'steady');
+    ov.opinion = 60; ov.trust = 40; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * HUNGRY; temper(ov, 'steady');
     o = G.scatterOutlook().find(x => x.id === ov.id) || {};
     T.ok('hungry, the pack could feed the party: "only if you bring food"', o.word === 'only if you bring food', JSON.stringify(o));
     const sized = ((G.villageCard(ov.id) || {}).actions || []).find(a => a.id === 'askin' && (a.giftKcal || 0) > 700);
@@ -230,25 +235,43 @@ function spawnAt(G, x, y, pred) {
     T.ok('hungry, food laid down: taken in', G.villageCardAction(ov.id, 'askin', { giftKcal: sized ? sized.giftKcal : 0 }) === 'adopted');
     // Hungry, nothing brought, but a skilled hand in the party.
     ov = scatterBy(400, 0);
-    ov.opinion = 60; ov.trust = 40; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * 0.4; temper(ov, 'steady');
+    ov.opinion = 60; ov.trust = 40; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * HUNGRY; temper(ov, 'steady');
     const hand = G.state.scatter.party[0];
     G.state.village.npcXp = { [hand]: { craft: 1e6 } };
     o = G.scatterOutlook().find(x => x.id === ov.id) || {};
     T.ok('hungry, but a skilled maker in the party: not turned away out of hand', o.word !== 'will turn you away' && o.word !== 'only if you bring food' && /careful work they lack/.test(o.reasons.join('|')), JSON.stringify(o));
+    // The skill bar is their best hands' level at the land (the far
+    // record's experts after the days it lived): a level-2 maker counts at
+    // a young haven, not at an old one whose experts are past it.
+    {
+      const T2 = G.trackThresholds();
+      const lvlAt = d => G.villagerTrackLevel(Math.round(G.farRecordKnows('expertField', d)));
+      const young = [...Array(90).keys()].find(d => lvlAt(d) === 1), old = [...Array(90).keys()].find(d => lvlAt(d) >= 3);
+      const tryAt = lived => {
+        const o2 = scatterBy(400, 0);
+        o2.opinion = 60; o2.trust = 40; o2.famine = false; o2.pantryKcal = (o2.population | 0) * 2000 * HUNGRY; temper(o2, 'steady');
+        o2.day = lived + 1;
+        G.state.village.npcXp = { [G.state.scatter.party[0]]: { craft: T2[1] } }; // level 2
+        return G.scatterJudge(o2);
+      };
+      const jy = tryAt(young), jo = tryAt(old);
+      T.ok('a level-2 maker is a skill a young haven lacks', young != null && jy.verdict !== 'never' && jy.skill && jy.skill.level === 2, JSON.stringify({ young, verdict: jy.verdict, skill: jy.skill }));
+      T.ok('...not one an old haven, whose best hands are past it, lacks', old != null && jo.verdict === 'never' && !jo.skill, JSON.stringify({ old, verdict: jo.verdict, skill: jo.skill }));
+    }
     // Well fed and giving, strangers: taken in.
     ov = scatterBy(400, 0);
-    ov.opinion = 0; ov.trust = 0; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * 3.5; temper(ov, 'warm');
+    ov.opinion = 0; ov.trust = 0; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * FULL; temper(ov, 'warm');
     o = G.scatterOutlook().find(x => x.id === ov.id) || {};
     T.ok('a generous, well-fed haven: "will take you in", food to spare', o.word === 'will take you in' && /food to spare/.test(((G.villageCard(ov.id) || {}).sub || '')), JSON.stringify(o));
     T.ok('...and it does, strangers or not', G.scatterAsk(ov.id) === 'adopted');
     // CONTROL: the same well-fed haven, close-fisted: no promise.
     ov = scatterBy(400, 0);
-    ov.opinion = 0; ov.trust = 0; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * 3.5; temper(ov, 'hotheaded');
+    ov.opinion = 0; ov.trust = 0; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * FULL; temper(ov, 'hotheaded');
     o = G.scatterOutlook().find(x => x.id === ov.id) || {};
     T.ok('CONTROL: well fed but close-fisted: no promise', o.word !== 'will take you in' && G.scatterJudge(ov).verdict !== 'sure' && /keep what they have/.test(G.scatterJudge(ov).reasons.join('|')), JSON.stringify(o));
     // CONTROL: well fed and giving, but they think poorly of Haven.
     ov = scatterBy(400, 0);
-    ov.opinion = -30; ov.trust = 0; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * 3.5; temper(ov, 'warm');
+    ov.opinion = -30; ov.trust = 0; ov.famine = false; ov.pantryKcal = (ov.population | 0) * 2000 * FULL; temper(ov, 'warm');
     o = G.scatterOutlook().find(x => x.id === ov.id) || {};
     T.ok('CONTROL: well fed and giving, but thinking poorly of Haven: no promise', o.word !== 'will take you in', JSON.stringify(o));
     G.trackSummary = keepTrack;

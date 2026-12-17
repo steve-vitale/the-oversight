@@ -30,7 +30,7 @@
 //   - takeMigrant wrap: a road arrival may be one of Haven's named wanderers
 // rules:
 //   - breaks_only_when_overwhelmed: Haven breaks only when the rout holds (raiders still standing outnumber the able unsheltered at home) AND the raid overwhelms it: more than migration.json scatter.breakShare of the people at home caught unsheltered, or every one caught outside down (coordinator decision 2026-12-16: "a single unsheltered person caught in a rout should NOT break a Haven"). Short of that Haven stands and those caught outside may run with rout.scatterChance; everyone sheltered holds on (code: havenGrowth.js havenRout)
-//   - adoption_through_people: their stores (days of food for their people), who they are (vaCharacter giving), their regard and trust decide. Hungry (famine, or under scatter.hungryDays): in only if the party brings food (carried plus laid down, scatter.bringDays a bed) or a skill they lack (combat, craft, social or strange work at scatter.skillLevel), else turned away. Well fed (scatter.wellFedDays) and giving (scatter.generousAt) and not thinking poorly of Haven: in. Otherwise the petition's roll (coordinator decision 2026-12-16) (code: scatterJudge, scatterAsk)
+//   - adoption_through_people: their stores (days of food for their people), who they are (vaCharacter giving), their regard and trust decide. Hungry (famine, or under scatter.hungryDays): in only if the party brings food (carried plus laid down, scatter.bringDays a bed) or a skill they lack (combat, craft, social or strange work as good as their best hands are at the land: their far record's experts' field level, betrayal.js farRecordKnows, never under scatter.skillLevel), else turned away. Well fed (scatter.wellFedDays) and giving (scatter.generousAt) and not thinking poorly of Haven: in. Otherwise the petition's roll (coordinator decision 2026-12-16) (code: scatterJudge, scatterAsk)
 //   - a_couple: the party is the bearer plus migration.json scatter.companions ("a couple", Steve) living villagers, those already with the bearer first, then the ones at home, most trusting first; never someone away on an errand unless they travel with the bearer (code: scatterCompanions)
 //   - everyone_lands: whoever else is alive goes to their home village if it stands, else to the nearest known neighbour that thinks well of Haven and has room, else onto the road, named (state.roads.wanderers) (code: scatterHaven)
 //   - no_haven_no_raid: no raid hits a Haven that is gone (code: havenGrowth.js havenRaidTick, _vaStageRaidDefense wrap)
@@ -38,7 +38,7 @@
 //   - asked_face_to_face: a haven is asked at its fire only (distance 1), like the petition; one ask per haven per scatter.askAgainDays
 //   - doesnt_show: only havens the bearer knows are listed; what they might say is a word ("will take you in", "only if you bring food", ...) and the reasons the bearer could know (their regard, their trust, a bond, their hunger or plenty, their temper, their room), never the score; the card says the same (code: scatterOutlook, villageCard wrap)
 // consumes:
-//   - Game.havenRout (havenGrowth.js), adoptJoinedVillage, villageRoom, petitionVillage's judgment constants (betrayal.js), removeVillager + migrantLands (membership.js), _roads, takeMigrant, knowsVillage, playerKnowerId, linkWith, memberReputationAbroad, catchUpSim, playerPackKcal, playerPackSpend, partyState, placePartyAtPlayer, isSheltered, deadMarked, mapSeen, markSeen
+//   - Game.havenRout (havenGrowth.js), adoptJoinedVillage, farRecordKnows, villageRoom, petitionVillage's judgment constants (betrayal.js), removeVillager + migrantLands (membership.js), _roads, takeMigrant, knowsVillage, playerKnowerId, linkWith, memberReputationAbroad, catchUpSim, playerPackKcal, playerPackSpend, partyState, placePartyAtPlayer, isSheltered, deadMarked, mapSeen, markSeen
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -57,14 +57,14 @@
       handBonus: c.handBonus == null ? 3 : +c.handBonus,
       bedCost: c.bedCost == null ? 10 : +c.bedCost,
       boundBonus: c.boundBonus == null ? 10 : +c.boundBonus,
-      bringDays: c.bringDays == null ? 3 : +c.bringDays,
-      hungryDays: c.hungryDays == null ? 1 : +c.hungryDays,
-      wellFedDays: c.wellFedDays == null ? 3 : +c.wellFedDays,
+      bringDays: c.bringDays == null ? 0.25 : +c.bringDays,
+      hungryDays: c.hungryDays == null ? 0.25 : +c.hungryDays,
+      wellFedDays: c.wellFedDays == null ? 3.75 : +c.wellFedDays,
       spareBonus: c.spareBonus == null ? 5 : +c.spareBonus,
-      generousAt: c.generousAt == null ? 0.62 : +c.generousAt,
+      generousAt: c.generousAt == null ? 0.61 : +c.generousAt,
       givingMean: c.givingMean == null ? 0.58 : +c.givingMean,
       givingWeight: c.givingWeight == null ? 50 : +c.givingWeight,
-      skillLevel: c.skillLevel == null ? 2 : +c.skillLevel,
+      skillLevel: c.skillLevel == null ? 1 : +c.skillLevel,
     };
   }
   // petitionVillage (betrayal.js): base 50, accepted at 45, ±10 of noise;
@@ -111,11 +111,24 @@
     try { return Math.max(0, Math.round(g.pantryKcalLive ? g.pantryKcalLive(g.state.village || {}) : 0)); } catch (e) { console.warn('[scatter] carried', e); return 0; }
   }
   // A hand they lack: their own living is the land (field), so a fighter,
-  // a maker, a talker or someone who has brushed the System, at
-  // scatter.skillLevel or more, is a skill they do not have.
+  // a maker, a talker or someone who has brushed the System is a skill
+  // they do not have, when that person is as good at it as their best
+  // hands are at the land: the level their far record's experts hold in
+  // field work after the days it lived (betrayal.js farRecordKnows,
+  // measured on the home village), never under scatter.skillLevel.
   const LACKED = ['combat', 'craft', 'social', 'strange'];
-  function lackedSkill(g, members, C) {
+  function skillBar(g, ov, C) {
+    let lvl = 0;
+    try {
+      const lived = Math.max(0, Math.round(((ov && ov.day) || 1) - 1));
+      const xp = g.farRecordKnows ? Math.round(g.farRecordKnows('expertField', lived)) : 0;
+      lvl = g.villagerTrackLevel ? g.villagerTrackLevel(xp) : 0;
+    } catch (e) { console.warn('[scatter] skill bar', e); lvl = 0; }
+    return Math.max(C.skillLevel, lvl);
+  }
+  function lackedSkill(g, members, C, ov) {
     const v = g.state.village || {};
+    const bar = skillBar(g, ov, C);
     const T = (g.trackData ? g.trackData() : null) || {};
     const nouns = T.nouns || {};
     let best = null;
@@ -126,7 +139,7 @@
           if (id === g.villagerId) { const row = (g.trackSummary ? g.trackSummary() : []).find(r => r && r.track === tr); lvl = row ? row.level : 0; }
           else lvl = g.villagerTrackLevel ? g.villagerTrackLevel((((v.npcXp || {})[id]) || {})[tr] || 0) : 0;
         } catch (e) { console.warn('[scatter] skill', e); lvl = 0; }
-        if (lvl >= C.skillLevel && (!best || lvl > best.level)) best = { id, track: tr, level: lvl, what: nouns[tr] || tr };
+        if (lvl >= bar && (!best || lvl > best.level)) best = { id, track: tr, level: lvl, what: nouns[tr] || tr };
       }
     }
     if (best) best.name = best.id === g.villagerId ? 'you' : name(g, best.id);
@@ -309,7 +322,7 @@
       const carried = carriedKcal(this);
       const needFood = Math.round(beds * 2000 * C.bringDays);
       const bringsFood = carried + g >= needFood;
-      const skill = lackedSkill(this, [this.villagerId].concat(party), C);
+      const skill = lackedSkill(this, [this.villagerId].concat(party), C, ov);
       let verdict = 'roll';
       if (food.hungry) {
         if (!bringsFood && !skill) { verdict = 'never'; reasons.unshift('they are hungry, and you bring nothing they lack'); }

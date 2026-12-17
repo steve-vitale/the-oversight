@@ -6,7 +6,8 @@
 // scatterings and adoptions (with what the adopted haven held and how long
 // it lasted).
 //
-// Usage: node scripts/forage-raid-measure.js --arm <name>[:scale[:mutant.json]] ...
+// Usage: node scripts/forage-raid-measure.js --arm <name>[:scale[:mutant.json[:forceDay]]] ...
+//   (or name|scale|mutant|forceDay when a path holds a colon, e.g. D:/...)
 //          [--from 61001 --n 16 --days 90 --par 2 --policy capable] --raw <dir> [--out summary.json]
 // An arm names a raid scale (HAVEN_RAID_SCALE) and optionally a SIM_MUTANT
 // file (an experiment, never a change to the checkout). Raw per-run output
@@ -18,7 +19,7 @@ const { spawn } = require('child_process');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const arms = [];
-args.forEach((a, i) => { if (a === '--arm') { const [name, scale, mutant] = args[i + 1].split(':'); arms.push({ name, scale: scale || null, mutant: mutant || null }); } });
+args.forEach((a, i) => { if (a === '--arm') { const [name, scale, mutant, force] = args[i + 1].split('|').length > 1 ? args[i + 1].split('|') : args[i + 1].split(':'); arms.push({ name, scale: scale || null, mutant: mutant || null, force: force || null }); } });
 const from = Number(opt('--from', 61001)), n = Number(opt('--n', 16)), days = Number(opt('--days', 90)), par = Math.min(2, Number(opt('--par', 2)));
 const policy = opt('--policy', 'capable');
 const raw = opt('--raw', null), outFile = opt('--out', null);
@@ -32,6 +33,7 @@ function runOne(arm, seed) {
   const env = Object.assign({}, process.env, { SEED: String(seed), DAYS: String(days), POLICY: policy, OUT: f });
   if (arm.scale != null) env.HAVEN_RAID_SCALE = arm.scale;
   if (arm.mutant) env.SIM_MUTANT = arm.mutant; else delete env.SIM_MUTANT;
+  if (arm.force) env.FORCE_SCATTER_DAY = arm.force; else delete env.FORCE_SCATTER_DAY;
   return new Promise(res => {
     const err = fs.openSync(path.join(raw, `e${arm.name}-${seed}.txt`), 'w');
     const c = spawn(process.execPath, [path.join(__dirname, 'forage-raid-probe.js')], { env, stdio: ['ignore', 'ignore', err] });
@@ -55,7 +57,14 @@ function summarise(arm) {
       const x = A.byDay[b] = A.byDay[b] || { n: 0, pantry: 0, foraging: 0, living: 0 };
       x.n++; x.pantry += d.pantry; x.foraging += d.foraging; x.living += d.living;
     }
-    if (r.scatter) { A.scat++; if (r.scatter.adoptedDay != null) A.adopt++; }
+    if (r.scatter) {
+      A.scat++; if (r.scatter.adoptedDay != null) A.adopt++;
+      const h = r.scatter.history || [];
+      A.asks = (A.asks || 0) + h.filter(x => x.answer === 'adopted' || x.answer === 'refused').length;
+      A.refused = (A.refused || 0) + h.filter(x => x.answer === 'refused').length;
+      A.roads = A.roads || [];
+      A.roads.push({ seed, day: r.scatter.day, adoptedDay: r.scatter.adoptedDay, roadDays: r.scatter.adoptedDay != null ? r.scatter.adoptedDay - r.scatter.day : null, asks: h.length, refused: h.filter(x => x.answer === 'refused').length, end: r.runEnd, endDay: r.day });
+    }
     for (const ad of (r.adoptions || [])) {
       const after = r.days.filter(d => d.day >= ad.day);
       const firstHungry = after.find(d => d.hungryStreak >= 3);
@@ -100,7 +109,7 @@ function summarise(arm) {
   }]));
   return {
     knowByDay,
-    runs: A.runs, meanEndDay: +(A.end / Math.max(1, A.runs)).toFixed(1), aliveAtEnd: A.alive, ends: A.ends, raids: A.raids, scatters: A.scat, adopted: A.adopt,
+    runs: A.runs, meanEndDay: +(A.end / Math.max(1, A.runs)).toFixed(1), aliveAtEnd: A.alive, ends: A.ends, raids: A.raids, scatters: A.scat, adopted: A.adopt, asks: A.asks || 0, refused: A.refused || 0, roads: A.roads || [],
     trips: A.trips, tripsPerRunDay: +(A.trips / Math.max(1, A.runDays)).toFixed(3), kcalPerTripDay: Math.round(A.kcal / Math.max(1, A.tdays)), tripKcalPerRunDay: Math.round(A.kcal / Math.max(1, A.runDays)),
     byFortnight: Object.fromEntries(Object.entries(A.byDay).map(([k, x]) => [k, { samples: x.n, pantry: Math.round(x.pantry / x.n), outForaging: +(x.foraging / x.n).toFixed(2), living: +(x.living / x.n).toFixed(1) }])),
     adoptions,
