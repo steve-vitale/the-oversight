@@ -555,3 +555,24 @@ Round 3 for comparison: people deaths 8.1 vs 6.5, roster 6.4 vs 8.0.
 That world generated no other haven, so the haven scene cannot be staged.
 It is now reported as skipped, never passed. The default seed 7 must stage
 it, or the test fails. No held-place check was loosened.
+
+### Browser on the merged tip (288dedc6c): `r4/browser-fight-merged/`
+
+`FIGHT=1 browser.js`, trusted touch, 0 page errors.
+
+- **390x844:** the held place screen offers "Creep in for the deep pool"
+  and "Fight it for the deep pool · It knows you are here · alone" beside
+  Head home. Tapping Fight opens the fight. The receipt's `afterFight`
+  step is a screen read, not the bot hook.
+- **A defect found here, not fixed:**
+  - With a "Smoke on the horizon" sighting card on the same arrival, the
+    two held choices wrap to two lines. The page is then 850 high in an
+    844 viewport, 6px past the screen. Every control is still in view,
+    with "More here" last.
+  - The news card already cuts the main rows to two. The held labels'
+    length is what tips it over.
+  - Left for a copy or layout call: the test pins "Creep in for" and
+    "Fight it for".
+- **390x736:** this run met a wanderer on the way and fought it, so it
+  never reached the held place. The receipt is retained as run, and the
+  fight screen fits (736 of 736).
