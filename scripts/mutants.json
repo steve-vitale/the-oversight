@@ -2169,6 +2169,162 @@
      "cmd": "scripts/test-fight-choice-rules.js"
     }
    ]
+  },
+  {
+   "id": "instruments-simvalue-zero-unlisted",
+   "area": "instruments",
+   "why": "the coverage census never lists a zero-reach item, so dead content and bot gaps vanish from the report",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "      if (!prim[id].runs) G.zero.push(id);",
+   "replace": "      if (prim[id].runs < 0) G.zero.push(id);",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-pooled-across-policies",
+   "area": "instruments",
+   "why": "pick-vs-outcome pools policies, so a policy that always takes a power and loses makes the power look like a trap (Simpson)",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "      const g = groups[k][r.policy] || (groups[k][r.policy] = { with: [], without: [] });",
+   "replace": "      const g = groups[k].all || (groups[k].all = { with: [], without: [] });",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-no-landmark",
+   "area": "instruments",
+   "why": "gained items are compared against runs that ended before the item could be gained, so every late power looks broken-strong",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "        if (survived(r) < L) return null; // ended before the landmark",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-trap-unflagged",
+   "area": "instruments",
+   "why": "a power that loses runs is never flagged as a trap",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "  if (down('won') || down('havenKept') || down('days', MIN_DAYS)) return 'trap';",
+   "replace": "  if (down('won') || down('havenKept') || down('days', MIN_DAYS)) return 'no-clear-effect';",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-seed-share",
+   "area": "instruments",
+   "why": "the seed/policy decomposition undercounts the seed, so the seed looks like it matters less than it does",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "  for (const s of seeds) ssS += P * (sm[s] - gm) ** 2;",
+   "replace": "  for (const s of seeds) ssS += (sm[s] - gm) ** 2;",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-phase-days",
+   "area": "instruments",
+   "why": "run enders are filed under the wrong phase",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "const phaseOf = (day) => (day <= 30 ? 'early' : day <= 90 ? 'mid' : 'late');",
+   "replace": "const phaseOf = (day) => (day <= 3 ? 'early' : day <= 90 ? 'mid' : 'late');",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-probe-npc-casts",
+   "area": "instruments",
+   "why": "the probe is blind to villagers casting abilities, so held-but-never-used lists every villager power",
+   "file": "scripts/sim-value-probe.js",
+   "find": "  for (const [id, n] of Object.entries(npcUses(tel))) inc(R.abilities.used, id, n);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-probe-loot-after-fight",
+   "area": "instruments",
+   "why": "the probe misses the loot that drops when a fight ends, so combat looks like all risk and no reward",
+   "file": "scripts/sim-value-probe.js",
+   "find": "      else if (x.type === 'loot_dropped') { f.loot++; f.lootTier += x.tier || 1; }",
+   "replace": "      else if (x.type === 'loot_dropped' && !end) { f.loot++; f.lootTier += x.tier || 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-observer-writes",
+   "area": "instruments",
+   "why": "the observer writes into the run it measures, so every sim-value read describes a different game",
+   "file": "scripts/sim-value-probe.js",
+   "find": "    const s = G.state.scholar || {}, v = G.state.village || {}, d = day();",
+   "replace": "    const s = G.state.scholar || {}, v = G.state.village || {}, d = day(); G.tele('sim_value_sample', {});",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-naive-first-offer",
+   "area": "instruments",
+   "why": "the first-run player always taps the first offer, so its pick-vs-outcome is a fixed order, not a newcomer",
+   "file": "scripts/policies/naive.js",
+   "find": "  const pick = any(ch);",
+   "replace": "  const pick = ch[0];",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-no-permutation",
+   "area": "instruments",
+   "why": "the pick-vs-outcome test never counts a shuffled difference as large, so every small gap is flagged broken-strong or a trap",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "    if (Math.abs(stratDiff(g2)) >= Math.abs(d0) - 1e-12) hits++;",
+   "replace": "    if (Math.abs(stratDiff(g2)) > 1e9) hits++;",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-bearer-fight-deaths",
+   "area": "instruments",
+   "why": "bearers killed in fights are not counted against the fight (the game records the death after combat_end), so every wave reads as safe for the bearer",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "    if (f) f.bearerDied = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
   }
  ]
 }
