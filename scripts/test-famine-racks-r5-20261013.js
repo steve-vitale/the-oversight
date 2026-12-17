@@ -33,8 +33,13 @@ function rigPantry(Game, freshKcal) {
   const v = Game.state.village;
   const day = (Game.state.scholar || {}).day || 1;
   v.pantry = [];
-  // preserved stock: 25k (above any plausible rackCap for a 12-person village)
-  v.pantry.push({ name: 'Fish (smoked)', kcalEach: 500, units: 50, foodState: 'preserved', foodKind: 'meat', spoilDay: day + 20, safe: true });
+  // preserved stock above any plausible rackCap: the rack size is data
+  // (design change on purpose, 2026-12-16: characterGen.json
+  // racks.kcalPerHeadShelfDay, set by simulation, was a fixed 125, when 25k
+  // was enough). Held above the size x roster x 45 shelf days.
+  const rackPer = ((Game.data.characterGen || {}).racks || {}).kcalPerHeadShelfDay || 125;
+  const fullKcal = Math.max(25000, rackPer * Math.max(12, (v.roster || []).length) * 45);
+  v.pantry.push({ name: 'Fish (smoked)', kcalEach: 500, units: Math.ceil(fullKcal / 500), foodState: 'preserved', foodKind: 'meat', spoilDay: day + 20, safe: true });
   // fresh eligible: spoilDay day+1 (within the 2-day window), 500-kcal pieces
   const units = Math.max(1, Math.round(freshKcal / 500));
   v.pantry.push({ name: 'Fish catch', kcalEach: 500, units, spoilDay: day + 1, safe: true });
@@ -58,7 +63,10 @@ function preservedKcal(Game) {
     const day = rigPantry(Game, 8000);
     // force thin buffer: burnHistory high draw, pantry low-ish (we rigged 25k+8k though).
     // pantryDaysEstimate uses burnHistory; fake a hungry history.
-    v.burnHistory = [20000, 20000, 20000, 20000, 20000, 20000, 20000];
+    // Scaled to the rigged pantry (full racks are data-sized, see rigPantry):
+    // about three days of what Haven burns, the same thin buffer as before.
+    const burn = Math.max(20000, Math.ceil((preservedKcal(Game) + 8000) / 3));
+    v.burnHistory = [burn, burn, burn, burn, burn, burn, burn];
     const pdays = Game.pantryDaysEstimate();
     ok(`${tag} T0 rigged thin buffer`, pdays < 7, `pantryDays=${pdays}`);
 

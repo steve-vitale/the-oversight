@@ -126,9 +126,12 @@ async function main() {
     const day = Game.state.scholar.day || 1;
     const v = Game.state.village;
     v.pantry = [];
-    // unskilled cap: 125 x roster x 13 — pre-stock ABOVE it
+    // RACK SIZE IS DATA (design change on purpose, 2026-12-16: characterGen.json
+    // racks.kcalPerHeadShelfDay, set by simulation, was a fixed 125).
+    const rackPer = ((Game.data.characterGen || {}).racks || {}).kcalPerHeadShelfDay || 125;
+    // unskilled cap: rackPer x roster x 13 — pre-stock ABOVE it
     const rosterN = (v.roster || []).length || 10;
-    const cap = 125 * rosterN * 13;
+    const cap = rackPer * rosterN * 13;
     v.pantry.push({ name: 'Pre-stocked dried meat', kcalEach: 500, units: Math.ceil((cap + 5000) / 500), spoilDay: day + 10, safe: true, foodState: 'preserved' });
     const prePreserved = v.pantry.filter(i => i.foodState === 'preserved').length;
     // fresh surplus that WOULD have been smoked
@@ -149,8 +152,11 @@ async function main() {
     const v = Game.state.village;
     v.pantry = [];
     const rosterN = (v.roster || []).length || 10;
-    const unskilledCap = 125 * rosterN * 13;
-    // stock above the UNSKILLED cap but below the skill-3 cap (125 x 12 x 43)
+    // RACK SIZE IS DATA (design change on purpose, 2026-12-16: characterGen.json
+    // racks.kcalPerHeadShelfDay, set by simulation, was a fixed 125).
+    const rackPer = ((Game.data.characterGen || {}).racks || {}).kcalPerHeadShelfDay || 125;
+    const unskilledCap = rackPer * rosterN * 13;
+    // stock above the UNSKILLED cap but below the skill-3 cap (rackPer x 12 x 43)
     v.pantry.push({ name: 'Pre-stocked dried meat', kcalEach: 500, units: Math.ceil((unskilledCap + 5000) / 500), spoilDay: day + 10, safe: true, foodState: 'preserved' });
     for (let i = 0; i < 40; i++) v.pantry.push({ name: 'Fish catch', kcalEach: 500, units: 1, spoilDay: day + 1, safe: true });
     const vid = setCook(Game, 'fisherman'); // preserver 3: cap ~64.5k for 12

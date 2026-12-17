@@ -30595,10 +30595,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // eases when the pantry reads plentiful — half still lands in the
           // pantry, half is eaten at the fire. Behavioral at the decision,
           // never a post-hoc trim; the line names the true split.
-          const keptBig = this.keepHaul ? this.keepHaul(id, kcalBig, this.catchKind(person, id, v)) : 0;
+          const ckBig = this.catchKind ? this.catchKind(person, id, v) : null;
+          const keptBig = this.keepHaul ? this.keepHaul(id, kcalBig, ckBig) : 0;
           const dgEasedBig = this._depositGateHoldback(id, kcalBig - keptBig, 'bighaul');
           const depBigKcal = kcalBig - keptBig - dgEasedBig;
-          if (depBigKcal > 0) this.stockPantry(depBigKcal, 'Foraged food', { foodKind: this.catchKind(person, id, v).foodKind });
+          if (depBigKcal > 0) this.stockPantry(depBigKcal, 'Foraged food', ckBig ? { foodKind: ckBig.foodKind } : undefined);
           // VILLAGER XP (Steve 2026-10-09): acting like a player earns.
           try { this.creditDeed && this.creditDeed(id, 'foraging'); } catch (e) { console.warn('[tracks] deed', e); }
           if (present) {
@@ -30614,10 +30615,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // DEPOSITGATE (2026-10-22): same class as the BIG DAY — the routine
           // haul eases when the pantry reads plentiful (half to the pantry,
           // half eaten at the fire). The line names the true split.
-          const keptH = this.keepHaul ? this.keepHaul(id, kcalH, this.catchKind(person, id, v)) : 0;
+          const ckH = this.catchKind ? this.catchKind(person, id, v) : null;
+          const keptH = this.keepHaul ? this.keepHaul(id, kcalH, ckH) : 0;
           const dgEasedH = this._depositGateHoldback(id, kcalH - keptH, 'bighaul');
           const depHKcal = kcalH - keptH - dgEasedH;
-          if (depHKcal > 0) this.stockPantry(depHKcal, 'Foraged food', { foodKind: this.catchKind(person, id, v).foodKind });
+          if (depHKcal > 0) this.stockPantry(depHKcal, 'Foraged food', ckH ? { foodKind: ckH.foodKind } : undefined);
           // VILLAGER XP (Steve 2026-10-09): acting like a player earns.
           try { this.creditDeed && this.creditDeed(id, 'foraging'); } catch (e) { console.warn('[tracks] deed', e); }
           if (present) {
