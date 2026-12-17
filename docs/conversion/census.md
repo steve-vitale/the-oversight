@@ -63,7 +63,7 @@ Systems: 162. Reached from the play loop: 32. Classic screens only: 59. Engine o
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
 | game-core | `game.js` | play-loop | 9/82 | 21 |
 | game-state | `engine/state.js` | play-loop | 1/18 | 5 |
-| gardenCultivation | `gardenCultivation.js` | classic | 0/27 | 3 |
+| gardenCultivation | `gardenCultivation.js` | classic | 0/29 | 3 |
 | godhood | `godhood.js` | play-loop | 2/14 | 3 |
 | godpath | `godpath.js` | play-loop | 2/32 | 3 |
 | godverbs | `godverbs.js` | engine | 0/22 | 0 |
