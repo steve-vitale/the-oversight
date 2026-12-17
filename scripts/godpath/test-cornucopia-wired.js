@@ -47,7 +47,9 @@ const K=require('./lib'),T=K.reporter('cornucopia-wired');
  T.ok('an NPC can walk toward the next real patch without losing focus',v.positions[npc].mx===4&&BA.forageMult(G,npc)===1.3);
  G.npcNeeds(npc).hunger=0;G.npcNeeds(npc).energy=10;fixed(()=>G.npcTakeAction(npc,t.detail,{announced:0}));T.ok('NPC rest breaks that actors chain',BA.forageMult(G,npc)===1);
  // Actual away-return route, all other residents engaged so they do not depart.
- fresh(false);v.npcAbilities[npc]=['cornucopia'];const hx=v.px??4,hy=v.py??4;G.npcSetNode(npc,hx+1,hy);v.away={[npc]:{purpose:'forage',sinceDay:18,sincePart:0,duration:1}};const engaged=G.isEngaged;G.isEngaged=id=>id!==npc;
+ // A generous forager (2026-12-16, foodStore.js keepHaul): a keeper would put
+ // their own share in their own store; this check is the bonus, not the split.
+ fresh(false);v.npcAbilities[npc]=['cornucopia'];Object.assign(G.getPerson(npc).personality,{sharing:'generous',temperament:'warm'});const hx=v.px??4,hy=v.py??4;G.npcSetNode(npc,hx+1,hy);v.away={[npc]:{purpose:'forage',sinceDay:18,sincePart:0,duration:1}};const engaged=G.isEngaged;G.isEngaged=id=>id!==npc;
  try{fixed(()=>G.npcNodeTravel());}finally{G.isEngaged=engaged;}
  T.ok('actual returning forager receives460 real kcal at15percent',G.pantryKcal()===460&&!v.away[npc]&&BA.forageMult(G,npc)===1.15,G.pantryKcal());
  G.npcSetNode(npc,hx+1,hy);T.ok('actual node travel preserves the NPC gathering chain',BA.forageMult(G,npc)===1.15);

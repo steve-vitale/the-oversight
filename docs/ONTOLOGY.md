@@ -945,6 +945,25 @@ Food is fuel — every System ability burns kcal from the ONE economy (no mana p
 
 **Consumes:** state.scholar.kcal, kcalCap(), feastedActive(), feastedMult(), noteFeastedCombatUse(), pantryKcalLive(), state.village.burnHistory / roster, Game.useAbility, Game.payActionCost, Game._actionAvailable, Game.activatableAbilities, Game.activateAbility, Game.tbVillagerAbility, tbDamage player-source hook
 
+### foodStore (`foodStore.js`)
+Food a villager keeps, and food spent on power. Every villager pursues their own path "to varying degree of selfishness depending on personality" (Steve 2026-12-15): their sharing style and temperament (characterGen.json sharingPot.keep, temperKeep) set how much of the day's surplus they keep. What they keep is real food in their own store at Haven, dried for keeping, eaten when their own day falls short, and spent on their own growth; nothing kept back vanishes. Pot food keeps its kind (a hunter's catch is meat, a fisher's fish, a forager's greens), so tastes and cook credit come up. FEED IT (agent decision on parked Q29, 2026-12-16): at Haven, stored food deepens one held ability or skill a step (tracks.json feed); the Haven's pantry feeds only from its surplus above the plenty line, a keeper's own store feeds only its owner. "Places that find a great food solution gain quite a bit of power" (Steve 2026-12-15), and "does this let you skip dinner?" stays no: a hungry haven or a hungry eater cannot feed.
+
+**Provides:** selfishness(personOrVid) -> 0..1 share of a surplus this person keeps (data: sharingPot.keep + temperKeep), catchKind(person, vid, v) -> {kind, name, foodKind}: what this villager's day brings in, ownStore(vid), ownStoreKcal(vid), ownStoreAdd(vid, kcal, kind) -> kcal not kept, ownStoreDraw(vid, want) -> kcal eaten, ownStoreRot(vid), keepSplit(person, trustFactor, kcal) -> {haven, own}; keepHaul(vid, kcal, kind) -> kcal kept of a haul carried home, feedPrice(who, target), feedOptions(who), feedGate(who), feedIt(who, targetId), feedHeadroomKcal(), hardSeasonAhead() -> {inDays, food, from} | null; pantryPreservedKcal(), winterPutByOpen() -> bool: a hard season is near and less than leanReserveDays is put by, villageFeedTick() -> feedings made tonight by residents (after the meal), deedForHaven(who) -> 0..1 of a deed's work that served Haven (the pulling-weight ledger), havenHungerLevel() -> 0 fed, 1 low, 2 nearly bare, 3 the scattering night, hungerShareTick() -> {level, toPantry, toFriends, slipped, givers}: keepers share a hungry Haven by who they are, ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
+
+**Rules:**
+- kept_not_vanished: a villager's kept share is stored as real dried items; a full store sends the rest to the pantry (code: keepSplit, ownStoreAdd; game.js villagerMealDay, villageLives ambient haul)
+- personality_data: how much is kept comes only from sharing style and temperament data, never a flat number (code: selfishness)
+- kinds_kept: pot, surplus and duty food carries its kind and taste axis (code: catchKind; game.js stockSurplus, resolveOneAssignment)
+- feed_from_stores: feeding draws stored food (pantry or own store), never the eater's body (code: feedIt)
+- feed_surplus_only: the pantry feeds only above the plenty line, and never under a hunger stretch (code: feedHeadroomKcal, prodThrottleEngaged)
+- winter_first: while a hard season is here or ahead, the pantry feeds no growth until preserved food covers leanReserveDays (code: feedHeadroomKcal, hardSeasonAhead)
+- feed_one_a_day: one feeding per person per day, at Haven (code: feedGate)
+- own_store_owner_only: a keeper's store feeds its owner's meals and growth only, and growth only while Haven is fed (code: ownStoreDraw, villageFeedTick, feedGate)
+- hungry_haven_share: when the shared stores run low, keepers bring out kept food by selfishness (early and fully, at the bare shelf with a reserve, or only on the scattering night, part, bonded friends first); an unbonded hoarder may leave with it; the dead leave theirs to Haven (code: hungerShareTick, ownStoreOnLeave; game.js villageEats; betrayal.js removeVillager)
+- haven_work_ledger: on Haven duty a deed is all Haven's; on their own pursuit only the share they give Haven is pulling weight (code: deedForHaven; tracks.js creditDeed)
+
+**Consumes:** Game.data.characterGen.sharingPot, Game.data.tracks.feed, pantryDraw(), pantryFreshKcal(), pantryFreshDays(), prodThrottleEngaged(), specialistSkill(), villagerCalling(), villagerNeedTrack(), gainTrackXP(), learnSkill(), stageEvolution(), abilityLevelBonus(), abilityDef(), sharesThePot(), vbrainCommit(), tele(), pairAffinity(), npcNeeds(), famineGraceDays(), removeVillager(), firstRef(), journalNote()
+
 ### galactic-cast (`galactic-cast.js`)
 Per-run registry of the five galactic personae (Vex Marlowe, Countess Sable, Sarge, Dr. Fenwick, Pip Quindle) as the SAME characters recur across show, contest, alien-encounter, and table layers — Steve's world-building scaffold (2026-10-11). Arc stages: 0 unknown, 1 heard (show exposure), 2 seen (contest/producer contact), 3 faced, 4 known. Stages 1-2 advance here via sponsor cards and signed producer notes; stages 3-4 belong to the encounter/table systems via advanceCastStage. Knowledge-gated: stage 0 never renders a persona name.
 
@@ -1036,7 +1055,7 @@ Central game controller. Owns state, map, day loop, actions, encounters, combat,
 ### gardenCultivation (`gardenCultivation.js`)
 Haven-sized beds, crop profiles, saved crop cycles and food-powered cultivation shared by player and NPC gardeners.
 
-**Provides:** gardenCapacity(), gardenCapacityHint(), gardenHarvestOrigin(plot), gardenProfile(pid, form), gardenCropProfile(plot), gardenPlant(plot, pid, day), gardenGrowthLeft(plot, day), gardenHarvestUnits(plot), gardenHarvestTaken(plot, day), gardenWorkGate(), gardenSlot(index), gardenMakeGate(), gardenMaintain(vid), reclaimGarden(vid), gardenMagicPlan(vid), gardenMagicGate(vid), cultivateGarden(vid), gardenKeeperReady(vid), setGardenKeeper(vid), gardenKeeperTurn(), gardenWeedFactor(plot), gardenExpectedUnits(pid), gardenSowValue(pid, form) -> {units, kcalHarvest, ripeDay, perDay, again, longWait}, gardenMagicCasters(), gardenMagicTurn(), gardenVolunteer(), gardenRipeWaiting()
+**Provides:** gardenCapacity(), gardenCapacityHint(), gardenHarvestOrigin(plot), gardenProfile(pid, form), gardenCropProfile(plot), gardenPlant(plot, pid, day), gardenGrowthLeft(plot, day), gardenHarvestUnits(plot), gardenHarvestTaken(plot, day), gardenWorkGate(), gardenSlot(index), gardenMakeGate(), gardenMaintain(vid), reclaimGarden(vid), gardenMagicPlan(vid), gardenMagicGate(vid), cultivateGarden(vid), gardenKeeperReady(vid), setGardenKeeper(vid), gardenKeeperTurn(), gardenWeedFactor(plot), gardenExpectedUnits(pid), gardenSowValue(pid, form) -> {units, kcalHarvest, ripeDay, perDay, again, longWait}, gardenMagicCasters(), gardenMagicTurn(), gardenHands(), gardenStandIn(), gardenVolunteer(), gardenRipeWaiting()
 
 **Rules:**
 - owned_magic: cultivation uses the actual player's or resident's own held abilities and food; per-bed daily limits survive replanting (code: gardenMagicPlan, gardenMagicGate, cultivateGarden)
@@ -1044,6 +1063,7 @@ Haven-sized beds, crop profiles, saved crop cycles and food-powered cultivation 
 - yield_by_simulation: new crop harvests are profile units x yieldScale, set by scripts/garden-calibrate.js so a tended bed beats the same work spent foraging; Steve 2026-12-15: "Gardens need to be worth it" (code: gardenHarvestUnits)
 - every_green_hand: each resident at Haven who holds Green Thumb or Green Whisper casts on the beds once a day when their own belly allows, strongest first, not only the caretaker (code: gardenMagicCasters, gardenMagicTurn)
 - volunteers: with beds and no caretaker named or refused, a resident at Haven takes the garden as their own work: green magic first, then green hands, then plant knowledge; selfish sharing styles volunteer only for their own magic (code: gardenVolunteer)
+- keeper_cover: a keeper who died or left keeps no beds (a volunteer takes them up); a keeper away, hurt, sheltering or leading other work that day leaves beds that need a hand to the first free hand, same order and sharing rule, for the day only (gardening.json volunteer.standIn, shipped off by the holdout) (code: gardenKeeperTurn, gardenStandIn, gardenHands)
 - ripe_does_not_keep: a full pantry sends foragers to other work because the wild keeps, but a ripe bed does not: the caretaker still brings it in (code: gardenRipeWaiting, resolveOneAssignment throttle branch)
 - honest_sowing: the sow choice says the day a crop ripens and, for a known plant, what a harvest gives and how often (code: gardenSowValue)
 - saved_cycles: planted legacy crops retain their timing; new crop profiles and growth magic persist on the actual Haven plots (code: gardenCropProfile, gardenPlant, gardenHarvestTaken)
@@ -1668,6 +1688,18 @@ What a place has given, learned only from what people brought
 —
 
 **Consumes:** —
+
+### playloop-feed (`playloop-feed.js`)
+Feed it, the play loop's evening decision at Haven (agent decision on parked Q29, 2026-12-16; Steve 2026-12-15: "Places that find a great food solution gain quite a bit of power whether they are physical or magic build."). When the stores hold more than Haven needs, a row in the evening's choices opens a card of what the bearer could deepen a step (a held System ability or a human skill) and what it costs from the stores. The engine is foodStore.js; this file only draws and presses it. A hungry haven, a hungry bearer or a winter not yet put by shows no row: "does this let you skip dinner?" stays no.
+
+**Provides:** Scattering.PlayloopFeed.row() -> the evening row's html, '' when Haven cannot feed tonight, Scattering.PlayloopFeed.card() -> the Feed card's html when it is open, else '', Scattering.PlayloopFeed.wire(root, act, rerender) -> binds the row and the card's buttons, Scattering.PlayloopFeed.reset(): closes the card (a new day)
+
+**Rules:**
+- real_engine: every press runs Game.feedIt; prices and refusals are the engine's (code: foodStore.js feedGate, feedOptions, feedIt)
+- one_screen: the card replaces the evening's actions like the counter and garden cards; its list is the only part that scrolls (PHONE-FRAME) (code: card; playloop.js eveningScreen)
+- felt_not_counted: the card names what you hold and what it costs in food, never a level or a number of steps (Steve 2026-12-14) (code: card, offer)
+
+**Consumes:** Game.feedGate, Game.feedOptions, Game.feedIt (foodStore.js)
 
 ### playloopField (`playloop-field.js`)
 The place scene's hunting, fishing and foraging choices

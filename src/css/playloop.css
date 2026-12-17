@@ -284,3 +284,7 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pl-table .pl-choices.scroll { max-height: 34dvh; }
 .pl-table-chair { margin: 0; text-align: center; font-size: 13px; color: var(--pl-muted, #9E9C93); font-style: italic; }
 .pl-choices .pl-group { margin: 8px 2px 2px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+/* Feed it (playloop-feed.js): one phone screen; the list scrolls inside the card */
+.pl-feed .pl-body { max-height: none; }
+.pl-feed .pl-body p { margin: 0; }
+.pl-feed .pl-choices.scroll { max-height: 22dvh; }
