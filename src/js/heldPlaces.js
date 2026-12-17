@@ -295,15 +295,19 @@
     try {
       const detail = G.genDetail(G.map.px, G.map.py);
       const open = (x, y) => !(x < 0 || y < 0 || !detail[y] || detail[y][x] == null || G.cellProps(detail[y][x]).blocks || (avoid && avoid.has(x + ',' + y)));
-      for (let ay = toY - sm; ay <= toY + st; ay++) for (let ax = toX - sm; ax <= toX + st; ax++) {
-        const gx = Math.max(0, toX - (ax + sm - 1), ax - (toX + st - 1));
-        const gy = Math.max(0, toY - (ay + sm - 1), ay - (toY + st - 1));
-        if (Math.max(gx, gy) !== 1) continue;
-        let free = true;
-        for (let dy = 0; dy < sm && free; dy++) for (let dx = 0; dx < sm && free; dx++) if (!open(ax + dx, ay + dy)) free = false;
-        if (!free) continue;
-        const d = Math.max(Math.abs(ax - fromX), Math.abs(ay - fromY));
-        if (d < bd) { bd = d; best = { x: ax, y: ay }; }
+      // Right beside it if any spot is open; else as close as the ground
+      // allows (a big body in a cluttered corner).
+      for (let gap = 1; gap <= 3 && !best; gap++) {
+        for (let ay = toY - sm - gap + 1; ay <= toY + st + gap - 1; ay++) for (let ax = toX - sm - gap + 1; ax <= toX + st + gap - 1; ax++) {
+          const gx = Math.max(0, toX - (ax + sm - 1), ax - (toX + st - 1));
+          const gy = Math.max(0, toY - (ay + sm - 1), ay - (toY + st - 1));
+          if (Math.max(gx, gy) !== gap) continue;
+          let free = true;
+          for (let dy = 0; dy < sm && free; dy++) for (let dx = 0; dx < sm && free; dx++) if (!open(ax + dx, ay + dy)) free = false;
+          if (!free) continue;
+          const d = Math.max(Math.abs(ax - fromX), Math.abs(ay - fromY));
+          if (d < bd) { bd = d; best = { x: ax, y: ay, gap }; }
+        }
       }
     } catch (e) { warn('close in', e); }
     return best;
@@ -321,8 +325,13 @@
     const s = G.state.scholar;
     if (!m || s.mx == null || m.mx == null) return;
     const d = mdefOf(m.id), size = Math.max(1, m.size || (d && d.size) || 1);
-    if (mode === 'slip') { const c = closeIn(m.mx, m.my, s.mx, s.my, size, 1); if (c) { m.mx = c.x; m.my = c.y; } }
-    else { const c = closeIn(s.mx, s.my, m.mx, m.my, 1, size); if (c) { s.mx = c.x; s.my = c.y; } }
+    // Heard slipping away, it crosses its ground to you; where its body
+    // cannot fit beside you, you are caught beside it instead.
+    const c = mode === 'slip' ? closeIn(m.mx, m.my, s.mx, s.my, size, 1) : null;
+    if (c && c.gap === 1) { m.mx = c.x; m.my = c.y; return; }
+    const y = closeIn(s.mx, s.my, m.mx, m.my, 1, size);
+    if (y && (!c || y.gap <= c.gap)) { s.mx = y.x; s.my = y.y; }
+    else if (c) { m.mx = c.x; m.my = c.y; }
   }
   // Once the fight is laid out (startCombat places a big body where it
   // fits), the two meet as the moment says: heard slipping away, it crosses
@@ -336,11 +345,11 @@
     const taken = new Set();
     for (const o of f.fighters) if (o !== p && o !== mf && o.alive) for (const [x, y] of G.fighterTiles(o)) taken.add(x + ',' + y);
     const size = G.fighterSize ? G.fighterSize(mf) : 1;
-    if (mode === 'slip') { const c = closeIn(mf.mx, mf.my, p.mx, p.my, size, 1, taken); if (c) { mf.mx = c.x; mf.my = c.y; } }
-    else {
-      const c = closeIn(p.mx, p.my, mf.mx, mf.my, 1, size, taken);
-      if (c) { p.mx = c.x; p.my = c.y; const s = G.state.scholar; s.mx = c.x; s.my = c.y; }
-    }
+    const c = mode === 'slip' ? closeIn(mf.mx, mf.my, p.mx, p.my, size, 1, taken) : null;
+    if (c && c.gap === 1) { mf.mx = c.x; mf.my = c.y; return; }
+    const y = closeIn(p.mx, p.my, mf.mx, mf.my, 1, size, taken);
+    if (y && (!c || y.gap <= c.gap)) { p.mx = y.x; p.my = y.y; const s = G.state.scholar; s.mx = y.x; s.my = y.y; }
+    else if (c) { mf.mx = c.x; mf.my = c.y; }
   }
   function alerted(m, mode) {
     const noun = (G.monsterNoun && G.monsterNoun(m.id)) || 'it';

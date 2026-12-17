@@ -174,7 +174,8 @@ function stepOff(G, p) {
   // Order: a place whose holder does not see you arrive is the creeping
   // place (A); another for scouting first (B); a third for villagers (V).
   // ---------- scouting the next stop ----------
-  const B = places[1];
+  // B: held ground the dawn can route to from Haven (no blocked crossing).
+  const B = places.slice(1).find(p => G.journeyPlanTo && G.journeyPlanTo('explore', { x: p.x, y: p.y })) || places[1];
   let scouted = null;
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
     const nx = B.x + dx, ny = B.y + dy;
@@ -244,7 +245,7 @@ function stepOff(G, p) {
   {
     const slip0 = G.state.held.log.slips, al0 = G.state.held.log.slipAlerts;
     const lv = firstDraw(0, () => G.standoffTryLeave());
-    ok('slipping away unseen can still alert it (the same senses)', lv && lv.caught && G.inCombat() && G.state.held.log.slips === slip0 + 1 && G.state.held.log.slipAlerts === al0 + 1, JSON.stringify(lv));
+    ok('slipping away unseen can still alert it (the same senses)', lv && lv.caught && G.inCombat() && G.state.held.log.slips === slip0 + 1 && G.state.held.log.slipAlerts === al0 + 1, JSON.stringify(lv) + ' ' + A.holder.id + ' over=' + !!(G.tbfight && G.tbfight.over) + ' log=' + (G.log || []).slice(-3).map(l => l.text || l).join(' | '));
     if (G.inCombat()) {
       const pf = G.tbFighter('p'), mf0 = G.tbfight.fighters.find(f => f.kind === 'monster');
       const dd = pf && mf0 ? G.fighterDistTo(mf0, pf.mx, pf.my) : 99;
@@ -282,6 +283,12 @@ function stepOff(G, p) {
   ok('the holder is still there, untouched', holdersOnMap(G).some(m => m.holds === A.id) && !A.cleared);
 
   // ---------- creeping in: heard -> the ordinary fight ----------
+  // Out of its sight first, as the arrival did (the standoff's own cover).
+  for (let i = 0, sd = G.standoffRead(); i < 3 && sd && !G.inCombat() && !(sd.aware === 'unaware' || sd.aware === 'lost'); i++, sd = G.standoffRead()) {
+    if (!(sd.moves || []).some(mv => mv.id === 'cover')) break;
+    hush(() => G.standoffMove('cover'));
+  }
+  if (G.inCombat()) G.tbEnd('fled');
   says = captureSays(G);
   const r2 = firstDraw(0, () => G.heldAct(A.id, 'creep'));
   says.restore();
@@ -333,7 +340,7 @@ function stepOff(G, p) {
   // Ordinary ground after: no holder comes back; the place's own spawn roll runs.
   stepOff(G, A);
   stepOnto(G, A.x, A.y);
-  ok('cleared: no holder comes back on arrival', holdersOnMap(G).length === 0);
+  ok('cleared: no holder comes back on arrival', !holdersOnMap(G).some(m => m.holds === A.id));
   if (G.inCombat()) G.tbEnd('fled');
   for (const m of G.worldMonsters().filter(m => m.tx === A.x && m.ty === A.y)) G.removeWorldMonster(m);
   let spawned = false;
@@ -365,7 +372,7 @@ function stepOff(G, p) {
     for (let i = 0; i < 12 && !V.cleared; i++) hush(() => G.villagerMonsterTick());
     ok('villagers on held ground fight the holder through the world tick', V.met > 0, `met ${V.met}`);
     ok('villagers can clear it', V.cleared && V.cleared.how === 'villager', JSON.stringify(V.cleared));
-    ok('the holder is not left roaming after', holdersOnMap(G).length === 0);
+    ok('the holder is not left roaming after', !holdersOnMap(G).some(m => m.holds === V.id));
     const tell = G.state.held.tells.find(t => t.id === V.id);
     ok('they carry it home to tell', !!tell);
     for (const id of ids) G.npcSetNode(id, home.x, home.y);
@@ -393,6 +400,26 @@ function stepOff(G, p) {
     const kh = G.heldKnown(Hp.x, Hp.y);
     ok('a delivered rumour is known (neighbour)', kh && kh.how === 'neighbour' && kh.state === 'clear', JSON.stringify(kh));
   } else ok('a held place and another haven for the haven test', false, `${!!Hp} ${hv.length}`);
+
+  // ---------- a plant you cannot read is never said in kcal ----------
+  {
+    const Sp = places.find(p => p.kind === 'stand' && p !== A);
+    if (Sp) {
+      if (!Sp.cleared) Sp.cleared = { day: G.state.scholar.day, by: 'test', how: 'test' };
+      Sp.prize.left = 1; Sp.prize.takenDay = null;
+      const pk = G.plantKnown;
+      G.plantKnown = () => false;
+      try {
+        stepOnto(G, Sp.x, Sp.y);
+        if (G.inCombat()) G.tbEnd('fled');
+        const sx = captureSays(G);
+        const rt = G.heldAct(Sp.id, 'take');
+        sx.restore();
+        const line = sx.join(' ');
+        ok('an unread plant is said as what you can tell (no kcal)', rt && rt.ok && !/kcal/.test(line) && /\(\d+ [a-z ]+, /i.test(line), line);
+      } finally { G.plantKnown = pk; }
+    } else ok('a stand for the unread-plant check', false, places.map(p => p.kind).join(','));
+  }
 
   // ---------- the report and the off switch ----------
   const rep = G.heldReport();

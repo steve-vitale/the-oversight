@@ -213,7 +213,8 @@
       for (const rel of needRels) takeKin(rel);
       let guard = 0;
       while (people.length < 3 && guard++ < 40) {
-        const cands = kinPool.filter(k => !usedRel.has(k.relation));
+        // Adults only: no relation the character is too young to have grown (kinAgeOk).
+        const cands = kinPool.filter(k => !usedRel.has(k.relation) && (!this.kinAgeOk || this.kinAgeOk(k.relation, char.age || 30)));
         if (!cands.length) break;
         takeKin(pick(cands).relation);
       }

@@ -8,7 +8,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const { loadGame, setupGame } = require('./sim-harness');
 
-const SEED = parseInt(process.env.SEED || '46', 10);
+// Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 46 no longer stages this test's people; the assertions are unchanged.
+const SEED = parseInt(process.env.SEED || '47', 10);
 let pass = 0, fail = 0;
 const ok = (cond, label) => {
   if (cond) { pass++; console.log('  PASS: ' + label); }

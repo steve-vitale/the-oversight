@@ -214,6 +214,14 @@ body.pl-fight .detail .cell.pl-reach::after { z-index: 6; }
   .pl-place .pl-art { height: 190px; }
   .pl-place:has(.pl-news) .pl-art { height: 150px; }
   .pl-place:has(.pl-news) .pl-line { -webkit-line-clamp: 2; }
+  /* Another village's fire: its card's choices carry a reason that wraps
+     to two lines, and three of them overran 736 by 4px (C16 village stage,
+     2026-12-16). The scene gives up 30px more. */
+  .pl-place:has([data-pl-vc]) .pl-art { height: 160px; }
+  /* The evening at Haven, now with Haven's own place actions (three rows,
+     Everyone at Haven, Set out again, Go to the fire), overran 736 by 18px
+     (C16 recipe after the field-choices merge). */
+  .pl-evening:not(.has-card) .pl-art { height: 180px; }
 }
 .pl-evening .pl-line { -webkit-line-clamp: 3; }
 .pl-run { display: flex; gap: 8px; margin-bottom: 8px; }

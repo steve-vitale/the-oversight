@@ -20,7 +20,8 @@ const path = require('path');
 const repo = path.join(__dirname, '..');
 const { loadGame, setupGame } = require(path.join(repo, 'scripts', 'sim-harness'));
 
-const SEED = 20261108;
+// Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 20261108 no longer stages this test's people; the assertions are unchanged.
+const SEED = 20261109;
 
 let pass = 0, fail = 0;
 function check(name, cond, extra) {

@@ -17,7 +17,8 @@ const { loadGame, setupGame } = require('../sim-harness');
 const GENERIC_RE = /never did get back to that|we never finished/i;
 
 async function main() {
-  const { Game } = await loadGame({ seed: 424242, mode: 'mvc' });
+  // Re-seeded 2026-12-16 (adults only: kin age gates re-roll roster generation): seed 424242 no longer stages this test's people; the assertions are unchanged.
+  const { Game } = await loadGame({ seed: 424243, mode: 'mvc' });
   setupGame(Game);
 
   let pass = 0, fail = 0;
