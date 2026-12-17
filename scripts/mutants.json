@@ -4470,6 +4470,84 @@
      "cmd": "scripts/test-haven-talk.js"
     }
    ]
+  },
+  {
+   "id": "court-physical-unset",
+   "area": "instruments",
+   "why": "The physical arm courts the magic-free (ambition.js godIntent sets ctx.capCourt), so a physical bearer can have a physical heir (coordinator Q1 b, 2026-12-17)",
+   "file": "scripts/policies/ambition.js",
+   "find": " if (mode === 'physical') ctx.capCourt = courtFree;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-free.js"
+    }
+   ]
+  },
+  {
+   "id": "court-holder-courted",
+   "area": "instruments",
+   "why": "Only people who hold no magic are courted; a magic holder is not",
+   "file": "scripts/policies/ambition.js",
+   "find": "  return holdsMagic(Game, vid) ? 0 : COURT_BONUS;",
+   "replace": "  return COURT_BONUS;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-free.js"
+    }
+   ]
+  },
+  {
+   "id": "capable-ignores-court",
+   "area": "instruments",
+   "why": "capableTalk's ranking reads ctx.capCourt: the courted person is talked to even once they trust the bearer",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (ctx && typeof ctx.capCourt === 'function') {",
+   "replace": "  if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-free.js"
+    }
+   ]
+  },
+  {
+   "id": "court-gift-never-run",
+   "area": "instruments",
+   "why": "The reference bot's day runs the court gift (reference.js daily -> ambition.js courtGift)",
+   "file": "scripts/policies/reference.js",
+   "find": "    guard(ctx, 'courtGift', () => A.courtGift(Game, ctx));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-free.js"
+    }
+   ]
+  },
+  {
+   "id": "court-gift-past-the-top",
+   "area": "instruments",
+   "why": "The court gift stops once the magic-free person trusts the bearer more than any magic holder (no food spent past the point)",
+   "file": "scripts/policies/ambition.js",
+   "find": "  if (!free || at(free) > held) return;",
+   "replace": "  if (!free) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-free.js"
+    }
+   ]
+  },
+  {
+   "id": "court-gift-ignores-off",
+   "area": "instruments",
+   "why": "COURT_FREE=0 is the counterfactual: no court gift",
+   "file": "scripts/policies/ambition.js",
+   "find": "  if (!ctx.capCourt || process.env.COURT_FREE === '0' || !Game.state.systemArrived) return;",
+   "replace": "  if (!ctx.capCourt || !Game.state.systemArrived) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-court-free.js"
+    }
+   ]
   }
  ]
 }

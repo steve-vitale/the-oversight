@@ -1718,6 +1718,7 @@ const reference = Object.assign({}, capable, {
     guard(ctx, 'peerBonds', () => A.peerBonds(Game, ctx)); // A5
     guard(ctx, 'workTheDeed', () => A.workTheDeed(Game, ctx)); // A3
     guard(ctx, 'harvestFeed', () => A.harvestFeed(Game, ctx)); // A3: the Living Garden's evening round
+    guard(ctx, 'courtGift', () => A.courtGift(Game, ctx)); // the physical arm courts a magic-free heir
     guard(ctx, 'gateSnapshot', () => A.gateSnapshot(Game, ctx)); // A3: which gate the class god still waits on
   },
   contest(Game, ctx) { // A7, then capable's contest brain
