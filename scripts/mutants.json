@@ -5123,8 +5123,8 @@
    "area": "instruments",
    "why": "the play-loop bot never sends the sortie, even with neighbours at the door or the trick known (the partial muster (coordinator 2026-12-17; review D:/owtmp/review/haven: a full muster starved 7 of 11 play-loop Havens)); test-playloop-muster.js must see it go",
    "file": "scripts/policies/playloop.js",
-   "find": "  if (by('sortie') && (/neighbours at the door/.test(text) || /what works on it:/.test(text))) return by('sortie');",
-   "replace": "",
+   "find": "  if (by('sortie') && (helpN || trick)) {",
+   "replace": "  if (false) {",
    "checks": [
     {
      "cmd": "scripts/test-playloop-muster.js"
@@ -5177,6 +5177,19 @@
    "file": "scripts/policies/playloop.js",
    "find": "  return out ? null : pickChoice(a);",
    "replace": "  return pickChoice(a);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-muster.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-muster-sortie-every-day",
+   "area": "instruments",
+   "why": "the play-loop bot sends the muster sortie every evening neighbours stand at the door, even after it came back beaten with nothing changed (22 sorties, 134k kcal and two villagers a run in the census, evidence/2026-12-17/evening-deeds); test-playloop-muster.js must see no second sortie until something changed",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (ctx.plSortieKey === key) return null;",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/test-playloop-muster.js"

@@ -22,7 +22,7 @@ const { table, field } = require('./policies/playloop.js');
 let pass = 0, fail = 0;
 function ok(cond, msg) { if (cond) { pass++; console.log('  ok   ' + msg); } else { fail++; console.log('  FAIL ' + msg); } }
 
-function stand(choices, pantryDays, text) {
+function stand(choices, pantryDays, text, ctx0) {
   const pressed = [];
   const P = {
     over: () => false, inCombat: () => false,
@@ -31,7 +31,7 @@ function stand(choices, pantryDays, text) {
     st: () => ({ scholar: {} }),
     havenAnswer: (a, c) => { pressed.push(c); return { ok: true }; },
   };
-  const ctx = {};
+  const ctx = ctx0 || {};
   table.eveningAsks(P, ctx);
   return { pressed, ctx };
 }
@@ -62,6 +62,14 @@ async function main() {
   ok(r.pressed.join() === 'sortie', 'neighbours at the door: the sortie goes out');
   r = stand(full(false, true), 6, '9 inside (it feels wrong; what works on it: bright fire).');
   ok(r.pressed.join() === 'sortie', 'the trick is known: the sortie goes out');
+  const night = {};
+  const atDoor = n => `9 inside (it feels wrong; nobody knows what works on it; ${n} party of neighbours at the door).`;
+  r = stand(full(false, true), 6, atDoor(1), night);
+  ok(r.pressed.join() === 'sortie', 'evening one, neighbours at the door: the sortie goes out');
+  r = stand(full(false, true), 6, atDoor(1), night);
+  ok(!r.pressed.length, 'it came back beaten and nothing changed: no second sortie');
+  r = stand(full(false, true), 6, atDoor(2), night);
+  ok(r.pressed.join() === 'sortie', 'more neighbours came: the sortie goes out again');
   r = stand(full(false, false), 6, '9 inside (it feels wrong; what works on it: bright fire).');
   ok(!r.pressed.length, 'no fit hands for a sortie: the bot waits');
   r = stand(full(true, true), 0.5, '9 inside (what works on it: bright fire).');

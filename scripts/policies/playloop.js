@@ -870,19 +870,32 @@ function tableLastChance(P, ctx) {
 // help, and stand-down, and says what the village knows of the monster. A
 // player keeps the door barred unless Haven cannot eat (under a day of
 // food); sends for help when a neighbour is linked; sends the sortie once
-// neighbours stand at the door or the village knows what works on it; and
-// when a threat was stood down, musters everyone back inside. The bot used
+// neighbours stand at the door or the village knows what works on it, and
+// after a sortie that came back beaten sends another only when something
+// changed (more neighbours came, the trick was found, a new muster); and
+// when a threat was stood down, musters everyone back inside. (Sending the
+// sortie every day help stood at the door cost 22 sorties, 134k kcal and two
+// villagers a run in the census, evidence/2026-12-17/evening-deeds.) The bot used
 // to press whatever the card offered: it stood the village down into the
 // monster most evenings and villagers died outside
 // (evidence/2026-12-17/evening-deeds). PL_SHELTER=old is that bot, for an A/B.
-function shelterAnswer(P, a) {
+function shelterAnswer(P, a, ctx) {
+  ctx = ctx || {};
   const by = id => (a.choices || []).find(x => x.id === id && x.ok !== false);
   if (by('muster')) return by('muster');
   const days = (P.status() || {}).pantryDays;
   if (by('standdown') && days != null && days < 1) return by('standdown');
   if (by('help')) return by('help');
   const text = String(a.text || '');
-  if (by('sortie') && (/neighbours at the door/.test(text) || /what works on it:/.test(text))) return by('sortie');
+  const helpN = Number((text.match(/(\d+) party of neighbours at the door/) || [])[1] || 0);
+  const trick = /what works on it:/.test(text);
+  if (by('sortie') && (helpN || trick)) {
+    const m = ((P.st() || {}).village || {}).shelterMustered || {};
+    const key = [m.since, helpN, trick ? 1 : 0].join('|');
+    if (ctx.plSortieKey === key) return null;
+    ctx.plSortieKey = key;
+    return by('sortie');
+  }
   return null;
 }
 // Teeth at the door (comms.js): the aid card offers a runner, the signal
@@ -953,7 +966,7 @@ function eveningAsks(P, ctx) {
       c = petitionAnswer(P, a, ctx);
       if (!c) continue;
     } else if (a.kind === 'shelter' && process.env.PL_SHELTER !== 'old') {
-      c = shelterAnswer(P, a);
+      c = shelterAnswer(P, a, ctx);
       if (!c) { bump(ctx, 'plShelterHeld'); continue; }
     } else {
       // Something that can wait waits now and then, as a player puts it off.
