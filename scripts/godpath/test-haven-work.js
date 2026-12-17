@@ -92,6 +92,17 @@ const K = require('./lib'), T = K.reporter('haven-work');
   v.away = Object.assign({}, v.away, { [away]: { purpose: 'water', sinceDay: 90 } });
   T.ok('nobody away is put to work', !G.havenUpkeepHands(90).includes(away));
   delete v.away[away];
+  // Everyone on a duty: the mending still gets done by someone on a duty,
+  // and anyone without one is asked first.
+  const asg0 = v.assignments;
+  v.assignments = {}; for (const id of ids) v.assignments[id] = { task: 'wood' };
+  const free = ids[ids.length - 1]; delete v.assignments[free];
+  T.ok('those with no duty are asked first', G.havenUpkeepHands(90)[0] === free, G.havenUpkeepHands(90).slice(0, 2).join(','));
+  v.assignments[free] = { task: 'wood' };
+  v.wood = 50; v.havenWork = { wear: 60 };
+  const od = G.havenUpkeepDay();
+  v.assignments = asg0;
+  T.ok('all on duties: the mending is still done, by people on a duty', od.mended > 0 && od.workers.length > 0, JSON.stringify(od));
   // Under a muster nobody walks the treeline: the sheltered mend inside the
   // hall; nobody is sent out for wood.
   const shel = G.isSheltered; G.isSheltered = () => true;

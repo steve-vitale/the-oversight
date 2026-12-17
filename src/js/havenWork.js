@@ -124,7 +124,8 @@
       const wood = burn > 0 ? (v.wood || 0) / burn : null;
       return { water, wood };
     },
-    // Fit and free at Haven today, those whose road keeps Haven first.
+    // Fit and at Haven today: those with no duty first, then those whose
+    // road keeps Haven.
     havenUpkeepHands(day) {
       const v = this.state.village || {};
       const ids = (this.npcIds ? this.npcIds() : (v.roster || [])).filter(id => id !== this.villagerId);
@@ -136,15 +137,17 @@
         if ((v.away || {})[id]) continue;
         if ((v.sick || {})[id]) continue;
         if ((v.party || []).includes(id)) continue;
-        if ((v.assignments || {})[id]) continue;
         if (v.gardenKeeper === id) continue;
         const hp = (v.health || {})[id];
         if (hp !== undefined && hp < 40) continue;
         let goal = null;
         try { goal = this.npcGoal ? this.npcGoal(id) : null; } catch (e) { console.warn('[havenWork] goal', e); }
-        out.push({ id, lean: lean.includes(goal) ? 0 : 1, r: rot(id, day) });
+        // Someone on a duty can still mend or split wood at Haven; those with
+        // no duty are asked first, so the duties hold when there are hands.
+        const duty = (v.assignments || {})[id] ? 1 : 0;
+        out.push({ id, duty, lean: lean.includes(goal) ? 0 : 1, r: rot(id, day) });
       }
-      out.sort((a, b) => (a.lean - b.lean) || (a.r - b.r));
+      out.sort((a, b) => (a.duty - b.duty) || (a.lean - b.lean) || (a.r - b.r));
       return out.map(x => x.id);
     },
     havenUpkeepDay() {

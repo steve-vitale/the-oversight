@@ -5014,6 +5014,23 @@
      "cmd": "scripts/godpath/test-haven-work.js"
     }
    ]
+  },
+  {
+   "id": "hw-duty-never-mends",
+   "area": "brain",
+   "why": "villagers on a duty can still do Haven's upkeep when nobody else can; here a duty excludes them, so wear goes unmended in a Haven where everyone has a duty",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "const duty = (v.assignments || {})[id] ? 1 : 0;",
+     "replace": "if ((v.assignments || {})[id]) continue; const duty = 0;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
   }
  ]
 }
