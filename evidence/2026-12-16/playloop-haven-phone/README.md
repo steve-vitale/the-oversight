@@ -47,3 +47,9 @@ list (an opened list) scrolls by design. The field rows for snares and
 stashes sit under "More here", after the place's own actions.
 
 This does not clear physical iOS/Android or the installed-update gate.
+
+Re-run after merging garden-revamp-goals (1626415d6: fights and field
+choices in the place scene): 13/13 at 390x844 and 13/13 at 390x736, 0 page
+errors (`receipt-after-merge-*.json`; screenshots kept on D:, not
+committed). The snare and stash rows still sit under "More here", after
+the place's own and the field's choices.
