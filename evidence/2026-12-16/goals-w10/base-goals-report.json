@@ -1,0 +1,70 @@
+{
+ "schemaVersion": 1,
+ "source": "3113a189ba81cca1",
+ "mutant": null,
+ "seeds": [
+  5001,
+  5002,
+  5003,
+  5004,
+  5005,
+  5006,
+  5007,
+  5008,
+  5009,
+  5010,
+  5011,
+  5012,
+  5013,
+  5014,
+  5015,
+  5016
+ ],
+ "days": 90,
+ "policies": [
+  "capable"
+ ],
+ "node": "v24.13.0",
+ "at": "2026-12-16T22:53:46.720Z",
+ "errors": [],
+ "goals": [
+  {
+   "id": "abilities-make-or-break",
+   "steve": "the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
+   "thresholdBy": "proposed",
+   "ledger": "C15",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "residentDaysLoss": 0.055,
+      "lostMore": 4,
+      "aliveLoss": 2.125,
+      "lostNone": 7,
+      "lostCut": 11
+     }
+    }
+   },
+   "met": true
+  },
+  {
+   "id": "run-length",
+   "steve": "The game should last 80-120 days on average.",
+   "thresholdBy": "steve",
+   "ledger": "C10",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "meanEndDay": 91.5,
+      "ended": 8,
+      "runs": 8,
+      "capped": 0
+     }
+    }
+   },
+   "met": true
+  }
+ ],
+ "slipped": []
+}
