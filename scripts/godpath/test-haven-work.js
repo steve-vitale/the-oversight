@@ -140,7 +140,25 @@ const K = require('./lib'), T = K.reporter('haven-work');
   v.havenWork = { wear: 5000 };
   const f1 = G.toolsFactor();
   T.ok('wear nobody mends slows everyone\'s work', f0 === 1 && f1 < 1, `${f0} -> ${f1}`);
+  // The slowing is wear spread over everyone's kit: the same few units of
+  // wear barely touch a big Haven and slow a small one more.
+  const nLiving = G.npcIds().length;
+  v.havenWork = { wear: nLiving * 0.5 };
+  const fLow = G.toolsFactor();
+  v.havenWork = { wear: nLiving * 2 };
+  const fHigh = G.toolsFactor();
+  T.ok('half a unit of wear a head does not slow; two units a head do', fLow === 1 && fHigh < 1 && fHigh > 0.7, `${fLow} ${fHigh}`);
   G.havenUpkeepHands = _hands;
+  // Wear short of a full day's mending, but slowing hands: someone mends.
+  // Control: the same short wear that does not slow anyone waits.
+  const mcfg = G.data.havenWork.mend, pwd = mcfg.perWorkerDay;
+  mcfg.perWorkerDay = 1000;
+  v.havenWork = { wear: nLiving * 1.5 }; v.wood = 50;
+  const omd = G.havenUpkeepDay();
+  v.havenWork = { wear: nLiving * 0.5 }; v.wood = 50;
+  const omw = G.havenUpkeepDay();
+  mcfg.perWorkerDay = pwd;
+  T.ok('wear that slows hands is mended before a full day of it builds up; wear that does not, waits', omd.mended > 0 && omw.mended === 0, `${JSON.stringify(omd)} | ${JSON.stringify(omw)}`);
   v.havenWork = { wear: 0 }; v.wood = 500; v.stone = 100;
   v.waterKit = 'buckets'; v.waterCapL = 40;
   const built = {};

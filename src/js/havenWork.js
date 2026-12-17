@@ -104,11 +104,12 @@
       const m = cfg().mend || {};
       const v = this.state.village || {};
       const hw = v.havenWork || {};
-      const living = this.npcIds ? this.npcIds().length : (v.roster || []).length;
-      const perDay = Math.max(0, living - this.havenUpkeepBase()) * (m.wearPerHead || 1) * this.upkeepScale();
-      if (!(perDay > 0) || !(hw.wear > 0)) return 1;
-      const backlogDays = hw.wear / perDay;
-      return 1 - Math.min(m.slowMax || 0.3, Math.max(0, backlogDays - (m.slackDays || 2)) * (m.slowPerDay || 0.03));
+      const living = Math.max(1, this.npcIds ? this.npcIds().length : (v.roster || []).length);
+      if (!(hw.wear > 0)) return 1;
+      // Wear is spread over everyone's tools, nets and pails: what slows a
+      // hand is the unmended wear each person carries past what a kit takes.
+      const perHead = hw.wear / living;
+      return 1 - Math.min(m.slowMax || 0.3, Math.max(0, perHead - (m.slackPerHead || 1)) * (m.slowPerUnit || 0.1));
     },
     havenWorkProductionFactor(vid) {
       const hw = (this.state.village || {}).havenWork || {};
@@ -174,7 +175,10 @@
       const woodWant = Math.max(0, burn * (f.keepDays || 3) + boilNeed - (v.wood || 0));
       const [clo, chi] = cut.logsPerWorkerDay || [10, 16];
       const woodJobs = woodWant > 0 ? Math.ceil(woodWant / ((clo + chi) / 2)) : 0;
-      const mendJobs = Math.floor((hw.wear || 0) / (m.perWorkerDay || 6));
+      // A day's mending once a day's worth has worn, and sooner once the
+      // wear starts to slow hands.
+      let mendJobs = Math.floor((hw.wear || 0) / (m.perWorkerDay || 6));
+      if (!mendJobs && (hw.wear || 0) / Math.max(1, living) > (m.slackPerHead || 1)) mendJobs = 1;
       // A hungry Haven goes for food first: the cistern and the carriers
       // wait. Mending goes on: worn tools and nets would cost food too.
       let hungry = false;

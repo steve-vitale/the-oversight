@@ -5031,6 +5031,40 @@
      "cmd": "scripts/godpath/test-haven-work.js"
     }
    ]
+  },
+  {
+   "id": "hw-slow-ignores-size",
+   "area": "brain",
+   "why": "unmended wear slows hands by the wear each person carries; here the whole Haven's wear counts against each hand, so a small Haven is crippled by a few units",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "const perHead = hw.wear / living;",
+     "replace": "const perHead = hw.wear;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-mend-waits-full-day",
+   "area": "brain",
+   "why": "wear that slows hands is mended before a full worker-day of it builds; here nobody mends until it does",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "if (!mendJobs && (hw.wear || 0) / Math.max(1, living) > (m.slackPerHead || 1)) mendJobs = 1;",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
   }
  ]
 }
