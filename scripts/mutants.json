@@ -1564,13 +1564,13 @@
   {
    "id": "paths-table-gates-on-godhood",
    "area": "paths",
-   "why": "the Table seats only a bearer who ascended a god (forbidden: \"the table prices the run, never gates on godhood\"); the no-god-path arm can no longer win and paths-win.js must say so",
+   "why": "the Table seats only a bearer who ascended a god (forbidden: \"the table prices the run, never gates on godhood\"); the no-god-path arm can no longer win and paths-win.js must say so (2026-12-16: paths-win reads none per bearer, so a run whose no-class bearer died and whose successor ascended a god counts as taken; a god successor then won seed 27014 under this mutant and it survived --require-win. The check now reads the strict column, a win by a bearer still without class or god at the end, on seeds where one won: 27003 day 65, 27010 day 58)",
    "file": "src/js/table.js",
    "find": "        const full = (typeof this.deedGateReady === 'function') ? this.deedGateReady() : { ok: false };",
    "replace": "        if (!((((this.state.scholar || {}).godhood || {}).active) || []).length) return { seat: 'none', detail: {} };\n        const full = (typeof this.deedGateReady === 'function') ? this.deedGateReady() : { ok: false };",
    "checks": [
     {
-     "cmd": "scripts/paths-win.js --cases none --seeds 27010,27014 --days 130 --par 2 --require-win none"
+     "cmd": "scripts/paths-win.js --cases none --seeds 27003,27010 --days 130 --par 2 --require-win-as none"
     }
    ]
   },
