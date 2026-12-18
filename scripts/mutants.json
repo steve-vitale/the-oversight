@@ -8078,7 +8078,7 @@
   {
    "id": "instruments-playloop-watch-no-reason",
    "area": "instruments",
-   "why": "lead 2026-12-17, from w5's dice conversions: a theft is seen only by someone on watch, and no bot posted one; a watch posted with no reason (every evening a patroller lost to the fields); test-playloop-sense.js must see no ask without a theft, strangers or stores",
+   "why": "lead 2026-12-17, from w5's dice conversions: a theft is seen only by someone on watch, and no bot posted one; a watch posted with no reason takes a person off work every evening (w7's panel, 61001-61016: the wide watch ended 1,221 resident-days and 1 village below no watch); test-playloop-sense.js must see no ask without a theft, strangers or stores",
    "file": "scripts/policies/playloop.js",
    "find": "  if (!why.length) return null;\n  const asg",
    "replace": "  const asg",
@@ -8344,7 +8344,7 @@
   {
    "id": "instruments-playloop-watch-stores-standing",
    "area": "instruments",
-   "why": "lead 2026-12-17 (f), the watch: posted every evening the pantry held 14 days, the patrol got villagers killed (40 patrol deaths in three traced runs) and the watch it posts never sees a theft (game finding); deep stores alone must post none",
+   "why": "lead 2026-12-17 (f), the watch: posted every evening the pantry held 14 days, the watch took people off work (the 'patrol combat' death records first counted here are monsters the patrollers killed, resolvePatrol killCorpse kind 'monster'; no patroller was lost on 61004/61006/61013) and it never sees a theft (game finding); deep stores alone must post none",
    "file": "scripts/policies/playloop.js",
    "find": "process.env.PL_WATCH_WIDE === '1' && (P.status().pantryDays",
    "replace": "(P.status().pantryDays",
