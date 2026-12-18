@@ -84,11 +84,16 @@ async function main() {
   w = run();
   ok(!w.has(a) && G.isSheltered(a), 'one willing forager does not walk out alone');
   temper[b] = 'bold';
-  delete v.musterSaidDay; // the fire tells the day's work once a day
+  delete v.musterSaidDay; delete v.musterWork; // the fire tells the day's work once a day; a fresh day's tally
   assign({ [a]: 'forage', [b]: 'fish', [c]: 'wood' });
   w = run();
   ok(w.has(a) && w.has(b) && !w.has(c), 'two bold ones walk out together; the cautious one stays in');
   ok(!G.isSheltered(a) && !G.isSheltered(b) && G.isSheltered(c), 'the crew leaves the shelter for the day');
+  {
+    const mw = v.musterWork || {};
+    ok(mw.day === G.state.scholar.day && mw.ids.includes(a) && mw.ids.includes(b) && !mw.ids.includes(c),
+      'the day keeps who the muster put to work (village.musterWork), for Haven\'s upkeep to ask them last');
+  }
   ok(said.some(t => /walk out together/.test(t)), 'the fire says who walked out');
   said.length = 0;
   const back = G.shelterMusterCheck();

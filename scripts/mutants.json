@@ -5440,8 +5440,8 @@
    "area": "instruments",
    "why": "the play-loop bot makes a new call for help every evening while one is out, and its runners die on the road (19 in 8 census runs once the muster card could ask for help, evidence/2026-12-17/evening-deeds); test-playloop-muster.js must see it wait while a call is out",
    "file": "scripts/policies/playloop.js",
-   "find": "  return out ? null : pickChoice(a);",
-   "replace": "  return pickChoice(a);",
+   "find": "  return out ? null : askChoice(P, a, ctx);",
+   "replace": "  return askChoice(P, a, ctx);",
    "checks": [
     {
      "cmd": "scripts/test-playloop-muster.js"
@@ -9542,6 +9542,19 @@
    "checks": [
     {
      "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-work-unrecorded",
+   "area": "combat",
+   "why": "the day forgets who the muster put to work, so Haven's upkeep asks a hall or yard worker first, as if they were idle",
+   "file": "src/js/shelter.js",
+   "find": "for (const id of work) if (!v.musterWork.ids.includes(id)) v.musterWork.ids.push(id);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-muster-partial.js"
     }
    ]
   }

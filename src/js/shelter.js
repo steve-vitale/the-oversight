@@ -12,7 +12,7 @@
 //   - shelterMusterCheck()
 //   - shelterMuster()
 //   - shelterStandDown()
-//   - musterPlan(pairs) -> null | {work:Set, yard, out, held, partner} (who of the sheltered works this part)
+//   - musterPlan(pairs) -> null | {work:Set, yard, out, held, partner} (who of the sheltered works this part; village.musterWork {day, ids} keeps who it put to work today)
 //   - musterYardOpen()
 //   - musterKnown() -> {noun, feel, trick, slain, dist, days, help, called, monster} | null
 //   - shelterSortie()
@@ -181,7 +181,7 @@
     } else if (!threat && mustered) {
       try { this.shelterAllClear(); } catch (e) {}
       delete v.shelterMustered;
-      delete v.musterWill; delete v.musterOut; delete v.musterSaidDay; delete v.musterSortieDay;
+      delete v.musterWill; delete v.musterOut; delete v.musterWork; delete v.musterSaidDay; delete v.musterSortieDay;
       return { mustered: false };
     } else if (threat && mustered) {
       // LATECOMERS (w12 agent decision, 2026-12-17): the muster took in
@@ -235,7 +235,7 @@
     let n = 0;
     try { n = this.shelterAllClear({ quiet: true }); } catch (e) { n = 0; }
     delete v.shelterMustered;
-    delete v.musterWill; delete v.musterOut; delete v.musterSaidDay; delete v.musterSortieDay;
+    delete v.musterWill; delete v.musterOut; delete v.musterWork; delete v.musterSaidDay; delete v.musterSortieDay;
     if (n > 0) {
       let noun = 'the threat';
       try {
@@ -357,6 +357,11 @@
     v.musterOut = v.musterOut || {};
     for (const id of out) { delete v.sheltered[id]; v.musterOut[id] = day; work.add(id); }
     const yardWorking = yard.filter(id => work.has(id));
+    // Who the muster put to work today (all parts), for Haven's upkeep
+    // (havenWork.js) to ask them last, as it does anyone on a duty.
+    if (!v.musterWork || v.musterWork.day !== day) v.musterWork = { day, ids: [] };
+    for (const id of work) if (!v.musterWork.ids.includes(id)) v.musterWork.ids.push(id);
+    if (partner && yardWorking.length && !v.musterWork.ids.includes(partner)) v.musterWork.ids.push(partner);
     if ((yardWorking.length || out.length) && v.musterSaidDay !== day) {
       v.musterSaidDay = day;
       const nm = id => { try { return this.firstRef ? this.firstRef(id) : this.displayName(id); } catch (e) { return 'someone'; } };

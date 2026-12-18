@@ -1407,23 +1407,23 @@ function shelterAnswer(P, a, ctx) {
 // Teeth at the door (comms.js): the aid card offers a runner, the signal
 // fire, the System relay or an ability cry. A player makes one call and
 // waits for it to be answered; they call again only when the call died on
-// the road. The bot pressed a call every evening the card showed (pickChoice),
+// the road. The bot pressed a call every evening the card showed,
 // and once the muster card could ask for help the runners it kept sending
 // died on the road (19 in 8 census runs). PL_AID=old is that bot.
-function aidAnswer(P, a) {
+function aidAnswer(P, a, ctx) {
   const crisis = (P.st() || {}).aidCrisis;
   const out = ((crisis && crisis.calls) || []).some(x => x && x.result !== 'died');
-  return out ? null : pickChoice(a);
+  return out ? null : askChoice(P, a, ctx);
 }
 // Petitioners at the fire (villageAgency.js): a player asks at most one
 // question, then calls the moot, and votes when the moot asks them to. The
-// bot used to spend its evening answer on question after question (pickChoice
-// takes the first choice, a question), so petitions expired before any moot
+// bot used to spend its evening answer on question after question (it took
+// the first choice, a question), so petitions expired before any moot
 // (review 2026-12-17: 21 merge asks, almost no votes). PL_PET=old is that bot.
 // The card lists only the questions not yet asked (four when none was).
 function petitionAnswer(P, a, ctx) {
   const open = (a.choices || []).filter(x => x.ok !== false);
-  if (open.some(x => /^vote:accept$/.test(x.id)) && !open.some(x => x.id === 'moot')) return pickChoice(a);
+  if (open.some(x => /^vote:accept$/.test(x.id)) && !open.some(x => x.id === 'moot')) return askChoice(P, a, ctx);
   const qs = open.filter(x => /^q:/.test(x.id));
   if (qs.length >= 4) {
     const q = qs[Math.floor(rnd() * qs.length)];
@@ -1451,7 +1451,7 @@ function eveningAsks(P, ctx) {
     if (skip.has(a.kind)) { bump(ctx, 'plAskSkipped'); continue; }
     let c = null;
     if (a.kind === 'aid' && process.env.PL_AID !== 'old') {
-      c = aidAnswer(P, a);
+      c = aidAnswer(P, a, ctx);
       if (!c) { bump(ctx, 'plAidHeld'); continue; }
     } else if (a.kind === 'pet' && process.env.PL_PET !== 'old') {
       c = petitionAnswer(P, a, ctx);
