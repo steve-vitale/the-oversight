@@ -638,11 +638,14 @@
     // ---------- processing ----------
 
     // SHELL: hands or a stone. Net < gross — shells weigh.
-    shellNuts(idx, container) {
+    // opts.hands: a resident at Haven does it as their own work (journeys.js
+    // counterHandsTurn): the same shelling, none of your time, said by them.
+    shellNuts(idx, container, opts) {
       const inv = container || this.state.scholar.inventory;
+      const hands = !!(opts && opts.hands);
       const targets = (idx === undefined ? inv.map((it, i) => i) : [idx])
         .filter(i => inv[i] && inv[i].foodKind === 'nut' && inv[i].foodState === 'in_shell');
-      if (!targets.length) { this.say('No unshelled nuts.'); return null; }
+      if (!targets.length) { if (!hands) this.say('No unshelled nuts.'); return null; }
       let n = 0;
       for (const i of targets) {
         const it = inv[i];
@@ -655,6 +658,7 @@
         if (it.plantId === 'acorn_white_oak') it.diseaseRisk = Object.assign({}, RISK.acornRaw);
         n++;
       }
+      if (hands) return n;
       this.tickAction(4);
       this.say(`You crack and pick ${n} lot${n > 1 ? 's' : ''} of nuts. Shells everywhere — the net is less than the gross looked. (4 ticks)`);
       return null;
@@ -1339,8 +1343,14 @@
 
     // Ask a specialist to process your item. They're better at it than you.
     // Costs your time (hauling, watching); watching twice teaches you.
-    askSpecialist(vid, idx, container, forceTask) {
+    // opts.hands (Haven's hands at the counter, journeys.js counterHandsTurn):
+    // the resident named by vid works the item at their own skill as their
+    // part's work. Same transforms, no cost in your time, nothing for you to
+    // watch, no narration (the hands' turn says what was done).
+    askSpecialist(vid, idx, container, forceTask, opts) {
       const inv = container || this.state.scholar.inventory;
+      const hands = !!(opts && opts.hands);
+      const say = hands ? () => {} : (m => this.say(m));
       const it = inv[idx];
       if (!it) return null;
       const task = forceTask
@@ -1348,10 +1358,17 @@
         : (it.foodKind === 'meat' && (it.foodState === 'cleaned' || it.foodState === 'cooked')) ? 'preserver'
         : (it.rawKcal || it.needsCooking || (it.foodKind === 'meat' && it.foodState === 'cleaned')) ? 'cook'
         : null);
-      if (!task) { this.say('Nothing a specialist would do with that.'); return null; }
-      const spec = this.specialistsHere(task).find(s => s.id === vid)
-        || this.specialistsHere(task)[0];
-      if (!spec) { this.say('No specialist for that here.'); return null; }
+      if (!task) { say('Nothing a specialist would do with that.'); return null; }
+      let spec = null;
+      if (hands) {
+        const hp = this.villagePeople().find(p => p.id === vid);
+        const hs = hp ? this.specialistSkill(hp, task) : 0;
+        if (hs > 0) spec = { id: hp.id, name: this.displayName(hp.id), skill: hs, occupation: hp.formerOccupation };
+      } else {
+        spec = this.specialistsHere(task).find(s => s.id === vid)
+          || this.specialistsHere(task)[0];
+      }
+      if (!spec) { say('No specialist for that here.'); return null; }
       const person = this.villagePeople().find(p => p.id === spec.id);
       const src = person && person._src;
       const tech = task === 'butcher' ? 'clean' : task === 'preserver' ? 'preserve' : task; // butcher->clean, preserver->preserve
@@ -1362,12 +1379,12 @@
       // no check). Honest, visible loss — same as the butcher branch had.
       if (this.isSpoiled(it)) {
         const verb = task === 'butcher' ? 'cleaning' : task === 'cook' ? 'cooking' : 'smoking';
-        this.say(`The ${it.name} went bad — ${spec.name}${this.specOccLabel(spec)} won't touch it. Beyond ${verb}. You leave it for the flies.`);
+        say(`The ${it.name} went bad — ${spec.name}${this.specOccLabel(spec)} won't touch it. Beyond ${verb}. You leave it for the flies.`);
         inv.splice(idx, 1);
         return null;
       }
       if (task === 'butcher') {
-        if (it.foodState !== 'carcass') { this.say('That\'s already cleaned.'); return null; }
+        if (it.foodState !== 'carcass') { say('That\'s already cleaned.'); return null; }
         const gross = it.hiddenKcal || 0;
         // FAT-AWARE (hunter break-it 2026-10-10): the specialist separates
         // the same 20%-of-gross fat as self-clean — meat is capped at 0.75
@@ -1451,13 +1468,13 @@
             if (mk === 'hide' && inv === this.state.scholar.inventory && this.noteHideHandled) this.noteHideHandled(inv[inv.length - 1]);
             got2.push(n3 + ' ' + (matName2[mk] || mk).toLowerCase() + (n3 > 1 ? 's' : ''));
           }
-          if (got2.length) this.say('Butchering yields: ' + got2.join(', ') + '.');
+          if (got2.length) say('Butchering yields: ' + got2.join(', ') + '.');
         }
-        this.say(foodSafe
+        say(foodSafe
           ? `${spec.name}${this.specOccLabel(spec)} cleans it in minutes — neat cuts, nothing wasted. ${units2 * per} kcal in honest portions. You watch closely.`
           : `${spec.name}${this.specOccLabel(spec)} cleans it in minutes — neat cuts, nothing wasted. But they won't vouch for the flesh: "Never seen its like. Test it before you trust it."`);
         // AUDIO (Steve 2026-10-06): the specialist's knife work — same beat as self-clean.
-        try { this.audioEvent('animalButcher'); } catch (e) {}
+        if (!hands) { try { this.audioEvent('animalButcher'); } catch (e) {} }
       } else if (task === 'cook') {
         if (it.rawKcal) {
           // DIGESTIBILITY: the specialist's fire uses the same honest math —
@@ -1521,7 +1538,7 @@
           it.spoilDay = day + 5;
         }
         it.wellMade = true; // a specialist made this — it burns hotter as fuel
-        this.say(`${spec.name}${this.specOccLabel(spec)} takes it to the fire. It comes back transformed — better than you could do.`);
+        say(`${spec.name}${this.specOccLabel(spec)} takes it to the fire. It comes back transformed — better than you could do.`);
       } else if (task === 'preserver') {
         // NO-CREATION CAP (forager break-it 2026-10-09): the drying loss
         // shrinks with skill (a master wastes nothing) but smoking must never
@@ -1539,19 +1556,22 @@
         it.prep = 'Smoked by knowing hands. Keeps well over a month.';
         if (hidden) hideMeatResult(it, kept, true, it.prep);
         it.wellMade = true; // a specialist made this — it burns hotter as fuel
-        this.say(`${spec.name}${this.specOccLabel(spec)} smokes it over the fire — quick work. This will keep for weeks.`);
+        say(`${spec.name}${this.specOccLabel(spec)} smokes it over the fire — quick work. This will keep for weeks.`);
       }
       // practice makes the specialist better; watching teaches you.
       if (src) {
         src.foodXp = src.foodXp || {};
         src.foodXp[task] = (src.foodXp[task] || 0) + 1;
+      }
+      if (hands) return true;
+      if (src) {
         src.foodWatch = src.foodWatch || {};
         const w = (src.foodWatch[tech] || 0) + 1;
         src.foodWatch[tech] = w;
         if (w >= 2 && !this.knowsTechnique(tech)) {
           this.learnTechnique(tech, 'watched');
         } else if (w === 1 && !this.knowsTechnique(tech)) {
-          this.say(`(Watch ${spec.name} once more and you'll pick up ${TECHNIQUE_NAMES[tech]}.)`);
+          say(`(Watch ${spec.name} once more and you'll pick up ${TECHNIQUE_NAMES[tech]}.)`);
         }
       }
       this.tickAction(8); // hauling, watching, learning — your time, honestly spent

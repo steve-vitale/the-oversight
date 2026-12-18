@@ -6786,6 +6786,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Green hands first (strongest magic casts), then the caretaker's day.
       try { this.gardenMagicTurn(); } catch (eM) { console.warn('[garden] magic turn', eM); }
       this.gardenKeeperTurn();
+      // Haven's hands at the counter (journeys.js): free residents do the
+      // counter's obvious work as their own part, before orders resolve.
+      try { if (this.counterHandsTurn) this.counterHandsTurn(); } catch (eH) { console.warn('[counter] hands turn', eH); }
       // OUTDOOR CREW (Steve 2026-10-09): villagers on outdoor tasks are out in
       // the wild together this part — a patroller who gets jumped can call to
       // the crew instead of fleeing alone. Snapshot before resolution (entries

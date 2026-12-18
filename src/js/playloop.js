@@ -715,14 +715,22 @@
       const top = all.slice(0, c.putAway ? 1 : 2);
       if (c.putAway) top.push(c.putAway);
       const rest = all.slice(top.length - (c.putAway ? 1 : 0)).concat(c.batch || []);
-      if (!top.length && !rest.length) return '';
+      // Haven's hands (journeys.js counterHandsTurn): their standing choice
+      // sits under More; a counter that is all theirs needs no card.
+      if (!top.length && !rest.some(o => o.verb !== 'hands')) return '';
+      const h = c.hands || {};
+      const who = (h.names || []).length ? (h.names.length > 1 ? h.names.slice(0, -1).join(', ') + ' and ' + h.names[h.names.length - 1] : h.names[0]) : 'Someone at Haven';
+      // (Not while the list is open: the list holds the standing choice, and the card stays on one screen.)
+      const handsLine = h.waiting && !ui.counterMore ? `<p class="pl-sub">${esc(who)} will see to ${h.waiting} more on the counter.</p>` : '';
       const head = c.item
         ? `<p><b>${esc(g.itemDisplayName ? g.itemDisplayName(c.item) : (c.item.name || 'A haul'))}</b>${c.clock ? ` · ${esc(c.clock)}` : ''}</p>`
-        : '<p>Food, ready to eat.</p>';
+        : `<p>${esc(c.full || 'Food, ready to eat.')}</p>`;
+      // Under the item, and only while the list is shut: open, the card would leave one screen.
+      const fullLine = c.item && c.full && !ui.counterMore ? `<p class="pl-sub">${esc(c.full)}</p>` : '';
       const list = ui.counterMore ? top.concat(rest) : top;
       const toggle = `<div class="pl-foot-row">${rest.length ? `<button type="button" class="pl-text left" data-pl="counter-more">${ui.counterMore ? 'Fewer' : `More at the counter (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="classic">Everyone at Haven</button></div>`;
       return `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter${c.more > 0 ? ` · ${c.more} more` : ''}</div>
-        <div class="pl-body">${head}</div>
+        <div class="pl-body">${head}${fullLine}${handsLine}</div>
         <div class="pl-choices${ui.counterMore ? ' scroll' : ''}">${list.map(btn).join('')}</div>${toggle}</div>`;
     } catch (e) { console.warn('[playloop] counter', e); return ''; }
   }
@@ -1019,7 +1027,7 @@
       rerender();
     });
     on('[data-pl-contest]', el => act(() => g.contestChoose(+el.dataset.plContest)));
-    on('[data-pl-stash]', el => { ui.counterMore = false; act(() => g.counterDo(el.dataset.plStash, +el.dataset.i, el.dataset.vid)); });
+    on('[data-pl-stash]', el => { ui.counterMore = false; act(() => g.counterDo(el.dataset.plStash, el.dataset.plStash === 'hands' ? el.dataset.i : +el.dataset.i, el.dataset.vid)); });
     on('[data-pl-garden]', el => {
       const id = el.dataset.plGarden;
       if (id === 'sow') { ui.gardenSow = true; rerender(); return; }

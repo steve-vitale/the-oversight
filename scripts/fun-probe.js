@@ -30,6 +30,9 @@
 //   BRANCH_OFFER=<day>:<rank>       at the first System offer on or after
 //                     <day>, take the offered card at <rank> instead of the
 //                     policy's pick
+//   NO_FOOD_DAYS=1                  the dawn never offers a forage or hunt
+//                     day (journeyKinds without them): does Haven eat
+//                     without the player's own food days?
 //   PLAYLOOP_FORCE_KIND / PLAYLOOP_FORCE_STANDOFF are read by the play-loop
 //                     policy itself (scripts/policies/playloop.js)
 //   STOP_DAY=<day>    end the loop at that game day (branch runs need only
@@ -58,7 +61,7 @@ const MENUS = {
   fieldChoices: (r) => keyed(r || [], c => c.id, c => String(c.group || c.id)),
   counterOptions: (r) => ({ keys: r ? (r.options || []).filter(o => !o.blocked).map(o => String(o.verb)).concat(r.putAway ? ['putaway'] : []) : [], map: {} }),
   gardenChoices: (r) => keyed(r ? (r.choices || []).filter(c => c.ok) : [], c => c.id, c => String(c.id)),
-  havenAsks: (r) => ({ keys: [], map: {}, sub: Object.fromEntries((r || []).map(a => [String(a.id), (a.choices || []).filter(c => c && c.ok !== false).map(c => String(c.id))])) }),
+  havenAsks: (r) => ({ keys: [], map: {}, sub: Object.fromEntries((r || []).map(a => [String(a.id), (a.choices || []).filter(c => c && c.ok !== false).map(c => String(c.id))])), kind: Object.fromEntries((r || []).map(a => [String(a.id), String(a.kind || a.id)])) }),
   havenGatherings: (r) => keyed(Array.isArray(r) ? r : (r && r.list) || [], g => g.id || g.kind, g => String(g.kind || g.id)),
   landmarkHereActions: (r) => keyed((r || []).filter(a => a.ok !== false), a => a.id, a => String(a.id)),
   heldHereActions: (r) => keyed((r || []).filter(a => a.ok !== false || a.id === 'fight'), a => a.id, a => String(a.id)),
@@ -103,6 +106,12 @@ const ACTIONS = ['journeyWalk', 'journeyEnd', 'fireEvening', 'clearBlockage', 's
   'sortBag', 'endConvo', 'askAbout', 'teachPlant', 'teachVillager', 'assignTask', 'proposeTrade', 'travelTo', 'pathStep', 'beginPathWalk',
   'hostFeast', 'corpseTakeItem', 'corpseLootAll', 'rallyVillage', 'doAction'];
 
+// The press ledger names a press by its function and, where the function
+// takes one, the verb or label it was given (the counter's verb, the place
+// action's label). Ids are cut to their kind (vote:x -> vote).
+const VERB_ARG = { counterDo: 0, fieldDo: 0, areaDo: 2, doAction: 0, villageCardAction: 0, fieldStoreDo: 0, placeSkillDo: 0, havenGatherDo: 0, landmarkAct: 1, heldAct: 1, feedIt: 1, fightChoose: 0, havenPersonDo: 1, assignTask: 1 };
+const verbKind = (v) => (v == null ? '' : String(typeof v === 'object' ? (v.kind || v.id || v.verb || '') : v).toLowerCase().replace(/[:|].*$/, '').replace(/[_ -]?\d+$/, '').slice(0, 40));
+
 // What is new today: keys the run has not seen before, by group.
 // content: things the world shows you; knowledge: things you learn.
 const NOVELTY = {
@@ -139,7 +148,7 @@ function stateHash(G) {
 
 // observeFun(G, cat): the decision, action and daily-trace observer.
 function observeFun(G, cat) {
-  const F = { inPolicy: 0, nest: 0, quiet: 0, menus: {}, days: {}, decisions: {}, seen: { content: new Set(), knowledge: new Set() }, trace: [], telAt: 0, firsts: {} };
+  const F = { inPolicy: 0, nest: 0, quiet: 0, menus: {}, days: {}, decisions: {}, seen: { content: new Set(), knowledge: new Set() }, trace: [], telAt: 0, firsts: {}, ledger: {}, ledgerDays: {} };
   const day = () => ((G.state && G.state.scholar) || {}).day || 0;
   const today = () => {
     const d = day();
@@ -149,9 +158,9 @@ function observeFun(G, cat) {
   const record = (type, options, pick) => {
     const T = dtype(type), D = today();
     T.n++;
-    if (options == null) { T.unknownMenu++; D.open[type] = (D.open[type] || 0) + 1; return; }
+    if (options == null) { T.unknownMenu++; D.open[type] = (D.open[type] || 0) + 1; return 'open'; }
     const uniq = [...new Set(options)];
-    if (uniq.length < 2) return;
+    if (uniq.length < 2) return 'single';
     T.two++; T.options += uniq.length;
     for (const o of uniq) T.avail[o] = (T.avail[o] || 0) + 1;
     T.picks[pick] = (T.picks[pick] || 0) + 1;
@@ -159,6 +168,19 @@ function observeFun(G, cat) {
     D.opts[type] = (D.opts[type] || 0) + uniq.length;
     if (F.firsts[type] == null) F.firsts[type] = [];
     if (F.firsts[type].length < 400) F.firsts[type].push([day(), pick, uniq.length]);
+    return 'decision';
+  };
+  // Where the press was made: in a fight, at Haven (the journey's home) or away.
+  const where = () => {
+    try { if (G.inCombat && G.inCombat()) return 'fight'; if (G.journeyAtHome && G.journeyAtHome()) return 'haven'; } catch (e) { warn('where', e); }
+    return 'away';
+  };
+  const ledger = (fn, a, cls, verb) => {
+    const v = verb != null ? verbKind(verb) : (VERB_ARG[fn] != null ? verbKind(a[VERB_ARG[fn]]) : '');
+    const k = where() + '|' + fn + '|' + v + '|' + cls;
+    F.ledger[k] = (F.ledger[k] || 0) + 1;
+    const dd = F.ledgerDays[day()] || (F.ledgerDays[day()] = {});
+    dd[k] = (dd[k] || 0) + 1;
   };
   // Count a press as a deliberate action only when the policy made it (not
   // the harness's own waits and strikes, not game code calling itself).
@@ -168,7 +190,7 @@ function observeFun(G, cat) {
     const orig = d.value;
     G[fn] = function () {
       const mine = F.inPolicy > 0 && F.nest === 0 && !F.quiet;
-      if (mine) { try { today().acts++; if (onPress) onPress(arguments); } catch (e) { warn('press ' + fn, e); } }
+      if (mine) { try { today().acts++; const c = onPress ? onPress(arguments) : null; ledger(fn, arguments, (c && c.cls) || 'action', c ? c.verb : null); } catch (e) { warn('press ' + fn, e); } }
       F.nest++;
       try { return orig.apply(this, arguments); } finally { F.nest--; }
     };
@@ -185,28 +207,29 @@ function observeFun(G, cat) {
   }
   for (const [fn, P] of Object.entries(PRESSES)) wrapDo(fn, (a) => {
     const m = F.menus[P.menu];
-    if (!m || !m.fresh) return; // a repeat press on a menu already answered: an action, not a decision
+    if (!m || !m.fresh) return { cls: m ? 'repeat' : 'nomenu' }; // a repeat press on a menu already answered: an action, not a decision
     m.fresh = false;
     const raw = P.pick(a);
     const pick = (m.map && m.map[String(raw)]) || (P.type === 'place' ? clean(raw) : String(raw));
-    record(P.type, P.extra ? m.keys.concat([P.extra]) : m.keys, pick);
+    return { cls: record(P.type, P.extra ? m.keys.concat([P.extra]) : m.keys, pick), verb: VERB_ARG[fn] == null ? pick : null };
   });
   // Each of Haven's asks is its own decision among its answers.
   wrapDo('havenAnswer', (a) => {
     const m = F.menus.havenAsks;
     const opts = m && m.sub && m.sub[String(a[0])];
-    if (!opts || (m.done || (m.done = {}))[a[0]]) return;
+    const kind = (m && m.kind && m.kind[String(a[0])]) || a[0];
+    if (!opts || (m.done || (m.done = {}))[a[0]]) return { cls: 'repeat', verb: kind };
     m.done[a[0]] = 1;
-    record('haven', opts, String(a[1]));
+    return { cls: record('haven', opts, String(a[1])), verb: kind };
   });
   wrapDo('chooseAbility', (a) => {
     const ch = (((G.state || {}).scholar || {}).abilityChoices || []).map(c => (c && (c.id || c)));
     const rank = ch.indexOf(a[0]);
-    record('offer', ch.map((_, i) => 'rank' + i).concat(['keep']), rank >= 0 ? 'rank' + rank : 'other');
+    return { cls: record('offer', ch.map((_, i) => 'rank' + i).concat(['keep']), rank >= 0 ? 'rank' + rank : 'other') };
   });
   wrapDo('keepAbilities', () => {
     const ch = (((G.state || {}).scholar || {}).abilityChoices || []);
-    record('offer', ch.map((_, i) => 'rank' + i).concat(['keep']), 'keep');
+    return { cls: record('offer', ch.map((_, i) => 'rank' + i).concat(['keep']), 'keep') };
   });
   wrapDo('contestChoose', (a) => {
     const ac = (G.state || {}).activeContest;
@@ -214,9 +237,9 @@ function observeFun(G, cat) {
     const open = ((phase && phase.choices) || []).filter(c => c && !c.locked);
     const key = (c, i) => String((c && (c.kind || c.stat || c.id)) || 'c' + i);
     const c = (phase && phase.choices || [])[a[0]];
-    record('contest', open.map(key), c ? key(c, a[0]) : 'other');
+    return { cls: record('contest', open.map(key), c ? key(c, a[0]) : 'other') };
   });
-  for (const [fn, type] of Object.entries(OPEN_PRESSES)) wrapDo(fn, () => record(type, null, null));
+  for (const [fn, type] of Object.entries(OPEN_PRESSES)) wrapDo(fn, () => ({ cls: record(type, null, null) }));
   for (const fn of ACTIONS) wrapDo(fn, null);
 
   const quietly = (fn) => { F.quiet++; try { return fn(); } finally { F.quiet--; } };
@@ -264,7 +287,7 @@ function observeFun(G, cat) {
       acts: D.acts, dec: Object.assign({}, D.dec), opts: Object.assign({}, D.opts), open: Object.assign({}, D.open), nov,
     });
   });
-  const finish = () => ({ trace: F.trace, decisions: F.decisions, firsts: F.firsts, seenTotals: { content: F.seen.content.size, knowledge: F.seen.knowledge.size } });
+  const finish = () => ({ trace: F.trace, decisions: F.decisions, firsts: F.firsts, seenTotals: { content: F.seen.content.size, knowledge: F.seen.knowledge.size }, ledger: F.ledger, ledgerDays: F.ledgerDays });
   return { F, sample, finish, quietly };
 }
 
@@ -288,7 +311,7 @@ function wrapPolicy(base, F, onDaily) {
 
 function burnDice(n) { for (let i = 0; i < n; i++) Math.random(); }
 
-async function probe({ seed, policy: policyName, days, origin, observer = true, landing, diceBurn = 0, diceAt = 0, branchOffer = null, stopDay = 0 }) {
+async function probe({ seed, policy: policyName, days, origin, observer = true, landing, diceBurn = 0, diceAt = 0, branchOffer = null, stopDay = 0, noFoodDays = false }) {
   const cat = L.catalog(ROOT);
   const base = SV.policyFor(policyName);
   const { Game: G } = await loadGame({ seed, fullTelemetry: true, landing: landing || undefined });
@@ -312,6 +335,10 @@ async function probe({ seed, policy: policyName, days, origin, observer = true, 
       }
       return ca.apply(this, arguments);
     };
+  }
+  if (noFoodDays && typeof G.journeyKinds === 'function') {
+    const jk = G.journeyKinds;
+    G.journeyKinds = function () { const r = jk.apply(this, arguments); return Array.isArray(r) ? r.filter(k => k && k.id !== 'forage' && k.id !== 'hunt') : r; };
   }
   const F = fo ? fo.F : { inPolicy: 0 };
   let lastCtx = null, burned = false;
@@ -343,7 +370,7 @@ async function probe({ seed, policy: policyName, days, origin, observer = true, 
   Object.assign(out, fo.finish());
   out.landingMode = landing || 'fixed';
   out.startSeason = startSeason;
-  out.arm = { diceBurn, diceAt, branchOffer, branch: branch.applied, stopDay, stopped };
+  out.arm = { diceBurn, diceAt, branchOffer, branch: branch.applied, stopDay, stopped, noFoodDays: !!noFoodDays };
   out.counters = {};
   for (const [k, v] of Object.entries(lastCtx || {})) if (typeof v === 'number' && Number.isFinite(v)) out.counters[k] = v;
   out.pacing = res && res.pacing ? { totalDeliberate: res.pacing.totalDeliberate, meanDeliberatePerDay: res.pacing.meanDeliberatePerDay } : null;
@@ -354,7 +381,7 @@ if (require.main === module) {
   const e = process.env;
   probe({
     seed: Number(e.SEED || 7), policy: e.POLICY || 'capable', days: Number(e.DAYS || 60), origin: e.ORIGIN || null,
-    observer: e.NO_OBSERVER !== '1', landing: e.SIM_LANDING || null, diceBurn: Number(e.DICE_BURN || 0), diceAt: Number(e.DICE_AT || 0),
+    observer: e.NO_OBSERVER !== '1', landing: e.SIM_LANDING || null, diceBurn: Number(e.DICE_BURN || 0), diceAt: Number(e.DICE_AT || 0), noFoodDays: e.NO_FOOD_DAYS === '1',
     branchOffer: e.BRANCH_OFFER || null, stopDay: Number(e.STOP_DAY || 0),
   })
     .then(out => { const s = JSON.stringify(out); if (e.OUT) fs.writeFileSync(e.OUT, s); else process.stdout.write(s + '\n'); })

@@ -6028,8 +6028,8 @@
    "area": "instruments",
    "why": "the probe counts a one-option menu as a decision, so chores read as choices (\"Decisions, not chores\")",
    "file": "scripts/fun-probe.js",
-   "find": "    if (uniq.length < 2) return;",
-   "replace": "    if (uniq.length < 1) return;",
+   "find": "    if (uniq.length < 2) return 'single';",
+   "replace": "    if (uniq.length < 1) return 'single';",
    "checks": [
     {
      "cmd": "scripts/test-fun-laws.js"
@@ -6074,6 +6074,90 @@
      "cmd": "scripts/test-fun-laws.js"
     }
    ]
+  },
+  {
+   "id": "instruments-funlaws-budget-obvious",
+   "area": "instruments",
+   "why": "the day budget counts a near-certain pick (the putaway pressed whenever offered) as a decision, so a chore reads as a choice (\"Decisions, not chores\")",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "if (o != null && o >= sure) { cls = 'obvious'; obvious[k] = 1; }",
+   "replace": "if (o != null && o > 1) { cls = 'obvious'; obvious[k] = 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "instruments-funprobe-ledger-class",
+   "area": "instruments",
+   "why": "the press ledger files every press as a plain action, so the audit cannot tell a decision from a chore",
+   "file": "scripts/fun-probe.js",
+   "find": "ledger(fn, arguments, (c && c.cls) || 'action', c ? c.verb : null);",
+   "replace": "ledger(fn, arguments, 'action', c ? c.verb : null);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "food-counter-putaway-room",
+   "area": "food",
+   "why": "the counter offers \"Into the pantry\" with no room for the batch: a press that moves nothing, every evening the pantry is full (the 2026-12-17 audit: 9 of 10 putaway presses moved nothing)",
+   "file": "src/js/journeys.js",
+   "find": "const fits = ready.filter(it => (it.kcalEach || 0) * (it.units ?? 1) <= room);",
+   "replace": "const fits = ready;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-counter-pantry-room.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "food-counter-hands-skill",
+   "area": "food",
+   "why": "Haven's hands clean, cook and smoke at their own skill: with the skill gate gone anyone free does the butcher's and cook's work at the counter, and the carcass never reaches the bearer",
+   "file": "src/js/journeys.js",
+   "find": ".filter(h => h.k > 0 && left[h.id] >= cost)",
+   "replace": ".filter(h => left[h.id] >= cost)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-counter-hands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "food-counter-hands-free-time",
+   "area": "food",
+   "why": "a resident's counter work is their part, not the bearer's: if the hands path falls through to the ask path, the bearer pays 8 ticks per item and learns by watching work they never saw",
+   "file": "src/js/food.js",
+   "find": "      if (hands) return true;",
+   "replace": "      ;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-counter-hands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "food-ask-specialist-own-say",
+   "area": "food",
+   "why": "the bearer asking a specialist must still run and be said: a quiet say for the hands that falls back to itself overflows the stack on every player ask (caught in quick 2026-12-17)",
+   "file": "src/js/food.js",
+   "find": "      const say = hands ? () => {} : (m => this.say(m));",
+   "replace": "      const say = hands ? () => {} : (m => say(m));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-counter-hands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
   },
   {
    "id": "sickness-wound-untended-ignored",
