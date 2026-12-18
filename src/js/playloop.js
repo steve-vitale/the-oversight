@@ -796,7 +796,14 @@
     const part = g.dayPart || 0;
     const people = st.rosterCount || ((g.state.village || {}).roster || []).length;
     const pantry = st.pantryDays != null ? `Pantry ${Math.max(0, Math.round(st.pantryDays))} ${Math.round(st.pantryDays) === 1 ? 'day' : 'days'}` : '';
-    const meta = [people ? `${people} people` : '', pantry].filter(Boolean).join(' · ');
+    // Haven's work (havenWork.js): days of water in the cistern and of wood
+    // on the pile at today's use, where the evening already shows the pantry.
+    let stores = '';
+    try {
+      const d = g.havenStoresDays ? g.havenStoresDays() : null;
+      if (d) stores = [`Water ${Math.max(0, Math.floor(d.water))}d`, d.wood != null ? `Wood ${Math.max(0, Math.floor(d.wood))}d` : ''].filter(Boolean).join(' · ');
+    } catch (e) { console.warn('[playloop] stores days', e); }
+    const meta = [people ? `${people} people` : '', pantry, stores].filter(Boolean).join(' · ');
     const fallen = fallenCard();
     const pre = fallen || decisionCard() || troubleCard() || traderCard(st);
     // Haven's evening card (playloop-haven.js) gets the scene's room as the

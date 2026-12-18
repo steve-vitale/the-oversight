@@ -339,6 +339,9 @@
       // THE DIFFICULTY CURVE (2026-11-15): survival pressure by day
       // (difficultyCurve.js). A missing file leaves every lever neutral.
       try { this.data.difficultyCurve = await get('difficulty-curve.json'); } catch (e) { console.warn('[curve] difficulty-curve.json: ' + (e && e.message)); this.data.difficultyCurve = null; }
+      // HAVEN'S WORK (havenWork.js, Steve 2026-12-17): water carriers, the
+      // cistern, firewood and mending, worked by people.
+      try { this.data.havenWork = await get('haven-work.json'); } catch (e) { console.warn('[havenWork] haven-work.json: ' + (e && e.message)); this.data.havenWork = null; }
       try {
         const S = globalThis.Scattering;
         if (S) S.GODPATHS = godpaths;
@@ -7335,11 +7338,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           a.task = _alt;
           return this.resolveOneAssignment(vid, a);
         }
-        // SEASON AND PLACE (villagePressure.js): a dry season's creek gives less per trip.
-        let _wf = 1;
-        try { _wf = this.seasonWaterFactor ? this.seasonWaterFactor() : 1; } catch (e) { console.warn('[pressure] season water', e); }
-        const liters = _ccOff ? Math.max(2, Math.round(R(10, 14) * eff * _wf))
-                              : Math.min(Math.max(2, Math.round(R(10, 14) * eff * _wf)), room);
+        // ONE CARRY (havenWork.js, Steve 2026-12-17): what this person can
+        // carry in what Haven has (buckets, yoke, cart), by their body and
+        // skill, in what the season leaves in the creek. No roll.
+        const _carry = this.waterCarryL ? this.waterCarryL(vid, eff) : Math.max(2, Math.round(12 * eff));
+        const liters = _ccOff ? _carry : Math.min(_carry, room);
         const added = Math.min(liters, room);
         vw.dirty += added;
         // TELEMETRY (sim-cisterncheck-b): overflow-haul measurement — trips
@@ -32182,7 +32185,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const bankCap = this.kcalCap();
       const room = Math.max(0, bankCap - (scholar.kcal || 0));
       const want = Math.min(share, room);
-      if (want <= 0) { this.say('You\'re full. The pantry keeps its food.'); v.lastPlayerMeal = 0; return; }
+      // THE HALL'S CUP (2026-12-17; Steve: "We want the player making
+      // decisions, not just grinding out resources constantly."): at the hall
+      // meal you drink from Haven's cistern like everyone at the table, so
+      // drinking at home is no separate press. Real water out of the store:
+      // clean only, a litre for each 50 the body is short (a bottle's worth),
+      // none when you're not thirsty, and only what the cistern holds. No
+      // bottle is handed over: bottles are for the road (fillWater).
+      const cup = this.hallCup();
+      if (want <= 0) { this.say('You\'re full. The pantry keeps its food.' + cup.line); v.lastPlayerMeal = 0; return; }
       // take from pantry: BEST-FIT (Steve 2026-10-08). Smallest pieces first —
       // a 2000-kcal need takes four 500s, never a 30000-kcal slab. Sources
       // now drop granular pieces, but legacy/donated slabs still exist: they
@@ -32247,25 +32258,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         v.takes[this.villagerId] = (v.takes[this.villagerId] || 0) + Math.round(capdraw2 ? netBanked : taken);
       }
       v.lastPlayerMeal = capdraw2 ? netBanked : taken;
-      // WATER with the meal (from village storage).
-      // HONEST (survivalist loop 2026-10-07): the old message said "+1L water"
-      // whenever vw.clean >= 0 — which is true even when the cistern is dry
-      // and no bottle was given. Track the gift with a boolean instead.
-      const vw = v.water || { clean: 0 };
-      let gotWater = false;
-      if (vw.clean >= 1) {
-        vw.clean -= 1;
-        scholar.water = scholar.water || [];
-        scholar.water.push({ liters: 1, quality: 'clean', source: 'Village meal' });
-        gotWater = true;
-      }
+      // WATER with the meal: drunk from the cistern at the table (hallCup
+      // above). HONEST (survivalist loop 2026-10-07): the beat names water
+      // only when water was really drunk; a dry cistern says so.
       if (taken > 0) {
         // CAPDRAW2: the beat reports the NET banked and names the return —
         // pristine's "+{taken} kcal" claimed kcal the body never banked.
         // Gate OFF: excess is 0 and the string is the pristine one.
-        this.say(`Village meal: +${Math.round(netBanked)} kcal${gotWater ? ', +1L water' : ''} from the communal pantry.${halfRation ? ' (Half ration — they don\'t trust you yet.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
+        this.say(`Village meal: +${Math.round(netBanked)} kcal from the communal pantry.${cup.line}${halfRation ? ' (Half ration — they don\'t trust you yet.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
       } else {
-        this.say(`No food in the pantry. The village is hungry.${gotWater ? ' You still get your 1L water.' : ''}`);
+        this.say(`No food in the pantry. The village is hungry.${cup.line}`);
       }
       // THE SCHOLAR LINGERS TOO (2026-10-13): the player eats outside
       // villageEats' collective loop (parity — the draw is recorded, not
@@ -32286,6 +32288,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
     },
 
+    // THE HALL'S CUP (2026-12-17): drinking at home is part of the meal, not
+    // a separate press. Each litre is a bottle's worth (+50, drinkWater) and
+    // comes out of the cistern's clean side; no tick, no roll.
+    hallCup() {
+      const s = this.state.scholar || {};
+      const v = this.state.village || {};
+      const vw = v.water = v.water || { clean: 0, dirty: 0 };
+      const h0 = s.hydration || 0;
+      if (h0 >= 95) return { litres: 0, line: '' };
+      const want = Math.ceil((100 - h0) / 50);
+      const litres = Math.min(want, Math.floor(vw.clean || 0));
+      if (litres <= 0) return { litres: 0, line: ' The cistern has no clean water for the table; drink from your bottles.' };
+      vw.clean -= litres;
+      s.hydration = Math.min(100, h0 + 50 * litres);
+      return { litres, line: ` You drink ${litres}L from the cistern with it.` };
+    },
     // playerMealConsequences(items): the player's body faces what the
     // communal draw exposed it to — the same contract as eating the same
     // food yourself at a perfect village cook. Parasites and raw-food
@@ -33658,7 +33676,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // SEASON AND PLACE (villagePressure.js, Steve 2026-11-15): the landing
       // region's season sets what the land gives, plenty or barren.
       try { if (this.seasonFoodFactor) _curveProd *= this.seasonFoodFactor(); } catch (e) { console.warn('[pressure] season food', e); }
-      const produced = this.villagerDayProduction(person, vid, v) * _curveProd;
+      // HAVEN'S WORK (havenWork.js, Steve 2026-12-17): a villager whose day
+      // went to Haven's upkeep makes no food of their own today; worn tools
+      // nobody mended slow everyone. Expectations read the same day.
+      let _hwf = 1;
+      try { _hwf = this.havenWorkProductionFactor ? this.havenWorkProductionFactor(vid) : 1; } catch (e) { console.warn('[havenWork] production', e); }
+      const produced = this.villagerDayProduction(person, vid, v) * _curveProd * _hwf;
       // CONTRIBUTION LEDGER (grit): what they actually brought today, and what
       // was expected of them. The freeloader pipeline reads the rolling window.
       v.contribLog = v.contribLog || {};
@@ -33668,7 +33691,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // village can't throw "Cannot set properties of undefined" (break-it
       // food layer 3, seed 7: empty pantry + low production hit the write).
       v.health = v.health || {};
-      v.contribLog[vid] = { produced: Math.round(produced), expected: Math.round(this.villagerExpectedDaily(person, vid, v)), day: this.state.scholar.day };
+      v.contribLog[vid] = { produced: Math.round(produced), expected: Math.round(this.villagerExpectedDaily(person, vid, v) * _hwf), day: this.state.scholar.day };
       // KNOWLEDGE SPREAD (Steve 2026-10-09, tweak B): a day working the land
       // teaches. Food-skilled people learn faster; everyone learns something
       // eventually. What one villager learns, the fireside spreads.

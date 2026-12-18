@@ -717,9 +717,20 @@
       // Now the weight ramps as days-of-supply falls, and when the cistern
       // can't cover today's drinks, thirst beats every errand including
       // hunger — it kills faster than hunger does (BALANCING.md attrition).
-      if (waterDays < 2) {
-        var ww = 3.5 + (2 - waterDays) * 2.5; // 2 days -> 3.5, 1 day -> 6, dry -> 8.5
+      // HAVEN'S WORK (havenWork.js, Steve 2026-12-17): nobody walks to the
+      // creek with no room in the cistern for a load (they check it before
+      // they go). Villagers whose own road keeps Haven (some "gather water
+      // more") go sooner and more readily.
+      var wLean = false, wRoomOk = true, hwc = (this.data && this.data.havenWork) || {};
+      try {
+        wLean = !!(this.waterLean && this.waterLean(vid));
+        if (this.cisternRoomL && this.waterCarryL) wRoomOk = this.cisternRoomL() >= Math.max(2, Math.floor(this.waterCarryL(vid) / 2));
+      } catch (e) { console.warn('[havenWork] water gate', e); }
+      var wAt = wLean ? (hwc.waterLeanDays || 3) : 2;
+      if (wRoomOk && waterDays < wAt) {
+        var ww = 3.5 + (2 - Math.min(2, waterDays)) * 2.5; // 2 days -> 3.5, 1 day -> 6, dry -> 8.5
         if (waterDays < 1) ww = Math.max(ww, 7); // thirst outranks hunger now
+        if (wLean) ww *= (hwc.waterLeanMult || 1.5);
         cands.push({ kind: 'WATER', w: ww });
       }
       // TRAPS — only hands that know the wire. (knowledge-gated)
@@ -2356,11 +2367,20 @@
       var playerAtHaven = false;
       try { playerAtHaven = (this.map.px === (v.px ?? 4) && this.map.py === (v.py ?? 4)); } catch (e) {}
       if (purpose === 'water') {
-        var n = 2 + Math.floor(R() * 3);
-        v.water = v.water || { clean: 0 };
-        v.water.clean = (v.water.clean || 0) + n;
-        if (playerAtHaven) this.say(`💧 ${nm} returns with water: +${n} clean.`);
-        try { this.bumpTrust(vid, 1, 'hauled clean water home'); } catch (e) {}
+        // ONE CARRY (havenWork.js, Steve 2026-12-17): their own run brings
+        // what they can carry in what Haven has, the same as a run they were
+        // sent on, and it is creek water for the hearth to boil, the same as
+        // any (CREEK WATER IS RISKY, Steve 2026-10-08). Only what the cistern
+        // has room for goes in.
+        var comp = 1;
+        try { comp = this.villagerCompetence ? this.villagerCompetence(vid, 'water') : 1; } catch (e) { console.warn('[havenWork] competence', e); }
+        var carry = this.waterCarryL ? this.waterCarryL(vid, comp) : 12;
+        var room = this.cisternRoomL ? this.cisternRoomL() : carry;
+        var n = Math.min(carry, room);
+        v.water = v.water || { clean: 0, dirty: 0 };
+        v.water.dirty = (v.water.dirty || 0) + n;
+        if (playerAtHaven) this.say(n < carry ? `💧 ${nm} is back from the creek with ${carry}L; the cistern takes ${n}L more.` : `💧 ${nm} is back from the creek with ${n}L for the hearth to boil.`);
+        try { this.bumpTrust(vid, 1, 'hauled creek water home'); } catch (e) {}
       } else if (purpose === 'traps') {
         var _vp = null;
         try { _vp = this.vpOf ? this.vpOf(vid) : null; } catch (e) {}

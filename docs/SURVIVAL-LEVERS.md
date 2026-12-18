@@ -1,5 +1,55 @@
 # Survival levers and investigation register
 
+## Water and upkeep are people's work (2026-12-17, agent/w11)
+
+Steve 2026-12-17, verbatim: "yeah upkeep houldnt be numbers ut a refletion
+of villagers simply doiung real work. everything has a ost. dont just fake
+it,, flesh out ontent depth ut dont introduue eaningless work just for the
+sake of it. go for realism without eing annoying." and "ver few things in
+this should be 'dice3 driven". Review items 5 and 18
+(evidence/2026-12-17/sense-review). Code: `src/js/havenWork.js`, numbers in
+`src/data/haven-work.json`. Evidence:
+[evidence/2026-12-17/haven-work](../evidence/2026-12-17/haven-work/README.md).
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| A villager's own water run | villager-objectives.js objReturnEffect | 2-4 L, arrived clean | what one person carries in Haven's kit by body, skill and season, no roll (two buckets 12 L, a yoke 21 L, the barrel cart about 52 L at full strength), arrives as creek water for the hearth to boil |
+| An assigned water run | game.js resolveOneAssignment | R(10,14) x skill, dirty | the same carry rule as an own run |
+| The urge to fetch water | villager-objectives.js WATER candidate | below 2 believed water-days, whatever the cistern held | only while the cistern has room for half a load; villagers whose own road keeps Haven (home, belong, peace, survive) go below 3 days and weigh it x1.5 |
+| Cistern size | havenUpkeepDay cistern job | 40 L, grown only from an app.js button | dug deeper by 120 L a stage (2 worker-days and 4 stone, or 3 without stone) while a full cistern holds under 3 days of drinking |
+| Water carriers | havenUpkeepDay kit job | none | a yoke once Haven has 8 people (1 worker-day, 3 wood), the cart at 18 (3 worker-days, 12 wood) |
+| Population upkeep | villagePressure.js pressureDaily | (living - 6) x curve upkeepPer kcal a day from the stores, silent | no kcal drawn. Work, by up to half of the fit villagers at Haven (those with no duty asked first, then those on one), who make no food that day and still eat: firewood (0.5 logs a head above 6 a day x curve scale, x2 in a cold season, plus the boiling), mending (wear 1 a head above 6 a day x curve scale x weather: rain 1.5, storm 2, cold 1.25, snow 1.5; a worker-day mends 14) |
+| Unmended wear | havenWork.js toolsFactor, villagerMealDay | none | wear is spread over everyone's kit: past 1 unit of unmended wear a head, every villager's work slows 10% a unit, at most 30%; a day's mending is worked once a worker-day's wear (14) has built up, or sooner once it slows hands |
+| An empty woodpile | havenUpkeepDay | none | a cold night: each resident at Haven loses 3 HP |
+| Hunger | havenUpkeepDay | none | while the pantry is under 2 days, the cistern and carriers wait; wood and mending go on |
+| Muster | havenUpkeepDay | none | the sheltered only mend and build inside; nobody is sent out for wood |
+| The bearer's water at home | game.js villageMeal, hallCup | the hall meal handed over a 1L bottle; drinking was a separate press | at the hall meal the bearer drinks clean cistern water, 1 L (+50) for each 50 short, none at 95+, never more than the cistern holds; no bottle, no tick, no roll. Drinking at Haven fell from about 1 press a game day to 0.02-0.12 (w13's press ledger, seeds 33001-33008). Steve 2026-12-17: "We want the player making decisions, not just grinding out resources constantly." |
+
+Set on tuning seeds 7201-7204 (play loop 100 days, capable 90 days; neither
+the reviewers' nor the goal seeds), as food not made by workers and slowed
+hands per villager-day, against the old flat draw on the same seeds (play
+loop 167 kcal, capable 24):
+
+| Step | Play loop | Capable | Villages lost (play loop) |
+|---|---|---|---|
+| base (flat draw) | 167 | 24 | 0/4 (capable 2/4) |
+| mending 6 a worker-day | 235 | | 2/4 |
+| 10; a hungry Haven still mends | 201 | | 3/4 |
+| 14 | 178 (a third slowed hands) | 235, nearly all slowed hands | 0/4 (capable 2/4) |
+| 14; duty villagers mend; slowing by wear a head | 97 | 36 | 2/4 (capable 3/4) |
+
+The capable row at 14 found two defects, both fixed: nobody on a duty was
+ever asked to mend, and the slowdown read a small Haven's few units of wear
+as many days of backlog. Losses on four seeds swing on the raid roll (most
+of the last row's deaths were raids at Haven), so losses are read on the
+reviewers' panel in the evidence, not here.
+
+On the reviewers' panel (evidence README) villages lost, pooled, went play
+loop 14/40 to 11/40 and capable 14/28 to 15/28; the villagers capable panel
+alone 4/16 to 8/16. Open: under the capable bot's long musters nobody is sent
+for wood, so a barred Haven can sit some 40 cold nights (vill/capable 7112,
+days 49-91). Not tuned yet; a taste call and a re-measure.
+
 ## Food kept back, Feed it and the winter put-by (2026-12-16, agent decisions on Q25-Q34)
 
 Agent decisions on the parked questions (docs/OPEN-QUESTIONS.md, recorded as
@@ -109,7 +159,7 @@ One data table, `src/data/difficulty-curve.json` (read by
 | Roaming monster cap | worldMonsterCap wrap | +0 | -1 -> 0 -> +1 -> +2 -> +2 |
 | Stranger (alien) encounter roll | apRollEncounter | x1 | 0.5 -> 1 -> 1.2 -> 1.4 -> 1.5 |
 | Villager daily production | villagerMealDay | x1 | 1.1 -> 1 -> 0.92 -> 0.85 -> 0.8 |
-| Population upkeep, kcal/day per living villager past 6 (x1.5 in the lean season) | villagePressure.js pressureDaily | none | 0 -> 0 -> 60 -> 120 -> 180 |
+| Population upkeep, kcal/day per living villager past 6 (x1.5 in the lean season; since 2026-12-17 worked by villagers, not drawn, see the first section) | villagePressure.js pressureDaily | none | 0 -> 0 -> 60 -> 120 -> 180 |
 | Season and place: food and water abundance (region base x season, e.g. woodland fall food 1.35, temperate winter food 0.85, Sahel dry food 0.48 / water 0.39); applied to villager production, the player's forage yield and each water haul | villagePressure.js seasonAbundance | x1 | table in difficulty-curve.json pressure.abundance |
 | Severity of the scarce side of a season (plenty is never scaled) | seasonAbundance | none | 0.5 -> 0.7 -> 0.85 -> 0.95 -> 1.0 |
 | Daily raid on a villager away from the Haven | villagePressure.js awayRaidTick | none | 0 -> 0 -> 10 -> 16 -> 22% |
