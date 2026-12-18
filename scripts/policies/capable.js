@@ -363,6 +363,9 @@ function heedWarnings(Game, ctx) {
     const s = Game.state.scholar || {};
     if (!(w.hungry || (w.thirsty && !(s.water || []).length))) return 'ate';
     bump(ctx, 'capHeedHome');
+    // Thirsty and dry, this is competent's own thirst-home walk (it now
+    // runs here, before competent's daily reaches it): count it the same.
+    if (w.thirsty && !(s.water || []).length) bump(ctx, 'thirstHome');
     try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }
     if (Game.tbfight && !Game.tbfight.over) return 'fight';
     if (!Game.playerAtHaven()) { bump(ctx, 'capHeedHomeBlocked'); return 'blocked'; }

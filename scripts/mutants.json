@@ -7264,6 +7264,19 @@
     }
    ],
    "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-heed-thirsthome-uncounted",
+   "area": "instruments",
+   "why": "capable heedWarnings walks home thirsty and dry ahead of competent daily; without counting it the thirst-home walk reads as never taken (test-capable-water-route-20261015 section 2)",
+   "file": "scripts/policies/capable.js",
+   "find": "if (w.thirsty && !(s.water || []).length) bump(ctx, 'thirstHome');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-water-route-20261015.js"
+    }
+   ]
   }
  ]
 }
