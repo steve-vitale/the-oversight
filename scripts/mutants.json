@@ -6770,8 +6770,8 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "const duty = (v.assignments || {})[id] ? 1 : 0;",
-     "replace": "if ((v.assignments || {})[id]) continue; const duty = 0;"
+     "find": "const duty = ((v.assignments || {})[id] || mw) ? 1 : 0;",
+     "replace": "if ((v.assignments || {})[id] || mw) continue; const duty = 0;"
     }
    ],
    "checks": [

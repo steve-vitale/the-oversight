@@ -22,7 +22,7 @@ this should be 'dice3 driven". Review items 5 and 18
 | Unmended wear | havenWork.js toolsFactor, villagerMealDay | none | wear is spread over everyone's kit: past 1 unit of unmended wear a head, every villager's work slows 10% a unit, at most 30%; a day's mending is worked once a worker-day's wear (14) has built up, or sooner once it slows hands |
 | An empty woodpile | havenUpkeepDay | none | a cold night: each resident at Haven loses 3 HP |
 | Hunger | havenUpkeepDay | none | while the pantry is under 2 days, the cistern and carriers wait; wood and mending go on |
-| Muster | havenUpkeepDay | none | the sheltered only mend and build inside; nobody is sent out for wood |
+| Muster | havenUpkeepDay, havenWoodlotOpen | none | (2026-12-18, the lead's call; the same rule as w12's partial muster) only work within the monster's reach stops. While no wave-4+ monster is within muster.yardReach (1) of Haven, wood is still cut: people lay in fire.musterKeepDays (6) days of burn, and at least muster.crewMin (2) go out. While one is in reach, nobody goes for wood and the hall burns the pile. There is no flat floor. The sheltered mend and build inside |
 | The bearer's water at home | game.js villageMeal, hallCup | the hall meal handed over a 1L bottle; drinking was a separate press | at the hall meal the bearer drinks clean cistern water, 1 L (+50) for each 50 short, none at 95+, never more than the cistern holds; no bottle, no tick, no roll. Drinking at Haven fell from about 1 press a game day to 0.02-0.12 (w13's press ledger, seeds 33001-33008). Steve 2026-12-17: "We want the player making decisions, not just grinding out resources constantly." |
 
 Set on tuning seeds 7201-7204 (play loop 100 days, capable 90 days; neither
@@ -46,9 +46,12 @@ reviewers' panel in the evidence, not here.
 
 On the reviewers' panel (evidence README) villages lost, pooled, went play
 loop 14/40 to 11/40 and capable 14/28 to 15/28; the villagers capable panel
-alone 4/16 to 8/16. Open: under the capable bot's long musters nobody is sent
-for wood, so a barred Haven can sit some 40 cold nights (vill/capable 7112,
-days 49-91). Not tuned yet; a taste call and a re-measure.
+alone 4/16 to 8/16. The open item here (no wood under long musters,
+vill/capable 7112) was answered on 2026-12-18 by the muster row above. Capable
+villages lost went from 14/28 to 13/28, and 7112 is now kept to the end. The 41
+cold nights left on 7112 all fall while a monster sits within one square of
+Haven (days 31-92). The 6-day lay-in is untuned; boiling burns most of it.
+Evidence: [evidence/2026-12-18/haven-muster](../evidence/2026-12-18/haven-muster/README.md).
 ## Food from work, refused food kept, bigger bins, fish by cause (2026-12-17, agent decisions)
 
 Steve 2026-12-17: "tie to work, but villagers are pursuing different path
