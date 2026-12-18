@@ -5163,10 +5163,24 @@
   {
    "id": "sickness-risky-water-rolls",
    "area": "food",
-   "why": "risky water goes back to a 30% roll; test-food-sickness-causes.js must see no sickness before the 4th drink with Math.random at 0",
+   "why": "risky water goes back to a 30% roll; test-food-sickness-causes.js must see no sickness on the first drink and sickness on the 2nd with Math.random at 0",
    "file": "src/js/game.js",
    "find": "if (this.exposeBody('scholar', 'water', 0.3)) {",
    "replace": "if (Math.random() < 0.3) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-sickness-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "sickness-tick-load-clears",
+   "area": "food",
+   "why": "a latched tick's load clears 0.2 a day again, so the daily doses (0.03 to 0.15) never reach 1 and a tick left on never brings the fever; test-food-sickness-causes.js must see the fever on the 6th day",
+   "file": "src/js/game.js",
+   "find": "tickbite: { clear: 0 }",
+   "replace": "tickbite: { clear: 0.2 }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-food-sickness-causes.js"

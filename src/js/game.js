@@ -69,6 +69,9 @@
 //   - maintainWorldMonsters(), wanderWorldMonsters(), villagerMonsterTick(), worldTick() (living-world step on tile entry)
 //   - villageSicknessTick() (villager disease: same vectors as the player — wounds, dirty water, ticks)
 //   - diseaseVectorTick() (ambient vectors: mosquitoes at dusk in wetlands, attached-tick fever escalation)
+//   - exposeBody(who, route, dose) -> true when that person's load on the route reaches 1 (sickness from causes, no roll; w5 2026-12-17)
+//   - bodyLoad(who, route), clearBodyLoad(who, route), ticksActive(day?) (the body-load book; ticks out of a cold season)
+//   - tallyCause(scope, key, add, start?) -> true when a cause's tally reaches 1 (outcomes that were a chance per event; w5 2026-12-17)
 //   - mosquitoIs(m), tickIs(m) (vector-monster id gates: giant mosquito, alien tick)
 //   - tbMosquitoTurn(m) (hit-and-run drinker: circle, dive, drink, heavy phases; bite may carry eurika or east_nile)
 //   - tbTickTurn(m) (questing ambusher: quest, latch, feed, engorged phases; latch may carry lemons)
@@ -14889,6 +14892,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // Lemons (alien now — the alien tick MONSTER's bite only).
         try {
           const ticks = this.seList('scholar').filter(e => e.id === 'tick_attached');
+          // The tick is off: its load goes with it (w5 2026-12-17).
+          if (!ticks.length) this.clearBodyLoad('scholar', 'tickbite');
           const day = (this.state.scholar || {}).day || 0;
           for (const te of ticks) {
             if (te.lastRollDay === day) continue; // one roll per day, not per part
@@ -35009,11 +35014,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // BODY LOAD (w5 2026-12-17; Steve: "ver few things in this should be
     // 'dice3 driven"). Sickness comes from what a body actually took in, not
     // from a roll. Every exposure adds its dose to that person's load on one
-    // route; the body clears a little of each route every day; when a load
-    // reaches 1 the illness comes and that load starts again from 0. The same
-    // exposures give the same outcome, so a player who learns the routes can
-    // see a sickness coming. Each dose is the old per-exposure chance, so the
-    // long-run rate under steady exposure holds; occasional exposure clears.
+    // route; the body clears a little of some routes every day; when a load
+    // reaches 1 the illness comes and the load drops by 1. A new load starts
+    // half full, so over any stretch of exposure the count of illnesses is
+    // the old expected count rounded, not floored. The same exposures give
+    // the same outcome, so a player who learns the routes can see a sickness
+    // coming. Each dose is the old per-exposure chance; the clearances are
+    // set by simulation slow enough that the measured onsets hold (evidence/
+    // 2026-12-17/dice-conversions), since most people meet a route rarely.
     // The player and a villager share one book: the key is the person
     // (the bearer's villagerId), so a body keeps its load across a change of
     // bearer.
@@ -35029,9 +35037,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     //   rot     handling or burying the dead
     //   meat:<id> monster flesh that carries a weirdness
     BODY_ROUTES: {
-      gut: { clear: 0.05 }, toxin: { clear: 0.2 }, water: { clear: 0.03 },
+      gut: { clear: 0.003 }, toxin: { clear: 0.01 }, water: { clear: 0.01 },
       wound: { clear: 0 }, lockjaw: { clear: 0 }, tick: { clear: 0 }, brush: { clear: 0 },
-      tickbite: { clear: 0.2 }, bite: { clear: 0.01 }, rot: { clear: 0.05 }, meat: { clear: 0.02 },
+      tickbite: { clear: 0 }, bite: { clear: 0 }, rot: { clear: 0.005 }, meat: { clear: 0.003 },
     },
     bodyKey(who) {
       return who === 'scholar' ? String(this.villagerId || 'scholar') : String(who);
@@ -35041,24 +35049,43 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const k = this.bodyKey(who);
       const rec = B[k] || (B[k] = {});
       const day = ((this.state.scholar || {}).day) || 0;
-      const r = rec[route] || (rec[route] = { load: 0, day });
+      const r = rec[route] || (rec[route] = { load: 0.5, day });
       const def = this.BODY_ROUTES[String(route).split(':')[0]] || { clear: 0 };
       if (day > r.day) { r.load = Math.max(0, r.load - (def.clear || 0) * (day - r.day)); r.day = day; }
       return r;
     },
     // exposeBody(who, route, dose): add the dose; true when the load reaches
-    // 1, and the load starts again from 0 (the illness has come).
+    // 1 (the illness has come), and the load drops by 1.
     exposeBody(who, route, dose) {
       if (!(dose > 0)) return false;
       const r = this.bodyLoad(who, route);
       r.load += dose;
-      if (r.load >= 1 - 1e-9) { r.load = 0; return true; }
+      if (r.load >= 1 - 1e-9) { r.load = Math.max(0, r.load - 1); return true; }
       return false;
     },
     clearBodyLoad(who, route) {
       const B = this.state.bodyLoad;
       const rec = B && B[this.bodyKey(who)];
-      if (rec && rec[route]) rec[route].load = 0;
+    // clearBodyLoad: the cause is gone (a wound closed, a tick came off);
+    // the next exposure starts a new load.
+      if (rec && rec[route]) delete rec[route];
+    },
+    // CAUSE TALLY (w5 2026-12-17): the shared counter behind outcomes that
+    // used to be a chance per event. Each real event of one cause adds its
+    // weight under (scope, key); the outcome comes when the tally reaches 1,
+    // and the remainder carries. A new tally starts half full, so a cause
+    // worth half or more pays on its first event and the long-run share is
+    // the old chance; a one-time outcome (an urge, a claim) may start it at
+    // 0, so it comes when the old chance's average wait has passed. Same
+    // events, same outcome.
+    tallyCause(scope, key, add, start) {
+      if (!(add > 0)) return false;
+      if (!this.state) return add >= 1 - 1e-9;
+      const T = this.state.causeTally || (this.state.causeTally = {});
+      const S = T[scope] || (T[scope] = {});
+      S[key] = (S[key] == null ? (start == null ? 0.5 : start) : S[key]) + add;
+      if (S[key] >= 1 - 1e-9) { S[key] = Math.max(0, S[key] - 1); return true; }
+      return false;
     },
     // ticksActive(): ticks quest in the brush except in a cold or frozen season.
     ticksActive(day) {
