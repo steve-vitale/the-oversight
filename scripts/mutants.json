@@ -6847,6 +6847,214 @@
      "cmd": "scripts/godpath/test-haven-work.js"
     }
    ]
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-not-sealed.js"
+    }
+   ],
+   "id": "haven-fight-sealed",
+   "why": "a fight at or beside Haven is sealed for the choice engine again while the grid lets a player run",
+   "file": "src/js/fightChoices.js",
+   "find": "    try { return !!(f.noFlee || (G.state && G.state.arenaContest)); } catch (e) { warn('sealed', e); return true; }",
+   "replace": "    try { return !!(f.noFlee || (G.state && G.state.arenaContest) || (G.playerAtHaven && G.playerAtHaven())); } catch (e) { warn('sealed', e); return true; }"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-not-sealed.js"
+    }
+   ],
+   "id": "haven-leave-free",
+   "why": "leaving a Haven fight costs nothing: what you left vanishes instead of going on to the door",
+   "file": "src/js/game.js",
+   "find": "      try { if (result === 'fled' && f.leftHaven) this.havenLeftBehind(f); } catch (e) { console.warn('[haven] left behind', e); }",
+   "replace": "      try { if (false && result === 'fled' && f.leftHaven) this.havenLeftBehind(f); } catch (e) { console.warn('[haven] left behind', e); }"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-not-sealed.js"
+    }
+   ],
+   "id": "haven-door-ignores-ground",
+   "why": "a monster that keeps its own ground beside Haven is sent to the door anyway",
+   "file": "src/js/game.js",
+   "find": "      return st !== 'territorial' && st !== 'grazing';",
+   "replace": "      return true;"
+  },
+  {
+   "area": "abilities",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-wording.js"
+    }
+   ],
+   "id": "combat-actions-listed-twice",
+   "why": "every combat action is listed on both bars again (Loom / Loom)",
+   "file": "src/js/app.js",
+   "find": "      acts = acts.filter(a => a.combat && !a.abilityId);",
+   "replace": "      acts = acts.filter(a => a.combat);"
+  },
+  {
+   "area": "abilities",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-wording.js"
+    }
+   ],
+   "id": "combat-bar-no-effect",
+   "why": "the combat bar names an action without saying what it does",
+   "file": "src/js/app.js",
+   "find": "${a.desc ? `<span class=\"ctx-desc\"> — ${esc(a.desc)}</span>` : (a.kcal ? ' (' + a.kcal + ')' : '')}",
+   "replace": "${a.kcal ? ' (' + a.kcal + ')' : ''}"
+  },
+  {
+   "area": "abilities",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-wording.js"
+    }
+   ],
+   "id": "message-bill-alone",
+   "why": "the message box shows only the food bill, hiding what the action did",
+   "file": "src/js/app.js",
+   "find": "    return beats.length === 2 ? beats[1] + ' ' + beats[0] : (beats[0] || '');",
+   "replace": "    return beats[0] || '';"
+  },
+  {
+   "area": "brain",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-leave.js"
+    }
+   ],
+   "id": "party-leave-never-called",
+   "why": "party members never leave for a reason: npcLeavesParty is dead again",
+   "file": "src/js/party.js",
+   "find": "      this.partyLeaveCheck();",
+   "replace": "      // (no leave check)"
+  },
+  {
+   "area": "brain",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-leave.js"
+    }
+   ],
+   "id": "party-leave-ignores-trust",
+   "why": "a member whose trust collapsed below the join line stays anyway",
+   "file": "src/js/party.js",
+   "find": "        const why = t < floor ? 'trust' : (n && n.fear > 85) ? 'scared' : null;",
+   "replace": "        const why = (n && n.fear > 85) ? 'scared' : null;"
+  },
+  {
+   "area": "brain",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-leave.js"
+    }
+   ],
+   "id": "party-leave-betrayer-walks",
+   "why": "a member planning betrayal walks off instead of keeping close",
+   "file": "src/js/party.js",
+   "find": "        if (intent) continue;",
+   "replace": "        if (false && intent) continue;"
+  },
+  {
+   "id": "finale-march-need-fixed-20",
+   "area": "godpath",
+   "why": "the march's refusal names minAllies 20 instead of the region-scaled need the gate actually applies",
+   "file": "src/js/finale-campaign.js",
+   "find": "The march needs ' + need0 + ' allied blades",
+   "replace": "The march needs ' + ((def0 && def0.minAllies) || 20) + ' allied blades",
+   "checks": [
+    {
+     "cmd": "scripts/test-finale-epic.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-march-gate-open",
+   "area": "godpath",
+   "why": "the finale march starts with any muster, short of the need",
+   "file": "src/js/finale-campaign.js",
+   "find": "if (!Game.titanMusterReady('finale')) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-finale-epic.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-heart-floor-fixed-10",
+   "area": "godpath",
+   "why": "the heart demands a flat 10 survivors whatever army the region could raise, instead of half the start",
+   "file": "src/js/finale-campaign.js",
+   "find": "return Math.max(2, Math.min(cap, Math.ceil(startNeed() / 2)));",
+   "replace": "return cap;",
+   "checks": [
+    {
+     "cmd": "scripts/test-finale-epic.js 7"
+    }
+   ]
+  },
+  {
+   "id": "lingerer-flee-erases",
+   "area": "combat",
+   "why": "fleeing a lingering raider erases it: the siege ends because you ran, and the gorge stops",
+   "file": "src/js/game.js",
+   "find": "const lingererKeeps = isLingerer && (result === 'fled' || result === 'lost');",
+   "replace": "const lingererKeeps = isLingerer && result === 'lost';",
+   "checks": [
+    {
+     "cmd": "scripts/test-gorgedrive-20261014.js green-fled"
+    }
+   ]
+  },
+  {
+   "id": "bill-untagged",
+   "area": "abilities",
+   "why": "the food bill is not tied to the action it paid for: a journal note between them takes the message box",
+   "file": "src/js/foodPower.js",
+   "find": "try { billFor(this, _before); } catch (e) { console.warn('[foodPower] bill line', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-wording.js"
+    }
+   ]
+  },
+  {
+   "id": "message-bill-ignores-tag",
+   "area": "abilities",
+   "why": "the message box ignores the bill's own action and shows the journal note with the kcal line",
+   "file": "src/js/app.js",
+   "find": "if (bill.test(String(t).trim()) && e && e.billFor) return e.billFor + ' ' + t;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-wording.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-news-off-receipt",
+   "area": "combat",
+   "why": "the escape receipt you land on says nothing of the people you left at Haven's door; only Messages does",
+   "file": "src/js/game.js",
+   "find": "...(f.havenNews||[]),",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-not-sealed.js"
+    }
+   ]
   }
  ]
 }

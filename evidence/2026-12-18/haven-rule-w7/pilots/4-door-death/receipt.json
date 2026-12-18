@@ -1,0 +1,600 @@
+{
+ "seed": 7,
+ "runs": [
+  {
+   "result": {
+    "viewport": "390x736",
+    "h": {
+     "prepared": {
+      "ok": true,
+      "monster": "bulldozer",
+      "origin": true,
+      "open": true
+     },
+     "fits": true,
+     "run": [
+      {
+       "t": "Run for it · south Spends your movement. It may follow. It stays at Haven: the people at home meet it without you.",
+       "inView": true,
+       "top": 471,
+       "h": 75,
+       "disabled": false
+      },
+      {
+       "t": "Run for it · west Spends your movement. It may follow. It stays at Haven: the people at home meet it without you.",
+       "inView": true,
+       "top": 471,
+       "h": 75,
+       "disabled": false
+      }
+     ],
+     "body": "in-combat stage-0 pl-fight",
+     "after": {
+      "at": [
+       4,
+       5
+      ],
+      "atHaven": true,
+      "combat": false,
+      "narr": "",
+      "log": [
+       "You see smoke on the horizon. Stonebridge — 8 people, 1 day in. fishing folk, by the look of it. They know 5 plants — 5 new to you. They've been here the whole time.",
+       "🚪 BARRIER CROSSED — you crash through to a new area. The pursuit falters behind you — they give up the chase. (You fled the fight by leaving the area.)",
+       "You got clear, but it didn't leave. The something huge goes on to Haven's door.",
+       "the man in his 40s, with a long braid meets it at the door and puts it down.",
+       "You escape. The thicket keeps its secrets.",
+       "You lived to tell it — the something huge, rooting in the underbrush's moves are burned into your memory. (1/2 — one more survived encounter and you'll have its trick.)",
+       "📓 Journal: Sighting 1/2: survived an encounter.",
+       "You escaped.\nIt didn't leave: the something huge goes on to Haven's door.\nThe man in his 40s, with a long braid meets it at the door and puts it down.\nFull encounter report in Messages."
+      ],
+      "atDoor": [],
+      "homeHealth": {
+       "gen_z7f1x9s": 100,
+       "gen_v5jnyte": 10,
+       "gen_39chf6i": 100,
+       "gen_5xljd9w": 100,
+       "gen_zis6ciq": 100,
+       "gen_zv46jxn": 100,
+       "ursula_weber": 85,
+       "xavier_dubois": 100,
+       "yara_haddad": 100,
+       "tashi_sherpa": 100,
+       "aki_tanaka": 100,
+       "diana_osei": 100
+      },
+      "fits": true
+     }
+    },
+    "l": {
+     "prepared": {
+      "ok": true,
+      "fight": true
+     },
+     "actions": {
+      "loom": [
+       {
+        "t": "⚡ Loom — Stand still and let them look. Each enemy backs off up to two squares and loses its next round; one with nowhere left to back to is cornered and stops being afraid of you. Villagers watching ",
+        "inView": true,
+        "top": 331,
+        "h": 99,
+        "disabled": false
+       }
+      ],
+      "count": 1,
+      "fits": true
+     },
+     "swiped": true,
+     "tapped": true,
+     "used": {
+      "before": {
+       "d": 1,
+       "kcal": 2200
+      },
+      "after": {
+       "kcal": 2080,
+       "d": 3,
+       "hesitate": true,
+       "cornered": false
+      },
+      "narr": "You stand still. You let them look at you. Really look. It gives ground, backing away from you, and loses its next round. The villagers watching lose a little trust; this isn't the you they know. (Loom) (−120 kcal — food becomes fear aura.)",
+      "log": [
+       "Something about you is wrong. It hesitates. (fear_aura)",
+       "Turn-based now. Tap a tile to move — speed is squares. Then act.",
+       "The woods go silent — not quiet. Silent. Like the world holding its breath. The pack is already moving.",
+       "The dog-shaped silence at the treeline hesitates. Something about you is wrong. (fear_aura)",
+       "You stand still. You let them look at you. Really look. It gives ground, backing away from you, and loses its next round. The villagers watching lose a little trust; this isn't the you they know. (Loom)",
+       "You focus — that costs your action.",
+       "📓 Journal: you UNDERSTAND Dread. It resonates with: something unnamed.",
+       "(−120 kcal — food becomes fear aura.)"
+      ],
+      "fits": true
+     }
+    },
+    "touches": {
+     "n": 6,
+     "untrusted": 0
+    },
+    "errors": []
+   },
+   "log": [
+    {
+     "prepared": {
+      "home": [
+       4,
+       4
+      ]
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "Iron Gut Your stomach changed this week. Things that should lay you flat barely slow you down now. You noticed. You have"
+    },
+    {
+     "preparedH": {
+      "ok": true,
+      "monster": "bulldozer",
+      "origin": true,
+      "open": true
+     }
+    },
+    {
+     "preparedH2": {
+      "fight": true,
+      "p": [
+       0,
+       8
+      ],
+      "gm": 8
+     }
+    },
+    {
+     "sceneH": {
+      "at": [
+       4,
+       4
+      ],
+      "haven": [
+       4,
+       4
+      ],
+      "atHaven": true,
+      "hp": 100,
+      "combat": true,
+      "mine": true,
+      "body": "in-combat stage-0 pl-fight",
+      "narr": "A man, maybe 40s, with a gap-toothed grin plants their feet. \"Finally. A fight worth watching.\"",
+      "run": [
+       {
+        "t": "Run for it · south Spends your movement. It may follow. It stays at Haven: the people at home meet it without you.",
+        "inView": true,
+        "top": 471,
+        "h": 75,
+        "disabled": false
+       },
+       {
+        "t": "Run for it · west Spends your movement. It may follow. It stays at Haven: the people at home meet it without you.",
+        "inView": true,
+        "top": 471,
+        "h": 75,
+        "disabled": false
+       }
+      ],
+      "loom": [],
+      "log": [
+       "— DAY 1 DAWN — The world wakes. Animals are active.",
+       "💭 Iron Gut. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)",
+       "◈ CRISIS — THE BREACH. It got INSIDE. The haven was supposed to be the safe place — the one place. It isn’t.",
+       "The village is rattled. Everyone's jumpy — eyes on the treeline.",
+       "You don't know what that was. Something huge, rooting in the underbrush. Someone at the haven should hear about this.",
+       "⚔ SOMETHING HUGE, ROOTING IN THE UNDERBRUSH! A man, maybe 40s, with a broad frame, A woman, maybe 30s, with restless hands, A person, maybe 30s, A woman, maybe 60s join you!",
+       "Turn-based now. Tap a tile to move — speed is squares. Then act.",
+       "A man, maybe 40s, with a gap-toothed grin plants their feet. \"Finally. A fight worth watching.\""
+      ],
+      "atDoor": [],
+      "homeHealth": {
+       "gen_z7f1x9s": 100,
+       "gen_v5jnyte": 100,
+       "gen_39chf6i": 100,
+       "gen_5xljd9w": 100,
+       "gen_zis6ciq": 100,
+       "gen_zv46jxn": 100,
+       "ursula_weber": 100,
+       "xavier_dubois": 100,
+       "yara_haddad": 100,
+       "tashi_sherpa": 100,
+       "aki_tanaka": 100,
+       "diana_osei": 100
+      },
+      "scrollH": 736,
+      "innerH": 736
+     }
+    },
+    {
+     "shot": "h-run-offered-736.png"
+    },
+    {
+     "tap": "Run for it · south Spends your movement. It may follow. It stays at Haven: the people at home meet it without you."
+    },
+    {
+     "afterRun": {
+      "at": [
+       4,
+       5
+      ],
+      "haven": [
+       4,
+       4
+      ],
+      "atHaven": true,
+      "hp": 100,
+      "combat": false,
+      "mine": false,
+      "body": "stage-0 playloop",
+      "narr": "",
+      "run": [],
+      "loom": [],
+      "log": [
+       "You see smoke on the horizon. Stonebridge — 8 people, 1 day in. fishing folk, by the look of it. They know 5 plants — 5 new to you. They've been here the whole time.",
+       "🚪 BARRIER CROSSED — you crash through to a new area. The pursuit falters behind you — they give up the chase. (You fled the fight by leaving the area.)",
+       "You got clear, but it didn't leave. The something huge goes on to Haven's door.",
+       "the man in his 40s, with a long braid meets it at the door and puts it down.",
+       "You escape. The thicket keeps its secrets.",
+       "You lived to tell it — the something huge, rooting in the underbrush's moves are burned into your memory. (1/2 — one more survived encounter and you'll have its trick.)",
+       "📓 Journal: Sighting 1/2: survived an encounter.",
+       "You escaped.\nIt didn't leave: the something huge goes on to Haven's door.\nThe man in his 40s, with a long braid meets it at the door and puts it down.\nFull encounter report in Messages."
+      ],
+      "atDoor": [],
+      "homeHealth": {
+       "gen_z7f1x9s": 100,
+       "gen_v5jnyte": 10,
+       "gen_39chf6i": 100,
+       "gen_5xljd9w": 100,
+       "gen_zis6ciq": 100,
+       "gen_zv46jxn": 100,
+       "ursula_weber": 85,
+       "xavier_dubois": 100,
+       "yara_haddad": 100,
+       "tashi_sherpa": 100,
+       "aki_tanaka": 100,
+       "diana_osei": 100
+      },
+      "scrollH": 736,
+      "innerH": 736
+     }
+    },
+    {
+     "shot": "h-after-run-736.png"
+    },
+    {
+     "preparedL": {
+      "ok": true,
+      "fight": true
+     }
+    },
+    {
+     "shot": "l-fight-open-736.png"
+    },
+    {
+     "tap": "Actions (4 more)…"
+    },
+    {
+     "shot": "l-actions-736.png"
+    },
+    {
+     "swipe": "[data-combat-ability^=\"fear_aura\"]",
+     "from": 313,
+     "to": 154
+    },
+    {
+     "tap": "⚡ Loom — Stand still and let them look. Each enemy backs off up to two squares and loses its next round; one with nowher"
+    },
+    {
+     "shot": "l-after-loom-736.png"
+    }
+   ]
+  },
+  {
+   "result": {
+    "viewport": "390x844",
+    "h": {
+     "prepared": {
+      "ok": true,
+      "monster": "bulldozer",
+      "origin": true,
+      "open": true
+     },
+     "fits": true,
+     "run": [
+      {
+       "t": "Run for it · south Spends your movement. It may follow. It stays at Haven: the people at home meet it without you.",
+       "inView": true,
+       "top": 579,
+       "h": 75,
+       "disabled": false
+      },
+      {
+       "t": "Run for it · west Spends your movement. It may follow. It stays at Haven: the people at home meet it without you.",
+       "inView": true,
+       "top": 579,
+       "h": 75,
+       "disabled": false
+      }
+     ],
+     "body": "in-combat stage-0 pl-fight",
+     "after": {
+      "at": [
+       4,
+       5
+      ],
+      "atHaven": true,
+      "combat": false,
+      "narr": "",
+      "log": [
+       "🏆 The First Grave — Bury the village’s first dead.",
+       "📖 The entry for the man in his 40s, with a long braid is finished. No more pages.",
+       "the man in his 40s, with a long braid meets it at the door and dies there.",
+       "It holds the treeline. It will eat from the stores every night until it is driven off.",
+       "You escape. The thicket keeps its secrets.",
+       "You lived to tell it — the something huge, rooting in the underbrush's moves are burned into your memory. (1/2 — one more survived encounter and you'll have its trick.)",
+       "📓 Journal: Sighting 1/2: survived an encounter.",
+       "You escaped.\nIt didn't leave: the something huge goes on to Haven's door.\nThe man in his 40s, with a long braid meets it at the door and dies there.\nIt holds the treeline and will eat from the stores every night until it"
+      ],
+      "atDoor": [
+       {
+        "id": "bulldozer",
+        "hp": 5,
+        "lingering": true
+       }
+      ],
+      "homeHealth": {
+       "gen_z7f1x9s": 100,
+       "gen_v5jnyte": 0,
+       "gen_39chf6i": 100,
+       "gen_5xljd9w": 100,
+       "gen_zis6ciq": 100,
+       "gen_zv46jxn": 100,
+       "ursula_weber": 100,
+       "xavier_dubois": 100,
+       "yara_haddad": 100,
+       "tashi_sherpa": 100,
+       "aki_tanaka": 100,
+       "diana_osei": 100
+      },
+      "fits": true
+     }
+    },
+    "l": {
+     "prepared": {
+      "ok": true,
+      "fight": true
+     },
+     "actions": {
+      "loom": [
+       {
+        "t": "⚡ Loom — Stand still and let them look. Each enemy backs off up to two squares and loses its next round; one with nowhere left to back to is cornered and stops being afraid of you. Villagers watching ",
+        "inView": true,
+        "top": 331,
+        "h": 99,
+        "disabled": false
+       }
+      ],
+      "count": 1,
+      "fits": true
+     },
+     "swiped": true,
+     "tapped": true,
+     "used": {
+      "before": {
+       "d": 1,
+       "kcal": 2200
+      },
+      "after": {
+       "kcal": 2080,
+       "d": 3,
+       "hesitate": true,
+       "cornered": false
+      },
+      "narr": "You stand still. You let them look at you. Really look. It gives ground, backing away from you, and loses its next round. The villagers watching lose a little trust; this isn't the you they know. (Loom) (−120 kcal — food becomes fear aura.)",
+      "log": [
+       "Something about you is wrong. It hesitates. (fear_aura)",
+       "Turn-based now. Tap a tile to move — speed is squares. Then act.",
+       "The woods go silent — not quiet. Silent. Like the world holding its breath. The pack is already moving.",
+       "The dog-shaped silence at the treeline hesitates. Something about you is wrong. (fear_aura)",
+       "You stand still. You let them look at you. Really look. It gives ground, backing away from you, and loses its next round. The villagers watching lose a little trust; this isn't the you they know. (Loom)",
+       "You focus — that costs your action.",
+       "📓 Journal: you UNDERSTAND Dread. It resonates with: something unnamed.",
+       "(−120 kcal — food becomes fear aura.)"
+      ],
+      "fits": true
+     }
+    },
+    "touches": {
+     "n": 5,
+     "untrusted": 0
+    },
+    "errors": []
+   },
+   "log": [
+    {
+     "prepared": {
+      "home": [
+       4,
+       4
+      ]
+     }
+    },
+    {
+     "tap": "Continue"
+    },
+    {
+     "tap": "Iron Gut Your stomach changed this week. Things that should lay you flat barely slow you down now. You noticed. You have"
+    },
+    {
+     "preparedH": {
+      "ok": true,
+      "monster": "bulldozer",
+      "origin": true,
+      "open": true
+     }
+    },
+    {
+     "preparedH2": {
+      "fight": true,
+      "p": [
+       0,
+       8
+      ],
+      "gm": 8
+     }
+    },
+    {
+     "sceneH": {
+      "at": [
+       4,
+       4
+      ],
+      "haven": [
+       4,
+       4
+      ],
+      "atHaven": true,
+      "hp": 100,
+      "combat": true,
+      "mine": true,
+      "body": "in-combat stage-0 pl-fight",
+      "narr": "A man, maybe 40s, with a gap-toothed grin plants their feet. \"Finally. A fight worth watching.\"",
+      "run": [
+       {
+        "t": "Run for it · south Spends your movement. It may follow. It stays at Haven: the people at home meet it without you.",
+        "inView": true,
+        "top": 579,
+        "h": 75,
+        "disabled": false
+       },
+       {
+        "t": "Run for it · west Spends your movement. It may follow. It stays at Haven: the people at home meet it without you.",
+        "inView": true,
+        "top": 579,
+        "h": 75,
+        "disabled": false
+       }
+      ],
+      "loom": [],
+      "log": [
+       "— DAY 1 DAWN — The world wakes. Animals are active.",
+       "💭 Iron Gut. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)",
+       "◈ CRISIS — THE BREACH. It got INSIDE. The haven was supposed to be the safe place — the one place. It isn’t.",
+       "The village is rattled. Everyone's jumpy — eyes on the treeline.",
+       "You don't know what that was. Something huge, rooting in the underbrush. Someone at the haven should hear about this.",
+       "⚔ SOMETHING HUGE, ROOTING IN THE UNDERBRUSH! A man, maybe 40s, with a broad frame, A woman, maybe 30s, with restless hands, A person, maybe 30s, A woman, maybe 60s join you!",
+       "Turn-based now. Tap a tile to move — speed is squares. Then act.",
+       "A man, maybe 40s, with a gap-toothed grin plants their feet. \"Finally. A fight worth watching.\""
+      ],
+      "atDoor": [],
+      "homeHealth": {
+       "gen_z7f1x9s": 100,
+       "gen_v5jnyte": 100,
+       "gen_39chf6i": 100,
+       "gen_5xljd9w": 100,
+       "gen_zis6ciq": 100,
+       "gen_zv46jxn": 100,
+       "ursula_weber": 100,
+       "xavier_dubois": 100,
+       "yara_haddad": 100,
+       "tashi_sherpa": 100,
+       "aki_tanaka": 100,
+       "diana_osei": 100
+      },
+      "scrollH": 844,
+      "innerH": 844
+     }
+    },
+    {
+     "shot": "h-run-offered-844.png"
+    },
+    {
+     "tap": "Run for it · south Spends your movement. It may follow. It stays at Haven: the people at home meet it without you."
+    },
+    {
+     "afterRun": {
+      "at": [
+       4,
+       5
+      ],
+      "haven": [
+       4,
+       4
+      ],
+      "atHaven": true,
+      "hp": 100,
+      "combat": false,
+      "mine": false,
+      "body": "stage-0 playloop",
+      "narr": "",
+      "run": [],
+      "loom": [],
+      "log": [
+       "🏆 The First Grave — Bury the village’s first dead.",
+       "📖 The entry for the man in his 40s, with a long braid is finished. No more pages.",
+       "the man in his 40s, with a long braid meets it at the door and dies there.",
+       "It holds the treeline. It will eat from the stores every night until it is driven off.",
+       "You escape. The thicket keeps its secrets.",
+       "You lived to tell it — the something huge, rooting in the underbrush's moves are burned into your memory. (1/2 — one more survived encounter and you'll have its trick.)",
+       "📓 Journal: Sighting 1/2: survived an encounter.",
+       "You escaped.\nIt didn't leave: the something huge goes on to Haven's door.\nThe man in his 40s, with a long braid meets it at the door and dies there.\nIt holds the treeline and will eat from the stores every night until it"
+      ],
+      "atDoor": [
+       {
+        "id": "bulldozer",
+        "hp": 5,
+        "lingering": true
+       }
+      ],
+      "homeHealth": {
+       "gen_z7f1x9s": 100,
+       "gen_v5jnyte": 0,
+       "gen_39chf6i": 100,
+       "gen_5xljd9w": 100,
+       "gen_zis6ciq": 100,
+       "gen_zv46jxn": 100,
+       "ursula_weber": 100,
+       "xavier_dubois": 100,
+       "yara_haddad": 100,
+       "tashi_sherpa": 100,
+       "aki_tanaka": 100,
+       "diana_osei": 100
+      },
+      "scrollH": 844,
+      "innerH": 844
+     }
+    },
+    {
+     "shot": "h-after-run-844.png"
+    },
+    {
+     "preparedL": {
+      "ok": true,
+      "fight": true
+     }
+    },
+    {
+     "shot": "l-fight-open-844.png"
+    },
+    {
+     "tap": "Actions (4 more)…"
+    },
+    {
+     "shot": "l-actions-844.png"
+    },
+    {
+     "tap": "⚡ Loom — Stand still and let them look. Each enemy backs off up to two squares and loses its next round; one with nowher"
+    },
+    {
+     "shot": "l-after-loom-844.png"
+    }
+   ]
+  }
+ ]
+}

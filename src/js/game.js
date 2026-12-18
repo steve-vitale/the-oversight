@@ -9856,6 +9856,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             godpathLifelineUses: f._lifelineUsedBy || null,
             godpathLifelineUsed: f._lifelineUsed || 0,
             noFlee: !!f.noFlee,
+            // HAVEN IS NOT SEALED (2026-12-17): the wild monster a Haven fight lifted, and a leave in progress.
+            havenOrigin: f.havenOrigin || null,
+            leftHaven: f.leftHaven || null,
             // BEAM COOLDOWN (break-it persistence 2026-10-09 r6): the alien
             // beam's once-per-~3-rounds gate lives on the fight object. Dropping
             // it on save let a mid-fight reload re-arm the beam instantly (a
@@ -10410,6 +10413,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             _lifelineUsedBy: tbS.godpathLifelineUses || null,
             _lifelineUsed: tbS.godpathLifelineUsed || 0,
             noFlee: !!tbS.noFlee,
+            havenOrigin: tbS.havenOrigin || null,
+            leftHaven: tbS.leftHaven || null,
             // UPRISING RESTORE (break-it persistence 2026-10-09 r6): the
             // fight-level uprising flag drives hostile talk lines and the
             // uprising flee-line handling in justice.js.
@@ -37996,6 +38001,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // restored, so bumping into a lingerer and running cleared it from the
       // world and the endure/sortie choice never got its say.
       if (_origin && _originIsFighter && (_origin.titan || _origin.lingering) && this.tbfight) this.tbfight.worldOrigin = _origin;
+      // HAVEN IS NOT SEALED (2026-12-17, one rule for bots and players): a
+      // fight at or beside Haven can be left, and what you leave stays. The
+      // lifted wild monster is remembered so leaving puts it back, at the
+      // door (havenLeftBehind); a won or lost fight forgets it as before.
+      try { if (_origin && _originIsFighter && !_origin.titan && !_origin.lingering && this.tbfight && this.havenFightOpen(this.tbfight)) this.tbfight.havenOrigin = _origin; } catch (e) { console.warn('[haven] origin', e); }
       const partyNames = fighters.filter(f => f.kind === 'villager').map(f => f.name);
       const dispName = this.monsterDisplayName(mdef.id);
       this.say(`⚔ ${dispName.toUpperCase()}!${count > 1 ? ` (${count} of them!)` : ''} ${partyNames.length ? partyNames.join(', ') + (partyNames.length > 1 ? ' join' : ' joins') + ' you!' : (this._titanJoining || (this.partyMembers && this.partyMembers().length) ? '' : "You're on your own.")}`);
@@ -39810,6 +39820,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return true; // consumed the push attempt
       }
       // Exiting costs the rest of your movement.
+      // Read before the crossing moves you: was this a fight at Haven?
+      const _wasHavenFight = this.havenFightOpen(f);
       p.moveLeft = 0;
       // BLOCKED FAR SIDE (break-it travel 2026-10-08): travelTo can refuse —
       // a fallen tree, rubble, or fast creek on the next node. The old code
@@ -39859,6 +39871,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const chasers = mons.filter(m => (m.mdef || {}).follows !== false);
       const stayers = mons.filter(m => (m.mdef || {}).follows === false);
       if (!chasers.length) {
+        if (_wasHavenFight) { const _dt = this.tileAt(nx, ny); if (!(_dt && (_dt.type === 'haven' || _dt.isHaven))) this.markLeftHaven(f, true); }
         // HONEST (break-it combat-2): the monster was removed from the world
         // at fight start and is never restored — no "still back there"
         // promise. It melts back into the wilds, like every other flee.
@@ -39878,6 +39891,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // player can always read the chase.
       const destTile = this.tileAt(nx, ny);
       const destIsHaven = !!(destTile && (destTile.type === 'haven' || destTile.isHaven));
+      const _leftHavenFight = !destIsHaven && _wasHavenFight;
       const pSpeed = (typeof this.playerSpeed === 'function' ? this.playerSpeed() : 3) || 3;
       let relentlessHere = false;
       const stillChasing = [];
@@ -39895,6 +39909,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         else stillChasing.push(m);
       }
       for (const m of stayers) { m.fled = true; }
+      // Leaving a Haven fight (not into Haven's own walls): what did not
+      // follow you stays, and the village meets it (havenLeftBehind).
+      if (_leftHavenFight) {
+        const _ho = this.havenLeaveTarget(f);
+        const _hid = _ho && _ho.id;
+        this.markLeftHaven(f, !stillChasing.some(m => ((m.mdef || {}).id || m.monsterId || m.id) === _hid));
+      }
       if (destIsHaven) {
         // HAVEN IS SAFE (design): the chase ends at the walls — even the
         // relentless will not follow you through Haven's gate.
@@ -42930,6 +42951,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (actDef && actDef.automatic) continue;
         out.push({
           aid: e.abilityId, act: e.actionId, name: e.name || e.actionId,
+          // What it does, with its food bill (activatableAbilities desc,
+          // foodPower.js): the phone's Actions row shows it as the hint.
+          desc: e.desc || '',
           kcal: (e.cost && e.cost.kcal) || 0,
           ok: !!e.available, why: e.why || null,
           target: e.target || 'none',
@@ -49556,6 +49580,141 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return 'the arena';
     },
 
+    // HAVEN IS NOT SEALED (2026-12-17). A fight at or beside Haven (the
+    // Haven tile and the four squares around it, playerAtHaven) is not
+    // sealed: the phone grid always let you run (tbBarrierExit), and the
+    // choice engine now says the same (fightChoices sealed). The arena and
+    // noFlee fights stay sealed. Leaving is a decision with a price: the
+    // monster you leave stays, and the people at home meet it without you.
+    havenFightOpen(f) {
+      f = f || this.tbfight;
+      if (!f || f.noFlee) return false;
+      if ((this.state || {}).arenaContest) return false;
+      return !!(this.playerAtHaven && this.playerAtHaven());
+    },
+    // The monster the bearer would leave: a lingering raider, or the wild
+    // monster lifted at a Haven fight's start.
+    havenLeaveTarget(f) {
+      f = f || this.tbfight;
+      if (!f) return null;
+      return (f.worldOrigin && f.worldOrigin.lingering) ? f.worldOrigin : (f.havenOrigin || null);
+    },
+    // Whether it goes on to the door: anything on the Haven tile is in the
+    // village already; one beside it goes on unless it keeps its own ground
+    // (territorial, grazing: the same stances monsterComing leaves alone).
+    havenDoorBound(o) {
+      if (!o) return false;
+      const v = (this.state || {}).village || {};
+      const hx = v.px ?? 4, hy = v.py ?? 4;
+      if (o.lingering || (o.tx === hx && o.ty === hy)) return true;
+      let mdef = {};
+      try { mdef = ((this.data || {}).monsters || []).find(x => x.id === o.id) || {}; } catch (e) { console.warn('[haven] mdef', e); }
+      const st = o.stance || (this.stanceFor ? this.stanceFor(mdef) : '');
+      return st !== 'territorial' && st !== 'grazing';
+    },
+    // What leaving costs, said before you choose (the escape row's promise
+    // and the grid's Run button). Empty when the fight is not at Haven or
+    // nothing would follow you to the door.
+    havenLeaveNote(f) {
+      f = f || this.tbfight;
+      if (!this.havenFightOpen(f)) return '';
+      const o = this.havenLeaveTarget(f);
+      if (!o || !this.havenDoorBound(o)) return '';
+      return 'It stays at Haven: the people at home meet it without you.';
+    },
+    // Set where the bearer leaves a Haven fight: originStayed is false when
+    // the monster followed you out (the chase is its own business).
+    // The caller decides it was a Haven fight before the bearer moved.
+    markLeftHaven(f, originStayed) {
+      f = f || this.tbfight;
+      if (!f || f.noFlee || (this.state || {}).arenaContest) return false;
+      f.leftHaven = { originStayed: !!originStayed };
+      return true;
+    },
+    // The fight carries on without you. The monster goes back into the
+    // world with the wounds you gave it, on to Haven's door; the first
+    // healthy villager at home meets it there (a real fight,
+    // resolveWildMonsterEncounter, as at a raid's door). If it is still
+    // standing at Haven after that, it lingers at the treeline and eats from
+    // the stores each night until driven off (havenGrowthDaily).
+    havenLeftBehind(f) {
+      f = f || this.tbfight;
+      const lh = f && f.leftHaven;
+      if (!lh || lh.done) return null;
+      lh.done = true;
+      if (!lh.originStayed) return null;
+      const o = this.havenLeaveTarget(f);
+      if (!o) return null;
+      const mine = (f.fighters || []).filter(x => x && x.kind === 'monster' && (((x.mdef || {}).id || x.monsterId || x.id) === o.id));
+      const standing = mine.filter(x => x.alive && (x.hp || 0) > 0);
+      if (mine.length && !standing.length) return null;
+      const v = this.state.village || {};
+      const hx = v.px ?? 4, hy = v.py ?? 4;
+      const wms = this.worldMonsters();
+      let noun = 'it';
+      try { noun = this.articlePhrase(this.monsterNoun(o.id)); } catch (e) { console.warn('[haven] noun', e); }
+      const door = this.havenDoorBound(o);
+      // What happened at home rides on the escape's receipt too (tbEnd), so
+      // the screen you land on says it, not only Messages (pilot 2026-12-18).
+      const news = f.havenNews = [];
+      const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
+      if (wms.indexOf(o) < 0) {
+        const pre = (o.hp != null && isFinite(o.hp) && o.hp > 0) ? o.hp : (o.maxHp || 1);
+        o.hp = Math.max(1, Math.min(pre, Math.round((standing[0] && standing[0].hp) || pre)));
+        if (!door) {
+          o.lostYou = true; o.warned = false; o.warnTurns = 0;
+          wms.push(o);
+          this.touchTileScene(o.tx, o.ty);
+          this.syncMonsterAlias();
+          this.say(`You got clear. ${Noun} keeps to its own ground beside Haven.`);
+          news.push(`${Noun} keeps to its own ground beside Haven.`);
+          try { this.tele('haven_left_behind', { id: o.id, door: false }); } catch (e) { console.warn('[haven] tele', e); }
+          return { door: false };
+        }
+        const ox = o.tx, oy = o.ty;
+        o.tx = hx; o.ty = hy;
+        wms.push(o);
+        this.touchTileScene(ox, oy); this.touchTileScene(hx, hy);
+        this.syncMonsterAlias();
+      }
+      if (!door) return { door: false };
+      this.say(`You got clear, but it didn't leave. ${Noun} goes on to Haven's door.`);
+      news.push(`It didn't leave: ${noun} goes on to Haven's door.`);
+      const defenders = (v.roster || []).filter(id =>
+        id !== this.villagerId &&
+        !(v.away && v.away[id]) &&
+        !(this.isSheltered && this.isSheltered(id)) &&
+        ((v.health || {})[id] === undefined || (v.health || {})[id] > 40));
+      const sh = v.shielded || {};
+      defenders.sort((a, b) => ((sh[a] ? 1 : 0) - (sh[b] ? 1 : 0)));
+      let who = null, rec = null;
+      if (defenders.length) {
+        who = defenders[0];
+        rec = this.resolveWildMonsterEncounter(who, o, { raid: true });
+      }
+      let ref = 'Someone';
+      try { if (who) ref = this.firstRef ? this.firstRef(who) : this.displayName(who); } catch (e) { console.warn('[haven] name', e); }
+      const out = rec && rec.outcome;
+      let met = null;
+      if (!who) met = 'Nobody at home is fit to meet it.';
+      else if (out === 'vKill') met = `${ref} meets it at the door and puts it down.`;
+      else if (out === 'mFlee') met = `${ref} meets it at the door and stands it down. It runs.`;
+      else if (out === 'vFlee') met = `${ref} meets it at the door and barely gets away.`;
+      else if (out === 'vDie') met = `${ref} meets it at the door and dies there.`;
+      else if (out) met = `${ref} meets it at the door.`;
+      if (met) { this.say(met); news.push(met.charAt(0).toUpperCase() + met.slice(1)); }
+      const still = this.worldMonsters().indexOf(o) >= 0 && (o.hp || 0) > 0 && o.tx === hx && o.ty === hy;
+      if (still) {
+        if (!o.lingering) { o.lingerSince = (this.state.scholar || {}).day || 0; }
+        o.lingering = true;
+        try { if (this.lingerKeyFor) this.lingerKeyFor(o); } catch (e) { console.warn('[haven] linger key', e); }
+        this.say('It holds the treeline. It will eat from the stores every night until it is driven off.');
+        news.push('It holds the treeline and will eat from the stores every night until it is driven off.');
+      }
+      try { this.tele('haven_left_behind', { id: o.id, door: true, met: !!who, outcome: out || null, lingering: still }); } catch (e) { console.warn('[haven] tele', e); }
+      return { door: true, who, outcome: out || null, lingering: still };
+    },
+
     tbEnd(result) {
       const f = this.tbfight;
       if (!f || f.over) return;
@@ -49647,6 +49806,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           }
         }
       } catch (e) { console.warn('[titan] piece restore', e); }
+      try { if (result === 'fled' && f.leftHaven) this.havenLeftBehind(f); } catch (e) { console.warn('[haven] left behind', e); }
       // UNIFIED TRACKS (2026-10-14): snapshot before the narration clears it —
       // facing an alien player is System contact (strange track).
       let _alienFight = false;
@@ -50048,7 +50208,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // a death/succession must keep its own handoff. No reward, save or RNG.
       if(this.state===outcomeState && this.state.scholar===outcomeActor && this.villagerId===_fightBearer){
         const title={won:'You won the fight.',routed:'The enemy withdrew.',fled:'You escaped.',calmed:'The encounter ended peacefully.',lost:'You were defeated.'}[result] || 'The fight ended.';
-        this.feedback([title,...(f.lostItems||[]).map(name=>`Lost: ${name}.`),'Full encounter report in Messages.'].join('\n'));
+        this.feedback([title,...(f.lostItems||[]).map(name=>`Lost: ${name}.`),...(f.havenNews||[]),'Full encounter report in Messages.'].join('\n'));
       }
     },
 

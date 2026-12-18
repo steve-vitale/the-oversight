@@ -4,6 +4,7 @@
 // provides:
 //   - inviteToParty(vid)
 //   - dismissFromParty(vid)
+//   - npcLeavesParty(vid, reason), partyLeaveCheck() -> a member leaves when trust falls below the join line or fear passes 85 (not mid-fight; a would-be betrayer stays)
 //   - partyState()
 //   - partyMembers()
 //   - inParty(vid)
@@ -319,7 +320,39 @@
         trust: `"I don't trust you anymore. That's it. That's the whole reason."`,
       };
       this.say(`🚶 ${dname} leaves your party. ${lines[reason] || lines.goal}`);
+      // The role they held goes with them (party-formal.js).
+      try { if (this.clearRole) this.clearRole(vid); } catch (e) { console.warn('[party] leave role', e); }
       if (reason === 'angry' || reason === 'trust') this.bumpTrust(vid, -10);
+    },
+
+    // A party member leaves for a reason they can say (2026-12-17; the
+    // formal party had no way out but death, betrayal or dismissal, and
+    // npcLeavesParty was never called). The same causes as a pre-System
+    // follower drifting off (followerCheck): trust fallen below the line it
+    // took to join (partyTrustFloor), or terror (fear past 85). Not mid-
+    // fight; a member planning betrayal stays (it wants proximity). People,
+    // not dice: the check reads their trust and fear, nothing rolls.
+    partyLeaveCheck() {
+      if (!this.state.systemArrived) return [];
+      if (this.tbfight && !this.tbfight.over) return [];
+      const v = this.partyState();
+      const trust = v.trust || {};
+      const floor = this.partyTrustFloor ? this.partyTrustFloor() : 30;
+      const out = [];
+      for (const vid of [...(v.party || [])]) {
+        let intent = null;
+        try { intent = this.betrayalIntent ? this.betrayalIntent(vid) : null; } catch (e) { console.warn('[party] leave intent', e); }
+        if (intent) continue;
+        const t = trust[vid] === undefined ? 10 : trust[vid];
+        let n = null;
+        try { n = this.npcNeeds ? this.npcNeeds(vid) : null; } catch (e) { console.warn('[party] leave needs', e); }
+        const why = t < floor ? 'trust' : (n && n.fear > 85) ? 'scared' : null;
+        if (!why) continue;
+        this.npcLeavesParty(vid, why);
+        out.push({ vid, why });
+        try { this.tele('party_leave', { vid, why }); } catch (e) { console.warn('[party] leave tele', e); }
+      }
+      return out;
     },
 
     // ---------- PRE-SYSTEM FOLLOWERS ----------
@@ -1429,6 +1462,9 @@
     try {
       // Pre-System: followers volunteer.
       this.followerCheck();
+      // Post-System: a member whose trust fell below the line it took to
+      // join, or who is past terror, leaves the party (npcLeavesParty).
+      this.partyLeaveCheck();
       // Betrayal math ticks in the background.
       if (Math.random() < 0.3) this.betrayalSweep();
       // Party members stay near you on batch turns — they travel WITH you,
