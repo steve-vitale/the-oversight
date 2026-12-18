@@ -12,6 +12,7 @@
 //   - judgeApplication(app)
 //   - considerApplications()
 //   - havenDecisionsWaiting(), havenPointerTick() -> what waits in the Haven card, and the one-time line saying where to answer (2026-11-19)
+//   - leaverLands(vid) -> village id | 'road' | null: someone whose own goal was escape, a day past Haven's watch, is gone for good through the leave rule (sense review 2026-12-17 #6)
 //   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
 //   - debateIntake(app)
 //   - rejoinMembership()
@@ -1325,6 +1326,63 @@
       fresh.forEach(function (w) { said[w.id] = 1; });
       this.say('⌂ ' + fresh.map(function (w) { return w.label; }).join(', ') + ' — answered at Haven: stand on the Haven tile and open Place. (Place shows a dot while something waits.)');
       return fresh.length;
+    },
+    // leaverLands(vid): THE WALK-OUT ENDS SOMEWHERE (sense review 2026-12-17
+    // #6). Someone whose own goal is escape walks away from Haven at dawn
+    // (villager-objectives.js objPick LEAVE). A day past the watch they are
+    // gone for good, through the leave rule, never a ghost on the roster who
+    // still drinks Haven's water and dies as Haven's: home if it stands,
+    // else the nearest village Haven knows that thinks no worse of Haven and
+    // has room, else the road, by name (the same landing scatter.js gives
+    // the scattered; a road arrival may later be them again). Their own
+    // kept food goes with them (removeVillager). Returns the village id,
+    // 'road', or null when they were no longer on the roster.
+    leaverLands(vid) {
+      var v = this.state.village || {};
+      if ((v.roster || []).indexOf(vid) < 0 || vid === this.villagerId) return null;
+      var nm = 'Someone';
+      try { nm = String(this.displayName(vid)); } catch (e) { console.warn('[membership] leaver name', e && e.message); }
+      var self = this;
+      var standing = function (id) { var o = id ? self._migVillage(id) : null; return o && !o.extinct && (o.population | 0) > 0 ? o : null; };
+      var home = standing((v.homeOf || {})[vid]);
+      var dest = home;
+      if (!dest) {
+        var kid;
+        try { kid = this.playerKnowerId ? this.playerKnowerId() : undefined; } catch (e) { kid = undefined; }
+        var aw = (v.away || {})[vid] || {};
+        var fx = Number.isFinite(aw.nx) ? aw.nx : (v.px != null ? v.px : 4), fy = Number.isFinite(aw.ny) ? aw.ny : (v.py != null ? v.py : 4);
+        var best = null, bestD = Infinity;
+        var ovs = this.state.otherVillages || [];
+        for (var i = 0; i < ovs.length; i++) {
+          var ov = ovs[i];
+          if (!ov || ov.extinct || ov.id === 'haven' || !Number.isFinite(ov.x) || (ov.population | 0) <= 0) continue;
+          if ((ov.opinion || 0) < 0) continue;
+          try { if (this.knowsVillage && !this.knowsVillage(ov, kid)) continue; } catch (e) { console.warn('[membership] leaver knows', e && e.message); continue; }
+          try { if (this.villageRoom && this.villageRoom(ov) <= 0) continue; } catch (e) { console.warn('[membership] leaver room', e && e.message); continue; }
+          var dd = Math.abs(ov.x - fx) + Math.abs(ov.y - fy);
+          if (dd < bestD) { best = ov; bestD = dd; }
+        }
+        dest = best;
+      }
+      if (v.away) delete v.away[vid];
+      var day = (this.state.scholar || {}).day || 0;
+      if (dest) {
+        this.removeVillager(vid, 'left', { dest: dest.id });
+        this.say(home ? `🚶 ${nm} doesn't come back. They went home, the way they always meant to.` : `🚶 ${nm} doesn't come back. They found another fire to sit at.`);
+      } else {
+        var real = nm, age = 30;
+        try { var p = this.vpOf ? this.vpOf(vid) : null; if (p && p.name) real = String(p.name); if (p && p.age) age = p.age; } catch (e) { console.warn('[membership] leaver person', e && e.message); }
+        this.removeVillager(vid, 'scattered');
+        try {
+          var rd = this._roads();
+          rd.nomads = (rd.nomads | 0) + 1;
+          rd.wanderers = rd.wanderers || [];
+          rd.wanderers.push({ name: real, age: age, from: v.name || 'Haven', day: day, left: true });
+        } catch (e) { console.warn('[membership] leaver road', e && e.message); }
+        this.say(`🚶 ${nm} doesn't come back. They took the road alone.`);
+      }
+      try { if (this.journalNote) this.journalNote('village', 'left', nm + ' walked away from Haven and did not come back.'); } catch (e) { console.warn('[membership] leaver journal', e && e.message); }
+      return dest ? dest.id : 'road';
     },
     // migrationDaily: the two daily pulls. A village that has lost people to
     // Haven and holds a grudge may raid. A Haven villager whose trust is low

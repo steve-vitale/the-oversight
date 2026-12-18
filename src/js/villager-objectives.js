@@ -13,6 +13,8 @@
 //   - objResourceSee(vid)
 //   - objMaybeDepart(rid, node, atHaven, hx, hy)
 //   - objAwayStep(rid, node, away, hx, hy)
+//   - objFooting(vid, x, y, away) -> wound | null: a fall on the trip's own ground (sense review 2026-12-17 #13; replaces villageLives' wound roll)
+//   - villagerMishap(vid, dmg, how) -> health left: a trip wound through hurtVillager, with leech and field surgery when the bearer is beside them
 //   - objAskCompanion(vid, obj, hx, hy, opts)
 //   - objCommitGuardOffer(cid, offer)
 //   - objRallyFreshRaid(vid)
@@ -181,6 +183,18 @@
     ],
   };
 
+  // FOOTING (sense review 2026-12-17 #13; Steve 2026-12-17: "very few
+  // things in this should be dice driven"). A fall is the trip's own ground
+  // meeting the walker: open ground (meadow, trail, street, plaza, Haven)
+  // never throws anyone; roots and grove litter a little; wet rock, rubble
+  // and broken floors more; bog and thorn-thicket most. The dark doubles it.
+  // A bold walker keeps going where a careful one slows down; a practised
+  // field hand keeps their feet. The strain of bad ground builds with every
+  // step and spends itself in one fall: no roll decides whether anyone is
+  // hurt, only where they walked, when, and who they are.
+  var FOOTING = { forest_floor: 1, grove: 1, creek: 2, ruin: 2, building: 2, wetland: 3, thicket: 3 };
+  var FOOT_WORD = { forest_floor: 'roots on the forest floor', grove: 'roots in the grove', creek: 'wet rock at the creek', ruin: 'loose rubble in the ruin', building: 'a rotten floor', wetland: 'the bog', thicket: 'the thorn-thicket' };
+  var FALL_AT = 500; // strain one fall spends: a daily walker on wet rock falls about once in two months
   var DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
 
   var methods = {
@@ -429,11 +443,13 @@
       // the escape goal: they leave. Maybe for good. (kept from base)
       if (goal === 'escape') {
         o.kind = 'LEAVE'; o.purpose = 'leave'; o.state = 'ready';
-        // they walk AWAY — a far node, not the haven doorstep. Duration 999:
-        // the base return clock never brings them home.
+        // they walk AWAY — a far node, not the haven doorstep. A day on the
+        // road (4 parts), then they are gone for good: npcNodeTravel hands
+        // them to membership's leave rule (leaverLands), never home again
+        // and never a ghost on the roster (sense review 2026-12-17 #6).
         var ld = pick(DIRS8), ldist = 4 + Math.floor(R() * 3);
         o.tx = clampN(hx + ld[0] * ldist); o.ty = clampN(hy + ld[1] * ldist);
-        o.tightness = 8; o.partsLeft = 999;
+        o.tightness = 8; o.partsLeft = 4;
         o.indoor = false; o.targetVid = null; o.companion = null;
         // VILLAGER BRAIN (phase 1): gates still win, but they log through the
         // one dawn entry so the score log explains every pick.
@@ -1729,6 +1745,85 @@
       v.hurtGate[vid] = { day: today, satOut: sat };
       return !sat;
     },
+    // objFooting(vid, x, y, away): the strain of this step's ground, and the
+    // fall when it has built up (FOOTING above). The strain starts each person
+    // at a point read from their id, never a roll, so a village does not fall
+    // in step. Walk-outs (purpose 'leave') are no longer Haven's to hurt.
+    // Returns { dmg, ground } when they fall, else null.
+    objFooting(vid, x, y, away) {
+      if (!away || away.purpose === 'leave') return null;
+      var t = null;
+      try { t = this.tileAt ? this.tileAt(x, y) : null; } catch (e) { return null; }
+      var ground = t && t.type;
+      var f = FOOTING[ground] || 0;
+      if (!f) return null;
+      var v = this.state.village || {};
+      v.footing = v.footing || {};
+      if (v.footing[vid] == null) {
+        var h = 0, sid = String(vid);
+        for (var i = 0; i < sid.length; i++) h = ((h << 5) - h + sid.charCodeAt(i)) | 0;
+        v.footing[vid] = Math.abs(h) % FALL_AT;
+      }
+      var night = false;
+      try { night = !!(this.isNight && this.isNight()); } catch (e) { night = false; }
+      var temp = 'steady';
+      try { temp = this.npcTemper(vid); } catch (e) { temp = 'steady'; }
+      var tf = temp === 'bold' ? 1.5 : temp === 'cautious' ? 0.6 : 1;
+      var lvl = 0;
+      try { lvl = (this.villagerTrackLevel && this.npcXp) ? (this.villagerTrackLevel(this.npcXp(vid).field || 0) || 0) : 0; } catch (e) { lvl = 0; }
+      v.footing[vid] += f * (night ? 2 : 1) * tf / (1 + 0.5 * lvl);
+      if (v.footing[vid] < FALL_AT) return null;
+      v.footing[vid] -= FALL_AT;
+      // How bad: the ground, the dark, and a bold walker going down at speed.
+      var dmg = Math.min(28, 13 + 4 * f + (night ? 3 : 0) + (temp === 'bold' ? 2 : 0));
+      var nm = 'Someone';
+      try { nm = this.displayName(vid).split(' ')[0]; } catch (e) { nm = 'Someone'; }
+      var why = (night ? 'in the dark, ' : '') + (temp === 'bold' ? 'moving too fast on ' : 'a bad step on ') + (FOOT_WORD[ground] || 'bad ground');
+      var left = this.villagerMishap(vid, dmg, why);
+      if (left > 0 && this.playerAtHaven && this.playerAtHaven()) this.say('🩹 Word comes back: ' + nm + ' went down hard, ' + why + '. (health ' + left + '/100)');
+      try { if (this.tele) this.tele('trip_fall', { who: vid, ground: ground, night: night, temper: temp, dmg: dmg, purpose: away.purpose }); } catch (e) { console.warn('[objectives] fall tele', e); }
+      return { dmg: dmg, ground: ground };
+    },
+    // villagerMishap(vid, dmg, how): a trip wound, through hurtVillager (worn
+    // avoidance, death refusals and the death pipeline). When the bearer is
+    // beside them (same or next tile), leech takes half on the bearer and
+    // field surgery holds a lethal wound at 1. Returns health left (0 = dead).
+    villagerMishap(vid, dmg, how) {
+      var v = this.state.village || {};
+      v.health = v.health || {};
+      var cur = v.health[vid] !== undefined ? v.health[vid] : 100;
+      var beside = false;
+      try { var nd = this.npcNode(vid); beside = !!(this.map && nd && Math.abs(this.map.px - nd.nx) <= 1 && Math.abs(this.map.py - nd.ny) <= 1); } catch (e) { beside = false; }
+      var nm = 'Someone';
+      try { nm = this.displayName(vid); } catch (e) { nm = 'Someone'; }
+      var taken = dmg;
+      if (beside && this.hasAbility && this.hasAbility('leech')) {
+        var half = Math.ceil(dmg / 2);
+        taken = dmg - half;
+        this.state.scholar.health = Math.max(1, this.state.scholar.health - half);
+        var vt = v.trust = v.trust || {}; vt[vid] = Math.min(100, (vt[vid] || 10) + 5);
+        this.say('You step in to catch ' + nm + '. You take ' + half + ' of it. They owe you. (leech: trust +5)');
+        try { if (this.noteAbilityUse) this.noteAbilityUse('leech'); } catch (e) { console.warn('[objectives] leech note', e); }
+      }
+      if (beside && taken > 0 && cur - taken <= 0 && cur > 0 && this.hasKnowledgeUnlock && this.hasKnowledgeUnlock('field_surgery')) {
+        taken = cur - 1;
+        this.say(nm + '\'s wound would not close — so you close it. Boiled thread, steady hands, an hour you will not forget. ' + nm + ' lives. (Field surgery: held at 1 health.)');
+      }
+      try { this.hurtVillager(vid, taken, "a wound that wouldn't close"); } catch (e) { console.warn('[objectives] mishap hurt', e); }
+      var dead = false;
+      try { dead = (v.roster || []).indexOf(vid) < 0 || !!(this.vpOf(vid) || {}).dead; } catch (e) { dead = false; }
+      if (dead) {
+        if (this.playerAtHaven && this.playerAtHaven()) { try { this.say(this.griefLine(vid, nm, ' is gone. The fall was too much: ' + how + '.')); } catch (e) { this.say(nm + ' is gone. The fall was too much.'); } }
+        else {
+          var sch = this.state.scholar;
+          sch.awayNews = sch.awayNews || [];
+          if (sch.awayNews.length < 8) sch.awayNews.push('💀 ' + nm + ' died while you were gone: a fall on a trip, ' + how + '.');
+        }
+        try { if (this.deathGriefBeat) this.deathGriefBeat(vid); } catch (e) { console.warn('[objectives] grief beat', e); }
+        return 0;
+      }
+      return v.health[vid] !== undefined ? v.health[vid] : 100;
+    },
     objDepart(vid, obj, hx, hy, playerAtHaven) {
       // HEAL GATE (2026-10-13): hurt villagers are patched or sat out
       // (objHealGate) BEFORE the move. Returns true when they departed.
@@ -2079,6 +2174,9 @@
       // above is already clamped for every outbound walker, so the flag
       // changes nothing for them and unblocks only the walk home.
       if (nx !== ox || ny !== oy) this.npcSetNode(rid, nx, ny, returning);
+      // FOOTING: the ground they now stand on, walked at this hour, by this
+      // person. Falls come from the trip itself (objFooting).
+      try { if (this.objFooting) this.objFooting(rid, nx, ny, away); } catch (eF) { console.warn('[objectives] footing', eF); }
       // the walk costs: hunger up, energy down (npcNeeds is the engine's ledger)
       try {
         var nn = this.npcNeeds(rid);
@@ -2113,6 +2211,11 @@
           try {
             if (this.vbrainTellPlace) { this.vbrainTellPlace(rid, o.targetVid); this.vbrainTellPlace(o.targetVid, rid); }
           } catch (e) { console.warn('[objectives] tell place', e); }
+          // BARTER (moved from villageLives' roll, sense review 2026-12-17
+          // #13): two people who sat together trade. Heard if you are home.
+          try {
+            if (this.playerAtHaven && this.playerAtHaven()) this.say(this.displayName(rid) + ' and ' + this.displayName(o.targetVid) + ' traded something for something else. The barter economy stirs.');
+          } catch (e) { console.warn('[objectives] barter line', e); }
           o.state = 'returning';
         }
       }

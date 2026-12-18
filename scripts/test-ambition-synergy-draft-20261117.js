@@ -40,6 +40,13 @@ function withEnv(name, value, fn) {
   const off = withEnv('AMBITION_SYN', '0', () => A.priorityFor(G, 'survivalist', 'undying'));
   T.ok('FAILING CONTROL: AMBITION_SYN=0 leaves Rage off the list', off.indexOf('rage') < 0, off.slice(0, 5).join(','));
   s.synergies = ['undying_fury'];
+  const one = A.priorityFor(G, 'survivalist', 'undying');
+  T.ok('with Undying Fury found, Rage is still a partner of Unstoppable (a magic requires_any set)', one.indexOf('rage') > 0, one.slice(0, 6).join(','));
+  // Design change on purpose (2026-12-18, magic with magic): the builder now
+  // drafts every all-magic leg set of the path's synergies, requires_any sets
+  // included, so Rage is also a partner of Unstoppable (rage + iron_stomach /
+  // unbreakable). Both found: Rage is chased for neither.
+  s.synergies = ['undying_fury', 'unstoppable'];
   const after = A.priorityFor(G, 'survivalist', 'undying');
   T.ok('CONTROL: once Undying Fury is discovered, Rage is not chased', after.indexOf('rage') < 0, after.slice(0, 5).join(','));
 

@@ -514,11 +514,28 @@ function fieldHunt(P, ctx, turn) {
   if (packKg(s) > kg0) bump(ctx, 'plHuntGot_p' + P.part());
   return acted;
 }
-// Forage: the patch the place's choices put first (named plants you know
-// before unfamiliar green), until it gives nothing or the day turns.
+// Forage: stay and work the ground when the place offers it (one choice:
+// how long, until the bot's turn home; the sweeps run until then or until
+// the safe green is gone,
+// decisions-not-grind 2026-12-17); otherwise the patch the place's choices
+// put first (named plants you know before unfamiliar green), until it gives
+// nothing or the day turns.
 function fieldForage(P, ctx, turn) {
   const s = P.st().scholar;
   let acted = 0;
+  if (!(P.over() || P.inCombat() || P.part() >= turn || P.standoffRead())) {
+    // stay until the bot's own turn home: the length that ends there
+    const want = Math.min(2, turn - P.part());
+    const ws = (P.fieldChoices() || []).filter(c => /^work:/.test(c.id));
+    const w = ws.find(c => c.id === 'work:' + want) || ws.find(c => c.id === 'work:1');
+    if (w) {
+      const r = P.fieldDo(w.id);
+      bump(ctx, 'plField_work');
+      if (r && r.ok) { acted++; bump(ctx, 'plActions'); bump(ctx, 'plAct_Forage'); bump(ctx, 'plWorkSweeps', r.sweeps || 0); }
+      // the stay was the decision: what it left is ground to avoid, or no time
+      return acted;
+    }
+  }
   for (let t = 0; t < MAX_TRIES; t++) {
     if (P.over() || P.inCombat() || P.part() >= turn || monsterOnYou(P)) break;
     const pc = (P.fieldChoices() || []).find(c => c.group === 'forage' && /^patch:/.test(c.id) && !c.risky)

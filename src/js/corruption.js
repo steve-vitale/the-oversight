@@ -444,21 +444,33 @@
       } catch (e) { return false; }
     },
     // temptTick: a corrupt villager tempts or pressures the player. Rare.
+    // NO COIN (dice census #8, 2026-12-17; was 5% a day): they offer when
+    // they SEE you hungry. A corrupt resident (corruption 55+) within sight
+    // of you, while your belly is under a quarter full, offers once for that
+    // hunger; eat past half full and the next hunger is a new chance. The
+    // most corrupt one present makes the offer.
     temptTick() {
       try {
         if (this.over) return;
-        if (R() > 0.05) return;
         const v = this.state.village || {};
+        const s = this.state.scholar || {};
+        let cap = 3000; try { cap = this.kcalCap ? this.kcalCap() : 3000; } catch (e) { console.warn('[corruption] tempt cap', e); }
+        const belly = (s.kcal || 0) / Math.max(1, cap);
+        if (belly >= 0.5) { s._temptedHunger = false; return; }
+        if (belly >= 0.25 || s._temptedHunger) return;
+        let near = [];
+        try { near = (this.witnesses && this.witnesses(6)) || []; } catch (e) { console.warn('[corruption] tempt witnesses', e); }
         const cands = (v.roster || []).filter(id => {
-          if (id === this.villagerId) return false;
+          if (id === this.villagerId || !near.includes(id)) return false;
           let vp = null; try { vp = this.vpOf(id); } catch (e) {}
           if (vp && vp.dead) return false;
           return clamp100((v.corruption || {})[id]) >= 55;
         });
         if (!cands.length) return;
-        const vid = cands[Math.floor(R() * cands.length)];
+        cands.sort((a, b) => clamp100((v.corruption || {})[b]) - clamp100((v.corruption || {})[a]));
+        const vid = cands[0];
+        s._temptedHunger = true;
         const nm = this.displayName ? this.displayName(vid).split(' ')[0] : 'Someone';
-        const s = this.state.scholar;
         // an offer: real meat, real choice. Take it or leave it — both are on you.
         const meat = this.humanMeatItem(1);
         s.inventory.push(meat);

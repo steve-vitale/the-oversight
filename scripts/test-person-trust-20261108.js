@@ -238,6 +238,31 @@ const BASELINE = {
   // gives the pin above exactly (FORAGE 10, HUNT 15, entries 82, maxTrust
   // 67). Measured twice, identical. Only the failing kinds move; tolerance
   // stays ±25%; no assertion loosened.
+  // Re-pinned 2026-12-17 (agent/w10, sense review items, on purpose): a
+  // leaver now leaves Haven a day after walking out (membership.js
+  // leaverLands) instead of walking a 999-part trip on the roster; trip
+  // falls replace villageLives' wound roll; the ladder and every stage beat
+  // wait for the System and the rungs are 30/64/96, so headliners are cast
+  // on other days. This seed's 30-day errands move: FORAGE 7 -> 3, EAT
+  // 19 -> 29, HUNT 8 -> 13 leave the bar; WATER 203, SEEK 13, LEAVE 1 stay
+  // inside; entries 68, maxTrust 74, trustedOpen 6. Bisected: the base
+  // 302942de7 passes the previous pin; the leaver change alone fails
+  // (FORAGE 3, EAT 13, HUNT 16); with trip falls and the reads added only
+  // HUNT 12 fails; the stage pacing gives the numbers here. Measured twice,
+  // identical. Only the failing kinds move; tolerance stays ±25%; no
+  // assertion loosened.
+  // Re-pinned 2026-12-17 (agent/w10, dice census #8, on purpose: the
+  // social coin flips became people; betrayal intent, the sweep, strike,
+  // temptation, plot brooding, leadership friction, naming, obedience, moot
+  // attendance and theft confrontation decide from the person instead of
+  // Math.random). FORAGE 3 -> 8 and EAT 29 -> 21 leave the bar; WATER 220,
+  // HUNT 11, SEEK 14, LEAVE 1 stay inside; entries 87, maxTrust 85,
+  // trustedOpen 8. Bisected by file, each alone on 987f2eb3d: game.js gives
+  // the previous pin exactly; party.js alone (FORAGE 4, HUNT 5), betrayal.js
+  // alone (FORAGE 7) and corruption.js alone (EAT 23, HUNT 9) each move it:
+  // every removed draw reshuffles the shared RNG stream. Measured twice,
+  // identical. Only the failing kinds move; tolerance stays ±25%; no
+  // assertion loosened.
   // Re-pinned 2026-12-17 (wildlife regrowth from births, not a coin flip,
   // on purpose: Steve "ver few things in this should be 'dice3 driven",
   // game.js simEcology, agent/w9): the tile counts and the shared RNG move,
@@ -299,7 +324,28 @@ const BASELINE = {
   // agent/w9 8b58d82eb, on purpose: Steve "ver few things in this should be
   // 'dice3 driven"). Measured twice, identical. Only the failing kind moves;
   // tolerance stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 28, VISIT: 6, FORAGE: 25, SEEK: 12, HUNT: 32 },
+  // Re-pinned 2026-12-18 on the merged tree (agent/w10 + garden-revamp-goals
+  // 8ce002014; agent/w10's two re-pins above were taken on its own side):
+  // FORAGE 25 -> 13 and HUNT 32 -> 41 leave the bar; WATER 55, EAT 34, SEEK
+  // 14, LEAVE 1 stay inside; entries 83, maxTrust 60, trustedOpen 7. Bisected
+  // by file, each agent/w10 file alone on 8ce002014 (which passes the
+  // previous pin): betrayal.js alone gives SEEK 17, corruption.js alone
+  // FORAGE 14 and EAT 20; abilities.json, abilityActions.js and encounters.js
+  // alone leave it unchanged. Every removed draw reshuffles the shared RNG
+  // stream (agent/w10's design changes on purpose: leavers land, trip falls,
+  // stage pacing, the social coin flips become people). Measured twice on
+  // the merged tree, identical. Only the failing kinds move; tolerance stays
+  // ±25%; no assertion loosened.
+  // Re-pinned 2026-12-18 (ascension counts magic-with-magic synergies only,
+  // Lead Q2 (c), on purpose: villagers who were gods by accident are not):
+  // EAT 34 -> 36 is the only kind outside tolerance; WATER 55, FORAGE 13,
+  // SEEK 14, HUNT 41, LEAVE 1 stay inside; entries 81, maxTrust 60,
+  // trustedOpen 7. Bisected on archived trees: 287860319 gives EAT 34 (passes
+  // the previous pin), 66b502782 (the ascension change alone on top) gives
+  // EAT 36, as do 7f44390c6, 6aa8ef435 and the tip. Measured twice,
+  // identical. Only the failing kind moves; tolerance stays ±25%; no
+  // assertion loosened.
+  kinds: { LEAVE: 1, WATER: 61, EAT: 36, VISIT: 6, FORAGE: 13, SEEK: 12, HUNT: 41 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];

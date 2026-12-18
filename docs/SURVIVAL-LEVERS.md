@@ -2268,6 +2268,21 @@ Levers (`src/data/godpaths.json`):
 - `rules.capstone`: `synergiesNeeded` 2 (discovered synergies that use an
   ability of the path), `minWave` 0 and `minDay` 0 (no floor), `deedGates`
   false (the deeds are recorded but no longer gate). Same rule for every god.
+- `rules.capstone.synergyLegs` "magic" (Lead Q2 (c), 2026-12-18; before:
+  any leg). A synergy counts toward `synergiesNeeded` only when the person
+  holds one of its leg sets made entirely of magic-lane abilities (or of
+  synergies that are themselves magic with magic). Human-skill legs learned
+  in ordinary play no longer complete a god (godhood.js `magicSynergySets`,
+  `synergyCountsToward`). The reference bot drafts only magic legs.
+  Non-goal seeds, same observer:
+  - playloop bot, 9101-9108, 90 days: player gods 6/8 → 0/8, villager gods
+    49 → 2 (1,749 → 86 god-days);
+  - reference bot, 9101-9104: player gods 3/4 → 1/4, villager gods 23 → 1;
+  - w14's round-2 recipes, buildseek, 45 days: 6 of 6 ascended → 2 of 6.
+    The two that still ascend reach their own path's god: Unkillable at day
+    51, and at day 67 (was two gods from day 35).
+  - Warning: mean end day fell on the playloop seeds (110 → 92). See
+    `evidence/2026-12-18/ascension-magic-legs`.
 - Turn the Pain `painMult` 3; Take the Wound `reflect` 0.5; Raise Echo
   `rounds` 0 (until the fight ends); Phase Out `perFight` 0 (once a round,
   100 kcal each); Phoenix `riseHpFrac` 1 (rises whole, player and villager).

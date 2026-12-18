@@ -9,6 +9,7 @@
 //   - queueHarvestMeal(eater, draw, route, nourishment)
 //   - foodMarker()
 //   - cleanCarcass()
+//   - preyBoltPreview(a) -> {x, y, dir, edge} | {boxed} | {scatter} | {water} | {spent} | {stuck}: where a struck animal would bolt from where you stand now, by preyReaction's own rule (Track reads it: sense review 2026-12-17 #14)
 //   - carcassToMeat()
 //   - cookFood()
 //   - renderFat()
@@ -2383,6 +2384,41 @@
         return true;
       }
       return false;
+    },
+
+    // preyBoltPreview(a): TRACK READS THE BOLT (sense review 2026-12-17 #14).
+    // Where this animal would run if your strike sent it off, from where you
+    // stand now, by preyReaction's own rule: away from you, one tile, the
+    // same three tries in the same order, the same blocking cells. Boxed in
+    // (both of its ways out blocked) it can hardly bolt at all (preyReaction
+    // caps the flee chance), which is what a tracker repositions for. A
+    // strike from its own tile scatters it past you (no line to read); a
+    // diver dives; a spent animal cannot run. Reads only; draws nothing.
+    preyBoltPreview(a) {
+      if (!a || a.mx == null) return null;
+      if (a.pstate === 'winded') return { spent: true };
+      if (this.encWaterPrey && this.encWaterPrey(a.id)) return { water: true };
+      const s = this.state.scholar;
+      const px = s.mx ?? 4, py = s.my ?? 4;
+      const dx = Math.sign(a.mx - px), dy = Math.sign(a.my - py);
+      if (!dx && !dy) return { scatter: true };
+      const detail = this.genDetail(this.map.px, this.map.py);
+      const BLOCKS = { wall: 1, water: 1, bigtree: 1, tree: 1, tent: 1, fire: 1 };
+      const open = (ox, oy) => {
+        const nx = Math.max(0, Math.min(8, a.mx + ox)), ny = Math.max(0, Math.min(8, a.my + oy));
+        const cell = detail[ny] && detail[ny][nx];
+        return !BLOCKS[cell];
+      };
+      if (!open(dx, dy) && !open(-dy, dx)) return { boxed: true };
+      const DIRW = { '0,-1': 'north', '1,-1': 'north-east', '1,0': 'east', '1,1': 'south-east', '0,1': 'south', '-1,1': 'south-west', '-1,0': 'west', '-1,-1': 'north-west' };
+      for (const [ox, oy] of [[dx, dy], [-dy, dx], [dx, 0]]) {
+        const nx = Math.max(0, Math.min(8, a.mx + ox)), ny = Math.max(0, Math.min(8, a.my + oy));
+        if (nx === a.mx && ny === a.my) continue;
+        const cell = detail[ny] && detail[ny][nx];
+        if (BLOCKS[cell]) continue;
+        return { x: nx, y: ny, dir: DIRW[(nx - a.mx) + ',' + (ny - a.my)] || 'away', edge: nx === 0 || nx === 8 || ny === 0 || ny === 8 };
+      }
+      return { stuck: true };
     },
 
     // ---------- THE BANK: food is humanity's superpower ----------

@@ -123,7 +123,9 @@ function abortFight(Game) {
   ok('multi-take same ac: counted once', n0() === 4, 'got ' + n0());
 
   // ---------- scenario scaffolding ----------
-  const stageReady = () => { Game.state.systemArrived = true; s.day = 47; s.integration = 85; pg().baseBreadth = 0; };
+  // Sense review 2026-12-17 #4: arcs follow earned standing (Arc II needs
+  // Village Standing, Arc III Regional). The rig holds Regional Standing.
+  const stageReady = () => { Game.state.systemArrived = true; Game.state._ladderPeakStage = Math.max(2, Game.state._ladderPeakStage | 0); s.day = 47; s.integration = 85; pg().baseBreadth = 0; };
   const setBreadth = (n) => {
     Game.state.codex.plants = {};
     Game.state.codex.monsters = {}; Game.state.codex.animals = {};

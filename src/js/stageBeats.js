@@ -59,7 +59,10 @@
     _stageDetect(def) {
       const d = (def && def.detect) || {};
       try {
-        if (d.kind === 'wake') return !!this.state.systemArrived;
+        // Every stage is the System's show: none plays before it wakes
+        // (sense review 2026-12-17 #4: ladder beats fired on days 2-5).
+        if (!this.state.systemArrived) return false;
+        if (d.kind === 'wake') return true;
         if (d.kind === 'wave') return (typeof this.unlockedWave === 'function') && this.unlockedWave() >= (d.n | 0);
         if (d.kind === 'ladder') return (typeof this.ladderPeakStage === 'function') && this.ladderPeakStage() >= (d.n | 0);
         if (d.kind === 'rank') return (typeof this.scaleRank === 'function') && RANKS.indexOf(this.scaleRank()) >= RANKS.indexOf(d.rank);

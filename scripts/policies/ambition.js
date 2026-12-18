@@ -198,11 +198,18 @@ function priorityFor(Game, path, sub) {
 }
 // synergyPartners(Game, path): ability legs missing from this path's
 // undiscovered synergies, nearest-complete first (one missing leg before two).
-function pathSynergyIds(Game, path) {
+// MAGIC WITH MAGIC (2026-12-18): when the rule counts only all-magic leg
+// sets (rules.capstone.synergyLegs 'magic'), a builder who reads the
+// ascension hint (it names only those) drafts only the legs of those sets
+// (synergyPartners), requires_any sets included.
+function pathGodReq(Game, path) {
   const D = gp(Game), god = ((((D || {}).paths || {})[path] || {}).god) || {};
   let gh = null;
   try { const GH = (globalThis.Scattering || {}).Godhood; gh = GH && GH.byId ? GH.byId(god.id) : null; } catch (e) { gh = null; }
-  return ((gh && gh.requires && gh.requires.synergies) || []);
+  return (gh && gh.requires) || {};
+}
+function pathSynergyIds(Game, path) {
+  return pathGodReq(Game, path).synergies || [];
 }
 function synergyPartners(Game, path) {
   const ids = new Set(pathSynergyIds(Game, path));
@@ -210,8 +217,17 @@ function synergyPartners(Game, path) {
   const held = new Set(heldIds(Game));
   const abil = new Set((((Game.data || {}).abilities) || []).map(a => a && a.id));
   const rows = [];
+  const req = pathGodReq(Game, path);
+  const magicOnly = req.synergyLegs === 'magic';
   for (const sy of ((Game.data || {}).synergies || [])) {
     if (!ids.has(sy.id) || found.has(sy.id)) continue;
+    if (magicOnly) {
+      for (const set of ((req.magicSynergySets || {})[sy.id] || [])) {
+        const miss = set.filter(l => !held.has(l) && abil.has(l));
+        if (miss.length && miss.length <= 2) rows.push({ miss, n: miss.length });
+      }
+      continue;
+    }
     const legs = (sy.requires || []).map(l => String(l)).filter(l => !l.includes(':'));
     if (legs.length !== (sy.requires || []).length || legs.some(l => !abil.has(l))) continue; // ability legs only
     const miss = legs.filter(l => !held.has(l));
@@ -323,7 +339,8 @@ function guardSheet(Game, ctx, mode, forced) {
     if (pref && isLevel) {
       const entries = (s.abilities || []).map(e => typeof e === 'string' ? { id: e, base: e } : { id: e.id, base: e.evolvedFrom || e.id });
       const rank = (id) => { const i = pri.indexOf(id); return i < 0 ? Infinity : i; };
-      const out = entries.filter(e => e.id !== 'fusion_reactor' && rank(e.base) > rank(pref))
+      const godKit = has(Game, 'buildGodKit') ? Game.buildGodKit('player') : new Set(); // a god keeps its kit
+      const out = entries.filter(e => e.id !== 'fusion_reactor' && !godKit.has(e.base) && rank(e.base) > rank(pref))
         .sort((a, b) => (rank(b.base) - rank(a.base)) || (score(a.base, { without: a.base }) - score(b.base, { without: b.base })))[0];
       if (out) { Game.chooseAbility(pref, out.id); bump(ctx, 'ambGuardPathSwapped'); return; }
       if (has(Game, 'keepAbilities')) { Game.keepAbilities(); bump(ctx, 'ambGuardKept'); return; }
@@ -339,7 +356,8 @@ function guardSheet(Game, ctx, mode, forced) {
       return;
     }
   } else if (isLevel && has(Game, 'buildDecide')) {
-    const mine = held.filter(id => id !== 'fusion_reactor');
+    const godKit = has(Game, 'buildGodKit') ? Game.buildGodKit('player') : new Set(); // a god keeps its kit
+    const mine = held.filter(id => id !== 'fusion_reactor' && !godKit.has(id));
     // A build that breaks the rule now (a successor arrives with their own
     // named class) takes any swap that mends it; otherwise only a better one.
     const broken = !ruleHolds(Game, mode, held, forced);

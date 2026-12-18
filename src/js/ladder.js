@@ -1,6 +1,6 @@
 // @ontology
 // system: ladder
-// description: The Standing ladder — the victory-gating redesign (Steve 2026-11-07: "Yes build it and test it."). One ladder, four rungs (Village 12 / Regional 26 / National 40 counted points, cumulative), filled by five kinds of village work (Fight, Forage, Craft, Talk, Explore) with a per-track cap (60% of the current cumulative threshold) so no one kind of work can carry a rung alone. A second bar beside Standing (standing.js): Standing opens waves, the ladder opens seats (leg 2's surgery). Village-level computed bar, reads existing state only, never the scholar alone.
+// description: The Standing ladder — the victory-gating redesign (Steve 2026-11-07: "Yes build it and test it."). One ladder, four rungs (Village 30 / Regional 64 / National 96 counted points, cumulative, set by simulation 2026-12-17; earned work only, ranked once the System has arrived), filled by five kinds of village work (Fight, Forage, Craft, Talk, Explore) with a per-track cap (60% of the current cumulative threshold) so no one kind of work can carry a rung alone. A second bar beside Standing (standing.js): Standing opens waves, the ladder opens seats (leg 2's surgery). Village-level computed bar, reads existing state only, never the scholar alone.
 // provides:
 //   - ladderCfg()
 //   - ladderCapstones()
@@ -125,9 +125,15 @@
     // amendment, never a mid-run retune.
     ladderCfg() {
       return {
-        thresholds: [12, 26, 40], // cumulative: Village, Regional, National
+        // SET BY SIMULATION (sense review 2026-12-17 #4): at 12/26/40 every
+        // rung fell inside the first three weeks (Village day 2, National
+        // day 14-23). Counting earned work only, after the System, 30/64/96
+        // spreads them: Village ~d14-22, Regional ~d32-46, National
+        // ~d52-70 (playloop / capable, seeds 610001-610012, evidence
+        // 2026-12-17/stage-pacing).
+        thresholds: [30, 64, 96], // cumulative: Village, Regional, National
         stageNames: ['Unranked', 'Village Standing', 'Regional Standing', 'National Standing', 'Galactic Seat'],
-        capFrac: 0.6, // one track counts at most 60% of the next rung's threshold (7 @ 12; 15 @ 26; 24 @ 40)
+        capFrac: 0.6, // one track counts at most 60% of the next rung's threshold (18 @ 30; 38 @ 64; 57 @ 96)
         fightPerLedger: 2, // 1 Fight point per 2 wave-ledger points, waves 3-5 only
         fightWaves: [3, 4, 5],
         foragePerXp: 12, // 1 Forage point per 12 summed field XP (whole field total — see the explore-discovery-gap rule)
@@ -200,9 +206,14 @@
     _ladderSummedXp(track) {
       try {
         let total = 0;
+        // EARNED WORK ONLY (sense review 2026-12-17 #4): the System prices
+        // what the village DID, so the occupation lean every record is seeded
+        // with on first touch (tracks.js npcXp / playerTracks) is taken back
+        // out. Counting it put Village Standing on day 2, before the System
+        // had even woken, and let every newcomer raise the ladder by walking in.
         try {
           const pt = (typeof this.playerTracks === 'function') ? this.playerTracks() : null;
-          if (pt && pt[track]) total += ((pt[track].xp | 0) || 0);
+          if (pt && pt[track]) total += Math.max(0, ((pt[track].xp | 0) || 0) - this._ladderLean(this.villagerId, track, 'player'));
         } catch (e) { warn('_ladderSummedXp scholar', e); }
         const roster = ((this.state && this.state.village && this.state.village.roster) || []);
         const scholarId = this.villagerId;
@@ -216,11 +227,28 @@
           if (!living) continue;
           try {
             const x = (typeof this.npcXp === 'function') ? this.npcXp(vid) : null;
-            if (x) total += ((x[track] | 0) || 0);
+            if (x) total += Math.max(0, ((x[track] | 0) || 0) - this._ladderLean(vid, track, 'npc'));
           } catch (e) { warn('_ladderSummedXp npc', e); }
         }
         return total;
       } catch (e) { warn('_ladderSummedXp', e); return 0; }
+    },
+
+    // _ladderLean(vid, track, who): the starting lean a track record was
+    // seeded with (tracks.js: occupation trackLean, clamped below the first
+    // threshold; the bearer's is rounded too). Read from the same data the
+    // seed used, so nothing new is stored.
+    _ladderLean(vid, track, who) {
+      try {
+        const p = (typeof this.getPerson === 'function') ? this.getPerson(vid) : null;
+        const lean = (typeof this.occupationLean === 'function') ? (this.occupationLean(p && p.occupationId) || {}) : {};
+        if (!lean[track]) return 0;
+        let first = 18;
+        if (who === 'player' && typeof this.trackThresholds === 'function') first = (this.trackThresholds('player') || [])[0] || 1;
+        else { const T = (typeof this.trackData === 'function') ? (this.trackData() || {}) : {}; first = (T.thresholds || [3])[0]; }
+        const v = who === 'player' ? Math.round(lean[track]) : lean[track];
+        return Math.max(0, Math.min(first - 1, v));
+      } catch (e) { warn('_ladderLean', e); return 0; }
     },
 
     // _ladderSeasonedRegionalLinks: the exact source Standing's diplomacy
@@ -352,8 +380,12 @@
           for (const k of TRACKS) c += Math.min(tracks[k], cap);
           return c;
         };
+        // NO STANDING BEFORE THE SYSTEM (sense review 2026-12-17 #4): the
+        // ladder is the System's ranking of Haven, so no rung is held until
+        // it has arrived (the work done before still counts once it has).
         let stage = 0;
-        for (let s = 1; s <= 3; s++) {
+        const sysOn = !!(this.state && this.state.systemArrived);
+        for (let s = 1; s <= 3 && sysOn; s++) {
           if (countedAt(s) >= T[s - 1]) stage = s;
           else break;
         }
@@ -457,6 +489,7 @@
     ladderTick() {
       try {
         if (!this.state || !this.state.scholar || this.over) return;
+        if (!this.state.systemArrived) return; // the System has to be here to rank anyone
         const L = this.villageLadder();
         const st = this.state;
         if (L.stage > (st._ladderPeakStage | 0)) {

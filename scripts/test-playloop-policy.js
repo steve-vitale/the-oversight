@@ -172,6 +172,29 @@ function ok(name, cond, extra) {
       G2.journeyEnd();
     } else ok('a bearer moved onto the journey\'s end has walked it (skipped: the first leg met trouble)', true);
 
+    // 3b. Carried back off the route after its end was found blocked (a
+    // creek seen from the step before, then a flee back; seed 7 day 4 on
+    // the merged tree, 2026-12-18): re-aimed toward the blockage, never
+    // "lost" while standing on known ground.
+    {
+      if (G2.state.journey) G2.journeyEnd();
+      G2.map.px = G2.state.village.px ?? 4; G2.map.py = G2.state.village.py ?? 4;
+      const kk = G2.journeyKinds().find(x => x.plans.some(q => q.path.length >= 2));
+      const pp = kk && kk.plans.find(q => q.path.length >= 2);
+      if (pp) {
+        G2.journeyStart(pp);
+        const end = pp.path[pp.path.length - 1];
+        if (G2.markSeen) G2.markSeen(end.x, end.y, 'shared', 'test');
+        const tb = G2.travelBlockage;
+        G2.travelBlockage = function (x, y) { if (x === end.x && y === end.y) return { kind: 'blockage', blockType: 'creek', x, y }; return tb.apply(this, arguments); };
+        G2.state.journey.at = 1; // walked the first step, then carried back to the start
+        let r = null;
+        try { r = await quietLog(() => G2.journeyLeg()); } finally { G2.travelBlockage = tb; }
+        ok('carried back off the route with its end found blocked: re-aimed, not lost', !!r && r.interrupted !== 'lost', JSON.stringify({ r, kind: kk.id, path: pp.path }));
+        G2.journeyEnd();
+      } else ok('carried back off the route with its end found blocked (skipped: no two-step plan)', true);
+    }
+
     // 4. No known way home: a blind way home, not none.
     const h = { x: G2.state.village.px ?? 4, y: G2.state.village.py ?? 4 };
     let far = null;

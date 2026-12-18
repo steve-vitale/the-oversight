@@ -18,7 +18,8 @@ const K=require('./lib'),T=K.reporter('local trails and reviewed meals');
  const said=[];const say=G.say;G.say=function(line,...args){said.push(String(line));return say.call(this,line,...args);};
  G.state.codex.animalEncounters={gila_monster:20};s.animal=null;
  G.useAbility('game_sense','read_sign');
- T.ok('a lifetime sighting is not reported as fresh local sign',said.some(t=>/No fresh local trail/.test(t))&&!said.some(t=>/fresh enough to follow|Gila Monster/.test(t)));
+ // Sense review 2026-12-17 #14: with no animal here Read Sign is not offered; pressed anyway it refuses with "No fresh sign here to read."
+ T.ok('a lifetime sighting is not reported as fresh local sign',said.some(t=>/No fresh (local trail|sign here)/.test(t))&&!said.some(t=>/fresh enough to follow|Gila Monster/.test(t)));
  said.length=0;const stateBefore=JSON.parse(JSON.stringify(G.state));G.useAbility('blood_trail','follow_blood');
  // The existing telemetry records attempted calls, including refusals. Every
  // other complete state field must stay byte-equal; do not hide an XP debit.
@@ -34,6 +35,8 @@ const K=require('./lib'),T=K.reporter('local trails and reviewed meals');
  s.animal={id:'gila_monster',mx:7,my:4,aware:.2,pstate:'graze'};
  G.encIdentifyAnimal('gila_monster');said.length=0;G.useAbility('game_sense','read_sign');
  T.ok('a learned species is named from the current encounter',said.some(t=>/Gila Monster, 3 squares east/.test(t)));
+ // Sense review 2026-12-17 #14: Read the Beast is for an animal you do not know yet (it teaches it), so the read runs on a fresh, unknown one.
+ G.state.codex.animalEncounters={gila_monster:1};if(G.state.codex.animals)delete G.state.codex.animals.gila_monster;
  s.animal={id:'gila_monster',mx:7,my:4,aware:.2,pstate:'winded'};
  said.length=0;G.useAbility('animal_ken','read_beast');
  T.ok('read beast reflects actual exhaustion rather than a random condition',said.some(t=>/winded/.test(t))&&!said.some(t=>/hungry|sick/.test(t)));

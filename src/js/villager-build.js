@@ -11,6 +11,7 @@
 //   - npcLearnAbility(vid, abilityId, level, source) -> true if knowledge rose
 //   - villagerTargetBuild(vid) -> up to 6 ability ids they are building toward (from what they know)
 //   - buildDecide(who, offerIds, opts) -> {pick, replace} | {keep: true}; the swap-or-keep rule for both
+//   - buildGodKit(who) -> Set of held ability ids an active godhood's recognition rests on (never the swap-out choice)
 //   - villagerLevelUpOffers(vid, track, level) -> the player's sheet for them: 3 of the next 6 unheld kit abilities (godpath.js kitSheet, the same function)
 //   - villagerResolveLevelUps(vid) -> resolves queued sheets: pick by buildScore, swap or keep; defers to seek knowledge when they know too little
 //   - villagerWantsKnowledge(vid) -> 'sheet' | 'build' | null
@@ -33,6 +34,7 @@
 //   - knowledge_gates_planning: an ability nobody told them about scores 0; the sheet shows its offers (L2), held = L3 (code: abilityKnowledge, buildScore)
 //   - seek_not_drift: a villager whose build knowledge is too thin defers a sheet (max 3 days) and seeks knowledge instead (code: villagerResolveLevelUps, villagerSeekKnowledge)
 //   - swap_or_keep_same_rule: full slots -> the best offer replaces the weakest held only if it beats it by more than 1, else keep (code: buildDecide)
+//   - god_keeps_kit: a god's kit (its path's pool, payoffs, class pieces and the legs of its held path synergies) is never the swap-out choice, like the reactor; offers from the god's own path score as before (code: buildGodKit, buildDecide)
 //   - you_become_that_villager: on the mantle, scholar.abilities/tracks/levelUpQueue/deedDay/godhood/inventory/equipped/languages are REPLACED by the successor's own villager records (npcAbilities, npcXp + pending sheets, npcDeedDay, npcGodhood, person.items/equipped/stashed, person.languages + occupation polyglot); integration, slots, Codex knowledge, ledger, trust and village state stay with the office (code: mantleBecome, ledger.js playerDeath)
 //   - gear_greedy_no_hoard: equipped gear is never taken; spares go to whoever gains most; armory weapons go to the biggest gain first, one per villager per day, the old weapon goes back (code: villagerGearDay)
 // consumes:
@@ -154,6 +156,52 @@
     _buildOwned(who) {
       if (isPlayerWho(this, who)) return this.ownedAbilityIds ? this.ownedAbilityIds() : this._buildHeld(who);
       return this.npcOwnedIds ? this.npcOwnedIds(who) : this._buildHeld(who);
+    },
+    // buildGodKit(who): THE GOD KEEPS ITS KIT (broken-build search #4,
+    // 2026-12-17; Steve: "They should pretty much be end game, and not
+    // looking to renounce their godhood."). For each active godhood: the
+    // abilities its recognition rests on, read from its own ascension gate
+    // (godhood.js poolProgress / godhoodCloseness): the path's ability pool,
+    // its payoffs, the class pieces of the path's subclasses (payoff,
+    // enablers, tie), and both legs of every path synergy they hold. Only
+    // the held ones are returned. The build brain never offers these up.
+    buildGodKit(who) {
+      const out = new Set();
+      try {
+        const S = globalThis.Scattering || {};
+        const GH = S.Godhood;
+        if (!GH || !GH.byId) return out;
+        const v = this.state.village || {};
+        const me = isPlayerWho(this, who);
+        const rec = me ? (this.state.scholar || {}).godhood : (v.npcGodhood || {})[who];
+        const active = (rec && rec.active) || [];
+        if (!active.length) return out;
+        const held = new Set(this._buildHeld(who));
+        const syns = new Set(me ? ((this.state.scholar || {}).activeSynergies || []) : ((v.npcSynergies || {})[who] || []));
+        const synDefs = (this.data && this.data.synergies) || [];
+        const kit = new Set();
+        for (const gid of active) {
+          const gh = GH.byId(gid);
+          if (!gh) continue;
+          const req = gh.requires || {};
+          for (const id of (req.abilityPool || req.abilities || [])) kit.add(id);
+          for (const id of (req.coreAbilities || [])) kit.add(id);
+          const subs = ((((S.GODPATHS || {}).paths || {})[req.path || gh.path] || {}).subclasses) || {};
+          for (const k of Object.keys(subs)) {
+            const sc = subs[k] || {};
+            if (sc.payoff) kit.add(sc.payoff);
+            for (const id of (sc.enablers || [])) kit.add(id);
+            if (sc.tie) kit.add(sc.tie);
+          }
+          for (const sid of (req.synergies || [])) {
+            if (!syns.has(sid)) continue;
+            const sd = synDefs.find(x => x && x.id === sid);
+            for (const id of ((sd && sd.requires) || [])) kit.add(id);
+          }
+        }
+        for (const id of held) if (kit.has(id)) out.add(id);
+      } catch (e) { warn('buildGodKit', e); }
+      return out;
     },
     _buildSlots(who) {
       if (isPlayerWho(this, who)) { try { return this.abilitySlots(); } catch (e) { warn('abilitySlots', e); return 6; } }
@@ -451,8 +499,9 @@
       const held = this._buildHeld(who);
       if (held.length < this._buildSlots(who)) return { pick: best.id, score: best.sc };
       let worst = null;
+      const godKit = this.buildGodKit(who); // a god's kit is not the swap-out choice
       for (const h of held) {
-        if (h === 'fusion_reactor') continue;
+        if (h === 'fusion_reactor' || godKit.has(h)) continue;
         const sc = this.buildScore(who, h, { without: h, tech });
         if (!worst || sc < worst.sc) worst = { id: h, sc };
       }

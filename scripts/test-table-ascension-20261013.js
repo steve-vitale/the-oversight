@@ -80,7 +80,9 @@ function buildVillage() {
   // to be met by this seed's luck alone; any change to the RNG stream before
   // T4 (the raid's carry-on fights) left it at 11 and withdrew the Table.
   // The bar is the lever worker's territory, so it is rigged like the rest.
-  try { const tr = Game.playerTracks().field; tr.xp = Math.max(tr.xp || 0, 72); } catch (e) {}
+  // Sense review 2026-12-17 #4: the rung thresholds are set by simulation; the rig reads them
+  // (two tracks of half the threshold each, earned field XP over the bearer's occupation lean).
+  try { (function(){const half=Math.ceil(Game.ladderCfg().thresholds[0]/2);Game.state.waveLedger={3:{points:2*half,perType:{},perTypeX:{}}};Game.playerTracks().field.xp=12*half+Game._ladderLean(Game.villagerId,'field','player');})(); } catch (e) { console.warn('ladder rig', e); }
   Game.deedState().contestsSurvived = 3;
   Game.fireCrisis('breach'); Game.fireCrisis('first-grave');
   Game.state.networkLive = true;
