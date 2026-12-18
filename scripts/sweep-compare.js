@@ -26,7 +26,7 @@
 // extraMetrics(Game, ctx) adds lever-specific fields (flat object of numbers).
 'use strict';
 const fs = require('fs');
-const { loadGame, setupGame, runDays } = require('./sim-harness');
+const { loadGame, setupGame, runDays, landingOf } = require('./sim-harness');
 const { competent } = require('./policies/competent');
 const { riskAware } = require('./policies/risk-aware');
 const { larcenyLeaning } = require('./policies/larceny-leaning');
@@ -227,6 +227,8 @@ async function runComparison(opts) {
       const selection = await setupGame(Game, origin, undefined, occupation == null ? undefined : { occupation });
       if (selection?.status === 'excluded') { exclusions.push({ policy: pid, seed, selection }); continue; }
       if (region && Game.state.region !== region) throw Error('Wrong comparison region: '+Game.state.region);
+      // Where and when the run landed (SIM_LANDING=varied varies both).
+      const landing = landingOf(Game, manifest);
       // Shallow copy: never mutate the shared policy object. Wrap daily to
       // track max scale rank / arc / table — reachability needs history,
       // not just the end state.
@@ -278,6 +280,10 @@ async function runComparison(opts) {
         firstBearer: firstBearerId ? { id: String(firstBearerId).slice(0, 24), deathDay: firstDeathDay, changeDay: hist.bearerChangeDay } : null,
         days: result.days, gameDays: result.gameDays,
         endReason: result.endReason,
+        // The ending by name (a Table ending, sad winners, a lost village...),
+        // and where and when the run landed.
+        ending: Game.runEndReason ? Game.runEndReason() : null,
+        landing,
         stop: result.stop,
         communityExposure: result.communityExposure,
         won: end.won ? 1 : 0,

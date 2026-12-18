@@ -51,6 +51,8 @@ const runs = Promise.all([
   probe({ SEED: '7', POLICY: 'capable', DAYS: '6' }),
   probe({ SEED: '7', POLICY: 'capable', DAYS: '6', NO_OBSERVER: '1' }),
   probe({ SEED: '7', POLICY: 'naive', DAYS: '6' }),
+  // Seed 71003 lands in the temperate European fall when the landing varies.
+  probe({ SEED: '71003', POLICY: 'capable', DAYS: '4', SIM_LANDING: 'varied', SV_ARM: 'sits-off', TABLE_LATE_SIT: '0' }),
 ]);
 
 (async () => {
@@ -161,9 +163,10 @@ const runs = Promise.all([
   ok('a lost Haven, why, and the deaths before it', rec.outcome.havenKept === false && rec.outcome.lostWhy === 'scattered' && rec.outcome.lastDeaths.includes('starvation') && rec.deaths.filter(d => d.bearer).length === 1 && rec.outcome.days === 40);
   ok('contests won are read', rec.reach.contests.won.pit === 1 && rec.landing === 'l1');
   G.state.telemetry.push({ type: 'godpath_deed', day: 9, who: 'v1', event: 'outmatched_escape' });
-  const A2 = Object.assign({}, A, { coheld: { rain_catcher: 4 }, foods: { blackberry: 3 }, fightCtx: { 1: { party: 2, build: 'brawler/berserker', abilities: 5, god: null } } });
+  const A2 = Object.assign({}, A, { lean: { 1: 0, 2: 1, 3: 1 }, coheld: { rain_catcher: 4 }, foods: { blackberry: 3 }, fightCtx: { 1: { party: 2, build: 'brawler/berserker', abilities: 5, god: null } } });
   const rec2 = finish(G, A2, cat, 150, { seed: 1, policy: 'x' });
   ok('a fight carries the context read at its start (by telemetry index)', rec2.fights[0].allies === 2 && rec2.fights[0].build === 'brawler/berserker' && rec2.fights[0].abilities === 5 && rec2.fights[0].pack === 0 && rec2.reach.foods.held.blackberry === 3, JSON.stringify(rec2.fights[0]));
+  ok('lean days counted from the days seen, with the landing and the ended run\'s game day', rec2.lean.days === 2 && rec2.lean.seen === 3 && rec2.outcome.gameDay === 40, JSON.stringify([rec2.lean, rec2.outcome.gameDay]));
   ok('days a synergy\'s legs were held together, and god deeds by the god they serve', rec2.reach.synergies.coheld.rain_catcher === 4 && rec2.reach.gods.deed.the_between === 1 && cat.godDeed.outmatched_escape === 'the_between', JSON.stringify([rec2.reach.synergies.coheld, rec2.reach.gods.deed]));
 
   // Pack rows by canonical id.
@@ -215,7 +218,42 @@ const runs = Promise.all([
   global.__policyRandom = keep;
   ok('it taps any offer the card shows, not always the first', took === 'c', took);
 
-  const [obs, raw, nv] = await runs;
+  // 8. Landing, endings and run length (the arcs read) on fixtures.
+  const arc = (seed, o, start, lean, arm) => ({ policy: 'reference', seed, arm: arm || null, start, lean: { days: lean, seen: 30 }, outcome: Object.assign({ won: false, over: true, havenKept: true }, o), counters: o.lastChance ? { plTableLastChance: 1 } : {} });
+  const fx8 = { mode: 'fixed', region: 'na_eastern_woodlands', season: 'fall' };
+  const vw = { mode: 'varied', region: 'eu_temperate', season: 'winter' }, vs = { mode: 'varied', region: 'sa_amazon', season: 'wet' };
+  const AR = L.arcs([
+    arc(1, { won: true, gameDay: 90, tableResult: 'won' }, fx8, 0),
+    arc(2, { gameDay: 126, tableResult: 'downgraded' }, fx8, 0),
+    arc(3, { gameDay: 125, tableResult: 'downgraded', lastChance: true }, fx8, 0),
+    arc(4, { over: false, gameDay: 150 }, fx8, 0),
+    arc(1, { gameDay: 60, havenKept: false, runEnd: 'village-lost:scattered' }, vw, 20),
+    arc(2, { won: true, gameDay: 110, tableResult: 'won' }, vs, 0),
+    arc(3, { gameDay: 70, havenKept: false, runEnd: 'village-lost:scattered' }, vw, 12, 'sits-off'),
+  ]);
+  const gF = AR.groups['reference | fixed'], gV = AR.groups['reference | varied'], gA = AR.groups['reference | varied/sits-off'];
+  ok('arcs: one group per policy and variant (landing mode, arm)', !!gF && !!gV && !!gA && gF.runs === 4 && gV.runs === 2 && gA.runs === 1, Object.keys(AR.groups).join(','));
+  ok('arcs: the win rate with its interval, against the 35-60% band', gF.won === 1 && gF.winRate === 0.25 && gF.winCI[0] < 0.25 && gF.winCI[1] > 0.25 && AR.band.join() === '0.35,0.6' && gF.band === 'within or unclear', JSON.stringify([gF.winRate, gF.winCI, gF.band]));
+  ok('arcs: the ending mix names the Table endings and the alive', gF.ends.won === 1 && gF.ends['table:downgraded'] === 2 && gF.ends['alive at the cap'] === 1, JSON.stringify(gF.ends));
+  ok('arcs: run length over ended runs only, with the 124-128 bunch and last-chance sits', gF.endedRuns === 3 && gF.endDayMedian === 125 && gF.endedDays124to128 === 2 && gF.lastChanceRuns === 1 && gF.alive === 1, JSON.stringify([gF.endedRuns, gF.endDayMedian, gF.endedDays124to128, gF.lastChanceRuns]));
+  ok('arcs: lean days and the cut by start season and region', gV.leanRuns === 1 && gV.leanDaysMean === 10 && gV.bySeason.winter.havenLost === 1 && gV.bySeason.wet.won === 1 && gV.byRegion.eu_temperate.leanRuns === 1 && gF.bySeason.fall.runs === 4, JSON.stringify([gV.bySeason, gV.byRegion]));
+  ok('a run with a landing or arm other than the default is its own variant', L.variantOf({ start: { mode: 'fixed' } }) === 'fixed' && L.variantOf({}) === 'fixed' && L.variantOf({ start: { mode: 'varied' }, arm: 'sits-off' }) === 'varied/sits-off');
+  // loadRows reads several panels and keeps each variant apart for every read.
+  const SV = require('./sim-value');
+  const tdir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sv-arcs-'));
+  try {
+    for (const [d, r] of [['p1', arc(1, { gameDay: 80 }, fx8, 0)], ['p2', arc(1, { gameDay: 80 }, vw, 3)]]) {
+      fs.mkdirSync(path.join(tdir, d, 'raw'), { recursive: true });
+      fs.writeFileSync(path.join(tdir, d, 'raw', 'reference-1.json'), JSON.stringify(r));
+    }
+    const rows = SV.loadRows(path.join(tdir, 'p1') + ',' + path.join(tdir, 'p2'));
+    ok('loadRows reads several panels; a varied run reads as reference@varied with its base policy kept', rows.length === 2 && rows.map(r => r.policy).sort().join() === 'reference,reference@varied' && rows.find(r => r.policy === 'reference@varied').basePolicy === 'reference', rows.map(r => r.policy).join());
+    ok('a run file names its landing and arm', path.basename(SV.runFile('raw', 'capable', 5, 'varied', 'sits-off')) === 'capable-5@varied#sits-off.json' && path.basename(SV.runFile('raw', 'capable', 5, 'fixed', null)) === 'capable-5.json');
+  } finally { fs.rmSync(tdir, { recursive: true, force: true }); }
+
+  const [obs, raw, nv, land] = await runs;
+  ok('a fixed run reads its landing: the eastern woodland in fall, Oct 14', !obs.error && obs.start && obs.start.mode === 'fixed' && obs.start.region === 'na_eastern_woodlands' && obs.start.season === 'fall' && obs.start.startDate === '10-14' && obs.lean.seen > 0, JSON.stringify([obs.start, obs.lean]));
+  ok('a varied run reads where and when its seed landed, its arm and its bot switches', !land.error && land.start.mode === 'varied' && land.start.region === 'eu_temperate' && land.start.season === 'fall' && land.start.startDate !== '10-14' && land.arm === 'sits-off' && land.knobs.TABLE_LATE_SIT === '0' && land.outcome.gameDay >= 4, land.error || JSON.stringify([land.start, land.arm, land.knobs, land.outcome]));
   ok('the probe ran a real run', !obs.error && !!obs.fingerprint && obs.reach && obs.reach.signals, obs.error);
   ok('the observer leaves the run unchanged (same end without it)', !raw.error && JSON.stringify(obs.fingerprint) === JSON.stringify(raw.fingerprint), JSON.stringify([obs.fingerprint, raw.fingerprint]));
   ok('the first-run player plays real days with no errors', !nv.error && (nv.counters.nvJourneys || 0) >= 3 && !(nv.policyErrors || []).length, nv.error || JSON.stringify([nv.counters, nv.policyErrors]));

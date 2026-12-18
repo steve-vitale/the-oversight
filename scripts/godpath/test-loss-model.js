@@ -18,6 +18,13 @@
 //   F. an old save holding a voted-in join (no adoption) adopts at dawn
 //   G. the last bearer of an empty village: village lost, run lost
 //   H. the Table's rock bottom is the "sad winners" ending, recorded as such
+//   H3. rock bottom is reached by a real walk: every other door lost, the
+//       Assimilated door (the last, smaller door: no bar) fails only by
+//       playing the build short of its stake (2026-12-17 review: it fired
+//       0 times in 48 runs; it is wired, and that rare)
+//   H2. every other Table ending records its runEnd too: a downgraded walk
+//       (a lost door, a smaller door walked to its end) and a won door
+//       (2026-12-17 review: the commonest ending recorded nothing)
 //   I. a loadable save carries no ended-run flags
 //
 //   node scripts/godpath/test-loss-model.js
@@ -201,6 +208,54 @@ function firstOther(Game) {
     T.ok('achievement mx-sad', (Game.metaList().find(a => a.id === 'mx-sad') || {}).unlocked === true);
     T.ok('no death achievement for surviving', (Game.metaList().find(a => a.id === 'mx-death') || {}).unlocked !== true);
     T.ok('end-screen copy', (Game.runEndCopy() || {}).endTitle === 'SURVIVED, BARELY');
+  }
+
+  // ---------- H2. downgraded and won record their runEnd ----------
+  T.section('H2. a downgraded or won Table records the run\'s end');
+  K.newRun(Game);
+  {
+    const TS = Game.tableState();
+    TS.path = 'beloved'; TS.seat = 'lesser'; TS.failedDoors = ['feared'];
+    Game.tableSettle(TS);
+    const re = Game.state.runEnd || {};
+    T.ok('downgraded: result, not won, over', TS.result === 'downgraded' && Game.won === false && Game.over === true, TS.result);
+    T.ok('downgraded: runEnd names it, with the door, seat and lost door', re.reason === 'table-downgraded' && re.path === 'beloved' && re.seat === 'lesser' && (re.failed || []).join() === 'feared', JSON.stringify(re));
+    T.ok('downgraded: runEndReason table-downgraded', Game.runEndReason() === 'table-downgraded', Game.runEndReason());
+    T.ok('downgraded: no sad-winners copy', Game.runEndCopy() === null);
+  }
+  K.newRun(Game);
+  {
+    const TS = Game.tableState();
+    TS.path = 'witness'; TS.seat = 'full'; TS.failedDoors = [];
+    Game.tableSettle(TS);
+    const re = Game.state.runEnd || {};
+    T.ok('won: result won with the full tier', TS.result === 'won' && Game.won === true && TS.winTier === 'full', TS.result);
+    T.ok('won: runEnd names it with the tier', re.reason === 'table-won' && re.winTier === 'full' && re.path === 'witness', JSON.stringify(re));
+    T.ok('won: runEndReason table-won', Game.runEndReason() === 'table-won', Game.runEndReason());
+  }
+
+  // ---------- H3. rock bottom by a real walk ----------
+  T.section('H3. a real walk reaches rock bottom: every door lost, then the build played short on the Assimilated door');
+  K.newRun(Game);
+  {
+    const TS = Game.tableState();
+    TS.failedDoors = ['feared', 'indispensable', 'beloved', 'witness', 'defiant', 'relay', 'storm'];
+    const floor = Game.winDayFloorOk;
+    Game.winDayFloorOk = () => true;
+    try {
+      Game.tableStartPath('assimilated');
+      T.ok('the last door is smaller: no bar to clear', Game.tableBar(TS) === null);
+      const walked = [];
+      for (let i = 0; i < 12 && TS.phase !== 'done'; i++) {
+        const ids = ((Game.state.scholar.tableChoices || {}).options || []).map(o => o.id);
+        const pick = ids.find(x => x === 'beat:build') || ids.find(x => !/^beat:read-/.test(x));
+        if (!pick) break;
+        walked.push(pick);
+        Game.chooseTableOption(pick);
+      }
+      T.ok('only the build play, short of its stake, fails the Assimilated door', walked.includes('beat:build') && (TS.fails || []).length === 1 && TS.fails[0].path === 'assimilated', JSON.stringify([walked, TS.fails]));
+      T.ok('and the run ends at rock bottom, the sad-winners ending', TS.result === 'rockbottom' && Game.runEndReason() === 'sad-winners' && (Game.state.runEnd || {}).reason === 'sad-winners', TS.result + ' ' + Game.runEndReason());
+    } finally { Game.winDayFloorOk = floor; }
   }
 
   // ---------- I. a loadable save has not ended ----------
