@@ -2714,6 +2714,25 @@ function releaseAsks(Game, task, keep, ctx) {
 // food is still on the table — 11/49 baseline deaths. Runs in upkeep (per
 // part); the already-assigned guard keeps it to one worker per need.
 // Assign in person (assignTask refuses remote).
+// THE HEARTH'S WOOD (w6 2026-12-18, w7's depth audit): the hearth boils
+// creek water at 6 L a log (hearthBoil), and the hall's cup pours only the
+// clean side. When the clean side is short (under a day's 2 L a mouth) and
+// the cistern holds more creek water than the pile can boil, one woodcutter
+// is not the answer: two are asked (HEARTH_WOOD_HANDS). The cistern low
+// (under 4 L a mouth): the people's own water runs need free hands, so the
+// deadfall crew (sticks, not water) goes back to its day and no new one is
+// asked (staffDeadfallDuty), and the cook goes back when nothing is at risk
+// (counterPlay). Read from state: the cistern, the pile, the asks.
+// COMPETENT_HEARTH=0 is the old one-cutter arm.
+const HEARTH_WOOD_HANDS = 2, CISTERN_LOW_PER_MOUTH = 4, CLEAN_DAY_PER_MOUTH = 2;
+function cisternLow(Game) {
+  const v = Game.state.village || {}, vw = v.water || {};
+  return ((vw.clean || 0) + (vw.dirty || 0)) < (v.roster || []).length * CISTERN_LOW_PER_MOUTH;
+}
+function hearthShort(Game) {
+  const v = Game.state.village || {}, vw = v.water || {};
+  return (vw.clean || 0) < (v.roster || []).length * CLEAN_DAY_PER_MOUTH && (vw.dirty || 0) > (v.wood || 0) * 6;
+}
 const WATER_RELEASE_PER_MOUTH = 8, WOOD_RELEASE = 16;
 function workWater(Game, ctx) {
   try {
@@ -2724,6 +2743,11 @@ function workWater(Game, ctx) {
     const mouths = (v.roster || []).length;
     const asg = v.assignments || {};
     const onTask = (t) => Object.values(asg).some(a => a && a.task === t);
+    const countOn = (t) => Object.values(asg).filter(a => a && a.task === t).length;
+    const hearthOn = process.env.COMPETENT_HEARTH !== '0';
+    // The cistern low: the deadfall crew goes back to its day, to the
+    // water runs a free person makes on their own.
+    if (hearthOn && stored < mouths * CISTERN_LOW_PER_MOUTH && onTask('deadfall')) releaseAsks(Game, 'deadfall', 0, ctx);
     const free = (v.roster || []).filter(id => {
       if (id === Game.villagerId) return false;
       if (asg[id] || v.gardenKeeper === id) return false;
@@ -2735,12 +2759,17 @@ function workWater(Game, ctx) {
       try { Game.assignTask(free[fi++], task, { via: 'in-person' }); return true; }
       catch (e) { return false; }
     };
-    if (stored < mouths * 4 && !onTask('water')) assignOne('water');
-    if ((v.wood || 0) < 8 && !onTask('wood')) assignOne('wood');
+    if (stored < mouths * CISTERN_LOW_PER_MOUTH && !onTask('water')) assignOne('water');
+    const short = hearthOn && hearthShort(Game);
+    const woodWant = short ? HEARTH_WOOD_HANDS : (v.wood || 0) < 8 ? 1 : 0;
+    for (let i = countOn('wood'); i < woodWant; i++) {
+      if (!assignOne('wood')) break;
+      if (short && ctx) ctx.hearthWoodAsk = (ctx.hearthWoodAsk || 0) + 1;
+    }
     // The cistern full again (twice the line that opened the ask) and the
     // woodpile likewise: the fetcher and the cutter go back to their day.
     if (stored >= mouths * WATER_RELEASE_PER_MOUTH) releaseAsks(Game, 'water', 0, ctx);
-    if ((v.wood || 0) >= WOOD_RELEASE) releaseAsks(Game, 'wood', 0, ctx);
+    if ((v.wood || 0) >= WOOD_RELEASE && !short) releaseAsks(Game, 'wood', 0, ctx);
   } catch (e) {}
 }
 
@@ -3539,6 +3568,8 @@ function staffDeadfallDuty(Game, ctx) {
     try { const st = Game.stashState ? Game.stashState() : null; sticks = (st && st.materials && st.materials.stick) || 0; } catch (e) {}
     // The pile is stocked: the deadfall crew goes back to its day.
     if (sticks >= DEADFALL_PILE_WANT) { if (have) releaseAsks(Game, 'deadfall', 0, ctx); return 0; }
+    // The cistern low: free hands are for the water runs (workWater).
+    if (process.env.COMPETENT_HEARTH !== '0' && cisternLow(Game)) { if (have) releaseAsks(Game, 'deadfall', 0, ctx); return 0; }
     if (have >= DEADFALL_WANT) return 0;
     let staffed = 0;
     for (let i = have; i < DEADFALL_WANT; i++) {
@@ -3553,6 +3584,8 @@ function staffDeadfallDuty(Game, ctx) {
 
 // opts.noGarden: staff the duties without working the beds (the play-loop
 // bot gardens through its own screen, playloop.js garden()).
+// COOK_ASK_KCAL: fresh food within 3 days of spoiling that opens a cook ask.
+const COOK_ASK_KCAL = 1500;
 function counterPlay(Game, ctx, opts) {
   try {
     if (!Game.playerAtHaven || !Game.playerAtHaven()) return;
@@ -3594,14 +3627,19 @@ function counterPlay(Game, ctx, opts) {
       const day = (Game.state.scholar || {}).day || 0;
       const asg = v.assignments || {};
       const hasCook = Object.values(asg).some(a => a && a.task === 'cook');
+      let freshKcal = 0;
+      for (const it of (v.pantry || [])) {
+        const sd = it.spoilDay == null ? 99999 : it.spoilDay;
+        if ((it.kcalEach || 0) > 0 && (it.units || 0) > 0 && sd - day <= 3 && sd - day >= 0 && it.foodState !== 'preserved')
+          freshKcal += (it.kcalEach || 0) * (it.units || 1);
+      }
+      // Nothing left at risk (under a third of the line that opened the
+      // ask): the cook goes back to their day ("You should rest.", w6
+      // 2026-12-18; w13: the bots never released a cook). releaseAsks'
+      // COMPETENT_KEEP_ASKS=1 keeps the old cook-forever arm.
+      if (hasCook && freshKcal < COOK_ASK_KCAL / 3) releaseAsks(Game, 'cook', 0, ctx);
       if (!hasCook) {
-        let freshKcal = 0;
-        for (const it of (v.pantry || [])) {
-          const sd = it.spoilDay == null ? 99999 : it.spoilDay;
-          if ((it.kcalEach || 0) > 0 && (it.units || 0) > 0 && sd - day <= 3 && sd - day >= 0 && it.foodState !== 'preserved')
-            freshKcal += (it.kcalEach || 0) * (it.units || 1);
-        }
-        if (freshKcal > 1500) {
+        if (freshKcal > COOK_ASK_KCAL) {
           // STAFFING FALLBACK (longsim food 2026-10-25, sim-stafffallback-b):
           // the old code picked the single highest-preserver free villager
           // and never fell through: on seed 9754 the widening made Rosa
@@ -6175,6 +6213,10 @@ module.exports.DOORSTEP_HUNGER = DOORSTEP_HUNGER;
 module.exports.donateSurplus = donateSurplus;
 module.exports.counterPlay = counterPlay; // playloop.js staffHaven
 module.exports.workWater = workWater; // playloop.js staffHaven
+module.exports.hearthShort = hearthShort;
+module.exports.cisternLow = cisternLow;
+module.exports.HEARTH_WOOD_HANDS = HEARTH_WOOD_HANDS;
+module.exports.COOK_ASK_KCAL = COOK_ASK_KCAL;
 module.exports.assignAnother = assignAnother;
 module.exports.releaseAsks = releaseAsks; // sim-fishfallback-b proof test
 module.exports.abilityPressPlay = abilityPressPlay; // test-keepsake-payoffs (2026-11-14)

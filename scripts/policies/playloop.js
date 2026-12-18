@@ -37,7 +37,7 @@
 const { capable, chooseOffers, scoreTableOption, capableTalk, heldReadsWinning, wearKeepsakes, kcalFiled } = require('./capable');
 const { priceReady: tablePriceReady } = require('./table-judgment');
 const FB = require('../lib/fight-choice-bot');
-const { counterPlay, workWater } = require('./competent');
+const { counterPlay, workWater, releaseAsks } = require('./competent');
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
 
@@ -1059,6 +1059,7 @@ function stashKey(P) {
 
 // Thirst: drink here if this place has water, else from a bottle; top up
 // the bottles wherever there is water.
+const DRY_WELL_BOTTLES = 6;
 function water(P, ctx) {
   const s = P.st().scholar;
   if (P.inCombat() || P.over()) return;
@@ -1068,7 +1069,14 @@ function water(P, ctx) {
     if (d && P.areaPrepare(d.cx, d.cy)) { P.areaDo(d.cx, d.cy, d.raw || d.label); bump(ctx, 'plDrinks'); }
     else if ((s.hydration ?? 100) < 55 && (s.water || []).length) { P.drinkWater(); bump(ctx, 'plBottleDrinks'); }
   }
-  for (let i = 0; i < 3 && (s.water || []).length < 3; i++) {
+  // Haven's well dry (the header's days of water: the cistern's clean side
+  // under a day's cup a mouth), the bottles are the bearer's water at home
+  // too: fill DRY_WELL_BOTTLES (w6 2026-12-18; the play loop has no Boil, so
+  // the creek's risky water is drunk at bedtime when the meter is near empty).
+  const vv = P.st().village || {};
+  const dry = ((vv.water || {}).clean || 0) < (vv.roster || []).length * 2;
+  const want = dry && !process.env.PL_NODRYFILL ? DRY_WELL_BOTTLES : 3;
+  for (let i = 0; i < want && (s.water || []).length < want; i++) {
     const w = acts().find(x => x.label === 'Fill water (1L)');
     const n0 = (s.water || []).length;
     if (!w || !P.areaPrepare(w.cx, w.cy)) break;
@@ -1154,8 +1162,22 @@ function staffHaven(Game, P, ctx) {
   const k = () => (ctx.cookStaffed || 0) + (ctx.fishStaffed || 0);
   const b = k();
   const G = process.env.PL_STAFF_DIRECT ? Game : askThroughCard(Game, P, ctx);
-  try { counterPlay(G, ctx, { noGarden: true }); workWater(G, ctx); } catch (e) { note(ctx, 'staff: ' + e.message); }
+  try { counterPlay(G, ctx, { noGarden: true }); releaseFoodAsks(G, P, ctx); workWater(G, ctx); } catch (e) { note(ctx, 'staff: ' + e.message); }
   bump(ctx, 'plStaffed', k() - b);
+}
+// The evening's food asks (people(): "Could you go forage?" or "Could you
+// hunt for us?" while the stores hold under FOOD_ASK_DAYS) stand until
+// changed (w13). Once the stores hold twice that, the person goes back to
+// their own day, water runs included: "You should rest." on their card
+// (competent releaseAsks through askThroughCard; COMPETENT_KEEP_ASKS=1
+// keeps them forever, the old bot). Read from the meter the screen shows,
+// status().pantryDays.
+const FOOD_ASK_DAYS = 3;
+function releaseFoodAsks(G, P, ctx) {
+  const days = P.status().pantryDays;
+  if (days == null || days < FOOD_ASK_DAYS * 2) return;
+  releaseAsks(G, 'forage', 0, ctx);
+  releaseAsks(G, 'hunt', 0, ctx);
 }
 
 // The Game the staffing rules see: the real one, except that an ask is a press
@@ -1839,7 +1861,7 @@ function people(P, ctx, days) {
     // it is short (the People row shows who is hungry, the meter the pantry).
     const hungry = (((P.st().village || {}).needs || {})[p.vid] || {}).hunger >= 40;
     if (has('give') && days >= 8 && hungry) { const o = (has('give').opts || [])[0]; if (o) act('give', o.id); }
-    if (has('ask') && days < 3) { const o = (has('ask').opts || []).find(x => x.id === 'forage' || x.id === 'hunt'); if (o) act('ask', o.id); }
+    if (has('ask') && days < FOOD_ASK_DAYS) { const o = (has('ask').opts || []).find(x => x.id === 'forage' || x.id === 'hunt'); if (o) act('ask', o.id); }
   }
 }
 // The watch (w5's dice conversions, 2026-12-17: a night theft is seen only
@@ -2090,4 +2112,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, staff: { staffHaven, askThroughCard, stashHome }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
