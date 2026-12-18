@@ -187,6 +187,24 @@ const T = K.reporter('Trial room, cues and lures come from causes');
     const present2 = (G.state.pendingPetition.vote || r2 || {}).present;
     T.ok('the petition moot is those at the fire (3 home), every time', present1 === 3 && present2 === 3, JSON.stringify([present1, present2]));
     G.havenRoom = hr0; G.state.pendingPetition = null;
+    // each voter's lean is causes, not a coin (was R() * 20 - 10)
+    const pet = { cause: 'peaceful', originName: 'Ashford', petitioners: [] };
+    const nd = G.npcNeeds(a), h0 = nd.hunger, f0 = nd.fear;
+    const gp0 = G.getPerson;
+    nd.hunger = 50; nd.fear = 0;
+    const base = G._vaPetitionLean(a, pet);
+    nd.hunger = 85;
+    const hungry = G._vaPetitionLean(a, pet);
+    nd.hunger = 50; nd.fear = 70;
+    const afraid = G._vaPetitionLean(a, pet);
+    nd.fear = 0;
+    G.getPerson = id => (id === a ? Object.assign({}, gp0.call(G, id) || {}, { homeVillage: 'Ashford' }) : gp0.call(G, id));
+    const kin = G._vaPetitionLean(a, pet);
+    const rolls = counting(() => { G._vaPetitionScore(a, pet, 10, 0); G._vaPetitionScore(a, pet, 10, 0); });
+    const same = G._vaPetitionScore(a, pet, 10, 0) === G._vaPetitionScore(a, pet, 10, 0);
+    G.getPerson = gp0; nd.hunger = h0; nd.fear = f0;
+    T.ok('a petition voter leans from causes: belly, nerves, a tie to the petitioners\' village', hungry === base - 6 && afraid === base - 5 && kin === base + 10, JSON.stringify({ base, hungry, afraid, kin }));
+    T.ok('the petition score draws no random number and repeats', rolls === 0 && same, String(rolls));
   }
   G.mootAttends = ma0;
   T.done();

@@ -27,6 +27,7 @@
 //   - _vaNameAmbiguous(a, b)
 //   - _vaStripNameMark(s)
 //   - _vaPetitionScore(vid, pet, ppm, mood)
+//   - _vaPetitionLean(vid, pet) -> one voter's lean from causes (belly, fear, a tie to the petitioners' village); replaces the per-voter coin
 //   - _vaFinishPetition(pet, playerAccept)
 //   - _vaAdmitPetitioners(pet)
 //   - _vaTurnAway(pet, why)
@@ -37,6 +38,7 @@
 //   - _vaRumorText(v, kind, wrong, opts)
 //   - _vaPantryPerMouth()
 // rules:
+//   - petition_lean_from_causes: each petition voter's lean is their belly, their fear and any tie to the petitioners' home village; the count draws no random number (code: _vaPetitionScore, _vaPetitionLean; dice census follow-up 2026-12-18)
 //   - camera_rule: max 3 named faces per village (speaker, leader, champion); every beat goes through them, everything else via rumors (code: villageAgency.js)
 //   - petition_never_silent: intake is always a played beat with a vote; never silent population ticks (code: villageAgency.js)
 //   - merge_brings_roofs: a collapse-merge petition is voted on even when Haven is full and admits everyone; each admitted person adds a bed (mshipState().mergedRoofs, read by housingCap) (code: villageAgency.js — conductPetitionMoot, _vaAdmitPetitioners)
@@ -746,7 +748,8 @@
 
     // _vaPetitionScore: one voter's heart, honestly computed. Temperament,
     // food pressure, the cause, fear, what the interview revealed, the
-    // room's weather, noise. Nobody is unbribable by hunger; nobody is safe.
+    // room's weather, and what the voter carries in (_vaPetitionLean).
+    // Nobody is unbribable by hunger; nobody is safe.
     _vaPetitionScore(vid, pet, ppm, mood) {
       var s = 0;
       var temp = 'steady';
@@ -766,7 +769,27 @@
       else if (pet.cause === 'collapse') s += 6;
       s += (pet.interviewBonus || 0);
       s += mood * 0.3;
-      s += R() * 20 - 10;
+      // was R() * 20 - 10, a coin per voter (dice census follow-up,
+      // 2026-12-18: "very few things dice-driven"): the voter's own belly,
+      // nerves and ties to where the petitioners come from
+      s += this._vaPetitionLean(vid, pet);
+      return s;
+    },
+    // _vaPetitionLean(vid, pet): what one voter carries into a petition
+    // moot, from causes. An empty belly says no to another mouth (-6) and a
+    // full one gives a little (+2); a frightened voter is wary of strangers
+    // (fear 60+, -5); a voter who came from the petitioners' village knows
+    // these people (+10). No random number.
+    _vaPetitionLean(vid, pet) {
+      var s = 0;
+      try {
+        var n = this.npcNeeds ? this.npcNeeds(vid) : {};
+        var hunger = n.hunger || 0;
+        if (hunger >= 70) s -= 6; else if (hunger <= 30) s += 2;
+        if ((n.fear || 0) >= 60) s -= 5;
+        var p = this.getPerson ? this.getPerson(vid) : null;
+        if (p && p.homeVillage && pet && pet.originName && p.homeVillage === pet.originName) s += 10;
+      } catch (e) { console.warn('[petition] lean', e); }
       return s;
     },
 

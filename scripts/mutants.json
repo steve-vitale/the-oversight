@@ -12525,6 +12525,45 @@
      "cmd": "scripts/godpath/test-living-garden-deed-attainment.js"
     }
    ]
+  },
+  {
+   "id": "petition-noise-back",
+   "area": "brain",
+   "why": "w10 2026-12-18: a petition voter's lean is causes; the per-voter coin is gone",
+   "file": "src/js/villageAgency.js",
+   "find": "      s += this._vaPetitionLean(vid, pet);",
+   "replace": "      s += R() * 20 - 10;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "petition-lean-hunger-ignored",
+   "area": "brain",
+   "why": "w10 2026-12-18: an empty belly says no to another mouth",
+   "file": "src/js/villageAgency.js",
+   "find": "        if (hunger >= 70) s -= 6; else if (hunger <= 30) s += 2;",
+   "replace": "        if (hunger >= 999) s -= 6; else if (hunger <= 30) s += 2;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "petition-lean-kin-ignored",
+   "area": "brain",
+   "why": "w10 2026-12-18: a voter from the petitioners' village knows them",
+   "file": "src/js/villageAgency.js",
+   "find": "p.homeVillage === pet.originName) s += 10;",
+   "replace": "p.homeVillage === pet.originName) s += 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
   }
  ]
 }
