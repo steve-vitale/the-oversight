@@ -9157,7 +9157,7 @@
   },
   {
    "id": "goals-gardens-judges-plain-runs",
-   "area": "goals",
+   "area": "instruments",
    "why": "gardens-worth-it judges every run, plain gardens and all, not the invested gardener",
    "file": "scripts/goals-eval.js",
    "find": "const invested = R.none.filter(r => casts(r) > 0), plain = R.none.filter(r => !(casts(r) > 0));",
@@ -9170,7 +9170,7 @@
   },
   {
    "id": "goals-gardens-no-minimum-runs",
-   "area": "goals",
+   "area": "instruments",
    "why": "gardens-worth-it reads a verdict from too few invested runs",
    "file": "scripts/goals-eval.js",
    "find": "const enough = invested.length >= minRuns;",

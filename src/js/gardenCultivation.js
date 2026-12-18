@@ -268,7 +268,7 @@
       const G2 = rules().greenhouse || {}, by = G2.lightsByTier || [];
       const tierCap = by[Math.max(0, Math.min(by.length - 1, this.havenTier()))] || 0;
       const v = this.state.village || {};
-      const living = (v.roster || []).filter(id => { const p = this.getPerson(id); return p && !p.dead; }).length;
+      const living = (v.roster || []).filter(id => !(this.getPerson(id) || { dead: true }).dead).length;
       const more = G2.residentsPerLight ? Math.floor(living / G2.residentsPerLight) : 0;
       return Math.max(0, Math.min(this.gardenPlots().length, tierCap + more));
     },
