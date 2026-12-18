@@ -6124,6 +6124,62 @@
     }
    ],
    "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-watch-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-17, from w5's dice conversions: a theft is seen only by someone on watch, and no bot posted one; the evening no longer posts the watch; test-playloop-sense.js must see the policy's daily post it after a theft read",
+   "file": "scripts/policies/playloop.js",
+   "find": "    readNight(P, ctx);\n    postWatch(P, ctx);",
+   "replace": "    readNight(P, ctx);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-watch-no-reason",
+   "area": "instruments",
+   "why": "lead 2026-12-17, from w5's dice conversions: a theft is seen only by someone on watch, and no bot posted one; a watch posted with no reason (every evening a patroller lost to the fields); test-playloop-sense.js must see no ask without a theft, strangers or stores",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!why.length) return null;\n  const asg",
+   "replace": "  const asg",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-watch-not-their-strength",
+   "area": "instruments",
+   "why": "lead 2026-12-17, from w5's dice conversions: a theft is seen only by someone on watch, and no bot posted one; the watch sent with someone the card calls \"Not their strength\" (patrol is the card's DANGEROUS task); test-playloop-sense.js must see them passed over",
+   "file": "scripts/policies/playloop.js",
+   "find": " && !/Not their strength/.test(c.o.sub || ''));",
+   "replace": ");",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-theft-line-recounted",
+   "area": "instruments",
+   "why": "lead 2026-12-17, from w5's dice conversions: a theft is seen only by someone on watch, and no bot posted one; one night-theft line read again on every look keeps a theft fresh forever; test-playloop-sense.js must count the line once",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (!e || typeof e !== 'object' || seen.has(e)) continue;",
+   "replace": "    if (!e || typeof e !== 'object') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
   }
  ]
 }

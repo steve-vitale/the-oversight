@@ -1480,6 +1480,62 @@ function people(P, ctx, days) {
     if (has('ask') && days < 3) { const o = (has('ask').opts || []).find(x => x.id === 'forage' || x.id === 'hunt'); if (o) act('ask', o.id); }
   }
 }
+// The watch (w5's dice conversions, 2026-12-17: a night theft is seen only
+// by someone on watch). A player asks one person on their card, "Could you
+// patrol for threats?", when there is reason to: a theft line read since
+// (WATCH_THEFT_DAYS), strangers in Haven (the Haven panel's Visitor row), or
+// stores worth taking (WATCH_STORE_DAYS of food). Only with a village big
+// enough to spare one (LINE_PEOPLE), never someone the card calls "Not their
+// strength" or someone already asked for work today; a natural first, then
+// card order. A refusal moves to the next, three asks at most. PL_NOWATCH=1
+// is the A/B arm.
+const WATCH_THEFT_DAYS = 7, WATCH_STORE_DAYS = 14, WATCH_ASKS = 3;
+const NIGHT_THEFT = /went missing from the pantry in the night|seen near the stores in the night/;
+// The night-theft lines a player reads (the log since their last look); each
+// line counts once, however often the log is read.
+function readNight(P, ctx) {
+  const log = (P.view && P.view.log) || [];
+  const seen = ctx.theftLines || (ctx.theftLines = new WeakSet());
+  for (const e of log) {
+    if (!e || typeof e !== 'object' || seen.has(e)) continue;
+    if (!NIGHT_THEFT.test(String(e.text != null ? e.text : e))) continue;
+    seen.add(e);
+    ctx.plTheftDay = (P.st().scholar || {}).day || 0;
+    bump(ctx, 'plTheftRead');
+  }
+}
+function watchReasons(P, ctx) {
+  const d = (P.st().scholar || {}).day || 0, out = [];
+  if (ctx.plTheftDay != null && d - ctx.plTheftDay <= WATCH_THEFT_DAYS) out.push('theft');
+  if (((P.st().village || {}).visitors || []).length) out.push('strangers');
+  if ((P.status().pantryDays || 0) >= WATCH_STORE_DAYS) out.push('stores');
+  return out;
+}
+function postWatch(P, ctx) {
+  if (process.env.PL_NOWATCH === '1') return null;
+  const why = watchReasons(P, ctx);
+  if (!why.length) return null;
+  const asg = (P.st().village || {}).assignments || {};
+  if (Object.keys(asg).some(id => asg[id] && asg[id].task === 'patrol')) { bump(ctx, 'plWatchHeld'); return 'held'; }
+  if ((P.status().rosterCount || 0) < LINE_PEOPLE) { bump(ctx, 'plWatchShort'); return null; }
+  const natural = c => /A natural/.test(c.o.sub || '') ? 0 : 1;
+  const can = (P.havenPeople() || []).map(p => {
+    const ask = (p.acts || []).find(a => a.id === 'ask' && a.ok !== false);
+    return { vid: p.vid, o: ask && (ask.opts || []).find(o => o.id === 'patrol') };
+  }).filter(c => c.o && !asg[c.vid] && !/Not their strength/.test(c.o.sub || ''));
+  const order = can.map((c, i) => [c, i]).sort((a, b) => natural(a[0]) - natural(b[0]) || a[1] - b[1]).map(x => x[0]);
+  for (const c of order.slice(0, WATCH_ASKS)) {
+    bump(ctx, 'plWatchAsk');
+    const r = P.havenPersonDo(c.vid, 'ask', 'patrol');
+    if (r && r.ok) {
+      bump(ctx, 'plWatchPosted');
+      for (const w of why) bump(ctx, 'plWatchFor_' + w);
+      ctx.plWatchDay = (P.st().scholar || {}).day || 0;
+      return c.vid;
+    }
+  }
+  return null;
+}
 function gatherings(P, ctx, days) {
   const gs = P.havenGatherings() || [];
   const g = id => gs.find(x => x.id === id && x.ok !== false);
@@ -1516,6 +1572,8 @@ function evening(P, ctx) {
     people(P, ctx, days);
     partyUp(P, ctx);
     gatherings(P, ctx, days);
+    readNight(P, ctx);
+    postWatch(P, ctx);
   } catch (e) { note(ctx, 'evening: ' + e.message); }
 }
 
@@ -1528,6 +1586,7 @@ const playloop = {
     const P = surface(Game);
     try {
       if (!P.inCombat()) strangerOver(P, ctx);
+      readNight(P, ctx);
       if (P.over() || P.inCombat()) return;
       answerOffer(Game, P, ctx);
       eatIfHungry(P, ctx);
@@ -1600,4 +1659,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, FOOD_ACTS } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, FOOD_ACTS } };

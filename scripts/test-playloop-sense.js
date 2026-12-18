@@ -347,6 +347,48 @@ function monsterP(sd, o) {
     ok('the kit: PL_NOBUILDKIT=1 is the plan alone', off === null);
   }
 
+  // The watch (lead, from w5's dice conversions): a player asks one person to
+  // patrol when there is reason to (a theft read, strangers in Haven, stores
+  // worth taking), through the card's "Could you patrol for threats?".
+  {
+    const card = (vid, sub, ok) => ({ vid, acts: [{ id: 'talk', ok: true }, { id: 'ask', ok: ok !== false, opts: [{ id: 'fish', sub: '' }, { id: 'patrol', sub }] }] });
+    const WP = (o) => {
+      o = o || {};
+      const asked = [];
+      const village = { visitors: o.visitors || [], assignments: o.asg || {} };
+      return { asked, view: { log: o.log || [] },
+        st: () => ({ scholar: { day: o.day == null ? 20 : o.day }, village }),
+        status: () => ({ pantryDays: o.days == null ? 4 : o.days, rosterCount: o.roster == null ? 10 : o.roster }),
+        havenPeople: () => o.people || [card('weak', 'Not their strength'), card('plain', ''), card('nat', 'A natural'), card('busy', 'A natural')],
+        havenPersonDo: (vid, id, arg) => { asked.push(vid + ':' + id + ':' + arg); return { ok: !(o.refuse || []).includes(vid) }; } };
+    };
+    const line = t => Object.assign(new String(t), { text: t });
+    const run = (o, cx) => { const P = WP(o); cx = cx || {}; S.readNight(P, cx); const r = noCoin(() => S.postWatch(P, cx)); return { P, cx, who: r.r, used: r.used }; };
+    let t = run({ days: 4 });
+    ok('the watch: no reason, no ask', t.who === null && !t.P.asked.length);
+    t = run({ days: 20, asg: { busy: { task: 'cook' } } });
+    ok('the watch: stores worth taking post a watch on a natural, through the card, no coin', t.who === 'nat' && t.P.asked.join() === 'nat:ask:patrol' && t.cx.plWatchFor_stores === 1 && t.used === 0, JSON.stringify(t.P.asked));
+    t = run({ visitors: [{ id: 'x' }], people: [card('weak', 'Not their strength'), card('plain', '')] });
+    ok('the watch: strangers in Haven post one; never someone the card calls "Not their strength"', t.who === 'plain' && t.cx.plWatchFor_strangers === 1, JSON.stringify(t.P.asked));
+    const nightLog = [line('Dawn.'), line('🌙 Something went missing from the pantry in the night. Nobody was on watch, and nobody saw who.')];
+    const cx = {};
+    t = run({ log: nightLog, day: 30 }, cx);
+    S.readNight(t.P, cx);
+    ok('the watch: a night theft read posts a watch, and the line counts once', t.who === 'nat' && cx.plTheftRead === 1 && cx.plWatchFor_theft === 1, JSON.stringify(cx));
+    ok('the watch: the theft reason ends after a week', S.watchReasons(WP({ day: 38 }), cx).length === 0 && S.watchReasons(WP({ day: 37 }), cx).join() === 'theft');
+    t = run({ days: 20, refuse: ['nat'] });
+    ok('the watch: a refusal moves to the next on the card', t.who === 'busy' && t.P.asked.join() === 'nat:ask:patrol,busy:ask:patrol', JSON.stringify(t.P.asked));
+    t = run({ days: 20, asg: { plain: { task: 'patrol' } } });
+    ok('the watch: one already on patrol holds it', t.who === 'held' && !t.P.asked.length);
+    t = run({ days: 20, roster: 4 });
+    ok('the watch: a village too small to spare one posts none', t.who === null && !t.P.asked.length);
+    t = run({ days: 20, people: [card('a', 'A natural', false)] });
+    ok('the watch: no one the card lets you ask, no ask', t.who === null && !t.P.asked.length);
+    process.env.PL_NOWATCH = '1';
+    try { t = run({ days: 20 }); } finally { delete process.env.PL_NOWATCH; }
+    ok('the watch: PL_NOWATCH=1 posts none', t.who === null && !t.P.asked.length);
+  }
+
   // Real engine: gear (5) and the Table's score (11).
   const { Game } = await loadGame({ seed: 61901, mode: 'test-playloop-sense', fullTelemetry: false });
   await setupGame(Game);
@@ -372,6 +414,17 @@ function monsterP(sd, o) {
     global.__policyRandom = () => 0.05; const s2 = P.tableScore(o, {}, '', {});
     global.__policyRandom = coin;
     ok('the Table\'s door is scored without the coin', s1 === s2, JSON.stringify({ s1, s2 }));
+    // The watch, wired: after a theft read, the card's ask posts a real patrol.
+    if (Game.playerAtHaven()) {
+      const v = Game.state.village;
+      for (const id of v.roster || []) { (v.trust = v.trust || {})[id] = 60; (v.health = v.health || {})[id] = 100; }
+      v.assignments = {};
+      const wc = { plTheftDay: s.day };
+      const who = S.postWatch(P, wc);
+      const a = who && v.assignments[who];
+      ok('the watch: the card\'s ask posts a real patrol in the game', !!a && a.task === 'patrol' && wc.plWatchPosted === 1, JSON.stringify({ who, a, wc, roster: P.status().rosterCount }));
+      v.assignments = {};
+    } else ok('the watch, wired (skipped: the bearer is not at Haven)', false);
     // 10, wired: the evening at Haven (the policy's daily) puts the bedtime
     // drink and meal before the night.
     if (Game.journeyAtHome() && !Game.state.journey) {
@@ -380,10 +433,12 @@ function monsterP(sd, o) {
       s.inventory = s.inventory.filter(i => !((i.kcalEach || 0) > 0));
       const pk0 = Game.pantryKcal();
       global.__policyRandom = global.__policyRandom || (() => 0.5);
-      const dc = { notes: [] };
+      // A theft read today: the evening also posts the watch.
+      const dc = { notes: [], plTheftDay: s.day };
       const wasB = process.env.PL_NOBEDTIME; delete process.env.PL_NOBEDTIME;
       PL.playloop.daily(Game, dc);
       if (wasB != null) process.env.PL_NOBEDTIME = wasB;
+      ok('the watch, wired: the evening at Haven posts it after a theft read', (dc.plWatchPosted || 0) === 1 && (dc.plWatchFor_theft || 0) === 1, JSON.stringify({ posted: dc.plWatchPosted, asks: dc.plWatchAsk, short: dc.plWatchShort, held: dc.plWatchHeld, errs: dc.plErrors }));
       ok('the evening at Haven drinks and eats from the stores before the night', (dc.plBedDrinks || 0) >= 1 && s.hydration >= 70 && (dc.plBedTakes || 0) >= 1 && Game.pantryKcal() < pk0 && s.kcal > 600, JSON.stringify({ hyd: s.hydration, kcal: s.kcal, drinks: dc.plBedDrinks, takes: dc.plBedTakes, errs: dc.plErrors }));
       // The night often falls inside the day's last wait, before the evening
       // call: the last part at home (the policy's upkeep) is bedtime too.
