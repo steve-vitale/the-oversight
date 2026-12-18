@@ -12629,19 +12629,6 @@
      "cmd": "scripts/test-playloop-dry-well.js"
     }
    ]
-  },
-  {
-   "id": "instruments-playloop-petition-coin",
-   "area": "instruments",
-   "why": "w6 2026-12-18: the petition question is the card's first, with no coin; the play loop has no rnd, and the coin line threw at every petition, ending the evening before people, partyUp and the gatherings",
-   "file": "scripts/policies/playloop.js",
-   "find": "    const q = qs[0];",
-   "replace": "    const q = qs[Math.floor(rnd() * qs.length)];",
-   "checks": [
-    {
-     "cmd": "scripts/test-playloop-petition.js"
-    }
-   ]
   }
  ]
 }

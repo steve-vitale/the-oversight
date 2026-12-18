@@ -1669,10 +1669,11 @@ function petitionAnswer(P, a, ctx) {
   if (open.some(x => /^vote:accept$/.test(x.id)) && !open.some(x => x.id === 'moot')) return askChoice(P, a, ctx);
   const qs = open.filter(x => /^q:/.test(x.id));
   if (qs.length >= 4) {
-    // The card's first question (no coin: the play loop has no rnd since
-    // the coins were judged from state; this line threw a ReferenceError
-    // that ended the evening at every petition, w6 2026-12-18).
-    const q = qs[0];
+    // Which question is judged from what Haven needs, not a coin (w6 r4
+    // removed the bot's coins): what they bring when the stores are short,
+    // otherwise why they came.
+    const short = (havenView(P).days || 0) < AFFORD_DAYS;
+    const q = qs.find(x => x.id === (short ? 'q:bring' : 'q:why')) || qs[0];
     const r = P.havenAnswer(a.id, q.id);
     bump(ctx, 'plPetQuestion');
     if (!(r && r.ok)) return null;
