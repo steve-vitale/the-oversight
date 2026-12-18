@@ -69,6 +69,9 @@
 //   - maintainWorldMonsters(), wanderWorldMonsters(), villagerMonsterTick(), worldTick() (living-world step on tile entry)
 //   - villageSicknessTick() (villager disease: same vectors as the player — wounds, dirty water, ticks)
 //   - diseaseVectorTick() (ambient vectors: mosquitoes at dusk in wetlands, attached-tick fever escalation)
+//   - exposeBody(who, route, dose) -> true when that person's load on the route reaches 1 (sickness from causes, no roll; w5 2026-12-17)
+//   - bodyLoad(who, route), clearBodyLoad(who, route), ticksActive(day?) (the body-load book; ticks out of a cold season)
+//   - tallyCause(scope, key, add, start?) -> true when a cause's tally reaches 1 (outcomes that were a chance per event; w5 2026-12-17)
 //   - mosquitoIs(m), tickIs(m) (vector-monster id gates: giant mosquito, alien tick)
 //   - tbMosquitoTurn(m) (hit-and-run drinker: circle, dive, drink, heavy phases; bite may carry eurika or east_nile)
 //   - tbTickTurn(m) (questing ambusher: quest, latch, feed, engorged phases; latch may carry lemons)
@@ -14877,11 +14880,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // is a map-visible monster with a real fight (giant_mosquito);
           // background ticks never carry alien viruses. A rare bite may
           // still raise the mild generic Fever (1.5%).
-          const mr = Math.random();
-          if (mr < 0.015) {
+          // BODY LOAD (w5 2026-12-17): each wet dusk doses the bites; the
+          // fever comes when they add up. The plain-mosquito line is flavour.
+          if (this.exposeBody('scholar', 'bite', 0.015)) {
             this.say('A mosquito bite swells hot and angry — by nightfall you\u2019re feverish.');
             this.contractDisease('disease', { source: 'a mosquito bite' });
-          } else if (mr < 0.12) {
+          } else if (Math.random() < 0.105) {
             this.say('Mosquitoes. Just mosquitoes \u2014 itchy, whining, nothing more.');
           }
         }
@@ -14891,6 +14895,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // Lemons (alien now — the alien tick MONSTER's bite only).
         try {
           const ticks = this.seList('scholar').filter(e => e.id === 'tick_attached');
+          // The tick is off: its load goes with it (w5 2026-12-17).
+          if (!ticks.length) this.clearBodyLoad('scholar', 'tickbite');
           const day = (this.state.scholar || {}).day || 0;
           for (const te of ticks) {
             if (te.lastRollDay === day) continue; // one roll per day, not per part
@@ -14903,22 +14909,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (te.day == null) te.day = day;
             const daysOn = Math.max(1, day - te.day + 1);
             const chance = Math.min(0.03 + 0.03 * (daysOn - 1), 0.15);
-            if (!this.hasStatus('scholar', 'disease') && Math.random() < chance) {
+            // BODY LOAD (w5 2026-12-17): each day on adds that day's dose; a
+            // tick left on about a week brings the fever.
+            if (!this.hasStatus('scholar', 'disease') && this.exposeBody('scholar', 'tickbite', chance)) {
               this.say(`The tick\u2019s been on you ${daysOn === 1 ? 'a day' : daysOn + ' days'} now. You wake up feverish, aching all over.`);
               this.contractDisease('disease', { source: 'a tick bite' });
             }
           }
         } catch (e) {}
         // WOUNDS: low health means open cuts \u2014 they infect.
+        // BODY LOAD (w5 2026-12-17): an open wound doses infection each part
+        // it stays open; it closes clean above 40 health.
+        if ((s.health == null ? 100 : s.health) >= 40) { this.clearBodyLoad('scholar', 'wound'); this.clearBodyLoad('scholar', 'lockjaw'); }
         if ((s.health == null ? 100 : s.health) < 40 && !this.hasStatus('scholar', 'wound_fever') && !this.hasStatus('scholar', 'lockjaw')) {
-          const r = Math.random();
           // KNOWLEDGE (2026-11-14): Wound Care L1 (unlock treat_wound) —
           // clean it, close it, cover it: half the infection risk. The Clean
-          // Transfer technique (wound_care + leech) takes it to zero. Same
-          // single draw either way.
+          // Transfer technique (wound_care + leech) takes it to zero. The same
+          // halving applies to the dose (BODY LOAD).
           const wk = this.techniqueActive('clean_transfer') ? 0 : this.hasKnowledgeUnlock('treat_wound') ? 0.5 : 1;
-          if (r < 0.12 * wk) this.contractDisease('wound_fever', { source: 'a cut gone wrong' });
-          else if (r < 0.16 * wk) this.contractDisease('lockjaw', { source: 'a dirty cut' });
+          if (this.exposeBody('scholar', 'wound', 0.12 * wk)) this.contractDisease('wound_fever', { source: 'a cut gone wrong' });
+          else if (this.exposeBody('scholar', 'lockjaw', 0.04 * wk)) this.contractDisease('lockjaw', { source: 'a dirty cut' });
         }
       } catch (e) {}
     },
@@ -15431,7 +15441,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const tt = this.playerTile();
         const ttype = tt && tt.type;
         if ((ttype === 'forest' || ttype === 'grove' || ttype === 'thicket') &&
-            !this.hasStatus('scholar', 'tick_attached') && Math.random() < 0.02) {
+            !this.hasStatus('scholar', 'tick_attached') && this.ticksActive() && this.exposeBody('scholar', 'brush', 0.02)) {
           this.applyStatus('scholar', 'tick_attached', { source: 'brushing through the brush' });
           this.say('Something itches at your ankle \u2014 you look down: a tick, latched on. (Tick attached \u2014 get it off cleanly; each day it stays, the fever risk climbs.)');
         }
@@ -16700,9 +16710,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // like every other consumable (Steve 2026-10-05).
       if (this.inCombat()) this.spendCombatAction('drink'); else this.tickAction(1);
       if (b.quality === 'risky') {
-        // 30% chance of sickness — DISEASE REWORK (2026-10-09): risky water
-        // carries gut rot, not just a flat HP tax. Boiling is the answer.
-        if (Math.random() < 0.3) {
+        // DISEASE REWORK (2026-10-09): risky water carries gut rot, not just
+        // a flat HP tax. Boiling is the answer. BODY LOAD (w5 2026-12-17):
+        // each risky drink doses 0.3; the 4th close together sickens.
+        if (this.exposeBody('scholar', 'water', 0.3)) {
           this.addHealth(-5);
           this.contractDisease('gutrot', { source: 'the creek water' });
           this.state.codex = this.state.codex || {};
@@ -18080,6 +18091,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // They come home. Foragers bring food. Explorers bring news.
             this.npcSetNode(rid, hx, hy);
             delete v.away[rid];
+            // HANDLED MATERIALS (w5 2026-12-17): what the trip handled comes
+            // home with them (storage.js); the stash's real inflow.
+            try { if (this.villagerBringsMaterials) this.villagerBringsMaterials(rid, away); } catch (eM) { console.warn('[stash] trip materials', eM); }
             const first = this.displayName(rid);
             // HURT-RETURN (sim-hurthome-fix-a): when the hurt check, not
             // the clock, brings them home, say so — the old return lines
@@ -19266,24 +19280,32 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const learners = roster.filter(rid => !knows(rid) && canLearn(rid));
         if (!learners.length) { delete v.plantRumors[pid]; continue; }
         if (!knowers.length) continue;
-        // WORD OF MOUTH, BRISK (Steve 2026-10-09): two teaching chances per
-        // day-part — knowledge percolates the village in days, not weeks.
-        // Still not instant: a dozen mouths take a few days.
-        for (let w = 0; w < 2; w++) {
-          const knowersW = roster.filter(knows);
-          const learnersW = roster.filter(rid => !knows(rid) && canLearn(rid));
-          if (!learnersW.length || !knowersW.length) break;
-          if (Math.random() < 0.5) {
-          // DISTRUSTED (break-it 2026-10-09): an exposed liar's word carries
-          // no weight — the village doesn't pass on what they "taught." This
-          // is the mechanic the public-callout copy promises ("the village
-          // now discounts their word") — it used to be a dead write.
-          const teachers = knowersW.filter(rid => !((v.distrusted || {})[rid]));
+        // WORD OF MOUTH, BRISK (Steve 2026-10-09): knowledge percolates the
+        // village in days, not weeks. Still not instant: a dozen mouths take
+        // a few days.
+        // TIME WITH THE TEACHER (w5 2026-12-17; Steve: "ver few things in
+        // this should be 'dice3 driven"): no roll. Each day-part a learner
+        // spends at home while someone who knows it (and is believed) is
+        // home too adds 1/learners to their time with it (the old two 50%
+        // lessons a part, shared out); they learn it when that adds up, from
+        // the knower the village trusts most.
+        // DISTRUSTED (break-it 2026-10-09): an exposed liar's word carries
+        // no weight — the village doesn't pass on what they "taught." This
+        // is the mechanic the public-callout copy promises ("the village
+        // now discounts their word") — it used to be a dead write.
+        {
+          const home = rid => !(v.away && v.away[rid]);
+          const tr = rid => ((v.trust || {})[rid] == null ? 15 : v.trust[rid]);
+          const teachers = knowers.filter(rid => !((v.distrusted || {})[rid]) && home(rid))
+            .sort((a, b) => tr(b) - tr(a) || roster.indexOf(a) - roster.indexOf(b));
           if (!teachers.length) continue;
-          const teacher = teachers[Math.floor(Math.random() * teachers.length)];
-          const learner = learnersW[Math.floor(Math.random() * learnersW.length)];
+          const teacher = teachers[0];
+          let told = false;
+          for (const learner of learners.filter(home)) {
+          if (!this.tallyCause('learn', learner + ':' + pid, 1 / learners.length, 0)) continue;
           if (this.villagerLearnsPlant(learner, pid, 'word of mouth', teacher)) {
-            if (Math.random() < 0.3) {
+            if (!told) {
+              told = true;
               // BELIEVED NAME (break-it knowledge 2026-10-09 r2): the narrator
               // speaks to the player in the player's terms.
               // ARTICLE FOLD (journey-endgame r12 2026-10-15): plantDisplayName
@@ -20160,8 +20182,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const unknown = Object.keys(vAnim).filter(aid => {
           try { return !this.encAnimalKnown(aid); } catch (e) { return false; }
         });
-        if (present0 && unknown.length && Math.random() < 0.5) {
-          const aid = unknown[Math.floor(Math.random() * unknown.length)];
+        // EVENINGS AT THE FIRE (w5 2026-12-17, no roll): each part you sit
+        // with them adds 0.5; a hunting story every other one, the oldest
+        // untold kill first.
+        if (present0 && unknown.length && this.tallyCause('learn', 'fire:animal', 0.5, 0)) {
+          const aid = unknown[0];
           const adef = (this.data.animals || []).find(a => a.id === aid) || {};
           const teacher = this.displayName(vAnim[aid].learnedBy || '');
           // DEAD TEACHERS DON'T TEACH (journey crisis r51 2026-10-26): the
@@ -20188,14 +20213,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // there is something to teach. The bottleneck is the first two weeks —
       // guarantee flow there; after that it stays event-driven.
       const earlyDays = this.state.scholar.day <= 5;
-      if (!v.roster || (!homecoming && !earlyDays && Math.random() > fireGate)) return; // not every part
+      // THE FIRE GATHERS (w5 2026-12-17, no roll): each part adds fireGate
+      // (more at home, more evenings together); a lesson when it adds up.
+      if (!v.roster) return;
+      if (!homecoming && !earlyDays && !this.tallyCause('learn', 'fire:lesson', fireGate, 0)) return; // not every part
       // the lesson is spoken at the fire — you only hear it if you're there.
       const present = isPresent === undefined ? this.playerAtHaven() : isPresent;
       const shared = v.sharedKnowledge || {};
       const taught = Object.keys(shared).filter(pid => !shared[pid].taughtAround);
       if (!taught.length) return;
-      // someone shares what they learned, by the fire, in words
-      const pid = taught[Math.floor(Math.random() * taught.length)];
+      // someone shares what they learned, by the fire, in words: the
+      // oldest untold find first (w5 2026-12-17)
+      const pid = taught[0];
       const entry = shared[pid];
       // DEAD TEACHERS DON'T TEACH (journey crisis r51 2026-10-26): the queue
       // is written while the discoverer lives but drains later — a
@@ -20220,8 +20249,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const cc = pp && pp.personality && pp.personality.curiosity;
           return (cc === 'curious' || cc === 'hungry-to-learn') && !this.plantKnownBy(rid, pid);
         });
-        if (askers.length && present && Math.random() < 0.5) {
-          const asker = this.displayName(askers[Math.floor(Math.random() * askers.length)]);
+        if (askers.length && present) {
+          const asker = this.displayName(askers[0]);
           askBead = `${asker} has been asking about the strange leaves all week — "but what IS it?" Tonight, an answer. `;
         }
       } catch (e) {}
@@ -20286,10 +20315,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         `Fireside lesson: ${teacher} passes around ${pname}. Someone asks a dumb question. Nobody minds. That's how you learn.`,
         `${teacher} drew ${pname} in the dirt for the others. It'll wash away. The knowledge won't.`,
       ];
-      if (present) this.say(askBead + lines[Math.floor(Math.random() * lines.length)]);
+      if (present) this.say(askBead + this.rotLine('firesideLesson', lines));
       // YOU can learn by being there. If you don't know it yet, this is your chance.
       // (Presence-gated: no learning from a fire five nodes away.)
-      if (present && !this.plantKnown(pid) && Math.random() < 0.6) {
+      // LISTENING ADDS UP (w5 2026-12-17, no roll): each lesson you sit
+      // through for a plant you don't know adds 0.6; one lesson alone never
+      // sticks, the second does, then three in every five.
+      if (present && !this.plantKnown(pid) && this.tallyCause('learn', 'fire:listen', 0.6, 0)) {
         this.identifyPlant(pid, 'fireside');
         this.say(`You were listening. Now you know ${p.name} too.`);
       }
@@ -29865,7 +29897,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!dz) return false;
       if (this.hasStatus && this.hasStatus('scholar', dz.id)) return false;
       const ch = it.foodState === 'cooked' ? dz.cookedChance : dz.rawChance;
-      if (Math.random() >= ch) return false;
+      // BODY LOAD (w5 2026-12-17): the flesh doses you; no roll.
+      if (!this.exposeBody('scholar', 'meat:' + dz.id, ch)) return false;
       this.applyStatus('scholar', dz.id, { source: 'the ' + it.name });
       this.say(dz.onset);
       try {
@@ -29948,7 +29981,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             try { this.noteTrialDeed('hunger_trial', 1); } catch (e2) {}
           } else {
             const pChance = this.modTarget('food.poison_chance', 0.2);
-            if (Math.random() < pChance) {
+            if (this.exposeBody('scholar', 'gut', pChance)) {
               scholar.health = Math.max(0, scholar.health - 5);
               this.say(`The ${it.name} was off. Your stomach knots. (-5 health)`);
             } else {
@@ -29959,7 +29992,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         // FOOD REALITY: state-based disease risk. Raw meat, must-cook plants.
         // Shown honestly before eating ("Risky: raw") — the gamble is informed.
-        if (it.diseaseRisk && !shellgut && Math.random() < it.diseaseRisk.p) {
+        if (it.diseaseRisk && !shellgut && this.exposeBody('scholar', 'gut', it.diseaseRisk.p)) {
           scholar.health = Math.max(0, (scholar.health || 100) - it.diseaseRisk.dmg);
           // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
           this.contractDisease('disease', { source: 'the ' + it.name });
@@ -29971,11 +30004,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // not-cooked — the worms survive a bad fire. Cooked-through meat has
         // parasiteRisk deleted at the fire (see cookFood), so this is the
         // undercooked/smoked-raw case.
-        if (it.parasiteRisk && !shellgut && (it.foodState !== 'cooked' || it.undercooked) && Math.random() < (it.parasiteRisk.p || 0.25)) {
+        if (it.parasiteRisk && !shellgut && (it.foodState !== 'cooked' || it.undercooked) && this.exposeBody('scholar', 'gut', it.parasiteRisk.p || 0.25)) {
           this.contractDisease(it.parasiteRisk.id || 'trichinosis', { source: 'the ' + it.name });
         }
         // POISON: belltoad throat sac, etc. Purify cures it.
-        if (it.poisonRisk && !shellgut && Math.random() < it.poisonRisk.p) {
+        if (it.poisonRisk && !shellgut && this.exposeBody('scholar', 'toxin', it.poisonRisk.p)) {
           scholar.health = Math.max(0, (scholar.health || 100) - 10);
           // POISON (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
           this.applyStatus('scholar', 'poison', { name: it.poisonRisk.note || 'toxin', source: 'the ' + it.name });
@@ -30186,7 +30219,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(`The ${it.name} is suspect — but your gut is settled. You push through. (Push Through)`);
         } else {
           const pChance = this.modTarget('food.poison_chance', 0.2);
-          if (Math.random() < pChance) {
+          if (this.exposeBody('scholar', 'gut', pChance)) {
             this.addHealth(-5);
             this.say(`The ${it.name} was off. Your stomach knots. (-5 health)`);
           }
@@ -30194,7 +30227,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // SHELLGUT (Steve 2026-10-08): armor gut — nothing ingested touches you.
       // (declared above, at the safety checks: the unsafe roll needs it early)
-      if (it.diseaseRisk && !shellgut1 && Math.random() < it.diseaseRisk.p) {
+      if (it.diseaseRisk && !shellgut1 && this.exposeBody('scholar', 'gut', it.diseaseRisk.p)) {
         this.addHealth(-it.diseaseRisk.dmg);
         // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
         this.contractDisease('disease', { source: 'the ' + it.name });
@@ -30202,10 +30235,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // TRICHINOSIS (disease rework 2026-10-09): bear/boar meat not cooked
       // through. Only a real cooking (foodState 'cooked') kills it.
-      if (it.parasiteRisk && !shellgut1 && (it.foodState !== 'cooked' || it.undercooked) && Math.random() < (it.parasiteRisk.p || 0.25)) {
+      if (it.parasiteRisk && !shellgut1 && (it.foodState !== 'cooked' || it.undercooked) && this.exposeBody('scholar', 'gut', it.parasiteRisk.p || 0.25)) {
         this.contractDisease(it.parasiteRisk.id || 'trichinosis', { source: 'the ' + it.name });
       }
-      if (it.poisonRisk && !shellgut1 && Math.random() < it.poisonRisk.p) {
+      if (it.poisonRisk && !shellgut1 && this.exposeBody('scholar', 'toxin', it.poisonRisk.p)) {
         this.addHealth(-10);
         // POISON (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
         this.applyStatus('scholar', 'poison', { name: it.poisonRisk.note || 'toxin', source: 'the ' + it.name });
@@ -32262,7 +32295,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         if (shellgut) continue;
         // POISON survives the fire (same as eating it yourself).
-        if (item.poisonRisk && Math.random() < (item.poisonRisk.p || 0.2)) {
+        if (item.poisonRisk && this.exposeBody('scholar', 'toxin', item.poisonRisk.p || 0.2)) {
           scholar.health = Math.max(0, (scholar.health || 100) - 10);
           try { this.applyStatus('scholar', 'poison', { name: (item.poisonRisk.note || 'toxin'), source: 'the communal ' + item.name }); } catch (e) {}
           this.say(`The communal ${item.name} was poisoned — ${item.poisonRisk.note || 'something toxic in the meal'}. Your veins burn. (-10 health, poisoned)`);
@@ -32271,7 +32304,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // needsCooking staples are cooked-safe (your own fire clears safe
         // the same way) — only genuinely suspect food rolls.
         const cookedSafe = cookedLike && (item.rawKcal || item.needsCooking);
-        if (item.safe === false && !cookedSafe && Math.random() < 0.2) {
+        if (item.safe === false && !cookedSafe && this.exposeBody('scholar', 'gut', 0.2)) {
           scholar.health = Math.max(0, (scholar.health || 100) - 5);
           this.say(`The communal ${item.name} was off. Your stomach knots. (-5 health)`);
         }
@@ -33503,13 +33536,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!person || person.dead) continue;
         const m = (vv.mentored[vid] = vv.mentored[vid] || { sinceDay: day, plants: 0, xp: 0 });
         // learn by watching: one of the player's plants per day, if any's new
+        // WHAT WAS SEEN (w5 2026-12-17, no roll): each day at your side adds
+        // 0.7 to their watching; when it adds up they have it, and what they
+        // have is the plant you came to know most recently (the one they
+        // saw you handle).
         if (known.length) {
           const taught = this.plantsKnownBy(vid, vv);
           const newOnes = known.filter(pid => !taught.includes(pid));
-          if (newOnes.length && Math.random() < 0.7) {
-            const pid = newOnes[Math.floor(Math.random() * newOnes.length)];
-            try { if (this.villagerLearnsPlant(vid, pid, 'mentored')) { m.plants++; } } catch (e) {}
-            if (this.playerAtHaven() && Math.random() < 0.3) {
+          if (newOnes.length && this.tallyCause('learn', vid + ':watch', 0.7, 0)) {
+            const pid = newOnes[newOnes.length - 1];
+            try { if (this.villagerLearnsPlant(vid, pid, 'mentored')) { m.plants++; } } catch (e) { console.warn('[mentor] learn', e); }
+            if (this.playerAtHaven() && m.plants % 3 === 1) {
               const first = String(person.name || 'Someone').split(' ')[0];
               this.say(`${first} watches how you handle ${pid} — files it away. Learning by watching.`);
             }
@@ -33527,11 +33564,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try {
           const theirAbils = ((this.state.village || {}).npcAbilities || {})[vid] || [];
           const teachable = theirAbils.filter(aid => this.codexAbilityLevel(aid) < 2 && this.codexAbilityDef(aid));
-          if (teachable.length && Math.random() < 0.25) {
-            const aid = teachable[Math.floor(Math.random() * teachable.length)];
+          // Time at their side (w5 2026-12-17, no roll): 0.25 a day; the
+          // first ability they hold that you have not seen.
+          if (teachable.length && this.tallyCause('learn', vid + ':show', 0.25, 0)) {
+            const aid = teachable[0];
             const first = String(person.name || 'Someone').split(' ')[0];
             const def = this.codexAbilityDef(aid);
-            if (this.playerAtHaven() || Math.random() < 0.5) {
+            {
               this.say(`${first} shows you ${def.name || aid} — not the power, just the shape of it. Watch and learn.`);
             }
             this.codexLearnAbility(aid, 2, 'mentor:' + vid);
@@ -34937,23 +34976,24 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           { plantId: 'meat_' + m.mid, foodState: m.cooked ? 'cooked' : 'raw', name: m.name })) return 1;
       }
       // RAW: the same gamble you take eating it yourself.
+      // BODY LOAD (w5 2026-12-17): the meal doses their gut; no roll.
       for (const r of (exposure.raw || [])) {
-        if (!armored && Math.random() < (r.p || 0.2) * gutResist)
+        if (!armored && this.exposeBody(vid, 'gut', (r.p || 0.2) * gutResist))
           return sicken('food poisoning (' + (r.note || 'raw') + ')', 3 + Math.floor(Math.random() * 4), 1,
             `🤢 ${nm} ate ${r.note || 'raw food'} — fever by nightfall.`, 'food poisoning from their meal');
       }
       // UNSAFE: the 20% you face on suspect food.
-      if (!armored && exposure.unsafe && Math.random() < 0.2 * gutResist)
+      if (!armored && exposure.unsafe && this.exposeBody(vid, 'gut', 0.2 * gutResist))
         return sicken('bad belly', 2 + Math.floor(Math.random() * 3), 1,
           `🤢 ${nm}'s stomach knots — something in their meal was off.`, 'bad belly from their meal');
       // POISON
       for (const r of (exposure.poison || [])) {
-        if (!armored && Math.random() < (r.p || 0.2) * gutResist)
+        if (!armored && this.exposeBody(vid, 'toxin', (r.p || 0.2) * gutResist))
           return sicken('poisoned (' + (r.note || 'toxin') + ')', 3 + Math.floor(Math.random() * 3), 2,
             `☠️ ${nm} was poisoned — ${r.note || 'something toxic in the meal'}.`, 'poisoned by their meal');
       }
       // SPOILED (desperation): the rot always collects.
-      if (exposure.spoiled && Math.random() < 0.5)
+      if (exposure.spoiled && this.exposeBody(vid, 'gut', 0.5))
         return sicken('spoiled gut', 3 + Math.floor(Math.random() * 3), 2,
           `🤢 ${nm} ate the spoiled stores. It was that or starve — now it's both.`, 'ate spoiled food, starving');
       return 0;
@@ -34977,7 +35017,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.hasStatus && this.hasStatus(person, dz.id)) return false;
       const ch = (chanceOverride != null) ? chanceOverride :
         (item.foodState === 'cooked' ? dz.cookedChance : dz.rawChance);
-      if (Math.random() >= ch) return false;
+      // BODY LOAD (w5 2026-12-17): the flesh doses them; no roll.
+      if (!this.exposeBody(vid, 'meat:' + dz.id, ch)) return false;
       // silent apply — the line below is the villager's own voice, not yours
       this.applyStatus(person, dz.id, { source: 'the ' + (item.name || 'strange meat'), silent: true });
       const first = String(person.name || 'Someone').split(' ')[0];
@@ -35000,6 +35041,89 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       return true;
     },
+    // BODY LOAD (w5 2026-12-17; Steve: "ver few things in this should be
+    // 'dice3 driven"). Sickness comes from what a body actually took in, not
+    // from a roll. Every exposure adds its dose to that person's load on one
+    // route; the body clears a little of some routes every day; when a load
+    // reaches 1 the illness comes and the load drops by 1. A new load starts
+    // half full, so over any stretch of exposure the count of illnesses is
+    // the old expected count rounded, not floored. The same exposures give
+    // the same outcome, so a player who learns the routes can see a sickness
+    // coming. Each dose is the old per-exposure chance; the clearances are
+    // set by simulation slow enough that the measured onsets hold (evidence/
+    // 2026-12-17/dice-conversions), since most people meet a route rarely.
+    // The player and a villager share one book: the key is the person
+    // (the bearer's villagerId), so a body keeps its load across a change of
+    // bearer.
+    //   gut     raw, unsafe, spoiled or risky food, and tested strangers
+    //   toxin   poisoned food (a toad's throat sac)
+    //   water   dirty or risky water
+    //   wound   an open wound left untended (cleared when it closes)
+    //   lockjaw a dirty open wound, slower
+    //   tick    days foraging the brush while ticks are out (villagers)
+    //   brush   steps through brush while ticks are out (a tick latches)
+    //   tickbite each day a latched tick stays on
+    //   bite    dusk in the wetlands (mosquitoes)
+    //   rot     handling or burying the dead
+    //   meat:<id> monster flesh that carries a weirdness
+    BODY_ROUTES: {
+      gut: { clear: 0.003 }, toxin: { clear: 0.01 }, water: { clear: 0.01 },
+      wound: { clear: 0 }, lockjaw: { clear: 0 }, tick: { clear: 0 }, brush: { clear: 0 },
+      tickbite: { clear: 0 }, bite: { clear: 0 }, rot: { clear: 0.005 }, meat: { clear: 0.003 },
+    },
+    bodyKey(who) {
+      return who === 'scholar' ? String(this.villagerId || 'scholar') : String(who);
+    },
+    bodyLoad(who, route) {
+      const B = this.state.bodyLoad || (this.state.bodyLoad = {});
+      const k = this.bodyKey(who);
+      const rec = B[k] || (B[k] = {});
+      const day = ((this.state.scholar || {}).day) || 0;
+      const r = rec[route] || (rec[route] = { load: 0.5, day });
+      const def = this.BODY_ROUTES[String(route).split(':')[0]] || { clear: 0 };
+      if (day > r.day) { r.load = Math.max(0, r.load - (def.clear || 0) * (day - r.day)); r.day = day; }
+      return r;
+    },
+    // exposeBody(who, route, dose): add the dose; true when the load reaches
+    // 1 (the illness has come), and the load drops by 1.
+    exposeBody(who, route, dose) {
+      if (!(dose > 0)) return false;
+      const r = this.bodyLoad(who, route);
+      r.load += dose;
+      if (r.load >= 1 - 1e-9) { r.load = Math.max(0, r.load - 1); return true; }
+      return false;
+    },
+    // clearBodyLoad: the cause is gone (a wound closed, a tick came off);
+    // the next exposure starts a new load.
+    clearBodyLoad(who, route) {
+      const B = this.state.bodyLoad;
+      const rec = B && B[this.bodyKey(who)];
+      if (rec && rec[route]) delete rec[route];
+    },
+    // CAUSE TALLY (w5 2026-12-17): the shared counter behind outcomes that
+    // used to be a chance per event. Each real event of one cause adds its
+    // weight under (scope, key); the outcome comes when the tally reaches 1,
+    // and the remainder carries. A new tally starts half full, so a cause
+    // worth half or more pays on its first event and the long-run share is
+    // the old chance; a one-time outcome (an urge, a claim) may start it at
+    // 0, so it comes when the old chance's average wait has passed. Same
+    // events, same outcome.
+    tallyCause(scope, key, add, start) {
+      if (!(add > 0)) return false;
+      if (!this.state) return add >= 1 - 1e-9;
+      const T = this.state.causeTally || (this.state.causeTally = {});
+      const S = T[scope] || (T[scope] = {});
+      S[key] = (S[key] == null ? (start == null ? 0.5 : start) : S[key]) + add;
+      if (S[key] >= 1 - 1e-9) { S[key] = Math.max(0, S[key] - 1); return true; }
+      return false;
+    },
+    // ticksActive(): ticks quest in the brush except in a cold or frozen season.
+    ticksActive(day) {
+      let t = null;
+      try { t = this.season(day).temp; } catch (e) { console.warn('[sickness] season', e); }
+      return !(t === 'cold' || t === 'frozen');
+    },
+
     // VILLAGER SICKNESS — parity (2026-10-08).
     // The player faces food-borne disease, dirty water, wound infection,
     // ticks. Villagers were immune BY OMISSION: zero code paths could make
@@ -35165,15 +35289,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const dayNow = (this.state.scholar || {}).day || 0;
           hygiene = !!(v.triageHygiene && v.triageHygiene.until >= dayNow);
         } catch (e) {}
-        // WOUNDS: open wounds infect (the player's wound vector)
-        if (hp < 40 && Math.random() < (hygiene ? 0.075 : 0.15)) { vector = 'wound fever'; severity = 2; }
-        // DIRTY WATER: the cistern's all they have (the player's raw-water vector)
-        else if (!hygiene && drinksDirty && Math.random() < 0.10) { vector = 'gut rot'; severity = 2; }
-        // TICKS: foragers in the brush (the player's tick vector)
-        else {
+        // BODY LOAD (w5 2026-12-17): each route doses what they actually did.
+        // WOUNDS: an open wound (under 40 hp) left untended gathers infection.
+        // A camp healer where they lie tends it; triage hygiene halves it; a
+        // wound that closes starts clean.
+        if (hp < 40) {
+          if (this.exposeBody(vid, 'wound', healerFor(vid) ? 0 : (hygiene ? 0.075 : 0.15))) { vector = 'wound fever'; severity = 2; }
+        } else this.clearBodyLoad(vid, 'wound');
+        // DIRTY WATER: each day the dirty side of the cistern is what they drink.
+        if (!vector && !hygiene && drinksDirty && this.exposeBody(vid, 'water', 0.10)) { vector = 'gut rot'; severity = 2; }
+        // TICKS: foragers and explorers in the brush, while ticks are out.
+        if (!vector) {
           let out = false;
-          try { const pr = this.npcRangeProfile(vid); out = (pr === 'forager' || pr === 'explorer'); } catch (e) {}
-          if (out && Math.random() < 0.03) { vector = 'tick fever'; severity = 1; }
+          try { const pr = this.npcRangeProfile(vid); out = (pr === 'forager' || pr === 'explorer'); } catch (e) { console.warn('[sickness] range profile', e); }
+          if (out && this.ticksActive() && this.exposeBody(vid, 'tick', 0.03)) { vector = 'tick fever'; severity = 1; }
         }
         // EVOLUTION (care__warden, 2026-10-11): warded villagers resist new infection.
         if (vector && (v.warded || {})[vid] > ((this.state.scholar || {}).day || 0)) { vector = null; }
@@ -48945,7 +49074,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // through the campaign prize path, not carcass loot ("The Network
       // drops nothing. The key is the prize."). Do not "fix" the zero.
       if (!loot || !(loot.chance > 0)) return null;
-      if (Math.random() >= loot.chance) return null;
+      // SEARCHED, NOT ROLLED (w5 2026-12-17): each carcass of a kind you
+      // open teaches where that kind keeps what it carries; the find comes
+      // when that practice adds up (loot.chance a carcass). A prize with
+      // no carcass (contest, event, trade) is the show paying its share
+      // of the wins it aired, counted per source. Which tier it is stays
+      // the variation below.
+      const lootKey = (mdef && mdef.id) || ('src:' + (loot.rewardSource || '?'));
+      if (!this.tallyCause('loot', lootKey, loot.chance)) return null;
       const wave = mdef.wave || 1;
       let maxTier = loot.tier || 1;
       const isVeteran = fighter && (fighter.veteranVariant || fighter.veteran);
@@ -51767,9 +51903,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // broker beat). That's the drifter's job: the bridge, not a teleport.
         const present = this.playerAtHaven();
         if (present) {
-          const witnesses = (v.roster || []).filter(rid => rid !== this.villagerId);
-          if (witnesses.length && Math.random() < 0.5) {
-            const w = witnesses[Math.floor(Math.random() * witnesses.length)];
+          // WHO SAW (w5 2026-12-17, no roll): someone home who was
+          // watching: one travelling at your side first, else a curious one
+          // (curious or hungry to learn). Nobody like that home, nobody
+          // picked it up on the spot.
+          const homeNow = (v.roster || []).filter(rid => rid !== this.villagerId && !(v.away && v.away[rid]));
+          let side = [];
+          try { side = (this.travelingWith ? this.travelingWith() : []) || []; } catch (eS) { console.warn('[identify] party', eS); }
+          const curious = rid => { const pp = this.getPerson ? this.getPerson(rid) : null; const cc = pp && pp.personality && pp.personality.curiosity; return cc === 'curious' || cc === 'hungry-to-learn'; };
+          const witnesses = homeNow.filter(rid => side.includes(rid)).concat(homeNow.filter(rid => !side.includes(rid) && curious(rid)));
+          if (witnesses.length) {
+            const w = witnesses[0];
             if (this.villagerLearnsPlant(w, pid, 'observed')) {
               this.say(`${this.displayName(w)} was watching. Now they know ${p.name} too.`);
             }

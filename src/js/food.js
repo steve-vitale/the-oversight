@@ -1876,7 +1876,10 @@
         riskMult = correct ? 0.5 : 1.6;
       }
       if (rush) riskMult *= 2.5;
-      const R = (base) => Math.random() < base * riskMult;
+      // BODY LOAD (w5 2026-12-17): the test doses your gut by what the plant
+      // is and how carefully you went; no roll. A gut already strained by
+      // other food sickens sooner.
+      const R = (base) => this.exposeBody('scholar', 'gut', base * riskMult);
 
       const s = this.state.scholar;
       const queasy = (severe) => {
@@ -2906,7 +2909,7 @@
       const eaterId = this.villagerId, intakeEater = this.captureIntakeEater(eaterId);
       // SHELLGUT (Steve 2026-10-08): armor gut — nothing ingested touches you.
       const shellgut3 = this.hasStatus && this.hasStatus('scholar', 'shellgut');
-      if (it.diseaseRisk && !shellgut3 && Math.random() < it.diseaseRisk.p) {
+      if (it.diseaseRisk && !shellgut3 && this.exposeBody('scholar', 'gut', it.diseaseRisk.p)) {
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-it.diseaseRisk.dmg);
         const damage = Math.max(0, hpBefore - s.health);
@@ -2916,10 +2919,10 @@
       // diseaseRisk ONLY — eating raw bear meat off the prep counter skipped
       // the worm roll AND the poison roll that eatOne performs. Same risks,
       // same rolls; the counter is fast, not safe.
-      if (it.parasiteRisk && !shellgut3 && (it.foodState !== 'cooked' || it.undercooked) && Math.random() < (it.parasiteRisk.p || 0.25)) {
+      if (it.parasiteRisk && !shellgut3 && (it.foodState !== 'cooked' || it.undercooked) && this.exposeBody('scholar', 'gut', it.parasiteRisk.p || 0.25)) {
         this.contractDisease(it.parasiteRisk.id || 'trichinosis', { source: 'the ' + it.name });
       }
-      if (it.poisonRisk && !shellgut3 && Math.random() < it.poisonRisk.p) {
+      if (it.poisonRisk && !shellgut3 && this.exposeBody('scholar', 'toxin', it.poisonRisk.p)) {
         this.addHealth(-10);
         this.applyStatus('scholar', 'poison', { name: it.poisonRisk.note || 'toxin', source: 'the ' + it.name });
         this.say(`The ${it.name} was poisoned — ${it.poisonRisk.note}. Your veins burn. (-10 health, poisoned)`);

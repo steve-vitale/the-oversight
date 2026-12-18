@@ -586,7 +586,8 @@ function stripMedical() {
 {
   console.log('H11: source/data honesty checks');
   const gameSrc = fs.readFileSync(path.join(ROOT, 'src/js/game.js'), 'utf8');
-  ok('ambient mosquito is 1.5%/part (mr < 0.015)', /if \(mr < 0\.015\)/.test(gameSrc));
+  // BODY LOAD (w5 2026-12-17): the 1.5% roll became a 0.015 dose per wet dusk.
+  ok('ambient mosquito doses 0.015/part (exposeBody bite)', /exposeBody\('scholar', 'bite', 0\.015\)/.test(gameSrc));
   ok('tick escalation formula 3%+3%/day capped 15%', /0\.03 \+ 0\.03 \* \(daysOn - 1\)/.test(gameSrc) && /0\.15\)/.test(gameSrc));
   ok('gristlefit is exactly +25% (Math.round(d * 1.25))', /Math\.round\(d \* 1\.25\)/.test(gameSrc));
   // BLOOD-SENSE MOVED TO DATA (statuses lane, 2026-11-14): the rule left

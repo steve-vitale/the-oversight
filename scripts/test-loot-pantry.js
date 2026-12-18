@@ -92,7 +92,9 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
     person.personality = Object.assign({}, person.personality, { sharing, temperament });
     cache.done = false; delete cache.takenBy; delete cache.takenTold;
     const v = G.state.village;
-    v.away = { [ours]: { task: 'forage', since: G.state.scholar.day } };
+    // Their errand took them to the cache (w5 2026-12-17: the search adds
+    // up by the walk from where the errand is, no roll).
+    v.away = { [ours]: { task: 'forage', since: G.state.scholar.day, nx: cache.x, ny: cache.y } };
     v.ownRemainder = v.ownRemainder || {}; v.ownRemainder[ours] = 0;
     const pk = G.pantryKcal(), os = G.ownStoreKcal(ours);
     G.state.otherVillages = []; // no other haven near enough: only ours can be first

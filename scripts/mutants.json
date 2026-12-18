@@ -5410,6 +5410,384 @@
     }
    ],
    "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "sickness-wound-untended-ignored",
+   "area": "food",
+   "why": "a camp healer no longer tends an open wound, so tended and untended wounds fever alike; test-food-sickness-causes.js must see a tended wound stay clean",
+   "file": "src/js/game.js",
+   "find": "exposeBody(vid, 'wound', healerFor(vid) ? 0 :",
+   "replace": "exposeBody(vid, 'wound', false ? 0 :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-sickness-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "sickness-body-load-rolls",
+   "area": "food",
+   "why": "the body load goes back to a roll (sick at once when the draw is under the dose); test-food-sickness-causes.js must see the same onset whatever Math.random returns",
+   "file": "src/js/game.js",
+   "find": "      r.load += dose;\n",
+   "replace": "      r.load += dose;\n      if (Math.random() < dose) { r.load = 0; return true; }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-sickness-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "sickness-risky-water-rolls",
+   "area": "food",
+   "why": "risky water goes back to a 30% roll; test-food-sickness-causes.js must see no sickness on the first drink and sickness on the 2nd with Math.random at 0",
+   "file": "src/js/game.js",
+   "find": "if (this.exposeBody('scholar', 'water', 0.3)) {",
+   "replace": "if (Math.random() < 0.3) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-sickness-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "sickness-tick-load-clears",
+   "area": "food",
+   "why": "a latched tick's load clears 0.2 a day again, so the daily doses (0.03 to 0.15) never reach 1 and a tick left on never brings the fever; test-food-sickness-causes.js must see the fever on the 6th day",
+   "file": "src/js/game.js",
+   "find": "tickbite: { clear: 0 }",
+   "replace": "tickbite: { clear: 0.2 }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-sickness-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-trip-ignores-trust",
+   "area": "food",
+   "why": "a wary village leaves its trip materials by the stash too; test-survival-gift-causes.js must see a wary village keep what its trips handle",
+   "file": "src/js/storage.js",
+   "find": "    if (this.villageTrustLevel() !== 'open') return null;\n    const got = {};",
+   "replace": "    const got = {};",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-care-package-rolls",
+   "area": "food",
+   "why": "the fan club's care package goes back to a 25% roll a day; test-survival-gift-causes.js must see nothing sent before 6 favor is seen, with Math.random at 0",
+   "file": "src/js/alienPlayers.js",
+   "find": "if ((ap.seenSincePackage || 0) >= 6) this.apCarePackage();",
+   "replace": "if (Math.random() < 0.25) this.apCarePackage();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-dead-drop-blind",
+   "area": "food",
+   "why": "the dead drop no longer waits for a day the watchers saw you go without; test-survival-gift-causes.js must see no drop for a fed, whole, watered player",
+   "file": "src/js/alienPlayers.js",
+   "find": "      if (!want0) return false;",
+   "replace": "      if (false) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-persona-repeats",
+   "area": "food",
+   "why": "a persona sends again without a new meeting; test-survival-gift-causes.js must see no second package until they have met you again",
+   "file": "src/js/alienPlayers.js",
+   "find": "(mr.encounters || 0) > (mr.encountersAtPackage || 0)",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-alien-loot-rolls",
+   "area": "food",
+   "why": "alien loot goes back to a roll per carcass; test-survival-gift-causes.js must see a 0.25 kind give its find on the 2nd and 6th carcass whatever Math.random returns",
+   "file": "src/js/game.js",
+   "find": "if (!this.tallyCause('loot', lootKey, loot.chance)) return null;",
+   "replace": "if (Math.random() >= loot.chance) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-aid-offer-first-hard-day",
+   "area": "food",
+   "why": "a rich neighbour offers aid on the first hard day instead of after three in a row; test-survival-gift-causes.js must see the offer on the 3rd",
+   "file": "src/js/safetynets.js",
+   "find": "if (rich && st.aidStruggleDays >= 3) {",
+   "replace": "if (rich && st.aidStruggleDays >= 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-cache-motive-ignored",
+   "area": "brain",
+   "why": "anyone whose errand ends at a cache digs it up, motive or not; test-villager-loss-causes.js must see a generous villager leave it",
+   "file": "src/js/storage.js",
+   "find": ".filter(id => this.cacheAppetite(id, hv) > 2.5)",
+   "replace": ".filter(id => true)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-cache-unguarded",
+   "area": "brain",
+   "why": "you standing at your cache no longer guards it; test-villager-loss-causes.js must see nobody dig while you are there",
+   "file": "src/js/storage.js",
+   "find": "if (this.map && Math.abs((this.map.px || 0) - (cn.x || 0)) + Math.abs((this.map.py || 0) - (cn.y || 0)) <= 1) continue;",
+   "replace": "if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-cache-witness-rolls",
+   "area": "brain",
+   "why": "the cache-theft witness goes back to a coin; test-villager-loss-causes.js must see no doubt planted when nobody was out there, with Math.random at 0",
+   "file": "src/js/storage.js",
+   "find": "if (robber && seen.length) {",
+   "replace": "if (robber && Math.random() < 0.5) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-loot-taker-rolls",
+   "area": "brain",
+   "why": "first-come loot goes back to a roll a day; test-villager-loss-causes.js must see the spot taken on the day the search adds up, whatever Math.random returns",
+   "file": "src/js/lootClaims.js",
+   "find": "if (this.tallyCause('lootTake', sk + '|' + c.key, p)) {",
+   "replace": "if (Math.random() < p) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-loot-taker-farthest",
+   "area": "brain",
+   "why": "of Haven's own, the one whose errand is farthest takes the loot; test-villager-loss-causes.js must see the one at the spot take it",
+   "file": "src/js/lootClaims.js",
+   "find": "if (!best || d < best.d) best =",
+   "replace": "if (!best || d > best.d) best =",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-psycho-theft-rolls",
+   "area": "brain",
+   "why": "a psycho's theft goes back to a roll a day; test-villager-loss-causes.js must see it on day 50 whatever Math.random returns",
+   "file": "src/js/corruption.js",
+   "find": "if (this.tallyCause('psycho', psychoId + ':theft', theftChance, 0)) {",
+   "replace": "if (Math.random() < theftChance) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-psycho-witness-rolls",
+   "area": "brain",
+   "why": "the night theft's witness goes back to a 60% coin; test-villager-loss-causes.js must see the watch see it with Math.random near 1",
+   "file": "src/js/corruption.js",
+   "find": "witnessed: watchers.length > 0 })",
+   "replace": "witnessed: Math.random() < 0.6 })",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-psycho-victim-any",
+   "area": "brain",
+   "why": "the psycho threatens whoever is first, not the weakest; test-villager-loss-causes.js must see the weakest threatened",
+   "file": "src/js/corruption.js",
+   "find": "var victim = weakest(candidates);",
+   "replace": "var victim = candidates[0];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-trip-armful-fixed",
+   "area": "food",
+   "why": "a trip brings the first material its ground offers, not what the stash is short of; test-survival-gift-causes.js must see a stocked stash get a log from the grove",
+   "file": "src/js/storage.js",
+   "find": "const short = mix.slice().sort((a, b) => (stock[a] || 0) - (stock[b] || 0) || mix.indexOf(a) - mix.indexOf(b))[0];",
+   "replace": "const short = mix[0];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "learn-word-of-mouth-rolls",
+   "area": "gardens",
+   "why": "word of mouth back to a per-learner coin; test-plant-learning-causes.js must see the same part land whatever Math.random returns",
+   "file": "src/js/game.js",
+   "find": "if (!this.tallyCause('learn', learner + ':' + pid, 1 / learners.length, 0)) continue;",
+   "replace": "if (!(Math.random() < 1 / learners.length)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plant-learning-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "learn-mentor-random-plant",
+   "area": "gardens",
+   "why": "the mentored villager learns a random one of your plants instead of the one they saw you handle; test-plant-learning-causes.js must see the newest plant",
+   "file": "src/js/game.js",
+   "find": "const pid = newOnes[newOnes.length - 1];",
+   "replace": "const pid = newOnes[0];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plant-learning-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "learn-fire-gate-rolls",
+   "area": "gardens",
+   "why": "the fireside lesson back to a coin per part; test-plant-learning-causes.js must see the 2nd part teach whatever Math.random returns",
+   "file": "src/js/game.js",
+   "find": "this.tallyCause('learn', 'fire:lesson', fireGate, 0)",
+   "replace": "(Math.random() < fireGate)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plant-learning-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "learn-listen-one-lesson",
+   "area": "gardens",
+   "why": "one fireside lesson alone teaches you; test-plant-learning-causes.js and test-break-knowledge-r2 must see the first lesson miss",
+   "file": "src/js/game.js",
+   "find": "'fire:listen', 0.6, 0)",
+   "replace": "'fire:listen', 0.6)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plant-learning-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "learn-witness-anyone",
+   "area": "gardens",
+   "why": "anyone at home picks up a plant you name, watching or not; test-plant-learning-causes.js must see nobody learn when nobody curious or at your side was there",
+   "file": "src/js/game.js",
+   "find": "const witnesses = homeNow.filter(rid => side.includes(rid)).concat(homeNow.filter(rid => !side.includes(rid) && curious(rid)));",
+   "replace": "const witnesses = homeNow.slice();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plant-learning-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "learn-lesson-rolls",
+   "area": "gardens",
+   "why": "a villager's lesson to a villager back to a coin; test-plant-learning-causes.js must see a 0.6 teacher land yes,no,yes,no whatever Math.random returns",
+   "file": "src/js/villager-agency.js",
+   "find": "if (!this.tallyCause('learn', learnerVid + ':lesson', success))",
+   "replace": "if (!(Math.random() < success))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plant-learning-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-psycho-line-claims-seen",
+   "area": "brain",
+   "why": "the night theft line says the psycho was seen near the stores when nobody was on watch; test-villager-loss-causes.js must see an unseen theft name nobody",
+   "file": "src/js/corruption.js",
+   "find": "else this.say('🌙 Something went missing from the pantry in the night. Nobody was on watch, and nobody saw who.');",
+   "replace": "else this.say('🌙 Something went missing from the pantry in the night. ' + psychoName + ' was seen near the stores, but no one can prove anything.');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "loss-cache-low-motive",
+   "area": "brain",
+   "why": "anyone with a little motive (appetite above 1, e.g. a trusting pragmatic) digs up your cache on the way past; test-villager-loss-causes.js must see a pragmatic who trusts you leave it",
+   "file": "src/js/storage.js",
+   "find": ".filter(id => this.cacheAppetite(id, hv) > 2.5)",
+   "replace": ".filter(id => this.cacheAppetite(id, hv) > 1)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
   }
  ]
 }

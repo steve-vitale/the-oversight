@@ -599,17 +599,37 @@
           var corruption = (v.corruption || {})[psychoId] || 0;
           var hungry = (v.hungryDays || 0) > 0;
 
+          // THE URGE, NOT A ROLL (w5 2026-12-17; Steve: "ver few things in
+          // this should be 'dice3 driven"): each day off cooldown adds to
+          // the psycho's urge for the next step (the old chance a day, so
+          // hunger and corruption still drive it); the act comes when the
+          // urge reaches 1. Who saw: whoever is on watch (a patrol
+          // assignment), or you at the fire for a daytime act.
+          var watchers = Object.keys(v.assignments || {}).filter(function (id) {
+            return id !== psychoId && v.assignments[id] && v.assignments[id].task === 'patrol' && roster.indexOf(id) >= 0;
+          });
+          var youHome = !!(this.playerAtHaven && this.playerAtHaven());
+          // The one they go for: the weakest (lowest health), then roster order.
+          var weakest = function (ids) {
+            return ids.slice().sort(function (a, b) {
+              var ha = ((v.health || {})[a] == null ? 100 : v.health[a]), hb = ((v.health || {})[b] == null ? 100 : v.health[b]);
+              return ha - hb || roster.indexOf(a) - roster.indexOf(b);
+            })[0];
+          };
           // STAGE 0 -> 1: Theft. Trigger: hunger + opportunity + corruption.
           // ~2% per day when conditions align (roughly once per 50 days).
           if (ps.stage === 0) {
             var theftChance = 0.02;
             if (hungry) theftChance += 0.02;
             if (corruption >= 40) theftChance += 0.01;
-            if (Math.random() < theftChance) {
-              // Steal from pantry
+            if (this.tallyCause('psycho', psychoId + ':theft', theftChance, 0)) {
+              // Steal from pantry, in the night: seen only by a watch.
               try {
-                if (this.recordCrime) this.recordCrime('theft', { villain: psychoId, witnessed: Math.random() < 0.6 });
-                this.say('🌙 Something went missing from the pantry in the night. ' + psychoName + ' was seen near the stores, but no one can prove anything.');
+                if (this.recordCrime) this.recordCrime('theft', { villain: psychoId, witnessed: watchers.length > 0 });
+                // Say only what was seen: a watch saw them by the stores; with
+                // no one on watch, nobody knows who.
+                if (watchers.length) this.say('🌙 Something went missing from the pantry in the night. ' + (this.displayName ? this.displayName(watchers[0]) : 'The watch') + ', on watch, saw ' + psychoName + ' near the stores, but no one can prove anything.');
+                else this.say('🌙 Something went missing from the pantry in the night. Nobody was on watch, and nobody saw who.');
                 ps.stage = 1;
                 ps.lastActDay = day;
                 v._psychoState[psychoId] = ps;
@@ -619,16 +639,17 @@
           // STAGE 1 -> 2: Intimidation. Trigger: prior theft, victim vulnerable.
           // ~10% per day after stage 1 (escalates within ~10 days if unchecked).
           else if (ps.stage === 1) {
-            if (Math.random() < 0.10) {
-              // Pick a vulnerable victim (low status, not bold)
+            if (this.tallyCause('psycho', psychoId + ':threat', 0.10, 0)) {
+              // Pick a vulnerable victim: the weakest
               var candidates = roster.filter(function (id) {
                 return id !== psychoId && id !== this.villagerId;
               }, this);
               if (candidates.length) {
-                var victim = candidates[Math.floor(Math.random() * candidates.length)];
+                var victim = weakest(candidates);
+                ps.victim = victim;
                 var vname = this.displayName ? this.displayName(victim) : 'a villager';
                 try {
-                  if (this.recordCrime) this.recordCrime('threat', { villain: psychoId, victim: victim, witnessed: Math.random() < 0.7 });
+                  if (this.recordCrime) this.recordCrime('threat', { villain: psychoId, victim: victim, witnessed: youHome || watchers.some(function (id) { return id !== victim; }) });
                   this.say('👁️ ' + psychoName + ' cornered ' + vname + ' away from the fire. No one heard the words, but ' + vname + ' hasn\'t been the same since.');
                   // Fear effect
                   try {
@@ -649,12 +670,13 @@
           else if (ps.stage === 2) {
             var attackChance = 0.05;
             if (hungry && corruption >= 50) attackChance += 0.05; // desperate
-            if (Math.random() < attackChance) {
+            if (this.tallyCause('psycho', psychoId + ':attack', attackChance, 0)) {
               var targets = roster.filter(function (id) {
                 return id !== psychoId && id !== this.villagerId;
               }, this);
               if (targets.length) {
-                var target = targets[Math.floor(Math.random() * targets.length)];
+                // The one they cornered before, if still here; else the weakest.
+                var target = (ps.victim && targets.indexOf(ps.victim) >= 0) ? ps.victim : weakest(targets);
                 var tname = this.displayName ? this.displayName(target) : 'a villager';
                 try {
                   this.say('🔪 ' + psychoName + ' attacked ' + tname + '! The village erupts — this is beyond theft or threats.');
