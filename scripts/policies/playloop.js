@@ -59,8 +59,9 @@ const SURFACE = [
   'havenGatherings', 'havenGatherDo', 'havenLifeLog', 'fieldStoreActions', 'fieldStoreBuryOptions', 'fieldStoreDo',
   'snaresOnMap', 'snareLedger', 'lootLedger', 'tablePreview', 'tableState', 'chooseTableOption',
   // The pack sheet's Equip / Wear buttons (app.js invSheet: equip, the
-  // accessory Wear: equipAccessory) and its Drop ("Left for the woods").
-  'equip', 'equipAccessory', 'dropItem',
+  // accessory Wear: equipAccessory), its Drop ("Left for the woods") and,
+  // in the hall, a material's Stash (donateMaterial).
+  'equip', 'equipAccessory', 'dropItem', 'donateMaterial',
   // The classic pantry sheet's Pack (reached from "Everyone at Haven":
   // people, stores, plans): food and the well's water into the pack.
   'takeFromPantryBulk',
@@ -957,6 +958,40 @@ function finishAtHome(P, ctx) {
   wearGear(P, ctx);
   useSkills(P, ctx, 'home');
   counterHome(P, ctx);
+  stashHome(P, ctx);
+}
+// Home with the pack chip past half: the pack's materials (sticks,
+// branches, bark, vine, fibre) go into the hall's stash with the pack
+// sheet's Stash, heaviest first, until it reads under half. Before
+// 2026-12-18 the bot never stashed them: a forager's pickings piled up
+// until the bearer strained under 27 of 28 kg (seed 35007), every walk
+// cost double, and a Herald could cut them off at a place's edge.
+const STASH_FRAC = 0.5;
+function stashHome(P, ctx) {
+  const st = P.status() || {};
+  let kg = st.packKg || 0;
+  const cap = st.packCap || 0;
+  if (!cap || kg < cap * STASH_FRAC) return 0;
+  const inv = (P.st().scholar || {}).inventory || [];
+  // One Stash per material: the stash counts a material across the pack.
+  const by = {};
+  for (const it of inv) {
+    if (!it || !it.material || it.bonded) continue;
+    const x = by[it.material] || (by[it.material] = { mat: it.material, units: 0, w: 0 });
+    x.units += it.units || 1; x.w += (it.kg || 0.1) * (it.units || 1);
+  }
+  const rows = Object.values(by).sort((a, b) => b.w - a.w);
+  let n = 0;
+  for (const x of rows) {
+    if (kg < cap * STASH_FRAC) break;
+    const k0 = (P.status() || {}).packKg || 0;
+    P.donateMaterial(x.mat, x.units);
+    const k1 = (P.status() || {}).packKg || 0;
+    if (k1 >= k0) { bump(ctx, 'plStashRefused'); continue; }
+    kg = k1; n++;
+  }
+  if (n) { bump(ctx, 'plStashHome'); ctx.plStashRows = (ctx.plStashRows || 0) + n; }
+  return n;
 }
 // The counter, by what the village needs (w13, 2026-12-17: 79% of home
 // picks were "Into the pantry", most of them pressed again after the
@@ -1935,4 +1970,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, staff: { staffHaven, askThroughCard }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, staff: { staffHaven, askThroughCard, stashHome }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };

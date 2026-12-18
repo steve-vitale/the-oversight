@@ -179,6 +179,33 @@ function monsterP(sd, o) {
     const d = monsterP(sd(['back']), { go: () => caught }), cd = {};
     ok('still cut off after the tries: stuck', S.handleMonster(d, cd) === 'stuck' && cd.plSlipStill === 1 && d.calls.filter(x => x === 'move:back').length === 3, JSON.stringify(d.calls));
   }
+  // 3c. Home with a heavy pack: the materials go into the hall's stash.
+  {
+    const mk = (cap) => {
+      const inv = [
+        { name: 'Crossbow', kg: 4, units: 1 },
+        { material: 'stick', name: 'Stick', kg: 0.2, units: 1 }, { material: 'stick', name: 'Stick', kg: 0.2, units: 1 },
+        { material: 'branch', name: 'Branch', kg: 0.5, units: 12 },
+        { material: 'bark', name: 'Bark strip', kg: 0.3, units: 6 },
+        { name: 'Acorns', kg: 0.5, units: 4, kcalEach: 100 },
+        { material: 'vine', name: 'Vine', kg: 0.1, units: 2, bonded: true },
+      ];
+      const kgOf = () => Math.round(inv.reduce((k, i) => k + i.kg * i.units, 0) * 10) / 10;
+      const given = [];
+      const P = {
+        status: () => ({ packKg: kgOf(), packCap: cap }),
+        st: () => ({ scholar: { inventory: inv } }),
+        donateMaterial: (mat, n) => { given.push(mat + 'x' + n); for (let i = inv.length - 1; i >= 0 && n > 0; i--) if (inv[i].material === mat && !inv[i].bonded) { const k = Math.min(n, inv[i].units); inv[i].units -= k; n -= k; if (!inv[i].units) inv.splice(i, 1); } },
+      };
+      return { P, inv, kgOf, given };
+    };
+    const h = mk(28), ch = {};
+    const kg0 = h.kgOf();
+    const n = PL.staff.stashHome(h.P, ch);
+    ok('home, pack past half: materials stashed, heaviest first, food and gear kept', kg0 >= 14 && n >= 1 && h.given[0] === 'branchx12' && h.kgOf() < 14 && h.inv.some(i => i.name === 'Crossbow') && h.inv.some(i => i.name === 'Acorns') && h.inv.some(i => i.bonded) && ch.plStashHome === 1, JSON.stringify({ kg0, n, given: h.given, kg: h.kgOf() }));
+    const l = mk(60), cl = {};
+    ok('home, pack under half: nothing stashed', PL.staff.stashHome(l.P, cl) === 0 && !l.given.length);
+  }
   // 4. Fishing.
   {
     const FA = S.FOOD_ACTS;

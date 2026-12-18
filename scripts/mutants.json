@@ -9490,6 +9490,32 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "instruments-playloop-stash-light-pack",
+   "area": "instruments",
+   "why": "w13 2026-12-18 standoff streaks: materials are stashed at home only when the pack chip reads past half, never at a light pack",
+   "file": "scripts/policies/playloop.js",
+   "find": "const STASH_FRAC = 0.5;",
+   "replace": "const STASH_FRAC = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-stash-anything",
+   "area": "instruments",
+   "why": "w13 2026-12-18 standoff streaks: only the pack's materials go to the hall's stash; food, gear and bonded things stay in the pack",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (!it || !it.material || it.bonded) continue;",
+   "replace": "    if (!it || it.bonded) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
   }
  ]
 }
