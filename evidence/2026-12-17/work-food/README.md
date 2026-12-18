@@ -478,3 +478,27 @@ What this shows:
   - The capable bot breaks ground and sows late (days 77-91, in winter), so nothing ripens in the window. Its keeper never has work, so it has no keeper days.
   - Under real seasons that is the honest result: a garden sown in an Ohio October gives its food next spring.
 - The play loop's harvests come from the player's Green Thumb casts. Magic growth days count in any season. The magic is unchanged, and it is the "invested" path Steve named.
+
+### 9. goals-eval on the merged tip 92b11008c (screen 16 / confirm 64)
+
+Command: `node scripts/goals-eval.js --par 3 --out D:/owtmp/w9/goals-r14` (4,540 s). The report is in `goals-r14-report.json.gz`. No thresholds, probe or goal seeds were changed.
+
+gardens-worth-it is met for both policies on the screen:
+
+| Policy | Garden kcal | Work-days | Garden kcal/day | Forage kcal/day | Ratio | Harvests | Beds lost to weeds | Green Thumb casts (player / keeper / other) |
+|---|---|---|---|---|---|---|---|---|
+| capable | 677,859 | 33.9 | 19,980 | 5,384 | 3.71 | 54 | 0 | 48 / 18 / 64 |
+| play loop | 909,206 | 35.2 | 25,827 | 5,096 | 5.07 | 85 | 0 | 56 / 24 / 138 |
+
+- Work-days are above the 20 floor for both policies, so tending now costs real labour.
+- The casts column shows that much of the garden food in a 90-125 day window starting in an Ohio October comes from invested growing magic. The magic is unchanged. A plain sown bed in that window gives little until spring, which is the real rate.
+
+Screen misses that were met in the baseline, and what the confirm (64 seeds) found:
+
+| Goal (policy) | Screen | Confirm | Verdict |
+|---|---|---|---|
+| food-limits (capable) | missed | met, in 95.4% of resamples | not confirmed: met on the confirmation seeds |
+| food-solution-power (play loop) | missed | missed; the confirmation baseline also misses | not confirmed |
+| abilities-make-or-break (capable) | missed | missed; the confirmation baseline also misses | not confirmed |
+
+No goal confirmed a slip.
