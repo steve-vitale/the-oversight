@@ -10051,6 +10051,22 @@
      "cmd": "scripts/test-playloop-policy.js"
     }
    ]
+  },
+  {
+   "id": "instruments-ambition-magic-legs-ignored",
+   "area": "instruments",
+   "why": "the builder drafts the legs of magic sets, not every ability leg",
+   "file": "scripts/policies/ambition.js",
+   "find": "const magicOnly = req.synergyLegs === 'magic';",
+   "replace": "const magicOnly = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ascension-magic-legs.js"
+    },
+    {
+     "cmd": "scripts/test-ambition-synergy-draft-20261117.js"
+    }
+   ]
   }
  ]
 }

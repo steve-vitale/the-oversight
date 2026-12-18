@@ -13,6 +13,8 @@
 //   4. a held magic synergy counts only while its magic legs are held
 //   5. control: with synergyLegs 'any' the skill-leg synergy counts again
 //   6. the hint names only a resonance that would count
+//   7. the deliberate builder (policies/ambition.js) drafts only legs of
+//      magic-with-magic sets (the hint is how a player learns them)
 // Usage: node scripts/godpath/test-ascension-magic-legs.js [seed]
 'use strict';
 const K = require('./lib');
@@ -118,6 +120,35 @@ const T = K.reporter('Ascension counts magic with magic');
     T.ok('control: the old count names the skill-leg synergy first', old6.includes(skillName), old6.slice(-200));
   }
   gh.requires.synergies = order0;
+
+  // 7. the builder drafts magic legs only: the partners AMBITION_SYN adds to
+  // a path's list (legs from other paths) all belong to a magic set; with
+  // the old count some do not (the control).
+  {
+    const A = require('../policies/ambition');
+    s.abilities = []; s.activeSynergies = []; s.synergies = [];
+    const extras = () => {
+      const out = [];
+      const paths = (S.GODPATHS || {}).paths || {};
+      for (const pid of Object.keys(paths)) for (const sub of Object.keys(paths[pid].subclasses || {})) {
+        const on = A.priorityFor(G, pid, sub);
+        const was = process.env.AMBITION_SYN; process.env.AMBITION_SYN = '0';
+        const off = A.priorityFor(G, pid, sub);
+        if (was == null) delete process.env.AMBITION_SYN; else process.env.AMBITION_SYN = was;
+        const g = gods.find(x => x.requires.path === pid);
+        const legs = new Set(Object.values((g && g.requires.magicSynergySets) || {}).flat(2));
+        for (const id of on) if (off.indexOf(id) < 0) out.push({ pid, id, magicLeg: legs.has(id) });
+      }
+      return out;
+    };
+    const now = extras();
+    T.ok('the builder drafts only legs of magic-with-magic sets', now.length > 0 && now.every(x => x.magicLeg), JSON.stringify(now.filter(x => !x.magicLeg).slice(0, 4)));
+    const saved = gods.map(g => g.requires.synergyLegs);
+    gods.forEach(g => { g.requires.synergyLegs = 'any'; });
+    const old = extras();
+    gods.forEach((g, i) => { g.requires.synergyLegs = saved[i]; });
+    T.ok('control: with the old count it drafts legs outside them', old.some(x => !x.magicLeg), JSON.stringify(old.slice(0, 4)));
+  }
 
   // 5. control: the old count
   const req = gh.requires;
