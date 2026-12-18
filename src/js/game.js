@@ -6944,17 +6944,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!best) {
         return { kcal: 0, msg: `🏹 ${first} works the grounds all day — the wild is hunted out. Nothing to bring home. The village needs new ground.` };
       }
-      // pick the animal, weighted by what's actually there
+      // THE ANIMAL, BY WHAT IS THERE (w9 2026-12-18; Steve 2026-12-17: "ver
+      // few things in this should be 'dice3 driven"): the hunter works the
+      // commonest game on that ground, as a hunter on a trip does
+      // (foodStore.js takeGameNear); a tie goes to the id's order. No draw.
       let animal = null, aid = null;
       try {
-        const bag = [];
-        for (const id of best.preyIds) {
-          const n = Math.min(6, best.wl[id] || 0);
-          for (let i = 0; i < n; i++) bag.push(id);
+        for (const id of best.preyIds.slice().sort()) {
+          const a = (this.data.animals || []).find(q => q.id === id);
+          if (!a) continue;
+          if (!animal || (best.wl[id] || 0) > (best.wl[aid] || 0)) { animal = a; aid = id; }
         }
-        if (bag.length) aid = bag[Math.floor(Math.random() * bag.length)];
-        animal = (this.data.animals || []).find(a => a.id === aid) || null;
-      } catch (e) {}
+      } catch (e) { console.warn('[hunt] animal', e); }
       if (!animal) {
         return { kcal: 0, at: { x: best.x, y: best.y }, msg: `🏹 ${first} finds sign but no game worth the stalk. Nothing to bring home.` };
       }
@@ -6991,7 +6992,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const chance = Math.min(0.95, (base + (isHunter ? 0.2 : 0) + wbonus * eff + trackBonus) * findMult);
       // Game Sense was in this hunt's roll: recorded as the villager's use.
       try { if (findMult > 1 && this.npcHasAbility && this.npcHasAbility(vid, 'game_sense')) this.villagerAbilityEffect(vid, 'game_sense', { hunt: true }); } catch (e) { console.warn('[ability] game_sense record', e); }
-      if (Math.random() >= chance) {
+      // THE STALK, NOT A ROLL (w9 2026-12-18): what was a chance is how much
+      // of a kill a day's stalking brings this hunter, by the same causes
+      // (the animal's difficulty, their trade, weapon, tracking and what they
+      // know). It carries from day to day (v.huntStalk: the trails, beds and
+      // habits they have learned), and the day it reaches a whole animal they
+      // take it. A hunter at 0.4 brings one home two days in five.
+      const vStalk = (this.state.village || {});
+      vStalk.huntStalk = vStalk.huntStalk || {};
+      const stalk = (vStalk.huntStalk[vid] || 0) + chance;
+      const whole = stalk >= 1 - 1e-9; // a whole animal (float sums of the day's parts)
+      vStalk.huntStalk[vid] = whole ? Math.max(0, stalk - 1) : stalk;
+      if (!whole) {
         // STALK-FAIL POOL (sim-stalkfail-beats-b 2026-10-21): the verbatim
         // x50 blank — one failure line fired ~50x across 60 days of hunt
         // beats while the kill case varied. Four variants, same quiet
