@@ -6608,6 +6608,19 @@
      "cmd": "scripts/test-finale-epic.js 7"
     }
    ]
+  },
+  {
+   "id": "lingerer-flee-erases",
+   "area": "combat",
+   "why": "fleeing a lingering raider erases it: the siege ends because you ran, and the gorge stops",
+   "file": "src/js/game.js",
+   "find": "const lingererKeeps = isLingerer && (result === 'fled' || result === 'lost');",
+   "replace": "const lingererKeeps = isLingerer && result === 'lost';",
+   "checks": [
+    {
+     "cmd": "scripts/test-gorgedrive-20261014.js green-fled"
+    }
+   ]
   }
  ]
 }
