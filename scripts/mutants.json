@@ -8959,6 +8959,71 @@
      "cmd": "scripts/test-garden-real-rates.js"
     }
    ]
+  },
+  {
+   "id": "body-forage-below-empty",
+   "area": "food",
+   "why": "the forage sweep's kcal cost runs the belly below empty (the -17 after fieldDo:patch)",
+   "file": "src/js/game.js",
+   "find": "scholar.kcal = Math.max(0, (scholar.kcal || 0) - S.calories.ACTION_COSTS.forage);",
+   "replace": "scholar.kcal -= S.calories.ACTION_COSTS.forage;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-caps-unsettled",
+   "area": "food",
+   "why": "letting an ability go leaves health and belly past the caps it no longer gives (110 of 100, 12,000 on 2,400)",
+   "file": "src/js/game.js",
+   "find": "      sch.activeSynergies = active;\n      // The ability set just changed: a body whose caps shrank holds no more\n      // than its caps (settleBodyCaps).\n      this.settleBodyCaps();",
+   "replace": "      sch.activeSynergies = active;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-health-over-max",
+   "area": "food",
+   "why": "health stays past the maximum the body now has",
+   "file": "src/js/game.js",
+   "find": "      if ((sch.health || 0) > mh) {\n        sch.health = mh;",
+   "replace": "      if ((sch.health || 0) > mh) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-belly-over-cap",
+   "area": "food",
+   "why": "the belly stays past the cap it now has",
+   "file": "src/js/game.js",
+   "find": "        const lost = Math.round(sch.kcal - cap);\n        sch.kcal = cap;",
+   "replace": "        const lost = Math.round(sch.kcal - cap);",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "exploit-detector-carcass-haul",
+   "area": "instruments",
+   "why": "the detector flags a hauled carcass, the designed soft overload, as a pack past its cap",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "chk('pack', st.packKg - carcassKg(s), st.packCap, 0.5);",
+   "replace": "chk('pack', st.packKg, st.packCap, 0.5);",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ]
   }
  ]
 }

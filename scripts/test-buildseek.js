@@ -199,6 +199,21 @@ const plan = over => Object.assign(JSON.parse(JSON.stringify(BS.REFERENCE)), ove
     const rep = det.report();
     ok('controls: fights that cost HP, hungry and thirsty days that move raise no flag', !rep.flags.length, JSON.stringify(rep.flags));
   }
+  // A pack far past its cap: a whole carcass is the designed soft overload
+  // (never refused, paid by the burden tier), anything else still flags.
+  for (const [what, item, want] of [
+    ['a 40 kg carcass on a 24 kg pack is the designed haul, not flagged', { name: 'Elk (carcass)', foodKind: 'meat', foodState: 'carcass', kcalEach: 40000, units: 1, kg: 40 }, false],
+    ['control: 40 kg of stone on a 24 kg pack is flagged over_cap', { itemId: 'stone', name: 'Stone', units: 40, kg: 1 }, true],
+  ]) {
+    const { Game: G3 } = await loadGame({ seed: seed + 2 });
+    await quietLog(() => setupGame(G3, 'Columbus, Ohio'));
+    const s = G3.state.scholar;
+    const det = XD.attach(G3);
+    s.inventory.push(Object.assign({ spoilDay: 9999 }, item));
+    det.onDaily();
+    const packed = det.report().flags.some(f => f.kind === 'over_cap' && f.key === 'pack');
+    ok(what, packed === want, JSON.stringify({ packKg: G3.packWeight(), cap: G3.packCapacity(), flags: det.report().flags.map(f => f.kind + ':' + f.key) }));
+  }
 
   // ---- 6. The search's power score ----
   {
