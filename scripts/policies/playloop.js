@@ -1669,7 +1669,10 @@ function petitionAnswer(P, a, ctx) {
   if (open.some(x => /^vote:accept$/.test(x.id)) && !open.some(x => x.id === 'moot')) return askChoice(P, a, ctx);
   const qs = open.filter(x => /^q:/.test(x.id));
   if (qs.length >= 4) {
-    const q = qs[Math.floor(rnd() * qs.length)];
+    // The card's first question (no coin: the play loop has no rnd since
+    // the coins were judged from state; this line threw a ReferenceError
+    // that ended the evening at every petition, w6 2026-12-18).
+    const q = qs[0];
     const r = P.havenAnswer(a.id, q.id);
     bump(ctx, 'plPetQuestion');
     if (!(r && r.ok)) return null;
