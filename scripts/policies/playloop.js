@@ -47,7 +47,7 @@ const SURFACE = [
   'areaActions', 'areaPrepare', 'areaDo', 'counterOptions', 'counterDo', 'fireEvening', 'gardenChoices', 'gardenDo',
   'standoffRead', 'standoffGoPlan', 'standoffWalkOut', 'standoffMove', 'standoffStrike',
   'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'woodCount', 'contestChoose', 'startCombat',
-  'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk', 'placeGains',
+  'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk', 'placeGains', 'nearFire',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
   'scatterActive', 'scatterOutlook',
   'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct', 'heldRouteNote', 'fieldRead', 'fieldChoices', 'fieldDo',
@@ -675,11 +675,15 @@ function restAtDawn(P, st) {
   return hp < h && days >= 1;
 }
 // The quiet woods (game.js evQuietWoods: "Investigate and the morning is
-// gone ... Bar the door and you learn nothing. Your call."): the place
-// action "Investigate the quiet woods" is taken at dawn when the bearer is
-// fit for what may come out of the treeline and the pantry can spare the
-// morning (review 2026-12-17: 0 of 20 investigated). From Haven the fire is
-// at hand, which is the branch that teaches. PL_NOQUIET=1 is the A/B arm.
+// gone ... Bar the door and you learn nothing. Your call."; w13 offers it as
+// the place action "Investigate the quiet woods", "A day-part"). The choice
+// is weighed on the flame (lead 2026-12-18: worth it with flame, else bar
+// the door): with a fire burning where the bearer stands (nearFire, drawn
+// on the board) the pack flinches from it and the bearer learns it
+// (investigateQuietWoods' fire branch); without one the pack rushes out of
+// the treeline, so the door is barred (the action is not pressed). The
+// morning is spent only when the pantry can spare it. PL_QUIET_ANY=1 is the
+// old read (fit, fire or not) for an A/B; PL_NOQUIET=1 never investigates.
 const QUIET_HP = 70, QUIET_DAYS = 2;
 function quietWoods(P, ctx, st) {
   if (process.env.PL_NOQUIET) return false;
@@ -687,7 +691,9 @@ function quietWoods(P, ctx, st) {
   if (!a) return false;
   bump(ctx, 'plQuietSeen');
   const hp = st.health == null ? 100 : st.health;
-  if (hp < QUIET_HP || (st.pantryDays == null ? 0 : st.pantryDays) < QUIET_DAYS) return false;
+  const flame = !!(P.nearFire && P.nearFire());
+  const worth = process.env.PL_QUIET_ANY === '1' ? hp >= QUIET_HP : flame;
+  if (!worth || (st.pantryDays == null ? 0 : st.pantryDays) < QUIET_DAYS) { bump(ctx, 'plQuietBarred'); if (!flame) bump(ctx, 'plQuietNoFlame'); return false; }
   if (!P.areaPrepare(a.cx, a.cy)) return false;
   const r = P.areaDo(a.cx, a.cy, a.raw || a.label);
   if (r && r.ok) bump(ctx, 'plQuietInvestigated');

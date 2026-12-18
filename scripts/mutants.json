@@ -9386,6 +9386,19 @@
      "cmd": "scripts/test-standing-ask-release.js"
     }
    ]
+  },
+  {
+   "id": "instruments-playloop-quiet-no-flame",
+   "area": "instruments",
+   "why": "lead 2026-12-18 (w13): the quiet woods are worth it with flame, else the door is barred",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const worth = process.env.PL_QUIET_ANY === '1' ? hp >= QUIET_HP : flame;",
+   "replace": "  const worth = hp >= QUIET_HP;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
   }
  ]
 }

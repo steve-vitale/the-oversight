@@ -207,23 +207,32 @@ function monsterP(sd, o) {
     const e1 = run(), e2 = run();
     ok('the evening\'s asks get the same answers every time, with no coin', e1 === e2 && !/coin:/.test(e1) && e1.includes('"k0","give"') && e1.includes('"k1","give"'), e1 + ' / ' + e2);
   }
-  // 8. The quiet woods.
+  // 8. The quiet woods, weighed on the flame (lead 2026-12-18: worth it
+  // with flame, else bar the door; the design changed from "fit and fed").
   {
-    const mk = (hp, days) => {
+    const mk = (hp, days, flame) => {
       const did = [];
       const P = {
         areaActions: () => [{ label: 'Investigate the quiet woods', cx: 2, cy: 2 }],
         areaPrepare: () => true, areaDo: (x, y, l) => { did.push(l); return { ok: true }; },
+        nearFire: () => !!flame,
       };
       return { P, did, st: { health: hp, pantryDays: days } };
     };
     const was = process.env.PL_NOQUIET; delete process.env.PL_NOQUIET;
-    const a = mk(90, 4), ca = {}; const ra = S.quietWoods(a.P, ca, a.st);
-    const b = mk(50, 4); const rb = S.quietWoods(b.P, {}, b.st);
-    const c = mk(90, 1); const rc = S.quietWoods(c.P, {}, c.st);
+    const a = mk(90, 4, true), ca = {}; const ra = S.quietWoods(a.P, ca, a.st);
+    const b = mk(90, 4, false), cb = {}; const rb = S.quietWoods(b.P, cb, b.st);
+    const c = mk(90, 1, true); const rc = S.quietWoods(c.P, {}, c.st);
+    const h = mk(30, 4, true); const rh = S.quietWoods(h.P, {}, h.st);
+    process.env.PL_QUIET_ANY = '1';
+    let rx, x, y, ry;
+    try { x = mk(90, 4, false); rx = S.quietWoods(x.P, {}, x.st); y = mk(50, 4, true); ry = S.quietWoods(y.P, {}, y.st); } finally { delete process.env.PL_QUIET_ANY; }
     if (was != null) process.env.PL_NOQUIET = was;
-    ok('fit, the pantry can spare the morning: the quiet woods are investigated', ra && a.did[0] === 'Investigate the quiet woods' && ca.plQuietInvestigated === 1, JSON.stringify({ ra, did: a.did }));
-    ok('hurt, or the pantry short: not today', !rb && !b.did.length && !rc && !c.did.length);
+    ok('a fire where the bearer stands and the pantry can spare the morning: the quiet woods are investigated', ra && a.did[0] === 'Investigate the quiet woods' && ca.plQuietInvestigated === 1, JSON.stringify({ ra, did: a.did }));
+    ok('no flame: the door is barred (nothing pressed), however fit', !rb && !b.did.length && cb.plQuietBarred === 1 && cb.plQuietNoFlame === 1, JSON.stringify(cb));
+    ok('flame, but the pantry short: not today', !rc && !c.did.length);
+    ok('flame: the pack flinches, so a hurt bearer still goes', rh && h.did.length === 1);
+    ok('PL_QUIET_ANY=1 (the old read): fit without flame goes, hurt does not', rx && x.did.length === 1 && !ry && !y.did.length);
   }
   // 9. Strangers: a first one is fought as the card reads; once one has
   // killed a bearer (or left one under half), the next is run from.
