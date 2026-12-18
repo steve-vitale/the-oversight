@@ -402,12 +402,18 @@
     "capable": {
      "met": true,
      "metrics": {
-      "gardenKcal": 668586,
-      "gardenWorkDays": 689.479,
-      "gardenKcalPerDay": 969.697,
-      "forageKcalPerDay": 812.256,
-      "ratio": 1.194,
-      "harvests": 206,
+      "investedRuns": 24,
+      "runs": 64,
+      "minRuns": 8,
+      "gardenKcal": 666426,
+      "gardenWorkDays": 316.521,
+      "gardenKcalPerDay": 2105.473,
+      "forageKcalPerDay": 819.251,
+      "ratio": 2.57,
+      "plainRuns": 40,
+      "plainGardenWorkDays": 372.958,
+      "plainRatio": 0.007,
+      "harvests": 203,
       "bedsDiedToWeeds": 274,
       "casts": {
        "player": 926,
@@ -419,11 +425,17 @@
     "playloop": {
      "met": true,
      "metrics": {
+      "investedRuns": 43,
+      "runs": 64,
+      "minRuns": 8,
       "gardenKcal": 514451,
-      "gardenWorkDays": 563.688,
-      "gardenKcalPerDay": 912.653,
-      "forageKcalPerDay": 854.379,
-      "ratio": 1.068,
+      "gardenWorkDays": 314.396,
+      "gardenKcalPerDay": 1636.316,
+      "forageKcalPerDay": 862.425,
+      "ratio": 1.897,
+      "plainRuns": 21,
+      "plainGardenWorkDays": 249.292,
+      "plainRatio": 0,
       "harvests": 398,
       "bedsDiedToWeeds": 1,
       "casts": {
@@ -434,7 +446,8 @@
      }
     }
    },
-   "met": true
+   "met": true,
+   "remeasured": "w9 2026-12-18: gardens-worth-it measure reads runs where garden magic was cast (goals-eval.js), re-measured from this baseline's own reference runs, evidence/2026-12-18/varied-landing/reference-confirm-runs.jsonl.gz"
   },
   {
    "id": "info-both-ways",
