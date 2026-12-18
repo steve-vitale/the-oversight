@@ -2562,3 +2562,24 @@ Steve (2026-12-16): "Haven fights should be rare, but yes if there's a monster o
 - **Fix, no number (coordinator Q2, 2026-12-17):** the garden lies at the village the bearer lives in (`gardenHome`: the village's px/py, (4,4) when unset). Beds, the work gate, the keeper and the green-hand casters were pinned to tile (4,4), so an adopted fire could never garden. A home game is unchanged. Rout on day 45, capable, merged with w9's food work: days lived after adoption 27.3 -> 27.9 on 64 holdouts (+0.7, interval -3.0 to 4.8; 16 screening seeds had shown +4.1), alive at day 90 7 -> 9 of 64, garden duty 0 -> 1.1% of the adopted people's days. Their duties are real and their work carries 85-95% of the far record's intake; the adopted haven still dies the late famine that ends Haven itself in 12 of 16 runs, about a week sooner (`evidence/2026-12-16/adopted-haven-econ`). Goal-seed slips from rare raids did not hold on 64 non-goal seeds (`evidence/2026-12-16/goals-confirm64`).
 - **Changed rule (coordinator 2026-12-17: "Off-screen neighbours shouldn't live in a kinder world than on-screen ones."):** the far sim (`simVillageDay`, `_linkedVillageWeek`) multiplies a neighbour's hands and ranging by Haven's difficulty-curve production and season food factor on the village's own day (`farLandFactor`: 1.49 on day 1, 1.31 on day 30, 0.80 on day 45, 0.55 on day 90; it was a flat 1). No compensation. Capable, 90 days, rout forced on day 45, seeds 62001-62064: adopted 55 -> 54 of 64 (z 0.25), neighbours' hunger deaths per village 0.32 -> 0.09, their end stores 3.73 -> 3.61 days, the party's days after the scatter 24.0 -> 25.6 (interval -1.5 to 4.8), alive at day 90 4 -> 2 (`evidence/2026-12-17/far-season`).
 - **Fix, no number (coordinator 2026-12-17):** the garden keeper is held at the fire while the garden has beds: a voluntary outdoor objective becomes a Haven chore, like medic duty (since ae578f302 the keeper could walk out by draw and leave the beds unworked). Fright on a monster attack and the leave-the-hall tile reset follow `gardenHome` instead of (4,4).
+
+## Kill XP: a person's killer takes half their track XP (2026-12-18)
+
+Steve (2026-12-18): "A large share (Recommended)". "The killer takes a large share of the victim's track XP, as the System harvesting a cultivated subject."
+
+- **New lever:** `tracks.json killHarvest.share` 0.5, set by sim within "large" (0.35 / 0.5 / 0.75 swept). The price, from data:
+  - corruption: chosen 12, justified 4, +3 for each earlier killing, up to +30;
+  - dread +25 and bond -12 on each person who saw it;
+  - a murder case for a seen villager killing.
+- **New lever:** `killHarvest.temptation` (harvestPull). Temperament, malice, hunger, the village's norm and the corruption already carried weigh the harvest. It is added to a ringleader's plot motive, with no roll. The numbers are agent decisions; only the share was swept.
+- **Measured:** 90 loop days, non-goal seeds, varied landing, base 39d0dcb7f (`evidence/2026-12-18/kill-xp`).
+
+| | capable 9101-9112, base -> 0.5 | playloop 9101-9108, base -> 0.5 |
+|---|---|---|
+| plots armed | 15 -> 24 | 13 -> 21 |
+| villages lost | 3 -> 4 | 1 -> 3 |
+| mean end day | 83.5 -> 81.0 | 115.6 -> 115.6 |
+| wins | 0 -> 0 | 1 -> 0 |
+| runs with a villager who went dark | 0 -> 3 | 0 -> 1 |
+
+- **Warning:** losses rise in both bots, with mean end flat. In capable it is one seed in every share arm, from a plot the pull arms. Eight playloop seeds cannot separate it from chance. Awaiting the Lead's call (report question 1).
