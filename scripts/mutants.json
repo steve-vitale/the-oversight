@@ -10025,6 +10025,32 @@
      "cmd": "scripts/godpath/test-forage-work.js"
     }
    ]
+  },
+  {
+   "id": "journey-reaim-blocked-end-lost",
+   "area": "brain",
+   "why": "a journey carried off its route re-aims toward its own end even when that end is now a known blockage (no false \"lost\")",
+   "file": "src/js/journeys.js",
+   "find": "          || route({ x: G.map.px, y: G.map.py }, end, j.kind === 'explore', false, true);",
+   "replace": "          ;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
+  },
+  {
+   "id": "journey-route-end-open-ignored",
+   "area": "brain",
+   "why": "route endOpen lets the end itself be a known blockage",
+   "file": "src/js/journeys.js",
+   "find": "if (blocked && known(nx, ny) && !(isEnd && endOpen)) continue;",
+   "replace": "if (blocked && known(nx, ny)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-policy.js"
+    }
+   ]
   }
  ]
 }

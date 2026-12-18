@@ -98,7 +98,9 @@
   function lost() {
     try { return !!(G.scatterActive && G.scatterActive()); } catch (e) { console.warn('[journeys] scatterActive', e && e.message); return false; }
   }
-  function route(from, to, allowFogEnd, blind) {
+  // endOpen: the end itself may be a known blockage (a re-aim toward a
+  // journey's own end walks up to it and meets it as 'blocked').
+  function route(from, to, allowFogEnd, blind, endOpen) {
     const key = (x, y) => x + ',' + y;
     const prev = new Map([[key(from.x, from.y), null]]);
     const q = [from];
@@ -112,7 +114,7 @@
         if (!known(nx, ny) && !(isEnd && allowFogEnd) && !blind) continue;
         let blocked = null;
         try { blocked = G.travelBlockage(nx, ny, c.x, c.y); } catch (e) { blocked = null; }
-        if (blocked && known(nx, ny)) continue;
+        if (blocked && known(nx, ny) && !(isEnd && endOpen)) continue;
         prev.set(k, c);
         q.push({ x: nx, y: ny });
       }
@@ -547,7 +549,12 @@
         const end = j.path[j.path.length - 1];
         // Moved onto the end itself (a flee home): the journey is walked.
         if (G.map.px === end.x && G.map.py === end.y) { j.at = j.path.length; return { ok: true, done: true }; }
-        const p = route({ x: G.map.px, y: G.map.py }, end, j.kind === 'explore') || ((j.kind === 'home' || (j.kind === 'visit' && lost())) ? route({ x: G.map.px, y: G.map.py }, end, true, true) : null);
+        // The end found blocked since the plan (a creek seen from the step
+        // before, then a flee back): you are not lost, the way ends at it;
+        // walk up to it and meet it as blocked (playloop sim, seed 7 day 4,
+        // 2026-12-18).
+        const p = route({ x: G.map.px, y: G.map.py }, end, j.kind === 'explore') || ((j.kind === 'home' || (j.kind === 'visit' && lost())) ? route({ x: G.map.px, y: G.map.py }, end, true, true) : null)
+          || route({ x: G.map.px, y: G.map.py }, end, j.kind === 'explore', false, true);
         if (!p || !p.length) return { ok: false, interrupted: 'lost' };
         j.path = p; j.at = 0;
         return G.journeyLeg();
