@@ -5383,6 +5383,20 @@
     }
    ],
    "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-trip-armful-fixed",
+   "area": "food",
+   "why": "a trip brings the first material its ground offers, not what the stash is short of; test-survival-gift-causes.js must see a stocked stash get a log from the grove",
+   "file": "src/js/storage.js",
+   "find": "const short = mix.slice().sort((a, b) => (stock[a] || 0) - (stock[b] || 0) || mix.indexOf(a) - mix.indexOf(b))[0];",
+   "replace": "const short = mix[0];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
   }
  ]
 }

@@ -46,9 +46,10 @@ function setTrust(G, t) { for (const id of G.state.village.roster || []) G.state
 (async () => {
   try {
     T.section('the stash fills from real trips');
-    const trip = async (purpose, re, trust) => {
+    const trip = async (purpose, re, trust, stock) => {
       const G = await fresh();
       setTrust(G, trust);
+      if (stock) Object.assign(G.stashState().materials, stock);
       const at = tileOf(G, re);
       const vid = npc(G);
       const v = G.state.village;
@@ -58,16 +59,21 @@ function setTrust(G, t) { for (const id of G.state.village.roster || []) G.state
       G.npcNodeTravel();
       const after = G.stashState().materials, got = {};
       for (const m of Object.keys(after)) if ((after[m] || 0) > (before[m] || 0)) got[m] = after[m] - (before[m] || 0);
-      return { home: !v.away[vid], got, lvl: G.villageTrustLevel() };
+      return { home: !v.away[vid], got, lvl: G.villageTrustLevel(), keys: Object.keys(got).sort().join('+') };
     };
-    const woods = await both(() => trip('forage', /^grove$/, 60));
-    T.ok('a forager home from a grove leaves bark, a branch and a log (open village)',
-      woods[0].home && woods[0].lvl === 'open' && woods[0].got.bark === 1 && woods[0].got.branch === 1 && woods[0].got.wood === 1, JSON.stringify(woods[0]));
+    // One armful a trip: what the stash is shortest of, among what that
+    // ground offers (ties go bark, branch, wood).
+    const low = { bark: 0, branch: 3, wood: 3 };
+    const woods = await both(() => trip('forage', /^grove$/, 60, low));
+    T.ok('a forager home from a grove leaves one armful: the bark the stash is short of (open village)',
+      woods[0].home && woods[0].lvl === 'open' && woods[0].keys === 'bark' && woods[0].got.bark === 1, JSON.stringify(woods[0]));
+    const logs = await trip('forage', /^grove$/, 60, { bark: 5, branch: 5, wood: 0 });
+    T.ok('with bark and branches stocked, the grove armful is a log', logs.keys === 'wood' && logs.got.wood === 1, JSON.stringify(logs));
     T.ok('the same trip gives the same materials whatever Math.random returns', same(woods), JSON.stringify(woods));
-    const floor = await trip('forage', /^forest_floor$/, 60);
-    T.ok('a forager on the forest floor brings bark and a branch, no log', floor.got.bark === 1 && floor.got.branch === 1 && !floor.got.wood, JSON.stringify(floor));
-    const exped = await trip('expedition', /^forest_floor$/, 60);
-    T.ok('an expedition there has the hands for a log too', exped.got.bark === 1 && exped.got.wood === 1, JSON.stringify(exped));
+    const floor = await trip('forage', /^forest_floor$/, 60, { bark: 4, branch: 1, wood: 0 });
+    T.ok('a forager on the forest floor brings the branch the stash lacks, never a log', floor.keys === 'branch' && floor.got.branch === 1, JSON.stringify(floor));
+    const exped = await trip('expedition', /^forest_floor$/, 60, low);
+    T.ok('an expedition there has the hands for a log too', exped.keys === 'bark+wood' && exped.got.bark === 1 && exped.got.wood === 1, JSON.stringify(exped));
     const water = await trip('water', /^creek$/, 60);
     T.ok('a water run carries nothing back for the stash', water.home && !Object.keys(water.got).length, JSON.stringify(water));
     const wary = await trip('forage', /^grove$/, 30);

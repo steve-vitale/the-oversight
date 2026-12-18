@@ -1313,18 +1313,20 @@
   };
 
   // HANDLED MATERIALS (w5 2026-12-17): a trip brings home what it handled.
-  // The ground they went to decides it: woods give bark stripped from
-  // deadfall and a branch, and a log from a grove's old trees or when the
-  // trip was a haul or an expedition (hands for carrying); brush and trail
-  // edges give vine and a branch, wet ground gives vine (reed and creeper),
-  // and a hunt that found its quarry gives the hide. Water runs and visits
-  // carry nothing back. Only an OPEN village leaves it by the stash; a
-  // wary one keeps it. The amounts are set by simulation against the old
-  // gift's mix (evidence/2026-12-17/dice-conversions).
+  // The ground they went to decides what is there: woods give bark
+  // stripped from deadfall or a branch (a grove's old trees a log too),
+  // brush and trail edges vine or a branch, wet ground vine (reed and
+  // creeper). One armful a trip, and of what the ground gives they bring
+  // the one the stash holds least of (they bring what is short); a haul
+  // or an expedition has the hands for a log as well. A hunt that took
+  // its quarry gives the hide. Water runs and visits carry nothing back.
+  // Only an OPEN village leaves it by the stash; a wary one keeps it. One
+  // armful a trip is set by simulation: across the panel's bots it gives
+  // about the old gift's total (evidence/2026-12-17/dice-conversions).
   const TRIP_MATERIALS = {
-    forest_floor: { bark: 1, branch: 1 }, grove: { bark: 1, branch: 1, wood: 1 },
-    thicket: { vine: 1, branch: 1 }, trail_edge: { vine: 1, branch: 1 },
-    wetland: { vine: 1 }, creek: { vine: 1 },
+    forest_floor: ['bark', 'branch'], grove: ['bark', 'branch', 'wood'],
+    thicket: ['vine', 'branch'], trail_edge: ['vine', 'branch'],
+    wetland: ['vine'], creek: ['vine'],
   };
   const CARRY_PURPOSES = { haul: 1, expedition: 1 };
   methods.villagerBringsMaterials = function villagerBringsMaterials(vid, away) {
@@ -1337,8 +1339,10 @@
     try { t = this.tileAt(away.nx, away.ny); } catch (e) { console.warn('[stash] trip tile', e); }
     const mix = (t && TRIP_MATERIALS[t.type]) || null;
     if (mix && (away.purpose === 'forage' || away.purpose === 'explore' || away.purpose === 'expedition' || away.purpose === 'haul' || away.purpose === 'traps')) {
-      for (const [m, n] of Object.entries(mix)) got[m] = (got[m] || 0) + n;
-      if (t.type === 'forest_floor' && CARRY_PURPOSES[away.purpose]) got.wood = (got.wood || 0) + 1;
+      const stock = this.stashState().materials || {};
+      const short = mix.slice().sort((a, b) => (stock[a] || 0) - (stock[b] || 0) || mix.indexOf(a) - mix.indexOf(b))[0];
+      got[short] = 1;
+      if ((t.type === 'forest_floor' || t.type === 'grove') && CARRY_PURPOSES[away.purpose] && short !== 'wood') got.wood = 1;
     }
     if (away.purpose === 'hunt') {
       let o = null;
