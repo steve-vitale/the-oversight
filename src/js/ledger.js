@@ -862,7 +862,12 @@
       // grief / gossip / funeral / audio gate in registerDeath behaves
       // exactly as before — the flag rides ONLY into the tele() record.
       try {
-        const rc = this.registerDeath({ kind: 'villager', villagerId: oldId, name: oldName, mx: s.mx, my: s.my, cause: cause || 'the wild', killerId: null, items: gearPack, player: true });
+        // KILL XP (2026-12-18): a person's blow that felled the bearer today
+        // (tbDamage keeps it) names the killer, who takes the harvest.
+        const _fell = this._bearerFellTo;
+        this._bearerFellTo = null;
+        const _killer = (_fell && _fell.id && _fell.id !== oldId && _fell.day === (s.day || 0)) ? _fell.id : null;
+        const rc = this.registerDeath({ kind: 'villager', villagerId: oldId, name: oldName, mx: s.mx, my: s.my, cause: cause || 'the wild', killerId: _killer, seenBy: _killer ? (_fell.seenBy || []) : undefined, items: gearPack, player: true });
         if (rc && rc.id) {
           v.pendingBurials = v.pendingBurials || [];
           v.pendingBurials.push({ corpseId: rc.id, villagerId: oldId, name: oldName, day: s.day || 0 });

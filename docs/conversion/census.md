@@ -158,12 +158,12 @@ Systems: 171. Reached from the play loop: 70. Classic screens only: 37. Engine o
 | timeSettlement | `timeSettlement.js` | classic | 0/3 | 1 |
 | titans | `titans.js` | play-loop | 3/22 | 0 |
 | tools-stashes | `storage.js` | play-loop | 7/41 | 12 |
-| tracks | `tracks.js` | play-loop | 3/26 | 6 |
+| tracks | `tracks.js` | play-loop | 3/36 | 6 |
 | trial-deeds | `trial-deeds.js` | engine | 0/4 | 0 |
 | triggers | `engine/triggers.js` | play-loop | 1/6 | 1 |
 | truth | `truth.js` | engine | 0/13 | 0 |
 | ui | `app.js` | classic | 1/7 | 0 |
-| villageAgency | `villageAgency.js` | play-loop | 7/34 | 0 |
+| villageAgency | `villageAgency.js` | play-loop | 7/35 | 0 |
 | villagePressure | `villagePressure.js` | engine | 0/6 | 0 |
 | villager-agency | `villager-agency.js` | engine | 0/10 | 0 |
 | villager-brain | `villager-brain.js` | play-loop | 1/21 | 0 |
@@ -232,12 +232,12 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | MONSTER COUNTERS | 38609 | play-loop | 1 | 0 | 10 |
 | SWEEPING BEAM | 38950 | classic | 0 | 5 | 17 |
 | SCORCHED EARTH | 39556 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44007 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 44512 | classic | 0 | 6 | 21 |
-| BATCH 3 | 45432 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 45726 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 46993 | play-loop | 2 | 4 | 28 |
-| PHOENIX REWORK | 50710 | play-loop | 7 | 11 | 74 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44016 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 44521 | classic | 0 | 6 | 21 |
+| BATCH 3 | 45441 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 45735 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 47002 | play-loop | 2 | 4 | 29 |
+| PHOENIX REWORK | 50733 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 

@@ -12564,6 +12564,266 @@
      "cmd": "scripts/godpath/test-trial-cues-lures.js"
     }
    ]
+  },
+  {
+   "id": "killxp-not-called",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: registerDeath must call the harvest once per death",
+   "file": "src/js/corpses.js",
+   "find": "      try { if (this.harvestKill) this.harvestKill(opts); } catch (e) { console.warn('[corpses] kill harvest', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-share-ignored",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: the share is tracks.json killHarvest.share",
+   "file": "src/js/tracks.js",
+   "find": "          const share = Math.max(0, Math.min(1, Number(R.share) || 0));\r\n          for (const t of Object.keys(vx)) {",
+   "replace": "          const share = 0.1;\r\n          for (const t of Object.keys(vx)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-one-track",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: each victim track goes into the same track of the killer",
+   "file": "src/js/tracks.js",
+   "find": "            this.gainTrackXP(isPlayer ? 'player' : killer, t, n, 'kill_harvest');",
+   "replace": "            this.gainTrackXP(isPlayer ? 'player' : killer, 'combat', n, 'kill_harvest');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-before-system",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: nothing is harvested before the System arrives",
+   "file": "src/js/tracks.js",
+   "find": "        if (!R.needsSystem || this.state.systemArrived) {",
+   "replace": "        if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-no-corruption",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: corruption is the killer's price",
+   "file": "src/js/tracks.js",
+   "find": "        if (cn > 0 && this.addNpcCorruption) this.addNpcCorruption(killer, cn, chosen ? 'killed a person' : 'killed to live');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-justified-full-price",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: a justified killing costs the justified price",
+   "file": "src/js/tracks.js",
+   "find": "(chosen ? (C.chosen || 0) : (C.justified || 0))",
+   "replace": "(C.chosen || 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-no-slope",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: each earlier killing adds perPrior corruption (the slope)",
+   "file": "src/js/tracks.js",
+   "find": "(C.perPrior || 0) * prior)",
+   "replace": "(C.perPrior || 0) * 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-no-fear",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: the ones who saw it dread the killer",
+   "file": "src/js/tracks.js",
+   "find": "          if (R.fear && R.fear.seen && this.addFear) this.addFear(w, killer, R.fear.seen);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-no-bond-drag",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: trust drag on everyone who saw it",
+   "file": "src/js/tracks.js",
+   "find": "          if (R.bondDrag && R.bondDrag.seen && this.bondAdd) this.bondAdd(w, killer, -R.bondDrag.seen, 'saw a killing');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-no-witness-case",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: a seen villager killing is a crime and opens a murder case",
+   "file": "src/js/tracks.js",
+   "find": "        if (!isPlayer && chosen && seenBy.length && opts.cause !== 'ambush' && this.openCase) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-case-unseen",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: the witness rule, an unseen killing opens no case",
+   "file": "src/js/tracks.js",
+   "find": "        if (!isPlayer && chosen && seenBy.length && opts.cause !== 'ambush' && this.openCase) {",
+   "replace": "        if (!isPlayer && chosen && opts.cause !== 'ambush' && this.openCase) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-bearer-killer-dropped",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: the person who felled the bearer takes the bearer's harvest",
+   "file": "src/js/ledger.js",
+   "find": "        const _killer = (_fell && _fell.id && _fell.id !== oldId && _fell.day === (s.day || 0)) ? _fell.id : null;",
+   "replace": "        const _killer = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-tb-hand-dropped",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: the fight remembers the person whose blow felled the bearer",
+   "file": "src/js/game.js",
+   "find": "        const _byPerson = this.tbPersonOf ? this.tbPersonOf(sourceKey, sourceLabel) : null;",
+   "replace": "        const _byPerson = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-pull-ignores-malice",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: malice is part of the temptation",
+   "file": "src/js/tracks.js",
+   "find": "        const mf = dark && dark.kind === 'malicious' ? (P.malicious || 1) : dark && dark.kind === 'benign' ? (P.benign != null ? P.benign : 1) : 1;",
+   "replace": "        const mf = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-pull-ignores-norm",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: what the village would do to a killer is the price in the pull",
+   "file": "src/js/tracks.js",
+   "find": "        const price = Math.max(0, ((P.price || {})[norm] || 0) - (P.corruptionEases || 0) * (this.corruptionOf ? this.corruptionOf(a) : 0));",
+   "replace": "        const price = 10;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-pull-ignores-hunger",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: the hungry fall first",
+   "file": "src/js/tracks.js",
+   "find": "(this.npcNeeds(a).hunger || 0) >= P.hungerAt) hf = P.hungerMult || 1;",
+   "replace": "(this.npcNeeds(a).hunger || 0) >= P.hungerAt) hf = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-pull-not-in-plot",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: the pull moves the ringleader's plot",
+   "file": "src/js/betrayal.js",
+   "find": "        const h = this.harvestPull ? this.harvestPull(a, b) : null;",
+   "replace": "        const h = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-ambush-unseen",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: the accomplices saw the ambush killing",
+   "file": "src/js/betrayal.js",
+   "find": "          seenBy: (plot.accomplices || []).filter(id => id && id !== plot.target && id !== plot.leader),",
+   "replace": "          seenBy: [],",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-dark-lean-off",
+   "area": "godpath",
+   "why": "w10 2026-12-18 kill XP: the System leans the dark kit to one who chose to kill",
+   "file": "src/js/godpath.js",
+   "find": "    if (d.dark && ctx.chosenKills > 0 && R.darkMult > 0) w *= R.darkMult;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-wentdark-bearer",
+   "area": "progression",
+   "why": "w10 2026-12-18 kill XP: wentDark counts villagers, not the bearer's killings",
+   "file": "src/js/tracks.js",
+   "find": "          if (((by[id].chosen || 0) - (by[id].bearerKills || 0)) > 0) out.push(id);",
+   "replace": "          if ((by[id].chosen || 0) > 0) out.push(id);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
   }
  ]
 }

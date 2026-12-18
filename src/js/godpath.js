@@ -903,6 +903,8 @@
       heldDefs: holderMagicIds(who).map(defOf).filter(d => d && d.lane === 'magic' && d.path),
       named: !!(named && !named.lapsed),
       jobPaths: holderJobPaths(who),
+      // KILL XP (2026-12-18): one who chose to kill a person (rules.offers.draft.darkMult)
+      chosenKills: (() => { try { return Game.villagerKills ? (Game.villagerKills(isPlayer(who) ? Game.villagerId : who).chosen || 0) : 0; } catch (e) { warn('draft kills', e); return 0; } })(),
     };
   }
   // draftWeight(entry, ctx): the one weight formula (godpaths.json _draft).
@@ -925,6 +927,7 @@
     if (syn === 2 && R.synergyMult > 0) w *= R.synergyMult;
     else if (syn === 1 && R.synergyPartialMult > 0) w *= R.synergyPartialMult;
     if (R.payoffMult > 0 && payoffTouch(d.id, ctx.owned)) w *= R.payoffMult;
+    if (d.dark && ctx.chosenKills > 0 && R.darkMult > 0) w *= R.darkMult;
     return w;
   }
   function draftSalt() {

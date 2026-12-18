@@ -28,11 +28,22 @@
 //   - npcLearnSkill(vid, abilityId) / npcKnowsSkill(vid, skillId) / npcOwnedIds(vid)
 //   - migrateNpcLanes() -> moves skill-lane ids out of villager ability slots (idempotent)
 //   - migrateTrackScale() -> old saves: villager XP rescaled from the old villager thresholds to the one shared scale (idempotent, v.trackScale)
+//   - harvestKill(opts) -> {day, killer, victim, xp, byTrack, seenBy, chosen, cause}|null: KILL XP (Steve 2026-12-18). Called once per death from registerDeath; a person killed by a person (opts.harvestBy or killerId) pays the killer killHarvest.share of each of the victim's tracks into the same track, then the price: corruption, dread and a cracked bond for those who saw it, a murder case for a seen villager killing
+//   - killHarvestRule() -> tracks.json killHarvest
+//   - harvestPersonId(id) -> canonical person id ('player'/'p' -> the bearer; ap_*/m_* -> null)
+//   - harvestTrackXP(vid) -> {track: xp} what a person has grown (read only)
+//   - harvestState() -> state.village.killHarvest {log, byKiller}
+//   - villagerKills(vid) -> {people, darkKit, harvested, chosen}: people this person killed (every registerDeath naming them the killer), whether they hold a dark kit (abilities.json dark), XP taken, killings chosen. Side-effect free
+//   - holdsDarkKit(vid) -> holds an ability tagged dark
+//   - onKillHarvest(fn) -> registers fn({killerId, victimId, xp, byTrack, seenBy, chosen, cause, day}), called after each harvest (Game-level, not saved)
+//   - wentDark() -> villager ids who chose to kill a person while not bearing the mantle (proposal section F field). Side-effect free
+//   - harvestPull(a, b) -> {score, gain, rel, price, reasons}: how hard the harvest of b pulls on a, with no roll (killHarvest.temptation); betrayal.js considerBetrayalPlot adds it to the ringleader's motive
 // consumes:
 //   - Game.data.tracks, Game.data.abilities, Game.data.characterGen
 //   - state.village.npcXp, state.village.npcAbilities, state.village.npcSkills
 //   - state.scholar.tracks, state.scholar.levelUpQueue, state.scholar.abilityChoices
 //   - npcGrantAbility(vid, id), abilitySlots(), ownedAbilityIds(), isSkillLane(id), abilitySkillId(id)
+//   - addNpcCorruption, addFear, bondAdd, openCase, betrayalState, cannibalNorm, corruptionOf, npcTemper, npcDark, npcNeeds (kill XP's price and pull)
 // rules:
 //   - same_events_feed_both: a deed credits whoever did it; villagerGainXP with the bearer's id credits the player (code: gainTrackXP)
 //   - shared_data: thresholds, tracks and kits come from tracks.json for both (code: trackData)
@@ -43,6 +54,9 @@
 //   - reroll_banish_paid_in_food: the player may reroll a level-up sheet or banish one card, each for kcal out of scholar.kcal and each capped per run; a banished id is never offered again this run; villagers use the same generator and never reroll (code: rerollOffers, banishOffer, draftStatus)
 //   - queue_never_drop: level-ups wait in scholar.levelUpQueue behind any pending sheet and before the System's arrival (code: pumpLevelUps)
 //   - lean_below_first_threshold: occupation lean never grants a free level-up at spawn (code: playerTracks, npcXp)
+//   - kill_harvest: a person killed by a person pays the killer a large share (killHarvest.share) of each victim track, through gainTrackXP, once per death; monsters and animals pay nothing new; nothing moves before the System arrives; the victim's abilities and gear stay where they are (Steve 2026-12-18, overrules "XP weights discovery/survival over kills" for people only) (code: harvestKill)
+//   - harvest_price: the killer's corruption rises (chosen > justified, plus perPrior per earlier killing up to cap); each who saw it dreads the killer and their bond cracks; a seen villager killing opens a murder case (moot and exile); the player's killings are booked by justice and villageEvent 'murder' (code: harvestKill)
+//   - harvest_temptation_no_roll: a villager weighs the harvest by what they would take against what they hold, temperament, malice and hunger, less the village's norm (exile, horror, power) and less the corruption they carry; no random number (code: harvestPull)
 (function () {
   const Game = (globalThis.Scattering || {}).Game;
   if (!Game) return;
@@ -298,6 +312,205 @@
         v.trackScale = first;
         return n;
       } catch (e) { warn('migrateTrackScale', e); return 0; }
+    },
+
+    // ============ KILL XP: the System's harvest (Steve 2026-12-18) ============
+    // "The killer takes a large share of the victim's track XP, as the System
+    // harvesting a cultivated subject. The victim's abilities and gear don't
+    // move. Corruption, trust drag, fear, exile and the witness rule are the
+    // price." Monsters and animals are unchanged: only a person killed by a
+    // person. The rule lives in tracks.json killHarvest.
+    killHarvestRule() {
+      const T = this.trackData();
+      return (T && T.killHarvest) || null;
+    },
+    // The canonical person id for a killer: the player is the bearer's id.
+    // An alien persona (ap_*) is not a cultivated person and harvests nothing.
+    harvestPersonId(id) {
+      if (!id || typeof id !== 'string') return null;
+      if (id === 'player' || id === 'p' || (this.villagerId && id === this.villagerId)) return this.villagerId || null;
+      if (/^ap_/.test(id) || /^m_/.test(id)) return null;
+      return id;
+    },
+    // What a person has grown, per track (the bearer's tracks or a villager's
+    // record). Read only: never creates a record for a stranger.
+    harvestTrackXP(vid) {
+      const T = this.trackData();
+      const out = {};
+      try {
+        if (this.villagerId && vid === this.villagerId) {
+          const pt = (this.state.scholar || {}).tracks || {};
+          for (const t of T.tracks) out[t] = Math.max(0, Math.round(((pt[t] || {}).xp) || 0));
+          return out;
+        }
+        const x = (((this.state.village || {}).npcXp) || {})[vid] || {};
+        for (const t of T.tracks) out[t] = Math.max(0, Math.round(x[t] || 0));
+      } catch (e) { warn('harvestTrackXP', e); }
+      return out;
+    },
+    harvestState() {
+      const v = this.state.village || (this.state.village = {});
+      v.killHarvest = v.killHarvest || { log: [], byKiller: {} };
+      v.killHarvest.byKiller = v.killHarvest.byKiller || {};
+      v.killHarvest.log = v.killHarvest.log || [];
+      return v.killHarvest;
+    },
+    // villagerKills(vid) -> {people, darkKit, harvested, chosen}: how many people
+    // this person killed (every registerDeath with them as killer), whether
+    // they hold a dark kit (an ability tagged dark in abilities.json), the XP
+    // they took and how many killings they chose. Side-effect free.
+    villagerKills(vid) {
+      const id = this.harvestPersonId(vid);
+      const out = { people: 0, darkKit: false, harvested: 0, chosen: 0 };
+      if (!id) return out;
+      try {
+        const rec = ((((this.state.village || {}).killHarvest) || {}).byKiller || {})[id];
+        if (rec) { out.people = rec.people || 0; out.harvested = rec.xp || 0; out.chosen = rec.chosen || 0; }
+        out.darkKit = this.holdsDarkKit(id);
+      } catch (e) { warn('villagerKills', e); }
+      return out;
+    },
+    holdsDarkKit(vid) {
+      try {
+        const ids = (this.villagerId && vid === this.villagerId)
+          ? ((this.ownedAbilityIds && this.ownedAbilityIds()) || [])
+          : ((this.npcOwnedIds && this.npcOwnedIds(vid)) || []);
+        for (const id of ids) { const d = this.abilityDef && this.abilityDef(id); if (d && d.dark) return true; }
+      } catch (e) { warn('holdsDarkKit', e); }
+      return false;
+    },
+    // onKillHarvest(fn): fn({killerId, victimId, xp, byTrack, seenBy, chosen,
+    // cause, day}) after a person-kill paid its XP. Listeners live on the Game
+    // object (not the save) and must not change state they did not own.
+    onKillHarvest(fn) {
+      if (typeof fn !== 'function') return false;
+      (Game._killHarvestListeners = Game._killHarvestListeners || []).push(fn);
+      return true;
+    },
+    // wentDark() -> the villagers (never the bearer) who chose to kill a
+    // person: the measurement field for "a villager who went dark" (proposal
+    // section F). Read only.
+    wentDark() {
+      const out = [];
+      try {
+        const by = ((((this.state.village || {}).killHarvest) || {}).byKiller) || {};
+        for (const id of Object.keys(by)) {
+          // killings chosen while they were a villager, not while bearing the mantle
+          if (((by[id].chosen || 0) - (by[id].bearerKills || 0)) > 0) out.push(id);
+        }
+      } catch (e) { warn('wentDark', e); }
+      return out;
+    },
+    // harvestKill(opts): THE harvest, called once from registerDeath (after
+    // its double-death guard) for every death. opts are registerDeath's:
+    // kind 'person'|'villager', villagerId = the victim, killerId (or
+    // harvestBy, the hand that actually struck when the fight's killerId is
+    // the leader), witnesses, justified (the victim attacked first).
+    harvestKill(opts) {
+      try {
+        opts = opts || {};
+        if (opts.kind !== 'person' && opts.kind !== 'villager') return null;
+        const victim = opts.villagerId;
+        const killer = this.harvestPersonId(opts.harvestBy || opts.killerId);
+        if (!victim || !killer || killer === victim) return null;
+        const R = this.killHarvestRule();
+        if (!R) return null;
+        const hs = this.harvestState();
+        const day = (this.state.scholar || {}).day || 0;
+        const chosen = !opts.justified;
+        const isPlayer = killer === this.villagerId;
+        const rec = hs.byKiller[killer] = hs.byKiller[killer] || { people: 0, xp: 0, chosen: 0, bearerKills: 0 };
+        const prior = rec.people || 0;
+        rec.people = prior + 1;
+        if (chosen) rec.chosen = (rec.chosen || 0) + 1;
+        if (isPlayer && chosen) rec.bearerKills = (rec.bearerKills || 0) + 1;
+        // the harvest: share of each track, into the same track
+        const byTrack = {};
+        let xp = 0;
+        if (!R.needsSystem || this.state.systemArrived) {
+          const vx = this.harvestTrackXP(victim);
+          const share = Math.max(0, Math.min(1, Number(R.share) || 0));
+          for (const t of Object.keys(vx)) {
+            const n = Math.round(vx[t] * share);
+            if (n <= 0) continue;
+            byTrack[t] = n; xp += n;
+            this.gainTrackXP(isPlayer ? 'player' : killer, t, n, 'kill_harvest');
+          }
+        }
+        rec.xp = (rec.xp || 0) + xp;
+        // the price: corruption on the killer, the slope's acceleration
+        const C = R.corruption || {};
+        const cn = (chosen ? (C.chosen || 0) : (C.justified || 0)) + Math.min(C.cap != null ? C.cap : 30, (C.perPrior || 0) * prior);
+        if (cn > 0 && this.addNpcCorruption) this.addNpcCorruption(killer, cn, chosen ? 'killed a person' : 'killed to live');
+        // those who saw it: dread of the killer and a cracked bond. The
+        // player's own killings also move the whole village through
+        // villageEvent('murder') where they are seen (one reaction a killing).
+        const seenBy = [];
+        for (const w of (opts.seenBy || opts.witnesses || [])) {
+          if (!w || w === killer || w === victim || seenBy.indexOf(w) >= 0) continue;
+          seenBy.push(w);
+        }
+        for (const w of seenBy) {
+          if (R.fear && R.fear.seen && this.addFear) this.addFear(w, killer, R.fear.seen);
+          if (R.bondDrag && R.bondDrag.seen && this.bondAdd) this.bondAdd(w, killer, -R.bondDrag.seen, 'saw a killing');
+        }
+        // THE WITNESS RULE: a seen killing by a villager is a crime. It opens
+        // a murder case (the accusation, moot and exile path). The ambush
+        // path opens its own case; the player's crimes are booked by justice.
+        if (!isPlayer && chosen && seenBy.length && opts.cause !== 'ambush' && this.openCase) {
+          try {
+            const open = (this.betrayalState().cases || []).some(c => c.status === 'open' && c.target === victim && (c.accused || []).indexOf(killer) >= 0);
+            if (!open) {
+              const bs = this.betrayalState();
+              this.openCase({ id: 'harvest_' + (bs.seq + 1), leader: killer, accomplices: [], target: victim, weakest: null, witnesses: seenBy.slice() }, 'murder');
+            }
+          } catch (e) { warn('harvest case', e); }
+        }
+        const entry = { day, killer, victim, xp, byTrack, seenBy, chosen, cause: opts.cause || null };
+        hs.log.push(entry);
+        if (hs.log.length > 200) hs.log.shift();
+        try { this.tele('kill_harvest', { killer, victim, xp, chosen, seen: seenBy.length, cause: opts.cause || null, day }); } catch (e) { warn('tele kill_harvest', e); }
+        if (isPlayer && xp > 0) {
+          try { this.say('As they go still, something leaves them and pours into you: most of what they learned, the System\'s harvest. It does not feel like learning.'); } catch (e) { warn('harvest say', e); }
+        }
+        for (const fn of (Game._killHarvestListeners || [])) {
+          try { fn.call(this, { killerId: killer, victimId: victim, xp, byTrack: Object.assign({}, byTrack), seenBy: seenBy.slice(), chosen, cause: entry.cause, day }); }
+          catch (e) { warn('kill harvest listener', e); }
+        }
+        return entry;
+      } catch (e) { warn('harvestKill', e); return null; }
+    },
+    // harvestPull(a, b) -> {score, gain, rel, price, reasons}: how hard the
+    // harvest of b pulls on a, with no roll (tracks.json killHarvest.
+    // temptation). What a would take against what a holds now, by a's
+    // temperament, malice and hunger; less what this village would do to a
+    // killer (cannibalNorm) and less the corruption a already carries.
+    harvestPull(a, b) {
+      const out = { score: 0, gain: 0, rel: 0, price: 0, reasons: [] };
+      try {
+        const R = this.killHarvestRule();
+        const P = R && R.temptation;
+        if (!P || !a || !b || a === b) return out;
+        if (R.needsSystem && !this.state.systemArrived) return out;
+        const sum = (o) => Object.keys(o).reduce((s, k) => s + (o[k] || 0), 0);
+        const gain = sum(this.harvestTrackXP(b)) * Math.max(0, Math.min(1, Number(R.share) || 0));
+        if (gain <= 0) return out;
+        const own = sum(this.harvestTrackXP(a));
+        const rel = gain / (own + gain + 1);
+        const temper = this.npcTemper ? this.npcTemper(a) : 'steady';
+        const tf = (P.temper || {})[temper] != null ? P.temper[temper] : 1;
+        const dark = this.npcDark ? this.npcDark(a) : null;
+        const mf = dark && dark.kind === 'malicious' ? (P.malicious || 1) : dark && dark.kind === 'benign' ? (P.benign != null ? P.benign : 1) : 1;
+        let hf = 1;
+        try { if (P.hungerAt != null && this.npcNeeds && (this.npcNeeds(a).hunger || 0) >= P.hungerAt) hf = P.hungerMult || 1; } catch (e) { warn('harvestPull hunger', e); }
+        const want = (P.gainScale || 0) * rel * tf * mf * hf;
+        const norm = this.cannibalNorm ? this.cannibalNorm() : 'exile';
+        const price = Math.max(0, ((P.price || {})[norm] || 0) - (P.corruptionEases || 0) * (this.corruptionOf ? this.corruptionOf(a) : 0));
+        out.gain = Math.round(gain); out.rel = rel; out.price = price;
+        out.score = Math.max(0, Math.min(P.cap != null ? P.cap : 60, want - price));
+        if (out.score > 0) out.reasons.push('harvest');
+      } catch (e) { warn('harvestPull', e); }
+      return out;
     },
 
     // --- deeds: ONE table for everyone ---
