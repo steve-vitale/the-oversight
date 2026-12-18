@@ -2207,7 +2207,9 @@
       }
       this.state.scholar.inventory = inv.filter(i => (i.units || 0) > 0 || !i.material);
       v.storageTier = tier + 1;
-      v.pantryCapKcal = Math.round(this.pantryCapKcal() * 1.5);
+      // x1.5 of the stored cap, once, never of the Longhouse-raised read
+      // (pantryCapKcal() holds havenGrowth.js x1.25; it compounded tier on tier).
+      v.pantryCapKcal = Math.round((v.pantryCapKcal || 120000) * 1.5);
       v.waterCapL = this.waterCapL() + 20;
       const ticks = hasBuilder ? 24 : 48;
       this.tickAction(ticks);
