@@ -146,10 +146,10 @@
   },
   "_roads": "NOMADS (Steve 2026-11-18: \"New Villagers can also be nomads or people looking for their family\"). A finite number of people live on the road, not in any village (state.roads.nomads, drawn min-max once). Wayfarers of these archetypes and visitors of these types are road people: taking them in draws from the road, not from a village.",
   "family": {
-    "hopDays": 80,
+    "hopDays": 70,
     "farHops": 6
   },
-  "_family": "PEOPLE LOOKING FOR THEIR FAMILY: each scattered relative of a living Haven villager (state.world.kin, fate 'scattered', not found) walks toward Haven, no roll (Steve 2026-12-17): each day they come (1 + villageNotability / 100) / (hops x hopDays) of the way, where hops is how many regions (regions.json neighbors) lie between where they were scattered and Haven's region (farHops when no road joins them). At 1 they find it, and wait at the edge while Haven has no room. They arrive, the reunion is said aloud, the kin entry is marked found, and they join Haven. Never the Taken, and never the current bearer's own kin: those stay out in the world for the Long Way Home (nomad.js) to seek.",
+  "_family": "PEOPLE LOOKING FOR THEIR FAMILY: each scattered relative of a living Haven villager (state.world.kin, fate 'scattered', not found) walks toward Haven, no roll (Steve 2026-12-17): each day they come (1 + villageNotability / 100) / (hops x hopDays) of the way, where hops is how many regions (regions.json neighbors) lie between where they were scattered and Haven's region (farHops when no road joins them). At 1 they find it, and wait at the edge while Haven has no room. They arrive, the reunion is said aloud, the kin entry is marked found, and they join Haven. hopDays 70: on 63001-63008 (walk traces, w8 2026-12-17) about 2.9 kin come in a 90-day run, against 2.0 to 3.25 under the old 0.4% daily roll; 80 gave 1.6, 60 gave 4.3. Never the Taken, and never the current bearer's own kin: those stay out in the world for the Long Way Home (nomad.js) to seek.",
   "merge": {
     "collapseAt": 4,
     "famineDays": 10,
