@@ -8,6 +8,8 @@
 //   - callForHelp(tier, opts)
 //   - aidSendRunner(opts)
 //   - aidPickRunner()
+//   - aidRunnerRoad(targetId) -> {path, parts, met, known}: the road a runner takes, around what it can, and what it cannot get past
+//   - aidRunnerPreview() -> {targetId, name, road} for the nearest linked village, or null: what the card says before you send
 //   - aidRunnerAway(vid)
 //   - aidRoadHot()
 //   - aidSignalFire()
@@ -38,7 +40,7 @@
 // rules:
 //   - holder_lifetime: committed death or permanent departure reopens the relay at actual death/removal/load/tick boundaries; temporary travel does not evict a living holder, and the successor must explicitly claim or accept the office (code: retireVacatedSwitchboard)
 //   - four_tiers_honest_costs: runner (time in day-parts + real road danger), signal (loud/indiscriminate), system relay (garbled + favor owed), cry (build-gated, fast, honest). Help is never free and never guaranteed. (code: callForHelp)
-//   - runner_road_danger: the runner can be hurt or die on the road (registerDeath); when the beacon's attention has made the road hot (attracted >= 2) nobody volunteers — said aloud. (code: aidSendRunner)
+//   - runner_road_danger: the runner can be hurt or die on the road, and only from what is on it: the runner walks the shortest road that keeps a tile from every monster; when none does, they must pass the nearest one and meet it in a played fight (fieldFight), dying, breaking away hurt and late, or getting through. No roll decides it (Steve 2026-12-17: "very few things in this should be dice driven"). The card says the road is dangerous, and names the thing at the door when the road must pass it. When the beacon's attention has made the road hot (attracted >= 2) nobody volunteers — said aloud. (code: aidRunnerRoad, aidSendRunner; havenLife.js aid ask)
 //   - between_runner_army_lean: Between ARMY scale — aidPartsFor / aidSendRunner honor Game.betweenRunnerLeanFor so an ascended Between holder leans travel day-parts between camps (floor 1); does not re-label Voice Be Heard broadcast or retune Phase Out (code: aidPartsFor, aidSendRunner, godverbs.js betweenRunnerLeanFor; OVE-152)
 //   - signal_is_indiscriminate: the beacon asks every linked village, but hostile known villages see it too (opinion -5, remembered), and the smoke draws company — crisis.attracted grows, arrives as real pack members in the fight (packBonus), and fleeing is blocked while it holds. (code: aidSignalFire)
 //   - system_relay_garbled: needs integration stage 2+; the call is enthusiastic and mistranslated (party size drifts, wrong-threat comedy said aloud, occasional wrong address); the System takes a cut — a favor owed, narrated aloud and collected later as a played demand. (code: aidSystemRelay)
@@ -283,8 +285,86 @@
           try { return self.npcTemper(id) === 'bold'; } catch (e) { return false; }
         });
         var pool = bold.length ? bold : cands;
-        return pool[Math.floor(R() * pool.length)];
+        // The fittest of them goes (no roll for who).
+        var health = (this.state.village || {}).health || {};
+        pool.sort(function (a, b) {
+          var ha = health[a] === undefined ? 100 : health[a], hb = health[b] === undefined ? 100 : health[b];
+          return hb - ha || String(a).localeCompare(String(b));
+        });
+        return pool[0];
       } catch (e) { return null; }
+    },
+
+    // aidRunnerRoad(targetId): the road a runner takes to that village. They
+    // walk the shortest way (8-way steps; aidPartsFor, plus a part per three
+    // tiles of detour) that keeps
+    // a tile between them and every monster standing in the world; if no
+    // such way exists, they take the straight road and must pass the first
+    // monster on or beside it (met). known: the thing met stands within
+    // three tiles of Haven (the village has seen it at the treeline).
+    // -> {path:[[x,y]], parts, met:{m, mdef, at}|null, known}
+    aidRunnerRoad(targetId) {
+      var v = this.state.village || {};
+      var hx = v.px != null ? v.px : HAVEN_X, hy = v.py != null ? v.py : HAVEN_Y;
+      var ov = null;
+      try { ov = this._otherVillage(targetId); } catch (e) { console.warn('[comms] road village', e && e.message); }
+      var tx = ov && ov.x != null ? ov.x : hx, ty = ov && ov.y != null ? ov.y : hy;
+      if (tx === hx && ty === hy) { tx = hx + 3; }
+      var ms = [];
+      try { ms = (this.worldMonsters() || []).filter(function (m) { return m && !(m.hp != null && m.hp <= 0) && m.tx != null && m.ty != null; }); } catch (e) { console.warn('[comms] road monsters', e && e.message); }
+      var near = function (x, y) {
+        for (var i = 0; i < ms.length; i++) if (Math.max(Math.abs(ms[i].tx - x), Math.abs(ms[i].ty - y)) <= 1) return ms[i];
+        return null;
+      };
+      // The straight road takes aidPartsFor; a detour adds a part per three
+      // extra tiles.
+      var base = this.aidPartsFor(targetId), cheb = Math.max(Math.abs(tx - hx), Math.abs(ty - hy));
+      var partsOf = function (n) { return base + Math.max(0, Math.ceil((n - cheb) / 3)); };
+      // Shortest safe road (BFS inside a box around both ends).
+      var x0 = Math.min(hx, tx) - 3, x1 = Math.max(hx, tx) + 3, y0 = Math.min(hy, ty) - 3, y1 = Math.max(hy, ty) + 3;
+      var key = function (x, y) { return x + ',' + y; };
+      var prev = {}, seen = {}, q = [[hx, hy]], found = false;
+      seen[key(hx, hy)] = true;
+      while (q.length && !found) {
+        var cur = q.shift();
+        for (var dx = -1; dx <= 1 && !found; dx++) for (var dy = -1; dy <= 1 && !found; dy++) {
+          if (!dx && !dy) continue;
+          var nx = cur[0] + dx, ny = cur[1] + dy, kk = key(nx, ny);
+          if (nx < x0 || nx > x1 || ny < y0 || ny > y1 || seen[kk]) continue;
+          if (near(nx, ny) && !(nx === tx && ny === ty)) continue;
+          seen[kk] = true; prev[kk] = cur;
+          if (nx === tx && ny === ty) { found = true; break; }
+          q.push([nx, ny]);
+        }
+      }
+      var path = [];
+      if (found) {
+        var c = [tx, ty];
+        while (c && !(c[0] === hx && c[1] === hy)) { path.unshift(c); c = prev[key(c[0], c[1])]; }
+        if (!near(tx, ty)) return { path: path, parts: partsOf(path.length), met: null, known: false };
+      }
+      // No safe road: the straight one, and the first thing on or beside it.
+      path = [];
+      var x = hx, y = hy, met = null, at = null;
+      while (x !== tx || y !== ty) {
+        x += Math.sign(tx - x); y += Math.sign(ty - y);
+        path.push([x, y]);
+        if (!met) { var m = near(x, y); if (m) { met = m; at = [x, y]; } }
+      }
+      var mdef = met ? ((this.data.monsters || []).find(function (d) { return d.id === met.id; }) || { id: met.id, name: met.name }) : null;
+      var known = !!met && Math.max(Math.abs(met.tx - hx), Math.abs(met.ty - hy)) <= 3;
+      return { path: path, parts: partsOf(path.length), met: met ? { m: met, mdef: mdef, at: at } : null, known: known };
+    },
+
+    // aidRunnerPreview(): the runner the card would send, to the nearest
+    // linked village, and the road they would take.
+    aidRunnerPreview() {
+      var links = _links(this);
+      if (!links.length) return null;
+      var best = null, bd = 1e9, self = this;
+      links.forEach(function (l) { var o = _otherId(self, l); var d = self.aidDistance(o); if (d < bd) { bd = d; best = o; } });
+      if (!best) return null;
+      return { targetId: best, name: _vname(this, best), road: this.aidRunnerRoad(best) };
     },
 
     // TIER 1 — RUNNER. Slow, dangerous, targeted. The plea passes through
@@ -322,7 +402,8 @@
         this.say('There\'s nobody to send — every hand is needed at the door.');
         return null;
       }
-      var parts = this.aidPartsFor(targetId);
+      var road = this.aidRunnerRoad(targetId);
+      var parts = road.parts;
       var runnerLean = 0;
       try {
         if (typeof this.betweenRunnerLeanFor === 'function') runnerLean = this.betweenRunnerLeanFor() || 0;
@@ -332,23 +413,33 @@
       try { route = this.switchboardRoute({ kind: 'aid-call', text: 'plea', targetId: targetId }) || route; } catch (e) {}
       var delay = Math.max(-1, route.delay || 0);
       var partsLeft = Math.max(1, parts + delay);
-      // REAL DANGER: the road can take them.
-      var danger = 0.12 + 0.02 * (crisis.wave || 1);
+      // REAL DANGER: what stands on the road. A road around every monster
+      // is safe; one that must pass a monster meets it in a played fight.
       var mishap = null;
       var rn = _first(this, vid);
       var vn = _vname(this, targetId);
-      if (R() < danger) {
-        if (R() < 0.4) {
-          this.say(rn + ' takes the plea and the road — and the road takes ' + rn + '. They don\'t make it. The message dies with them.');
-          // Use the ordinary NPC injury/death path: a corpse alone leaves
-          // the runner alive in the roster and available for village duties.
-          var health = (this.state.village.health || {})[vid];
-          this.hurtVillager(vid, health === undefined ? 100 : health, 'aid-runner');
-          crisis.calls.push({ tier: 'runner', day: _day(this), part: _part(this), targetId: targetId, runner: vid, result: 'died' });
+      if (road.met) {
+        var mm = road.met.m, md = road.met.mdef;
+        var noun = md.name || 'something';
+        try { noun = (this.monsterNoun ? this.monsterNoun(md.id) : noun) || noun; } catch (e) { console.warn('[comms] runner noun', e && e.message); }
+        var rec = null;
+        try { rec = this.fieldFight(vid, md, mm, {}); } catch (e) { console.warn('[comms] runner fight', e && e.message); }
+        if (rec && rec.vTaken) { try { this.hurtVillager(vid, rec.vTaken, 'aid-runner', rec); } catch (e) { console.warn('[comms] runner hurt', e && e.message); } }
+        var dead = false;
+        try { dead = !!((this.vpOf(vid) || {}).dead) || (rec && rec.outcome === 'vDie'); } catch (e) { dead = !!(rec && rec.outcome === 'vDie'); }
+        if (dead) {
+          this.say(rn + ' takes the plea and the road — and ' + noun + ' is on it. They don\'t make it. The message dies with them.');
+          crisis.calls.push({ tier: 'runner', day: _day(this), part: _part(this), targetId: targetId, runner: vid, result: 'died', met: md.id });
           return 'died';
         }
-        mishap = 'hurt';
-        partsLeft += 1;
+        if (rec && rec.outcome === 'vKill') {
+          try { this.recordWaveKill(md.id, vid, 'aid-runner', this.trickSummary ? this.trickSummary(rec) : null); } catch (e) { console.warn('[comms] runner kill', e && e.message); }
+          try { this.removeWorldMonster(mm); } catch (e) { console.warn('[comms] runner remove', e && e.message); }
+          this.say(rn + ' meets ' + noun + ' on the road, and kills it.');
+        } else {
+          mishap = 'hurt';
+          partsLeft += 1;
+        }
       }
       this.state.aidRunners.push({
         vid: vid, targetId: targetId, phase: 'out', parts: parts, partsLeft: partsLeft,
@@ -361,7 +452,7 @@
       if (runnerLean > 0) {
         this.say('The Between holds the road between camps — runners take fewer day-parts (Between runner lean −' + runnerLean + ').');
       }
-      if (mishap === 'hurt') this.say('Word comes back fast: ' + rn + ' was hurt on the road — limping, late, but moving.');
+      if (mishap === 'hurt') this.say('Word comes back fast: ' + rn + ' got past what was on the road, hurt — limping, late, but moving.');
       return 'sent';
     },
 

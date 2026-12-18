@@ -1,19 +1,23 @@
 #!/usr/bin/env node
 // The Table, the godpath choices and the titans' musters from the play
-// loop's evening (ledger C13, src/js/havenLife.js asks 'table' and 'titan',
-// src/js/playloop-haven.js tableScreen). A run can be won at the Table
-// without leaving the play loop.
+// loop's fire (ledger C13, src/js/havenLife.js havenGatherings 'table' and
+// 'titan', src/js/playloop-haven.js tableScreen). A run can be won at the
+// Table without leaving the play loop. The seat and the titan's verbs are
+// standing rows at the fire, never an evening ask (Steve 2026-12-17: "It will
+// get annoying if we ask them about the table every morning after it's
+// available. Make it an option in haven once unlocked.").
 // Proves on the real engine (shared kit, scripts/godpath/lib.js); the seat
 // read (tableSeat) is pinned full, its rules are test-table-seat-rules.js's:
-// - before the Table is set there is no seat to ask about (no spoilers);
-// - once it is set, the evening asks "Take your seat" with the engine's own
-//   price line, and a seat that is not ready is shown with its reason;
+// - before the Table is set there is no seat at the fire (no spoilers);
+// - once it is set, the fire has a standing "Take your seat" row with the
+//   engine's own price, never an evening ask, and a seat that is not ready is
+//   shown with its reason;
 // - taking it runs the Haven seat button's own call (tableOfferSeatTaker):
 //   the Table waits on who sits, then on the door, then on each beat, all
 //   through chooseTableOption, the one call the play loop's Table screen
 //   presses; played to its end by capable's scoring, the seat is taken;
-// - a titan's omen puts the war council, the call and Haven's commitment on
-//   the evening, and the council runs titanSelfDo.
+// - a titan's omen puts the war council and Haven's commitment at the fire as
+//   standing rows, never an evening ask, and the council runs titanSelfDo.
 // Usage: node scripts/test-table-evening.js [seed]
 'use strict';
 const path = require('path');
@@ -32,7 +36,8 @@ function ok(name, cond, extra) {
   K.newRun(G);
   const s = G.state.scholar, pg = G.progState();
 
-  ok('before the Table is set, the evening has no seat to ask about', !(G.havenAsks() || []).some(a => a.kind === 'table'));
+  const seatRow = () => (G.havenGatherings() || []).find(x => x.id === 'table:seat');
+  ok('before the Table is set, the fire has no seat', !seatRow());
 
   // The Table set, a full seat from the real fields (test-seattaker-gap.js's fixture).
   s.day = 100; s.kcal = 1800; s.health = 100; s.integration = 80; s.insideHaven = true; s.monster = null;
@@ -51,19 +56,19 @@ function ok(name, cond, extra) {
   G.tableSeat = () => ({ seat: 'full', detail: {} });
   const tp = G.tablePreview();
   ok('the Table is set (tablePreview)', !!tp && tp.ready, JSON.stringify(tp && { ready: tp.ready, why: tp.why }));
-  const ask = (G.havenAsks() || []).find(a => a.kind === 'table');
-  ok('the evening asks "Take your seat", with the run\'s price as the engine states it', !!ask && /The Table is set/.test(ask.text) && new RegExp(tp.seat).test(ask.text) && ask.choices.some(c => c.id === 'seat' && c.ok), JSON.stringify(ask));
-  ok('it can wait (the seat is an option, never a morning prompt)', ask && ask.later === true);
+  const row = seatRow();
+  ok('the fire has a standing "Take your seat" row, with the run\'s price as the engine states it', !!row && row.group === 'table' && /Take your seat/.test(row.label) && new RegExp(tp.seat).test(row.sub) && row.ok, JSON.stringify(row));
+  ok('the seat is never an evening ask (Steve 2026-12-17: "Make it an option in haven once unlocked.")', !(G.havenAsks() || []).some(a => a.kind === 'table' || a.choices.some(c => c.id === 'seat')));
 
   // Not ready: shown, with the engine's reason, and pressing does nothing.
   const _pv = G.tablePreview;
   G.tablePreview = function () { const p = _pv.call(this); return p ? Object.assign({}, p, { ready: false, why: 'Not tonight.' }) : p; };
-  const ask0 = (G.havenAsks() || []).find(a => a.kind === 'table');
-  ok('a seat not ready is shown with its reason', ask0 && ask0.choices[0].ok === false && ask0.choices[0].why === 'Not tonight.');
-  ok('pressing it does nothing', !G.havenAnswer('table', 'seat').ok && !s.tableChoices);
+  const row0 = seatRow();
+  ok('a seat not ready is shown with its reason', row0 && row0.ok === false && row0.why === 'Not tonight.');
+  ok('pressing it does nothing', !G.havenGatherDo('table:seat').ok && !s.tableChoices);
   G.tablePreview = _pv;
 
-  const r = G.havenAnswer('table', 'seat');
+  const r = G.havenGatherDo('table:seat');
   const tc1 = s.tableChoices;
   ok('taking the seat runs the seat button\'s call: the Table asks who sits', r.ok && tc1 && tc1.options.some(o => /^seat:/.test(o.id)), JSON.stringify(tc1 && tc1.options));
   const self = tc1.options.find(o => /Sit yourself/.test(o.label)) || tc1.options[0];
@@ -94,9 +99,10 @@ function ok(name, cond, extra) {
   const st = G._titanTest.titanState();
   const tid = Object.keys(G.data.titans || {}).filter(k => k.charAt(0) !== '_' && k !== 'the_network')[0];
   st.omens[tid] = Object.assign({}, st.omens[tid] || {}, { stage: 2 });
-  const ta = (G.havenAsks() || []).find(a => a.kind === 'titan');
-  ok('a titan\'s omen puts the war council and Haven\'s commitment on the evening', !!ta && ta.choices.some(c => c.id === 'titan:council:' + tid) && ta.choices.some(c => /^titan:commit:/.test(c.id)), JSON.stringify(ta && ta.choices.map(c => c.id)));
-  const rc = G.havenAnswer('titan', 'titan:council:' + tid);
+  const trows = (G.havenGatherings() || []).filter(x => x.group === 'titan');
+  ok('a titan\'s omen puts the war council and Haven\'s commitment at the fire', trows.some(c => c.id === 'titan:council:' + tid) && trows.some(c => /^titan:commit:/.test(c.id)), JSON.stringify(trows.map(c => c.id)));
+  ok('the titan is never an evening ask', !(G.havenAsks() || []).some(a => a.kind === 'titan' || a.choices.some(c => /^titan:/.test(c.id))));
+  const rc = G.havenGatherDo('titan:council:' + tid);
   ok('the war council runs (titanSelfDo)', rc.ok && rc.result != null, JSON.stringify(rc).slice(0, 200));
 
   console.log(`\n${pass} passed, ${fail} failed`);

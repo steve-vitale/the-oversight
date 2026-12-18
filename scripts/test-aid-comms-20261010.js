@@ -155,36 +155,52 @@ sec('2. tier 1 — runner');
   said.length = 0;
   ok('road hot: nobody volunteers, said aloud', Game.callForHelp('runner') === 'hot' && /road is hot/.test(joinedSaid()));
 }
-// Pin the authored strict boundaries; binary .12+.02 is just below .14.
+// The road decides, not a roll (Steve 2026-12-17: "very few things in this
+// should be dice driven"; comms.js aidRunnerRoad): a road clear of monsters,
+// or one that can go around them, is safe; one that must pass a monster
+// meets it in a played fight, whose outcome (stubbed here) is the runner's
+// fate.
+const w1 = (Game.data.monsters || []).find(m => (m.wave || 1) === 1);
 const runnerCases = [
-  { wave:1, rolls:[0.13999899999999998, 0.399999], outcome:'died' },
-  { wave:1, rolls:[0.13999899999999998, 0.4], outcome:'hurt' },
-  { wave:1, rolls:[0.13999899999999998, 0.400001], outcome:'hurt' },
-  { wave:1, rolls:[0.13999999999999999], outcome:'safe' },
-  { wave:1, rolls:[0.140001], outcome:'safe' },
-  { wave:5, rolls:[0.219999, 0.399999], outcome:'died' },
-  { wave:5, rolls:[0.22], outcome:'safe' },
-  { wave:5, rolls:[0.220001], outcome:'safe' },
+  { name: 'clear road', place: 'none', outcome: 'safe' },
+  { name: 'a monster beside the road, a way around', place: 'beside', outcome: 'safe' },
+  { name: 'a monster at the far door, the fight kills', place: 'door', fight: { outcome: 'vDie', vTaken: 999 }, outcome: 'died' },
+  { name: 'a monster at the far door, broke away hurt', place: 'door', fight: { outcome: 'vFlee', vTaken: 12 }, outcome: 'hurt' },
+  { name: 'a monster at the far door, killed it', place: 'door', fight: { outcome: 'vKill', vTaken: 5 }, outcome: 'killed' },
 ];
 for (const c of runnerCases) {
   const { v0 } = setupAid();
-  Game.raiseAidCrisis('Boundary Hushwolf', c.wave);
+  Game.raiseAidCrisis('Boundary Hushwolf', 1);
+  Game.state.worldMonsters = [];
+  const hv = Game.state.village;
+  const hx = hv.px ?? 4, hy = hv.py ?? 4;
+  if (c.place === 'beside') { v0.x = hx + 6; v0.y = hy; } // a far fire, so the road has room to bend
+  const tx = v0.x != null ? v0.x : hx + 3, ty = v0.y != null ? v0.y : hy;
+  let placed = null;
+  if (c.place !== 'none') {
+    placed = Game.spawnWorldMonster(w1, hx, hy, {});
+    if (c.place === 'door') { placed.tx = tx + (tx >= hx ? 1 : -1); placed.ty = ty; }
+    else { placed.tx = hx + 3; placed.ty = hy; } // squarely on the straight road, with room to go around
+  }
   const vid = Game.aidPickRunner();
   const parts = Game.aidPartsFor(v0.id);
-  const label = 'runner wave' + c.wave + ' rolls ' + c.rolls.join('/');
+  const road = Game.aidRunnerRoad(v0.id);
+  const label = 'runner, ' + c.name;
+  const fights = [];
+  const ff = Game.fieldFight;
+  Game.fieldFight = function (fv, md, m, o) { fights.push([fv, md && md.id, m]); return Game.sealDamageResult(Object.assign({ rounds: 3, log: [] }, c.fight), [[fv, c.fight.vTaken]]); };
   said.length = 0;
   const logStart = Game.log.length;
-  const receipt = withRolls(c.rolls, () => Game.callForHelp('runner', { runnerId: vid, targetId: v0.id }));
+  let result;
+  try { result = Game.callForHelp('runner', { runnerId: vid, targetId: v0.id }); } finally { Game.fieldFight = ff; }
   const rn = Game.state.aidRunners.find(r => r.vid === vid);
   const corpses = Game.corpses().filter(r => r.villagerId === vid && r.cause === 'aid-runner');
-  console.log('RUNNER_RECEIPT ' + JSON.stringify({ seed: SEED, wave: c.wave, rolls: c.rolls,
-    result: receipt.result, used: receipt.used, parts, partsLeft: rn && rn.partsLeft,
-    mishap: rn && rn.mishap, corpseCount: corpses.length, member: Game.isMember(vid),
-    inRoster: Game.state.village.roster.includes(vid), health: (Game.state.village.health || {})[vid],
-    fallen: (Game.state.village.fallen || []).some(f => f.villagerId === vid) }));
-  ok(label + ': prepared risk tape consumed', receipt.used === c.rolls.length && receipt.remaining === 0);
-  ok(label + ': actual outcome', receipt.result === (c.outcome === 'died' ? 'died' : 'sent'));
-  ok(label + ': crisis records actual result', Game.aidCrisis().calls.some(r => r.runner === vid && r.result === receipt.result));
+  console.log('RUNNER_RECEIPT ' + JSON.stringify({ seed: SEED, case: c.name, result, parts, roadParts: road.parts, met: !!road.met, fights: fights.length,
+    partsLeft: rn && rn.partsLeft, mishap: rn && rn.mishap, corpseCount: corpses.length, member: Game.isMember(vid), health: (Game.state.village.health || {})[vid] }));
+  ok(label + ': the road meets a monster only when it cannot go around', !!road.met === (c.place === 'door') && (c.place !== 'door' || road.met.m === placed));
+  ok(label + ': a fight only when the road meets one, never a roll', fights.length === (c.place === 'door' ? 1 : 0) && (!fights.length || fights[0][0] === vid));
+  ok(label + ': actual outcome', result === (c.outcome === 'died' ? 'died' : 'sent'), result);
+  ok(label + ': crisis records actual result', Game.aidCrisis().calls.some(r => r.runner === vid && r.result === result));
   if (c.outcome === 'died') {
     ok(label + ': one real registered corpse and no marching runner', corpses.length === 1 && !rn);
     const emitted = Game.log.slice(logStart).map(line => typeof line === 'string' ? line : line.text).join('\n');
@@ -194,9 +210,32 @@ for (const c of runnerCases) {
     ok(label + ': dead runner cannot hold the switchboard', !Game.switchboardCandidates().some(candidate => candidate.id === vid));
   } else {
     ok(label + ': no corpse and real outgoing runner', corpses.length === 0 && !!rn && rn.phase === 'out');
-    ok(label + ': precise injury and extra day-part', !!rn && rn.mishap === (c.outcome === 'hurt' ? 'hurt' : null) && rn.partsLeft === parts + (c.outcome === 'hurt' ? 1 : 0));
-    ok(label + ': injury narration matches this call', /hurt on the road/.test(joinedSaid()) === (c.outcome === 'hurt'));
+    const hurt = c.outcome === 'hurt';
+    ok(label + ': injury and extra day-part only from the fight', !!rn && rn.mishap === (hurt ? 'hurt' : null) && rn.partsLeft === road.parts + (hurt ? 1 : 0) && road.parts >= parts);
+    ok(label + ': injury narration matches this call', /on the road, hurt/.test(joinedSaid()) === hurt);
+    if (c.outcome === 'killed') ok(label + ': the thing on the road is dead', !(Game.worldMonsters() || []).includes(placed));
   }
+}
+
+// The play-loop card says the runner's risk (review 2026-12-17: it said only
+// "Send a runner"), and names the thing at the door when the road must pass
+// it; a thing the village has not seen stays unsaid.
+{
+  const { v0 } = setupAid();
+  Game.raiseAidCrisis('Hushwolf', 1);
+  Game.state.worldMonsters = [];
+  const runnerChoice = () => ((Game.havenAsks() || []).find(a => a.kind === 'aid') || { choices: [] }).choices.find(c => c.id === 'runner');
+  let rc = runnerChoice();
+  ok('aid card: the runner is "slow, dangerous", with the road\'s length', rc && /slow, dangerous/.test(rc.label) && /each way to /.test(rc.sub), rc && rc.label + ' / ' + rc.sub);
+  const road0 = Game.aidRunnerRoad;
+  const m = Game.spawnWorldMonster(w1, 0, 0, {});
+  Game.aidRunnerRoad = () => ({ path: [], parts: 2, met: { m, mdef: w1, at: [0, 0] }, known: true });
+  rc = runnerChoice();
+  ok('aid card: a road that must pass the thing at the door says so', rc && /Send a runner \(past /.test(rc.label) && /can kill them/.test(rc.sub), rc && rc.label + ' / ' + rc.sub);
+  Game.aidRunnerRoad = () => ({ path: [], parts: 2, met: { m, mdef: w1, at: [0, 0] }, known: false });
+  rc = runnerChoice();
+  ok('aid card: a thing the village has not seen stays unnamed', rc && /slow, dangerous/.test(rc.label) && !/past/.test(rc.label));
+  Game.aidRunnerRoad = road0;
 }
 
 // ================= 3. SIGNAL =================

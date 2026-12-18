@@ -39,6 +39,7 @@
 //   - gardenMagicPlan(vid)
 //   - gardenMagicGate(vid)
 //   - cultivateGarden(vid)
+//   - gardenYardOpen() (a mustered keeper or caster still works the beds unless the monster is within the yard's reach: shelter.js musterYardOpen)
 //   - gardenKeeperReady(vid)
 //   - setGardenKeeper(vid)
 //   - gardenKeeperTurn()
@@ -455,6 +456,12 @@
       }
       return died.length;
     },
+    // THE PARTIAL MUSTER (shelter.js, 2026-12-17): the garden is yard work on
+    // Haven's own tile; a mustered keeper or green hand still works the beds
+    // in pairs unless the monster is within the yard's reach.
+    gardenYardOpen() {
+      return !!(this.state.village?.shelterMustered&&this.musterYardOpen&&this.musterYardOpen());
+    },
     gardenKeeperReady(vid) {
       const v=this.state.village,person=this.getPerson(vid);
       if(vid===this.villagerId||!(v.roster||[]).includes(vid)||!person||person.dead)return false;
@@ -462,7 +469,7 @@
       if(this.companyFavorHolding?.(vid))return false;
       const node=this.npcNode(vid);
       const home=this.gardenHome();
-      return node?.nx===home.x&&node?.ny===home.y&&(v.health?.[vid]??100)>=40&&!this.isSheltered?.(vid);
+      return node?.nx===home.x&&node?.ny===home.y&&(v.health?.[vid]??100)>=40&&(!this.isSheltered?.(vid)||this.gardenYardOpen());
     },
     setGardenKeeper(vid) {
       if(this.over||this.inCombat()||this.playerTile()?.type!=='haven')return false;
@@ -539,7 +546,7 @@
       const v=this.state.village;
       const home=this.gardenHome(),at=id=>{const n=this.npcNode(id);return n?.nx===home.x&&n?.ny===home.y;};
       return (v.roster||[]).filter(id=>id!==this.villagerId&&this.getPerson(id)&&!this.getPerson(id).dead&&at(id)
-          &&(v.health?.[id]??100)>=40&&!this.isSheltered?.(id)&&!this.waterFavorCompanions?.().includes(id)&&this.gardenMagicPlan(id))
+          &&(v.health?.[id]??100)>=40&&(!this.isSheltered?.(id)||this.gardenYardOpen())&&!this.waterFavorCompanions?.().includes(id)&&this.gardenMagicPlan(id))
         .map(id=>({vid:id,plan:this.gardenMagicPlan(id)}))
         .sort((a,b)=>(b.plan.growth-a.plan.growth)||(b.plan.yield-a.plan.yield)||String(a.vid).localeCompare(String(b.vid)));
     },

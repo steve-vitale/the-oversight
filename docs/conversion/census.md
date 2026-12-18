@@ -21,7 +21,7 @@ Systems: 171. Reached from the play loop: 70. Classic screens only: 37. Engine o
 | challenge | `challengeOptions.js` | play-loop | 1/17 | 0 |
 | codex-people | `codex-people.js` | classic | 0/12 | 1 |
 | combat-engine | `engine/combat.js` | play-loop | 1/11 | 0 |
-| comms | `comms.js` | play-loop | 9/33 | 0 |
+| comms | `comms.js` | play-loop | 10/35 | 0 |
 | companion-score | `companion-score.js` | engine | 0/2 | 0 |
 | contest-engine | `contestEngine.js` | engine | 0/4 | 0 |
 | contests | `contests.js` | classic | 0/65 | 2 |
@@ -64,7 +64,7 @@ Systems: 171. Reached from the play loop: 70. Classic screens only: 37. Engine o
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
 | game-core | `game.js` | play-loop | 10/87 | 20 |
 | game-state | `engine/state.js` | play-loop | 1/18 | 5 |
-| gardenCultivation | `gardenCultivation.js` | play-loop | 1/49 | 4 |
+| gardenCultivation | `gardenCultivation.js` | play-loop | 1/50 | 4 |
 | godhood | `godhood.js` | play-loop | 3/14 | 3 |
 | godpath | `godpath.js` | play-loop | 4/32 | 1 |
 | godverbs | `godverbs.js` | engine | 0/22 | 0 |
@@ -125,10 +125,10 @@ Systems: 171. Reached from the play loop: 70. Classic screens only: 37. Engine o
 | relay-dialogue | `relay-dialogue.js` | play-loop | 4/11 | 0 |
 | roads | `roads.js` | play-loop | 1/14 | 0 |
 | runRecords | `records.js` | engine | 0/7 | 0 |
-| safety-nets | `safetynets.js` | play-loop | 8/21 | 0 |
+| safety-nets | `safetynets.js` | play-loop | 10/23 | 0 |
 | scaleDiscovery | `scaleDiscovery.js` | engine | 0/2 | 0 |
 | scatter | `scatter.js` | play-loop | 5/12 | 0 |
-| shelter | `shelter.js` | play-loop | 4/10 | 0 |
+| shelter | `shelter.js` | play-loop | 8/16 | 0 |
 | sig-w3b | `sigW3b.js` | classic | 0/12 | 2 |
 | sig-w3c | `sigW3c.js` | classic | 0/12 | 2 |
 | sig-w4 | `sigW4.js` | classic | 0/26 | 2 |
@@ -195,49 +195,49 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | LEADERSHIP LINE POOLS & CONTENDER ESCALATION ARC | 5501 | play-loop | 7 | 2 | 24 |
 | LEADER PLAYSTYLE: DELEGATION | 6405 | play-loop | 3 | 1 | 9 |
 | REMOTE ASSIGNMENT: leadership abilities | 6752 | classic | 0 | 1 | 19 |
-| LIVING WORLD: the land remembers | 8934 | play-loop | 1 | 1 | 10 |
-| VILLAGE KNOWLEDGE POOL | 9168 | play-loop | 20 | 30 | 110 |
-| DISEASE REWORK | 14557 | play-loop | 1 | 11 | 28 |
-| LINE OF SIGHT | 15363 | play-loop | 18 | 29 | 103 |
-| ALIVE: needs-driven villagers | 18359 | play-loop | 1 | 1 | 2 |
-| STRANGERS → PEOPLE | 18383 | play-loop | 3 | 3 | 21 |
-| GOALS | 18690 | classic | 0 | 2 | 7 |
-| REPUTATION | 18826 | classic | 0 | 2 | 17 |
-| LEADERSHIP COMPETITION | 19621 | play-loop | 2 | 0 | 25 |
-| KNOWLEDGE TAXONOMY: knowledge about ANYTHING | 20946 | classic | 0 | 1 | 16 |
-| NPC TIME ECONOMY | 21342 | play-loop | 2 | 0 | 5 |
-| DAY/NIGHT: continuous time | 21489 | play-loop | 1 | 1 | 32 |
-| SLEEP | 22739 | play-loop | 5 | 1 | 13 |
-| THE COMMONS | 23907 | engine | 0 | 0 | 2 |
-| HAVEN RAID COOLDOWN | 23999 | engine | 0 | 0 | 4 |
-| FARMING | 24079 | play-loop | 3 | 11 | 24 |
-| ALIVE: monsters are animals | 24712 | engine | 0 | 0 | 2 |
-| MONSTER KNOWLEDGE: progressive disclosure | 24722 | play-loop | 3 | 1 | 26 |
-| VILLAGE NAMING | 25380 | play-loop | 2 | 3 | 13 |
-| STANCE MACHINE: monsters are animals | 25845 | play-loop | 4 | 5 | 26 |
-| RELIC BOND | 27108 | play-loop | 2 | 8 | 49 |
-| 1. FAN CARE PACKAGE | 28620 | classic | 0 | 1 | 2 |
-| 2. THE QUIET WOODS | 28671 | play-loop | 1 | 0 | 2 |
-| 3. SYSTEM COOKING LESSON | 28742 | unwired | 0 | 0 | 1 |
-| 4. RIVER TRADER | 28803 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 28924 | engine | 0 | 0 | 3 |
-| 6. STORM FRONT | 29067 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 29928 | classic | 0 | 5 | 18 |
-| ABILITY LANES | 31012 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 31277 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 31423 | play-loop | 3 | 4 | 58 |
-| THE FEAST BUNDLE | 34151 | play-loop | 2 | 1 | 30 |
-| TURN-BASED GRID COMBAT | 36544 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 38445 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 38503 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 38844 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 39450 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43901 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 44406 | classic | 0 | 6 | 21 |
-| BATCH 3 | 45326 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 45620 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 46887 | play-loop | 2 | 4 | 28 |
-| PHOENIX REWORK | 50601 | play-loop | 7 | 11 | 74 |
+| LIVING WORLD: the land remembers | 8949 | play-loop | 1 | 1 | 10 |
+| VILLAGE KNOWLEDGE POOL | 9183 | play-loop | 20 | 30 | 110 |
+| DISEASE REWORK | 14572 | play-loop | 1 | 11 | 28 |
+| LINE OF SIGHT | 15378 | play-loop | 18 | 29 | 103 |
+| ALIVE: needs-driven villagers | 18374 | play-loop | 1 | 1 | 2 |
+| STRANGERS → PEOPLE | 18398 | play-loop | 3 | 3 | 21 |
+| GOALS | 18705 | classic | 0 | 2 | 7 |
+| REPUTATION | 18841 | classic | 0 | 2 | 17 |
+| LEADERSHIP COMPETITION | 19636 | play-loop | 2 | 0 | 25 |
+| KNOWLEDGE TAXONOMY: knowledge about ANYTHING | 20961 | classic | 0 | 1 | 16 |
+| NPC TIME ECONOMY | 21357 | play-loop | 2 | 0 | 5 |
+| DAY/NIGHT: continuous time | 21504 | play-loop | 1 | 1 | 32 |
+| SLEEP | 22754 | play-loop | 5 | 1 | 13 |
+| THE COMMONS | 23922 | engine | 0 | 0 | 2 |
+| HAVEN RAID COOLDOWN | 24014 | engine | 0 | 0 | 4 |
+| FARMING | 24094 | play-loop | 3 | 11 | 24 |
+| ALIVE: monsters are animals | 24727 | engine | 0 | 0 | 2 |
+| MONSTER KNOWLEDGE: progressive disclosure | 24737 | play-loop | 3 | 1 | 26 |
+| VILLAGE NAMING | 25395 | play-loop | 2 | 3 | 13 |
+| STANCE MACHINE: monsters are animals | 25860 | play-loop | 4 | 5 | 26 |
+| RELIC BOND | 27123 | play-loop | 2 | 8 | 49 |
+| 1. FAN CARE PACKAGE | 28635 | classic | 0 | 1 | 2 |
+| 2. THE QUIET WOODS | 28686 | play-loop | 1 | 0 | 2 |
+| 3. SYSTEM COOKING LESSON | 28757 | unwired | 0 | 0 | 1 |
+| 4. RIVER TRADER | 28818 | play-loop | 3 | 0 | 4 |
+| 5. TRIAL OF THE SYSTEM | 28939 | engine | 0 | 0 | 3 |
+| 6. STORM FRONT | 29082 | play-loop | 3 | 0 | 9 |
+| SYSTEM QUESTS | 29943 | classic | 0 | 5 | 18 |
+| ABILITY LANES | 31027 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 31292 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 31438 | play-loop | 3 | 4 | 58 |
+| THE FEAST BUNDLE | 34170 | play-loop | 2 | 1 | 30 |
+| TURN-BASED GRID COMBAT | 36563 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 38464 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 38522 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 38863 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 39469 | play-loop | 4 | 17 | 72 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43920 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 44425 | classic | 0 | 6 | 21 |
+| BATCH 3 | 45345 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 45639 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 46906 | play-loop | 2 | 4 | 28 |
+| PHOENIX REWORK | 50620 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 
@@ -275,9 +275,9 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ladder-capstones.json | ladderCapstones | engine | game.js, ladder.js |
 | lifeseeds.json | lifeseeds | engine | game.js, lifeseed.js |
 | locations.json | locations | classic | app.js, game.js |
-| migration.json | migration | engine | game.js, havenGrowth.js, havenWork.js, membership.js, scatter.js, villageAgency.js |
+| migration.json | migration | engine | game.js, havenGrowth.js, havenWork.js, membership.js, scatter.js, shelter.js, villageAgency.js |
 | monsterBehaviors.json | monsterBehaviors | engine | game.js |
-| monsters.json | monsters | play-loop | app.js, contestEngine.js, contests.js, corpses.js, debug-scenarios.js, feel.js, finale-campaign.js, food.js, game.js, godpath.js, havenGrowth.js, havenWork.js, heldPlaces.js, landmarks.js, overtime.js, pantheon.js, party-formal.js, party.js, playloop.js, progression.js, records.js, roads.js, shelter.js, standing.js, standoff.js, table.js, titans.js, villagePressure.js, villager-agency.js, villager-mapmem.js, waveLedger.js, win-plan.js |
+| monsters.json | monsters | play-loop | app.js, comms.js, contestEngine.js, contests.js, corpses.js, debug-scenarios.js, feel.js, finale-campaign.js, food.js, game.js, godpath.js, havenGrowth.js, havenWork.js, heldPlaces.js, landmarks.js, overtime.js, pantheon.js, party-formal.js, party.js, playloop.js, progression.js, records.js, roads.js, shelter.js, standing.js, standoff.js, table.js, titans.js, villagePressure.js, villager-agency.js, villager-mapmem.js, waveLedger.js, win-plan.js |
 | nameCultures.json | nameCultures | engine | game.js |
 | originPicker.json | originPicker | classic | app.js, game.js |
 | pellet-boost.json | pelletBoost | engine | feastBuff.js, game.js |

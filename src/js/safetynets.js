@@ -1,6 +1,6 @@
 // @ontology
 // system: safety-nets
-// description: Earned early-game survival safety nets — three played systems, not flat relief. (1) System aid quests (days 7-21): the System offers struggling villages played quests (fetch / treat / learn) with real costs and real failure; help is sometimes bizarrely wrong (canon: alien, out of touch). (2) Crisis relief: when a crisis (sickness cascade, raid aftermath, storm aftermath, hunger winter) hits, a villager-driven relief path opens — triage tents, rationing votes, emergency hunts — each with honest costs, finite per crisis. (3) Neighbor-village aid flows: struggling villages can REQUEST aid (food/medicine/hands) and richer neighbors can OFFER it; real deliveries, trust/reputation both ways, ingratitude remembered. Anti-farm: trigger-gated + cooldowns + finite neighbor pantries + bounded quest count.
+// description: Earned early-game survival safety nets — three played systems, not flat relief. (1) System aid quests (days 7-21): the System offers struggling villages played quests (fetch / treat / learn) with real costs and real failure; help is sometimes bizarrely wrong (canon: alien, out of touch). (2) Crisis relief: when a crisis (sickness cascade, raid aftermath, storm aftermath, hunger winter) hits, a villager-driven relief path opens — triage tents, rationing votes, sending the hunters onto the hunt duty, a rally — each with honest costs, none making food, finite per crisis. (3) Neighbor-village aid flows: struggling villages can REQUEST aid (food/medicine/hands) and richer neighbors can OFFER it; real deliveries, trust/reputation both ways, ingratitude remembered. Anti-farm: trigger-gated + cooldowns + finite neighbor pantries + bounded quest count.
 // provides:
 //   - safetyNetsDayTick()
 //   - safetyNetsPartTick()
@@ -12,8 +12,10 @@
 //   - aidQuestCheckTreat()
 //   - aidQuestCheckLearn()
 //   - raiseRelief(kind, ctx)
+//   - triageTender() -> {ok, vid, name, skill, k} | {ok:false, why}: who runs the tents and how much of the care their hands give
 //   - _triageRun(mode, rel)
 //   - answerRelief(opt)
+//   - reliefHuntPlan()
 //   - resolveRelief(why)
 //   - aidLedger(villageId)
 //   - aidRequestable(linkId)
@@ -30,9 +32,11 @@
 //   - relief_villager_driven: relief beats are proposed by named villagers, never the System — pre-day-7 relief is identical, because the System never speaks here (code: raiseRelief)
 //   - relief_honest_finite: every relief option names its cost and spends it; each option fires once per relief; the relief expires (code: answerRelief, safetyNetsPartTick)
 //   - relief_early_hunger: the hunger relief opens on the FIRST hungry day, not at the scatter tick — a beat that fires into game-over is not a path (code: safetyNetsDayTick, 2026-10-13)
-//   - rally_costs: the rally's second shift (+50% food yields, 3 days) is paid in bodies — speaker -12 health, workers -2/day (-4 hungry), blood price (unity -1) if anyone dies on the push; exhaustion weakens, never kills (code: answerRelief 'rally', safetyNetsDayTick, resolveOneAssignment wrap, 2026-10-13)
+//   - rally_costs: the rally's second shift (3 days: every food duty is worked twice a part, the second shift taking its own real catch from the world) is paid in bodies — speaker -12 health, workers -2/day (-4 hungry), blood price (unity -1) if anyone dies on the push; exhaustion weakens, never kills (code: answerRelief 'rally', safetyNetsDayTick, resolveOneAssignment wrap, 2026-10-13; the duty bonus was +50% of the catch from nothing until 2026-12-17)
 //   - triage_choice: triage is a choice about who gets the care — tend everyone, the worst first (1200 kcal, severe -4d), or the walking sick first (800 kcal, mild -4d, back to work); one approach per relief (code: _triageRun, 2026-10-13)
-//   - hunt_scales: the emergency hunt feeds the village — two days of food for the living roster, honestly counted — still once per crisis, still real injury risk (code: answerRelief 'hunt', 2026-10-13)
+//   - triage_is_tending: the tents' effect comes from the tender's healing skill. A tender is Haven's healer, someone with a healing ability, or someone whose tending (villagerCompetence 'tend', by trade or practice) is at least a natural's; their skill scales the days taken off each fever and the wounds stitched, and only full skill steps the severe back from the brink. With no tender the tents do nothing and nothing is paid (coordinator 2026-12-18) (code: triageTender, _triageRun)
+//   - hunt_is_duty: no relief option makes food. "Send the hunters" asks the best hunters at Haven (villagerCompetence 'hunt', present, alive, fit for the treeline) to take the ordinary hunt duty through assignTask, where each may refuse; what they bring home is what the duty catches from the real wildlife, in the duty's own time. The old hunt_scales rule (2026-10-13: two days of food for the roster, made from nothing) patched bots that could not feed themselves and is gone (Steve 2026-12-17; coordinator) (code: answerRelief 'hunt', reliefHuntPlan)
+//   - rationing_is_hunger: the rationing vote halves what villagers draw, not what their bodies burn; hunger eases against the full need, so the stretched bins are paid in hungry people (code: villagerMealDay wrap; game.js villagerMealDay bodyNeed)
 //   - aid_real_deliveries: requested/granted aid moves real kcal between real pantries (theirs abstract, ours physical); neighbors can run dry and say so (code: resolveAidOut, resolveAidInbound, answerAidBeg)
 //   - aid_knowledge_gated: the request-aid move is learned via gossip/travelers, an inbound offer, or a beg — never assumed known (code: aidKnownTick)
 //   - aid_standing_ge_ask: same bar as the call-for-help chain — trust >= 35, said aloud when refused (code: aidRequestable, resolveAidOut)
@@ -56,6 +60,10 @@
 //   - displayName()
 //   - vpOf()
 //   - getPerson()
+//   - campPeopleIds()
+//   - campHealerId()
+//   - npcHasAbility()
+//   - villagerCompetence()
 //   - tickAction()
 //   - playerAtHaven()
 //   - pantryInReach()
@@ -118,10 +126,15 @@
  * crisis never recovered (0/3 villages across famine/disease/siege arcs) —
  * the hunger relief fired on the same tick the village scattered, and the
  * answers didn't add up to a bridge. This module now: fires hunger relief
- * on the first hungry day; scales the emergency hunt to two days of food
- * for the roster; adds the RALLY (second shift at a bodily cost); and makes
- * triage a real choice (everyone / worst-first / hale-first). Played, costed,
- * finite — still no bailouts.
+ * on the first hungry day; adds the RALLY (second shift at a bodily cost);
+ * and makes triage a real choice (everyone / worst-first / hale-first).
+ *
+ * 2026-12-17 (Steve: "Idk what emergency hunt or long table are or where they
+ * came from. Sound like they aren't actually needed."): the 2026-10-13 hunt
+ * that stocked two days of food for the roster from nothing patched bots
+ * that could not feed themselves. No relief option makes food now: the hunt
+ * asks hunters onto the ordinary hunt duty, the rally works the food duties
+ * a second time, and rationing halves the draw, not the body's need.
  *
  * Self-attaching module. Load after comms.js. Chain-safe wraps.
  */
@@ -134,6 +147,20 @@
 
   // The ask bar matches the call-for-help chain: standing >= the ask.
   var AID_ASK_TRUST = 35;
+  // THE EMERGENCY HUNT IS THE HUNT DUTY (coordinator 2026-12-17, after
+  // Steve: the relief hunt "aren't actually needed"): no relief option makes
+  // food. A named villager proposes sending the hunters; taking it asks the
+  // best of them onto the ordinary hunt duty (assignTask), where each may
+  // refuse, and what comes home is what the duty catches.
+  var RELIEF_HUNT = { party: 3, minHealth: 40 }; // assignTask's own treeline bar
+  // TRIAGE IS THE TENDER'S SKILL (coordinator 2026-12-18): the tents do what
+  // the person running them knows how to do. A tender is Haven's healer
+  // (campHealerId), someone holding a healing ability, or someone whose
+  // tending is at least a natural's (villagerCompetence 'tend' >= tendBar,
+  // by trade or by practice). Their skill scales the care: a full healer's
+  // hands (1.4, or a healing ability) give the whole effect, a natural's
+  // (1.2) two thirds. Nobody who can tend: no tents, nothing paid.
+  var TRIAGE = { tendBar: 1.2, floor: 0.8, full: 1.4, minHealth: 40 };
   // Aid quests: bounded, always.
   var QUEST_MAX_PER_RUN = 3;
   var QUEST_OFFER_COOLDOWN = 4;   // days between offers
@@ -747,6 +774,51 @@
       return st.relief;
     },
 
+    // triageTender(): who runs the tents. -> {ok, vid, name, skill, k} or
+    // {ok:false, why}. k (0..1) is how much of the care their hands give.
+    triageTender() {
+      var v = this.state.village || {};
+      var self = this, health = v.health || {};
+      var heals = ['triage', 'field_medicine', 'herbal_remedy'];
+      var skillOf = function (id) {
+        if (id === self.villagerId) {
+          for (var a = 0; a < heals.length; a++) if (self.hasAbility && self.hasAbility(heals[a])) return TRIAGE.full;
+          return 0;
+        }
+        var c = 1;
+        try { c = self.villagerCompetence(id, 'tend'); } catch (e) { console.warn('[safetynets] tend competence', e && e.message); }
+        for (var b = 0; b < heals.length; b++) {
+          try { if (self.npcHasAbility && self.npcHasAbility(id, heals[b])) c = Math.max(c, TRIAGE.full); } catch (e) { console.warn('[safetynets] tend ability', e && e.message); }
+        }
+        return c;
+      };
+      var fit = function (id) {
+        if (id === self.villagerId) return true;
+        if ((v.away || {})[id] || (v.sick || {})[id]) return false;
+        var p = self.vpOf ? self.vpOf(id) : null;
+        if (p && p.dead) return false;
+        var hp = health[id];
+        return hp === undefined || hp >= TRIAGE.minHealth;
+      };
+      var people = [];
+      try { people = this.campPeopleIds ? this.campPeopleIds('haven') : (v.roster || []); } catch (e) { console.warn('[safetynets] tend people', e && e.message); people = v.roster || []; }
+      var healer = null;
+      try { healer = this.campHealerId ? this.campHealerId('haven') : null; } catch (e) { console.warn('[safetynets] tend healer', e && e.message); }
+      var best = null, bestSkill = 0;
+      for (var i = 0; i < people.length; i++) {
+        var id = people[i];
+        if (!fit(id)) continue;
+        var sk = skillOf(id);
+        if (id === healer) sk = Math.max(sk, TRIAGE.tendBar);
+        if (sk < TRIAGE.tendBar) continue;
+        if (sk > bestSkill || (sk === bestSkill && best !== null && String(id).localeCompare(String(best)) < 0)) { best = id; bestSkill = sk; }
+      }
+      if (!best) return { ok: false, why: 'No one at Haven knows how to tend the sick.' };
+      var k = Math.max(0, Math.min(1, (bestSkill - TRIAGE.floor) / (TRIAGE.full - TRIAGE.floor)));
+      var nm = best === this.villagerId ? 'You' : String(_first(this, best) || 'Someone');
+      return { ok: true, vid: best, name: nm.charAt(0).toUpperCase() + nm.slice(1), skill: bestSkill, k: k };
+    },
+
     // _triageRun: the triage choice, played. mode 'triage' (tend everyone),
     // 'triage-worst' (the severe cases get the care), 'triage-hale' (the
     // walking sick mend fast and get back to work). The wounded are tended
@@ -763,12 +835,15 @@
         }
       } catch (e) {}
       if (!sickIds.length && !wounded.length) { this.say('"Nobody\'s hurt enough to need the tents," says ' + rel.speaker + '. "Save it for when there is."'); return 'noneed'; }
+      var tender = this.triageTender();
+      if (!tender.ok) { this.say('"Tents are just cloth without someone who knows how to tend," says ' + rel.speaker + '. "' + tender.why + '" (No tender: nothing spent; the choice stays open.)'); return 'notender'; }
+      var K = tender.k;
       var cost = mode === 'triage-worst' ? 1200 : 800;
       var paid = 0;
       try { paid = this._removePantryKcal(cost); } catch (e) {}
       if (paid < cost) { this.say('"The bins can\'t cover broth and bandages," says ' + rel.speaker + ', quietly. "We don\'t have ' + cost.toLocaleString() + ' kcal to burn on tending." (Triage needs ' + cost.toLocaleString() + ' kcal in the pantry — honest cost, honestly refused.)'); return 'short'; }
       rel.used.triage = true; rel.used['triage-worst'] = true; rel.used['triage-hale'] = true;
-      var nurse = _speaker(this);
+      var nurse = tender.name;
       // TRIAGE HYGIENE (fix-disease 2026-10-13): the tents mean boiled water
       // and clean bandages — the narration always promised it, the mechanics
       // never delivered. While the tents stand (3 days), the dirty-water gut
@@ -778,7 +853,7 @@
       // the hygiene stops the well from joining them.
       try {
         var day = (this.state.scholar || {}).day || 0;
-        v.triageHygiene = { until: day + 3, by: nurse };
+        v.triageHygiene = { until: day + 3, by: nurse, tender: tender.vid };
       } catch (e) {}
       var worstNames = [];
       for (var s2 = 0; s2 < sickIds.length; s2++) {
@@ -787,7 +862,7 @@
         var shift = 2;
         if (mode === 'triage-worst') {
           shift = sev >= 2 ? 4 : 1;
-          if (sev >= 2) {
+          if (sev >= 2 && K >= 1) {
             worstNames.push(_first(this, sickIds[s2]));
             // Intensive tending doesn't just shorten the fever — it takes the
             // edge off. Severe cases step down one severity (min 1). The
@@ -797,22 +872,22 @@
           }
         }
         else if (mode === 'triage-hale') { shift = sev <= 1 ? 4 : 1; }
-        rec.daysLeft = Math.max(1, (rec.daysLeft || 3) - shift);
+        rec.daysLeft = Math.max(1, (rec.daysLeft || 3) - Math.round(shift * K));
       }
       for (var w = 0; w < wounded.length; w++) {
         var vid2 = wounded[w];
         v.health = v.health || {};
         var _triBefore = ((v.health[vid2] !== undefined) ? v.health[vid2] : 100);
-        v.health[vid2] = Math.min(100, _triBefore + 25);
+        v.health[vid2] = Math.min(100, _triBefore + Math.round(25 * K));
         // HEALER ROAD (XP coverage, 2026-11-05): a wounded person tended back
         // from the brink is a save (the care_survived shape) — record it for
         // the camp healer, who does the tending. noteCareRescue's own
         // presence check decides whether the scene counts; a non-critical
         // tending simply records nothing.
         try {
-          var _triHealer = (this.campHealerId && (this.campHealerId('haven') || this.campHealerId('here'))) || null;
+          var _triHealer = tender.vid;
           var _triScene = (this.campHealerId && this.campHealerId('haven')) ? 'haven' : 'camp';
-          if (_triHealer && _triBefore <= 25 && v.health[vid2] > 25 && this.noteCareRescue)
+          if (_triHealer && _triHealer !== this.villagerId && _triBefore <= 25 && v.health[vid2] > 25 && this.noteCareRescue)
             this.noteCareRescue(_triHealer, vid2, _triBefore, v.health[vid2], 100, 'triage', _triScene);
         } catch (e) {}
       }
@@ -821,18 +896,20 @@
       // (the player if the bearer is the healer). No healer, no credit: the
       // tents don't tend themselves.
       try {
-        var _triHealer2 = (this.campHealerId && (this.campHealerId('haven') || this.campHealerId('here'))) || null;
-        if (_triHealer2 && this.creditDeed) this.creditDeed(_triHealer2, 'healing');
+        if (tender.vid !== this.villagerId && this.creditDeed) this.creditDeed(tender.vid, 'healing');
+        else if (tender.vid === this.villagerId && this.noteDeed) this.noteDeed('healing');
       } catch (e) {}
+      var dd = function (n) { var d = Math.round(n * K); return d === 1 ? 'a day' : d + ' days'; };
+      var hands = K >= 1 ? '' : ' (' + nurse + ' knows the work, not all of it: the care goes as far as their hands do.)';
       if (mode === 'triage-worst') {
         this.say('⛺ Triage tents go up — the worst first. ' + nurse + ' doesn\'t leave their side: broth by the spoonful, the watch in shifts, no sleep. (-' + paid.toLocaleString() + ' kcal, said aloud and spent.)');
-        this.say((worstNames.length ? worstNames.join(', ') : 'The worst') + ' get intensive tending: their fevers break four days sooner and the worst of it passes — they step back from the brink. The walking sick get broth and a blessing — one day sooner. We\'re betting the mild pull through on their own.');
+        this.say((worstNames.length ? worstNames.join(', ') : 'The worst') + ' get intensive tending: their fevers break ' + dd(4) + ' sooner' + (K >= 1 ? ' and the worst of it passes — they step back from the brink' : '') + '. The walking sick get broth and a blessing — ' + dd(1) + ' sooner. We\'re betting the mild pull through on their own.' + hands);
       } else if (mode === 'triage-hale') {
         this.say('⛺ Triage tents go up — the walking sick first. ' + nurse + ' gets the mild cases back on their feet fast: back to the treeline in days, not weeks. (-' + paid.toLocaleString() + ' kcal, said aloud and spent.)');
-        this.say('The mild mend four days sooner. The severe get broth and watching — one day sooner. We\'re betting the strong pull through on their own.');
+        this.say('The mild mend ' + dd(4) + ' sooner. The severe get broth and watching — ' + dd(1) + ' sooner. We\'re betting the strong pull through on their own.' + hands);
       } else {
         this.say('⛺ Triage tents go up. ' + nurse + ' runs them — broth, boiled water, clean bandages, no sleep. (-' + paid.toLocaleString() + ' kcal from the pantry, said aloud and spent.)');
-        if (sickIds.length) this.say('The sick get real tending: every fever breaks two days sooner. The hurt get stitched and splinted.');
+        if (sickIds.length || wounded.length) this.say((sickIds.length ? 'The sick get real tending: every fever breaks ' + dd(2) + ' sooner. ' : '') + 'The hurt get stitched and splinted.' + hands);
       }
       this.say('And while the tents stand — three days — the water gets boiled and every wound gets cleaned. Nobody new should catch it from the cistern.');
       return mode;
@@ -865,39 +942,18 @@
         return 'rations';
       }
       if (opt === 'hunt') {
-        rel.used.hunt = true;
-        // three best hunters, real risk, real meat
-        // THE HUNT FEEDS THE VILLAGE (crisis-recovery 2026-10-13): was a flat
-        // 1500-4000 kcal — hours of food for a 12-mouth village, a band-aid on
-        // a hemorrhage. Now it scales: two days of food for the living roster,
-        // honestly counted. Still once per crisis, still real injury risk.
-        var hunters = [];
-        try {
-          var roster = (v.roster || []).filter(function (id) { return id !== this.villagerId && !(this.vpOf(id) || {}).dead; }, this);
-          roster.sort(function (a, b) {
-            var ha = ((v.health || {})[a] !== undefined) ? v.health[a] : 100;
-            var hb = ((v.health || {})[b] !== undefined) ? v.health[b] : 100;
-            return hb - ha;
-          });
-          hunters = roster.slice(0, 3);
-        } catch (e) {}
-        if (!hunters.length) { this.say('No hale hunters to send — everyone\'s down or gone.'); return 'noneed'; }
-        var livingN = hunters.length;
-        try { livingN = Math.max(1, (v.roster || []).filter(function (id) { return !(this.vpOf(id) || {}).dead; }, this).length); } catch (e) {}
-        var gain = Math.round(livingN * 2000 * 2 * (0.75 + R() * 0.5));
-        var injuries = [];
-        for (var h = 0; h < hunters.length; h++) {
-          if (R() < 0.25) {
-            var dmg = 10 + Math.floor(R() * 11);
-            try { this.hurtVillager(hunters[h], dmg, 'emergency hunt'); } catch (e) {}
-            injuries.push(_first(this, hunters[h]));
-          }
+        var plan = this.reliefHuntPlan();
+        if (!plan.ok) { this.say(plan.why); return 'noneed'; }
+        var took = [], self0 = this;
+        for (var hi = 0; hi < plan.hunters.length; hi++) {
+          var ar = null;
+          try { ar = this.assignTask(plan.hunters[hi], 'hunt'); } catch (e) { console.warn('[safetynets] hunt duty', e && e.message); }
+          if (ar && ar.ok) took.push(plan.hunters[hi]);
         }
-        try { this.stockPantry(gain, 'Emergency hunt meat', { pieceKcal: 500 }); } catch (e) {}
-        var hn = hunters.map(function (id) { return _first(this, id); }, this).join(', ');
-        this.say('🏹 ' + hn + ' go out hungry and come back heavy: +' + gain.toLocaleString() + ' kcal of meat into the bins — two days for the village, if we\'re careful. Real pieces, honestly counted.');
-        if (injuries.length) this.say('The hunt took its price: ' + injuries.join(' and ') + ' came home hurt. (Emergency hunts are never free.)');
-        else this.say('Nobody hurt this time. The village exhales.');
+        if (!took.length) { this.say('"Nobody\'s taking the bows out tonight," says ' + rel.speaker + '. (Every hunter asked said no.)'); return 'refused'; }
+        rel.used.hunt = true;
+        this.say('🏹 ' + took.map(function (id) { return _first(self0, id); }).join(', ') + ' take up the hunt. What comes home is what they catch, and the wild fights back.');
+        try { if (this.journalNote) this.journalNote('village', 'relief', 'Hunters sent out: ' + took.length + ', day ' + _day(this) + '.'); } catch (e) { console.warn('[safetynets] journal', e && e.message); }
         return 'hunt';
       }
       if (opt === 'rally') {
@@ -922,15 +978,40 @@
           v.health[spkVid] = Math.max(1, shp - 12);
         }
         this.say('🔥 ' + spk + ' doesn\'t sit down for three days. Tent to tent, fire to fire: "We work. We eat. We live. Second shift — everybody."');
-        this.say('For three days, food work — foraging, fishing, hunting — yields half again. The cost is said now, not later: everybody who works runs ragged (-2 health a day, -4 on empty stomachs), ' + spk + ' runs on fumes (-12 health, no sleep). And if the crisis takes someone while we\'re pushing, the village will remember the speech didn\'t save them.');
+        this.say('For three days, food work — foraging, fishing, hunting — runs a second shift: every food duty is worked twice. The cost is said now, not later: everybody who works runs ragged (-2 health a day, -4 on empty stomachs), ' + spk + ' runs on fumes (-12 health, no sleep). And if the crisis takes someone while we\'re pushing, the village will remember the speech didn\'t save them.');
         try { if (this.journalNote) this.journalNote('village', 'relief', spk + ' rallied the village (3d second shift), day ' + rday + '.'); } catch (e) {}
         return 'rally';
       }
       if (opt === 'dismiss') {
         return this.resolveRelief('dismissed');
       }
-      this.say('Triage (tend everyone, the worst first, or the walking sick first), a rationing vote, an emergency hunt, or a rally — those are the options on the table.');
+      this.say('Triage (tend everyone, the worst first, or the walking sick first), a rationing vote, sending the hunters, or a rally — those are the options on the table.');
       return null;
+    },
+
+    // reliefHuntPlan(): who the speaker would send. The best hunters at
+    // Haven by the hunt duty's own competence (villagerCompetence 'hunt'),
+    // present, alive, fit for the treeline and not already hunting; ties by
+    // id. -> {ok, hunters:[vid]} or {ok:false, why}
+    reliefHuntPlan() {
+      var v = this.state.village || {};
+      var self = this, health = v.health || {}, asg = v.assignments || {};
+      var anyHunting = false;
+      var cands = (v.roster || []).filter(function (id) {
+        if (id === self.villagerId) return false;
+        if ((v.away || {})[id]) return false;
+        try { if (self._isAwayVid && self._isAwayVid(id)) return false; } catch (e) { console.warn('[safetynets] away', e && e.message); }
+        var p = self.vpOf ? self.vpOf(id) : null;
+        if (p && p.dead) return false;
+        if (asg[id] && asg[id].task === 'hunt') { anyHunting = true; return false; }
+        var hp = health[id];
+        return hp === undefined || hp >= RELIEF_HUNT.minHealth;
+      });
+      if (!cands.length) return { ok: false, why: anyHunting ? 'The hunters are already out on the hunt.' : 'No one fit to hunt: everyone\'s down or gone.' };
+      var comp = {};
+      for (var i = 0; i < cands.length; i++) { var c = 1; try { c = this.villagerCompetence(cands[i], 'hunt'); } catch (e) { console.warn('[safetynets] hunt competence', e && e.message); } comp[cands[i]] = c; }
+      cands.sort(function (a, b) { return comp[b] - comp[a] || String(a).localeCompare(String(b)); });
+      return { ok: true, hunters: cands.slice(0, RELIEF_HUNT.party) };
     },
 
     // resolveRelief: the moment passes.
@@ -1413,10 +1494,12 @@
     return r;
   };
 
-  // RALLY (crisis-recovery 2026-10-13): while v.rally holds, food assignments
-  // yield half again — the second shift. Captures what the assignment stocks
-  // via a temporary stockPantry wrap, then adds the bonus as its own honest
-  // pantry line. Marks who worked for the exhaustion tick. Chain-safe.
+  // RALLY (crisis-recovery 2026-10-13): while v.rally holds, food duties are
+  // worked twice a part — the second shift. The second resolution is the duty
+  // itself (its own animal from the wildlife, its own forage, its own risk),
+  // so what the shift adds comes from the world; until 2026-12-17 it was
+  // half the catch again, from nothing. Marks who worked for the exhaustion
+  // tick. Chain-safe.
   var _roaRally = G.resolveOneAssignment;
   if (_roaRally) G.resolveOneAssignment = function (vid, a) {
     var v = this.state.village || {};
@@ -1425,23 +1508,16 @@
     var rally = v.rally && v.rally.until >= day ? v.rally : null;
     var foodTask = rally && a && (a.task === 'forage' || a.task === 'hunt' || a.task === 'fish');
     if (!foodTask) return _roaRally.apply(this, arguments);
-    var captured = 0;
-    var self = this;
-    var _sp = this.stockPantry;
-    this.stockPantry = function (kcal, name, opts) {
-      captured += (kcal || 0);
-      return _sp.call(self, kcal, name, opts);
-    };
-    var r;
-    try { r = _roaRally.apply(this, arguments); }
-    finally { this.stockPantry = _sp; }
-    if (captured > 0) {
-      var bonus = Math.round(captured * 0.5);
-      try { _sp.call(this, bonus, 'Rally second shift', { pieceKcal: 400 }); } catch (e) {}
+    var r = _roaRally.apply(this, arguments);
+    // the second shift: the same duty, worked again by someone still alive
+    // and still on it after the first
+    var still = (v.assignments || {})[vid];
+    if (!(this.vpOf(vid) || {}).dead && still && still.task === a.task) {
+      try { _roaRally.apply(this, arguments); } catch (e) { console.warn('[safetynets] rally second shift', e && e.message); }
       try {
         v._rallyWorked = v._rallyWorked || {};
         v._rallyWorked[vid] = true;
-      } catch (e) {}
+      } catch (e) { console.warn('[safetynets] rally worked', e && e.message); }
     }
     return r;
   };

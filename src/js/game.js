@@ -6799,6 +6799,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this._outdoorCrew = Object.keys(asg0).filter(rid =>
           ['patrol', 'scout', 'hunt', 'forage'].includes((asg0[rid] || {}).task));
       } catch (e) { this._outdoorCrew = []; }
+      // THE PARTIAL MUSTER (shelter.js musterPlan, 2026-12-17): who of the
+      // sheltered works this part — hall work, the yard in pairs, and crews
+      // who choose to walk out. null when Haven is not mustered.
+      let musterWork = null;
+      try {
+        if (v.shelterMustered && this.musterPlan) {
+          const pairs = [];
+          for (const [task, leadVid] of Object.entries(v.taskLeads || {})) if (!(v.assignments || {})[leadVid]) pairs.push([leadVid, task]);
+          for (const [rid, a] of Object.entries(v.assignments || {})) pairs.push([rid, (a || {}).task]);
+          const plan = this.musterPlan(pairs);
+          musterWork = plan ? plan.work : null;
+        }
+      } catch (e) { console.warn('[shelter] muster plan', e && e.message); }
+      const shelteredIdle = (id) => !!(this.isSheltered && this.isSheltered(id)) && !(musterWork && musterWork.has(id));
       // TASK LEADS: domains you yielded run themselves. The lead works their
       // domain every part — building their own power base, on your behalf.
       // That's the trade you made.
@@ -6808,7 +6822,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!(v.roster || []).includes(leadVid)) { delete v.taskLeads[task]; continue; }
         if ((v.assignments || {})[leadVid]) continue;
         // SHELTER (2026-10-16): a mustered lead is inside, not working their domain.
-        if (this.isSheltered && this.isSheltered(leadVid)) continue;
+        if (shelteredIdle(leadVid)) continue;
         try { this.resolveOneAssignment(leadVid, { task }); } catch (e) {}
       }
       const asg = v.assignments || {};
@@ -6821,10 +6835,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const a = asg[vid];
         // must be alive and still in roster
         if (!(v.roster || []).includes(vid)) { delete asg[vid]; continue; }
-        // SHELTER (2026-10-16): mustered villagers are inside, not working.
+        // SHELTER (2026-10-16): mustered villagers are inside, not working —
+        // except whom the partial muster puts to work (musterWork above).
         // The assignment is KEPT (not deleted) — they resume it on release.
         // This is the verb's honest cost: shelter trades production for lives.
-        if (this.isSheltered && this.isSheltered(vid)) continue;
+        if (shelteredIdle(vid)) continue;
         // PARTY-BOND (2026-10-12): fitness gate at resolution too — wounds
         // happen mid-part, and task leads assign themselves. Under 40 HP,
         // outdoor work becomes rest. Honest, narrated.
@@ -33971,8 +33986,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // the meal itself: consequences, tastes, and who cooked it
       if (pile.taken > 0) this.seasonMeal(v, vid, person, { exposure, prefs, cookId, items: pile.items });
-      // a fed villager is content; hunger eases with what they actually ate
-      n.hunger = Math.max(0, n.hunger - Math.round((ate / need) * 70));
+      // a fed villager is content; hunger eases with what they actually ate.
+      // A voted half-ration (safetynets.js rationing) halves what they draw,
+      // not what their body burns: hunger eases against the full need, so the
+      // vote stretches the bins at the price of hungry people (w12 2026-12-17).
+      const bodyNeed = person._rationHalf ? need * 2 : need;
+      n.hunger = Math.max(0, n.hunger - Math.round((ate / bodyNeed) * 70));
       // surplus: shared by trust, into the pantry as real items
       // CAP-DOOR GATE (sim-capdoor-b 2026-10-17, #453): refuse-with-voice
       // lever, default OFF. When ON the pantry cap refuses honestly — the

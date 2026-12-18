@@ -1370,7 +1370,77 @@ function tableLastChance(P, ctx) {
   const lastNight = !!rs.warning && (rs.kcal || 0) <= 0 && rs.remaining <= 1;
   return n <= 5 || lastNight;
 }
+// The muster (shelter.js): Haven barred its own door because a wave-4+
+// monster hunts the treeline ("it is beyond us"). The hall's work goes on
+// and the yard in pairs; the card offers a sortie, a call for a neighbour's
+// help, and stand-down, and says what the village knows of the monster. A
+// player keeps the door barred unless Haven cannot eat (under a day of
+// food); sends for help when a neighbour is linked; sends the sortie once
+// neighbours stand at the door or the village knows what works on it, and
+// after a sortie that came back beaten sends another only when something
+// changed (more neighbours came, the trick was found, a new muster); and
+// when a threat was stood down, musters everyone back inside. (Sending the
+// sortie every day help stood at the door cost 22 sorties, 134k kcal and two
+// villagers a run in the census, evidence/2026-12-17/evening-deeds.) The bot used
+// to press whatever the card offered: it stood the village down into the
+// monster most evenings and villagers died outside
+// (evidence/2026-12-17/evening-deeds). PL_SHELTER=old is that bot, for an A/B.
+function shelterAnswer(P, a, ctx) {
+  ctx = ctx || {};
+  const by = id => (a.choices || []).find(x => x.id === id && x.ok !== false);
+  if (by('muster')) return by('muster');
+  const days = (P.status() || {}).pantryDays;
+  if (by('standdown') && days != null && days < 1) return by('standdown');
+  if (by('help')) return by('help');
+  const text = String(a.text || '');
+  const helpN = Number((text.match(/(\d+) party of neighbours at the door/) || [])[1] || 0);
+  const trick = /what works on it:/.test(text);
+  if (by('sortie') && (helpN || trick)) {
+    const m = ((P.st() || {}).village || {}).shelterMustered || {};
+    const key = [m.since, helpN, trick ? 1 : 0].join('|');
+    if (ctx.plSortieKey === key) return null;
+    ctx.plSortieKey = key;
+    return by('sortie');
+  }
+  return null;
+}
+// Teeth at the door (comms.js): the aid card offers a runner, the signal
+// fire, the System relay or an ability cry. A player makes one call and
+// waits for it to be answered; they call again only when the call died on
+// the road. The bot pressed a call every evening the card showed,
+// and once the muster card could ask for help the runners it kept sending
+// died on the road (19 in 8 census runs). PL_AID=old is that bot.
+function aidAnswer(P, a, ctx) {
+  const crisis = (P.st() || {}).aidCrisis;
+  const out = ((crisis && crisis.calls) || []).some(x => x && x.result !== 'died');
+  return out ? null : askChoice(P, a, ctx);
+}
+// Petitioners at the fire (villageAgency.js): a player asks at most one
+// question, then calls the moot, and votes when the moot asks them to. The
+// bot used to spend its evening answer on question after question (it took
+// the first choice, a question), so petitions expired before any moot
+// (review 2026-12-17: 21 merge asks, almost no votes). PL_PET=old is that bot.
+// The card lists only the questions not yet asked (four when none was).
+function petitionAnswer(P, a, ctx) {
+  const open = (a.choices || []).filter(x => x.ok !== false);
+  if (open.some(x => /^vote:accept$/.test(x.id)) && !open.some(x => x.id === 'moot')) return askChoice(P, a, ctx);
+  const qs = open.filter(x => /^q:/.test(x.id));
+  if (qs.length >= 4) {
+    const q = qs[Math.floor(rnd() * qs.length)];
+    const r = P.havenAnswer(a.id, q.id);
+    bump(ctx, 'plPetQuestion');
+    if (!(r && r.ok)) return null;
+  }
+  const moot = ((P.havenAsks() || []).find(x => x.id === a.id) || a).choices.find(x => x.id === 'moot' && x.ok !== false);
+  if (moot) bump(ctx, 'plPetMoot');
+  return moot || null;
+}
+// PL_ASKS=0 leaves every evening ask unanswered and PL_ASK_SKIP=kind,kind
+// leaves those kinds (an A/B arm for the evening's cost to villagers' own
+// paths: scripts/evening-deeds-census.js).
 function eveningAsks(P, ctx) {
+  if (process.env.PL_ASKS === '0') return;
+  const skip = new Set(String(process.env.PL_ASK_SKIP || '').split(',').filter(Boolean));
   const seen = {};
   for (let i = 0; i < 6 && !P.over() && !P.inCombat(); i++) {
     const asks = (P.havenAsks() || []).filter(a => !seen[a.id]);
@@ -1378,24 +1448,17 @@ function eveningAsks(P, ctx) {
     const a = asks[0];
     seen[a.id] = 1;
     bump(ctx, 'plAskSeen'); bump(ctx, 'plAskSeen_' + a.kind);
+    if (skip.has(a.kind)) { bump(ctx, 'plAskSkipped'); continue; }
     let c = null;
-    if (a.kind === 'table') {
-      bump(ctx, 'plTableOffered');
-      const seat = a.choices.find(x => x.id === 'seat' && x.ok !== false);
-      if (!seat) continue;
-      bump(ctx, 'plTableReady');
-      if (!P.tableJudge() && !tableLastChance(P, ctx)) { bump(ctx, 'plTableWaits'); continue; }
-      if (!P.tableJudge()) bump(ctx, 'plTableLastChance');
-      c = seat;
-    } else if (a.kind === 'titan') {
-      const by = re => a.choices.find(x => re.test(x.id));
-      const sat = ctx.plTitanCouncil || {};
-      const council = by(/^titan:council:/);
-      if (council && !sat[council.id]) { sat[council.id] = 1; ctx.plTitanCouncil = sat; c = council; }
-      // Haven goes to the titan's war when it has the people and the food to
-      // send; it outfits the war when only the food is there.
-      else { const H = havenView(P); c = (H.people >= LINE_PEOPLE && H.days >= AFFORD_DAYS && by(/^titan:commit:/)) || (H.days >= AFFORD_DAYS * 2 && by(/^titan:outfit:/)) || null; }
+    if (a.kind === 'aid' && process.env.PL_AID !== 'old') {
+      c = aidAnswer(P, a, ctx);
+      if (!c) { bump(ctx, 'plAidHeld'); continue; }
+    } else if (a.kind === 'pet' && process.env.PL_PET !== 'old') {
+      c = petitionAnswer(P, a, ctx);
       if (!c) continue;
+    } else if (a.kind === 'shelter' && process.env.PL_SHELTER !== 'old') {
+      c = shelterAnswer(P, a, ctx);
+      if (!c) { bump(ctx, 'plShelterHeld'); continue; }
     } else {
       // Someone asking to join: another mouth. Taken in when the pantry can
       // carry them, turned away when it cannot, or when the card itself says
@@ -1409,11 +1472,49 @@ function eveningAsks(P, ctx) {
     const r = P.havenAnswer(a.id, c.id);
     bump(ctx, 'plAskAnswered'); bump(ctx, 'plAsk_' + a.kind);
     if (r && r.ok) bump(ctx, 'plAskOk_' + a.kind);
-    // The commit asks to be pressed twice ("tap again").
-    if (a.kind === 'titan' && /^titan:commit:/.test(c.id)) { const r2 = P.havenAnswer(a.id, c.id); if (r2 && r2.ok) bump(ctx, 'plTitanCommit'); }
-    if (a.kind === 'table') { bump(ctx, 'plTableSeat'); tableScreen(P, ctx); }
     if (P.st().scholar.tableChoices) tableScreen(P, ctx);
   }
+}
+// The Table's seat and a located titan's verbs are standing rows at the fire
+// (havenLife.js havenGatherings), never an evening ask (Steve 2026-12-17). A
+// player looks at them when they choose: the seat when the shared judgment
+// or the last chance says sit; the titan's war council once, then Haven's
+// blades and the allies' arms now and then.
+function standingRows(P, ctx) {
+  const gs = P.havenGatherings() || [];
+  const seat = gs.find(x => x.id === 'table:seat');
+  if (seat) {
+    bump(ctx, 'plTableOffered');
+    if (seat.ok !== false) {
+      bump(ctx, 'plTableReady');
+      if (!P.tableJudge() && !tableLastChance(P, ctx)) bump(ctx, 'plTableWaits');
+      else {
+        if (!P.tableJudge()) bump(ctx, 'plTableLastChance');
+        const r = P.havenGatherDo(seat.id);
+        bump(ctx, 'plTableSeat');
+        if (r && r.ok) tableScreen(P, ctx);
+        return;
+      }
+    }
+  }
+  const by = re => gs.find(x => re.test(x.id) && x.ok !== false);
+  const sat = ctx.plTitanCouncil || {};
+  const council = by(/^titan:council:/);
+  let c = null;
+  if (council && !sat[council.id]) { sat[council.id] = 1; ctx.plTitanCouncil = sat; c = council; }
+  else {
+    // Haven goes to the titan's war when it has the people and the food to
+    // send; it outfits the war when only the food is there (no coin).
+    const commit = by(/^titan:commit:/), outfit = by(/^titan:outfit:/);
+    const H = havenView(P);
+    c = (H.people >= LINE_PEOPLE && H.days >= AFFORD_DAYS && commit) || (H.days >= AFFORD_DAYS * 2 && outfit) || null;
+  }
+  if (!c) return;
+  const r = P.havenGatherDo(c.id);
+  bump(ctx, 'plTitan_' + c.id.split(':')[1]);
+  // The commit asks to be pressed twice ("tap again").
+  if (/^titan:commit:/.test(c.id) && r && r.ok) { const r2 = P.havenGatherDo(c.id); if (r2 && r2.ok) bump(ctx, 'plTitanCommit'); }
+  if (P.st().scholar.tableChoices) tableScreen(P, ctx);
 }
 // The Table's own screen: the engine's prompt and options, pressed one at
 // a time (chooseTableOption), chosen by capable's scoring.
@@ -1637,6 +1738,8 @@ function evening(P, ctx) {
     (ctx.plRosterHist = ctx.plRosterHist || {})[(P.st().scholar || {}).day || 0] = P.status().rosterCount || 0;
     eveningAsks(P, ctx);
     if (P.over() || P.inCombat()) return;
+    standingRows(P, ctx);
+    if (P.over() || P.inCombat()) return;
     if (P.st().scholar.tableChoices) tableScreen(P, ctx);
     people(P, ctx, days);
     partyUp(P, ctx);
@@ -1728,4 +1831,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS } };

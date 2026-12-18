@@ -286,6 +286,12 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 
 /* Haven's people, the Table, snares and stashes (playloop-haven.js, C8/C12/C13) */
 .pl-people .pl-choices.scroll, .pl-person .pl-choices.scroll { max-height: 36dvh; }
+/* A short phone (390x736): with a person's card open the page ran to 782-809
+   px and "Go to the fire" fell off the screen (w13, 2026-12-18). The evening's
+   line steps aside for the opened card (playloop.js plhOpen) and the list
+   gives up a little more, leaving room for a two-line result or a standing
+   line on the card. */
+@media (max-height: 760px) { .pl-people .pl-choices.scroll, .pl-person .pl-choices.scroll { max-height: 32dvh; } }
 .pl-body .pl-you { margin: 0; font-size: 13px; line-height: 18px; color: var(--pl-muted, #9E9C93); font-style: italic; }
 .pl-body p { margin: 0; }
 .pl-result { margin: 0; font-size: 14px; line-height: 20px; color: var(--pl-body); }
