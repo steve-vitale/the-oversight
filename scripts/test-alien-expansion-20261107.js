@@ -205,15 +205,24 @@ T.ok('alienPlayers.js handles all 7 dispositions in the weight helpers',
   var bad = 0;
   var combatIds = {};
   Game.apPersonas().forEach(function (p) { if (Game.apIsCombat(p.id)) combatIds[p.id] = true; });
-  for (var i = 0; i < 3000; i++) {
-    var r = Game.apRollEncounter();
-    if (r === null) continue;
-    if (!combatIds[r]) { bad++; continue; }
-    picks[r] = (picks[r] || 0) + 1;
+  // No roll since review 2026-12-17 (strangers keep haunts and rhythms;
+  // alienPlayers.js WHERE STRANGERS WALK): walk every place on thirty days
+  // and see who would meet you there. (Was 3000 dice rolls on one tile.)
+  var d0 = Game.state.scholar.day, px0 = Game.map.px, py0 = Game.map.py;
+  for (var dd = 0; dd < 30; dd++) {
+    Game.state.scholar.day = 45 + dd;
+    for (var ty = 0; ty < 9; ty++) for (var tx = 0; tx < 9; tx++) {
+      Game.map.px = tx; Game.map.py = ty;
+      var r = Game.apRollEncounter();
+      if (r === null) continue;
+      if (!combatIds[r]) { bad++; continue; }
+      picks[r] = (picks[r] || 0) + 1;
+    }
   }
+  Game.state.scholar.day = d0; Game.map.px = px0; Game.map.py = py0;
   T.ok('roll loop: no invalid picks', bad === 0, bad + ' bad');
   var totalPicks = Object.keys(picks).reduce(function (s, k) { return s + picks[k]; }, 0);
-  T.ok('roll loop: picks happen (>50 in 3000)', totalPicks > 50, 'got ' + totalPicks);
+  T.ok('roll loop: picks happen (>50 over 30 days of places)', totalPicks > 50, 'got ' + totalPicks);
   NEW_IDS.forEach(function (id) {
     T.ok('roll loop: ' + id + ' gets picked', (picks[id] || 0) >= 1, 'got ' + (picks[id] || 0));
   });

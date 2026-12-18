@@ -39,17 +39,27 @@ const K = require('./godpath/lib'), T = K.reporter('finale-placement');
   T.ok('actual opening-resolution caller places heart inside map', hearts);
   T.ok('all stages avoid village safe tiles', safe);
   T.ok('each stage requires leaving the current tile', distinct);
-  // Discover an actually legal eastward site in this current seeded map.
-  // The old fixed4,1 premise can now be a village and should be avoided.
-  const east = Array.from({ length: 54 }, (_, i) => ({ x: i % 6, y: Math.floor(i / 6) }))
-    .find(p => !G.isSafeTile(p.x + 3, p.y));
-  T.ok('current seeded map supplies a legal ordinary eastward site', !!east);
-  fresh(east.x, east.y);
+  // The march is measured east from Haven, not from wherever the bearer
+  // stands (review 2026-12-17; this check used to pin it to the bearer's
+  // tile, the behaviour the review found wrong). Discover the legal site
+  // east of Haven in this seeded map; the bearer standing elsewhere does
+  // not move it.
+  const hv = G.state.village || {}, hx = hv.px != null ? hv.px : 4, hy = hv.py != null ? hv.py : 4;
+  const east = { x: Math.min(8, hx + 3), y: hy };
+  T.ok('current seeded map supplies a legal ordinary eastward site from Haven', !G.isSafeTile(east.x, east.y));
+  fresh(0, 8);
   const site = G.titanPlacementTile && G.titanPlacementTile(3);
-  T.ok('ordinary intended eastward site is retained when legal', site && site.x === east.x + 3 && site.y === east.y);
-  G.spawnWorldMonster('turtle', east.x + 3, east.y, { mx: 3, my: 3 });
+  T.ok('ordinary intended eastward site from Haven is retained when legal', site && site.x === east.x && site.y === east.y, JSON.stringify({ site, east }));
+  fresh(8, 0);
+  const site2 = G.titanPlacementTile && G.titanPlacementTile(3);
+  T.ok('where the bearer stands does not move the lair', site2 && site2.x === site.x && site2.y === site.y);
+  fresh(east.x, east.y);
+  const site3 = G.titanPlacementTile && G.titanPlacementTile(3);
+  T.ok('never on the bearer\'s own place', site3 && (site3.x !== east.x || site3.y !== east.y));
+  fresh(0, 8);
+  G.spawnWorldMonster('turtle', east.x, east.y, { mx: 3, my: 3 });
   const spare = G.titanPlacementTile && G.titanPlacementTile(3);
-  T.ok('occupied site is avoided without deleting its monster', spare && (spare.x !== east.x + 3 || spare.y !== east.y) && G.monsterAt(east.x + 3, east.y).id === 'turtle');
+  T.ok('occupied site is avoided without deleting its monster', spare && (spare.x !== east.x || spare.y !== east.y) && G.monsterAt(east.x, east.y).id === 'turtle');
   fresh(8, 3);
   G.state.titans.cast = { herald: 'herald', apocalypse: 'nielsen' };
   G.state.titans.omens.herald = { stage: 1, day: 0, warned: {} };
@@ -68,7 +78,9 @@ const K = require('./godpath/lib'), T = K.reporter('finale-placement');
   T.ok('repair preserves object, HP, detail location and campaign progress', G.worldMonsters().includes(broken) && broken.hp === 123 && broken.maxHp === 456 && broken.mx === 2 && G.state.titans.campaigns.finale.opening);
   T.ok('repair keeps home coordinates consistent', broken.homeTx === broken.tx && broken.homeTy === broken.ty);
   T.ok('repair leaves unrelated and Network-owned coordinates alone', unknown.tx === 15 && network.tx === 16);
-  T.ok('scouts announce the repaired actual coordinates', said.some(s => s.includes('tile ' + broken.tx + ',' + broken.ty)));
+  // Said in words, never as map coordinates or an internal id (review
+  // 2026-12-17; this check used to require the coordinates).
+  T.ok('scouts announce where the repaired objective actually is, in words', said.some(s => /Scouts correct/.test(s) && s.includes(G.titanSiteWords(broken.tx, broken.ty))) && !said.some(s => /tile \d+,\d+|finale_|_crew|_opening/.test(s)), JSON.stringify(said.filter(s => /Scouts/.test(s))));
   const count = said.length; G.titanSelfActions();
   T.ok('repeated self actions do not move or reannounce a legal objective', said.length === count);
   G.tbfight = { fighters: [], round: 1 }; broken.tx = 15; G.titanSelfActions();
