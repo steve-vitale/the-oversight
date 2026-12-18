@@ -5266,8 +5266,8 @@
    "area": "table",
    "why": "the Table is set but the fire has no seat row, so the play loop can never sit (Steve 2026-12-17: \"It will get annoying if we ask them about the table every morning after it's available. Make it an option in haven once unlocked.\"); test-table-evening.js must see the standing row",
    "file": "src/js/havenLife.js",
-   "find": "        if (tp) {\n          const doors = tp.doors.length",
-   "replace": "        if (false) {\n          const doors = tp.doors.length",
+   "find": "        if (tp) {\n          // One line on a phone: the seat and how many doors stand open",
+   "replace": "        if (false) {\n          // One line on a phone: the seat and how many doors stand open",
    "checks": [
     {
      "cmd": "scripts/test-table-evening.js"
