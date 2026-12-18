@@ -22,6 +22,9 @@
 // 7. A hungry Haven puts its hands on food: side chores give way as the
 //    pantry runs short.
 // 8. Two gather more than one: who walks out with a forager gathers too.
+// 9. Haven is judged (by strangers asking to join, and its own people) by
+//    the food its people have been bringing home lately; with a hard season
+//    ahead it takes in no one its winter stores cannot carry.
 // Each claim is broken by a mutant in scripts/mutants.json (food-people-*).
 // Usage: node scripts/test-food-labour.js [seed]
 'use strict';
@@ -221,6 +224,34 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     const co = cid ? G.objOf(cid) : null;
     Object.assign(G, { npcInviteDecision: keepFns.inv, companionScore: keepFns.cs, companionRank: keepFns.cr });
     ok('who walks out with a forager gathers alongside them', !!co && co.purpose === 'forage' && co.foodRole === 'gather', JSON.stringify(co && { kind: co.kind, purpose: co.purpose, role: co.foodRole }));
+  }
+
+  // 9. A Haven is judged by what its people really bring in: a stranger
+  // weighing whether to join, and its own people, read each person's food
+  // brought lately, not a flat expectation.
+  {
+    const day0b = G.state.scholar.day;
+    v.foodLately = {};
+    v.pantry = [];
+    const fed = (kcal) => { v.foodLately = {}; for (let k = 0; k < 8; k++) { G.state.scholar.day = day0b + 100 + k; for (const id of (v.roster || [])) G.noteFoodLately(id, kcal); } G.state.scholar.day = day0b; };
+    fed(0);
+    const lean = G.foodSupports(1);
+    fed(4000);
+    const rich = G.foodSupports(1);
+    ok('Haven is judged by the food its people have been bringing home', !lean.ok && rich.ok, JSON.stringify({ lean, rich }));
+    // with a hard season ahead, one more is fed only if the stores hold the
+    // winter put-by for everyone, the newcomer too
+    const hsa = G.hardSeasonAhead;
+    G.hardSeasonAhead = () => ({ inDays: 10 });
+    const living = (v.roster || []).filter(id => G.getPerson(id) && !G.getPerson(id).dead).length;
+    const reserve = Number(G.data.tracks.feed.leanReserveDays) || 20;
+    v.pantry = []; G.stockPantry((living + 1) * 2000 * reserve * 0.5, 'Stored food');
+    const shortWinter = G.foodSupports(1).ok;
+    v.pantry = []; G.stockPantry((living + 1) * 2000 * reserve * 1.1, 'Stored food');
+    const stockedWinter = G.foodSupports(1).ok;
+    G.hardSeasonAhead = hsa;
+    v.foodLately = {}; v.pantry = [];
+    ok('with a hard season ahead, Haven takes in no one its winter stores cannot carry', !shortWinter && stockedWinter, shortWinter + ' / ' + stockedWinter);
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

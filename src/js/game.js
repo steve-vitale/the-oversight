@@ -33639,6 +33639,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // food layer 3, seed 7: empty pantry + low production hit the write).
       v.health = v.health || {};
       v.contribLog[vid] = { produced: Math.round(_workFood ? (this.foodBroughtToday ? this.foodBroughtToday(vid) : 0) : produced), expected: Math.round(this.villagerExpectedDaily(person, vid, v)), day: this.state.scholar.day };
+      // WHAT HAVEN REALLY BRINGS IN (work food, 2026-12-17): the day's food
+      // brought joins this person's running average, which is what Haven's
+      // people (and a stranger weighing whether to join) judge it by.
+      try { if (_workFood && this.noteFoodLately) this.noteFoodLately(vid, v.contribLog[vid].produced); } catch (eL) { console.warn('[workFood] lately', eL); }
       // KNOWLEDGE SPREAD (Steve 2026-10-09, tweak B): a day working the land
       // teaches. Food-skilled people learn faster; everyone learns something
       // eventually. What one villager learns, the fireside spreads.

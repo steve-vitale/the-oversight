@@ -912,8 +912,10 @@ function eveningAsks(P, ctx) {
       // Something that can wait waits now and then, as a player puts it off.
       if (a.later && rnd() < 0.3) { bump(ctx, 'plAskLater'); continue; }
       // Someone asking to join: another mouth. Taken in when the pantry can
-      // carry them, about half the time; turned away when it cannot.
-      if (a.kind === 'app') c = a.choices.find(x => x.id === ((P.status().pantryDays || 0) >= 5 && rnd() < 0.5 ? 'accept' : 'refuse'));
+      // carry them, about half the time; turned away when it cannot, or when
+      // the card itself says Haven can't feed another (its winter stores
+      // short with a hard season ahead: membership.js foodSupports).
+      if (a.kind === 'app') c = a.choices.find(x => x.id === ((P.status().pantryDays || 0) >= 5 && !/can't feed/.test(a.text || '') && rnd() < 0.5 ? 'accept' : 'refuse'));
       else c = pickChoice(a);
     }
     if (!c) continue;

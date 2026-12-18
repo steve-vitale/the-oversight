@@ -6041,6 +6041,32 @@
      "cmd": "scripts/test-work-food.js"
     }
    ]
+  },
+  {
+   "id": "food-people-flat-projection",
+   "area": "food",
+   "why": "Haven is judged by the flat expectation, not what its people bring in",
+   "file": "src/js/membership.js",
+   "find": "if (lately != null) produced = lately;",
+   "replace": "if (lately != null && false) produced = lately;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-winter-blind",
+   "area": "food",
+   "why": "Haven takes in mouths its winter stores cannot carry",
+   "file": "src/js/membership.js",
+   "find": "if (stores < (living + (extra || 0)) * 2000 * reserve) ok = false;",
+   "replace": "if (stores < 0) ok = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
   }
  ]
 }

@@ -18,6 +18,7 @@
 //   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes}; workerBody(vid); fishWaterNear()
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
+//   - noteFoodLately(vid, kcal), foodLately(vid) -> kcal a day this person's work has been bringing home lately (null before a week)
 //   - storageBuildCfg(), storageBuildOffer() -> {ok, tier, parts, builder, useStash, capNow, capAfter}, startStorageBuild(), storageBuildWork(vid), storageBuildActive()
 // rules:
 //   - kept_not_vanished: a villager's kept share is stored as real dried items; a full store sends the rest to the pantry (code: keepSplit, ownStoreAdd; game.js villagerMealDay, villageLives ambient haul)
@@ -978,6 +979,29 @@
         if (r && r.day === d) r.kcal += Math.round(kcal);
         else v.foodBrought[vid] = { day: d, kcal: Math.round(kcal) };
       } catch (e) { warn('noteFoodBrought', e); }
+    },
+    // noteFoodLately(vid, kcal): fold one day's food brought home into this
+    // person's running average (a fifth new, four fifths old). Called once a
+    // day from the meal day.
+    noteFoodLately(vid, kcal) {
+      try {
+        if (!vid) return;
+        const v = this.state.village || {};
+        const d = dayOf(this);
+        v.foodLately = v.foodLately || {};
+        const r = v.foodLately[vid];
+        if (r && r.day === d) return;
+        const k = Math.max(0, Number(kcal) || 0);
+        v.foodLately[vid] = { day: d, kcal: r ? Math.round(0.8 * r.kcal + 0.2 * k) : Math.round(k), days: (r ? r.days : 0) + 1 };
+      } catch (e) { warn('noteFoodLately', e); }
+    },
+    // foodLately(vid) -> kcal a day this person's work has been bringing home
+    // lately, or null before a week of days is known.
+    foodLately(vid) {
+      try {
+        const r = ((this.state.village || {}).foodLately || {})[vid];
+        return (r && r.days >= 7) ? r.kcal : null;
+      } catch (e) { warn('foodLately', e); return null; }
     },
     foodBroughtToday(vid) {
       try {
