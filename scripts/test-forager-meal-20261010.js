@@ -111,8 +111,14 @@ console.log('== M1. communal-meal monster-weirdness immunity ==');
     plantId: 'meat_hushwolf', kcalEach: 400, units: 6, spoilDay: sc.day + 5,
     safe: true, kg: 0.5, unit: 'portion',
   }];
+  // BODY LOAD (w5 2026-12-17): no roll; each weird-meat meal doses its
+  // load (cooked 0.2 on a load that starts at 0.5). Two earlier cooked
+  // meals of it (0.4) mean this one brings it on.
+  const dz0 = (Game.data.cooking.monsterDiseases || []).find(d => d.id === 'howlbelly');
+  ok('M1a2 howlbelly is a meat disease in the data', !!dz0);
+  Game.exposeBody('scholar', 'meat:howlbelly', 0.4);
   withRng(0, () => Game.villageMeal());
-  ok('M1b communal meal of cooked weird meat applies howlbelly (cooked 20%)',
+  ok('M1b communal meal of cooked weird meat applies howlbelly (cooked 0.2 a meal)',
     hasPlayerStatus('howlbelly'), 'player immune by omission — free weird-meat calories');
   ok('M1c codex records the meat disease',
     !!((Game.state.codex.monsters || {}).hushwolf || {}).meatDisease,

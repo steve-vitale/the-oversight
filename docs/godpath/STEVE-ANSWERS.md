@@ -1186,3 +1186,29 @@ Steve, verbatim, chat 2026-12-17:
 - The aim is polish done almost entirely through simulation and math, measured against stated, empirical laws of fun and replayability.
 - Sims should find and report emergent builds that break the game in ways the design did not plan. Steve wants to hear about them. They are what "I love the broken builds component of roguelites" means.
 - Everything has to work.
+
+## Decisions, not grinding resources (2026-12-17)
+
+Steve, verbatim, chat 2026-12-17:
+
+> "Address all gaps. We want the player making decisions, not just grinding
+> out resources constantly."
+
+On the Emergency hunt and the Long Table, verbatim, chat 2026-12-17:
+
+> "Idk what emergency hunt or long table are or where they came from. Sound
+> like they aren't actually needed. Maybe born from a faulty sim
+> interpretation in the past or something."
+
+On a god dropping its kit, verbatim, chat 2026-12-17:
+
+> "Why would the sim drop the godhood path? They should pretty much be end
+> game, and not looking to renounce their godhood. What drives this
+> scenario? Are we handling kits properly?"
+
+### What follows directly
+
+- The player's day is made of decisions. Repeated work with an obvious answer is done by villagers, as real work that costs them time, or happens on its own where there is no choice. The decision behind it stays as one standing choice. Content is not cut.
+- Food pressure should produce decisions: whom to send, whether to ration, whether to risk a hunt, trade or move, and what to put by. It should not produce daily gathering clicks.
+- Every gap found is tracked to an owner in `evidence/2026-12-17/GAPS.md`.
+- A god is at the end game. The build brain does not trade away the abilities a godhood rests on.

@@ -39,6 +39,9 @@ const K = require('./lib'), T = K.reporter('journey-crisis-r241-wrennote');
  let calls = 0;
  while (notes.length < 7 && calls < 200) {
    s.day += 4;
+   // Wren leaves a bundle when she has watched you go hungry (w5 2026-12-17:
+   // dead drops come for a cause, not a roll), so each call finds you hungry.
+   s.kcal = 0;
    const before = says.length;
    G.apDeadDrop();
    calls++;

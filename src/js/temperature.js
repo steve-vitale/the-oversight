@@ -379,13 +379,15 @@
             const pt = Game.playerTile && Game.playerTile();
             wet = !!(pt && (pt.type === 'wetland' || pt.type === 'swamp'));
           } catch (e) {}
-          if (dp >= 1 && (wet || Math.random() < 0.5)) {
-            const mr = Math.random();
-            const biteP = wet ? 0.05 : 0.015;
-            if (mr < biteP) {
+          // BODY LOAD (w5 2026-12-17): heatwave bites dose the same 'bite'
+          // load as the wetland dusk, heavier on wet ground; the fever comes
+          // when they add up. The dry-ground dose is the old half-the-time
+          // 1.5%. The plain-mosquito line is flavour.
+          if (dp >= 1) {
+            if (Game.exposeBody && Game.exposeBody('scholar', 'bite', wet ? 0.05 : 0.0075)) {
               say('The heat has woken every mosquito for a mile — one finds you, and by nightfall you\u2019re feverish.');
               if (Game.contractDisease) Game.contractDisease('disease', { source: 'a heatwave mosquito bite' });
-            } else if (mr < biteP + 0.15) {
+            } else if (Math.random() < 0.15) {
               say('Mosquitoes in clouds. Just mosquitoes \u2014 itchy, whining, nothing more.');
             }
           }

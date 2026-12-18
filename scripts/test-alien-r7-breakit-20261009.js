@@ -74,6 +74,9 @@ function noAlienWord(t) { return !/alien/i.test(t); }
     ok(/medkit/i.test(H.sayText()), `seed ${seed}: F3 pre-reveal still grants the medkit`);
     G.apRevealAlien('vex_marlowe', 'test');
     ap().lastPersonaPackageDay = -999;
+    // A persona's package follows a new meeting (w5 2026-12-17: no roll,
+    // they send after they have seen you again).
+    ap().met.vex_marlowe.encounters += 1;
     H.clearLog(); forceRoll(0.0);
     G.apPersonaPackage(); unforce();
     ok(/alien medkit/i.test(H.sayText()), `seed ${seed}: F3 post-reveal package says "alien medkit"`);
@@ -198,6 +201,8 @@ function noAlienWord(t) { return !/alien/i.test(t); }
     ap().lastDropDay = D;
     ok(G.apDeadDrop() === false, `seed ${seed}: C dead drop blocked by global 3-day gate`);
     ap().lastDropDay = D - 3;
+    // A drop follows a day they watched you go hungry (w5 2026-12-17).
+    G.state.scholar.kcal = 0;
     let drops = 0; forceRoll(0.0);
     for (let i = 0; i < 5; i++) if (G.apDeadDrop()) drops++;
     unforce();
