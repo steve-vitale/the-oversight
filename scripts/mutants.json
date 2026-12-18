@@ -9065,6 +9065,71 @@
    ]
   },
   {
+   "id": "body-molt-heals-to-relic-max",
+   "area": "food",
+   "why": "Molt by hand heals to the maximum the shed relic gave (110 of 100)",
+   "file": "src/js/abilityActions.js",
+   "find": "      var had = s.equipped && Object.keys(s.equipped).length;\n      s.equipped = {};\n      // Whole in the new skin, which wears nothing: full is the maximum\n      // without the gear left behind (a bonded relic's +10 stays in the old\n      // skin; w14 2026-12-18, it read 110 of 100).\n      s.health = game.maxHealth();",
+   "replace": "      s.health = game.maxHealth();\n      var had = s.equipped && Object.keys(s.equipped).length;\n      s.equipped = {};",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-death-molt-heals-to-relic-max",
+   "area": "food",
+   "why": "Molt cheating death heals to the maximum the shed relic gave (110 of 100)",
+   "file": "src/js/game.js",
+   "find": "        const eq = s.equipped || {};\n        s.equipped = {};\n        // Whole in the new skin, which wears nothing: full is the maximum\n        // without the gear left behind (a bonded relic's +10 stays in the\n        // old skin; w14 2026-12-18, it read 110 of 100).\n        s.health = this.maxHealth();",
+   "replace": "        s.health = this.maxHealth();\n        const eq = s.equipped || {};\n        s.equipped = {};",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-caps-not-settled-between-actions",
+   "area": "food",
+   "why": "a cap that fell outside the ability set (a relic gone) is never settled",
+   "file": "src/js/game.js",
+   "find": "      // ability let go (settleBodyCaps: only a fallen cap trims health).\n      this.settleBodyCaps();",
+   "replace": "      // ability let go (settleBodyCaps: only a fallen cap trims health).",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-relic-pack-loses-bonus",
+   "area": "food",
+   "why": "a bonded relic in the pack no longer counts, so unequipping it drops max health under the body",
+   "file": "src/js/engine/modifiers.js",
+   "find": "    const relicHolders = (scholar.inventory || []).concat(Object.values(scholar.equipped || {}));",
+   "replace": "    const relicHolders = Object.values(scholar.equipped || {});",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-feast-raises-belly-cap",
+   "area": "food",
+   "why": "a feast surge raises the belly cap, so its expiry would leave the belly over",
+   "file": "src/js/food.js",
+   "find": "      return Math.round(2400 * mult * this.bankMult());",
+   "replace": "      return Math.round(2400 * mult * this.bankMult() * (this.feastedActive && this.feastedActive() ? 1.5 : 1));",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
    "id": "exploit-detector-carcass-haul",
    "area": "instruments",
    "why": "the detector flags a hauled carcass, the designed soft overload, as a pack past its cap",

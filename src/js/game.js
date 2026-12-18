@@ -21370,6 +21370,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       n = Math.max(0, Math.round(n || 1));
       if (!n) return undefined;
+      // BODY CAPS (w14 2026-12-18): a cap that fell since the last action
+      // by any road outside the ability set (a bonded relic's +10 max health
+      // gone with the relic) is settled here, by the same rule as an
+      // ability let go (settleBodyCaps: only a fallen cap trims health).
+      this.settleBodyCaps();
       if (!(opts && (opts.foraging || opts.moving)) && S.buildarounds) S.buildarounds.onForage(this, false);
       // GLASSWING TRAP: shadow grows on ANY action, not just movement
       if (s.gwTrap) this.gwTrapTick();
@@ -50542,9 +50547,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const moltMax = this.hasSynergy('refuses_death') ? 2 : 1;
       if (this.hasAbility('molt') && moltUses < moltMax && s.health <= 0) {
         s.moltWeek = week; s.moltUses = moltUses + 1;
-        s.health = this.maxHealth();
         const eq = s.equipped || {};
         s.equipped = {};
+        // Whole in the new skin, which wears nothing: full is the maximum
+        // without the gear left behind (a bonded relic's +10 stays in the
+        // old skin; w14 2026-12-18, it read 110 of 100).
+        s.health = this.maxHealth();
         this.say('MOLT: your skin splits. You step out new, whole — and naked. All equipped gear lost in the old skin.');
         this.noteAbilityUse('molt');
         return true;
