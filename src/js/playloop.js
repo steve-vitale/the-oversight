@@ -720,11 +720,13 @@
       if (!top.length && !rest.some(o => o.verb !== 'hands')) return '';
       const h = c.hands || {};
       const who = (h.names || []).length ? (h.names.length > 1 ? h.names.slice(0, -1).join(', ') + ' and ' + h.names[h.names.length - 1] : h.names[0]) : 'Someone at Haven';
-      const handsLine = h.waiting ? `<p class="pl-sub">${esc(who)} will see to ${h.waiting} more on the counter.</p>` : '';
+      // (Not while the list is open: the list holds the standing choice, and the card stays on one screen.)
+      const handsLine = h.waiting && !ui.counterMore ? `<p class="pl-sub">${esc(who)} will see to ${h.waiting} more on the counter.</p>` : '';
       const head = c.item
         ? `<p><b>${esc(g.itemDisplayName ? g.itemDisplayName(c.item) : (c.item.name || 'A haul'))}</b>${c.clock ? ` · ${esc(c.clock)}` : ''}</p>`
         : `<p>${esc(c.full || 'Food, ready to eat.')}</p>`;
-      const fullLine = c.item && c.full ? `<p class="pl-sub">${esc(c.full)}</p>` : '';
+      // Under the item, and only while the list is shut: open, the card would leave one screen.
+      const fullLine = c.item && c.full && !ui.counterMore ? `<p class="pl-sub">${esc(c.full)}</p>` : '';
       const list = ui.counterMore ? top.concat(rest) : top;
       const toggle = `<div class="pl-foot-row">${rest.length ? `<button type="button" class="pl-text left" data-pl="counter-more">${ui.counterMore ? 'Fewer' : `More at the counter (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="classic">Everyone at Haven</button></div>`;
       return `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter${c.more > 0 ? ` · ${c.more} more` : ''}</div>

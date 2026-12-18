@@ -1,0 +1,969 @@
+{
+ "viewport": [
+  390,
+  844
+ ],
+ "seed": 20261217,
+ "prep": {
+  "A": "gen_2kfyntc",
+  "name": "A woman, maybe 20s",
+  "day": 1,
+  "bearer": "gen_r9nuwby",
+  "key": "scattering-save-v1-gen_r9nuwby-1797562997640"
+ },
+ "taps": [
+  "[data-pl=\"stay\"]",
+  "[data-pl=\"counter-more\"]",
+  "swipe .pl-counter .pl-choices",
+  "swipe .pl-counter .pl-choices",
+  "[data-pl-stash=\"hands\"][data-i=\"off\"]",
+  "[data-pl=\"counter-more\"]",
+  "swipe .pl-counter .pl-choices",
+  "swipe .pl-counter .pl-choices",
+  "[data-pl-stash=\"hands\"][data-i=\"smoke\"]",
+  ".pl-counter [data-pl-stash=\"test\"]",
+  "[data-pl=\"counter-more\"]",
+  "swipe .pl-counter .pl-choices",
+  "swipe .pl-counter .pl-choices",
+  "[data-pl-stash=\"hands\"][data-i=\"off\"]",
+  "[data-pl=\"counter-more\"]",
+  "[data-pl=\"counter-more\"]",
+  "button[data-load=\"scattering-save-v1-gen_r9nuwby-1797562997640\"]"
+ ],
+ "failure": null,
+ "errors": [],
+ "trace": [
+  {
+   "label": "evening counter, hands free",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "card": "On the counter Bag of unfamiliar greens · spoils in 3d A woman, maybe 20s will see to 2 more on the counter. Test cautiously Small taste, then wait Nibble How filling, and does your body object · 8 ticks More at the counter (6) Everyone at Haven",
+   "cardRect": {
+    "y": 289.40625,
+    "bottom": 608.90625
+   },
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plStash=test,i=1",
+     "text": "Test cautiously Small taste, then wait",
+     "disabled": false
+    },
+    {
+     "data": "plStash=nibble,i=1",
+     "text": "Nibble How filling, and does your body object · 8 ticks",
+     "disabled": false
+    },
+    {
+     "data": "pl=counter-more",
+     "text": "More at the counter (6)",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "counter": [
+    "carcass:meat_white_tailed_deerx1",
+    "unknown:Bag of unfamiliar greensx3",
+    "cooked:stinging_nettlex4"
+   ],
+   "pantry": 47250,
+   "mode": null,
+   "handsLast": null,
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashe",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Et",
+    "A woman, maybe 30s: \"We've got days of stores, not weeks. The treeline is the pantry now. Learn what's out there.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Beast-calm. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose."
+   ],
+   "touches": 1,
+   "untrusted": 0
+  },
+  {
+   "label": "more at the counter",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "card": "On the counter Bag of unfamiliar greens · spoils in 3d Test cautiously Small taste, then wait Nibble How filling, and does your body object · 8 ticks Rush it Faster, riskier Watch the fauna What eats it? Pack food for the road tall serrated leaves on square stems that sting your hand when you grab them · 2 ticks Hands: cook it Meat cooked, to eat soon Hands: smoke it Meat smoked, to keep Leave the counter to me Nobody touches it but you Fewer Everyone at Haven",
+   "cardRect": {
+    "y": 231.40625,
+    "bottom": 632.09375
+   },
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plStash=test,i=1",
+     "text": "Test cautiously Small taste, then wait",
+     "disabled": false
+    },
+    {
+     "data": "plStash=nibble,i=1",
+     "text": "Nibble How filling, and does your body object · 8 ticks",
+     "disabled": false
+    },
+    {
+     "data": "plStash=rush,i=1",
+     "text": "Rush it Faster, riskier",
+     "disabled": false
+    },
+    {
+     "data": "plStash=watch,i=1",
+     "text": "Watch the fauna What eats it?",
+     "disabled": false
+    },
+    {
+     "data": "plStash=packfood,i=2",
+     "text": "Pack food for the road tall serrated leaves on square stems that sting",
+     "disabled": false
+    },
+    {
+     "data": "plStash=hands,i=cook",
+     "text": "Hands: cook it Meat cooked, to eat soon",
+     "disabled": false
+    },
+    {
+     "data": "plStash=hands,i=smoke",
+     "text": "Hands: smoke it Meat smoked, to keep",
+     "disabled": false
+    },
+    {
+     "data": "plStash=hands,i=off",
+     "text": "Leave the counter to me Nobody touches it but you",
+     "disabled": false
+    },
+    {
+     "data": "pl=counter-more",
+     "text": "Fewer",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "counter": [
+    "carcass:meat_white_tailed_deerx1",
+    "unknown:Bag of unfamiliar greensx3",
+    "cooked:stinging_nettlex4"
+   ],
+   "pantry": 47250,
+   "mode": null,
+   "handsLast": null,
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashe",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Et",
+    "A woman, maybe 30s: \"We've got days of stores, not weeks. The treeline is the pantry now. Learn what's out there.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Beast-calm. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose."
+   ],
+   "touches": 2,
+   "untrusted": 0
+  },
+  {
+   "label": "leave the counter to me",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "card": "On the counter · 1 more White-tailed Deer (carcass) · spoils in 2d Clean it yourself 8 ticks · ~6000 kcal · messy, but you LEARN Into the pantry tall serrated leaves on square stems that sting your hand when you grab them More at the counter (5) Everyone at Haven",
+   "cardRect": {
+    "y": 289.40625,
+    "bottom": 573.90625
+   },
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plStash=clean,i=0",
+     "text": "Clean it yourself 8 ticks · ~6000 kcal · messy, but you LEARN",
+     "disabled": false
+    },
+    {
+     "data": "plStash=putaway,i=-1",
+     "text": "Into the pantry tall serrated leaves on square stems that sting your h",
+     "disabled": false
+    },
+    {
+     "data": "pl=counter-more",
+     "text": "More at the counter (5)",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "counter": [
+    "carcass:meat_white_tailed_deerx1",
+    "unknown:Bag of unfamiliar greensx3",
+    "cooked:stinging_nettlex4"
+   ],
+   "pantry": 47250,
+   "mode": "off",
+   "handsLast": null,
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashe",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Et",
+    "A woman, maybe 30s: \"We've got days of stores, not weeks. The treeline is the pantry now. Learn what's out there.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Beast-calm. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose.",
+    "The counter is yours alone: nobody at Haven touches it."
+   ],
+   "touches": 5,
+   "untrusted": 0
+  },
+  {
+   "label": "more again",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "card": "On the counter · 1 more White-tailed Deer (carcass) · spoils in 2d Clean it yourself 8 ticks · ~6000 kcal · messy, but you LEARN Into the pantry tall serrated leaves on square stems that sting your hand when you grab them Ask A woman, maybe 20s 8 ticks of your time · ~10400 kcal · better hands Pack food for the road tall serrated leaves on square stems that sting your hand when you grab them · 2 ticks Hands: by the season Meat cooked now, smoked when a hard season is coming Hands: cook it Meat cooked, to eat soon Hands: smoke it Meat smoked, to keep Fewer Everyone at Haven",
+   "cardRect": {
+    "y": 231.40625,
+    "bottom": 632.09375
+   },
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plStash=clean,i=0",
+     "text": "Clean it yourself 8 ticks · ~6000 kcal · messy, but you LEARN",
+     "disabled": false
+    },
+    {
+     "data": "plStash=putaway,i=-1",
+     "text": "Into the pantry tall serrated leaves on square stems that sting your h",
+     "disabled": false
+    },
+    {
+     "data": "plStash=askclean,i=0,vid=gen_2kfyntc",
+     "text": "Ask A woman, maybe 20s 8 ticks of your time · ~10400 kcal · better han",
+     "disabled": false
+    },
+    {
+     "data": "plStash=packfood,i=2",
+     "text": "Pack food for the road tall serrated leaves on square stems that sting",
+     "disabled": false
+    },
+    {
+     "data": "plStash=hands,i=season",
+     "text": "Hands: by the season Meat cooked now, smoked when a hard season is com",
+     "disabled": false
+    },
+    {
+     "data": "plStash=hands,i=cook",
+     "text": "Hands: cook it Meat cooked, to eat soon",
+     "disabled": false
+    },
+    {
+     "data": "plStash=hands,i=smoke",
+     "text": "Hands: smoke it Meat smoked, to keep",
+     "disabled": false
+    },
+    {
+     "data": "pl=counter-more",
+     "text": "Fewer",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "counter": [
+    "carcass:meat_white_tailed_deerx1",
+    "unknown:Bag of unfamiliar greensx3",
+    "cooked:stinging_nettlex4"
+   ],
+   "pantry": 47250,
+   "mode": "off",
+   "handsLast": null,
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashe",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Et",
+    "A woman, maybe 30s: \"We've got days of stores, not weeks. The treeline is the pantry now. Learn what's out there.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Beast-calm. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose.",
+    "The counter is yours alone: nobody at Haven touches it."
+   ],
+   "touches": 6,
+   "untrusted": 0
+  },
+  {
+   "label": "hands smoke it",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "card": "On the counter Bag of unfamiliar greens · spoils in 3d A woman, maybe 20s will see to 2 more on the counter. Test cautiously Small taste, then wait Nibble How filling, and does your body object · 8 ticks More at the counter (6) Everyone at Haven",
+   "cardRect": {
+    "y": 289.40625,
+    "bottom": 608.90625
+   },
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plStash=test,i=1",
+     "text": "Test cautiously Small taste, then wait",
+     "disabled": false
+    },
+    {
+     "data": "plStash=nibble,i=1",
+     "text": "Nibble How filling, and does your body object · 8 ticks",
+     "disabled": false
+    },
+    {
+     "data": "pl=counter-more",
+     "text": "More at the counter (6)",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "counter": [
+    "carcass:meat_white_tailed_deerx1",
+    "unknown:Bag of unfamiliar greensx3",
+    "cooked:stinging_nettlex4"
+   ],
+   "pantry": 47250,
+   "mode": "smoke",
+   "handsLast": null,
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashe",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Et",
+    "A woman, maybe 30s: \"We've got days of stores, not weeks. The treeline is the pantry now. Learn what's out there.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Beast-calm. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose.",
+    "The counter is yours alone: nobody at Haven touches it.",
+    "Haven's hands will see to the counter: meat smoked, to keep."
+   ],
+   "touches": 9,
+   "untrusted": 0
+  },
+  {
+   "label": "before the turn",
+   "day": 1,
+   "part": 0,
+   "ticks": 126,
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "card": "On the counter Bag of unfamiliar greens · spoils in 3d A woman, maybe 20s will see to 2 more on the counter. Test cautiously Small taste, then wait Nibble How filling, and does your body object · 8 ticks More at the counter (6) Everyone at Haven",
+   "cardRect": {
+    "y": 289.40625,
+    "bottom": 608.90625
+   },
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plStash=test,i=1",
+     "text": "Test cautiously Small taste, then wait",
+     "disabled": false
+    },
+    {
+     "data": "plStash=nibble,i=1",
+     "text": "Nibble How filling, and does your body object · 8 ticks",
+     "disabled": false
+    },
+    {
+     "data": "pl=counter-more",
+     "text": "More at the counter (6)",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "counter": [
+    "carcass:meat_white_tailed_deerx1",
+    "unknown:Bag of unfamiliar greensx3",
+    "cooked:stinging_nettlex4"
+   ],
+   "pantry": 47250,
+   "mode": "smoke",
+   "handsLast": null,
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashe",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Et",
+    "A woman, maybe 30s: \"We've got days of stores, not weeks. The treeline is the pantry now. Learn what's out there.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Beast-calm. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose.",
+    "The counter is yours alone: nobody at Haven touches it.",
+    "Haven's hands will see to the counter: meat smoked, to keep."
+   ],
+   "touches": 9,
+   "untrusted": 0
+  },
+  {
+   "label": "after the part turned",
+   "day": 1,
+   "part": 1,
+   "ticks": 190,
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "card": "On the counter · 4 more Stinging Nettle · spoils tomorrow Cook it safe · full calories · keeps longer Ask someone to cook it A woman, maybe 20s More at the counter (5) Everyone at Haven",
+   "cardRect": {
+    "y": 289.40625,
+    "bottom": 556.90625
+   },
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plStash=cook,i=4",
+     "text": "Cook it safe · full calories · keeps longer",
+     "disabled": false
+    },
+    {
+     "data": "plStash=askcook,i=4,vid=gen_2kfyntc",
+     "text": "Ask someone to cook it A woman, maybe 20s",
+     "disabled": false
+    },
+    {
+     "data": "pl=counter-more",
+     "text": "More at the counter (5)",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "counter": [
+    "cleaned:meat_white_tailed_deerx21",
+    "undefined:hidex2",
+    "undefined:bonex4",
+    "undefined:antlerx2",
+    "ready:stinging_nettlex3"
+   ],
+   "pantry": 47318,
+   "mode": "smoke",
+   "handsLast": {
+    "day": 1,
+    "part": 0,
+    "done": {
+     "butcher": 1
+    },
+    "shelved": 1,
+    "hands": 1
+   },
+   "log": [
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Beast-calm. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose.",
+    "The counter is yours alone: nobody at Haven touches it.",
+    "Haven's hands will see to the counter: meat smoked, to keep.",
+    "You set aside an afternoon. Inspect, skin, lips, taste, meal — with waits between. This is how you learn without dying.",
+    "Donated Stinging Nettle (+68 kcal). Trust +0. They'll remember this.",
+    "🍳 A woman, maybe 20s works the counter: 1 cleaned, 1 onto the pantry shelves.",
+    "Oanh is staying at Haven as the camp healer now — tending the sick instead of ranging out.",
+    "A woman, maybe 20s is at the cookpot, tasting off the spoon, frowning, adding a pinch of something.",
+    "😴 A woman, maybe 30s claimed the warm spot by the fire. Dead asleep.",
+    "😴 A woman, maybe 40s, with a gap-toothed grin is asleep sitting up against the woodpile, chin on their chest.",
+    "😴 A man, maybe 50s, with calloused knuckles is sleeping by the fire.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "Inspect: color, smell, bruising. Nothing alarming. (The dangerous ones rarely announce themselves.)",
+    "Skin test: two hours, no reaction. So far so good.",
+    "Lips: no numbness, no burn. Cautiously onward.",
+    "\"Can we talk?\" A man, maybe 50s, with calloused knuckles sits down near you. \"Just... talk. Like people used to.\" (Talk to A man, maybe 50s,",
+    "Taste: a tiny nibble, chewed slowly. Nothing happens. The hardest part is waiting.",
+    "By evening you are thoroughly, educationally sick. The lesson is learned the hard way. (-40 energy, -200 kcal)",
+    "The small meal disagrees with you. Lesson learned — honestly, not fatally.",
+    "From the lumped bag: Stinging Nettle — named, and out.",
+    "★ IDENTIFIED: Stinging Nettle. It stung you. Now you know. Uses unknown — harvest, taste, and learn.",
+    "A man, maybe 50s, with calloused knuckles was watching. Now they know Stinging Nettle too."
+   ],
+   "touches": 10,
+   "untrusted": 0
+  },
+  {
+   "label": "full pantry, list open",
+   "day": 1,
+   "part": 1,
+   "ticks": 190,
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "card": "On the counter · 4 more Stinging Nettle · spoils tomorrow Cook it safe · full calories · keeps longer Ask someone to cook it A woman, maybe 20s Eat raw now fast · risky (25% sick) · 40 kcal each Pack food for the road Stinging Nettle · 2 ticks Cook all (2) Hands: by the season Meat cooked now, smoked when a hard season is coming Hands: cook it Meat cooked, to eat soon Hands: smoke it Meat smoked, to keep Fewer Everyone at Haven",
+   "cardRect": {
+    "y": 231.40625,
+    "bottom": 632.09375
+   },
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plStash=cook,i=4",
+     "text": "Cook it safe · full calories · keeps longer",
+     "disabled": false
+    },
+    {
+     "data": "plStash=askcook,i=4,vid=gen_2kfyntc",
+     "text": "Ask someone to cook it A woman, maybe 20s",
+     "disabled": false
+    },
+    {
+     "data": "plStash=raw,i=4",
+     "text": "Eat raw now fast · risky (25% sick) · 40 kcal each",
+     "disabled": false
+    },
+    {
+     "data": "plStash=packfood,i=5",
+     "text": "Pack food for the road Stinging Nettle · 2 ticks",
+     "disabled": false
+    },
+    {
+     "data": "plStash=cookall,i=-1",
+     "text": "Cook all (2)",
+     "disabled": false
+    },
+    {
+     "data": "plStash=hands,i=season",
+     "text": "Hands: by the season Meat cooked now, smoked when a hard season is com",
+     "disabled": false
+    },
+    {
+     "data": "plStash=hands,i=cook",
+     "text": "Hands: cook it Meat cooked, to eat soon",
+     "disabled": false
+    },
+    {
+     "data": "plStash=hands,i=smoke",
+     "text": "Hands: smoke it Meat smoked, to keep",
+     "disabled": false
+    },
+    {
+     "data": "pl=counter-more",
+     "text": "Fewer",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "counter": [
+    "cleaned:meat_white_tailed_deerx21",
+    "undefined:hidex2",
+    "undefined:bonex4",
+    "undefined:antlerx2",
+    "ready:stinging_nettlex3",
+    "cooked:stinging_nettlex4"
+   ],
+   "pantry": 119970,
+   "mode": "off",
+   "handsLast": {
+    "day": 1,
+    "part": 0,
+    "done": {
+     "butcher": 1
+    },
+    "shelved": 1,
+    "hands": 1
+   },
+   "log": [
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Beast-calm. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose.",
+    "The counter is yours alone: nobody at Haven touches it.",
+    "Haven's hands will see to the counter: meat smoked, to keep.",
+    "You set aside an afternoon. Inspect, skin, lips, taste, meal — with waits between. This is how you learn without dying.",
+    "Donated Stinging Nettle (+68 kcal). Trust +0. They'll remember this.",
+    "🍳 A woman, maybe 20s works the counter: 1 cleaned, 1 onto the pantry shelves.",
+    "Oanh is staying at Haven as the camp healer now — tending the sick instead of ranging out.",
+    "A woman, maybe 20s is at the cookpot, tasting off the spoon, frowning, adding a pinch of something.",
+    "😴 A woman, maybe 30s claimed the warm spot by the fire. Dead asleep.",
+    "😴 A woman, maybe 40s, with a gap-toothed grin is asleep sitting up against the woodpile, chin on their chest.",
+    "😴 A man, maybe 50s, with calloused knuckles is sleeping by the fire.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "Inspect: color, smell, bruising. Nothing alarming. (The dangerous ones rarely announce themselves.)",
+    "Skin test: two hours, no reaction. So far so good.",
+    "Lips: no numbness, no burn. Cautiously onward.",
+    "\"Can we talk?\" A man, maybe 50s, with calloused knuckles sits down near you. \"Just... talk. Like people used to.\" (Talk to A man, maybe 50s,",
+    "Taste: a tiny nibble, chewed slowly. Nothing happens. The hardest part is waiting.",
+    "By evening you are thoroughly, educationally sick. The lesson is learned the hard way. (-40 energy, -200 kcal)",
+    "The small meal disagrees with you. Lesson learned — honestly, not fatally.",
+    "From the lumped bag: Stinging Nettle — named, and out.",
+    "★ IDENTIFIED: Stinging Nettle. It stung you. Now you know. Uses unknown — harvest, taste, and learn.",
+    "A man, maybe 50s, with calloused knuckles was watching. Now they know Stinging Nettle too.",
+    "The counter is yours alone: nobody at Haven touches it."
+   ],
+   "touches": 15,
+   "untrusted": 0
+  },
+  {
+   "label": "full pantry, counter left to me",
+   "day": 1,
+   "part": 1,
+   "ticks": 190,
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "card": "On the counter · 4 more Stinging Nettle · spoils tomorrow The pantry is full. This stays on the counter until there is room. Cook it safe · full calories · keeps longer Ask someone to cook it A woman, maybe 20s More at the counter (6) Everyone at Haven",
+   "cardRect": {
+    "y": 289.40625,
+    "bottom": 608.90625
+   },
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plStash=cook,i=4",
+     "text": "Cook it safe · full calories · keeps longer",
+     "disabled": false
+    },
+    {
+     "data": "plStash=askcook,i=4,vid=gen_2kfyntc",
+     "text": "Ask someone to cook it A woman, maybe 20s",
+     "disabled": false
+    },
+    {
+     "data": "pl=counter-more",
+     "text": "More at the counter (6)",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "counter": [
+    "cleaned:meat_white_tailed_deerx21",
+    "undefined:hidex2",
+    "undefined:bonex4",
+    "undefined:antlerx2",
+    "ready:stinging_nettlex3",
+    "cooked:stinging_nettlex4"
+   ],
+   "pantry": 119970,
+   "mode": "off",
+   "handsLast": {
+    "day": 1,
+    "part": 0,
+    "done": {
+     "butcher": 1
+    },
+    "shelved": 1,
+    "hands": 1
+   },
+   "log": [
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Beast-calm. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose.",
+    "The counter is yours alone: nobody at Haven touches it.",
+    "Haven's hands will see to the counter: meat smoked, to keep.",
+    "You set aside an afternoon. Inspect, skin, lips, taste, meal — with waits between. This is how you learn without dying.",
+    "Donated Stinging Nettle (+68 kcal). Trust +0. They'll remember this.",
+    "🍳 A woman, maybe 20s works the counter: 1 cleaned, 1 onto the pantry shelves.",
+    "Oanh is staying at Haven as the camp healer now — tending the sick instead of ranging out.",
+    "A woman, maybe 20s is at the cookpot, tasting off the spoon, frowning, adding a pinch of something.",
+    "😴 A woman, maybe 30s claimed the warm spot by the fire. Dead asleep.",
+    "😴 A woman, maybe 40s, with a gap-toothed grin is asleep sitting up against the woodpile, chin on their chest.",
+    "😴 A man, maybe 50s, with calloused knuckles is sleeping by the fire.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "Inspect: color, smell, bruising. Nothing alarming. (The dangerous ones rarely announce themselves.)",
+    "Skin test: two hours, no reaction. So far so good.",
+    "Lips: no numbness, no burn. Cautiously onward.",
+    "\"Can we talk?\" A man, maybe 50s, with calloused knuckles sits down near you. \"Just... talk. Like people used to.\" (Talk to A man, maybe 50s,",
+    "Taste: a tiny nibble, chewed slowly. Nothing happens. The hardest part is waiting.",
+    "By evening you are thoroughly, educationally sick. The lesson is learned the hard way. (-40 energy, -200 kcal)",
+    "The small meal disagrees with you. Lesson learned — honestly, not fatally.",
+    "From the lumped bag: Stinging Nettle — named, and out.",
+    "★ IDENTIFIED: Stinging Nettle. It stung you. Now you know. Uses unknown — harvest, taste, and learn.",
+    "A man, maybe 50s, with calloused knuckles was watching. Now they know Stinging Nettle too.",
+    "The counter is yours alone: nobody at Haven touches it."
+   ],
+   "touches": 16,
+   "untrusted": 0
+  },
+  {
+   "label": "after reload and Continue",
+   "day": 1,
+   "part": 1,
+   "ticks": 190,
+   "scroll": [
+    0,
+    0,
+    844
+   ],
+   "card": "On the counter · 4 more Stinging Nettle · spoils tomorrow The pantry is full. This stays on the counter until there is room. Cook it safe · full calories · keeps longer Ask someone to cook it A woman, maybe 20s More at the counter (6) Everyone at Haven",
+   "cardRect": {
+    "y": 289.40625,
+    "bottom": 608.90625
+   },
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plStash=cook,i=4",
+     "text": "Cook it safe · full calories · keeps longer",
+     "disabled": false
+    },
+    {
+     "data": "plStash=askcook,i=4,vid=gen_2kfyntc",
+     "text": "Ask someone to cook it A woman, maybe 20s",
+     "disabled": false
+    },
+    {
+     "data": "pl=counter-more",
+     "text": "More at the counter (6)",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "counter": [
+    "cleaned:meat_white_tailed_deerx21",
+    "undefined:hidex2",
+    "undefined:bonex4",
+    "undefined:antlerx2",
+    "ready:stinging_nettlex3",
+    "cooked:stinging_nettlex4"
+   ],
+   "pantry": 119970,
+   "mode": "off",
+   "handsLast": {
+    "day": 1,
+    "part": 0,
+    "done": {
+     "butcher": 1
+    },
+    "shelved": 1,
+    "hands": 1
+   },
+   "log": [
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Beast-calm. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose.",
+    "The counter is yours alone: nobody at Haven touches it.",
+    "Haven's hands will see to the counter: meat smoked, to keep.",
+    "You set aside an afternoon. Inspect, skin, lips, taste, meal — with waits between. This is how you learn without dying.",
+    "Donated Stinging Nettle (+68 kcal). Trust +0. They'll remember this.",
+    "🍳 A woman, maybe 20s works the counter: 1 cleaned, 1 onto the pantry shelves.",
+    "Oanh is staying at Haven as the camp healer now — tending the sick instead of ranging out.",
+    "A woman, maybe 20s is at the cookpot, tasting off the spoon, frowning, adding a pinch of something.",
+    "😴 A woman, maybe 30s claimed the warm spot by the fire. Dead asleep.",
+    "😴 A woman, maybe 40s, with a gap-toothed grin is asleep sitting up against the woodpile, chin on their chest.",
+    "😴 A man, maybe 50s, with calloused knuckles is sleeping by the fire.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "Inspect: color, smell, bruising. Nothing alarming. (The dangerous ones rarely announce themselves.)",
+    "Skin test: two hours, no reaction. So far so good.",
+    "Lips: no numbness, no burn. Cautiously onward.",
+    "\"Can we talk?\" A man, maybe 50s, with calloused knuckles sits down near you. \"Just... talk. Like people used to.\" (Talk to A man, maybe 50s,",
+    "Taste: a tiny nibble, chewed slowly. Nothing happens. The hardest part is waiting.",
+    "By evening you are thoroughly, educationally sick. The lesson is learned the hard way. (-40 energy, -200 kcal)",
+    "The small meal disagrees with you. Lesson learned — honestly, not fatally.",
+    "From the lumped bag: Stinging Nettle — named, and out.",
+    "★ IDENTIFIED: Stinging Nettle. It stung you. Now you know. Uses unknown — harvest, taste, and learn.",
+    "A man, maybe 50s, with calloused knuckles was watching. Now they know Stinging Nettle too.",
+    "The counter is yours alone: nobody at Haven touches it."
+   ],
+   "touches": 1,
+   "untrusted": 0
+  }
+ ]
+}
