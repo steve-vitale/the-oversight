@@ -11,7 +11,9 @@
 //      green is gone: every plant cell is picked (regrowing), the pack
 //      fills, and the clock moves a sweep's time per patch
 //   3. time sets the yield: near the end of a day part it stops when the
-//      part turns, leaving green unpicked
+//      part turns, leaving green unpicked; the longer stay (until the part
+//      after) works on and takes more
+//   1b. two lengths are offered: until the next part, or the one after
 //   4. ground with something you know to avoid is left alone
 //   5. one safe patch: no "work" choice (it would be one press anyway)
 //   6. not while something else holds you (an encounter): refused, and an
@@ -43,14 +45,14 @@ const T = K.reporter('Work the ground');
     for (const [cx, cy] of clusters) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) detail[cy + dy][cx + dx] = 'plant';
     s.mx = 4; s.my = 4; s.kcal = 2400; s.health = 100; s.hydration = 100; s.energy = 100;
     s.animal = null; G.pendingEncounter = null;
-    s.inventory = (s.inventory || []).filter(i => i && i.kcalEach == null && !i.plantId);
+    s.inventory = [];
     // the clock: `ticksLeft` ticks before the part turns (part 0 or 1)
     const part = Math.min(1, G.dayPart || 0);
     s.dayTicks = part * PER + (PER - ticksLeft);
     G.dayPart = part;
   };
   const plantCells = () => { let n = 0; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (detail[y][x] === 'plant') n++; return n; };
-  const work = () => (G.fieldChoices() || []).find(c => c.id === 'work');
+  const work = (n) => (G.fieldChoices() || []).find(c => c.id === 'work:' + (n || 1));
   const stand = [[2, 2], [6, 2], [2, 6]];
 
   // 1. Offered, with what the time allows.
@@ -60,11 +62,13 @@ const T = K.reporter('Work the ground');
   const parts = G.DAY_PARTS || ['dawn', 'midday', 'dusk', 'night'];
   T.ok('its label names when you stop', !!w && w.label === 'Work the ground until ' + parts[(G.dayPart + 1) % 4], w && w.label);
   T.ok('its promise says how many patches the time allows', !!w && /about 7 patches/.test(w.promise), w && w.promise);
+  const w2 = work(2);
+  T.ok('a longer stay is offered too, until the part after', !!w2 && w2.label === 'Work the ground until ' + parts[(G.dayPart + 2) % 4] && /about 15 patches/.test(w2.promise), w2 && (w2.label + ' / ' + w2.promise));
 
   // 2. One press works the place until the safe green is gone.
   {
     const inv0 = s.inventory.length, ticks0 = s.dayTicks, green0 = plantCells();
-    const r = G.fieldDo('work');
+    const r = G.fieldDo('work:1');
     T.ok('one press sweeps patch after patch', !!r && r.ok && r.sweeps === 3 && r.stop === 'clean', JSON.stringify(r));
     T.ok('every plant cell was picked (regrowing)', green0 === 27 && plantCells() === 0 && Object.keys(t.detailRegrow).length === 27, JSON.stringify([green0, plantCells(), Object.keys(t.detailRegrow).length]));
     T.ok('the pack holds what the sweeps took', s.inventory.length > inv0, s.inventory.length + ' vs ' + inv0);
@@ -79,9 +83,24 @@ const T = K.reporter('Work the ground');
     const part0 = G.dayPart;
     const w3 = work();
     T.ok('near the part\'s end the promise is short', !!w3 && /about 2 patches/.test(w3.promise), w3 && w3.promise);
-    const r = G.fieldDo('work');
+    const r = G.fieldDo('work:1');
     T.ok('it stops when the day part turns', !!r && r.stop === 'time' && G.dayPart === part0 + 1, JSON.stringify(r) + ' part ' + G.dayPart);
     T.ok('and leaves green it had no time for', plantCells() > 0 && r.sweeps < 4, plantCells() + ' cells, ' + (r && r.sweeps) + ' sweeps');
+    // the longer stay, from the same spot, works on through the next part
+    reset(many, 40);
+    const p2 = G.dayPart;
+    const said = []; const say0 = G.say; G.say = (m) => { said.push(String(m)); return say0.call(G, m); };
+    const cc0 = G.canCarry; G.canCarry = () => true; // room for it all: the pack is not what is measured here
+    const r2 = G.fieldDo('work:2');
+    G.say = say0; G.canCarry = cc0;
+    const pAfter = G.dayPart;
+    // and a full pack ends any stay
+    reset(many, PER);
+    const cc1 = G.canCarry; let room = 2; G.canCarry = () => room-- > 0;
+    const r3 = G.fieldDo('work:1');
+    G.canCarry = cc1;
+    T.ok('a full pack ends the stay', !!r3 && r3.sweeps === 2 && r3.stop === 'nothing', JSON.stringify(r3));
+    T.ok('staying on through the next part takes more of the same ground', !!r2 && r2.sweeps === 4 && r2.stop === 'clean' && r2.sweeps > r.sweeps && pAfter === p2 + 1, JSON.stringify([r, r2]) + ' part ' + p2 + '->' + pAfter + ' ' + JSON.stringify(said.slice(-2)));
   }
 
   // 4. Ground with something you know to avoid is left alone.
@@ -90,7 +109,7 @@ const T = K.reporter('Work the ground');
     const pk0 = G.plantKnown;
     G.plantKnown = (pid) => pid === 'yarrow' || pk0.call(G, pid);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) t.plantSpecies[(2 + dx) + ',' + (6 + dy)] = 'yarrow';
-    const r = G.fieldDo('work');
+    const r = G.fieldDo('work:1');
     let left = 0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (detail[6 + dy][2 + dx] === 'plant') left++;
     T.ok('the patch you know to avoid is not swept', !!r && r.ok && left === 9 && r.sweeps === 2, JSON.stringify(r) + ' left ' + left);
@@ -104,14 +123,14 @@ const T = K.reporter('Work the ground');
   // 6. Not while an encounter holds you.
   reset(stand, PER);
   G.pendingEncounter = { kind: 'test' };
-  const r6 = G.fieldDo('work');
+  const r6 = G.fieldDo('work:1');
   T.ok('an encounter waiting: refused, nothing swept', !!r6 && !r6.ok && plantCells() === 27, JSON.stringify(r6));
   G.pendingEncounter = null;
   // ...and something that comes up mid-work stops it there.
   reset(stand, PER);
   const ci0 = G.cellInteract;
   G.cellInteract = function () { const r = ci0.apply(this, arguments); G.pendingEncounter = { kind: 'test' }; return r; };
-  const r7 = G.fieldDo('work');
+  const r7 = G.fieldDo('work:1');
   G.cellInteract = ci0; G.pendingEncounter = null;
   T.ok('an encounter mid-work stops it after that patch', !!r7 && r7.sweeps === 1 && r7.stop === 'interrupted', JSON.stringify(r7));
 

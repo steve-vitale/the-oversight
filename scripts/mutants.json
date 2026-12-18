@@ -6177,7 +6177,7 @@
    "area": "food",
    "why": "working the ground stops when the day part turns (time sets the yield)",
    "file": "src/js/fieldChoices.js",
-   "find": "if (G.dayPart !== part0 || s.day !== day0) { stop = 'time'; break; }",
+   "find": "if (G.dayPart >= end || s.day !== day0) { stop = 'time'; break; }",
    "replace": "if (false) { stop = 'time'; break; }",
    "checks": [
     {
@@ -6203,7 +6203,7 @@
    "area": "food",
    "why": "one press works patch after patch, not one patch",
    "file": "src/js/fieldChoices.js",
-   "find": "for (let i = 0; i < 12; i++) {\n      if (busy()) { stop = 'interrupted'; break; }",
+   "find": "for (let i = 0; i < 24; i++) {\n      if (busy()) { stop = 'interrupted'; break; }",
    "replace": "for (let i = 0; i < 1; i++) {\n      if (busy()) { stop = 'interrupted'; break; }",
    "checks": [
     {
@@ -6229,8 +6229,8 @@
    "area": "food",
    "why": "the promise says how many patches the time allows",
    "file": "src/js/fieldChoices.js",
-   "find": "return { sweeps: Math.floor((per - dt) / SWEEP_TICKS),",
-   "replace": "return { sweeps: Math.floor(per / SWEEP_TICKS),",
+   "find": "sweeps: Math.floor((per - dt + (n - 1) * per) / SWEEP_TICKS)",
+   "replace": "sweeps: Math.floor((per + (n - 1) * per) / SWEEP_TICKS)",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"
@@ -6244,6 +6244,19 @@
    "file": "src/js/fieldChoices.js",
    "find": "      if (busy()) { stop = 'interrupted'; break; }\n      if (G.dayPart",
    "replace": "      if (false) { stop = 'interrupted'; break; }\n      if (G.dayPart",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "forage-work-long-stay-short",
+   "area": "food",
+   "why": "the longer stay works on through the next part",
+   "file": "src/js/fieldChoices.js",
+   "find": "end = part0 + (parts === 2 ? 2 : 1);",
+   "replace": "end = part0 + 1;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"

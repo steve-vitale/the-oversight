@@ -399,7 +399,8 @@ function fieldHunt(P, ctx, turn) {
   return acted;
 }
 // Forage: stay and work the ground when the place offers it (one choice:
-// the sweeps run until the day part turns or the safe green is gone,
+// how long, until the bot's turn home; the sweeps run until then or until
+// the safe green is gone,
 // decisions-not-grind 2026-12-17); otherwise the patch the place's choices
 // put first (named plants you know before unfamiliar green), until it gives
 // nothing or the day turns.
@@ -407,9 +408,12 @@ function fieldForage(P, ctx, turn) {
   const s = P.st().scholar;
   let acted = 0;
   if (!(P.over() || P.inCombat() || P.part() >= turn || P.standoffRead())) {
-    const w = (P.fieldChoices() || []).find(c => c.id === 'work');
+    // stay until the bot's own turn home: the length that ends there
+    const want = Math.min(2, turn - P.part());
+    const ws = (P.fieldChoices() || []).filter(c => /^work:/.test(c.id));
+    const w = ws.find(c => c.id === 'work:' + want) || ws.find(c => c.id === 'work:1');
     if (w) {
-      const r = P.fieldDo('work');
+      const r = P.fieldDo(w.id);
       bump(ctx, 'plField_work');
       if (r && r.ok) { acted++; bump(ctx, 'plActions'); bump(ctx, 'plAct_Forage'); bump(ctx, 'plWorkSweeps', r.sweeps || 0); }
     }
