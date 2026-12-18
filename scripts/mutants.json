@@ -12512,6 +12512,123 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "instruments-competent-cook-never-released",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): a cook asked while fresh food is at risk goes back to their day once nothing is (the bots never released a cook)",
+   "file": "scripts/policies/competent.js",
+   "find": "      if (hasCook && freshKcal < COOK_ASK_KCAL / 3) releaseAsks(Game, 'cook', 0, ctx);",
+   "replace": "      if (false) releaseAsks(Game, 'cook', 0, ctx);",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-hearth-one-cutter",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): the clean side short with more creek water than the pile can boil, two woodcutters are asked, not one",
+   "file": "scripts/policies/competent.js",
+   "find": "    const woodWant = short ? HEARTH_WOOD_HANDS : (v.wood || 0) < 8 ? 1 : 0;",
+   "replace": "    const woodWant = (v.wood || 0) < 8 ? 1 : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-hearth-cutters-released-short",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): a stocked pile that still cannot boil the cistern keeps its cutters",
+   "file": "scripts/policies/competent.js",
+   "find": "    if ((v.wood || 0) >= WOOD_RELEASE && !short) releaseAsks(Game, 'wood', 0, ctx);",
+   "replace": "    if ((v.wood || 0) >= WOOD_RELEASE) releaseAsks(Game, 'wood', 0, ctx);",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-deadfall-while-cistern-low",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): the cistern low, no deadfall crew is asked: free hands are for the water runs",
+   "file": "scripts/policies/competent.js",
+   "find": "    if (process.env.COMPETENT_HEARTH !== '0' && cisternLow(Game)) { if (have) releaseAsks(Game, 'deadfall', 0, ctx); return 0; }",
+   "replace": "    // (no cistern read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-food-asks-kept",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): the evening forage and hunt asks end through the card once the stores hold twice the ask line",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (days == null || days < FOOD_ASK_DAYS * 2) return;",
+   "replace": "  if (true) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-food-asks-released-early",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): the food asks stand while the stores are under twice the ask line",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (days == null || days < FOOD_ASK_DAYS * 2) return;",
+   "replace": "  if (days == null) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-heed-no-fetch",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): warned thirsty at Haven with the well dry and an empty pack, the capable bearer hauls from the creek (it sat at 0 hydration 20 days a run)",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (warned(Game).thirsty && !(s.water || []).length) fetchAndBoil(Game, ctx);",
+   "replace": "    // (no haul)",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-fetch-boil.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-fetch-no-boil",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): the creek water is boiled at the hearth before it is drunk",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (Game.nearFire()) { Game.boilWater(); bump(ctx, 'capFetchBoiled'); }",
+   "replace": "  if (false) { bump(ctx, 'capFetchBoiled'); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-fetch-boil.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-dry-well-three-bottles",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): the well dry, the play-loop bearer fills more bottles at the creek (it has no Boil at home)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const want = dry && !process.env.PL_NODRYFILL ? DRY_WELL_BOTTLES : 3;",
+   "replace": "  const want = 3;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-dry-well.js"
+    }
+   ]
   }
  ]
 }

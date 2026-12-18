@@ -413,11 +413,60 @@ function heedWarnings(Game, ctx) {
     // The well, as competent's drinkSafe drinks it: fill, boil, drink.
     try { if ((s.water || []).length < 3) Game.fillWater(); } catch (e) { note(ctx, 'heed fill: ' + e.message); }
     try { if ((s.water || []).length) { Game.boilWater(); Game.doAction('drink'); } } catch (e) { note(ctx, 'heed drink: ' + e.message); }
+    if (warned(Game).thirsty && !(s.water || []).length) fetchAndBoil(Game, ctx);
   }
   const s1 = Game.state.scholar || {};
   if ((s1.kcal || 0) > k0) bump(ctx, 'capHeedAte');
   if ((s1.hydration || 0) > h0) bump(ctx, 'capHeedDrank');
   return 'home';
+}
+// The well dry at home (w7's depth audit, w6 2026-12-18): the hearth boils
+// the cistern's creek water at 6 L a log, and when the woodpile is empty (a
+// muster closes the woodlot: nobody cuts while the monster is within the
+// yard's reach) the clean side runs dry with creek water still held. Fill
+// Water says "The cistern is dry. Haul from a creek (risky water)", and the
+// capable bearer sat at Haven at 0 hydration for 20 days a run with an empty
+// pack. A player hauls it: travel to the nearest creek, pond or wetland the
+// map shows within reach (travelTargets), fill FETCH_BOTTLES, walk home, and
+// boil them at the hearth (Boil, the fire's own action), then drink. Only
+// with the well dry, warned thirsty and nothing in the pack. CAP_NOFETCH=1
+// is the A/B arm.
+const FETCH_BOTTLES = 4, FETCH_TRIES = 3, WATER_TILES = { creek: 1, pond: 1, wetland: 1 };
+function fetchAndBoil(Game, ctx) {
+  if (process.env.CAP_NOFETCH === '1' || Game.over || (Game.tbfight && !Game.tbfight.over)) return false;
+  const v = Game.state.village || {}, s = Game.state.scholar || {};
+  if (((v.water || {}).clean || 0) >= 1) return false;
+  const near = (Game.travelTargets() || []).filter(tt => {
+    if (tt.unknown) return false;
+    const t = Game.tileAt(tt.x, tt.y);
+    return t && WATER_TILES[t.type] && !(t.needsBridge && !t.bridged);
+  }).sort((p, q) => p.d - q.d);
+  bump(ctx, 'capFetchNeed');
+  if (!near.length) { bump(ctx, 'capFetchNoWater'); return false; }
+  // The nearest first; a refused way (a blockage on it) tries the next.
+  let there = false;
+  for (const tt of near.slice(0, FETCH_TRIES)) {
+    const ret = Game.travelTo(tt.x, tt.y);
+    if (Game.tbfight && !Game.tbfight.over) { bump(ctx, 'capFetchFight'); return false; }
+    if (Game.map.px === tt.x && Game.map.py === tt.y) { there = true; break; }
+    bump(ctx, 'capFetchRefused');
+    if (ctx) ctx.capFetchRefusedLast = (ret && (ret.kind || ret.blockType)) || 'refused';
+  }
+  if (!there) return false;
+  for (let i = 0; i < FETCH_BOTTLES && (s.water || []).length < FETCH_BOTTLES; i++) {
+    const n0 = (s.water || []).length;
+    Game.fillWater();
+    if ((s.water || []).length === n0) break;
+    bump(ctx, 'capFetchFilled');
+  }
+  C.thirstWalkHome(Game, ctx);
+  if (Game.tbfight && !Game.tbfight.over) { bump(ctx, 'capFetchFight'); return false; }
+  if (!Game.playerAtHaven()) { bump(ctx, 'capFetchNotHome'); return false; }
+  const h0 = s.hydration || 0;
+  if (Game.nearFire()) { Game.boilWater(); bump(ctx, 'capFetchBoiled'); }
+  if ((s.water || []).some(b => b.quality === 'clean')) Game.doAction('drink');
+  if ((s.hydration || 0) > h0) bump(ctx, 'capFetchDrank');
+  return true;
 }
 // The way home is blocked (lead 2026-12-18: the warned walk home was
 // blocked 141 of 246 times in the census, 136 of them one seed). competent's
@@ -1915,4 +1964,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
