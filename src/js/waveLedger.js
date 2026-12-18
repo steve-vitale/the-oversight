@@ -19,6 +19,8 @@
 //   - callNextWaveEarly() -> {ok, wave?, why?}: Haven calls the next wave now (the Haven row)
 //   - waveCalendarDawn(): the dawn beats (the next date on the schedule, the call opening)
 //   - waveCalendarReport() -> {arrived, called, calls, shift, dates}: measurement read
+//   - waveArrivals() -> {wave: the first day it aired}: measurement read (goals)
+//   - earlyCalls() -> [{wave, day, village, dueDay, by}]: every early call taken, measurement read (goals)
 // rules:
 //   - calendar_not_kills: unlockedWave() is the calendar's top wave plus the waves Haven called early; kills never move the clock (code: game.js unlockedWave, calendarWave)
 //   - harsh_land_sooner: a land whose own food over the run's first season sits under 1 brings every date sooner, up to calendar.harsh.maxShift (code: waveCalendarShift)
@@ -347,14 +349,14 @@
       const day = ((this.state.scholar) || {}).day || 1;
       const ec = this.waveCalendarCfg().earlyCall;
       c.called[o.next] = day;
-      c.calls.push({ wave: o.next, day, dueDay: o.dueDay, by: this.villagerId || null });
+      c.calls.push({ wave: o.next, day, dueDay: o.dueDay, by: this.villagerId || null, village: 'haven' });
       try {
         const v = this.state.village;
         if (v) v.viewership = Math.max(0, (v.viewership == null ? (this.havenViewership ? this.havenViewership() : 12) : v.viewership) + (+ec.viewership || 0));
       } catch (e) { console.warn('[waveCalendar] viewership', e && e.message); }
       try { if ((ec.showmanship | 0) > 0 && this.ledgerAdd) this.ledgerAdd('showmanship', ec.showmanship | 0); } catch (e) { console.warn('[waveCalendar] showmanship', e && e.message); }
       const ord = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'][o.next] || ('wave ' + o.next);
-      try { this.sysSay(`📺 HAVEN CALLS FOR THE NEXT ACT! ${o.inDays} days ahead of schedule, the ${ord} draft goes to air tonight. The audience is on its feet — and its headliner's prize is ${(+ec.headlinerMult || 1) === 2 ? 'doubled' : '×' + (+ec.headlinerMult || 1)}.`); } catch (e) { console.warn('[waveCalendar] say', e && e.message); }
+      try { this.sysSay(`📺 HAVEN CALLS FOR THE NEXT ACT! The ${ord} draft airs tonight, ${o.inDays} days early: its headliner's prize ${(+ec.headlinerMult || 1) === 2 ? 'doubled' : '×' + (+ec.headlinerMult || 1)}.`); } catch (e) { console.warn('[waveCalendar] say', e && e.message); }
       try { this.checkWaveUnlockBeat(); } catch (e) { console.warn('[waveCalendar] unlock beat', e && e.message); }
       try { if (this.tele) this.tele('wave_called', { wave: o.next, day, dueDay: o.dueDay }); } catch (e) { console.warn('[waveCalendar] tele', e && e.message); }
       return { ok: true, wave: o.next, dueDay: o.dueDay, inDays: o.inDays };
@@ -380,8 +382,21 @@
         }
       } catch (e) { console.warn('[waveCalendar] dawn', e && e.message); }
     },
+    // waveArrivals / earlyCalls: the names the goals read (w5, part F).
+    waveArrivals() { // wired-exempt: measurement read (scripts/goals-eval.js waves-on-calendar, scripts/test-wave-calendar.js); no game behaviour reads it
+      const c = this.state && this.state.waveCalendar;
+      const out = {};
+      for (const [w, d] of Object.entries((c && c.arrived) || {})) out[w | 0] = d;
+      return out;
+    },
+    earlyCalls() { // wired-exempt: measurement read (scripts/goals-eval.js, scripts/test-wave-calendar.js); no game behaviour reads it
+      const c = this.state && this.state.waveCalendar;
+      return ((c && c.calls) || []).map(x => ({ wave: x.wave, day: x.day, village: x.village || 'haven', dueDay: x.dueDay, by: x.by || null }));
+    },
+    // The measurement reads never create state (observer purity): before the
+    // first dawn check they read an empty calendar.
     waveCalendarReport() { // wired-exempt: measurement read (scripts/test-wave-calendar.js, the depth panel); no game behaviour reads it
-      const c = this.waveCalendarState();
+      const c = (this.state && this.state.waveCalendar) || { arrived: {}, called: {}, calls: [] };
       const dates = {};
       for (let w = 2; w <= 6; w++) dates[w] = this.waveCalendarDay(w);
       return { arrived: Object.assign({}, c.arrived), called: Object.assign({}, c.called), calls: c.calls.slice(), shift: this.waveCalendarShift(), dates };

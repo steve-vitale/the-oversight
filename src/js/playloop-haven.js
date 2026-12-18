@@ -235,7 +235,9 @@
     on('[data-plh-later]', el => { ui.aside[el.dataset.plhLater] = day(); ui.more = false; rr(); });
     on('[data-plh-ask]', el => { ui.more = false; run(() => g.havenAnswer(el.dataset.plhAsk, el.dataset.c)); });
     on('[data-plh-person]', el => { ui.open = 'person'; ui.vid = el.dataset.plhPerson; ui.result = null; rr(); });
-    on('[data-plh-gather]', el => run(() => { ui.result = null; return g.havenGatherDo(el.dataset.plhGather); }));
+    // The early call closes the list once taken: the System's on-air line is
+    // the answer, and it shows on the evening screen, not under a list.
+    on('[data-plh-gather]', el => run(() => { ui.result = null; const id = el.dataset.plhGather; const r = g.havenGatherDo(id); if (/^wave:/.test(id) && r && r.ok) ui.open = null; return r; }));
     on('[data-plh-do]', el => {
       const id = el.dataset.plhDo, arg = el.dataset.arg;
       const act = (g.havenPersonActs(ui.vid) || []).find(a => a.id === id);

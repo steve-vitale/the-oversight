@@ -12687,6 +12687,40 @@
      "cmd": "scripts/test-wave-calendar.js"
     }
    ]
+  },
+  {
+   "id": "calendar-arrivals-create-state",
+   "area": "combat",
+   "why": "the goals' measurement read creates the calendar it reads (an observer that writes Game.state)",
+   "edits": [
+    {
+     "file": "src/js/waveLedger.js",
+     "find": "const c = this.state && this.state.waveCalendar;\n      const out = {};",
+     "replace": "const c = this.waveCalendarState();\n      const out = {};"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
+  },
+  {
+   "id": "calendar-early-calls-lose-the-call",
+   "area": "combat",
+   "why": "earlyCalls() reads the called map and loses the call's day and village, so the goal cannot count early calls",
+   "edits": [
+    {
+     "file": "src/js/waveLedger.js",
+     "find": "return ((c && c.calls) || []).map(x => ({ wave: x.wave, day: x.day, village: x.village || 'haven'",
+     "replace": "return ((c && c.calls) || []).map(x => ({ wave: x.wave, day: x.dueDay, village: x.village || 'haven'"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
   }
  ]
 }

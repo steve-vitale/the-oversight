@@ -43,6 +43,12 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   const S = G.state;
   const C = G.waveCalendarCfg();
   const EC = C.earlyCall;
+  {
+    const keep = S.waveCalendar; delete S.waveCalendar;
+    const a = G.waveArrivals(), e = G.earlyCalls(), r = G.waveCalendarReport();
+    ok('the measurement reads never create the calendar (observer purity)', S.waveCalendar === undefined && Object.keys(a).length === 0 && e.length === 0 && r && Object.keys(r.arrived).length === 0, JSON.stringify({ a, e }));
+    if (keep !== undefined) S.waveCalendar = keep;
+  }
   const fresh = () => {
     S.waveCalendar = { arrived: {}, called: {}, calls: [], callSaid: {} };
     S._waveAnnounced = null;
@@ -146,6 +152,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   ok('  the System says it on air', /HAVEN CALLS FOR THE NEXT ACT/.test(text), text.slice(0, 300));
   ok('  the wave lands at once (the unlock beat fires)', S._waveAnnounced === 2 && /Wave 2 talent/.test(text), String(S._waveAnnounced));
   ok('  its arrival day is recorded', S.waveCalendar.arrived[2] === 3, JSON.stringify(S.waveCalendar.arrived));
+  ok('  the goals read it: waveArrivals() {wave: first day}', G.waveArrivals()[2] === 3 && G.waveArrivals()[1] != null && G.waveArrivals()[3] == null, JSON.stringify(G.waveArrivals()));
+  ok('  and earlyCalls() lists the call', G.earlyCalls().length === 1 && G.earlyCalls()[0].wave === 2 && G.earlyCalls()[0].day === 3 && G.earlyCalls()[0].village === 'haven', JSON.stringify(G.earlyCalls()));
   ok('  the next date goes on the schedule', /ON THE SCHEDULE — the third draft airs around day 30/.test(text), text.slice(0, 400));
   ok('the next call waits on mastering wave 2', !(G.waveEarlyCallOffer() || {}).ok && !row());
 

@@ -385,6 +385,8 @@ known kills score 2 ledger points instead of 1 (perTypeCap 2, never less than
 
 ## Implementation
 
+**Superseded 2026-12-18: the exam calendar.** Steve chose the option "Calendar, early call", whose text reads: "Waves come by date on the 30-day seasons the ladder already uses. Kills pay in XP, codex, standing and loot. A village that has mastered its wave can call the next one early, for bigger rewards and the audience." Each wave now airs on its date (`src/data/wave-ledger.json` `calendar.arrivalDay`: wave 2 day 12, 3 day 30, 4 day 60, 5 day 90, 6 day 120, sooner in a harsh land; set by sim), whatever the kills or Standing. The ledger below still scores kills (perTypeCap, counter kills) and feeds the ladder; `barsPerWave` is now each wave's **mastery bar**: the bar met and the wave's held places cleared, Haven may call the next wave early (a Haven row). The day floors and the Standing gate on waves 4-5 (with its readiness deferral, plenty cap and peak ratchet) are retired. Code: `src/js/waveLedger.js` (calendar), `game.js unlockedWave`; proof: `scripts/test-wave-calendar.js`. The text below is the history of the old clock.
+
 - `wave` field on each monster in `src/data/monsters.json` (schema allows it;
   `pierce` added to the schema 2026-10-10 — the armor-pierce hook's first real
   assignments).
