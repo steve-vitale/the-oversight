@@ -1212,3 +1212,23 @@ On a god dropping its kit, verbatim, chat 2026-12-17:
 - Food pressure should produce decisions: whom to send, whether to ration, whether to risk a hunt, trade or move, and what to put by. It should not produce daily gathering clicks.
 - Every gap found is tracked to an owner in `evidence/2026-12-17/GAPS.md`.
 - A god is at the end game. The build brain does not trade away the abilities a godhood rests on.
+
+## Gardens, seasons and run length (2026-12-18)
+
+The question: gardens now use real plot sizes, yields and labour, but sims
+land in mid-October, so a garden sown then cannot ripen before the run ends.
+How should "gardens are worth it" be judged?
+
+Steve, verbatim, chat 2026-12-18:
+
+> "Sims should vary. Garden magic is the only way to cultivate in winter.
+> The game isn't supposed to take crazy long. Growing things without garden
+> magic should be basically pointless. Greenhouse needed to grow in winter."
+
+### What follows directly
+
+- Sims land in varied seasons and places, not only mid-October Ohio. Measurement suites judge across varied landings.
+- Without garden magic, growing food is basically pointless. Ordinary beds stay in the game but give little for the labour; they are not a food plan.
+- Garden magic (the gardening abilities, powered by food) is what makes a garden pay.
+- In winter, nothing grows without garden magic, and winter growing needs a greenhouse.
+- Runs must not get long to let a garden pay off. "Worth it" is judged inside a normal run, not by stretching runs.

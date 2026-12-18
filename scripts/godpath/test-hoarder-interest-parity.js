@@ -61,8 +61,9 @@ const K=require('./lib'),T=K.reporter('hoarder-interest-parity');
  BA.dayTick=function(g){calls++;opening=g.pantryKcal();const r=original.call(this,g);closing=g.pantryKcal();return r;};
  // VILLAGE PRESSURE (2026-11-15, design change on purpose): day 85 is winter on this seed, so the lean-season
 // food cut and upkeep empty the 10000 kcal before dawn. The parity question is the payoff itself: hold both neutral here.
-const _lean=G.seasonFoodFactor,_upk=G.villageUpkeepDue;G.seasonFoodFactor=()=>1;G.villageUpkeepDue=()=>0;
-try{G.endDay();}finally{BA.dayTick=original;G.seasonFoodFactor=_lean;G.villageUpkeepDue=_upk;}
+// WORK FOOD (2026-12-17, design change on purpose): with work food on there is no flat day production; this check is about the flat day path (WORKFOOD off), work food has its own proof in scripts/test-work-food.js.
+const _lean=G.seasonFoodFactor,_upk=G.villageUpkeepDue,_wf=G.data.characterGen.workFood.on;G.seasonFoodFactor=()=>1;G.villageUpkeepDue=()=>0;G.data.characterGen.workFood.on=false;
+try{G.endDay();}finally{BA.dayTick=original;G.seasonFoodFactor=_lean;G.villageUpkeepDue=_upk;G.data.characterGen.workFood.on=_wf;}
  T.ok('real endDay invokes the payoff once at the next dawn',calls===1&&s.day===86&&v.hoarderInterest?.day===86);
  T.ok('actual dawn food movement equals the clipped NPC interest',closing-opening===v.hoarderInterest?.paid[npc]?.kcal&&closing>opening);
  T.done();

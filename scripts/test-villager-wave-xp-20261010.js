@@ -103,7 +103,11 @@ const ok = (name, cond, detail) => {
   ok('alreadyDead does NOT feed wavesFaced', faced().memory_projector === undefined, JSON.stringify(faced()));
 
   // ---- 6. evade does NOT feed ----
+  // Design change 2026-12-17 (dice census): seeing it first is built-up
+  // wariness, not a coin, so the evade is prepared by its cause: a villager
+  // already on edge reads the next one first.
   resetDeeds(); setVhp(100);
+  { const ag = Game.agencyOf(vid); ag.wary = ag.wary || {}; ag.wary[vid] = 0.99; }
   rec = Game.fieldFight(vid, W2E, null, { awareness: true, rng: rng(0.001) });
   ok('evade outcome', rec.outcome === 'evade', 'got ' + rec.outcome);
   ok('evade does NOT feed wavesFaced', faced().memory_projector === undefined, JSON.stringify(faced()));

@@ -145,13 +145,27 @@ async function main() {
 
   // ---- phase 4: existing return path brings them home ----
   if (!OLD_BEHAVIOR) {
-    for (let p = 0; p < 4; p++) Game.advancePart();
+    // WORK FOOD (2026-12-17, design change on purpose): a forager is out for
+    // the daylight left and home by night (villager-objectives.js objDepart,
+    // a forager's day), not the fixture's 8 parts. The unflipped villager's
+    // claim is that gossip did not turn them back: through their own trip
+    // they stay out and are never set returning, and only the end of their
+    // own day brings them home.
+    const nearDur = (v.away[near] || {}).duration || 0;
+    let nearTurned = false, nearEarly = false;
+    for (let p = 0; p < 4; p++) {
+      Game.advancePart();
+      if (st(near) === 'returning' || Game.objOf(near).retreatCause) nearTurned = true;
+      if (p + 1 < nearDur && !v.away[near]) nearEarly = true;
+    }
     const n1 = Game.npcNode(far1), n3 = Game.npcNode(far2);
     check('return path: flipped villager 1 home', !v.away[far1] && n1.nx === hx && n1.ny === hy,
       'away=' + !!v.away[far1] + ' node=' + (n1 && n1.nx + ',' + n1.ny));
     check('return path: flipped villager 2 home', !v.away[far2] && n3.nx === hx && n3.ny === hy,
       'away=' + !!v.away[far2] + ' node=' + (n3 && n3.nx + ',' + n3.ny));
-    check('return path: unflipped villager still away', !!v.away[near], 'away=' + !!v.away[near]);
+    check('return path: unflipped villager out through their own trip, never turned back',
+      nearDur > 0 && !nearTurned && !nearEarly && (!!v.away[near] || nearDur <= 4),
+      'duration=' + nearDur + ' turned=' + nearTurned + ' early=' + nearEarly + ' away=' + !!v.away[near]);
   }
 
   // ---- phase 5: table sanctity gate (hard gate on the new row) ----

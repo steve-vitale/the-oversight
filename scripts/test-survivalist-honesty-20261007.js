@@ -45,26 +45,30 @@ const s = () => Game.state.scholar;
   s().trauma = 0; Game.state.weather = 'clear';
 
   console.log('1. meal water honesty');
+  // RE-PINNED 2026-12-17 (design change, agent/w11, the hall's cup): the hall
+  // meal no longer hands over a 1L bottle; the bearer drinks from the cistern
+  // at the table (havenWork.js hallCup). The honesty rule is unchanged: water
+  // is named only when it was really drunk, and a dry cistern invents none.
   Game.state.village.pantry = [{ name: 'beans', kcalEach: 100, units: 50, spoilDay: 999 }];
   Game.state.village.water.clean = 0;
-  s().kcal = 0; s().water = [];
+  s().kcal = 0; s().water = []; s().hydration = 40;
   says.splice(0);
   Game.villageMeal();
-  check('dry cistern: no "+1L water" claim', !/\+1L water/.test(lastSay(3)), lastSay(3).slice(0, 150));
-  check('dry cistern: no phantom bottle', (s().water || []).length === 0, `bottles=${(s().water || []).length}`);
+  check('dry cistern: no water-drunk claim', !/L from the cistern/.test(lastSay(3)), lastSay(3).slice(0, 150));
+  check('dry cistern: no phantom bottle and no phantom drink', (s().water || []).length === 0 && s().hydration === 40, `bottles=${(s().water || []).length} hydration=${s().hydration}`);
   Game.state.village.water.clean = 5;
   says.splice(0);
   Game.villageMeal();
-  check('wet cistern: claims +1L water', /\+1L water/.test(lastSay(3)), lastSay(3).slice(0, 150));
-  check('wet cistern: bottle actually added', (s().water || []).length === 1, `bottles=${(s().water || []).length}`);
-  check('wet cistern: exactly 1L drawn', Math.floor(Game.state.village.water.clean) === 4, `cistern=${Game.state.village.water.clean}`);
+  check('wet cistern: claims 2L drunk', /You drink 2L from the cistern/.test(lastSay(3)), lastSay(3).slice(0, 150));
+  check('wet cistern: the drink actually happened, no bottle', s().hydration === 100 && (s().water || []).length === 0, `hydration=${s().hydration} bottles=${(s().water || []).length}`);
+  check('wet cistern: exactly 2L drawn', Math.floor(Game.state.village.water.clean) === 3, `cistern=${Game.state.village.water.clean}`);
   // hungry path still honest about water
   Game.state.village.pantry = [];
   Game.state.village.water.clean = 3;
-  s().water = []; says.splice(0);
+  s().water = []; s().hydration = 60; says.splice(0);
   Game.villageMeal();
-  check('empty pantry: still names the water gift', /1L water/.test(lastSay(3)), lastSay(3).slice(0, 150));
-  check('empty pantry: bottle added', (s().water || []).length === 1, '');
+  check('empty pantry: still names the water drunk', /You drink 1L from the cistern/.test(lastSay(3)), lastSay(3).slice(0, 150));
+  check('empty pantry: the drink happened', s().hydration === 100 && Math.floor(Game.state.village.water.clean) === 2, `hydration=${s().hydration}`);
 
   console.log('2. sleep wake reports NET health');
   Game.state.village.pantry = [{ name: 'beans', kcalEach: 100, units: 50, spoilDay: 999 }];

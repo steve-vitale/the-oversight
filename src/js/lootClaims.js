@@ -49,22 +49,41 @@
       return L;
     },
     // Who could reach a spot first: the nearest other haven (by its people
-    // out on the ground) or Haven's own people out working. The chance falls
-    // with the walk from their fire.
+    // out on the ground) or Haven's own people out working. The search
+    // falls with the walk from their fire.
+    // SEARCHED, NOT ROLLED (w5 2026-12-17; Steve: "ver few things in this
+    // should be 'dice3 driven"): each day a haven's people range over the
+    // ground, their search of a spot adds up (the old chance a day, by the
+    // walk) and the spot is theirs when it reaches 1. Haven's own count only
+    // on days someone is out, and the one who takes it is the one whose
+    // errand is nearest it (from Haven when the errand has no place).
     _lootTaker(spot, rate) {
       const cands = [];
       for (const ov of (this.state.otherVillages || [])) {
         if (!ov || ov.x == null || ov.destroyed || ov.dead) continue;
-        cands.push({ kind: 'haven', v: ov, d: dist(ov, spot) });
+        cands.push({ kind: 'haven', v: ov, d: dist(ov, spot), key: 'haven:' + ov.id });
       }
       const hv = this.state.village;
       if (hv) {
-        const away = Object.keys(hv.away || {}).filter(id => id !== this.villagerId);
-        if (away.length) cands.push({ kind: 'ours', who: away[Math.floor(Math.random() * away.length)], d: dist({ x: hv.px ?? 4, y: hv.py ?? 4 }, spot) });
+        const home = { x: hv.px ?? 4, y: hv.py ?? 4 };
+        let best = null;
+        for (const id of Object.keys(hv.away || {}).sort()) {
+          if (id === this.villagerId) continue;
+          const a = hv.away[id] || {};
+          const at = (a.nx != null && a.ny != null) ? { x: a.nx, y: a.ny } : home;
+          const d = dist(at, spot);
+          if (!best || d < best.d) best = { kind: 'ours', who: id, d, key: 'ours' };
+        }
+        if (best) cands.push(best);
       }
+      const sk = spot.id || ((spot.x || 0) + ',' + (spot.y || 0));
       for (const c of cands) {
         const p = rate * Math.max(0.1, 1 - c.d / 8);
-        if (Math.random() < p) return c;
+        if (this.tallyCause('lootTake', sk + '|' + c.key, p)) {
+          const T = (this.state.causeTally || {}).lootTake || {};
+          for (const k of Object.keys(T)) if (k.indexOf(sk + '|') === 0) delete T[k];
+          return c;
+        }
       }
       return null;
     },

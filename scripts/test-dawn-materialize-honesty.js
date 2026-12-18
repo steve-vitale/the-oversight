@@ -162,6 +162,19 @@ function livePick(Game, vid, hx, hy) {
     process.exit(2);
   }
 
+  // LEAN WINTER (2026-12-17, design change on purpose): temperate winters
+  // are now lean (villagePressure.js isLeanSeason), and a lean winter turns
+  // Haven to food work, so the gear hold rarely wins a winter dawn. This
+  // fixture proves the brain acts out its commitment, not the season: it
+  // runs outside a lean season.
+  Game.isLeanSeason = () => false;
+  // WORK FOOD (2026-12-17, design change on purpose): a Haven short of food
+  // turns its people to food work (villager-objectives.js work_food_labour),
+  // so at setup (about two days of food for twelve) every dawn is a food
+  // trip. This fixture proves the brain acts out its commitment, not the
+  // pantry: the stores are stocked so Haven is not short.
+  try { Game.stockPantry(400000, 'fixture stores'); } catch (e) { fail('fixture: could not stock the pantry', { err: String(e && e.message || e) }); }
+  if (Game.havenFoodNeed && Game.havenFoodNeed() > 0) fail('fixture: Haven still short of food', { need: Game.havenFoodNeed() });
   const prep = prepConflict(Game);
   if (!prep) { out({ skip: 'no living villagers' }); process.exit(2); }
   const { hx, hy, vid } = prep;

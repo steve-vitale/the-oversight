@@ -2720,7 +2720,14 @@
         }
       } catch (e2) {}
       var pid = this.apRollEncounter();
-      if (pid && typeof this.apStartEncounter === 'function') {
+      // Seen coming (review 2026-12-17): the stranger stands on this place
+      // and the standoff answers them (alienPlayers.js strangerSight); the
+      // fight starts only from there.
+      if (pid && this.state.strangerNear) {
+        // One stranger on a place at a time.
+      } else if (pid && typeof this.strangerSight === 'function') {
+        if (!this.strangerSight(pid) && typeof this.apStartEncounter === 'function') this.apStartEncounter(pid);
+      } else if (pid && typeof this.apStartEncounter === 'function') {
         this.apStartEncounter(pid);
       }
     } catch (e) {}
@@ -2784,12 +2791,23 @@
         cands.push({ rid: roster[i], pos: pos, d: d });
       }
       cands.sort(function (a, b) { return a.d - b.d; });
+      var inFight = {};
       for (var k = 0; k < Math.min(4, cands.length); k++) {
         var rid = cands[k].rid, vp = cands[k].pos;
         var ally = this.tbHumanFighter(rid, 'villager', vp);
-        if (ally) fighters.push(ally);
+        if (ally) { fighters.push(ally); inFight[rid] = 1; }
       }
-    } catch (e) {}
+      // Your party is WITH you (party.js joins them to every monster fight,
+      // beyond four squares): a stranger's fight too. (Review 2026-12-17:
+      // "You're on your own." printed while the party stood there.)
+      var pm = (typeof this.partyMembers === 'function') ? this.partyMembers() : [];
+      for (var q = 0; q < pm.length; q++) {
+        if (inFight[pm[q]]) continue;
+        var ppos = vpos[pm[q]] || { mx: px, my: py };
+        var pal = this.tbHumanFighter(pm[q], 'villager', ppos);
+        if (pal) { fighters.push(pal); inFight[pm[q]] = 1; }
+      }
+    } catch (e) { console.warn('[alien] party join', e); }
     // Normalize the person-fighter for the combat engine.
     fighter.telegraph = null;
     fighter.moveLeft = 0; fighter.acted = false;
@@ -2854,6 +2872,15 @@
     var self = this;
     function endTurn() { try { self.tbEndCheck(); } catch (e) {} }
 
+    // 0. CAUGHT UNAWARE (strangerFight from cover or unseen): they spend
+    // their first turn finding you.
+    if (m.hesitate > 0) {
+      m.hesitate -= 1;
+      this.say(mName + ' turns, looking for where you came from.');
+      endTurn();
+      return;
+    }
+
     // 1. RETREAT STANCE (Steve 2026-10-07): broke personas can't afford
     // another body — at critical HP they break off instead of dying.
     try {
@@ -2897,6 +2924,19 @@
       try { this.drama('alienHeavyHit', cx, cy); } catch (e) {}
       m.apSpent = 1; // recovery: the strike took it out of them
       try { this.tbRefreshTelegraphUI(); } catch (e) {}
+      endTurn();
+      return;
+    }
+
+    // 2b. A RAISED BEAM fires (alienPlayers.js apFireBeam): the raise was
+    // last turn's whole action, pointed down a lane; this turn it fires
+    // down that lane from where they stand. Out of the lane, or behind
+    // something solid, it finds no one. (Review 2026-12-17: the raise and
+    // the hit used to land on one turn, with nothing to answer it.)
+    if (m.telegraph && m.telegraph.kind === 'apBeam') {
+      try { if (typeof this.apFireBeam === 'function') this.apFireBeam(m); else m.telegraph = null; }
+      catch (eB) { console.warn('[alien] beam fire', eB); m.telegraph = null; }
+      try { this.tbRefreshTelegraphUI(); } catch (eB2) { console.warn('[alien] refresh', eB2); }
       endTurn();
       return;
     }
@@ -2970,7 +3010,7 @@
     // counterplay on turn zero is not a fight, it's an execution.
     if (!(m.apSpent > 0) && (m.apTurns || 0) > 1) {
       try {
-        if (typeof this.apMaybeBeamAttack === 'function' && this.apMaybeBeamAttack(m)) {
+        if (typeof this.apMaybeBeamAttack === 'function' && this.apMaybeBeamAttack(m, t)) {
           try { this.tbRefreshTelegraphUI(); } catch (e6b) {}
           endTurn(); return;
         }

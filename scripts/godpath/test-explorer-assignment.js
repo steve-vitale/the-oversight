@@ -58,9 +58,12 @@ const K = require("./lib"),
     !!v.godpathFieldDiscoveries?.[id]?.[pid] &&
       !v.godpathDeeds?.[id]?.field_truth_shared,
   );
+  // WHO SAW (w5 2026-12-17): the System feed naming the plant to you teaches
+  // only someone watching (at your side or curious), so a steady forager
+  // writes it from their own fieldwork.
   T.ok(
-    "System feed can make the final personal store write redundant without erasing the discovery",
-    fieldReturn === false,
+    "with nobody curious watching the feed, the forager's own fieldwork writes the plant",
+    fieldReturn === true,
   );
   v.homecomingFireside = true;
   G.firesideTeaching(true);
@@ -74,6 +77,13 @@ const K = require("./lib"),
   T.ok(
     "ordinary work does not transfer accomplishment to the bearer",
     !v.godpathDeeds?.[me]?.field_truth_shared,
+  );
+  fresh();
+  G.getPerson(id).personality.curiosity = "curious";
+  forage();
+  T.ok(
+    "System feed can make the final personal store write redundant without erasing the discovery",
+    fieldReturn === false && !!v.godpathFieldDiscoveries?.[id]?.[pid],
   );
   fresh(false);
   forage();

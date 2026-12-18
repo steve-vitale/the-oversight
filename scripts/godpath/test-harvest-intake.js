@@ -61,7 +61,9 @@ const K = require('./lib'), T = K.reporter('harvest-intake');
   T.ok('eating a stolen ration credits its producer rather than the thief or victim', rec()?.harvestKcal[producer] === 150 && !rec()?.harvestKcal[npc] && !rec()?.harvestKcal[me]);
 
   fresh(); v.health = { [npc]: 10 }; G.npcNeeds(npc).hunger = 60; v.pantry = [food(12)];
-  const homeMeal = G.villagerMealDay(npc, G.getPerson(npc), v, { cookId: null });
+  // WORK FOOD (2026-12-17, design change on purpose): with work food on there is no flat day production; this check is about the flat day path (WORKFOOD off), work food has its own proof in scripts/test-work-food.js.
+  const wf = G.data.characterGen.workFood.on; G.data.characterGen.workFood.on = false;
+  let homeMeal; try { homeMeal = G.villagerMealDay(npc, G.getPerson(npc), v, { cookId: null }); } finally { G.data.characterGen.workFood.on = wf; }
   T.ok('real home meal separates personal production from pantry harvest', rec(npc) && near(rec(npc).kcal, homeMeal.ate) && near(rec(npc).harvestKcal[producer], homeMeal.drawn) && rec(npc).routes['personal-work'].kcal > 0);
   fresh(); v.health = { [npc]: 10 }; G.npcNeeds(npc).hunger = 60; v.pantry = [food(12)]; v.away = { [npc]: { sinceDay: s.day, duration: 2 } };
   const awayMeal = G.villagerMealDay(npc, G.getPerson(npc), v, { cookId: null });

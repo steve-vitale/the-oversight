@@ -7,6 +7,7 @@
 //   - corpseButcher(cid), eatCannibal(idx), humanMeatItem()
 //   - fearOf(vid, target), addFear(vid, target, n), avgFearOf(target), fearWeakness(target)
 //   - psychoIntro(char), mantleWatch()
+//   - nightWakers(exclude) -> [{id, why}] who is up near the stores at night
 //   - corruptionTick() (per-part: cravings, fear decay, NPC drift, events)
 //   - npcCannibalTick(), temptTick(), darkShowBeat(kind)
 // rules:
@@ -570,6 +571,37 @@
           Math.max(Math.abs(c.mx - (s.mx ?? 4)), Math.abs(c.my - (s.my ?? 4))) <= 1) || null;
       } catch (e) { return null; }
     },
+    // nightWakers(exclude): who is actually awake near the stores at night
+    // (Lead from canon, 2026-12-17: 'anyone actually awake near the stores
+    // at night sees'). Home, living, not away, not the excluded one; in the
+    // order they would notice: a posted watch (patrol) first, then whoever
+    // tends the fire (the 'tend' chore), the sick at home and the one who
+    // doctors them, then light sleepers by temperament (restless, fidgety,
+    // anxious: the ones who eat small and often and lie awake). No roll.
+    nightWakers(exclude) {
+      var v = this.state.village || {};
+      var self = this;
+      var home = (v.roster || []).filter(function (id) {
+        return id !== exclude && id !== self.villagerId && !(v.away && v.away[id]) && !((self.vpOf && self.vpOf(id)) || {}).dead;
+      });
+      var out = [], seen = {};
+      var add = function (id, why) { if (id && home.indexOf(id) >= 0 && !seen[id]) { seen[id] = 1; out.push({ id: id, why: why }); } };
+      var task = function (id) { return (v.assignments && v.assignments[id] && v.assignments[id].task) || null; };
+      home.forEach(function (id) { if (task(id) === 'patrol') add(id, 'watch'); });
+      home.forEach(function (id) { if (task(id) === 'tend') add(id, 'fire'); });
+      var sickHome = home.filter(function (id) { return v.sick && v.sick[id]; });
+      sickHome.forEach(function (id) { add(id, 'sick'); });
+      if (sickHome.length) {
+        var carer = null;
+        try { carer = this.campHealerId ? this.campHealerId('haven') : null; } catch (e) { console.warn('[psycho] carer', e); }
+        add(carer, 'carer');
+      }
+      home.forEach(function (id) {
+        var t = self.npcTemper ? self.npcTemper(id) : null;
+        if (t === 'restless' || t === 'fidgety' || t === 'anxious') add(id, 'light');
+      });
+      return out;
+    },
     // ============ PSYCHO VIOLENCE (Steve 2026-10-13) ============
     // Malicious psychos can escalate: theft -> intimidation -> attack.
     // RARE by design — violence needs motives, not dice. Each stage requires
@@ -611,17 +643,42 @@
           var corruption = (v.corruption || {})[psychoId] || 0;
           var hungry = (v.hungryDays || 0) > 0;
 
+          // THE URGE, NOT A ROLL (w5 2026-12-17; Steve: "ver few things in
+          // this should be 'dice3 driven"): each day off cooldown adds to
+          // the psycho's urge for the next step (the old chance a day, so
+          // hunger and corruption still drive it); the act comes when the
+          // urge reaches 1. Who saw: whoever is on watch (a patrol
+          // assignment), or you at the fire for a daytime act.
+          var watchers = Object.keys(v.assignments || {}).filter(function (id) {
+            return id !== psychoId && v.assignments[id] && v.assignments[id].task === 'patrol' && roster.indexOf(id) >= 0;
+          });
+          var youHome = !!(this.playerAtHaven && this.playerAtHaven());
+          // The one they go for: the weakest (lowest health), then roster order.
+          var weakest = function (ids) {
+            return ids.slice().sort(function (a, b) {
+              var ha = ((v.health || {})[a] == null ? 100 : v.health[a]), hb = ((v.health || {})[b] == null ? 100 : v.health[b]);
+              return ha - hb || roster.indexOf(a) - roster.indexOf(b);
+            })[0];
+          };
           // STAGE 0 -> 1: Theft. Trigger: hunger + opportunity + corruption.
           // ~2% per day when conditions align (roughly once per 50 days).
           if (ps.stage === 0) {
             var theftChance = 0.02;
             if (hungry) theftChance += 0.02;
             if (corruption >= 40) theftChance += 0.01;
-            if (Math.random() < theftChance) {
-              // Steal from pantry
+            if (this.tallyCause('psycho', psychoId + ':theft', theftChance, 0)) {
+              // Steal from pantry, in the night: seen by whoever is up near
+              // the stores (nightWakers: the watch, the fire, the sick and
+              // their carer, the light sleepers). Nobody up, nobody saw.
+              var wakers = this.nightWakers ? this.nightWakers(psychoId) : [];
               try {
-                if (this.recordCrime) this.recordCrime('theft', { villain: psychoId, witnessed: Math.random() < 0.6 });
-                this.say('🌙 Something went missing from the pantry in the night. ' + psychoName + ' was seen near the stores, but no one can prove anything.');
+                if (this.recordCrime) this.recordCrime('theft', { villain: psychoId, witnessed: wakers.length > 0 });
+                // Say only what was seen, and by whom.
+                if (wakers.length) {
+                  var wk = wakers[0];
+                  var how = { watch: ', on watch,', fire: ', banking the fire,', sick: ', awake with fever,', carer: ', sitting up with the sick,', light: ', sleeping light as ever,' }[wk.why] || '';
+                  this.say('🌙 Something went missing from the pantry in the night. ' + (this.displayName ? this.displayName(wk.id) : 'Someone') + how + ' saw ' + psychoName + ' near the stores, but no one can prove anything.');
+                } else this.say('🌙 Something went missing from the pantry in the night. Nobody was up, and nobody saw who.');
                 ps.stage = 1;
                 ps.lastActDay = day;
                 v._psychoState[psychoId] = ps;
@@ -631,16 +688,17 @@
           // STAGE 1 -> 2: Intimidation. Trigger: prior theft, victim vulnerable.
           // ~10% per day after stage 1 (escalates within ~10 days if unchecked).
           else if (ps.stage === 1) {
-            if (Math.random() < 0.10) {
-              // Pick a vulnerable victim (low status, not bold)
+            if (this.tallyCause('psycho', psychoId + ':threat', 0.10, 0)) {
+              // Pick a vulnerable victim: the weakest
               var candidates = roster.filter(function (id) {
                 return id !== psychoId && id !== this.villagerId;
               }, this);
               if (candidates.length) {
-                var victim = candidates[Math.floor(Math.random() * candidates.length)];
+                var victim = weakest(candidates);
+                ps.victim = victim;
                 var vname = this.displayName ? this.displayName(victim) : 'a villager';
                 try {
-                  if (this.recordCrime) this.recordCrime('threat', { villain: psychoId, victim: victim, witnessed: Math.random() < 0.7 });
+                  if (this.recordCrime) this.recordCrime('threat', { villain: psychoId, victim: victim, witnessed: youHome || watchers.some(function (id) { return id !== victim; }) });
                   this.say('👁️ ' + psychoName + ' cornered ' + vname + ' away from the fire. No one heard the words, but ' + vname + ' hasn\'t been the same since.');
                   // Fear effect
                   try {
@@ -661,12 +719,13 @@
           else if (ps.stage === 2) {
             var attackChance = 0.05;
             if (hungry && corruption >= 50) attackChance += 0.05; // desperate
-            if (Math.random() < attackChance) {
+            if (this.tallyCause('psycho', psychoId + ':attack', attackChance, 0)) {
               var targets = roster.filter(function (id) {
                 return id !== psychoId && id !== this.villagerId;
               }, this);
               if (targets.length) {
-                var target = targets[Math.floor(Math.random() * targets.length)];
+                // The one they cornered before, if still here; else the weakest.
+                var target = (ps.victim && targets.indexOf(ps.victim) >= 0) ? ps.victim : weakest(targets);
                 var tname = this.displayName ? this.displayName(target) : 'a villager';
                 try {
                   this.say('🔪 ' + psychoName + ' attacked ' + tname + '! The village erupts — this is beyond theft or threats.');

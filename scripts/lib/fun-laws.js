@@ -456,6 +456,62 @@ function deadTime(panel) {
   return out;
 }
 
+// ---------- the day budget (decisions, not chores) ----------
+// Every press the policy made, from fun-probe's ledger (place|function|verb|
+// class), per game day survived. A press is a decision when it answered a
+// fresh menu of two or more options with a pick that is not near-certain
+// (taken under 90% of the times it was offered, or offered under 20 times),
+// or an open event (a fight turn, a talk, the Table). Everything else is a
+// chore: a plain action, a one-option menu, a menu already answered, or the
+// obvious pick. Food work is named by its verb.
+const FOOD_VERB = /eat|drink|water|cook|clean|smoke|putaway|pantry|forage|gather|pick|dig|fish|hunt|harvest|sow|tend|render|shell|sort|test|nibble|packfood|stage|feed|meal|snare|trap|berr|root|nut|seed|garden|plant|butcher|carcass|skin/i;
+const PRESS_TYPE = { journeyStart: 'day', journeyStay: 'day', standoffStrike: 'standoff', standoffWalkOut: 'standoff', standoffMove: 'standoff', fightChoose: 'fight', areaDo: 'place', fieldDo: 'place', counterDo: 'home', gardenDo: 'home', havenGatherDo: 'haven', landmarkAct: 'landmark', heldAct: 'held', feedIt: 'feed', havenAnswer: 'haven', chooseAbility: 'offer', keepAbilities: 'offer', contestChoose: 'contest' };
+function obviousPick(r, fn, verb) {
+  const T = (r.decisions || {})[PRESS_TYPE[fn]];
+  if (!T || !verb) return null;
+  const avail = (T.avail || {})[verb] || 0, picks = (T.picks || {})[verb] || 0;
+  return avail >= 20 ? picks / avail : null;
+}
+function dayBudget(panel, opts = {}) {
+  const sure = opts.sure || 0.9;
+  const out = {};
+  for (const [p, rs] of Object.entries(byPolicy(panel))) {
+    const rows = {}; let days = 0, liveDays = 0;
+    for (const r of rs.filter(x => x.ledger)) {
+      const d = sum((r.trace || []).map(span)); days += d;
+      const obvious = {};
+      for (const [k, n] of Object.entries(r.ledger)) {
+        const [where, fn, verb, cls0] = k.split('|');
+        let cls = cls0;
+        if (cls0 === 'decision') { const o = obviousPick(r, fn, verb); if (o != null && o >= sure) { cls = 'obvious'; obvious[k] = 1; } }
+        const key = [where, fn, verb, cls].join('|');
+        const x = rows[key] || (rows[key] = { where, fn, verb, cls, presses: 0, runs: 0 });
+        x.presses += n; x.runs++;
+      }
+      // a live day holds at least one real decision (not obvious, not a chore)
+      for (const [dd, L] of Object.entries(r.ledgerDays || {})) if (Object.keys(L).some(k => { const c = k.split('|')[3]; return (c === 'decision' && !obvious[k]) || c === 'open'; })) liveDays++;
+    }
+    if (!days) continue;
+    const isDecision = (x) => x.cls === 'decision' || x.cls === 'open';
+    const list = Object.values(rows).map(x => Object.assign(x, { perDay: round(x.presses / days, 2), decision: isDecision(x), food: FOOD_VERB.test(x.fn + ' ' + x.verb) }));
+    list.sort((a, b) => b.presses - a.presses);
+    const tot = (f) => round(sum(list.filter(f).map(x => x.presses)) / days, 2);
+    const all = tot(() => true);
+    out[p] = {
+      runs: rs.filter(x => x.ledger).length, days,
+      pressesPerDay: all, decisionsPerDay: tot(isDecision), choresPerDay: tot(x => !isDecision(x)),
+      choreShare: all ? round(tot(x => !isDecision(x)) / all, 3) : null,
+      foodChoresPerDay: tot(x => !isDecision(x) && x.food), foodChoreShare: tot(x => !isDecision(x)) ? round(tot(x => !isDecision(x) && x.food) / tot(x => !isDecision(x)), 3) : null,
+      byWhere: Object.fromEntries(['haven', 'away', 'fight'].map(w => [w, { presses: tot(x => x.where === w), decisions: tot(x => x.where === w && isDecision(x)), chores: tot(x => x.where === w && !isDecision(x)) }])),
+      byClass: Object.fromEntries(['decision', 'open', 'obvious', 'single', 'repeat', 'action', 'nomenu'].map(c => [c, tot(x => x.cls === c)])),
+      liveDayShare: round(liveDays / days, 3),
+      top: list.slice(0, opts.top || 25).map(x => ({ where: x.where, fn: x.fn, verb: x.verb, cls: x.cls, perDay: x.perDay, food: x.food })),
+      topChores: list.filter(x => !isDecision(x)).slice(0, opts.top || 25).map(x => ({ where: x.where, fn: x.fn, verb: x.verb, cls: x.cls, perDay: x.perDay, food: x.food })),
+    };
+  }
+  return out;
+}
+
 // ---------- 7. readable failure ----------
 function havenWarning(r, t) {
   if (t.hungry > 0 || t.scattered) return true;
@@ -723,7 +779,7 @@ function analyze({ panel = [], dice = [], branch = [] }, opts = {}) {
     runs: { panel: panel.length, dice: dice.length, branch: branch.length }, policies: [...new Set(panel.map(r => r.policy))].sort(), horizon,
     choice: meaningfulChoice(states), spread: choiceSpread(panel), states,
     agency: agency(panel), dice: dice.length ? diceShare(panel, dice) : null,
-    ladder: ladder(panel), tension: tension(panel), dead: deadTime(panel), readable: readable(panel),
+    ladder: ladder(panel), tension: tension(panel), dead: deadTime(panel), budget: dayBudget(panel), readable: readable(panel),
     variety: variety(panel, catalog), builds: buildDiversity(panel), recovery: recovery(panel), pacing: pacing(panel, opts.cap || 150),
   };
   S.laws = headline(S);
@@ -764,6 +820,14 @@ function report(S) {
   }
   say('\n== 6. Dead time and chores ==');
   for (const [p, x] of Object.entries(S.dead)) say(`  ${p}: dead days ${pct(x.deadShare)} (${pct(x.deadShareWithNovelty)} counting anything new as live); ${x.actsPerDay} actions, ${x.decisionsPerDay} menu decisions and ${x.openPerDay} open presses per day; chores ${pct(x.choreShare)} (menus only ${pct(x.choreShareMenusOnly)}); routine share of decisions ${pct(x.routineShare)}, same routine pick as last time ${pct(x.routineRepeat)}`);
+  if (S.budget && Object.keys(S.budget).length) {
+    say('  The day budget (presses per game day; a decision is a fresh menu of 2+ options with a pick under 90% certain, or an open event):');
+    for (const [p, x] of Object.entries(S.budget)) {
+      say(`  ${p}: ${x.pressesPerDay} presses a day: ${x.decisionsPerDay} decisions, ${x.choresPerDay} chores (${pct(x.choreShare)}; food work ${pct(x.foodChoreShare)} of the chores); days with a real decision ${pct(x.liveDayShare)}`);
+      say('     where: ' + Object.entries(x.byWhere).map(([w, v]) => `${w} ${v.presses} (${v.decisions} decisions)`).join(', ') + '; by class: ' + Object.entries(x.byClass).filter(([, v]) => v).map(([c, v]) => `${c} ${v}`).join(', '));
+      say('     top chores: ' + x.topChores.slice(0, 12).map(t => `${t.where} ${t.fn}${t.verb ? ':' + t.verb : ''} [${t.cls}] ${t.perDay}`).join('; '));
+    }
+  }
   say('\n== 7. Readable failure ==');
   for (const [p, x] of Object.entries(S.readable)) say(`  ${p}: bearer deaths ${x.bearerDeaths}, warned ${pct(x.readable)}, cause named ${pct(x.causeNamed)}; out of the blue: ${x.outOfTheBlue.map(c => c.cause + ' ' + c.n).join(', ') || 'none'}; lost Havens ${x.lostHavens}, warned 3+ days before ${pct(x.lossesWarned)} (lead median ${x.lossLeadMedian} days)`);
   say('\n== 8. Variety and replayability (per policy and landing) ==');
@@ -785,6 +849,6 @@ function report(S) {
 
 module.exports = {
   BANDS, gap, entropy, jaccardDistance, nested, nestedResidual, valueAt, decisionDay, branchName, branchStates, meaningfulChoice, choiceSpread, agency, diceShare, ladder,
-  tension, deadTime, readable, warned, havenWarning, variety, buildDiversity, recovery, badTurns, pacing, headline, rank, analyze, report,
+  tension, deadTime, dayBudget, readable, warned, havenWarning, variety, buildDiversity, recovery, badTurns, pacing, headline, rank, analyze, report,
   survived, success, censored, danger, crisis, closeCalls, contentSet, contentShare, endKey, firstBuild, eventful, eventDecision,
 };

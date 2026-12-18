@@ -121,6 +121,14 @@ const run = (policy, seed, o) => Object.assign({ policy, seed, days: 150, landin
   fo.F.inPolicy = 0; G.journeyKinds(); G.journeyStart({ kind: 'forage' });
   const dd = fo.F.decisions.day || {};
   ok('the recorder: a one-option menu, a repeat press and a press outside the policy are not decisions', dd.n === 2 && dd.two === 1 && dd.picks.hunt === 1 && dd.avail.forage === 1 && !dd.avail.visit && fo.F.days[3].acts === 4, J([dd, fo.F.days[3]]));
+  const lg = fo.F.ledger;
+  ok('the press ledger: one-option, decision, repeat and plain-action presses by place, function and verb', lg['away|journeyStart|forage|single'] === 1 && lg['away|journeyStart|hunt|decision'] === 1 && lg['away|journeyStart||repeat'] === 1 && lg['away|journeyWalk||action'] === 1 && Object.keys(lg).length === 4, J(lg));
+  // The day budget, from a prepared ledger: 10 days, 20 presses.
+  const bud = FL.dayBudget([run('p', 1, { trace: [T(10, { span: 10 })], decisions: { home: { avail: { putaway: 30, cook: 30 }, picks: { putaway: 29, cook: 10 } } },
+    ledger: { 'haven|counterDo|putaway|decision': 8, 'haven|counterDo|cook|decision': 4, 'away|areaDo|forage|action': 5, 'fight|tbPlayerStrike||open': 2, 'away|journeyStart||repeat': 1 },
+    ledgerDays: { 3: { 'haven|counterDo|putaway|decision': 8 }, 4: { 'haven|counterDo|cook|decision': 4 }, 5: { 'fight|tbPlayerStrike||open': 2 } } })]).p;
+  ok('day budget: the near-certain pick is a chore, the open choice and events are decisions; food work named', near(bud.pressesPerDay, 2) && near(bud.decisionsPerDay, 0.6) && near(bud.choresPerDay, 1.4) && near(bud.byClass.obvious, 0.8) && near(bud.foodChoreShare, 13 / 14), J(bud));
+  ok('day budget: a day is live only with a real decision (the obvious putaway day is not)', near(bud.liveDayShare, 0.2) && bud.topChores[0].verb === 'putaway' && bud.byWhere.haven.decisions === 0.4, J(bud));
 
   // 7. Readable failure.
   const rf = run('p', 1, {

@@ -1,24 +1,23 @@
 // @ontology
 // system: villagePressure
-// description: PRESSURE ON BIG, RICH VILLAGES (Steve 2026-11-15: "it should still be difficult to get a village to the end"; asked which lever threatens a big village, "I want all those pressures"). Three daily pressures read from the difficulty curve (src/data/difficulty-curve.json), each zero early: population upkeep (firewood, tools, mending — the stores pay per living villager above a base), season and place (Steve 2026-11-15: "Season and location should introduce different pressures": each playable region has its own food and water abundance per season, plenty in an Amazon dry season or a woodland fall, barren in the Sahel's long dry, applied to villager production, the player's forage yield and water hauls; a lean season is announced ahead so the stores can be filled) and raids on villagers away from the Haven (an expedition party met in the field by a monster, fought through the shared field-fight engine).
+// description: PRESSURE ON BIG, RICH VILLAGES (Steve 2026-11-15: "it should still be difficult to get a village to the end"; asked which lever threatens a big village, "I want all those pressures"). Three daily pressures read from the difficulty curve (src/data/difficulty-curve.json), each zero early: population upkeep (firewood, tools, mending: since 2026-12-17 worked by villagers whose day it takes, never drawn from the stores, havenWork.js), season and place (Steve 2026-11-15: "Season and location should introduce different pressures": each playable region has its own food and water abundance per season, plenty in an Amazon dry season or a woodland fall, barren in the Sahel's long dry, applied to villager production, the player's forage yield and water hauls; a lean season is announced ahead so the stores can be filled) and raids on villagers away from the Haven (an expedition party met in the field by a monster, fought through the shared field-fight engine).
 // provides:
-//   - pressureDaily() -> {upkeep, leanWarned, awayRaid}
-//   - villageUpkeepDue(day?) -> kcal the stores owe today
+//   - pressureDaily() -> {upkeep: 0, work, leanWarned, awayRaid}
 //   - seasonAbundance(day?) -> {food, water, season, region} for the landing region
 //   - seasonFoodFactor(day?), seasonWaterFactor(day?) -> the two multipliers
-//   - isLeanSeason(day?) -> food under pressure.leanBelow
+//   - isLeanSeason(day?) -> the land's own season food (region x season, landFood) at or under pressure.leanBelow
 //   - leanSeasonAhead(day?) -> {season, inDays, food, water} or null
 //   - awayRaidTick() -> the field-fight record of an away raid, or null
 // rules:
 //   - zero_early: every pressure is neutral on day 1 (code: difficulty-curve.json keyframes; difficultyCurve.js NEUTRAL upkeepPer 0, seasonSeverity 0, awayRaidChance 0)
-//   - size_scales: upkeep counts only living villagers above pressure.upkeepBase, so big villages pay and small ones do not (code: villageUpkeepDue)
+//   - size_scales: upkeep work counts only living villagers above pressure.upkeepBase, so big villages work for it and small ones do not (code: havenWork.js havenUpkeepDay)
 //   - honest_warning: a lean season is announced pressure.leanWarnDays before it starts, with the stores and the mouths (code: pressureDaily)
 //   - place_and_season: plenty is never scaled down; scarcity is scaled by the curve's seasonSeverity, so a barren season bites harder late (code: seasonAbundance)
 //   - one_funnel: the player's forage feels the season through the modifier pipeline (forage.yield, source 'season'), villagers through villagerMealDay, water through each haul (code: collectModifiers wrap; game.js villagerMealDay, WATER haul)
 //   - real_fights: an away raid is a fieldFight through hurtVillager with its sealed settlement, never a dice death (code: awayRaidTick)
 //   - table_sanctity: no away raid while the Table sits (code: awayRaidTick tableActive)
 // consumes:
-//   - curveValue(), season(), pantryDraw(), pantryKcalLive(), worldMonsters(), monsterWavePool(), spawnWorldMonster(), fieldFight(), hurtVillager(), recordWaveKill(), removeWorldMonster()
+//   - curveValue(), season(), havenUpkeepDay(), pantryKcalLive(), worldMonsters(), monsterWavePool(), spawnWorldMonster(), fieldFight(), hurtVillager(), recordWaveKill(), removeWorldMonster()
 (function () {
   'use strict';
   const Game = (globalThis.Scattering || {}).Game;
@@ -39,7 +38,7 @@
     // scarce side is scaled by the curve's seasonSeverity (gentle early);
     // plenty is never scaled down. -> {food, water, season, region}
     seasonAbundance(day) {
-      const out = { food: 1, water: 1, season: null, region: null };
+      const out = { food: 1, water: 1, season: null, region: null, landFood: 1 };
       try {
         const A = pcfg().abundance;
         const d = day != null ? day : today(this);
@@ -59,6 +58,7 @@
           const lean = (df.leanIds || []).indexOf(out.season) >= 0 || (df.leanTemps || []).indexOf(se.temp) >= 0;
           if (lean) { f = df.food != null ? df.food : 1; w = df.water != null ? df.water : 1; }
         }
+        out.landFood = Math.max(0.2, Math.min(1.6, f));
         const sev = this.curveAt ? this.curveAt(d).seasonSeverity : 0;
         const k = typeof sev === 'number' && isFinite(sev) ? Math.max(0, sev) : 0;
         const shape = (x) => x < 1 ? 1 - (1 - x) * k : x;
@@ -69,9 +69,17 @@
     },
     seasonFoodFactor(day) { return this.seasonAbundance(day).food; },
     seasonWaterFactor(day) { return this.seasonAbundance(day).water; },
-    // lean = the land gives clearly less than usual (food under leanBelow)
+    // lean = the land itself gives clearly less than usual: its own season
+    // (region x season, landFood), at or under leanBelow. The early-run
+    // seasonSeverity softens how hard a lean season bites (food), never
+    // whether winter is a lean season; judging the softened value with a
+    // strict < left every temperate winter just above the line (0 lean days
+    // in 576 fixed-landing runs, w5 evidence/2026-12-17/landing-endings).
     isLeanSeason(day) {
-      return this.seasonAbundance(day).food < (pcfg().leanBelow || 0.85);
+      const a = this.seasonAbundance(day);
+      if (!a.season) return false;
+      const land = a.landFood != null ? a.landFood : a.food;
+      return land <= (pcfg().leanBelow || 0.85) + 1e-9;
     },
     leanSeasonAhead(day) {
       const d = day != null ? day : today(this);
@@ -85,18 +93,6 @@
       }
       return null;
     },
-    villageUpkeepDue(day) {
-      try {
-        const v = this.state.village;
-        if (!v) return 0;
-        const per = this.curveAt ? this.curveAt(day != null ? day : today(this)).upkeepPer : 0;
-        if (!(per > 0)) return 0;
-        const living = this.npcIds ? this.npcIds().length : (v.roster || []).length;
-        const base = typeof pcfg().upkeepBase === 'number' ? pcfg().upkeepBase : 6;
-        return Math.round(Math.max(0, living - base) * per * (this.isLeanSeason(day) ? (pcfg().leanUpkeepMult || 1) : 1));
-      } catch (e) { console.warn('villageUpkeepDue', e); return 0; }
-    },
-
     awayRaidTick() {
       const v = this.state.village;
       if (!v || this.over || !v.away) return null;
@@ -163,16 +159,11 @@
       const v = this.state.village;
       if (!v || this.over) return out;
       const day = today(this);
-      // 1. upkeep: the stores pay for the size of the place
-      const due = this.villageUpkeepDue(day);
-      if (due > 0) {
-        try {
-          const drawn = this.pantryDraw(v, due, {});
-          out.upkeep = drawn.taken || 0;
-          v.upkeepPaid = (v.upkeepPaid || 0) + out.upkeep;
-          if (out.upkeep < due) v.upkeepShort = (v.upkeepShort || 0) + 1;
-        } catch (e) { console.warn('upkeep draw', e); }
-      }
+      // 1. upkeep: no longer a draw on the stores (Steve 2026-12-17, verbatim:
+      // "upkeep houldnt be numbers ut a refletion of villagers simply doiung
+      // real work"). The size of the place is paid in people's days, wood and
+      // stone: firewood, mending, the cistern (havenWork.js).
+      try { out.work = this.havenUpkeepDay ? this.havenUpkeepDay() : null; } catch (e) { console.warn('havenUpkeepDay', e); }
       // 2. the lean season, announced ahead
       try {
         const ahead = this.leanSeasonAhead(day);

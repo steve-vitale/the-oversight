@@ -397,19 +397,33 @@ function stepOff(G, p) {
   const r3 = G.heldAct(A.id, 'take');
   ok('the take gives the rest of the prize', r3 && r3.ok && r3.kcal > 0 && G.state.scholar.inventory.length > inv1 && A.prize.left === 0, JSON.stringify(r3));
   ok('taken: nothing more to take until it grows back', !(G.heldHereActions() || []).some(x => x.id === 'take'));
-  // Ordinary ground after: no holder comes back; the place's own spawn roll runs.
+  // Ordinary ground after: no holder comes back; wild monsters reach it as anywhere.
   stepOff(G, A);
   stepOnto(G, A.x, A.y);
   ok('cleared: no holder comes back on arrival', !holdersOnMap(G).some(m => m.holds === A.id));
   if (G.inCombat()) G.tbEnd('fled');
   for (const m of G.worldMonsters().filter(m => m.tx === A.x && m.ty === A.y)) G.removeWorldMonster(m);
+  // Design change 2026-12-17 (dice census): nothing spawns from nowhere on
+  // entry; a wild monster on the next ground over that hears you comes. So
+  // the ordinary ground is proved by its cause: a hungry pack next door, and
+  // you noisy.
   let spawned = false;
+  {
+    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: A.x + dx, y: A.y + dy })).find(p => G.map.tiles[p.y] && G.map.tiles[p.y][p.x] && !G.isSafeTile(p.x, p.y) && !(G.heldAt && G.heldAt(p.x, p.y)));
+    const wolf = (G.data.monsters || []).find(m => m.id === 'hushwolf');
+    if (nb && wolf) { const w = G.spawnWorldMonster(wolf, nb.x, nb.y); if (w) w.stance = 'hungry'; }
+    G.state.scholar.noisyUntil = G.state.scholar.day;
+  }
+  // The world holds still for this step (its wander could carry the pack
+  // off before it hears you): the prepared scene is the pack next door.
+  const tick0 = G.worldTick; G.worldTick = function () {};
   for (let i = 0; i < 30 && !spawned; i++) {
     withRandom(0.0001, () => { try { hush(() => G.checkEncounter()); } catch (e) { console.log('checkEncounter', e.message); } });
     spawned = G.worldMonsters().some(m => m.tx === A.x && m.ty === A.y && !m.holds) || G.inCombat();
     if (G.inCombat()) G.tbEnd('fled');
   }
-  ok('cleared: the ordinary spawn roll runs on it (a wild monster can turn up there)', spawned);
+  G.worldTick = tick0;
+  ok('cleared: ordinary ground (a wild monster next door that hears you comes onto it)', spawned);
   for (const m of G.worldMonsters().filter(m => m.tx === A.x && m.ty === A.y)) G.removeWorldMonster(m);
   // It grows back after its refill days (a stand or a pool).
   const kindA = C.kinds.find(k => k.id === A.kind);
@@ -456,7 +470,12 @@ function stepOff(G, p) {
     ok('and can clear it', Hp.cleared && Hp.cleared.how === 'haven', JSON.stringify(Hp.cleared));
     const ru = (G.state.scholar.rumors || []).find(r => r && r.heldId === Hp.id);
     ok('the word comes as a rumour', !!ru);
-    for (let i = 0; i < 4 && (G.heldKnown(Hp.x, Hp.y) || {}).how !== 'neighbour'; i++) hush(() => G.endDay());
+    // The wait is about the word, not the body: the bearer is kept fed and
+    // watered, and Haven's store stocked, through it (on the merged w9 +
+    // garden-revamp-goals tree the word took longer to arrive, and the empty
+    // Haven scattered in the wait; prepared scene, no claim changed).
+    const feed = () => { const sc = G.state.scholar; sc.kcal = Math.max(sc.kcal || 0, 2000); sc.hydration = Math.max(sc.hydration || 0, 80); sc.health = Math.max(sc.health || 0, 80); sc.energy = Math.max(sc.energy || 0, 70); if (G.pantryKcal() < 20000) G.stockPantry(20000, 'Prepared stores'); };
+    for (let i = 0; i < 4 && (G.heldKnown(Hp.x, Hp.y) || {}).how !== 'neighbour'; i++) { feed(); hush(() => G.endDay()); }
     const kh = G.heldKnown(Hp.x, Hp.y);
     ok('a delivered rumour is known (neighbour)', kh && kh.how === 'neighbour' && kh.state === 'clear', JSON.stringify(kh));
   } else if (!Hp) ok('a held place left for the haven test', false);

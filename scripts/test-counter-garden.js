@@ -56,6 +56,10 @@ function ok(name, cond, extra) {
 
   // 3. A carcass carried home: cleaned at the counter into meat.
   Game.prepStash().length = 0;
+  // The bearer's own cleaning: the counter is left to them (with a skilled
+  // resident free, Haven's hands clean it at the turn of the part instead;
+  // scripts/godpath/test-counter-hands.js, 2026-12-17).
+  Game.counterDo('hands', 'off');
   const animal = (Game.data.animals || []).find(x => x.calories > 1000) || Game.data.animals[0];
   const carcass = Game.foodCarcass(animal, animal.calories, s.day);
   Game.prepStash().push(carcass);

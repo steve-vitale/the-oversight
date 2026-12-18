@@ -11,8 +11,13 @@
 // GREEN (gate on): same injection + an honestly-invited companion ->
 //   policy.daily sets pendingEncounter with pendingMonsterId 'cancellation';
 //   the scholar was marched to the haven tile; startCombat removes the
-//   lingering entity from the world at fight start; after tbEnd the gorge
-//   beat is silent (havenGrowthDaily says no gorge line).
+//   lingering entity from the world at fight start; after the raider is
+//   driven off (killed, tbEnd 'won') the gorge beat is silent.
+// GREEN-FLED (since journey-crisis r38 2026-10-21, "you ran, it didn't
+//   leave"): the same march ending in a flight puts the raider back at the
+//   treeline and the gorge goes on. The old GREEN ended with tbEnd('fled')
+//   and so failed once flight stopped erasing the raider (quarantined
+//   2026-11-15); the answer is driving it off, and running has a price.
 // JUDGMENT: tableActive -> no trigger; scholar HP < 50% (wave-5) ->
 //   no trigger + gorgeHeldHp counted; no party + healthy villagers at home
 //   -> HOLD (no trigger) + gorgeHeldAlone counted.
@@ -98,13 +103,13 @@ async function main() {
   // A fresh process per runtime case: modules capture globals and RNG.
   if (!mode) {
     let total = 0;
-    for (const part of ['module','red','neutral','green','wrapper','judgment']) {
+    for (const part of ['module','red','neutral','green','green-fled','wrapper','judgment']) {
       const r = cp.spawnSync(process.execPath, [__filename, part], {encoding:'utf8', env:{...process.env}, maxBuffer:4*1024*1024});
       process.stdout.write(r.stdout); if (r.stderr) process.stderr.write(r.stderr);
       assert.equal(r.status, 0, 'isolated gorge case failed: ' + part);
       const count = /ALL GREEN: (\d+) checks passed/.exec(r.stdout); if (count) total += Number(count[1]);
     }
-    console.log('ISOLATED_GORGE_RESULT ' + JSON.stringify({cases:6, checks:total}));
+    console.log('ISOLATED_GORGE_RESULT ' + JSON.stringify({cases:7, checks:total}));
     return;
   }
   if (mode.startsWith('hash-')) {
@@ -159,8 +164,9 @@ async function main() {
   ok(diff === -1, `gate-off wrapped policy byte-identical to raw leadfeast over 20d${diff === -1 ? '' : ' (diverged day ' + diff + ')'}`);
 
   }
-  if (mode === 'green') {
-  console.log('PART 3 — GREEN (gate on): honest engagement, gorge stops');
+  if (mode === 'green' || mode === 'green-fled') {
+  const fled = mode === 'green-fled';
+  console.log(fled ? 'PART 3f — GREEN-FLED (gate on): the march runs, the raider stays, the gorge goes on' : 'PART 3 — GREEN (gate on): honest engagement, gorge stops');
   await withEnv('GORGEDRIVE', '1', async () => {
     const { Game } = await loadGame({ seed: 11, mode: 'gorge-test', fullTelemetry: false });
     await setupGame(Game);
@@ -211,8 +217,24 @@ async function main() {
       Game.startCombat('cancellation');
       ok(Game.tbfight && !Game.tbfight.over, 'GREEN: real player combat started (tbfight live)');
       ok(!Game.worldMonsters().includes(ent), 'GREEN: lingering entity removed from world at fight start');
-      Game.tbEnd('fled');
+      if (fled) {
+        Game.tbEnd('fled');
+        ok(!Game.tbfight || Game.tbfight.over, 'GREEN-FLED: fight ended');
+        ok(Game.worldMonsters().includes(ent), 'GREEN-FLED: the raider is back at the treeline');
+        ok(said.some(t => /It didn't leave — you did/.test(t)), 'GREEN-FLED: the flight is told');
+        said.length = 0;
+        Game.havenGrowthDaily();
+        Game.say = origSay;
+        ok(said.some(t => /gorges at the treeline/.test(t)), 'GREEN-FLED: the gorge goes on after running');
+        return;
+      }
+      // Drive it off: the raider's fighter falls, the fight is won.
+      const foe = Game.tbfight.fighters.find(f => f.kind === 'monster' && (((f.mdef || {}).id || f.monsterId) === 'cancellation'));
+      ok(!!foe, 'GREEN: the raider is on the field');
+      foe.hp = 0; foe.alive = false;
+      Game.tbEnd('won');
       ok(!Game.tbfight || Game.tbfight.over, 'GREEN: fight ended');
+      ok(!Game.worldMonsters().includes(ent), 'GREEN: the driven-off raider does not come back');
       // the gorge beat is now silent
       Game.havenGrowthDaily();
       Game.say = origSay;

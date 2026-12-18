@@ -50,7 +50,11 @@ const K=require('./lib'),T=K.reporter('cornucopia-wired');
  // A generous forager (2026-12-16, foodStore.js keepHaul): a keeper would put
  // their own share in their own store; this check is the bonus, not the split.
  fresh(false);v.npcAbilities[npc]=['cornucopia'];Object.assign(G.getPerson(npc).personality,{sharing:'generous',temperament:'warm'});const hx=v.px??4,hy=v.py??4;G.npcSetNode(npc,hx+1,hy);v.away={[npc]:{purpose:'forage',sinceDay:18,sincePart:0,duration:1}};const engaged=G.isEngaged;G.isEngaged=id=>id!==npc;
- try{fixed(()=>G.npcNodeTravel());}finally{G.isEngaged=engaged;}
+ // Work food (2026-12-17): the trip brings what it found (foodTripCatch,
+ // proved in test-work-food.js); here the found food is pinned at 400 kcal so
+ // this check stays the 15% bonus on the actual return route.
+ const tripCatch=G.foodTripCatch;if(G.workFoodOn&&G.workFoodOn())G.foodTripCatch=()=>({kcal:400,kind:'greens',role:'gather'});
+ try{fixed(()=>G.npcNodeTravel());}finally{G.isEngaged=engaged;G.foodTripCatch=tripCatch;}
  T.ok('actual returning forager receives460 real kcal at15percent',G.pantryKcal()===460&&!v.away[npc]&&BA.forageMult(G,npc)===1.15,G.pantryKcal());
  G.npcSetNode(npc,hx+1,hy);T.ok('actual node travel preserves the NPC gathering chain',BA.forageMult(G,npc)===1.15);
  fresh();s.buildaround={cornucopia:8};for(const id of v.roster.filter(id=>id!==me)){v.npcAbilities[id]=['cornucopia'];v.cornucopia=v.cornucopia||{};v.cornucopia[id]={streak:2,sequence:2};}

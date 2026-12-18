@@ -14,6 +14,12 @@
 //   - havenHungerLevel() -> 0 fed, 1 low, 2 nearly bare, 3 the scattering night
 //   - hungerShareTick() -> {level, toPantry, toFriends, slipped, givers}: keepers share a hungry Haven by who they are
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
+//   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
+//   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes}; workerBody(vid); fishWaterNear()
+//   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
+//   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
+//   - noteFoodLately(vid, kcal), foodLately(vid) -> kcal a day this person's work has been bringing home lately (null before a week)
+//   - storageBuildCfg(), storageBuildOffer() -> {ok, tier, parts, builder, useStash, capNow, capAfter}, startStorageBuild(), storageBuildWork(vid), storageBuildActive()
 // rules:
 //   - kept_not_vanished: a villager's kept share is stored as real dried items; a full store sends the rest to the pantry (code: keepSplit, ownStoreAdd; game.js villagerMealDay, villageLives ambient haul)
 //   - personality_data: how much is kept comes only from sharing style and temperament data, never a flat number (code: selfishness)
@@ -25,8 +31,14 @@
 //   - own_store_owner_only: a keeper's store feeds its owner's meals and growth only, and growth only while Haven is fed (code: ownStoreDraw, villageFeedTick, feedGate)
 //   - hungry_haven_share: when the shared stores run low, keepers bring out kept food by selfishness (early and fully, at the bare shelf with a reserve, or only on the scattering night, part, bonded friends first); an unbonded hoarder may leave with it; the dead leave theirs to Haven (code: hungerShareTick, ownStoreOnLeave; game.js villageEats; betrayal.js removeVillager)
 //   - haven_work_ledger: on Haven duty a deed is all Haven's; on their own pursuit only the share they give Haven is pulling weight (code: deedForHaven; tracks.js creditDeed)
+//   - work_food: a villager's food is what their work brought home: the parts worked, the ground's stock and vigor, the season, the person's skill, age and health; a hunter takes the game actually on the tiles walked, a fisher the fish in the water; the one draw moves a trip by no more than workFood.spread; no flat day (code: foodTripCatch, takeGameNear, workerBody; game.js villagerMealDay, npcNodeTravel)
+//   - food_roles: who gathers, hunts, fishes or cooks leans by job, path, temperament and range; Haven's need sets how hard they go (code: foodRoleLean, havenFoodNeed, foodWorkPick; villager-objectives.js objPick)
+//   - what_pays: a person weighs each food role by what it has brought home per part (their own trips, else Haven's); cooks put food by only while a hard season is still ahead, and each cook already at the racks halves the pull on the next (code: noteFoodReturn, foodReturnExpect, foodWorkPick; game.js npcNodeTravel)
+//   - walk_on: a forager who finds the patch picked bare remembers it bare and walks on to the neighbouring patch that still holds food, losing workFood.walkOnParts; with none near they scrape; the ground is remembered by what it actually gave (code: foodTripCatch; villager-brain.js vbrainForageYield opts.quiet, spatialScores)
+//   - food_reach: how far a person walks for food is their own range, one tile more when the near ground is picked bare, and a homebody goes out once Haven is half short; no drawn distance (code: foodReach; villager-objectives.js objPick)
+//   - storage_is_work: bigger bins cost parts of people's hands (fewer with a builder or the stash's stone, branches and fiber) and raise the pantry cap by half when done (code: storageBuildOffer, startStorageBuild, storageBuildWork; havenLife.js 'storage')
 // consumes:
-//   - Game.data.characterGen.sharingPot, Game.data.tracks.feed
+//   - Game.data.characterGen.sharingPot, Game.data.characterGen.workFood, Game.data.characterGen.storageBuild, Game.data.tracks.feed
 //   - pantryDraw(), pantryFreshKcal(), pantryFreshDays(), prodThrottleEngaged(), specialistSkill(), villagerCalling(), villagerNeedTrack(), gainTrackXP(), learnSkill(), stageEvolution(), abilityLevelBonus(), abilityDef(), sharesThePot(), vbrainCommit(), tele(), pairAffinity(), npcNeeds(), famineGraceDays(), removeVillager(), firstRef(), journalNote()
 (function () {
   'use strict';
@@ -600,6 +612,479 @@
       } catch (e) { warn('villageFeedTick', e); }
       return n;
     },
+    // ---------------- WORK FOOD (2026-12-17) ----------------
+    // Steve 2026-12-17: "tie to work, but villagers are pursuing different
+    // path with diffferent roles. some gaather wa more, others do moree
+    // hunting or looting, others stay home and ook or proess. but it should
+    // be tied to reality." and "ver few things in this should be 'dice3
+    // driven". A villager's food is what their day's work found: the place,
+    // the season, what grows or runs there, and their own skill. No flat
+    // daily production, no temperament roll (characterGen.json workFood).
+    workFoodCfg() { return (((this.data || {}).characterGen || {}).workFood) || {}; },
+    workFoodOn() {
+      try { if (typeof process !== 'undefined' && process.env && process.env.WORKFOOD === '0') return false; }
+      catch (e) { warn('workFoodOn env', e); }
+      return this.workFoodCfg().on === true;
+    },
+
+    // foodRoleLean(vid): how strongly this person leans to each food role,
+    // from who they are: the job they had, the path they are growing into,
+    // their temperament and range, and the body they bring. Pure: no RNG.
+    foodRoleLean(vid) {
+      const L = { gather: 0, hunt: 0, fish: 0, cook: 0 };
+      try {
+        const cfg = this.workFoodCfg();
+        const p = (this.getPerson ? this.getPerson(vid) : null) || {};
+        const occ = String(p.formerOccupation || p.occupation || '').toLowerCase();
+        L.gather = (this.occupationFoodSkill ? this.occupationFoodSkill(occ) : 1) / 1.5;
+        const jl = cfg.jobLean || {};
+        // a job that lived by the hunt or the water puts its land skill there
+        for (const k of ['fish', 'hunt', 'cook']) if ((jl[k] || []).some(w => occ.includes(w))) { L[k] += 0.8; if (k !== 'cook') L.gather *= 0.5; }
+        let path = null;
+        try { const c = this.villagerCalling ? this.villagerCalling(vid) : null; path = c && c.path; } catch (e) { warn('lean calling', e); }
+        const pl = (cfg.pathLean || {})[path] || {};
+        for (const k in pl) if (k in L) L[k] += Number(pl[k]) || 0;
+        let temp = null;
+        try { temp = this.npcTemper ? this.npcTemper(vid) : null; } catch (e) { warn('lean temper', e); }
+        temp = temp || (p.personality && p.personality.temperament) || 'steady';
+        const tl = (cfg.temperLean || {})[temp] || {};
+        for (const k in tl) if (k in L) L[k] += Number(tl[k]) || 0;
+        let prof = null;
+        try { prof = this.npcRangeProfile ? this.npcRangeProfile(vid) : null; } catch (e) { warn('lean range', e); }
+        if (prof === 'homebody') { L.cook += Number(cfg.homebodyCook) || 0; L.gather *= 0.5; L.hunt *= 0.5; L.fish *= 0.5; }
+        const body = this.ageCapacity ? this.ageCapacity(p.age) : 1;
+        L.gather *= body; L.hunt *= body; L.fish *= body;
+        for (const k in L) L[k] = Math.max(0, Math.round(L[k] * 1000) / 1000);
+      } catch (e) { warn('foodRoleLean', e); }
+      return L;
+    },
+
+    // havenFoodNeed(pantryKcal): 0..1, how short Haven is of targetDays of
+    // food for its living people (the winter put-by asks for leanReserveDays).
+    // A full pantry with racks full needs nothing more brought in.
+    havenFoodNeed(pantryKcal) {
+      try {
+        const cfg = this.workFoodCfg();
+        const v = this.state.village || {};
+        let living = 0;
+        for (const id of (v.roster || [])) { const q = this.vpOf ? this.vpOf(id) : null; if (q && !q.dead) living++; }
+        const perDay = Math.max(1, living) * 2000;
+        let target = Number(cfg.targetDays) || 6;
+        try { if (this.winterPutByOpen && this.winterPutByOpen()) target = Math.max(target, Number(feedCfg().leanReserveDays) || 20); }
+        catch (e) { warn('need winter', e); }
+        let pk = Number(pantryKcal);
+        if (!isFinite(pk)) pk = this.pantryKcalLive ? this.pantryKcalLive(v) : 0;
+        try {
+          const cap = this.pantryCapKcal ? this.pantryCapKcal() : Infinity;
+          if (pk >= cap * 0.95) return 0;
+        } catch (e) { warn('need cap', e); }
+        const days = pk / perDay;
+        return Math.max(0, Math.min(1, (target - days) / target));
+      } catch (e) { warn('havenFoodNeed', e); return 0; }
+    },
+
+    // foodWorkPick(vid, pantryKcal): the food work this person would take up
+    // today: {kind:'FORAGE', w, foodRole} out on the land, or
+    // {kind:'HAVEN_CHORE', chore:'cook', w} at home, or null when Haven needs
+    // nothing brought in. Weight = their lean x Haven's need x leanWeight.
+    foodWorkPick(vid, pantryKcal) {
+      try {
+        if (!this.workFoodOn()) return null;
+        const need = this.havenFoodNeed(pantryKcal);
+        const cfg = this.workFoodCfg();
+        const L = this.foodRoleLean(vid);
+        const out = [];
+        // WHAT HAS BEEN PAYING (2026-12-17): a person weighs each food role by
+        // their lean and by what that work has actually brought home per part
+        // (their own trips, else what Haven's people have brought), so an
+        // unarmed hunter whose snares come home light turns to the ground.
+        const ex = this.foodReturnExpect ? this.foodReturnExpect(vid) : { gather: 1, hunt: 1, fish: 1 };
+        const fishOk = !!(this.fishWaterNear && this.fishWaterNear());
+        let role = 'gather', lw = L.gather, sc = L.gather * ex.gather;
+        if (L.hunt * ex.hunt > sc) { role = 'hunt'; lw = L.hunt; sc = L.hunt * ex.hunt; }
+        if (fishOk && L.fish * ex.fish > sc) { role = 'fish'; lw = L.fish; sc = L.fish * ex.fish; }
+        // the person goes for food by how strongly food work suits them at all
+        lw = Math.max(lw, L.gather);
+        const w = lw * need * (Number(cfg.leanWeight) || 4);
+        if (w > 0.05) out.push({ kind: 'FORAGE', w: Math.round(w * 1000) / 1000, foodRole: role });
+        // cooks process what is in: they work the racks when fresh food is
+        // in the pantry to put by (more so when a hard season is ahead).
+        if (L.cook > 0) {
+          let fresh = 0;
+          try { fresh = this.pantryFreshKcal ? this.pantryFreshKcal() : 0; } catch (e) { warn('pick fresh', e); }
+          // putting by is for a hard season still AHEAD; once it is here the
+          // racks only take what fresh comes in. One cook works one rack's
+          // worth, so each cook already at it halves the pull.
+          let put = 0.3;
+          try { const hs = this.hardSeasonAhead ? this.hardSeasonAhead() : null; if (hs && hs.inDays > 0 && this.winterPutByOpen && this.winterPutByOpen()) put = 1; } catch (e) { warn('pick putby', e); }
+          let cooks = 0;
+          try { for (const id of ((this.state.village || {}).roster || [])) { if (id === vid) continue; const ob = this.objOf ? this.objOf(id) : null; if (ob && ob.kind === 'HAVEN_CHORE' && ob.chore === 'cook' && ob.state === 'indoor') cooks++; } } catch (e) { warn('pick cooks', e); }
+          const cw = L.cook * put * Math.min(1, fresh / 20000) * (Number(cfg.leanWeight) || 4) / (1 + cooks);
+          if (cw > 0.05) out.push({ kind: 'HAVEN_CHORE', chore: 'cook', w: Math.round(cw * 1000) / 1000, foodRole: 'cook' });
+        }
+        return out;
+      } catch (e) { warn('foodWorkPick', e); return null; }
+    },
+
+    // noteFoodReturn(vid, role, kcal, parts): what one food trip brought per
+    // part of work, remembered by the person (half old, half new) and by Haven.
+    noteFoodReturn(vid, role, kcal, parts) {
+      try {
+        if (!vid || !role) return;
+        const v = this.state.village || {};
+        const per = Math.max(0, Number(kcal) || 0) / Math.max(1, Number(parts) || 1);
+        v.foodReturns = v.foodReturns || {};
+        const mine = v.foodReturns[vid] = v.foodReturns[vid] || {};
+        mine[role] = mine[role] == null ? per : 0.5 * mine[role] + 0.5 * per;
+        const all = v.foodReturns._haven = v.foodReturns._haven || {};
+        all[role] = all[role] == null ? per : 0.8 * all[role] + 0.2 * per;
+      } catch (e) { warn('noteFoodReturn', e); }
+    },
+    // foodReturnExpect(vid) -> {gather, hunt, fish}: kcal per part this person
+    // expects from each food role: their own trips, else Haven's, else the
+    // ground's rate (workFood.kcalPerPart, fish.landKcalPerPart).
+    foodReturnExpect(vid) {
+      const cfg = this.workFoodCfg();
+      const prior = { gather: Number(cfg.kcalPerPart) || 1300, hunt: Number(cfg.kcalPerPart) || 1300, fish: Number((cfg.fish || {}).landKcalPerPart) || 1500 };
+      const out = {};
+      try {
+        const fr = (this.state.village || {}).foodReturns || {};
+        const mine = fr[vid] || {}, all = fr._haven || {};
+        for (const k of ['gather', 'hunt', 'fish']) out[k] = mine[k] != null ? mine[k] : all[k] != null ? all[k] : prior[k];
+      } catch (e) { warn('foodReturnExpect', e); return prior; }
+      return out;
+    },
+
+    // nearGroundThin(hx, hy): the share of the gathering ground next to Haven
+    // (the eight tiles around it that hold stock) picked bare right now.
+    nearGroundThin(hx, hy) {
+      try {
+        let n = 0, bare = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const t = this.tileAt ? this.tileAt(hx + dx, hy + dy) : null;
+          if (!t || !(t.maxStock > 0)) continue;
+          n++; if ((t.stock || 0) <= 0) bare++;
+        }
+        return n ? bare / n : 0;
+      } catch (e) { warn('nearGroundThin', e); return 0; }
+    },
+
+    // foodReach(vid, hx, hy): how far out this person walks for food today.
+    // Their own range (npcMaxDist: temperament, age, goal), one tile more
+    // when the ground next to Haven is picked bare (they can see it is), and
+    // at least the near ground when Haven is half short of food or worse: a
+    // homebody goes out when the stores run low. No roll.
+    foodReach(vid, hx, hy) {
+      let d = 0;
+      try { d = Math.max(0, this.npcMaxDist ? this.npcMaxDist(vid) : 1); } catch (e) { warn('reach range', e); d = 1; }
+      try { if (this.nearGroundThin && this.nearGroundThin(hx, hy) >= 0.5) d += 1; } catch (e) { warn('reach thin', e); }
+      try { if (d < 1 && this.havenFoodNeed && this.havenFoodNeed() >= 0.5) d = 1; } catch (e) { warn('reach need', e); }
+      return d;
+    },
+
+    // fishWaterNear(): Haven's ground holds water with fish in it.
+    fishWaterNear() {
+      try {
+        const ids = this.regionFish ? this.regionFish() : [];
+        for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+          const t = this.tileAt(x, y);
+          if (!t || (t.type !== 'creek' && t.type !== 'pond' && t.type !== 'wetland')) continue;
+          const wl = t.wildlife || (this.backfillWildlife ? this.backfillWildlife(t, x, y, t.type === 'pond' ? 'creek' : t.type) : {});
+          if (ids.some(id => (wl[id] || 0) > 0)) return true;
+        }
+      } catch (e) { warn('fishWaterNear', e); }
+      return false;
+    },
+
+    // workerBody(vid): what this person's body and settling bring to a day's
+    // work: job land-skill, age, health, days here, what they learned at
+    // your side, and the rally. No roll.
+    workerBody(vid) {
+      try {
+        const v = this.state.village || {};
+        const p = (this.getPerson ? this.getPerson(vid) : null) || {};
+        let b = (this.occupationFoodSkill ? this.occupationFoodSkill(p.formerOccupation || p.occupation) : 1)
+          * (this.ageCapacity ? this.ageCapacity(p.age) : 1);
+        const hp = (v.health && v.health[vid] !== undefined) ? v.health[vid] : 100;
+        b *= Math.max(0, hp) / 100;
+        if (this.strangerFactor && this.villagerDaysHere) b *= this.strangerFactor(this.villagerDaysHere(v));
+        b *= 1 + (p.mentorBonus || 0);
+        if (v.rally && v.rally.until >= dayOf(this)) b *= 1.5;
+        return b;
+      } catch (e) { warn('workerBody', e); return 1; }
+    },
+
+    // foodTripCatch(vid, away, parts, roll): what a food trip brought home.
+    // parts: day-parts out working. roll in [0,1): the one small spread
+    // inside the causes (never the cause itself). Depletes what it took.
+    // Returns {kcal, kind, role, what, at}.
+    foodTripCatch(vid, away, parts, roll) {
+      const cfg = this.workFoodCfg();
+      const r = Math.max(0, Math.min(0.999999, Number(roll) || 0));
+      const spreadMul = 1 + (Number(cfg.spread) || 0) * (2 * r - 1);
+      const n = Math.max(1, Math.min(8, Math.round(Number(parts) || 1)));
+      let season = 1;
+      try { if (this.seasonFoodFactor) season *= this.seasonFoodFactor(); } catch (e) { warn('trip season', e); }
+      try { if (this.curveValue) season *= this.curveValue('production', 1); } catch (e) { warn('trip curve', e); }
+      const body = this.workerBody(vid);
+      const role = (away && away.role) || 'gather';
+      const x = away && away.nx, y = away && away.ny;
+      if (role === 'hunt' || role === 'fish') {
+        const got = this.takeGameNear(vid, x, y, role, n, r, season * body);
+        if (got.kcal > 0 || role === 'hunt') return Object.assign({ role, kind: role === 'fish' ? 'fish' : 'meat' }, got);
+        // empty water: they gathered along the bank instead
+      }
+      // GATHER: the ground they stood on, what they know of it, its vigor.
+      let gx = x, gy = y, work = n;
+      let t = null;
+      try { t = (x != null && y != null && this.tileAt) ? this.tileAt(x, y) : null; } catch (e) { warn('trip tile', e); }
+      // WALK ON (2026-12-17): a forager who finds the patch picked bare does
+      // not scrape it; they remember it bare and walk on to the next patch
+      // they can see still holds food, losing the time it takes to get there
+      // (workFood.walkOnParts). Nothing left near: they scrape what is there.
+      if (t && t.maxStock > 0 && (t.stock || 0) <= 0) {
+        try {
+          if (this.vbrainNotePlace) this.vbrainNotePlace(vid, x, y, { forage: 0 });
+          const v = this.state.village || {};
+          const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+          let best = null;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx > 8 || ny > 8 || (nx === hx && ny === hy)) continue;
+            const nt = this.tileAt(nx, ny);
+            if (!nt || !(nt.maxStock > 0) || !((nt.stock || 0) > 0)) continue;
+            const hd = Math.max(Math.abs(nx - hx), Math.abs(ny - hy));
+            if (!best || nt.stock > best.t.stock || (nt.stock === best.t.stock && (hd < best.hd || (hd === best.hd && (ny < best.y || (ny === best.y && nx < best.x)))))) best = { x: nx, y: ny, t: nt, hd };
+          }
+          if (best) { gx = best.x; gy = best.y; t = best.t; work = Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)); }
+        } catch (e) { warn('trip walk on', e); }
+      }
+      let place = 1;
+      try { if (this.vbrainForageYield) place = this.vbrainForageYield(vid, (gx === x && gy === y) ? away : Object.assign({}, away, { nx: gx, ny: gy }), 0.5, { quiet: true }) / 400; } catch (e) { warn('trip place', e); }
+      if (t && t.maxStock > 0) {
+        try { place *= this.vigorYieldMult ? this.vigorYieldMult(t.vigor) : 1; } catch (e) { warn('trip vigor', e); }
+        if ((t.stock || 0) <= 0) place *= 0.3;
+        try { if (this.stripGround) this.stripGround(t, 1); } catch (e) { warn('trip strip', e); }
+      }
+      // WHAT THE GROUND GAVE (2026-12-17): the forager remembers this ground
+      // by what it actually gave them, picked bare or not, so the next
+      // choice of ground can turn from it.
+      try { if (gx != null && gy != null && this.vbrainNotePlace) this.vbrainNotePlace(vid, gx, gy, { forage: Math.max(0, Math.round(400 * place)) }); } catch (e) { warn('trip remember', e); }
+      const kcal = Math.max(0, Math.round((Number(cfg.kcalPerPart) || 900) * work * place * season * body * spreadMul));
+      return { kcal, kind: 'greens', role: 'gather', what: null, at: (gx != null ? { x: gx, y: gy } : null), walkedOn: (gx !== x || gy !== y) };
+    },
+
+    // takeGameNear(vid, x, y, role, parts, roll, mult): a hunter takes the
+    // game on the ground they walk (the node and its neighbours), a fisher
+    // the fish in the water there. How many: parts x takesPerPart x their
+    // skill (hunter's hands, weapon, what they know of tracking); which: the
+    // commonest they can take. Each take leaves the tile's wildlife.
+    takeGameNear(vid, x, y, role, parts, roll, mult) {
+      const out = { kcal: 0, what: null, at: null, takes: 0 };
+      try {
+        if (x == null || y == null) return out;
+        const cfg = this.workFoodCfg();
+        const fishIds = this.regionFish ? this.regionFish() : [];
+        const isFish = id => { if (fishIds.indexOf(id) >= 0) return true; const q = (this.data.animals || []).find(z => z.id === id); return !!(q && q.waterAffinity === 'in'); };
+        const vp = (this.getPerson ? this.getPerson(vid) : null) || {};
+        const tier = this.occHuntTier ? (this.occHuntTier(vp) || 1) : 1;
+        let wb = 0;
+        try {
+          const S = (typeof globalThis !== 'undefined' ? globalThis.Scattering : null) || {};
+          if (S.equipment && S.equipment.weaponBonusOf) wb = (S.equipment.weaponBonusOf(vp, this.data.items) || 0) / 100;
+        } catch (e) { warn('take weapon', e); }
+        let find = 1;
+        try { if (role === 'hunt' && this.knowTarget) find = this.knowTarget('hunt.find_chance', 1, vid) || 1; } catch (e) { warn('take know', e); }
+        const armed = wb > 0;
+        const canTake = (a) => {
+          if (!a || !(a.calories > 0)) return false;
+          // a big fish is landed like big game: a hard one (a pirarucu) needs
+          // a weapon to strike it and a practised hand; a medium one gear or skill
+          if (a.difficulty === 'hard') return armed && tier >= 1.4;
+          if (a.difficulty === 'medium') return armed || tier >= 1.2;
+          return true;
+        };
+        const tiles = [];
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const tx = x + dx, ty = y + dy;
+          if (tx < 0 || ty < 0 || tx > 8 || ty > 8) continue;
+          const t = this.tileAt(tx, ty);
+          if (!t || t.type === 'haven') continue;
+          if (role === 'fish' && t.type !== 'creek' && t.type !== 'pond' && t.type !== 'wetland') continue;
+          const wl = t.wildlife || (this.backfillWildlife ? this.backfillWildlife(t, tx, ty, t.type === 'pond' ? 'creek' : t.type) : null);
+          if (wl) tiles.push({ t, wl, x: tx, y: ty, d: Math.abs(dx) + Math.abs(dy) });
+        }
+        tiles.sort((a, b) => a.d - b.d);
+        const per = role === 'fish' ? (Number((cfg.fish || {}).takesPerPart) || 1.5) : (Number((cfg.hunt || {}).takesPerPart) || 0.5);
+        // a fisher by trade (workFood.jobLean.fish) works the water better
+        let fishHand = 1;
+        if (role === 'fish') {
+          const job = String(vp.formerOccupation || vp.occupation || '').toLowerCase();
+          if (((cfg.jobLean || {}).fish || []).some(j => job.indexOf(j) >= 0)) fishHand = Number((cfg.fish || {}).jobSkill) || 1.5;
+        }
+        const skill = (role === 'fish' ? fishHand : tier * (1 + wb)) * find * mult;
+        const want = Math.floor(parts * per * skill + roll);
+        const share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
+        // WHAT ONE PERSON LANDS AND CARRIES (fish, w14 broken-build finding 1,
+        // 2026-12-17): a fish costs the work of landing it by its size, and
+        // what they carry home has a limit: a fisher's parts of work land
+        // about fish.landKcalPerPart of fish each (by their skill), never more
+        // than fish.carryKcal on one trip. A fish bigger than what is left of
+        // the day's work or the carry stays in the water.
+        const F = cfg.fish || {};
+        let room = role === 'fish' ? Math.min(parts * (Number(F.landKcalPerPart) || 2500) * skill, Number(F.carryKcal) || 12000) : Infinity;
+        const names = {};
+        for (let i = 0; i < want; i++) {
+          let best = null;
+          for (const tt of tiles) {
+            for (const id of Object.keys(tt.wl)) {
+              if (!((tt.wl[id] || 0) > 0)) continue;
+              if ((role === 'fish') !== isFish(id)) continue;
+              const a = (this.data.animals || []).find(q => q.id === id);
+              if (!canTake(a)) continue;
+              if (a.calories * share > room) continue;
+              const score = tt.wl[id] * 10 - tt.d;
+              if (!best || score > best.score || (score === best.score && id < best.id)) best = { tt, id, a, score };
+            }
+          }
+          if (!best) break;
+          best.tt.wl[best.id]--;
+          if (best.tt.wl[best.id] <= 0) delete best.tt.wl[best.id];
+          out.kcal += Math.round(best.a.calories * share);
+          room -= best.a.calories * share;
+          out.takes++;
+          names[best.a.name || best.id] = (names[best.a.name || best.id] || 0) + 1;
+          if (!out.at) out.at = { x: best.tt.x, y: best.tt.y };
+        }
+        const nm = Object.keys(names);
+        out.what = nm.length ? nm.map(k => (names[k] > 1 ? names[k] + ' ' : '') + k).join(', ') : null;
+        if (out.takes > 0) {
+          try { if (this.creditDeed) this.creditDeed(vid, role === 'fish' ? 'fishing' : 'hunting'); } catch (e) { warn('take deed', e); }
+        }
+      } catch (e) { warn('takeGameNear', e); }
+      return out;
+    },
+
+    // noteFoodBrought(vid, kcal): food this villager's work brought in today
+    // (the pulling-weight ledger's produced). foodBroughtToday reads it.
+    noteFoodBrought(vid, kcal) {
+      try {
+        if (!vid || !(kcal > 0)) return;
+        const v = this.state.village || {};
+        const d = dayOf(this);
+        v.foodBrought = v.foodBrought || {};
+        const r = v.foodBrought[vid];
+        if (r && r.day === d) r.kcal += Math.round(kcal);
+        else v.foodBrought[vid] = { day: d, kcal: Math.round(kcal) };
+      } catch (e) { warn('noteFoodBrought', e); }
+    },
+    // noteFoodLately(vid, kcal): fold one day's food brought home into this
+    // person's running average (a fifth new, four fifths old). Called once a
+    // day from the meal day.
+    noteFoodLately(vid, kcal) {
+      try {
+        if (!vid) return;
+        const v = this.state.village || {};
+        const d = dayOf(this);
+        v.foodLately = v.foodLately || {};
+        const r = v.foodLately[vid];
+        if (r && r.day === d) return;
+        const k = Math.max(0, Number(kcal) || 0);
+        v.foodLately[vid] = { day: d, kcal: r ? Math.round(0.8 * r.kcal + 0.2 * k) : Math.round(k), days: (r ? r.days : 0) + 1 };
+      } catch (e) { warn('noteFoodLately', e); }
+    },
+    // foodLately(vid) -> kcal a day this person's work has been bringing home
+    // lately, or null before a week of days is known.
+    foodLately(vid) {
+      try {
+        const r = ((this.state.village || {}).foodLately || {})[vid];
+        return (r && r.days >= 7) ? r.kcal : null;
+      } catch (e) { warn('foodLately', e); return null; }
+    },
+    foodBroughtToday(vid) {
+      try {
+        const r = ((this.state.village || {}).foodBrought || {})[vid];
+        return (r && r.day === dayOf(this)) ? r.kcal : 0;
+      } catch (e) { warn('foodBroughtToday', e); return 0; }
+    },
+
+    // homeCookDay(vid): a cook at home works the smoke racks once a day (the
+    // cook duty's own racks; game.js resolveOneAssignment 'cook').
+    homeCookDay(vid) {
+      try {
+        const v = this.state.village || {};
+        const d = dayOf(this);
+        v.homeCookDay = v.homeCookDay || {};
+        if (v.homeCookDay[vid] === d) return false;
+        v.homeCookDay[vid] = d;
+        if (this.resolveOneAssignment) this.resolveOneAssignment(vid, { task: 'cook' });
+        return true;
+      } catch (e) { warn('homeCookDay', e); return false; }
+    },
+    // ---------------- STORAGE, BUILT BY HAVEN'S PEOPLE (2026-12-17) ----------------
+    // Sense review finding 4: "Expand storage" lived only in the classic
+    // view's pantry card (the bearer's own materials and hours), so the play
+    // loop never built any. Here the bins are Haven's people's work: the
+    // build asks handParts day-parts of hands at home (characterGen.json
+    // storageBuild; a builder's eye halves it), the hands that take it up
+    // are not out gathering food those parts, and stone, branches and fiber
+    // already in the stash shorten it. Steve 2026-12-17: "everything has a
+    // ost. dont just fake it".
+    storageBuildCfg() { return (((this.data || {}).characterGen || {}).storageBuild) || {}; },
+    storageBuildOffer() {
+      try {
+        const v = this.state.village || {};
+        const cfg = this.storageBuildCfg();
+        const tier = this.storageTier ? this.storageTier() : (v.storageTier || 0);
+        if (v.storageBuild && !v.storageBuild.doneDay) return { ok: false, why: 'The bins are already being built.', building: v.storageBuild };
+        if (tier >= (Number(cfg.maxTier) || 4)) return { ok: false, why: 'Haven has no more room to build bins.' };
+        let parts = (Number(cfg.handParts) || 24) + tier * (Number(cfg.handPartsPerTier) || 12);
+        const builder = this.specialistsHere ? (this.specialistsHere('builder') || [])[0] : null;
+        if (builder) parts = Math.ceil(parts / 2);
+        const st = this.stashState ? this.stashState() : { materials: {} };
+        const need = cfg.stash || {};
+        const haveStash = Object.keys(need).length > 0 && Object.keys(need).every(m => (st.materials[m] || 0) >= need[m] * (tier + 1));
+        if (haveStash) parts = Math.ceil(parts / 2);
+        const cap = this.pantryCapKcal ? this.pantryCapKcal() : 0;
+        return { ok: true, tier, parts, builder: builder ? builder.name : null, useStash: haveStash, capNow: cap, capAfter: Math.round(cap * 1.5) };
+      } catch (e) { warn('storageBuildOffer', e); return { ok: false, why: 'not now' }; }
+    },
+    startStorageBuild() {
+      const o = this.storageBuildOffer();
+      if (!o.ok) { if (o.why) this.say(o.why); return o; }
+      const v = this.state.village;
+      if (o.useStash) {
+        const st = this.stashState();
+        const need = this.storageBuildCfg().stash || {};
+        for (const m of Object.keys(need)) st.materials[m] = Math.max(0, (st.materials[m] || 0) - need[m] * (o.tier + 1));
+      }
+      v.storageBuild = { tier: o.tier, need: o.parts, done: 0, startDay: dayOf(this), hands: {} };
+      this.say(`🪵 Haven will build bigger bins: about ${o.parts} parts of work for whoever takes it up${o.useStash ? ', with stone, branches and fiber from the stash' : ''}.${o.builder ? ` ${o.builder}, who knows the work, will lead it.` : ''} The hands at it aren't out gathering food while they build.`);
+      return { ok: true, build: v.storageBuild };
+    },
+    // storageBuildWork(vid): one part of one person's hands on the bins.
+    storageBuildWork(vid) {
+      try {
+        const v = this.state.village || {};
+        const b = v.storageBuild;
+        if (!b || b.doneDay) return false;
+        b.done++; b.hands[vid] = (b.hands[vid] || 0) + 1;
+        const w = Number(this.storageBuildCfg().workPerPart) || 0;
+        if (w > 0 && this.recordWorkHist) this.recordWorkHist(vid, w);
+        if (b.done >= b.need) {
+          b.doneDay = dayOf(this);
+          v.storageTier = (v.storageTier || 0) + 1;
+          v.pantryCapKcal = Math.round((this.pantryCapKcal ? this.pantryCapKcal() : 120000) * 1.5);
+          v.waterCapL = (this.waterCapL ? this.waterCapL() : 40) + 20;
+          const n = Object.keys(b.hands).length;
+          this.say(`🪵 The new bins are done: ${this.pluralize ? this.pluralize(n, 'pair') : n + ' pairs'} of hands, ${b.done} parts of work. The pantry holds ${v.pantryCapKcal.toLocaleString()} kcal now, the cistern ${v.waterCapL}L.`);
+        }
+        return true;
+      } catch (e) { warn('storageBuildWork', e); return false; }
+    },
+    storageBuildActive() { const b = (this.state.village || {}).storageBuild; return !!(b && !b.doneDay); },
   };
   Object.assign(Game, methods);
 })();
