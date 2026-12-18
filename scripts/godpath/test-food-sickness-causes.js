@@ -101,6 +101,39 @@ function woundDays(G, vid, n, healer) {
     Math.random = realRandom;
     T.ok('unsafe food sickens a villager on the 3rd meal (0.5 + 0.2 a meal), not before', meals.indexOf(1) === 2, JSON.stringify(meals));
 
+    T.section('the dose follows the meal');
+    // Real items through the real draws: the village cook's pantry meal, a
+    // raw ration packed at dawn, and the spoiled stores eaten in desperation.
+    const meat = (G2, day, extra) => Object.assign({ name: 'Deer meat', plantId: 'meat_white_tailed_deer', foodKind: 'meat', foodState: 'cleaned',
+      units: 6, unit: 'portion', kcalEach: 400, hiddenKcal: 900, kg: 0.3, safe: true, edible: true, spoilDay: day + 3,
+      diseaseRisk: { p: 0.35, dmg: 12, note: 'raw meat' } }, extra || {});
+    const D = await fresh();
+    const dv = D.state.village, dvid = fv && (D.state.village.roster || []).includes(fv) ? fv : otherVillager(D);
+    D.npcHasAbility = () => false;
+    const dday = D.state.scholar.day;
+    dv.pantry = [meat(D, dday)];
+    const cookedEx = D.freshExposure();
+    D.pantryDraw(dv, 800, { cook: true, exposure: cookedEx });
+    T.ok('the village cook\'s fire clears raw meat: the communal meal doses nobody', cookedEx.raw.length === 0, JSON.stringify(cookedEx));
+    dv.pantry = [meat(D, dday)];
+    const rawEx = D.freshExposure();
+    D.pantryDraw(dv, 800, { cook: false, exposure: rawEx });
+    T.ok('a raw ration of the same meat carries the full raw-meat dose (0.35)', rawEx.raw.length > 0 && rawEx.raw.every(r => r.p === 0.35), JSON.stringify(rawEx.raw));
+    const rawMeals = [];
+    for (let i = 0; i < 3; i++) { dv.sick = {}; rawMeals.push(D.villagerFoodPoisoning(dv, dvid, { raw: [{ p: 0.35, note: 'raw meat' }], unsafe: 0, poison: [], monster: [], spoiled: 0 })); }
+    T.ok('raw meat eaten uncooked sickens on the 2nd meal (0.5 + 0.35 + 0.35)', rawMeals.join('') === '010', JSON.stringify(rawMeals));
+    const rot = (kind) => { dv.pantry = [kind === 'meat' ? meat(D, dday - 10, { spoilDay: dday - 2 }) :
+      { name: 'Old roots', plantId: 'cattail', foodKind: 'plant', foodState: 'raw', units: 6, kcalEach: 300, kg: 0.2, safe: true, edible: true, spoilDay: dday - 2 }];
+      const ex = D.freshExposure(); D.drawSpoiled(dv, 600, ex); return ex; };
+    const exM = rot('meat');
+    T.ok('spoiled meat drawn in desperation is counted as rotten flesh', exM.spoiled > 0 && exM.spoiledFlesh === exM.spoiled, JSON.stringify(exM));
+    D.clearBodyLoad(dvid, 'gut'); D.exposeBody(dvid, 'gut', 0.5); dv.sick = {};
+    T.ok('one meal of rotten meat sickens even a body that has cleared everything (load 0 + 1.0)', D.bodyLoad(dvid, 'gut').load === 0 && D.villagerFoodPoisoning(dv, dvid, exM) === 1, JSON.stringify(D.bodyLoad(dvid, 'gut')));
+    const exR = rot('roots');
+    D.clearBodyLoad(dvid, 'gut'); D.exposeBody(dvid, 'gut', 0.5); dv.sick = {};
+    T.ok('spoiled roots are half a dose: a cleared body holds, the next bad meal tips it', exR.spoiled > 0 && !exR.spoiledFlesh &&
+      D.villagerFoodPoisoning(dv, dvid, exR) === 0 && (dv.sick = {}, D.villagerFoodPoisoning(dv, dvid, exR) === 1), JSON.stringify(exR));
+
     T.section('a latched tick');
     const warm = { id: 'summer', temp: 'warm', seasonDays: 90, dayOfSeason: 45 };
     const L = await fresh();

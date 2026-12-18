@@ -6304,7 +6304,7 @@
    "area": "brain",
    "why": "the night theft's witness goes back to a 60% coin; test-villager-loss-causes.js must see the watch see it with Math.random near 1",
    "file": "src/js/corruption.js",
-   "find": "witnessed: watchers.length > 0 })",
+   "find": "witnessed: wakers.length > 0 })",
    "replace": "witnessed: Math.random() < 0.6 })",
    "checks": [
     {
@@ -6428,10 +6428,10 @@
   {
    "id": "loss-psycho-line-claims-seen",
    "area": "brain",
-   "why": "the night theft line says the psycho was seen near the stores when nobody was on watch; test-villager-loss-causes.js must see an unseen theft name nobody",
+   "why": "the night theft line says the psycho was seen near the stores when nobody was up; test-villager-loss-causes.js must see an unseen theft name nobody",
    "file": "src/js/corruption.js",
-   "find": "else this.say('🌙 Something went missing from the pantry in the night. Nobody was on watch, and nobody saw who.');",
-   "replace": "else this.say('🌙 Something went missing from the pantry in the night. ' + psychoName + ' was seen near the stores, but no one can prove anything.');",
+   "find": "} else this.say('🌙 Something went missing from the pantry in the night. Nobody was up, and nobody saw who.');",
+   "replace": "} else this.say('🌙 Something went missing from the pantry in the night. ' + psychoName + ' was seen near the stores, but no one can prove anything.');",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-loss-causes.js"
@@ -6452,6 +6452,62 @@
     }
    ],
    "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "sickness-spoiled-meat-half-dose",
+   "area": "food",
+   "why": "rotten meat doses the gut like any spoiled food (0.5), so one such meal no longer sickens a cleared body; test-food-sickness-causes.js must see it sicken",
+   "file": "src/js/game.js",
+   "find": "this.exposeBody(vid, 'gut', (exposure.spoiledFlesh || 0) > 0 ? 1.0 : 0.5)",
+   "replace": "this.exposeBody(vid, 'gut', 0.5)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-sickness-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "sickness-raw-ration-cooked",
+   "area": "food",
+   "why": "a raw ration packed at dawn counts as cooked, so uncooked meat carries no dose; test-food-sickness-causes.js must see the raw-meat dose",
+   "file": "src/js/game.js",
+   "find": "      if (item.diseaseRisk && !cookedByVillage && item.foodState !== 'cooked')\n",
+   "replace": "      if (false)\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-sickness-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-night-only-watch",
+   "area": "brain",
+   "why": "only a posted watch sees a night theft; the one tending the fire sleeps through it; test-villager-loss-causes.js must see the fire tender up",
+   "file": "src/js/corruption.js",
+   "find": "home.forEach(function (id) { if (task(id) === 'tend') add(id, 'fire'); });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Lead from canon 2026-12-17: anyone actually awake near the stores at night sees"
+  },
+  {
+   "id": "loss-night-away-sees",
+   "area": "brain",
+   "why": "villagers away from home count as up at the stores; test-villager-loss-causes.js must see those away see nothing",
+   "file": "src/js/corruption.js",
+   "find": " && !(v.away && v.away[id]) && !((self.vpOf && self.vpOf(id)) || {}).dead;",
+   "replace": " && !((self.vpOf && self.vpOf(id)) || {}).dead;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Lead from canon 2026-12-17: the game counts real people's presence"
   }
  ]
 }

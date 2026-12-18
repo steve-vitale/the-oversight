@@ -33,7 +33,7 @@ Systems: 170. Reached from the play loop: 65. Classic screens only: 39. Engine o
 | convo-scene | `convo-scene.js` | engine | 0/4 | 0 |
 | convo-wants | `convo-wants.js` | engine | 0/26 | 0 |
 | corpses | `corpses.js` | play-loop | 1/17 | 10 |
-| corruption | `corruption.js` | classic | 0/7 | 1 |
+| corruption | `corruption.js` | classic | 0/8 | 1 |
 | day-engine | `engine/day.js` | engine | 0/2 | 0 |
 | debug | `debug-scenarios.js` | classic | 0/2 | 1 |
 | difficultyCurve | `difficultyCurve.js` | engine | 0/3 | 0 |
@@ -225,18 +225,18 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ABILITY LANES | 30900 | play-loop | 2 | 2 | 16 |
 | KNOWLEDGE EFFECTS | 31165 | engine | 0 | 0 | 10 |
 | ABILITY SYNERGIES | 31311 | play-loop | 1 | 4 | 56 |
-| THE FEAST BUNDLE | 33946 | play-loop | 2 | 1 | 30 |
-| TURN-BASED GRID COMBAT | 36331 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 38227 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 38285 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 38626 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 39232 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43669 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 44174 | classic | 0 | 6 | 21 |
-| BATCH 3 | 45094 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 45388 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 46655 | play-loop | 1 | 4 | 22 |
-| PHOENIX REWORK | 50230 | play-loop | 7 | 11 | 74 |
+| THE FEAST BUNDLE | 33950 | play-loop | 2 | 1 | 30 |
+| TURN-BASED GRID COMBAT | 36343 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 38239 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 38297 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 38638 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 39244 | play-loop | 4 | 17 | 72 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43681 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 44186 | classic | 0 | 6 | 21 |
+| BATCH 3 | 45106 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 45400 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 46667 | play-loop | 1 | 4 | 22 |
+| PHOENIX REWORK | 50242 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 

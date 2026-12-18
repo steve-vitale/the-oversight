@@ -131,7 +131,9 @@ function wild(G, from, minD) {
       const lines = [];
       const say0 = G.say;
       G.say = function (m) { if (/pantry/.test(String(m))) lines.push(String(m)); return say0.apply(this, arguments); };
-      v.hungryDays = 0; v.corruption = {}; v.assignments = {};
+      v.hungryDays = 0; v.corruption = {}; v.assignments = {}; v.sick = {}; v.away = {};
+      // Everyone sleeps soundly unless the case says otherwise (nightWakers).
+      for (const id of npcs(G)) { const vp = G.vpOf(id); vp.personality = Object.assign({}, vp.personality, { temperament: 'steady' }); }
       v.health = v.health || {}; for (const id of npcs(G)) v.health[id] = 90;
       v.health[x] = 20;
       const s = G.state.scholar;
@@ -155,7 +157,24 @@ function wild(G, from, minD) {
     T.ok('a watch was posted (day 45): the theft was seen', theft && theft.seen === true, JSON.stringify(theft));
     T.ok('the night line names the one on watch and who they saw', P.line.includes(P.wName + ', on watch, saw ' + P.pName), P.line);
     const bt = blind.crimes.find(c => c.type === 'theft');
-    T.ok('no watch posted: the theft is unseen and the line names nobody', bt && bt.seen === false && /nobody saw who/.test(blind.line) && !blind.line.includes(blind.pName), JSON.stringify({ bt, line: blind.line }));
+    T.ok('no watch posted and nobody up: the theft is unseen and the line names nobody', bt && bt.seen === false && /nobody saw who/.test(blind.line) && !blind.line.includes(blind.pName), JSON.stringify({ bt, line: blind.line }));
+    // Who else is up near the stores at night (nightWakers): fire, the sick and their carer, light sleepers.
+    const W = await fresh();
+    const wv = W.state.village, [wp, wa, wb, wc, wd] = npcs(W);
+    wv.away = {}; wv.sick = {}; wv.assignments = {};
+    for (const id of npcs(W)) { const vp = W.vpOf(id); vp.personality = Object.assign({}, vp.personality, { temperament: 'steady' }); }
+    W.campHealerId = () => wc;
+    T.ok('nobody up: no wakers', W.nightWakers(wp).length === 0, JSON.stringify(W.nightWakers(wp)));
+    wv.assignments[wa] = { task: 'tend' };
+    T.ok('the one tending the fire is up', JSON.stringify(W.nightWakers(wp)) === JSON.stringify([{ id: wa, why: 'fire' }]), JSON.stringify(W.nightWakers(wp)));
+    wv.assignments = {}; wv.sick[wb] = { name: 'tick fever', daysLeft: 3, severity: 1 };
+    T.ok('the sick and the one doctoring them are up', JSON.stringify(W.nightWakers(wp)) === JSON.stringify([{ id: wb, why: 'sick' }, { id: wc, why: 'carer' }]), JSON.stringify(W.nightWakers(wp)));
+    wv.sick = {}; W.vpOf(wd).personality.temperament = 'restless';
+    T.ok('a restless sleeper is up', JSON.stringify(W.nightWakers(wp)) === JSON.stringify([{ id: wd, why: 'light' }]), JSON.stringify(W.nightWakers(wp)));
+    wv.assignments[wa] = { task: 'patrol' };
+    T.ok('a posted watch is the first to see', W.nightWakers(wp)[0].id === wa && W.nightWakers(wp)[0].why === 'watch', JSON.stringify(W.nightWakers(wp)));
+    wv.away[wa] = { purpose: 'water' }; wv.away[wd] = { purpose: 'forage' };
+    T.ok('those away from home see nothing at the stores', W.nightWakers(wp).length === 0, JSON.stringify(W.nightWakers(wp)));
     T.ok('the threat comes 7 cooldown days and 10 urge days later (day 66)', P.threatDay === 66, JSON.stringify(P));
     T.ok('the threat goes to the weakest', threat && threat.victim === P.x, JSON.stringify(threat));
     T.ok('the attack comes 7 + 20 urge days later (0.05 a day: day 92)', P.attackDay === 92, JSON.stringify(P));
