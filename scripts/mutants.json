@@ -8959,58 +8959,6 @@
      "cmd": "scripts/test-garden-real-rates.js"
     }
    ]
-  },
-  {
-   "id": "patrol-hunts-anywhere",
-   "area": "brain",
-   "why": "the patrol goes after the nearest monster anywhere on the map again (a hunt, not a watch)",
-   "file": "src/js/game.js",
-   "find": "    PATROL_REACH: 1,",
-   "replace": "    PATROL_REACH: 99,",
-   "checks": [
-    {
-     "cmd": "scripts/test-patrol-watch.js"
-    }
-   ]
-  },
-  {
-   "id": "patrol-ignores-judgment",
-   "area": "brain",
-   "why": "the person on patrol sees a thing too big for them first and fights it anyway",
-   "file": "src/js/game.js",
-   "find": "          if (!read.fight) {",
-   "replace": "          if (false) {",
-   "checks": [
-    {
-     "cmd": "scripts/test-patrol-watch.js"
-    }
-   ]
-  },
-  {
-   "id": "patrol-nerve-flat",
-   "area": "brain",
-   "why": "temper plays no part in what a patroller will take on",
-   "file": "src/js/game.js",
-   "find": "((temper === 'bold' || temper === 'intense') ? 1.2 : ",
-   "replace": "(false ? 1.2 : ",
-   "checks": [
-    {
-     "cmd": "scripts/test-patrol-watch.js"
-    }
-   ]
-  },
-  {
-   "id": "patrol-sees-but-says-nothing",
-   "area": "brain",
-   "why": "the patrol sees a monster out past the perimeter and nobody hears of it",
-   "file": "src/js/game.js",
-   "find": "        try { this.sayHavenNews(`${first} walks the perimeter and sees ${seenName} out past it, to the ${way}. They leave it be and come back to say where.`, 'patrol-watch', m.id); } catch (e) { console.warn('[patrol] warn', e); }",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/test-patrol-watch.js"
-    }
-   ]
   }
  ]
 }

@@ -8606,25 +8606,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (m && this.tableActive && this.tableActive()) m = null;
       const vp = (this.data.villagers || []).find(x => x.id === vid)
         /* unified: getPerson */ || {};
-      // A PATROL WALKS, WATCHES AND WARNS (2026-12-18; w6 found patrols
-      // were monster hunts: the nearest roaming monster anywhere on the map
-      // was fought, 40 patrol deaths in three runs). The patrol walks the
-      // perimeter: Haven and the places next to it. What it sees out past
-      // that it reports, and does not go after. What it meets on the
-      // perimeter, the person on it judges (patrolSizeUp, below).
-      const pDist = (m && m.id) ? Math.abs(m.tx - hx) + Math.abs(m.ty - hy) : Infinity;
-      if (m && m.id && pDist > this.PATROL_REACH && pDist <= this.PATROL_REACH + 1) {
-        let seenName = 'something';
-        try { seenName = this.articlePhrase ? this.articlePhrase(this.monsterNoun(m.id)) : this.monsterNoun(m.id); } catch (e) { console.warn('[patrol] name', e); }
-        const dx = m.tx - hx, dy = m.ty - hy;
-        const way = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'east' : 'west') : (dy > 0 ? 'south' : 'north');
-        try { this.sayHavenNews(`${first} walks the perimeter and sees ${seenName} out past it, to the ${way}. They leave it be and come back to say where.`, 'patrol-watch', m.id); } catch (e) { console.warn('[patrol] warn', e); }
-        this.bumpTrust(vid, 1);
-        try { if (this.creditDeed) this.creditDeed(vid, 'patrol'); } catch (e) { console.warn('[tracks] patrol deed', e); }
-        try { this.tele('patrol_watch', { vid, mid: m.id, dist: pDist }); } catch (e) { console.warn('[patrol] tele', e); }
-        return { watched: true, mid: m.id, dist: pDist };
-      }
-      if (m && m.id && pDist > this.PATROL_REACH) m = null;
       if (!m || !m.id) {
         // no known threat — uneventful patrol, small trust gain
         const lines = [
@@ -8691,25 +8672,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return { avoided: true, reason: 'outmatched', viaAid: pViaAid, wave: mdef.wave || 0, mid: mdef.id || m.id };
       }
       let rec = pViaAid ? this.aidFight(vid, mdef, m, { allies: pAllies, allyVids: pAllyVids.slice() }) : null;
-      if (!rec) {
-        pViaAid = false;
-        // The person on patrol sizes it up (patrolSizeUp). If they see it
-        // before it sees them (fieldFight's awareness: their attention
-        // against its stealth, built as wariness), their judgment decides:
-        // take it on, or give it room and come back to warn. If it sees
-        // them first, the meeting is the fight.
-        const read = this.patrolSizeUp(vid, mdef, m, pAllies);
-        const met = this.fieldFight(vid, mdef, m, { allies: pAllies, allyVids: pAllyVids, awareness: true });
-        if (met && met.outcome === 'evade') {
-          if (!read.fight) {
-            try { this.sayHavenNews(`${first} sees ${mPhrase} on the perimeter before it sees them, and gives it room — ${read.why}. They come back to warn the others.`, 'patrol-avoid', m.id); } catch (e) { console.warn('[patrol] avoid', e); }
-            try { if (this.creditDeed) this.creditDeed(vid, 'patrol'); } catch (e) { console.warn('[tracks] patrol deed', e); }
-            try { this.tele('patrol_avoid', { vid, mid: m.id, why: read.why }); } catch (e) { console.warn('[patrol] tele', e); }
-            return { avoided: true, reason: 'judgment', why: read.why, mid: mdef.id || m.id, wave: mdef.wave || 0 };
-          }
-          rec = this.fieldFight(vid, mdef, m, { allies: pAllies, allyVids: pAllyVids });
-        } else rec = met;
-      }
+      if (!rec) { pViaAid = false; rec = this.fieldFight(vid, mdef, m, { allies: pAllies, allyVids: pAllyVids }); }
       const summary = this.fieldFightSummary ? this.fieldFightSummary(rec, first, mName) : `${first} fought ${mPhrase}`;
       const killCorpse = () => {
         // the carcass stays where it died — same as your kills, same as the
@@ -8791,47 +8754,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // its fight record, so the patrol returns its own — the avoid
       // sentinel above and the fight record share one contract.
       return rec;
-    },
-
-    // How far a patrol walks from Haven (Manhattan places): Haven and the
-    // places next to it. One more place out is what it can see and report.
-    PATROL_REACH: 1,
-    // patrolSizeUp(vid, mdef, m, allies) -> {fight, why, toKill, toFall}:
-    // the person on patrol reads what they can see of it: how much of it
-    // there is (its wounds show), how hard it hits and how many, against
-    // their own health, weapon and armour and who is out with them. They
-    // take it on if they reckon they drop it before it drops them; their
-    // nerve (bravery, temper) sets how close a thing they will call. The
-    // read uses the field fight's own formulas (fieldFights.js: a strike is
-    // 4+wb to 8+wb, armour takes P/(P+20) of a hit); it decides whether to
-    // engage, never how the fight goes. A wave-4 beast against fewer than
-    // three, or anyone unarmed or unarmoured, is outmatched (winPlanOutmatched).
-    patrolSizeUp(vid, mdef, m, allies) {
-      mdef = mdef || {};
-      const v = this.state.village || {};
-      const vHp = Math.max(1, (v.health && v.health[vid] !== undefined) ? v.health[vid] : 100);
-      const items = (this.data && this.data.items) || [];
-      const eq = (globalThis.Scattering || {}).equipment;
-      const vp = (this.data.villagers || []).find(x => x.id === vid) || (this.getPerson ? this.getPerson(vid) : null) || {};
-      let wb = 0, armorP = 0;
-      try { if (eq) { wb = Math.round(((eq.weaponBonusOf(vp, items, 'melee') || 0) + (eq.weaponBonusOf(vp, items, 'ranged') || 0)) / 2); armorP = eq.armorOf(vp, items) || 0; } } catch (e) { console.warn('[patrol] gear read', e); }
-      const hpDef = mdef.hp || [20, 20];
-      const pack = Math.max(1, mdef.pack || 1);
-      const mHp = ((m && Number.isFinite(m.hp)) ? m.hp : (hpDef[0] + (hpDef[1] || hpDef[0])) / 2) + (pack - 1) * (hpDef[0] + (hpDef[1] || hpDef[0])) / 2;
-      const dmg = ((mdef.attack || {}).damage && mdef.attack.damage.length === 2) ? mdef.attack.damage : [6, 10];
-      const hit = (dmg[0] + dmg[1]) / 2 * pack * (1 - armorP / (armorP + 20));
-      const swing = (6 + wb) + Math.max(0, allies || 0) * 6;
-      const toKill = Math.ceil(mHp / Math.max(1, swing));
-      const toFall = Math.ceil(vHp / Math.max(1, hit));
-      let bravery = 0;
-      try { bravery = (((this.agencyOf(vid) || {}).xp || {})[vid] || {}).bravery || 0; } catch (e) { console.warn('[patrol] bravery', e); }
-      const temper = this.npcTemper ? this.npcTemper(vid) : 'steady';
-      const nerve = (1 + Math.min(0.3, bravery * 0.015)) * ((temper === 'bold' || temper === 'intense') ? 1.2 : (temper === 'cautious' || temper === 'anxious' || temper === 'gentle') ? 0.8 : 1);
-      let om = null;
-      try { om = this.winPlanOutmatched ? this.winPlanOutmatched(vid, mdef) : null; } catch (e) { console.warn('[patrol] outmatched', e); }
-      if (om && om.avoid) return { fight: false, why: 'too much for so few', toKill, toFall };
-      if (toKill > toFall * nerve) return { fight: false, why: toFall <= 2 ? 'it would put them down first' : 'it is more than they can take', toKill, toFall };
-      return { fight: true, why: 'they reckon they can take it', toKill, toFall };
     },
 
     // hurt a villager (non-player). Tracks health, handles death.
