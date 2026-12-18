@@ -1222,6 +1222,7 @@ function courtWarmVerb(Game, ctx) {
       dist: target.dist, rank: rank || null,
       leadLinks: charterCourtLeadLinks(Game),
       arrived: false, talked: false, giftKcal: 0, studied: false,
+      trustAtStudy: null,
       opinionAfter: target.opinion, trustAfter: target.trust };
     // Walk to the fire's edge (adjacent tile nearest the
     // scholar), not onto the village tile itself.
@@ -1250,6 +1251,12 @@ function courtWarmVerb(Game, ctx) {
       // The book opens at trust>=10 (the card's own gate);
       // below it a player is not offered the study.
       if ((ov.trust || 0) >= 10 && !ov._codexOpinionGiven && Game.studyVillageCodex) {
+        // sim-opinionrejudge-b: record trust at the moment of
+        // study. trustAfter (post-study tick + walk home) can
+        // crater by an exact -10 during/after the study —
+        // auditing it failed sim-opinionwarm-b pooled SENSE
+        // in both legs although this gate held (METRIC-BROKEN).
+        entry.trustAtStudy = ov.trust || 0;
         try {
           const r = Game.studyVillageCodex(target.id);
           entry.studied = !!ov._codexOpinionGiven;

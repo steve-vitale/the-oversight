@@ -4628,10 +4628,27 @@
       ov._opinionWarmToday = (ov._opinionWarmToday || 0) + gain;
       if (G._nudgeOpinion) G._nudgeOpinion(villageId, gain, how);
       else ov.opinion = Math.max(-100, Math.min(100, (ov.opinion || 0) + gain));
-      G.say((ov.name || 'The village') + '\'s regard for Haven warms — ' +
-        (how === 'share'
+      // Voice varies with how the regard was earned and how
+      // far this verb has already carried it (sim-opinion-
+      // rejudge-b: one verbatim template read as a stamp,
+      // "by name now" already on the first +2). Each line
+      // claims only what the scholar witnessed at that fire.
+      var _owLine;
+      if (how === 'share') {
+        _owLine = total < 2
           ? 'food shared at their fire is remembered by name.'
-          : 'they ask after your people by name now.') +
+          : total < 6
+            ? 'they pass your food around the fire and name Haven as they share it.'
+            : 'your food at their fire is taken the way kin take it — without ceremony.';
+      } else {
+        _owLine = total < 2
+          ? 'they make room for you at the fire and ask how Haven is faring.'
+          : total < 6
+            ? 'they ask after your people by name now.'
+            : 'they speak of Haven as a neighbor they would stand beside.';
+      }
+      G.say((ov.name || 'The village') + '\'s regard for Haven warms — ' +
+        _owLine +
         ' (Opinion +' + gain + ', now ' + (ov.opinion || 0) + '.)');
       return gain;
     } catch (e) { return 0; }
