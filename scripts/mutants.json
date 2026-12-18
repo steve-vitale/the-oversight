@@ -5326,6 +5326,34 @@
      "cmd": "scripts/test-fun-laws.js"
     }
    ]
+  },
+  {
+   "id": "instruments-funlaws-budget-obvious",
+   "area": "instruments",
+   "why": "the day budget counts a near-certain pick (the putaway pressed whenever offered) as a decision, so a chore reads as a choice (\"Decisions, not chores\")",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "if (o != null && o >= sure) { cls = 'obvious'; obvious[k] = 1; }",
+   "replace": "if (o != null && o > 1) { cls = 'obvious'; obvious[k] = 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "instruments-funprobe-ledger-class",
+   "area": "instruments",
+   "why": "the press ledger files every press as a plain action, so the audit cannot tell a decision from a chore",
+   "file": "scripts/fun-probe.js",
+   "find": "ledger(fn, arguments, (c && c.cls) || 'action', c ? c.verb : null);",
+   "replace": "ledger(fn, arguments, 'action', c ? c.verb : null);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
   }
  ]
 }
