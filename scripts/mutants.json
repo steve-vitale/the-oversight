@@ -9738,6 +9738,149 @@
      "cmd": "scripts/godpath/test-difficulty-curve.js"
     }
    ]
+  },
+  {
+   "id": "raids-paid-band-never-learns",
+   "area": "combat",
+   "why": "every basket Haven sends buys as much as the first",
+   "file": "src/js/raidSources.js",
+   "find": "          const keep = 1 - (1 - num(A.feedKeeps, 0.4)) / (1 + s.fed.length);",
+   "replace": "          const keep = num(A.feedKeeps, 0.4);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-band-timid-as-ever",
+   "area": "combat",
+   "why": "a starving band weighs its gentle temper as if fed",
+   "file": "src/js/raidSources.js",
+   "find": "      out.mult = (out.band ? Math.max(bold, num(A.bandBold, 1)) : bold) * (1.5 - ch.giving);",
+   "replace": "      out.mult = bold * (1.5 - ch.giving);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-starving-band-stays-home",
+   "area": "combat",
+   "why": "a starving village that knows Haven's stores are full sends only its bold",
+   "file": "src/js/raidSources.js",
+   "find": "        if (fn === lead || fn === champ || b >= num(A.goBold, 0.6) || band) out.push(",
+   "replace": "        if (fn === lead || fn === champ || b >= num(A.goBold, 0.6)) out.push(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-band-blind-to-stores",
+   "area": "combat",
+   "why": "a starving village comes as a band whatever Haven's stores",
+   "file": "src/js/raidSources.js",
+   "find": "      return this.havenAsSeen().perHeadDays - theirDays - num(A.greedGapDays, 5) > 0;",
+   "replace": "      return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-den-draws-none",
+   "area": "combat",
+   "why": "a den with room draws nothing from beyond its own ground",
+   "file": "src/js/raidSources.js",
+   "find": "      if (!(reach > 1) || !dens.length) return 0;",
+   "replace": "      if (true) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-draw-through-haven",
+   "area": "combat",
+   "why": "a stray drawn to a den walks across Haven's own tile",
+   "file": "src/js/raidSources.js",
+   "find": "        if (nx === h.x && ny === h.y) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-full-den-draws",
+   "area": "combat",
+   "why": "a den with no room on its ground still draws strays toward it",
+   "file": "src/js/raidSources.js",
+   "find": "      for (const dn of dens) room[dn.key] = this.denBroodCap(dn) - dn.brood.length;",
+   "replace": "      for (const dn of dens) room[dn.key] = 99;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-thin-takes-brood",
+   "area": "combat",
+   "why": "the roaming cap thins a den's brood off its ground as if it were a wanderer",
+   "file": "src/js/game.js",
+   "find": "m.headliner || m.campaign || m.broodOf || m.claimsGround) continue;",
+   "replace": "m.headliner || m.campaign) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-roaming-cap.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-brood-never-breeds",
+   "area": "combat",
+   "why": "a den's brood never raises young",
+   "file": "src/js/raidSources.js",
+   "find": "      if (!(every > 0)) return null;",
+   "replace": "      if (true) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-lone-brood-breeds",
+   "area": "combat",
+   "why": "a head with only one of its brood raises young",
+   "file": "src/js/raidSources.js",
+   "find": "      if (alive < 2) return null;",
+   "replace": "      if (alive < 1) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-breed-past-room",
+   "area": "combat",
+   "why": "a brood breeds with no room on its ground",
+   "file": "src/js/raidSources.js",
+   "find": "        if (n < cap) this._broodBreeds(dn, defOf);",
+   "replace": "        this._broodBreeds(dn, defOf);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
   }
  ]
 }

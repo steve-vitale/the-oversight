@@ -21777,7 +21777,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const gone = [];
       for (const m of counted.slice()) {
         if (over <= 0) break;
-        if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign) continue;
+        // A den's brood keeps its ground (raidSources.js _bindBrood); it is
+        // not a wanderer, so it never moves on (w8 2026-12-18: thinning took
+        // the brood dens had gathered, and no den grew past three).
+        if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign || m.broodOf || m.claimsGround) continue;
         if (busy.has(m.tx + ',' + m.ty)) continue;
         let pulled = null;
         try { pulled = this.trailPull ? this.trailPull(m) : null; } catch (e) { console.warn('[roam] trail', e); }

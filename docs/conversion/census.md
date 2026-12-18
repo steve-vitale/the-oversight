@@ -120,7 +120,7 @@ Systems: 172. Reached from the play loop: 69. Classic screens only: 38. Engine o
 | practice-deeds | `practice-deeds.js` | engine | 0/5 | 0 |
 | presentation | `presentation.js` | classic | 0/5 | 3 |
 | progression | `progression.js` | classic | 0/16 | 3 |
-| raid-sources | `raidSources.js` | play-loop | 2/14 | 0 |
+| raid-sources | `raidSources.js` | play-loop | 2/17 | 0 |
 | regional-audio | `regional-audio.js` | classic | 0/2 | 2 |
 | relay | `relay-ext.js` | play-loop | 13/18 | 0 |
 | relay-dialogue | `relay-dialogue.js` | play-loop | 4/11 | 0 |
@@ -208,37 +208,37 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | KNOWLEDGE TAXONOMY: knowledge about ANYTHING | 20946 | classic | 0 | 1 | 16 |
 | NPC TIME ECONOMY | 21342 | play-loop | 2 | 0 | 5 |
 | DAY/NIGHT: continuous time | 21484 | play-loop | 1 | 1 | 32 |
-| SLEEP | 22737 | play-loop | 5 | 1 | 13 |
-| THE COMMONS | 23905 | engine | 0 | 0 | 2 |
-| HAVEN RAID COOLDOWN | 24014 | engine | 0 | 0 | 4 |
-| FARMING | 24097 | play-loop | 3 | 11 | 24 |
-| ALIVE: monsters are animals | 24730 | engine | 0 | 0 | 2 |
-| MONSTER KNOWLEDGE: progressive disclosure | 24740 | play-loop | 3 | 1 | 26 |
-| VILLAGE NAMING | 25398 | play-loop | 2 | 3 | 13 |
-| STANCE MACHINE: monsters are animals | 25863 | play-loop | 4 | 5 | 26 |
-| RELIC BOND | 27126 | play-loop | 2 | 8 | 49 |
-| 1. FAN CARE PACKAGE | 28638 | classic | 0 | 1 | 2 |
-| 2. THE QUIET WOODS | 28689 | play-loop | 1 | 0 | 2 |
-| 3. SYSTEM COOKING LESSON | 28760 | unwired | 0 | 0 | 1 |
-| 4. RIVER TRADER | 28821 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 28942 | engine | 0 | 0 | 3 |
-| 6. STORM FRONT | 29085 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 29944 | classic | 0 | 5 | 18 |
-| ABILITY LANES | 31025 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 31290 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 31436 | play-loop | 1 | 4 | 57 |
-| THE FEAST BUNDLE | 34129 | play-loop | 2 | 1 | 30 |
-| TURN-BASED GRID COMBAT | 36522 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 38423 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 38481 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 38822 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 39428 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43879 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 44384 | classic | 0 | 6 | 21 |
-| BATCH 3 | 45304 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 45598 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 46865 | play-loop | 2 | 4 | 28 |
-| PHOENIX REWORK | 50576 | play-loop | 7 | 11 | 74 |
+| SLEEP | 22740 | play-loop | 5 | 1 | 13 |
+| THE COMMONS | 23908 | engine | 0 | 0 | 2 |
+| HAVEN RAID COOLDOWN | 24017 | engine | 0 | 0 | 4 |
+| FARMING | 24100 | play-loop | 3 | 11 | 24 |
+| ALIVE: monsters are animals | 24733 | engine | 0 | 0 | 2 |
+| MONSTER KNOWLEDGE: progressive disclosure | 24743 | play-loop | 3 | 1 | 26 |
+| VILLAGE NAMING | 25401 | play-loop | 2 | 3 | 13 |
+| STANCE MACHINE: monsters are animals | 25866 | play-loop | 4 | 5 | 26 |
+| RELIC BOND | 27129 | play-loop | 2 | 8 | 49 |
+| 1. FAN CARE PACKAGE | 28641 | classic | 0 | 1 | 2 |
+| 2. THE QUIET WOODS | 28692 | play-loop | 1 | 0 | 2 |
+| 3. SYSTEM COOKING LESSON | 28763 | unwired | 0 | 0 | 1 |
+| 4. RIVER TRADER | 28824 | play-loop | 3 | 0 | 4 |
+| 5. TRIAL OF THE SYSTEM | 28945 | engine | 0 | 0 | 3 |
+| 6. STORM FRONT | 29088 | play-loop | 3 | 0 | 9 |
+| SYSTEM QUESTS | 29947 | classic | 0 | 5 | 18 |
+| ABILITY LANES | 31028 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 31293 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 31439 | play-loop | 1 | 4 | 57 |
+| THE FEAST BUNDLE | 34132 | play-loop | 2 | 1 | 30 |
+| TURN-BASED GRID COMBAT | 36525 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 38426 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 38484 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 38825 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 39431 | play-loop | 4 | 17 | 72 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43882 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 44387 | classic | 0 | 6 | 21 |
+| BATCH 3 | 45307 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 45601 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 46868 | play-loop | 2 | 4 | 28 |
+| PHOENIX REWORK | 50579 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 

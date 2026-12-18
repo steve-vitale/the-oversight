@@ -1384,7 +1384,7 @@
       var day = 0;
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
       var party = [];
-      try { party = this.villageRaidParty ? this.villageRaidParty(v) : []; } catch (e) { console.warn('[villageAgency] raid party', e && e.message); }
+      try { party = this.villageRaidParty ? this.villageRaidParty(v, { haven: true }) : []; } catch (e) { console.warn('[villageAgency] raid party', e && e.message); }
       var champ = faces.champion.name;
       var raiders = party.filter(function (p) { return firstOf(p.name) !== firstOf(champ); }).map(function (p) { return firstOf(p.name); });
       var demand = Math.round(Math.max(2000, (v.population | 0) * 2000 * ((((this.data.migration || {}).raids) || {}).demandDays || 1)));

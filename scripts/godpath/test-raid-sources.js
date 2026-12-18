@@ -21,6 +21,13 @@
 //   7. a village's resolve grows from hunger and grudge weighed by who they
 //      are, and is nothing when allied; the threat ask opens at the scouts
 //      and feeding them cuts it
+//   6e. a den with room draws the lesser monsters within broodDraw tiles one
+//      tile a day to its ground (2026-12-18); full, or past its reach, none;
+//      never onto Haven's tile or off the player's
+//   6f. a brood of two or more on a den's ground with room raises a young of
+//      its commonest kind every broodBreedDays; a head with one, or no room, none
+//   7b. a starving village that knows Haven's stores are full comes as a
+//      band, the timid too (2026-12-18); fed, or Haven as thin, it does not
 //   8. hold counts Haven's able people at home, not the roster; fight is
 //      fought (fieldFight), not drawn
 //   9. a villager working away is met only on a hungry den's ground
@@ -212,6 +219,119 @@ const T = K.reporter('test-raid-sources');
     G.state.scholar.day = d0;
   }
 
+  T.section('6e. lesser things gather to a den from further off');
+  // 2026-12-18, Steve: "Raids should be a little less rare." A den with room
+  // draws the lesser monsters within broodDraw tiles one tile a day toward
+  // its ground; full, or past its reach, it draws none. Only this den and
+  // the strays placed here are in the world for these checks.
+  {
+    const RA = G.data.migration.raids;
+    const dk0 = G.raidDens().find(d => d.key === key);
+    const claimDay = head.claimsGround.day, d0 = day();
+    const keep = new Set([dk0.head].concat(dk0.brood));
+    const placed = [];
+    const put = (x, y) => { const b = G.spawnWorldMonster(small, x, y, {}); if (b) { b.tx = x; b.ty = y; placed.push(b); } return b; };
+    const realWM = G.worldMonsters;
+    const only = function () { return realWM.call(this).filter(m => keep.has(m) || placed.indexOf(m) >= 0); };
+    const bind = () => { G.worldMonsters = only; try { G._bindBrood(G.raidDens()); } finally { G.worldMonsters = realWM; } };
+    G.state.scholar.day = claimDay + 100 * RA.broodGrowDays;
+    const reach = RA.broodDraw;
+    T.ok('a den reaches past its own ground', reach > RA.denRadius + 1, String(reach));
+    // The den stands at (hx+2, hy); a stray three tiles south of it.
+    const far = put(hx + 2, Math.min(8, hy + 3));
+    const farD0 = far ? Math.max(Math.abs(far.tx - (hx + 2)), Math.abs(far.ty - hy)) : 0;
+    bind();
+    const farD1 = far ? Math.max(Math.abs(far.tx - (hx + 2)), Math.abs(far.ty - hy)) : 0;
+    T.ok('a stray within its reach comes one tile closer a day', !!far && farD1 === farD0 - 1 && !far.broodOf, farD0 + ' -> ' + farD1);
+    for (let i = 0; i < 4 && far && !far.broodOf; i++) bind();
+    T.ok('and joins the brood when it reaches the ground', !!far && far.broodOf === key, far ? String(far.broodOf) : 'no spawn');
+    // Past its reach: left where it is.
+    const out = put(Math.max(0, hx + 2 - (reach + 1)), hy);
+    const outX = out ? out.tx : null;
+    bind();
+    T.ok('CONTROL: one past its reach is not drawn', !!out && out.tx === outX && !out.broodOf, out ? out.tx + '' : 'no spawn');
+    if (out) { placed.splice(placed.indexOf(out), 1); G.removeWorldMonster(out); }
+    // Never onto Haven's tile: a stray due west of Haven, the den due east.
+    const west = put(hx - 1, hy);
+    bind();
+    T.ok('a stray whose way runs through Haven does not step onto it', !!west && !(west.tx === hx && west.ty === hy), west ? west.tx + ',' + west.ty : 'no spawn');
+    if (west) { placed.splice(placed.indexOf(west), 1); G.removeWorldMonster(west); }
+    // On the player's tile: left where it is.
+    const sx = G.map.px, sy = G.map.py;
+    const onP = put(hx + 2, Math.min(8, hy + 3));
+    G.map.px = onP ? onP.tx : sx; G.map.py = onP ? onP.ty : sy;
+    bind();
+    T.ok('one on the tile the player stands on stays there', !!onP && onP.ty === Math.min(8, hy + 3) && !onP.broodOf, onP ? onP.tx + ',' + onP.ty : 'no spawn');
+    G.map.px = sx; G.map.py = sy;
+    // Full: a new den's ground holds broodMax; with its brood at that, none drawn.
+    G.state.scholar.day = claimDay;
+    const dkf = G.raidDens().find(d => d.key === key);
+    const full = dkf.brood.length >= G.denBroodCap(dkf);
+    const ty0 = onP ? onP.ty : null;
+    bind();
+    T.ok('CONTROL: a den with no room on its ground draws none', full && !!onP && onP.ty === ty0, dkf.brood.length + '/' + G.denBroodCap(dkf) + ' ' + (onP ? onP.ty : ''));
+    for (const b of placed) G.removeWorldMonster(b);
+    G.state.scholar.day = d0;
+  }
+
+  T.section('6f. a den\'s brood breeds');
+  // 2026-12-18: a brood of two or more on a den's ground, with room, raises
+  // one young every broodBreedDays, of its commonest kind; a head with one
+  // of its brood, or no room, none.
+  {
+    const RA = G.data.migration.raids;
+    const every = RA.broodBreedDays;
+    T.ok('a brood breeds on a cadence', every > 0, String(every));
+    const dk0 = G.raidDens().find(d => d.key === key);
+    const s = R0.dens[key];
+    const claimDay = head.claimsGround.day, d0 = day();
+    const keep = new Set([dk0.head].concat(dk0.brood));
+    const realWM = G.worldMonsters;
+    // Only this den in the world while it breeds (the others set aside, then put back).
+    const bind = () => { const all = realWM.call(G); const out = all.filter(m => !(keep.has(m) || m.broodOf === key)); for (const m of out) all.splice(all.indexOf(m), 1); try { G._bindBrood(G.raidDens()); } finally { for (const m of out) all.push(m); } };
+    const count = () => G.raidDens().find(d => d.key === key).brood.length;
+    const kinds = () => { const k = {}; for (const m of G.raidDens().find(d => d.key === key).brood) k[m.id] = (k[m.id] || 0) + 1; return k; };
+    G.state.scholar.day = claimDay + 100 * RA.broodGrowDays;
+    s.lastYoung = day();
+    const n0 = count();
+    bind();
+    T.ok('CONTROL: the day after a young, none', count() === n0, n0 + ' -> ' + count());
+    // Its kinds set apart, two of one and one each of the rest.
+    const br = G.raidDens().find(d => d.key === key).brood;
+    const ids = ((G.data.monsters || []).filter(d => d.wave === 1 && !d.titan)).map(d => d.id).sort();
+    const saved = br.map(m => m.id);
+    br.forEach((m, i) => { m.id = ids[(ids.length - 1 - Math.max(0, i - 1)) % ids.length]; });
+    G.state.scholar.day = day() + every;
+    const kindsBefore = kinds();
+    const most = Object.keys(kindsBefore).find(id => kindsBefore[id] === Math.max.apply(null, Object.values(kindsBefore)));
+    bind();
+    const n1 = count();
+    const bred = Object.keys(kinds()).find(id => (kinds()[id] || 0) > (kindsBefore[id] || 0));
+    T.ok('broodBreedDays on, one young of its commonest kind', n1 === n0 + 1 && bred === most && kindsBefore[most] === 2, JSON.stringify(kindsBefore) + ' -> ' + JSON.stringify(kinds()));
+    br.forEach((m, i) => { if (i < saved.length) m.id = saved[i]; });
+    const young = G.raidDens().find(d => d.key === key).brood.find(m => br.indexOf(m) < 0 || saved.length <= br.indexOf(m));
+    if (young) young.id = saved[0];
+    T.ok('the young keeps the den\'s ground', G.raidDens().find(d => d.key === key).brood.every(m => m.broodOf === key && Math.max(Math.abs(m.tx - (hx + 2)), Math.abs(m.ty - hy)) <= RA.denRadius));
+    // A head with one of its brood: the rest laid low, and none is raised.
+    const rest = G.raidDens().find(d => d.key === key).brood.slice(1);
+    const hp = rest.map(m => m.hp);
+    rest.forEach(m => { m.hp = 0; });
+    G.state.scholar.day = day() + every;
+    const lone = G.raidDens().find(d => d.key === key).brood.length;
+    bind();
+    T.ok('CONTROL: a head with one of its brood raises none', lone === 1 && count() === 1, lone + ' -> ' + count());
+    rest.forEach((m, i) => { m.hp = hp[i]; });
+    // No room: a new den's ground (broodMax) full.
+    G.state.scholar.day = claimDay;
+    const full = count() >= G.denBroodCap(G.raidDens().find(d => d.key === key));
+    s.lastYoung = claimDay - every;
+    const n3 = count();
+    bind();
+    T.ok('CONTROL: with no room on its ground, none', full && count() === n3, n3 + ' -> ' + count());
+    for (const m of realWM.call(G).filter(m => m.broodOf === key && dk0.brood.indexOf(m) < 0)) G.removeWorldMonster(m);
+    G.state.scholar.day = d0;
+  }
+
   T.section('9. villagers away are met only on a hungry den\'s ground');
   const vid = (G.npcIds ? G.npcIds() : []).find(id => id !== G.villagerId);
   v.away = {}; v.away[vid] = { nx: 0, ny: 0, duration: 3 };
@@ -248,6 +368,31 @@ const T = K.reporter('test-raid-sources');
   G.isAllied = (a, b) => b === ov3.id;
   T.ok('allied: nothing pushes', G.villageRaidDrive(ov3).push === 0);
   G.isAllied = isAll0;
+
+  T.section('7b. a starving village that knows Haven\'s stores are full comes as a band');
+  // Steve 2026-12-18: "Raids should be a little less rare." Through a
+  // cause: the starving come, the timid too, when Haven's stores are full.
+  {
+    for (const p of ov3.roster) p.temperament = 'gentle';
+    ov3.inner.mind = null; ov3.faces = null; ov3.pantryKcal = 0; ov3.famine = true;
+    const grown = ov3.roster.filter(p => p && p.alive !== false && (p.age | 0) >= 18 && (p.age | 0) <= G.data.migration.raids.goAgeMax).length;
+    const v0 = v.pantry;
+    v.pantry = []; G.stockPantry(200 * 2000 * Math.max(1, G.havenAsSeen().people), 'test stores');
+    const full = G.villageRaidParty(ov3, { haven: true }).length, plain = G.villageRaidParty(ov3).length, dFull = G.villageRaidDrive(ov3);
+    T.ok('starving, and Haven\'s stores are full: every grown one comes, the gentle too', G.villageDesperate(ov3) && full === grown && full > plain && dFull.party === grown, JSON.stringify({ full, plain, grown }));
+    v.pantry = [];
+    const thin = G.villageRaidParty(ov3, { haven: true }).length, dThin = G.villageRaidDrive(ov3);
+    T.ok('CONTROL: Haven\'s stores as thin as theirs: only the leader and champion come', !G.villageDesperate(ov3) && thin === plain && dThin.party === plain, String(thin));
+    v.pantry = []; G.stockPantry(200 * 2000 * Math.max(1, G.havenAsSeen().people), 'test stores');
+    ov3.famine = false;
+    T.ok('CONTROL: fed at home, no band', !G.villageDesperate(ov3) && G.villageRaidParty(ov3, { haven: true }).length === plain);
+    ov3.famine = true;
+    T.ok('the band weighs more against Haven than the bold alone', dFull.weak > dThin.weak, dFull.weak + ' > ' + dThin.weak);
+    T.ok('hunger, not temper, makes up a starving band\'s mind: the gentle band acts as boldly as bandBold', dFull.band === true && dThin.band === false && dFull.mult > dThin.mult, dFull.mult + ' > ' + dThin.mult);
+    v.pantry = v0 || [];
+    for (const p of ov3.roster) p.temperament = 'bold';
+    ov3.inner.mind = null; ov3.faces = null;
+  }
   const RS = G.raidState();
   RS.villages[ov3.id] = { intent: 0.9, stage: 2, stageDay: day() - 3, lastRaid: -999 };
   const w = (G.raidWarnings() || []).find(x => x.key === 'v:' + ov3.id);
@@ -255,6 +400,19 @@ const T = K.reporter('test-raid-sources');
   G.stockPantry(60000, 'test stores');
   const fed = G.raidCheck('v:' + ov3.id, 'feed');
   T.ok('feeding them cuts their resolve', fed.ok && RS.villages[ov3.id].intent < 0.9, JSON.stringify(fed));
+  // A band that is paid learns Haven pays (2026-12-18): each basket in the
+  // memory buys less than the one before; a month on, the first is fresh.
+  {
+    const keeps = [fed.keep];
+    for (let i = 0; i < 2; i++) { RS.villages[ov3.id].intent = 0.9; G.stockPantry(400000, 'test stores'); keeps.push(G.raidCheck('v:' + ov3.id, 'feed').keep); }
+    T.ok('the second basket buys less than the first, the third less again', keeps[0] < keeps[1] && keeps[1] < keeps[2] && Math.abs(keeps[0] - G.data.migration.raids.feedKeeps) < 1e-9, JSON.stringify(keeps));
+    const d0 = G.state.scholar.day;
+    G.state.scholar.day = d0 + G.data.migration.raids.feedMemoryDays + 1;
+    RS.villages[ov3.id].intent = 0.9; G.stockPantry(400000, 'test stores');
+    const late = G.raidCheck('v:' + ov3.id, 'feed').keep;
+    T.ok('a month on, a basket buys what the first did', Math.abs(late - G.data.migration.raids.feedKeeps) < 1e-9, String(late));
+    G.state.scholar.day = d0;
+  }
 
   T.section('8. hold counts the able at home; fight is fought');
   G.state.pendingRaidDefense = { villageId: ov3.id, champion: 'Champ', raiders: ['A', 'B', 'C', 'D'], party: [], demand: 2000, day: day() };
