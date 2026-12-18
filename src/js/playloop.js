@@ -791,7 +791,9 @@
     const g = G();
     try {
       const rt = g.state.scholar && g.state.scholar.riverTrader;
-      if (!rt || rt.day !== (g.state.scholar.day || 1)) return '';
+      // Answered (fed, traded or turned away: rt.greeted), the trader's card
+      // is gone: it asked once, and a second answer would charge again.
+      if (!rt || rt.day !== (g.state.scholar.day || 1) || rt.greeted) return '';
       return `<div class="pl-card pl-decision"><div class="pl-eyebrow">At the gate</div><div class="pl-body"><p>A trader from the downriver village, pack heavy, smile practiced. Here till dusk.</p></div>
         <div class="pl-choices"><button type="button" class="pl-choice" data-pl-trader="feed"><span>Feed them</span><small>About 600 kcal from the stores</small></button>
         <button type="button" class="pl-choice" data-pl-trader="trade"><span>Trade a day-part</span><small>They size up what Haven needs</small></button>

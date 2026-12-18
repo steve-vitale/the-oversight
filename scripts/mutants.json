@@ -9057,6 +9057,20 @@
     }
    ],
    "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "trader-one-answer",
+   "area": "conversation",
+   "why": "the river trader asks once: a second press snubbed (or fed, or traded) again, -3 trust each time, while the play loop card stayed up",
+   "file": "src/js/game.js",
+   "find": "      if (rt.greeted) { this.say('The trader already has your answer.'); return null; }\n      rt.greeted = true;\n      this._evTrustAll(-3);",
+   "replace": "      rt.greeted = true;\n      this._evTrustAll(-3);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trader-one-answer.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" The trader: \"Feed them (~600 kcal), trade (a day-part), or be rude (free — but the river remembers).\""
   }
  ]
 }

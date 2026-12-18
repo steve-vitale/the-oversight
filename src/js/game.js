@@ -28856,6 +28856,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar, v = this.state.village;
       const rt = s.riverTrader;
       if (!rt || rt.day !== (s.day || 1)) { this.say('The trader\'s gone — downriver, by the smell of it.'); return null; }
+      // One answer a visit (feed, trade or turn away all set greeted): a second
+      // press would feed, trade or snub again.
+      if (rt.greeted) { this.say('The trader already has your answer.'); return null; }
       const need = 600;
       const fromPantry = this._evTakePantryKcal(need);
       const fromPack = fromPantry < need ? this._evTakePlayerFoodKcal(need - fromPantry) : 0;
@@ -28893,6 +28896,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       const rt = s.riverTrader;
       if (!rt || rt.day !== (s.day || 1)) { this.say('The trader\'s gone — downriver, by the smell of it.'); return null; }
+      // One answer a visit (feed, trade or turn away all set greeted): a second
+      // press would feed, trade or snub again.
+      if (rt.greeted) { this.say('The trader already has your answer.'); return null; }
       const goods = [
         { id: 'knife', label: 'Steel knife', price: 400, blurb: 'Downriver steel. Holds an edge like a grudge.' },
         { id: 'salt', label: 'Downriver salt (a whole pouch)', price: 350, blurb: 'Salt. For preserving. The System asks if it is "angry sugar."' },
@@ -28952,6 +28958,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       const rt = s.riverTrader;
       if (!rt || rt.day !== (s.day || 1)) { this.say('The trader\'s gone — downriver, by the smell of it.'); return null; }
+      // One answer a visit (feed, trade or turn away all set greeted): a second
+      // press would feed, trade or snub again.
+      if (rt.greeted) { this.say('The trader already has your answer.'); return null; }
       rt.greeted = true;
       this._evTrustAll(-3);
       s.riverGrudge = (s.day || 1) + 30;
