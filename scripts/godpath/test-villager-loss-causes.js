@@ -158,6 +158,40 @@ function wild(G, from, minD) {
     T.ok('the night line names the one on watch and who they saw', P.line.includes(P.wName + ', on watch, saw ' + P.pName), P.line);
     const bt = blind.crimes.find(c => c.type === 'theft');
     T.ok('no watch posted and nobody up: the theft is unseen and the line names nobody', bt && bt.seen === false && /nobody saw who/.test(blind.line) && !blind.line.includes(blind.pName), JSON.stringify({ bt, line: blind.line }));
+    // The real order (w6's finding, 2026-12-18): the night part's patrol
+    // resolves and its assignment is deleted (resolveAssignments) before the
+    // dawn that judges the night (advancePart -> endDay -> corruptionTick ->
+    // psychoViolenceTick). The urge is primed to the eve of the theft (day
+    // 49), then the clock runs for real through one part boundary with a
+    // patrol posted in the given part.
+    const nightRun = async (postPart) => {
+      const G = await fresh();
+      const v = G.state.village;
+      const [p, w] = npcs(G);
+      G.npcDark = (id) => (id === p ? { kind: 'malicious' } : null);
+      const crimes = [];
+      G.recordCrime = (type, o) => crimes.push({ type, villain: o.villain, seen: !!o.witnessed, day: G.state.scholar.day, part: G.dayPart });
+      G.playerAtHaven = () => false;
+      G.resolvePatrol = () => {}; // the watch walks; no monster in this case
+      v.hungryDays = 0; v.corruption = {}; v.assignments = {}; v.sick = {}; v.away = {}; v.taskLeads = {};
+      for (const id of npcs(G)) { const vp = G.vpOf(id); vp.personality = Object.assign({}, vp.personality, { temperament: 'steady' }); }
+      const s = G.state.scholar;
+      G.dayPart = 0;
+      for (let d = 1; d <= 49; d++) { s.day = d; G.psychoViolenceTick(); }
+      const before = crimes.length;
+      // Day 49: the watch is posted in postPart; the parts run to dawn of day 50.
+      G.dayPart = postPart;
+      v.assignments[w] = { task: 'patrol' };
+      let guard = 0;
+      while (s.day === 49 && guard++ < 6) { v.hungryDays = 0; v.corruption = {}; v.sick = {}; v.away = {}; G.advancePart(); }
+      return { before, theft: crimes.find(c => c.type === 'theft') || null, day: s.day, watch: v.nightWatch || null, w };
+    };
+    const night = await nightRun(3);
+    T.ok('real clock: no theft before the night of day 49', night.before === 0, JSON.stringify(night));
+    T.ok('real clock: the theft is judged at dawn of day 50, after the night patrol resolved', night.theft && night.theft.day === 50 && night.theft.part === 0, JSON.stringify(night));
+    T.ok('real clock: the patrol posted for the night is still on watch at dawn, and saw it', night.theft && night.theft.seen === true && night.watch && night.watch.ids.includes(night.w), JSON.stringify(night));
+    const morning = await nightRun(1);
+    T.ok('real clock: a patrol posted for midday was not up at night: the theft is unseen', morning.theft && morning.theft.day === 50 && morning.theft.seen === false, JSON.stringify(morning));
     // Who else is up near the stores at night (nightWakers): fire, the sick and their carer, light sleepers.
     const W = await fresh();
     const wv = W.state.village, [wp, wa, wb, wc, wd] = npcs(W);

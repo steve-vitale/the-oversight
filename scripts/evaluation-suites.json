@@ -141,7 +141,7 @@
       "policies": ["capable", "playloop", "naive"],
       "days": 150,
       "kind": "law_reading",
-      "requires": "At most 3 runs at once; the panel at fixed and varied landing, the dice arm (same world and player, other dice) and the branch arm (each option of a decision, 10 days on) on subsets of the same seeds. Never the goal or confirmation seeds.",
+      "requires": "At most 3 runs at once; the panel at varied landing (LANDINGS=fixed,varied for both), the dice arm (same world and player, other dice) and the branch arm (each option of a decision, 10 days on) on subsets of the same seeds. Never the goal or confirmation seeds.",
       "cannotEstablish": "Fun itself: every band is proposed until Steve sets it, and bots are narrower than people. A bot's pick spread describes the bot; the branch arm's dominance holds only for the policy that played the other days and the horizon read."
     },
     "landing-varied": {
@@ -153,7 +153,7 @@
       "env": { "LANDING": "both" },
       "args": ["--report", "arcs"],
       "kind": "descriptive_screen",
-      "cannotEstablish": "A gate: varied landing is an added report until Steve rules on it; goals-eval --landing varied reports the goals the same way without a baseline or slip check."
+      "cannotEstablish": "Whether one landing is fair against another: it reads how runs fare where they land. Varied is the default landing for the sims (Steve 2026-12-18: \"Sims should vary.\"); this suite runs both to show what the fixed landing hid. The goals gate on varied landing against their own varied baselines (EVALUATION.md, Goals)."
     },
     "win-band": {
       "question": "Does the strong reference bot win 35-60% of runs (Steve 2026-11-16: the band applies to a strong player), on fixed and varied landings, by policy?",

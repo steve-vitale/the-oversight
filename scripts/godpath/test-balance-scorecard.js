@@ -40,6 +40,8 @@ T.ok('a declared exemption does not excuse an undeclared flag difference', S.com
 after = copy(before); after.options.flags.CAPABLE_GREEDY = '1';
 T.ok('declaring an absent flag does not excuse a real flag difference', S.comparePanels(before, after, { interventionFlags: ['SOME_OTHER_FLAG'] }).decision === 'invalid');
 T.ok('a malformed intervention declaration invalidates instead of silently passing', S.comparePanels(before, after, { interventionFlags: 'CAPABLE_GREEDY' }).decision === 'invalid');
+after = copy(before); after.options.landing = 'varied';
+T.ok('a varied-landing panel never compares with a fixed one (a panel without the field landed fixed)', S.comparePanels(before, after).decision === 'invalid' && S.comparePanels(after, copy(after)).decision !== 'invalid');
 after = copy(before); after.rows.push(copy(after.rows[0]));
 T.ok('duplicate or incomplete cases are rejected', S.comparePanels(before, after).decision === 'invalid');
 after = copy(before); after.rows[0].row.seed = 999;

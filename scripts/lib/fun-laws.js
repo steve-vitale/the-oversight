@@ -151,8 +151,9 @@ function branchName(name) {
   return Object.assign(out, { type: m[5] != null ? 'offer' : m[6] ? 'day' : 'standoff', want: m[5] != null ? 'rank' + m[5] : (m[6] || m[7]) });
 }
 function branchStates(branch, panel, horizon) {
+  // The panel run of the same policy, seed and landing is the own choice.
   const fixed = {};
-  for (const r of panel) if ((r.landingMode || 'fixed') === 'fixed') fixed[r.policy + ':' + r.seed] = r;
+  for (const r of panel) fixed[r.policy + ':' + r.seed + ':' + (r.landingMode || 'fixed')] = r;
   const S = {}, noise = {};
   for (const b of branch) {
     const n = branchName(b._name);
@@ -163,7 +164,8 @@ function branchStates(branch, panel, horizon) {
     const dd = decisionDay(b, type, Number(D));
     // a forced walk-away that the screen turns into a step back is still leaving
     const took = dd && (dd.pick === want || (type === 'standoff' && want === 'leave' && dd.pick === 'move'));
-    const st = S[key + ':' + type] || (S[key + ':' + type] = { policy, seed: Number(seed), D: Number(D), type, options: {}, invalid: {} });
+    const lm = b.landingMode || 'fixed';
+    const st = S[key + ':' + type + ':' + lm] || (S[key + ':' + type + ':' + lm] = { policy, seed: Number(seed), D: Number(D), type, landingMode: lm, options: {}, invalid: {} });
     if (!dd || !took) { st.invalid[want] = dd ? 'took ' + dd.pick : 'no decision'; continue; }
     const v = valueAt(b.trace, dd.day + horizon);
     // a run that stopped short of the horizon without an ending has no value there
@@ -172,7 +174,7 @@ function branchStates(branch, panel, horizon) {
   }
   const out = [];
   for (const st of Object.values(S)) {
-    const own = fixed[st.policy + ':' + st.seed];
+    const own = fixed[st.policy + ':' + st.seed + ':' + (st.landingMode || 'fixed')];
     const dd = own && decisionDay(own, st.type, st.D);
     if (dd) {
       st.own = dd.pick === 'move' ? 'leave' : dd.pick;
@@ -278,10 +280,11 @@ function nested(rows, f) {
   const ss = ssPlay + ssWorld + ssDice;
   return { runs: all.length, play: ss ? round(ssPlay / ss, 3) : null, world: ss ? round(ssWorld / ss, 3) : null, dice: ss ? round(ssDice / ss, 3) : null, mean: round(gm, 2) };
 }
-// The dice arm: the panel's fixed-landing run is stream 0 of each seed.
+// The dice arm: the panel's run of the same seed and landing is stream 0.
 function diceShare(panel, dice) {
-  const seeds = new Set(dice.map(r => r.policy + ':' + r.seed));
-  const rows = panel.filter(r => (r.landingMode || 'fixed') === 'fixed' && seeds.has(r.policy + ':' + r.seed)).concat(dice);
+  const lk = r => r.policy + ':' + r.seed + ':' + (r.landingMode || 'fixed');
+  const seeds = new Set(dice.map(lk));
+  const rows = panel.filter(r => seeds.has(lk(r))).concat(dice);
   const out = { runs: rows.length, all: {}, perPolicy: {}, divergeDay: {} };
   for (const [k, f] of Object.entries(OUTS)) out.all[k] = nested(rows, f);
   for (const [p, rs] of Object.entries(byPolicy(rows))) {
