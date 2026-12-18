@@ -27,7 +27,7 @@
 //   - areaDo(cx, cy, label, extra) -> {ok, ran} | {ok:false, ui}: run a place action by its label (the classic cell buttons and the play loop both use it); Talk, Garden, Set up camp and Leave the village need their own screen
 //   - counterOptions() -> {item, idx, more, clock, needs, options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
 //   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway | hands (i = season|cook|smoke|off, the standing choice): the counter's real engine calls
-//   - counterHandsTurn() -> {done:{butcher,cook,preserver,shell}, shelved, hands:[vid]}: at each part's turn (resolveAssignments), residents at Haven free this part do the counter's obvious work at their own skill and spend their next part on it (a HAVEN_CHORE cook objective)
+//   - counterHandsTurn() -> {done:{butcher,cook,preserver,shell}, shelved, hands:[vid], held:[vid]}: at each part's turn (resolveAssignments), residents at Haven free this part do the counter's obvious work at their own skill; knife and fire work holds them their next part (a HAVEN_CHORE cook objective), shelling and shelving are done in passing
 //   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble
 //   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then the fire (placeLoreHearFire); each telling carries voice {shared} or {shared:false, lang, tongue, words}: a teller you share no words with tells it in their tongue and you hear it (langExposureGain)
 //   - placeSkillActions() -> [{id, name, desc, context, available, why}]: the bearer's own actions out of a fight (the classic ability bar's explore/field/camp entries: occupation skills, learned skills, System abilities)
@@ -883,13 +883,17 @@
     // Haven's hands work the counter at the turn of the part (called once
     // from resolveAssignments). Each hand spends their next part on it
     // (their objective is a cook chore, so they are not out gathering and
-    // the hall's racks do not count them twice). -> {done, shelved, hands}
+    // the hall's racks do not count them twice). Shelling and shelving are
+    // done in passing and hold nobody. -> {done, shelved, hands, held}
     counterHandsTurn() {
       const res = { done: {}, shelved: 0, hands: [] };
       if (G.over || (G.inCombat && G.inCombat())) return res;
       const plan = handsPlan();
       const st = G.prepStash ? G.prepStash() : [];
-      const used = new Set();
+      // used: everyone who did something (named); held: those whose knife or
+      // fire work holds them at the counter, so the work is their part.
+      // Shelling a bag and shelving a batch are done in passing.
+      const used = new Set(), held = new Set();
       const items = plan.map(p => ({ it: st[p.idx], task: p.task, vid: p.vid }));
       for (const p of items) {
         const idx = st.indexOf(p.it);
@@ -899,12 +903,12 @@
           if (p.task === 'shell') ok = !!G.shellNuts(idx, st, { hands: true });
           else ok = !!G.askSpecialist(p.vid, idx, st, p.task, { hands: true });
         } catch (e) { console.warn('[journeys] hands ' + p.task, e); }
-        if (ok) { res.done[p.task] = (res.done[p.task] || 0) + 1; used.add(p.vid); }
+        if (ok) { res.done[p.task] = (res.done[p.task] || 0) + 1; used.add(p.vid); if (p.task !== 'shell') held.add(p.vid); }
       }
       // A carcass cleaned this part waits for the next part's cook (the plan
       // was made before the work). Finished food onto the pantry shelves, where there is room.
-      const free = freeHands();
-      if (handsMode() !== 'off' && bearerAtHaven() && (used.size || free.length)) {
+      const free = handsMode() !== 'off' && bearerAtHaven() ? freeHands() : [];
+      if (used.size || free.length) {
         const shelver = used.size ? [...used][0] : free[0];
         for (let i = st.length - 1; i >= 0; i--) {
           const it = st[i];
@@ -921,14 +925,14 @@
         }
       }
       const v = G.state.village || {}, d = G.state.scholar.day;
-      for (const id of used) {
+      for (const id of held) {
         try {
           const o = G.objOf(id);
           Object.assign(o, { kind: 'HAVEN_CHORE', chore: 'cook', purpose: 'chore', state: 'indoor', indoor: true, partsLeft: 2, counterHands: d });
           (v.homeCookDay = v.homeCookDay || {})[id] = d;
         } catch (e) { console.warn('[journeys] hands part', e); }
       }
-      res.hands = [...used];
+      res.hands = [...used]; res.held = [...held];
       if (used.size && bearerAtHaven()) {
         const words = { butcher: 'cleaned', cook: 'cooked', preserver: 'smoked', shell: 'shelled' };
         const did = Object.entries(res.done).map(([t, n]) => n + ' ' + words[t]).concat(res.shelved ? [res.shelved + ' onto the pantry shelves'] : []);

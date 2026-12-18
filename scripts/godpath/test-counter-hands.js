@@ -86,6 +86,7 @@ const K = require('./lib'), T = K.reporter('counter hands');
     T.ok('unskilled hands leave the carcass to the bearer', c && c.item && c.item.foodState === 'carcass', JSON.stringify(c && c.item && c.item.name));
     const r = G.counterHandsTurn();
     T.ok('but shell the nuts and shelve the finished batch', r.done.shell === 1 && !r.done.butcher && r.shelved === 2, JSON.stringify(r));
+    T.ok('shelling and shelving are done in passing: B\'s part is still their own', !r.held.length && G.objOf(B).kind === 'idle', JSON.stringify(G.objOf(B)));
   } else T.todo('B\'s trade is a food trade on this seed; the unskilled case needs another resident');
 
   // 5. The standing choice: smoke it; leave it to me.
