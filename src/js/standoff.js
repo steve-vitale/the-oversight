@@ -422,7 +422,8 @@
       const p = you();
       const shown = aware !== 'lurking';
       return {
-        mid: m.id, name, aware, label: LABEL[aware] || '',
+        // A stranger's raised beam is the state you are in, not 'coming'.
+        mid: m.id, name, aware, label: (m.stranger && m.raised && aware !== 'lost') ? 'Weapon raised at you' : (LABEL[aware] || ''),
         // Met in the place unless it is hiding (you would not know it is there).
         shown,
         dist: cheb(p.x, p.y, m.mx, m.my), dx: m.mx - p.x, dy: m.my - p.y,

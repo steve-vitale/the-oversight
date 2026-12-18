@@ -5728,6 +5728,19 @@
    "area": "combat",
    "checks": [
     {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-raised-reads-coming",
+   "why": "the place still says the stranger is coming while their weapon is raised at you",
+   "file": "src/js/standoff.js",
+   "find": "label: (m.stranger && m.raised && aware !== 'lost') ? 'Weapon raised at you' : (LABEL[aware] || ''),",
+   "replace": "label: LABEL[aware] || '',"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
      "cmd": "scripts/test-causes-not-coins.js"
     }
    ],

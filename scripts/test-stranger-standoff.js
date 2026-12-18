@@ -236,6 +236,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     ok('pulling away in their sight, a hunter with a beam stops and raises it (no step, no fight)', n.raised === true && n.mx === mid.x && n.my === mid.y && !G.inCombat(), JSON.stringify({ raised: n.raised, at: [n.mx, n.my] }));
     const lv = G.standoffLeave();
     ok('leaving says the raised weapon is on you, before you commit', lv.ok === false && lv.kind === 'caught' && /raised/.test(lv.why), JSON.stringify(lv));
+    const rd = G.standoffRead();
+    ok('the place names the raised weapon as the state you are in (not "coming")', rd && rd.label === 'Weapon raised at you', JSON.stringify(rd && { aware: rd.aware, label: rd.label }));
     hush(() => G.monsterTurn());
     const a = G.tbfight && G.tbfight.fighters.find(f => f.alienPid === 'vex_marlowe');
     ok('still in their line on their next turn: it fires and the fight is on', G.inCombat() && !!a, JSON.stringify({ fight: G.inCombat() }));

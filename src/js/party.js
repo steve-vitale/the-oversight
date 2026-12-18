@@ -34,7 +34,7 @@
 //   - party_noise: a group is noticed from farther (every two people past the first add a square, thick ground takes one back, a sharp hunter hears a crowd one further); no roll (code: groupNoiseReach, noiseReachOf, Steve 2026-12-17)
 //   - party_trail: a group of two or more leaves a trail where it went, scent 2 per person past the first, fading one per world tick; a monster that hunts by ear or nose follows it when scent plus senses reach 4, instead of drifting (code: trailLay, trailPull, wanderWorldMonsters, Steve 2026-12-17)
 //   - heard_not_rolled: villagers on a monster's ground are heard by its own ground (territorial) or by people plus senses beating the ground's cover; a hunter goes for the weakest; one who got away today is lost to it (code: villagersHeard, villagerMonsterTick, review 2026-12-17)
-//   - (monster_coming) nothing appears from nowhere on entering a place: a monster on the next ground over comes onto yours when your noise (people with you, eating loud, thicket or rubble, the dark without a bearing; quiet movement takes one off) and its senses reach 3, one more in thick ground; the keenest comes, in from its side (a territorial monster or the grazing deer keeps its own ground); eyes at least as sharp as its stealth read it first and it does not come; no coin (dice census 2026-12-17) (code: monsterComing, game.js checkEncounter)
+//   - (monster_coming) nothing appears from nowhere on entering a place: a monster on the next ground over comes onto yours when your noise (people with you, eating loud, thicket or rubble, the dark without a bearing (Star Navigation and travel.lost take part of it off); quiet movement takes one off) and its senses reach 3, one more in thick ground; the keenest comes, in from its side (a territorial monster or the grazing deer keeps its own ground); eyes at least as sharp as its stealth read it first and it does not come; no coin (dice census 2026-12-17) (code: monsterComing, game.js checkEncounter)
 // consumes:
 //   - state.party
 //   - state.trail, state.trailClock
@@ -1257,7 +1257,14 @@
       if (tile.type === 'thicket' || tile.type === 'ruin') noise += 1;
       else if (tile.type === 'meadow') noise -= 1;
       try {
-        if (night && !(this.techniqueActive && this.techniqueActive('owls_ledger')) && !(this.hasKnowledgeUnlock && this.hasKnowledgeUnlock('navigate_night'))) noise += 1;
+        // Blundering in the dark: a full point; a bearing (Star Navigation,
+        // navigate_night) takes it to 0.7, travel.lost (its L3, -0.5) takes
+        // half a point more, both together 0.2; Owl's Ledger, none. (The old
+        // night surcharge x1.5 / x1.35 / x1.25 / x1.10, as noise.)
+        if (night && !(this.techniqueActive && this.techniqueActive('owls_ledger'))) {
+          const nav = !!(this.hasKnowledgeUnlock && this.hasKnowledgeUnlock('navigate_night'));
+          noise += Math.max(0, (nav ? 0.7 : 1) + Math.min(0, this.modTarget('travel.lost', 0)));
+        }
         if (this.modTarget('travel.encounter_chance', 1) < 1) noise -= 1;
         const S = globalThis.Scattering;
         if (S && S.modifiers && S.modifiers.resolve(1, 'travel.encounter', S.modifiers.collectModifiers(sc, this.data.abilities, this.data.synergies), {}) < 1) noise -= 1;
