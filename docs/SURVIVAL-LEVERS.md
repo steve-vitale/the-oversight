@@ -23,6 +23,7 @@ this should be 'dice3 driven". Review items 5 and 18
 | An empty woodpile | havenUpkeepDay | none | a cold night: each resident at Haven loses 3 HP |
 | Hunger | havenUpkeepDay | none | while the pantry is under 2 days, the cistern and carriers wait; wood and mending go on |
 | Muster | havenUpkeepDay | none | the sheltered only mend and build inside; nobody is sent out for wood |
+| The bearer's water at home | game.js villageMeal, hallCup | the hall meal handed over a 1L bottle; drinking was a separate press | at the hall meal the bearer drinks clean cistern water, 1 L (+50) for each 50 short, none at 95+, never more than the cistern holds; no bottle, no tick, no roll. Drinking at Haven fell from about 1 press a game day to 0.02-0.12 (w13's press ledger, seeds 33001-33008). Steve 2026-12-17: "We want the player making decisions, not just grinding out resources constantly." |
 
 Set on tuning seeds 7201-7204 (play loop 100 days, capable 90 days; neither
 the reviewers' nor the goal seeds), as food not made by workers and slowed
@@ -42,6 +43,12 @@ ever asked to mend, and the slowdown read a small Haven's few units of wear
 as many days of backlog. Losses on four seeds swing on the raid roll (most
 of the last row's deaths were raids at Haven), so losses are read on the
 reviewers' panel in the evidence, not here.
+
+On the reviewers' panel (evidence README) villages lost, pooled, went play
+loop 14/40 to 11/40 and capable 14/28 to 15/28; the villagers capable panel
+alone 4/16 to 8/16. Open: under the capable bot's long musters nobody is sent
+for wood, so a barred Haven can sit some 40 cold nights (vill/capable 7112,
+days 49-91). Not tuned yet; a taste call and a re-measure.
 
 ## Food kept back, Feed it and the winter put-by (2026-12-16, agent decisions on Q25-Q34)
 
