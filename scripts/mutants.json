@@ -6569,6 +6569,45 @@
    "file": "src/js/party.js",
    "find": "        if (intent) continue;",
    "replace": "        if (false && intent) continue;"
+  },
+  {
+   "id": "finale-march-need-fixed-20",
+   "area": "godpath",
+   "why": "the march's refusal names minAllies 20 instead of the region-scaled need the gate actually applies",
+   "file": "src/js/finale-campaign.js",
+   "find": "The march needs ' + need0 + ' allied blades",
+   "replace": "The march needs ' + ((def0 && def0.minAllies) || 20) + ' allied blades",
+   "checks": [
+    {
+     "cmd": "scripts/test-finale-epic.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-march-gate-open",
+   "area": "godpath",
+   "why": "the finale march starts with any muster, short of the need",
+   "file": "src/js/finale-campaign.js",
+   "find": "if (!Game.titanMusterReady('finale')) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-finale-epic.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-heart-floor-fixed-10",
+   "area": "godpath",
+   "why": "the heart demands a flat 10 survivors whatever army the region could raise, instead of half the start",
+   "file": "src/js/finale-campaign.js",
+   "find": "return Math.max(2, Math.min(cap, Math.ceil(startNeed() / 2)));",
+   "replace": "return cap;",
+   "checks": [
+    {
+     "cmd": "scripts/test-finale-epic.js 7"
+    }
+   ]
   }
  ]
 }
