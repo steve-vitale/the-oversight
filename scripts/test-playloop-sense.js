@@ -456,6 +456,147 @@ function monsterP(sd, o) {
     ok('held take: a "kcal" line in the log alone moves nothing', run({ units: 6 }, 'You take it. (About 900 kcal.)') === false);
   }
 
+  // The play loop's last coins (lead 2026-12-18, round 4 item 5): the kind
+  // of day, the dawn's plan, dusk, the unpriced creep, the snares and the
+  // fire's gatherings are each read off the screen and the state. No coin
+  // is drawn (noCoin) and each reading turns the choice.
+  {
+    const PLS = PL.sense;
+    const pl = (x, y, extra) => ({ target: Object.assign({ x, y }, extra || {}), path: [{ x, y }] });
+    const K = (o) => [{ id: 'forage', plans: [pl(1, 1), pl(2, 2)] }, { id: 'hunt', plans: [pl(3, 3)] },
+      { id: 'explore', plans: [o && o.spot ? pl(5, 5, { landmark: 'cache' }) : pl(5, 5)] }, { id: 'visit', plans: [pl(7, 7, { village: 'v1' })] }];
+    const mkP = (o) => {
+      const calls = [];
+      const sc = { day: o.day == null ? 20 : o.day, health: o.hp == null ? 90 : o.hp };
+      const view = { state: { scholar: sc, otherVillages: [], village: {} }, playerAtHaven: () => false, pantryKcal: () => o.kcal || 0 };
+      return {
+        calls, view,
+        st: () => ({ scholar: sc, village: o.village || {}, journey: null }),
+        status: () => ({ pantryDays: o.days }),
+        journeyKinds: () => K(o),
+        placeGains: (x, y) => ((o.gains || {})[x + ',' + y] || []).map(a => Object.assign({ who: 'you' }, a)),
+        scatterActive: () => false,
+        journeyStart: () => { calls.push('start'); throw new Error('stop'); },
+        havenGatherings: () => o.gs || [],
+        havenGatherDo: (id) => { calls.push(id); return { ok: true }; },
+        havenPeople: () => [],
+        fieldStoreActions: () => o.acts || [],
+        fieldStoreDo: (id) => { calls.push(id); return { ok: true }; },
+        fieldStoreBuryOptions: () => [{ id: 'bury:food:berries' }],
+        snaresOnMap: () => o.snares || [],
+        woodCount: () => o.wood || 0,
+      };
+    };
+    const kindOf = (o, ctx) => { const P = mkP(o); const c = ctx || {}; const t = noCoin(() => PLS.chooseKind(P, c, P.status())); return { id: t.r && t.r.id, used: t.used, plan: t.r && t.r.plans[0] }; };
+    const k0 = kindOf({ days: 1 });
+    ok('kind: short pantry, no day out yet: forage, no coin drawn', k0.id === 'forage' && k0.used === 0, JSON.stringify(k0));
+    const outF = { day: 19, kind: 'forage', target: { x: 1, y: 1 } };
+    ok('kind: the last forage day brought nothing home: hunt', kindOf({ days: 1 }, { plFoodOut: outF }).id === 'hunt');
+    ok('kind: the last forage day fed Haven: forage again', kindOf({ days: 1, gains: { '1,1': [{ day: 19, units: 3 }] } }, { plFoodOut: outF }).id === 'forage');
+    ok('kind: a carcass\'s weight counts as food brought in', kindOf({ days: 1, gains: { '3,3': [{ day: 19, kg: 40 }] } }, { plFoodOut: { day: 19, kind: 'hunt', target: { x: 3, y: 3 } } }).id === 'hunt');
+    ok('kind: food on another day does not count for that day out', kindOf({ days: 1, gains: { '1,1': [{ day: 12, units: 3 }] } }, { plFoodOut: outF }).id === 'hunt');
+    ok('kind: someone else\'s telling of the place is not the bearer\'s day', kindOf({ days: 1, gains: { '1,1': [{ day: 19, units: 3, who: 'v_2' }] } }, { plFoodOut: outF }).id === 'hunt');
+    ok('kind: three days in the pantry and a found spot: explore it', kindOf({ days: 4, spot: true }).id === 'explore');
+    ok('kind: three days and no spot: food', kindOf({ days: 4 }).id === 'forage');
+    ok('kind: short pantry and a found spot: food first', kindOf({ days: 1, spot: true }).id === 'forage');
+    ok('kind: deep pantry, a neighbour never visited: visit', kindOf({ days: 8 }).id === 'visit');
+    ok('kind: deep pantry, the neighbour visited five days ago: explore', kindOf({ days: 8 }, { plVisitDay: { v1: 15 } }).id === 'explore');
+    ok('kind: deep pantry, visited a week ago: visit again', kindOf({ days: 8 }, { plVisitDay: { v1: 13 } }).id === 'visit');
+    ok('kind: deep pantry, explored yesterday: food', kindOf({ days: 8 }, { plVisitDay: { v1: 15 }, plKindDay: { explore: 19 } }).id === 'forage');
+    ok('kind: deep pantry, explored two days ago: explore', kindOf({ days: 8 }, { plVisitDay: { v1: 15 }, plKindDay: { explore: 18 } }).id === 'explore');
+    // The dawn's plan.
+    const plan = (o, ctx) => { const P = mkP(o); const k = K(o)[0]; const t = noCoin(() => PLS.pickPlan(P, ctx, k)); return { at: t.r.target.x, used: t.used }; };
+    const p1 = plan({ days: 1 }, { plFoodOut: outF });
+    ok('plan: the first route is the place that gave nothing last time: the second route, no coin', p1.at === 2 && p1.used === 0, JSON.stringify(p1));
+    ok('plan: the first route fed Haven last time: taken again', plan({ days: 1, gains: { '1,1': [{ day: 19, units: 2 }] } }, { plFoodOut: outF }).at === 1);
+    ok('plan: no day out to read: the first route', plan({ days: 1 }, {}).at === 1);
+    // Dusk.
+    const dusk = (o, ctx) => { const P = mkP(o); let r; const t = noCoin(() => { try { r = PLS.duskOut(P, ctx); } catch (e) { r = e.message; } return r; }); return { went: P.calls.includes('start'), used: t.used }; };
+    const today = { day: 20, kind: 'forage', target: { x: 1, y: 1 } };
+    const d0 = dusk({ days: 1 }, { plOut: today });
+    ok('dusk: short, fit, the day\'s place gave nothing: out after dark, no coin', d0.went && d0.used === 0, JSON.stringify(d0));
+    ok('dusk: the day\'s place fed Haven: stays in', !dusk({ days: 1, gains: { '1,1': [{ day: 20, units: 4 }] } }, { plOut: today }).went);
+    ok('dusk: a day spent exploring brings no food: out after dark', dusk({ days: 1 }, { plOut: { day: 20, kind: 'explore', target: { x: 5, y: 5 } } }).went);
+    ok('dusk: three days in the pantry: stays in', !dusk({ days: 3 }, { plOut: today }).went);
+    ok('dusk: hurt: stays in', !dusk({ days: 1, hp: 50 }, { plOut: today }).went);
+    // The unpriced creep onto held ground.
+    const creep = (days, hp) => {
+      const acts = [];
+      const fakeP = {
+        heldHereActions: () => [{ held: 'h1', id: 'creep', ok: true }],
+        st: () => ({ scholar: { day: 9, health: hp } }),
+        status: () => ({ pantryDays: days }),
+        heldAct: (h, id) => { acts.push(id); return { ok: true, kcal: 300 }; },
+      };
+      const t = noCoin(() => PL.held.handleHeld(fakeP, {}));
+      return { crept: acts.includes('creep'), used: t.used };
+    };
+    const c0 = creep(1, 90);
+    ok('creep (unpriced): fit and the pantry short: creeps, no coin', c0.crept && c0.used === 0, JSON.stringify(c0));
+    ok('creep (unpriced): the pantry holds three days: does not', !creep(3, 90).crept);
+    ok('creep (unpriced): under 85 health: does not', !creep(1, 80).crept);
+    // Snares and stashes.
+    const fs0 = (o) => { const P = mkP(o); const t = noCoin(() => PLS.fieldStores(P, {})); return { calls: P.calls, used: t.used }; };
+    const robA = [{ id: 'rob:t1' }];
+    const r0 = fs0({ days: 1, acts: robA });
+    ok('snares: another haven\'s catch is taken when the pantry is short, no coin', r0.calls.includes('rob:t1') && r0.used === 0, JSON.stringify(r0));
+    ok('snares: and left when the pantry holds three days', !fs0({ days: 3, acts: robA }).calls.includes('rob:t1'));
+    ok('snares: one is set while fewer than three of yours are out', fs0({ days: 4, acts: [{ id: 'set:snare' }], snares: [{ mine: true }, { mine: true }] }).calls.includes('set:snare'));
+    ok('snares: none set with three out', !fs0({ days: 4, acts: [{ id: 'set:snare' }], snares: [{ mine: true }, { mine: true }, { mine: true }] }).calls.includes('set:snare'));
+    ok('stash: buried when the pantry is deep and fewer than two stashes are out', fs0({ days: 8, acts: [{ id: 'bury' }], snares: [{ mine: true, stash: true }] }).calls.includes('bury:food:berries'));
+    ok('stash: not with two out', !fs0({ days: 8, acts: [{ id: 'bury' }], snares: [{ mine: true, stash: true }, { mine: true, stash: true }] }).calls.length);
+    ok('stash: not when the pantry is not deep', !fs0({ days: 5, acts: [{ id: 'bury' }] }).calls.length);
+    // The fire's gatherings.
+    const gath = (o, ctx, days) => { const P = mkP(Object.assign({ days }, o)); const c = ctx || {}; const t = noCoin(() => PLS.gatherings(P, c, days)); return { calls: P.calls, used: t.used, ctx: c }; };
+    const g0 = gath({ gs: [{ id: 'shelter', sub: '12/12 housed', ok: true }] }, {}, 4);
+    ok('gathering: shelter built when everyone is housed, no coin', g0.calls.includes('shelter') && g0.used === 0, JSON.stringify(g0.calls));
+    ok('gathering: no shelter with roofs to spare', !gath({ gs: [{ id: 'shelter', sub: '10/12 housed', ok: true }] }, {}, 4).calls.length);
+    const grainG = [{ id: 'grain:l1', sub: 'Their trust', ok: true }];
+    ok('gathering: grain to a link when the pantry is deep', gath({ gs: grainG }, {}, 12).calls.includes('grain:l1'));
+    ok('gathering: no grain when it is not', !gath({ gs: grainG }, {}, 6).calls.length);
+    const arrG = [{ id: 'arrears:l1', ok: true }, { id: 'forgive:l1', ok: true }];
+    ok('gathering: an old debt called in while the pantry is not deep', JSON.stringify(gath({ gs: arrG }, {}, 3).calls) === '["arrears:l1"]');
+    ok('gathering: forgiven when Haven has food to spare', JSON.stringify(gath({ gs: arrG }, {}, 20).calls) === '["forgive:l1"]');
+    ok('gathering: neither in between', !gath({ gs: arrG }, {}, 10).calls.length);
+    ok('gathering: the feast bundle bought out when 8 days are left after paying', gath({ gs: [{ id: 'buyout', ok: true }], kcal: 40000 }, {}, 16).calls.includes('buyout'));
+    ok('gathering: not when paying leaves under 8 days', !gath({ gs: [{ id: 'buyout', ok: true }], kcal: 14000 }, {}, 16).calls.length);
+    const nb = (warm, allied, famine) => [{ id: 'bow:v1', sub: warm ? 'They think well of us' : '', ok: true }, { id: 'askbow:v1', sub: '', ok: true },
+      { id: 'covenant:v1', ok: true }, { id: 'trade:v1', ok: true }].concat(allied ? [] : [{ id: 'understanding:v1', ok: true }]).concat(famine ? [{ id: 'famine:v1', ok: true }] : []);
+    const u0 = gath({ gs: nb(true) }, {}, 4);
+    ok('neighbours: one that thinks well of Haven is offered an understanding, no coin', JSON.stringify(u0.calls) === '["understanding:v1"]' && u0.used === 0, JSON.stringify(u0.calls));
+    ok('neighbours: one that does not is not asked (a cold ask costs their regard)', !gath({ gs: nb(false) }, {}, 4).calls.length);
+    ok('neighbours: not asked again within a fortnight', !gath({ gs: nb(true), day: 30 }, u0.ctx, 4).calls.length);
+    ok('neighbours: allies are offered a covenant', JSON.stringify(gath({ gs: nb(true, true) }, {}, 4).calls) === '["covenant:v1"]');
+    ok('neighbours: a covenant that came to nothing: a trade league next', JSON.stringify(gath({ gs: nb(true, true), day: 40 }, { plCovenantTried: { v1: 20 }, plGatherDay: { 'propose:v1': 20 } }, 4).calls) === '["trade:v1"]');
+    ok('neighbours: starving allies who think well of Haven are asked to bow', gath({ gs: nb(true, true, true) }, {}, 4).calls.includes('askbow:v1'));
+    const relay = (sub, ctx) => gath({ gs: [{ id: 'relay:log', sub, ok: true }] }, ctx, 4);
+    const rl0 = relay('routed 2');
+    ok('relay: its log is read when its counts move', rl0.calls.includes('relay:log') && !relay('routed 2', rl0.ctx).calls.length && relay('routed 3', rl0.ctx).calls.includes('relay:log'));
+    // The block card (item 6): only what it draws is pressed.
+    ok('block card: a creek with no wood offers no bridge', !PLS.blockOffered(mkP({ wood: 0 }), { blockType: 'creek' }));
+    ok('block card: four wood bridges it; rubble is cleared', PLS.blockOffered(mkP({ wood: 4 }), { blockType: 'creek' }) && PLS.blockOffered(mkP({}), { blockType: 'rubble' }));
+    const blockRun = (wood) => {
+      let walks = 0; const pressed = [];
+      const sc = { day: 3, health: 90, hydration: 100 };
+      const fakeP = {
+        over: () => false, inCombat: () => false, part: () => 0,
+        st: () => ({ scholar: sc, journey: { kind: 'explore', at: 0, path: [{ x: 3, y: 0 }, { x: 3, y: -1 }] }, village: {} }),
+        heldHereActions: () => [], standoffRead: () => null, woodCount: () => wood,
+        clearBlockage: () => { pressed.push('clear'); return { ok: false }; },
+        journeyWalk: (home) => { walks++; pressed.push(home ? 'home' : 'on'); return walks === 1 || (!home && walks === 3) ? { stop: 'blocked', blocked: { blockType: 'creek', x: 3, y: 0 } } : { stop: 'home' }; },
+        areaActions: () => [], status: () => ({}), counterOptions: () => null, placeSkillActions: () => [], equipment: () => null,
+      };
+      const cx = { plToday: { kind: 'explore', target: { x: 3, y: -1 }, worked: true } };
+      let err = null;
+      try { PL.day.continueDay(fakeP, cx); } catch (e) { err = e.message; }
+      return { pressed, err, cx };
+    };
+    const b0 = blockRun(0);
+    ok('block card: a creek it offers nothing for is turned from at once (Turn for home), never "cleared"', !b0.err && b0.pressed[0] === 'on' && b0.pressed[1] === 'home' && !b0.pressed.includes('clear') && b0.cx.plBlockNoOffer === 1, JSON.stringify(b0));
+    const b4 = blockRun(4);
+    ok('block card: with four wood the bridge is pressed first', !b4.err && b4.pressed[1] === 'clear', JSON.stringify(b4.pressed));
+  }
+
   // Real engine: gear (5) and the Table's score (11).
   const { Game } = await loadGame({ seed: 61901, mode: 'test-playloop-sense', fullTelemetry: false });
   await setupGame(Game);

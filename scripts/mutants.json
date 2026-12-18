@@ -9087,6 +9087,240 @@
      "cmd": "scripts/test-bot-warnings.js"
     }
    ]
+  },
+  {
+   "id": "instruments-playloop-kind-lose-shift-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: a food day that brought nothing home turns the next day to the other food kind (no coin)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return outFed(P, f) ? [f.kind, other] : [other, f.kind];",
+   "replace": "  return [f.kind, other];",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-outfed-anyone",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: the day out is read from the bearer's own filing, not another's telling",
+   "file": "scripts/policies/playloop.js",
+   "find": "a && a.who === 'you' && a.day === out.day",
+   "replace": "a && a.day === out.day",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-kind-spot-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: a found spot is gone to once the pantry holds three days",
+   "file": "scripts/policies/playloop.js",
+   "find": "  else if (spot) { bump(ctx, 'plKindSpot'); return spot; }",
+   "replace": "  else if (false) { bump(ctx, 'plKindSpot'); return spot; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-kind-visit-gap-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: a neighbour is visited again only after a week",
+   "file": "scripts/policies/playloop.js",
+   "find": "!(today - (seen[p.target.village] ?? -99) < VISIT_GAP)",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-kind-explore-yesterday-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: deep pantry, the day after exploring goes to food",
+   "file": "scripts/policies/playloop.js",
+   "find": "    order = (lastDay.explore ?? -99) < today - 1 ? ['explore'].concat(food) : food.concat(['explore']);",
+   "replace": "    order = ['explore'].concat(food);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-plan-swap-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: the dawn's first route is swapped only when it is the place that gave nothing",
+   "file": "scripts/policies/playloop.js",
+   "find": "&& p0.target.x === last.target.x && p0.target.y === last.target.y && outFed(P, last) === false)",
+   "replace": "&& p0.target.x === last.target.x && p0.target.y === last.target.y)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-dusk-fed-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: a food day whose place fed Haven keeps the bearer in at dusk",
+   "file": "scripts/policies/playloop.js",
+   "find": "(out.kind === 'forage' || out.kind === 'hunt') && outFed(P, out)) { bump(ctx, 'plDuskFed'); return false; }",
+   "replace": "(out.kind === 'forage' || out.kind === 'hunt') && false) { bump(ctx, 'plDuskFed'); return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-creep-need-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: the unpriced creep is for food the pantry needs",
+   "file": "scripts/policies/playloop.js",
+   "find": " && (P.status().pantryDays || 0) < CREEP_NEED_DAYS)) {",
+   "replace": ")) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-rob-need-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: another haven's catch is taken only when the pantry is short",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (days < ROB_NEED_DAYS && P.fieldStoreDo(rob.id).ok)",
+   "replace": "if (P.fieldStoreDo(rob.id).ok)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-stash-keep-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: no more stashes buried while two lie out",
+   "file": "scripts/policies/playloop.js",
+   "find": " && stashes < STASH_KEEP) {",
+   "replace": ") {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-shelter-full-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: shelter is built when the card says everyone is housed",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (m && +m[1] >= +m[2]) go(sh); }",
+   "replace": "if (m) go(sh); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-arrears-always",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: an old debt is called in only while the pantry is not deep",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (arr && days < ARREARS_CALL_DAYS) go(arr);",
+   "replace": "  if (arr) go(arr);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-buyout-unpriced",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: the buy-out is paid only when 8 days are left after it",
+   "file": "scripts/policies/playloop.js",
+   "find": "(H.kcal - BUYOUT_KCAL) / per >= 8) go(bo);",
+   "replace": "(H.kcal - BUYOUT_KCAL) / per >= 0) go(bo);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-propose-cold",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: only a neighbour that thinks well of Haven is asked",
+   "file": "scripts/policies/playloop.js",
+   "find": "/think well of us/.test(y.sub || '')",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-propose-gap-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: the same neighbour is asked at most once a fortnight",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (!once(x, 'propose:' + vid, PROPOSE_GAP)) continue;",
+   "replace": "    if (!once(x, 'propose:' + vid, 0)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-relay-log-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: the relay log is read when its counts move",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (rl && rl.sub !== ctx.plRelaySeen) { ctx.plRelaySeen = rl.sub; go(rl); }",
+   "replace": "  if (rl) { ctx.plRelaySeen = rl.sub; go(rl); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-block-offer-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 6: the bot presses Clear/Bridge only where the block card draws it",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (offered && !cl[bk]) { cl[bk] = 1; P.clearBlockage(b.x ?? b.tx, b.y ?? b.ty); continue; }",
+   "replace": "      if (!cl[bk]) { cl[bk] = 1; P.clearBlockage(b.x ?? b.tx, b.y ?? b.ty); continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-block-bridge-wood-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 6: the bridge is on the card only with four wood",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return b.blockType === 'creek' && (P.woodCount ? P.woodCount() : 0) >= BRIDGE_WOOD;",
+   "replace": "  return b.blockType === 'creek';",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
   }
  ]
 }
