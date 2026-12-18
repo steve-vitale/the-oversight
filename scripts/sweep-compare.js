@@ -11,6 +11,11 @@
 //   LEVER="contest fear" SEEDS="7,42,99" POLICIES="competent,risk-aware" \
 //   DAYS=150 OUT=/tmp/compare.json node scripts/sweep-compare.js
 //
+// Each run lands where and when its seed says (varied landing, the default
+// since Steve 2026-12-18: "Sims should vary."); SIM_LANDING=fixed (or
+// opts.landing 'fixed') lands every run on the one woodland-fall landing,
+// for A/B and comparisons with older sweeps. Each row records its landing.
+//
 // As a module:
 //   const { runComparison } = require('./sweep-compare');
 //   const rep = await runComparison({
@@ -213,13 +218,14 @@ async function runComparison(opts) {
   const region = opts.region || process.env.REGION || null;
   const origin = opts.origin || process.env.ORIGIN || null;
   const occupation = opts.occupation == null ? null : opts.occupation;
+  const landingMode = opts.landing || process.env.SIM_LANDING || 'varied';
 
   const runs = [], exclusions = [];
   for (const pid of policyIds) {
     const base = POLICY_REGISTRY[pid];
     if (!base) throw new Error(`unknown policy: ${pid} (see scripts/policies/README.md)`);
     for (const seed of seeds) {
-      const { Game, manifest } = await loadGame({ seed, mode: 'compare-' + pid, fullTelemetry: false });
+      const { Game, manifest } = await loadGame({ seed, mode: 'compare-' + pid, fullTelemetry: false, landing: landingMode });
       if (region) {
         if (!Game.playableRegions().some(r => r.id === region)) throw Error('Region is not playable: '+region);
         Game.debugRegion = region;

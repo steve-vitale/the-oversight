@@ -185,7 +185,9 @@ const E = require('./goals-eval.js');
 }
 // End to end: goals-eval.js measures made-up saved runs (--from), its own
 // baselines in a temp dir. skills-make-or-break, capable: the screen is
-// clearly missed (removing skills costs nothing on all 16 seeds).
+// clearly missed (removing skills costs nothing on all 16 seeds). The made-up
+// runs carry no landing (read as fixed), so these cases ask for --landing
+// fixed; the varied cases below give their runs a varied start.
 {
   const os = require('os');
   const { spawnSync } = require('child_process');
@@ -211,7 +213,7 @@ const E = require('./goals-eval.js');
     const runs = jsonl(name + '.jsonl', screenRuns.concat(conf));
     const out = path.join(tmp, name);
     const extra = o.confirmRuns ? ['--confirm-runs', jsonl(name + '-confirm.jsonl', confRuns(world))] : [];
-    const r = spawnSync(process.execPath, [path.join(__dirname, 'goals-eval.js'), '--from', runs, '--goal', g.id, '--policies', 'capable', '--baseline', baseFile, '--confirm-baseline', o.cb || cbFile(cbMet), '--out', out, ...extra], { encoding: 'utf8', env: process.env, timeout: 120000 });
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'goals-eval.js'), '--from', runs, '--goal', g.id, '--policies', 'capable', '--baseline', baseFile, '--confirm-baseline', o.cb || cbFile(cbMet), '--out', out, '--landing', 'fixed', ...extra], { encoding: 'utf8', env: process.env, timeout: 120000 });
     let report = null;
     try { report = JSON.parse(fs.readFileSync(path.join(out, 'goals-report.json'), 'utf8')); } catch (e) { console.log('  no report for ' + name + ': ' + e.message + '\n' + (r.stdout || '').slice(-800) + (r.stderr || '').slice(-800)); }
     const vd = report && report.confirmation && report.confirmation.verdicts[0];
@@ -255,19 +257,35 @@ const E = require('./goals-eval.js');
   ok(BP.code === 2 && BP.vd && BP.vd.verdict === 'unjudged', `e2e: base runs without every arm -> unjudged, exit 2, never a pass (exit ${BP.code})`);
   const bfr = E.baselineFromRuns(fs.readFileSync(baseRunsMet, 'utf8').trim().split('\n').map(l => JSON.parse(l)), SPEC, SPEC.days);
   ok(bfr.goals.find(x => x.id === g.id).perPolicy.capable.met && !('playloop' in bfr.goals.find(x => x.id === g.id).perPolicy), 'baseline from runs: measured where every run is there, absent where none is');
-  // Varied landing (2026-12-17 review): an added report, never a gate.
+  // Varied landing (Steve 2026-12-18: "Sims should vary."): the default,
+  // judged against baselines measured under varied landing; a fixed baseline
+  // is never compared with varied runs, nor the reverse.
   const vary = (r) => Object.assign({}, r, { start: { mode: 'varied', season: r.seed % 2 ? 'winter' : 'wet', region: r.seed % 2 ? 'eu_temperate' : 'sa_amazon' }, leanDays: r.seed % 2 ? 9 : 0 });
   const vRuns = jsonl('varied.jsonl', screen.map(vary));
   const vOut = path.join(tmp, 'varied');
   const V = spawnSync(process.execPath, [path.join(__dirname, 'goals-eval.js'), '--from', vRuns, '--goal', g.id, '--policies', 'capable', '--baseline', baseFile, '--confirm-baseline', cbFile(true), '--out', vOut, '--landing', 'varied'], { encoding: 'utf8', env: process.env, timeout: 120000 });
   let VR = null; try { VR = JSON.parse(fs.readFileSync(path.join(vOut, 'goals-report.json'), 'utf8')); } catch (e) { console.log('  no varied report: ' + (V.stdout || '').slice(-600) + (V.stderr || '').slice(-600)); }
-  ok(V.status === 0 && VR && VR.landing === 'varied' && !(VR.screenSlips || []).length && !VR.confirmation, `e2e: --landing varied measures the goals with no baseline and no slip check, exit 0 (exit ${V.status})`);
+  ok(V.status === 0 && VR && VR.landing === 'varied' && !(VR.screenSlips || []).length && !VR.confirmation && /baseline not comparable \(different seeds, days or landing\)/.test(V.stdout || ''), `e2e: varied runs are never screened against a fixed baseline: not comparable, no slip check, exit 0 (exit ${V.status})`);
   const BL = VR && VR.byLanding && VR.byLanding.capable;
   ok(!!BL && BL.season.winter && BL.season.wet && BL.season.winter.leanRuns === BL.season.winter.runs && BL.season.wet.leanRuns === 0 && BL.region.eu_temperate.runs === BL.season.winter.runs, 'e2e: varied landing reports the runs by start season and region, with lean days' + (BL ? ' ' + JSON.stringify(BL) : ''));
   const VF = spawnSync(process.execPath, [path.join(__dirname, 'goals-eval.js'), '--from', jsonl('fixed-for-varied.jsonl', screen), '--goal', g.id, '--policies', 'capable', '--baseline', baseFile, '--landing', 'varied'], { encoding: 'utf8', env: process.env, timeout: 120000 });
   ok(/not in /.test(VF.stdout || '') && /runs failed/.test(VF.stdout || ''), 'e2e: runs saved from a fixed landing are never read as varied ones');
-  const VW = spawnSync(process.execPath, [path.join(__dirname, 'goals-eval.js'), '--from', vRuns, '--goal', g.id, '--policies', 'capable', '--landing', 'varied', '--write-baseline', '--baseline', path.join(tmp, 'never.json')], { encoding: 'utf8', env: process.env, timeout: 120000 });
-  ok(VW.status === 2 && !fs.existsSync(path.join(tmp, 'never.json')), `e2e: varied landing never writes a baseline (exit ${VW.status})`);
+  const vbFile = path.join(tmp, 'vbase.json');
+  const VW = spawnSync(process.execPath, [path.join(__dirname, 'goals-eval.js'), '--from', jsonl('varied-met.jsonl', SPEC.seeds.flatMap(s => [rec('none', s), rec('skills', s, { residentDays: 420 })]).map(vary)), '--goal', g.id, '--policies', 'capable', '--landing', 'varied', '--write-baseline', '--baseline', vbFile, '--reference', 'test reference'], { encoding: 'utf8', env: process.env, timeout: 120000 });
+  let VB = null; try { VB = JSON.parse(fs.readFileSync(vbFile, 'utf8')); } catch (e) { console.log('  no varied baseline: ' + (VW.stdout || '').slice(-600) + (VW.stderr || '').slice(-600)); }
+  ok(VW.status === 0 && VB && VB.landing === 'varied' && VB.reference === 'test reference' && JSON.stringify(VB.seeds) === JSON.stringify(SPEC.seeds) && VB.goals[0].perPolicy.capable.met, `e2e: a varied baseline is written with its landing, seeds and reference (exit ${VW.status})`);
+  // The default is varied: with no --landing (and no SIM_LANDING), varied
+  // runs that miss the goal are screened against the varied baseline and
+  // confirmed against the varied confirmation baseline.
+  const vcbFile = write('vcb.json', { seeds: SPEC.confirm.seeds, days: SPEC.days, landing: 'varied', goals: [{ id: g.id, perPolicy: { capable: { met: true } } }] });
+  const vAll = jsonl('varied-slip.jsonl', screen.map(vary).concat(confRuns('clear').map(vary)));
+  const noLandEnv = Object.assign({}, process.env, { SIM_LANDING: '' });
+  const VD = spawnSync(process.execPath, [path.join(__dirname, 'goals-eval.js'), '--from', vAll, '--goal', g.id, '--policies', 'capable', '--baseline', vbFile, '--confirm-baseline', vcbFile, '--out', path.join(tmp, 'vdef')], { encoding: 'utf8', env: noLandEnv, timeout: 120000 });
+  let VDR = null; try { VDR = JSON.parse(fs.readFileSync(path.join(tmp, 'vdef', 'goals-report.json'), 'utf8')); } catch (e) { console.log('  no varied default report: ' + (VD.stdout || '').slice(-600) + (VD.stderr || '').slice(-600)); }
+  ok(VD.status === 1 && VDR && VDR.landing === 'varied' && VDR.screenSlips.length === 1 && VDR.confirmation.verdicts[0].verdict === 'confirmed', `e2e: varied is the default, and a varied slip is screened and confirmed against the varied baselines (exit ${VD.status})`);
+  const VX = spawnSync(process.execPath, [path.join(__dirname, 'goals-eval.js'), '--from', vAll, '--goal', g.id, '--policies', 'capable', '--baseline', vbFile, '--confirm-baseline', cbFile(true), '--landing', 'varied'], { encoding: 'utf8', env: process.env, timeout: 120000 });
+  ok(VX.status === 2 && /no comparable confirmation baseline/.test(VX.stdout || ''), `e2e: a fixed confirmation baseline never judges a varied slip: unjudged, exit 2 (exit ${VX.status})`);
+  ok(E.confirmPlan([{ id: g.id, pol: 'capable' }], SPEC, SPEC.days, 'varied').every(j => j.landing === 'varied') && E.confirmPlan([{ id: g.id, pol: 'capable' }], SPEC, SPEC.days).every(j => j.landing === 'fixed'), 'confirmation runs land as the screen did');
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 console.log(`\n${pass} passed, ${fail} failed`);

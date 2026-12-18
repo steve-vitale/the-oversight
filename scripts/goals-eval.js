@@ -15,22 +15,24 @@
 //        [--no-confirm]
 //        [--write-confirm-baseline --reference <what the game is>]
 //        [--landing fixed|varied]
-// --landing varied (or SIM_LANDING=varied): every run lands where and when
-// its seed says (sim-harness), not on the one woodland-fall landing the goals
-// were baselined on (2026-12-17 review: no fixed run ever met a lean season).
-// It is an added report, never a gate: no baseline, no slip check, no
-// baseline written; the goals print as measured, then by start season and
-// region.
+// Landing: varied by default (Steve 2026-12-18: "Sims should vary."): every
+// run lands where and when its seed says (sim-harness), and the goals also
+// print by start season and region. --landing fixed (or SIM_LANDING=fixed)
+// lands every run on the one woodland-fall landing, for A/B and comparisons
+// with older runs. Each landing has its own baselines, measured on the same
+// reference game: varied scripts/goals-baseline-varied.json and
+// scripts/goals-confirm-baseline-varied.json, fixed scripts/goals-baseline.json
+// and scripts/goals-confirm-baseline.json. A baseline records its landing; a
+// run or baseline of the other landing is never compared or reused.
 // Screen 16, confirm 64 (Steve 2026-12-16, docs/godpath/STEVE-ANSWERS.md,
 // "Evidence size and goal slips"): the 16 goal seeds are a screen. A goal
-// (per policy) met in the baseline (scripts/goals-baseline.json, same seeds
-// and days) and missed on the screen is run again, same policy and arms, on
+// (per policy) met in the baseline (same seeds, days and landing) and missed on the screen is run again, same policy and arms, on
 // the 64 confirmation seeds (goals.json confirm.seeds, never used for
 // tuning). It is a slip only when that run confirms it: the measure misses
 // the threshold, a one-sided 90% bootstrap over the 64 seeds keeps it on the
 // missed side (the goal is met in at most 10% of resamples), and the
-// confirmation baseline (scripts/goals-confirm-baseline.json, the same
-// reference game as goals-baseline.json) met it. Otherwise the screen slip is
+// confirmation baseline (the same reference game as the screen baseline, same
+// landing) met it. Otherwise the screen slip is
 // reported "not confirmed" with both numbers. Saved confirmation runs of
 // this tree are reused (--confirm-runs); --confirm-baseline may name a base
 // tree's runs.jsonl on the confirmation seeds instead of the reference.
@@ -230,24 +232,26 @@ const confirmSeeds = spec => spec.confirm.seeds;
 // The confirmation runs a set of screen slips needs: the same goal, policy
 // and arms, on the confirmation seeds only (a long-panel goal keeps its
 // policy and days).
-function confirmPlan(slips, spec, days) {
+function confirmPlan(slips, spec, days, landing) {
   const jobs = new Map();
   for (const sl of slips) {
     const g = spec.goals.find(x => x.id === sl.id);
     if (!g) continue;
     const long = g.panel === 'long';
     for (const arm of g.arms) for (const seed of confirmSeeds(spec)) {
-      const job = { policy: long ? spec.long.policy : sl.pol, arm, seed, days: long ? spec.long.days : days };
+      const job = { policy: long ? spec.long.policy : sl.pol, arm, seed, days: long ? spec.long.days : days, landing: landing || 'fixed' };
       jobs.set(jobKey(job), job);
     }
   }
   return [...jobs.values()];
 }
 // One goal's runs by arm for a policy over seeds (null when one is missing).
-function gather(results, g, pol, seeds, days) {
+// With a landing, only runs that landed that way count (a fixed run is never
+// read as a varied one, nor the reverse).
+function gather(results, g, pol, seeds, days, landing) {
   const R = {};
   for (const arm of g.arms) {
-    R[arm] = seeds.map(s => results.find(r => r && !r.error && r.policy === pol && r.arm === arm && r.seed === s && r.days === days) || null);
+    R[arm] = seeds.map(s => results.find(r => r && !r.error && r.policy === pol && r.arm === arm && r.seed === s && r.days === days && (!landing || landingMode(r) === landing)) || null);
     if (R[arm].some(x => !x)) return null;
   }
   return R;
@@ -294,17 +298,17 @@ function judgeSlip(g, pol, R, confirmBaseEntry, spec, key) {
 // runs.jsonl on the confirmation seeds), in the shape of
 // goals-confirm-baseline.json; a goal whose runs are not all there has no
 // entry, so its slips are unjudged, never passed.
-function baselineFromRuns(runs, spec, days) {
+function baselineFromRuns(runs, spec, days, landing) {
   const seeds = confirmSeeds(spec), goals = [];
   for (const g of spec.goals) {
     const long = g.panel === 'long', perPolicy = {};
     for (const pol of long ? [spec.long.policy] : (g.policies || spec.policies)) {
-      const R = gather(runs, g, pol, seeds, long ? spec.long.days : days);
+      const R = gather(runs, g, pol, seeds, long ? spec.long.days : days, landing || 'fixed');
       if (R) perPolicy[pol] = MEASURE[g.id](R, g);
     }
     goals.push({ id: g.id, perPolicy });
   }
-  return { seeds, days, source: 'measured from saved runs', goals };
+  return { seeds, days, landing: landing || 'fixed', source: 'measured from saved runs', goals };
 }
 const readRuns = f => fs.readFileSync(path.resolve(f), 'utf8').trim().split(/\r?\n/).filter(Boolean).map(l => JSON.parse(l));
 // Exit for the slip check: only a confirmed slip fails.
@@ -356,7 +360,7 @@ function mutantTouchesGame() {
 function runProbe(job, tmp) {
   return new Promise(resolve => {
     const out = path.join(tmp, `${job.policy}-${job.arm}-${job.seed}-${job.days}.json`);
-    const env = Object.assign({}, process.env, { SEED: String(job.seed), POLICY: job.policy, DAYS: String(job.days), ARM: job.arm, OUT: out });
+    const env = Object.assign({}, process.env, { SEED: String(job.seed), POLICY: job.policy, DAYS: String(job.days), ARM: job.arm, OUT: out, SIM_LANDING: job.landing || process.env.SIM_LANDING || 'varied' });
     const child = spawn(process.execPath, [path.join(__dirname, 'goals-probe.js')], { cwd: ROOT, env, stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     child.stderr.on('data', d => { err += d; if (err.length > 100000) err = err.slice(-50000); });
@@ -365,7 +369,11 @@ function runProbe(job, tmp) {
       for (const line of err.split(/\r?\n/)) if (/^\[mutant\] (applied|INVALID)/.test(line) && !seenMarker.has(line)) { seenMarker.add(line); process.stderr.write(line + '\n'); }
       if (code === 97) { process.exit(97); }
       if (code !== 0 || !fs.existsSync(out)) return resolve({ ...job, error: 'probe exit ' + code + ': ' + err.split(/\r?\n/).filter(Boolean).slice(-2).join(' | ') });
-      resolve(Object.assign(JSON.parse(fs.readFileSync(out, 'utf8')), { job }));
+      const run = Object.assign(JSON.parse(fs.readFileSync(out, 'utf8')), { job });
+      // A run asked to land varied that says it landed fixed (or says nothing)
+      // is not a varied run: an error, never silently counted.
+      if (job.landing && landingMode(run) !== job.landing) return resolve({ ...job, error: `asked for ${job.landing} landing, the run landed ${landingMode(run)}` });
+      resolve(run);
     });
   });
 }
@@ -382,9 +390,10 @@ async function main(argv) {
   const policies = opt('--policies', null) ? opt('--policies').split(',') : SPEC.policies;
   const par = Math.max(1, Number(opt('--par', Math.max(1, Math.min(8, os.cpus().length - 1)))));
   const days = Number(opt('--days', SPEC.days));
-  const landing = opt('--landing', process.env.SIM_LANDING || 'fixed');
+  // Varied by default (Steve, 2026-12-18: "Sims should vary."); --landing
+  // fixed (or SIM_LANDING=fixed) for A/B against the old fixed landing.
+  const landing = opt('--landing', process.env.SIM_LANDING || 'varied');
   if (!/^(fixed|varied)$/.test(landing)) { console.error('--landing must be fixed or varied'); return 2; }
-  if (landing === 'varied' && (has('--write-baseline') || writeConfirm)) { console.error('varied landing is a report, never a baseline'); return 2; }
   // Children inherit it (runProbe copies process.env).
   process.env.SIM_LANDING = landing;
   const longSeeds = writeConfirm ? SPEC.confirm.seeds.slice() : SPEC.seeds.slice(0, Math.min(SPEC.long.seeds, seeds.length));
@@ -395,7 +404,7 @@ async function main(argv) {
   }
   const list = [...jobs.values()];
   const t0 = Date.now();
-  console.log(`goals: ${goals.length} goals, ${list.length} runs, par ${par}${landing === 'varied' ? ', varied landing (a report, not a gate)' : ''}${process.env.SIM_MUTANT ? ', mutant ' + process.env.SIM_MUTANT : ''}`);
+  console.log(`goals: ${goals.length} goals, ${list.length} runs, par ${par}, ${landing} landing${process.env.SIM_MUTANT ? ', mutant ' + process.env.SIM_MUTANT : ''}`);
   // --from <runs.jsonl>: measure saved runs again (a measure change) instead
   // of running them. Never with a mutant, never to write a baseline unless
   // every run the goals need is there.
@@ -404,7 +413,7 @@ async function main(argv) {
   const saved = from ? fs.readFileSync(path.resolve(from), 'utf8').trim().split(/\r?\n/).filter(Boolean).map(l => JSON.parse(l)) : null;
   const results = await runJobs(list, par, saved, from, t0);
   const errors = results.filter(r => r.error);
-  const get = (pol, arm, d) => seeds.map(s => results.find(r => !r.error && r.policy === pol && r.arm === arm && r.seed === s && r.days === d) || null);
+  const get = (pol, arm, d) => seeds.map(s => results.find(r => !r.error && r.policy === pol && r.arm === arm && r.seed === s && r.days === d && landingMode(r) === landing) || null);
   const report = { schemaVersion: 1, source: from ? 'runs from ' + path.basename(path.dirname(path.resolve(from))) : sourceHash(), mutant: process.env.SIM_MUTANT ? path.basename(process.env.SIM_MUTANT) : null,
     seeds, days, policies, landing, node: process.version, at: new Date().toISOString(), errors: errors.map(e => `${e.policy}/${e.arm}/${e.seed}: ${e.error}`), goals: [] };
   for (const g of goals) {
@@ -414,7 +423,7 @@ async function main(argv) {
       const R = {};
       let missing = 0;
       for (const arm of g.arms) {
-        R[arm] = g.panel === 'long' ? longSeeds.map(s => results.find(r => !r.error && r.policy === pol && r.arm === arm && r.seed === s && r.days === SPEC.long.days) || null) : get(pol, arm, days);
+        R[arm] = g.panel === 'long' ? longSeeds.map(s => results.find(r => !r.error && r.policy === pol && r.arm === arm && r.seed === s && r.days === SPEC.long.days && landingMode(r) === landing) || null) : get(pol, arm, days);
         missing += R[arm].filter(x => !x).length;
       }
       if (missing) { entry.perPolicy[pol] = { met: false, unknown: true, note: `${missing} runs missing (errors)` }; continue; }
@@ -432,15 +441,19 @@ async function main(argv) {
   if (landing === 'varied') {
     console.log('\nVaried landing, by start season and region (arm none): runs, Havens lost, won, mean last day, runs with a lean day');
     for (const [pol, P] of Object.entries(report.byLanding)) for (const k of ['season', 'region']) console.log(`  ${pol} by ${k}: ` + Object.entries(P[k]).sort((a, b) => b[1].runs - a[1].runs).map(([v, c]) => `${v} ${c.runs} (lost ${c.lost}, won ${c.won}, day ${c.meanDay}, lean ${c.leanRuns})`).join('; '));
-    console.log('\nVaried landing is an added report: no baseline comparison, no slip check.');
   }
   // ---- baseline comparison: the screen
-  const basePath = path.resolve(ROOT, opt('--baseline', 'scripts/goals-baseline.json'));
+  // Each landing has its own baselines: a varied run is judged against the
+  // reference measured under varied landing, a fixed one against the old
+  // fixed reference (EVALUATION.md, Goals).
+  const baseFile = landing === 'fixed' ? 'scripts/goals-baseline.json' : 'scripts/goals-baseline-varied.json';
+  const confirmFile = landing === 'fixed' ? 'scripts/goals-confirm-baseline.json' : 'scripts/goals-confirm-baseline-varied.json';
+  const basePath = path.resolve(ROOT, opt('--baseline', baseFile));
   let slipped = [], screen = [], verdicts = [], unjudged = null, confirmResults = [];
-  if (landing === 'fixed' && !writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {
+  if (!writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {
     const base = JSON.parse(fs.readFileSync(basePath, 'utf8'));
-    const comparable = JSON.stringify(base.seeds) === JSON.stringify(seeds) && base.days === days;
-    if (!comparable) console.log('\nbaseline not comparable (different seeds or days): no slip check');
+    const comparable = JSON.stringify(base.seeds) === JSON.stringify(seeds) && base.days === days && (base.landing || 'fixed') === landing;
+    if (!comparable) console.log('\nbaseline not comparable (different seeds, days or landing): no slip check');
     else screen = screenSlips(report, base);
     report.screenSlips = screen.map(x => `${x.id} (${x.pol})`);
     if (screen.length) console.log('\nMISSED on the screen, met in the baseline: ' + report.screenSlips.join(', '));
@@ -450,13 +463,13 @@ async function main(argv) {
     // The confirmation baseline: the reference (goals-confirm-baseline.json),
     // or a base tree's saved runs on the confirmation seeds (a .jsonl), to
     // judge a change against its own base.
-    const cbPath = path.resolve(ROOT, opt('--confirm-baseline', 'scripts/goals-confirm-baseline.json'));
-    const cb = !fs.existsSync(cbPath) ? null : /\.jsonl$/.test(cbPath) ? baselineFromRuns(readRuns(cbPath), SPEC, days) : JSON.parse(fs.readFileSync(cbPath, 'utf8'));
+    const cbPath = path.resolve(ROOT, opt('--confirm-baseline', confirmFile));
+    const cb = !fs.existsSync(cbPath) ? null : /\.jsonl$/.test(cbPath) ? baselineFromRuns(readRuns(cbPath), SPEC, days, landing) : JSON.parse(fs.readFileSync(cbPath, 'utf8'));
     // --confirm-runs <runs.jsonl>[,...]: confirmation runs already made on
     // this tree (an earlier --out, a sibling's 64-seed run) are reused.
     const reuse = opt('--confirm-runs', null) ? opt('--confirm-runs').split(',').flatMap(readRuns) : null;
-    const cbOk = cb && JSON.stringify(cb.seeds) === JSON.stringify(confirmSeeds(SPEC)) && cb.days === days;
-    const plan = confirmPlan(screen, SPEC, days);
+    const cbOk = cb && JSON.stringify(cb.seeds) === JSON.stringify(confirmSeeds(SPEC)) && cb.days === days && (cb.landing || 'fixed') === landing;
+    const plan = confirmPlan(screen, SPEC, days, landing);
     if (!cbOk) unjudged = 'no comparable confirmation baseline at ' + path.relative(ROOT, cbPath);
     else {
       console.log(`\nconfirming on ${confirmSeeds(SPEC).length} confirmation seeds: ${plan.length} runs`);
@@ -466,7 +479,7 @@ async function main(argv) {
       if (cerr.length) { unjudged = cerr.length + ' confirmation runs failed'; report.errors.push(...cerr.map(e => `confirm ${e.policy}/${e.arm}/${e.seed}: ${e.error}`)); }
       for (const sl of screen) {
         const g = SPEC.goals.find(x => x.id === sl.id), long = g.panel === 'long';
-        const R = gather(cres, g, long ? SPEC.long.policy : sl.pol, confirmSeeds(SPEC), long ? SPEC.long.days : days);
+        const R = gather(cres, g, long ? SPEC.long.policy : sl.pol, confirmSeeds(SPEC), long ? SPEC.long.days : days, landing);
         const be = ((cb.goals || []).find(x => x.id === sl.id) || { perPolicy: {} }).perPolicy[sl.pol];
         if (!R) { verdicts.push({ id: sl.id, policy: sl.pol, verdict: 'unjudged', why: 'confirmation runs missing' }); unjudged = unjudged || 'confirmation runs missing'; continue; }
         if (!be) { verdicts.push({ id: sl.id, policy: sl.pol, verdict: 'unjudged', why: 'the confirmation baseline has no measure for it' }); unjudged = unjudged || 'the confirmation baseline has no measure for ' + sl.id + ' (' + sl.pol + ')'; continue; }
@@ -499,12 +512,13 @@ async function main(argv) {
   if (has('--write-baseline')) {
     if (process.env.SIM_MUTANT) { console.error('refusing to write a baseline under a mutant'); return 2; }
     if (errors.length) { console.error('refusing to write a baseline with failed runs'); return 2; }
+    if (opt('--reference', null)) report.reference = opt('--reference');
     fs.writeFileSync(basePath, JSON.stringify(report, null, 1) + '\n');
     console.log('baseline written: ' + path.relative(ROOT, basePath));
   }
   // Written once, from the game the screen baseline came from (EVALUATION.md).
   if (writeConfirm) {
-    const cbPath = path.resolve(ROOT, opt('--confirm-baseline', 'scripts/goals-confirm-baseline.json'));
+    const cbPath = path.resolve(ROOT, opt('--confirm-baseline', confirmFile));
     if (process.env.SIM_MUTANT) { console.error('refusing to write a baseline under a mutant'); return 2; }
     if (errors.length) { console.error('refusing to write a baseline with failed runs'); return 2; }
     if (fs.existsSync(cbPath)) { console.error('the confirmation baseline is written once; it exists: ' + path.relative(ROOT, cbPath)); return 2; }
@@ -522,7 +536,7 @@ async function main(argv) {
 
 function markdown(r) {
   const rows = r.goals.map(e => `| ${e.id} | ${e.met ? 'met' : '**not met**'} | ${e.thresholdBy} | ${e.ledger || ''} | ${Object.entries(e.perPolicy).map(([p, m]) => `${p}: ${m.met ? 'met' : 'not met'} ${'`'}${JSON.stringify(m.metrics || m.note)}${'`'}`).join('<br>')} |`);
-  return `# Goals eval\n\nSource ${r.source}, seeds ${r.seeds.join(', ')}, ${r.days} days, ${r.at}.\n\n| goal | verdict | threshold by | ledger | measures |\n|---|---|---|---|---|\n${rows.join('\n')}\n` + (r.errors.length ? `\nFailed runs:\n\n${r.errors.map(x => '- ' + x).join('\n')}\n` : '') + (r.screenSlips && r.screenSlips.length ? `\nMissed on the screen, met in the baseline: ${r.screenSlips.join(', ')}\n` : '') + (r.confirmation ? `\nConfirmation (${r.confirmation.seeds.length} seeds): ${r.confirmation.verdicts.map(v => `${v.id} (${v.policy}) ${v.verdict}${v.why ? ': ' + v.why : ''}`).join('; ')}${r.confirmation.unjudged ? '; not judged: ' + r.confirmation.unjudged : ''}\n` : '') + (r.slipped && r.slipped.length ? `\nSlipped since baseline (confirmed): ${r.slipped.join(', ')}\n` : '');
+  return `# Goals eval\n\nSource ${r.source}, seeds ${r.seeds.join(', ')}, ${r.days} days, ${r.landing || 'fixed'} landing, ${r.at}.\n\n| goal | verdict | threshold by | ledger | measures |\n|---|---|---|---|---|\n${rows.join('\n')}\n` + (r.errors.length ? `\nFailed runs:\n\n${r.errors.map(x => '- ' + x).join('\n')}\n` : '') + (r.screenSlips && r.screenSlips.length ? `\nMissed on the screen, met in the baseline: ${r.screenSlips.join(', ')}\n` : '') + (r.confirmation ? `\nConfirmation (${r.confirmation.seeds.length} seeds): ${r.confirmation.verdicts.map(v => `${v.id} (${v.policy}) ${v.verdict}${v.why ? ': ' + v.why : ''}`).join('; ')}${r.confirmation.unjudged ? '; not judged: ' + r.confirmation.unjudged : ''}\n` : '') + (r.slipped && r.slipped.length ? `\nSlipped since baseline (confirmed): ${r.slipped.join(', ')}\n` : '');
 }
 
 if (require.main === module) main().then(c => process.exit(c), e => { console.error(e && e.stack || e); process.exit(2); });
