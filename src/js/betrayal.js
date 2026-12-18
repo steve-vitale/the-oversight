@@ -792,7 +792,7 @@
     // life — it can be pettier. NPC-targeted plots arm at motive >= 35, so a
     // hot feud (tension 55+ -> grievance 44+ -> motive 35+) or an ambitious
     // NPC with a real grievance can move. Brooding (below), the 2-accomplice
-    // requirement, 4-day expiry, and 45% spring still throttle it.
+    // requirement, 4-day expiry and the target's own choice to go still throttle it.
     let best = null;
     const candidates = [...roster, this.villagerId];
     for (const a of roster) {
