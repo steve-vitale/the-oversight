@@ -6418,6 +6418,19 @@
      "cmd": "scripts/test-garden-real-rates.js"
     }
    ]
+  },
+  {
+   "id": "garden-no-cool-season",
+   "area": "gardens",
+   "why": "a cool-season green grows like a warm-season crop in the cool",
+   "file": "src/js/gardenCultivation.js",
+   "find": "const g = (profile && profile.coolSeason ? rules().growthCool : null) || rules().growth || {};",
+   "replace": "const g = rules().growth || {};",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
   }
  ]
 }

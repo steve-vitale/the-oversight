@@ -4,13 +4,13 @@
 // provides:
 //   - gardenCapacity()
 //   - gardenPeopleBeds()
-//   - gardenGrowRate(day)
+//   - gardenGrowRate(day, profile)
 //   - gardenFrostKills(profile, day)
 //   - gardenForecast(profile, need, fromDay) -> {days, frost}
 //   - gardenPractices(vid) -> {spacing, seed, pests, water}
 //   - gardenNoteHarvest(vid)
 //   - gardenLabour(plotOrPid, kind)
-//   - gardenGrowthBetween(a, b)
+//   - gardenGrowthBetween(a, b, profile)
 //   - gardenGrowthNeed(plot, day)
 //   - gardenCareFactor(plot)
 //   - gardenBedKcal(plot)
@@ -116,22 +116,25 @@
     },
     // How much a crop grows today: by the season's warmth (growth). A day
     // with no season data grows a full day.
-    gardenGrowRate(d = day()) {
+    // A cool-season crop (greens, burdock: profile coolSeason) grows full in
+    // cool weather and slows in the heat (growthCool).
+    gardenGrowRate(d = day(), profile = null) {
       const temp = this.season ? this.season(d).temp : null;
-      const g = rules().growth || {};
+      const g = (profile && profile.coolSeason ? rules().growthCool : null) || rules().growth || {};
       return temp && g[temp] != null ? g[temp] : 1;
     },
     // Growing-days a bed has had from day a up to (not including) day b: the
     // sum of each day's season warmth. Derived from the calendar, so a crop
     // sown on day a has the same growth however the days were lived.
-    gardenGrowthBetween(a, b) {
+    gardenGrowthBetween(a, b, profile = null) {
       const cs = this.state.calendarStart || {}, region = this.activeRegion ? (this.activeRegion() || {}).id : null;
-      const sig = `${region}|${cs.region}|${cs.doy}|${JSON.stringify(rules().growth || {})}`;
+      const sig = `${region}|${cs.region}|${cs.doy}|${JSON.stringify(rules().growth || {})}|${JSON.stringify(rules().growthCool || {})}`;
       if (rateMemo.sig !== sig) { rateMemo.clear(); rateMemo.sig = sig; }
       let acc = 0;
       for (let d = a; d < b; d++) {
-        let r = rateMemo.get(d);
-        if (r === undefined) { r = this.gardenGrowRate(d); rateMemo.set(d, r); }
+        const key = (profile && profile.coolSeason ? 'c' : 'w') + d;
+        let r = rateMemo.get(key);
+        if (r === undefined) { r = this.gardenGrowRate(d, profile); rateMemo.set(key, r); }
         acc += r;
       }
       return acc;
@@ -151,7 +154,7 @@
       for (let i = 0; i < 3000; i++) {
         const d = fromDay + i;
         if (this.gardenFrostKills(profile, d)) return { days: Infinity, frost: true };
-        acc += this.gardenGrowthBetween(d, d + 1);
+        acc += this.gardenGrowthBetween(d, d + 1, profile);
         if (acc >= need - 1e-9) return { days: i + 1, frost: false };
       }
       return { days: Infinity, frost: false };
@@ -192,7 +195,7 @@
     gardenGrowthNeed(plot, atDay = day()) {
       const profile = this.gardenCropProfile(plot);
       const needed = plot.lastHarvest ? profile.regrowDays : profile.maturityDays;
-      const grown = this.gardenGrowthBetween(plot.lastHarvest || plot.plantedDay || 0, atDay);
+      const grown = this.gardenGrowthBetween(plot.lastHarvest || plot.plantedDay || 0, atDay, profile);
       return Math.max(0, needed - grown - (plot.magicGrowth || 0));
     },
     // Days until ripe. Version 2 crops grow by the season, so this walks the
@@ -297,7 +300,7 @@
       if (!plot?.pid || plot.dead) return false;
       if (this.gardenCropProfile(plot).version !== 2) return d - (plot.lastTend || 0) >= 1 || (plot.weeds || 0) > 0;
       if ((plot.weeds || 0) > 0) return true;
-      return this.gardenGrowRate(d) > 0 && d - (plot.lastTend || 0) >= Math.max(1, rules().care.weedGraceDays - 2);
+      return this.gardenGrowRate(d, this.gardenCropProfile(plot)) > 0 && d - (plot.lastTend || 0) >= Math.max(1, rules().care.weedGraceDays - 2);
     },
     // A dry day (the season's water under practices.dryBelow) on a bed
     // nobody watered yesterday or today.
@@ -364,7 +367,7 @@
           plot.lastTend = d; plot.weeds = 0; plot.weedOwed = 0; did = true;
           if (prac.pests) plot.practices = { ...(plot.practices || {}), pests: true };
         }
-        if (prac.water && this.gardenDryToday(d) && this.gardenGrowRate(d) > 0 && (plot.lastWater || 0) < d) {
+        if (prac.water && this.gardenDryToday(d) && this.gardenGrowRate(d, this.gardenCropProfile(plot)) > 0 && (plot.lastWater || 0) < d) {
           plot.lastWater = d; work += (P.waterDaysM2 || 0) * m2; did = true;
           plot.practices = { ...(plot.practices || {}), water: true };
         }
@@ -410,7 +413,7 @@
         if (!p.pid) { if (this.gardenSowChoice(vid)) return true; continue; }
         if (this.plotRipe(p, d) && ['safe', 'cook'].includes((this.data.plants || []).find(x => x.id === p.pid)?.edibility) && !this.gardenWaitsInGround(p, d)) return true;
         if (this.gardenNeedsWeeding(p, d)) return true;
-        if (prac.water && this.gardenCropProfile(p).version === 2 && this.gardenDryToday(d) && this.gardenGrowRate(d) > 0 && (p.lastWater || 0) < d - 1) return true;
+        if (prac.water && this.gardenCropProfile(p).version === 2 && this.gardenDryToday(d) && this.gardenGrowRate(d, this.gardenCropProfile(p)) > 0 && (p.lastWater || 0) < d - 1) return true;
       }
       return !!(this.gardenMagicPlan(vid) && this.gardenMagicGate(vid).ok);
     },
@@ -420,7 +423,7 @@
     // Only months of neglect kill it. Older crops keep their old daily weeds.
     gardenTickBeds() {
       const d = day(), care = rules().care, L = rules().labour || {};
-      const rate = this.gardenGrowRate(d), dry = this.gardenDryToday(d);
+      const dry = this.gardenDryToday(d);
       const died = [];
       for (const p of this.gardenPlots()) {
         if (!p.pid || p.dead) continue;
@@ -429,6 +432,7 @@
           if (d - (p.lastTend || 0) > 1) p.weeds = (p.weeds || 0) + 1;
         } else {
           if (this.gardenFrostKills(c, d)) { died.push({ p, why: 'frost' }); continue; }
+          const rate = this.gardenGrowRate(d, c);
           if (rate > 0) {
             p.growDays = (p.growDays || 0) + 1;
             p.weedOwed = (p.weedOwed || 0) + (L.weed || 0) * (c.laborDaysM2 || 0) * (rules().plot?.m2 || 0) / Math.max(1, c.maturityDays) * rate;

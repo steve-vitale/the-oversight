@@ -16,6 +16,8 @@
     "_doc": "What a gardener does that a plain hand does not, each its own cause: spacing (cassava +16%, sweet potato +10-20%: Nwokoro et al. 2021; Liang et al. 2023), pest care (cassava mosaic -12 to -82%, sweet potato weevil up to 80-100%), selected clean planting material (virus-tested sweet potato vines 15.0 vs farmer-saved 2.7 t/ha: Namanda et al. 2019) and watering through a dry spell (drought cost cassava -59%, sweet potato -49%: Orek et al. 2020, Solis et al. 2014). A dry day is one whose season water is under dryBelow; watering a bed that day takes waterDaysM2 person-days per m2 (an estimate: about 25 mm a week carried from water near Haven, unverified). The factors are conservative and below the measured ranges, since the losses overlap. A plain hand gets the low-input yield. Practices come from a person's trade (occupations) or from the harvests they have brought in (byHarvests)."
   },
   "growth": {"hot": 1, "warm": 1, "mild": 1, "cool": 0.5, "cold": 0, "frozen": 0},
+  "growthCool": {"hot": 0.5, "warm": 1, "mild": 1, "cool": 1, "cold": 0, "frozen": 0},
+  "_growthDoc": "growth: a warm-season crop by the season's warmth. growthCool: a cool-season crop (coolSeason: greens such as dandelion, chickweed, plantain, nettle, wild onion, and burdock) grows full in cool weather and slows in the heat. Neither grows in the cold. Estimates from the usual 4-10 C floor for growth [U].",
   "volunteer": {"skipSharing": ["selfish", "hoarder", "stingy", "grudging", "secretive"], "standIn": false},
   "sowHorizonDays": 120,
   "profiles": {
@@ -25,6 +27,11 @@
     "woody": {"maturityDays": 730, "regrowDays": 365, "units": 40, "singleHarvest": false, "kgM2": 0.5, "kcal100g": 57, "laborDaysM2": 0.02, "tender": false}
   },
   "plants": {
+    "dandelion": {"coolSeason": true},
+    "chickweed": {"coolSeason": true},
+    "plantain_leaf": {"coolSeason": true},
+    "stinging_nettle": {"coolSeason": true},
+    "wild_onion": {"coolSeason": true},
     "muscadine": {"maturityDays": 730, "regrowDays": 365, "units": 40, "singleHarvest": false, "kgM2": 0.8, "kcal100g": 57},
     "cattail": {"maturityDays": 90, "regrowDays": 365, "units": 24, "singleHarvest": false, "kgM2": 0.3, "kcal100g": 25},
     "wild_strawberry": {"maturityDays": 365, "regrowDays": 365, "units": 32, "singleHarvest": false, "kgM2": 0.2, "kcal100g": 32},
@@ -35,7 +42,7 @@
     "taro": {"maturityDays": 240, "regrowDays": 0, "units": 24, "singleHarvest": true, "kgM2": 0.69, "kcal100g": 112, "laborDaysM2": 0.035, "keepDays": 21, "tender": true},
     "cushcush_yam": {"maturityDays": 240, "regrowDays": 0, "units": 24, "singleHarvest": true, "kgM2": 0.84, "kcal100g": 118, "laborDaysM2": 0.035, "keepDays": 180, "tender": true},
     "sunchoke": {"maturityDays": 150, "regrowDays": 0, "units": 30, "singleHarvest": true, "kgM2": 1.0, "kcal100g": 73, "laborDaysM2": 0.03, "keepDays": 30, "groundKeepDays": 120},
-    "burdock": {"maturityDays": 105, "regrowDays": 0, "units": 30, "singleHarvest": true, "kgM2": 1.0, "kcal100g": 72, "laborDaysM2": 0.03, "keepDays": 30},
+    "burdock": {"coolSeason": true, "maturityDays": 105, "regrowDays": 0, "units": 30, "singleHarvest": true, "kgM2": 1.0, "kcal100g": 72, "laborDaysM2": 0.03, "keepDays": 30},
     "groundnut": {"maturityDays": 365, "regrowDays": 0, "units": 30, "singleHarvest": true, "kgM2": 0.6, "kcal100g": 90, "laborDaysM2": 0.03, "keepDays": 30}
   },
   "magic": {

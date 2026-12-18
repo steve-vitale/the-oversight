@@ -75,6 +75,13 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     bed = bedFor('sweet_potato');
     await quietLog(() => G.gardenTick());
     ok('a tender crop dies in the cold', bed.dead === true && bed.pid == null, JSON.stringify(bed));
+    const coolDay = findDay(x => x.temp === 'cool');
+    {
+      const green = bedFor('dandelion'); green.plantedDay = coolDay;
+      const warm = bedFor('sunchoke'); warm.plantedDay = coolDay;
+      const gp = G.gardenProfile('dandelion'), wp = G.gardenProfile('sunchoke');
+      ok('a cool-season green grows full in the cool, a warm-season crop at the cool rate', gp.coolSeason && !wp.coolSeason && gp.maturityDays - G.gardenGrowthNeed(green, coolDay + 1) === R.growthCool.cool && wp.maturityDays - G.gardenGrowthNeed(warm, coolDay + 1) === R.growth.cool && R.growthCool.cool > R.growth.cool, JSON.stringify({ coolDay }));
+    }
     s.day = cold - 30 > 0 ? cold - 30 : 1;
     const val = G.gardenSowValue('burdock');
     const pr = G.gardenProfile('burdock');
