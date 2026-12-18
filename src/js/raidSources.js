@@ -327,8 +327,11 @@
     // A BROOD BREEDS (2026-12-18, Steve: "Raids should be a little less
     // rare"): a brood of two or more on a den's ground, with room on it,
     // raises one young every broodBreedDays, of its commonest kind (ties by
-    // id), as the wild's animals do. A head alone, or with one, raises none.
-    // No roll: who is there, the room and the days decide it.
+    // id), as the wild's animals do. A head alone, or with one, raises none;
+    // a brood its ground no longer feeds (its hunger, denRaidDrive's, at
+    // broodBreedHunger or more) raises none: a starving den grows only by
+    // the strays it draws. No roll: who is there, the room, the food and the
+    // days decide it.
     _broodBreeds(dn, defOf) {
       const A = cfg();
       const every = num(A.broodBreedDays, 0);
@@ -342,6 +345,8 @@
       let alive = 0;
       for (const m of dn.brood) if (m && (m.hp | 0) > 0) { (kinds[m.id] = kinds[m.id] || []).push(m); alive++; }
       if (alive < 2) return null;
+      const short = (1 + alive) * num(A.mouthKcal, 3000) - num(A.groundKcal, 6000) - (s.fedToday || 0);
+      if (Math.max(0, short) / num(A.hungerNorm, 6000) >= num(A.broodBreedHunger, 1)) return null;
       let kind = null;
       for (const id of Object.keys(kinds).sort()) if (!kind || kinds[id].length > kinds[kind].length) kind = id;
       const parent = kinds[kind][0];

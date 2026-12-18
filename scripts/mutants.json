@@ -5224,8 +5224,8 @@
    "id": "roaming-thins-headliners",
    "why": "a headliner or raider moves on to make room, cutting its story",
    "file": "src/js/game.js",
-   "find": "        if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign) continue;",
-   "replace": "        if (m.lairOf || m.holds || m.held || m.heldPlace) continue;"
+   "find": "        if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign || m.broodOf || m.claimsGround) continue;",
+   "replace": "        if (m.lairOf || m.holds || m.held || m.heldPlace || m.broodOf || m.claimsGround) continue;"
   },
   {
    "area": "combat",
@@ -9049,8 +9049,8 @@
    "area": "brain",
    "why": "who leads and who they are weigh the push to raid",
    "file": "src/js/raidSources.js",
-   "find": "      out.mult = ((ch.bold + lb) / 2) * (1.5 - ch.giving);",
-   "replace": "      out.mult = 1;",
+   "find": "      const bold = (ch.bold + lb) / 2;",
+   "replace": "      const bold = 0.5; ch.giving = 0.5;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-raid-sources.js"
@@ -9077,7 +9077,7 @@
    "area": "brain",
    "why": "feeding a hungry neighbour cuts its resolve",
    "file": "src/js/raidSources.js",
-   "find": "          s.intent = +(s.intent * num(A.feedKeeps, 0.4)).toFixed(4);",
+   "find": "          s.intent = +(s.intent * keep).toFixed(4);",
    "replace": "",
    "checks": [
     {
@@ -9876,6 +9876,19 @@
    "file": "src/js/raidSources.js",
    "find": "        if (n < cap) this._broodBreeds(dn, defOf);",
    "replace": "        this._broodBreeds(dn, defOf);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-hungry-brood-breeds",
+   "area": "combat",
+   "why": "a brood its ground no longer feeds still raises young",
+   "file": "src/js/raidSources.js",
+   "find": "      if (Math.max(0, short) / num(A.hungerNorm, 6000) >= num(A.broodBreedHunger, 1)) return null;\n",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/godpath/test-raid-sources.js"

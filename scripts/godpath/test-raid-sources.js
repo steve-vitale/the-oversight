@@ -25,7 +25,8 @@
 //      tile a day to its ground (2026-12-18); full, or past its reach, none;
 //      never onto Haven's tile or off the player's
 //   6f. a brood of two or more on a den's ground with room raises a young of
-//      its commonest kind every broodBreedDays; a head with one, or no room, none
+//      its commonest kind every broodBreedDays; a head with one, a brood its
+//      ground does not feed, or no room, none
 //   7b. a starving village that knows Haven's stores are full comes as a
 //      band, the timid too (2026-12-18); fed, or Haven as thin, it does not
 //   8. hold counts Haven's able people at home, not the roster; fight is
@@ -302,12 +303,20 @@ const T = K.reporter('test-raid-sources');
     const saved = br.map(m => m.id);
     br.forEach((m, i) => { m.id = ids[(ids.length - 1 - Math.max(0, i - 1)) % ids.length]; });
     G.state.scholar.day = day() + every;
+    // Hungry, it raises none: its ground does not feed five.
+    s.fedToday = 0;
+    const nh = count();
+    bind();
+    T.ok('CONTROL: a brood its ground does not feed raises none', count() === nh && (1 + nh) * RA.mouthKcal - RA.groundKcal >= RA.broodBreedHunger * RA.hungerNorm, nh + ' -> ' + count());
+    // Fed (it ate well today), it raises one.
+    s.fedToday = 1e6;
     const kindsBefore = kinds();
     const most = Object.keys(kindsBefore).find(id => kindsBefore[id] === Math.max.apply(null, Object.values(kindsBefore)));
     bind();
     const n1 = count();
     const bred = Object.keys(kinds()).find(id => (kinds()[id] || 0) > (kindsBefore[id] || 0));
     T.ok('broodBreedDays on, one young of its commonest kind', n1 === n0 + 1 && bred === most && kindsBefore[most] === 2, JSON.stringify(kindsBefore) + ' -> ' + JSON.stringify(kinds()));
+    s.fedToday = 1e6;
     br.forEach((m, i) => { if (i < saved.length) m.id = saved[i]; });
     const young = G.raidDens().find(d => d.key === key).brood.find(m => br.indexOf(m) < 0 || saved.length <= br.indexOf(m));
     if (young) young.id = saved[0];
@@ -329,6 +338,7 @@ const T = K.reporter('test-raid-sources');
     bind();
     T.ok('CONTROL: with no room on its ground, none', full && count() === n3, n3 + ' -> ' + count());
     for (const m of realWM.call(G).filter(m => m.broodOf === key && dk0.brood.indexOf(m) < 0)) G.removeWorldMonster(m);
+    s.fedToday = 0;
     G.state.scholar.day = d0;
   }
 
