@@ -651,9 +651,17 @@ function continueDay(P, ctx) {
     if (r.stop === 'home') { ctx.plLastStop = 'home'; bump(ctx, 'plHome'); finishAtHome(P, ctx); return; }
     if (r.stop === 'blocked') {
       const b = r.blocked || {};
-      bump(ctx, 'plBlocked');
-      if (!today.cleared) { today.cleared = true; P.clearBlockage(b.x ?? b.tx, b.y ?? b.ty); continue; }
-      P.journeyWalk(true); continue;
+      bump(ctx, 'plBlocked'); bump(ctx, 'plBlocked_' + String(b.blockType || 'unknown'));
+      // Each thing in the way is cleared once (a fallen tree, then the next).
+      // One that will not clear (a fast creek with no wood to bridge it and
+      // no swimmer) is walked at again twice, as the card's Turn for home
+      // does, then the turn ends rather than spinning (the screen offers no
+      // way around it: journeys.js keeps the home path through the creek).
+      const bk = (b.x ?? b.tx) + ',' + (b.y ?? b.ty), cl = (today.cleared = today.cleared || {});
+      if (!cl[bk]) { cl[bk] = 1; P.clearBlockage(b.x ?? b.tx, b.y ?? b.ty); continue; }
+      if (cl[bk]++ < 3) { P.journeyWalk(true); continue; }
+      bump(ctx, 'plStuckBlocked');
+      ctx.plLastStop = 'blocked'; return;
     }
     if (r.stop === 'interrupted') {
       if (r.interrupted === 'combat') { ctx.plLastStop = 'walk-combat'; return; }
