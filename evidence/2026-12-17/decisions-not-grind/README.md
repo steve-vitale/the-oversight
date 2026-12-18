@@ -117,6 +117,19 @@ Arm: playloop on seeds 33001-33008, the dawn never offering a forage or hunt day
     - The playloop day budget is flat (30.38 to 30.81 presses a day; chores 12.07 to 11.66, decisions 18.31 to 19.15): other presses replaced the counter's in runs that went differently.
   - **What it costs residents.** A one-seed census (`scratch/hands1.js`, seed 33005, 60 days): the hands held 2 resident parts for playloop, 1 for naive and 0 for capable. Capable barely uses the counter (2 shells, 5 shelvings).
   - **Why outcomes moved.** They moved in every policy, capable included (Havens kept 2/8 before, 0/8 after; median days 100 to 93), though the hands barely touched capable's runs (capable is the same in chores3 and chores4: it never uses the bearer's ask). That is the run diverging, not the hands' work; on 8 seeds it cannot be read as an effect either way. playloop: wins 4 before, 2 after (4, 2, 3 and 2 across the four panels), Havens kept 75% to 50%, median days 137.5 to 106.5. The gate is goals-eval (screen 16 / confirm 64), below.
+  - **goals-eval** (`node scripts/goals-eval.js --par 3`, tree `a29746dd4` = C with the fixed ask, merged with garden-revamp-goals `2011d8765`; output `D:/owtmp/w13/goals-d`, 8355 s): **no confirmed slip.**
+    - The screen (16 seeds) missed four goals the baseline met. None is confirmed on the 64 confirmation seeds:
+
+      | Goal (policy) | Confirmation seeds | Verdict |
+      |---|---|---|
+      | food-limits (capable) | met, 97.4% of resamples | not confirmed |
+      | food-solution-power (playloop) | met, 77.6% (the confirmation baseline missed it) | not confirmed |
+      | skills-make-or-break (playloop) | missed, but met in 36.1% of resamples | not confirmed (interval reaches the threshold) |
+      | abilities-make-or-break (playloop) | met, 85.7% (the confirmation baseline missed it) | not confirmed |
+
+    - skills-make-or-break (playloop) is the one to watch: it missed on both seed sets (lostMore 0 of 64 against a baseline that met). The same goal swings on goal seeds in other trees (physical-heir, staff-ask), and the hands do not touch skills, so it is not read as C's effect. It is reported, not explained.
+    - Also missed, and missed in the baseline too (so not slips): abilities-used, villagers-own-paths (playloop) and selfishness-by-personality (capable and playloop; the dice-conversions round on the base reported only capable).
+    - The first goals-eval (on `2b743aef2`, with the broken ask) was stopped at 100/320 confirmation runs and is void.
   - **Not cut by C.** Most clean and cook presses remain because the bot works the counter as soon as it is home, before the part turns. It only finds the work gone when a skilled hand is free at that moment.
 - **D-G:** routed to their owners as listed in the table.
 
