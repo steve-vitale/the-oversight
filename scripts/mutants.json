@@ -12512,6 +12512,28 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "held-alert-first-monster",
+   "area": "combat",
+   "why": "a wild monster first on held ground leaves the creep unpriced (holdout 73158: [held] actions TypeError reading p)",
+   "edits": [
+    {
+     "file": "src/js/heldPlaces.js",
+     "find": "    let m = holder && holder.holds ? holder : null;",
+     "replace": "    let m = null;"
+    },
+    {
+     "file": "src/js/heldPlaces.js",
+     "find": "      m = pm && pm.holds ? pm : (G.map ? liveHolder(placeAt(G.map.px, G.map.py)) : null);",
+     "replace": "      m = pm;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
   }
  ]
 }
