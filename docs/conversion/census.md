@@ -220,24 +220,24 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | 2. THE QUIET WOODS | 28710 | play-loop | 1 | 0 | 2 |
 | 3. SYSTEM COOKING LESSON | 28781 | unwired | 0 | 0 | 1 |
 | 4. RIVER TRADER | 28842 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 28963 | engine | 0 | 0 | 3 |
-| 6. STORM FRONT | 29106 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 29965 | classic | 0 | 5 | 18 |
-| ABILITY LANES | 31046 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 31311 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 31457 | play-loop | 1 | 4 | 57 |
-| THE FEAST BUNDLE | 34150 | play-loop | 2 | 1 | 30 |
-| TURN-BASED GRID COMBAT | 36543 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 38444 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 38502 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 38843 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 39449 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43900 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 44405 | classic | 0 | 6 | 21 |
-| BATCH 3 | 45325 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 45619 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 46886 | play-loop | 2 | 4 | 28 |
-| PHOENIX REWORK | 50597 | play-loop | 7 | 11 | 74 |
+| 5. TRIAL OF THE SYSTEM | 28972 | engine | 0 | 0 | 3 |
+| 6. STORM FRONT | 29115 | play-loop | 3 | 0 | 9 |
+| SYSTEM QUESTS | 29974 | classic | 0 | 5 | 18 |
+| ABILITY LANES | 31055 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 31320 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 31466 | play-loop | 1 | 4 | 57 |
+| THE FEAST BUNDLE | 34159 | play-loop | 2 | 1 | 30 |
+| TURN-BASED GRID COMBAT | 36552 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 38453 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 38511 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 38852 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 39458 | play-loop | 4 | 17 | 72 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43909 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 44414 | classic | 0 | 6 | 21 |
+| BATCH 3 | 45334 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 45628 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 46895 | play-loop | 2 | 4 | 28 |
+| PHOENIX REWORK | 50606 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 
