@@ -222,22 +222,22 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | 4. RIVER TRADER | 29092 | play-loop | 3 | 0 | 4 |
 | 5. TRIAL OF THE SYSTEM | 29222 | engine | 0 | 0 | 3 |
 | 6. STORM FRONT | 29365 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 30226 | classic | 0 | 5 | 18 |
-| ABILITY LANES | 31132 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 31397 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 31543 | play-loop | 3 | 4 | 58 |
-| THE FEAST BUNDLE | 34275 | play-loop | 2 | 1 | 30 |
-| TURN-BASED GRID COMBAT | 36650 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 38551 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 38609 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 38950 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 39556 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44016 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 44521 | classic | 0 | 6 | 21 |
-| BATCH 3 | 45441 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 45735 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 47002 | play-loop | 2 | 4 | 29 |
-| PHOENIX REWORK | 50733 | play-loop | 7 | 11 | 74 |
+| SYSTEM QUESTS | 30234 | classic | 0 | 5 | 18 |
+| ABILITY LANES | 31140 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 31405 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 31551 | play-loop | 3 | 4 | 58 |
+| THE FEAST BUNDLE | 34283 | play-loop | 2 | 1 | 30 |
+| TURN-BASED GRID COMBAT | 36658 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 38559 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 38617 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 38958 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 39564 | play-loop | 4 | 17 | 72 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44024 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 44529 | classic | 0 | 6 | 21 |
+| BATCH 3 | 45449 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 45743 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 47010 | play-loop | 2 | 4 | 29 |
+| PHOENIX REWORK | 50741 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 

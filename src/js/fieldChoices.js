@@ -23,9 +23,11 @@
 //   - fieldHoldStill() -> true: stay still one beat; the world (monsters, the animal, villagers) takes its turn
 //   - fieldDo('twist') -> {ok, ran:'craft', line}: by water with no line and the recipe's materials in the pack, make the fishing line (Game.craft('fishing_line'): its own materials, odds and words; line is the craft's own outcome sentence)
 //   - fieldDo('work:1'|'work:2') -> {ok, sweeps, stop, got, line}: stay and work the ground: the best safe patch, sweep after sweep, until the next day part (or the one after) turns, the safe green is gone, the pack is full or something interrupts
+//   - fieldDo('known:1'|'known:2') -> the same stay, known greens only: each sweep takes only what you know is food (doAction forage knownOnly) and leaves the unfamiliar standing; offered beside a stay when the safe ground holds both
 // rules:
 //   - real_engine: each choice is one engine call (or a path of microMove steps) the grid already made; nothing here rolls an outcome of its own
 //   - one_decision_not_presses: working a place's green is one choice (how long to stay); its yield is the real sweeps the time and the ground allow, not repeated presses (decisions-not-grind 2026-12-17)
+//   - what_to_take: a stay's second decision is what to take, everything green or the known greens only (Steve's Q5 (c), 2026-12-18); the known card shows only where the two differ (code: forageChoices, workGround)
 //   - promise_first: a choice says what it does before it is pressed (distance kept or closed, what the patch holds as far as you know, what the line is for), and a test holds each promise
 //   - doesnt_show: an unknown animal's habits, an unknown plant's name and the wind's meaning to prey are not named until learned (Steve: "If you don't know, it doesn't show.")
 //   - no_free_steps: moving inside a place with an animal on it walks real microMove steps it answers (journeys.js areaPrepare, ledger C1 field-depth)
@@ -535,7 +537,7 @@
   }
   // stayLine: one account of the stay, for the place's line (the play loop
   // shows a choice's returned line; the sweeps' own lines stay in the log).
-  function stayLine(n, stop, until, got) {
+  function stayLine(n, stop, until, got, known) {
     // Four lines on a phone (the place line's clamp): the count, the three
     // biggest takes, a word on unknowns, why it ended.
     const head = n ? 'You work ' + n + (n === 1 ? ' patch' : ' patches') + (stop === 'time' ? ' until ' + until : '') + '.' : 'You look the ground over.';
@@ -543,12 +545,14 @@
     const bag = got.length ? ' Into the bag: ' + shown.join(', ') + (got.length > 3 ? ' and more' : '') + '.' : (n ? ' Nothing came up.' : '');
     const unk = got.some(g => /^unknown /i.test(g.name)) ? ' Sort the unknowns at camp.' : '';
     let why = '';
-    if (stop === 'clean') why = n ? ' The safe green here is worked.' : ' There is no safe green to work here.';
+    if (stop === 'clean') why = known ? (n ? ' The green you know here is worked.' : ' There is no green you know here.') : (n ? ' The safe green here is worked.' : ' There is no safe green to work here.');
     else if (stop === 'nothing') { let full = false; try { full = G.canCarry ? !G.canCarry(0.1) : false; } catch (e) { warn('stay full', e); } why = full ? ' The pack is full.' : ' Nothing more comes up.'; }
     else if (stop === 'interrupted') why = ' Something cuts the work short.';
     return head + bag + unk + why;
   }
-  function workGround(parts) {
+  // known: the known greens only (each sweep is doAction forage knownOnly:
+  // what you know is food is taken, the rest stays standing).
+  function workGround(parts, known) {
     const s = G.state.scholar;
     const part0 = G.dayPart, day0 = s.day, end = part0 + (parts === 2 ? 2 : 1);
     const until = workRead(parts === 2 ? 2 : 1).until;
@@ -557,15 +561,16 @@
     for (let i = 0; i < 24; i++) {
       if (busy()) { stop = 'interrupted'; break; }
       if (G.dayPart >= end || s.day !== day0) { stop = 'time'; break; }
-      const q = patches().find(p => !Object.keys(p.avoid).length);
+      const q = patches().find(p => !Object.keys(p.avoid).length && (!known || Object.keys(p.names).length));
       if (!q) { stop = 'clean'; break; }
       if (!G.areaPrepare(q.cx, q.cy) || G.inCombat()) { stop = 'interrupted'; break; }
-      if (G.cellInteract(q.cx, q.cy) == null) { stop = 'nothing'; break; }
+      const r = known ? G.doAction('forage', { cx: q.cx, cy: q.cy, knownOnly: true }) : G.cellInteract(q.cx, q.cy);
+      if (r == null) { stop = 'nothing'; break; }
       n++;
     }
     const after = packCounts();
     const got = Object.keys(after).filter(k => after[k] > (before[k] || 0)).map(k => ({ name: k, n: after[k] - (before[k] || 0) })).sort((a, b) => b.n - a.n);
-    const line = stayLine(n, stop, until, got);
+    const line = stayLine(n, stop, until, got, known);
     G.say(line);
     return { ok: n > 0, ran: 'cellInteract', sweeps: n, stop, got, line };
   }
@@ -592,10 +597,16 @@
     const safe = ps.filter(q => !Object.keys(q.avoid).length);
     if (safe.length >= 2) {
       const part = G.dayPart || 0;
+      const mixed = safe.some(q => Object.keys(q.names).length) && safe.some(q => q.unknown > 0);
       for (const n of part <= 1 ? [1, 2] : [1]) {
         const w = workRead(n);
         if (w.sweeps < 2) continue;
-        out.push({ id: 'work:' + n, group: 'forage', label: 'Work the ground until ' + w.until, promise: cap('Time for about ' + w.sweeps + ' patches, best first'), risky: false, cost: n === 1 ? 'The rest of the ' + w.now : 'The rest of the ' + w.now + ' and the next part', info: { sweeps: w.sweeps, until: w.until, parts: n } });
+        const cost = n === 1 ? 'The rest of the ' + w.now : 'The rest of the ' + w.now + ' and the next part';
+        out.push({ id: 'work:' + n, group: 'forage', label: 'Work the ground until ' + w.until, promise: cap('Time for about ' + w.sweeps + ' patches, best first'), risky: false, cost, info: { sweeps: w.sweeps, until: w.until, parts: n } });
+        // WHAT TO TAKE (Steve's Q5 (c), 2026-12-18): the same stay, known
+        // greens only, where the ground holds both what you know and what
+        // you don't (otherwise the two cards would be the same).
+        if (mixed) out.push({ id: 'known:' + n, group: 'forage', label: 'Take only known greens until ' + w.until, promise: 'Leaves the unfamiliar standing', risky: false, cost, info: { sweeps: w.sweeps, until: w.until, parts: n, known: true } });
       }
     }
     // A close look at a green you do not know (the grid's Examine).
@@ -716,6 +727,7 @@
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the patch' };
           return { ok: G.cellInteract(xy[0], xy[1]) != null, ran: 'cellInteract' };
         case 'work': return workGround(+rest);
+        case 'known': return workGround(+rest, true);
         case 'look':
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach it' };
           G.examineCell(xy[0], xy[1]);

@@ -18,6 +18,11 @@
 //   5. one safe patch: no "work" choice (it would be one press anyway)
 //   6. not while something else holds you (an encounter): refused, and an
 //      encounter that comes up mid-work stops it there
+//   7. what to take (Steve's Q5 (c), 2026-12-18): where the safe ground holds
+//      both greens you know and greens you don't, each stay has a second
+//      card, known greens only; it takes only what you know is food and
+//      leaves the unfamiliar standing, even inside a patch; where it is all
+//      known (or all unknown) there is no second card
 // Usage: node scripts/godpath/test-forage-work.js [seed]
 'use strict';
 const K = require('./lib');
@@ -144,6 +149,43 @@ const T = K.reporter('Work the ground');
   G.cellInteract = ci0; G.pendingEncounter = null;
   T.ok('an encounter mid-work stops it after that patch', !!r7 && r7.sweeps === 1 && r7.stop === 'interrupted', JSON.stringify(r7));
   T.ok('and its account says the work was cut short', !!r7 && /Something cuts the work short\./.test(r7.line || ''), r7 && r7.line);
+
+  // 7. What to take: known greens only.
+  {
+    const pk0 = G.plantKnown;
+    G.plantKnown = (pid) => pid === 'dandelion' || (pid !== 'cattail' && pk0.call(G, pid));
+    const sow = (known) => {
+      for (const [cx, cy] of stand) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) t.plantSpecies[(cx + dx) + ',' + (cy + dy)] = known(cx, cy, dx, dy) ? 'dandelion' : 'cattail';
+    };
+    // (2,2) all known; (6,2) known at its centre and one beside it; (2,6) all unknown
+    const mixedSow = (cx, cy, dx, dy) => (cx === 2 && cy === 2) || (cx === 6 && cy === 2 && dy === 0 && (dx === 0 || dx === 1));
+    reset(stand, PER); sow(mixedSow);
+    const kc = (G.fieldChoices() || []).find(c => c.id === 'known:1');
+    T.ok('mixed ground: a stay has a second card, known greens only', !!kc && !!work() && kc.label === 'Take only known greens until ' + parts[(G.dayPart + 1) % 4] && kc.cost === work().cost, JSON.stringify(kc));
+    T.ok('its promise says it leaves the unfamiliar', !!kc && kc.promise === 'Leaves the unfamiliar standing' && kc.promise.length <= 40);
+    T.ok('and the longer stay has its own', !!(G.fieldChoices() || []).find(c => c.id === 'known:2'));
+    const r = G.fieldDo('known:1');
+    const cellAt = (x, y) => detail[y][x];
+    let unknownLeft = 0, knownLeft = 0;
+    for (const [cx, cy] of stand) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = cx + dx, y = cy + dy;
+      if (t.plantSpecies[x + ',' + y] === 'cattail') { if (cellAt(x, y) === 'plant') unknownLeft++; }
+      else if (cellAt(x, y) === 'plant') knownLeft++;
+    }
+    T.ok('known greens only: every known cell taken, every unfamiliar one left standing (inside a patch too)', !!r && r.ok && knownLeft === 0 && unknownLeft === 16, JSON.stringify({ r, knownLeft, unknownLeft }));
+    T.ok('nothing unnamed came into the bag', !!r && r.got.length > 0 && r.got.every(g => !/unknown|unfamiliar/i.test(g.name)) && !/Sort the unknowns/.test(r.line), JSON.stringify(r && r.got));
+    T.ok('its account says the green you know is worked', !!r && /The green you know here is worked\.$/.test(r.line || ''), r && r.line);
+    // the contrast: the same ground, worked whole, takes the unfamiliar too
+    reset(stand, PER); sow(mixedSow);
+    const rw = G.fieldDo('work:1');
+    T.ok('control: working it whole takes the unfamiliar too', !!rw && rw.ok && plantCells() === 0, JSON.stringify(rw));
+    // all known: the two cards would be the same, so there is one
+    reset(stand, PER); sow(() => true);
+    T.ok('all known: no second card', !!work() && !(G.fieldChoices() || []).some(c => /^known:/.test(c.id)));
+    reset(stand, PER); sow(() => false);
+    T.ok('all unfamiliar: no second card', !!work() && !(G.fieldChoices() || []).some(c => /^known:/.test(c.id)));
+    G.plantKnown = pk0;
+  }
 
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

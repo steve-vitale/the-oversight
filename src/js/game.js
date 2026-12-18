@@ -29736,13 +29736,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // WOOD (Steve: every forageable has some use, even if minor):
             // pines and other trees with no food species still give deadfall —
             // branches for the fire, bark fiber for cordage. Never a dead end.
-            if (c === 'tree' || c === 'bigtree') {
+            if ((c === 'tree' || c === 'bigtree') && !(opts && opts.knownOnly)) {
               harvested.push({ x: cx, y: cy, cell: c, wood: true });
             }
             continue;
           }
           const plant = this.data.plants.find(pp => pp.id === pid);
           if (!plant) continue;
+          // KNOWN GREENS ONLY (Steve's Q5 (c), 2026-12-18: "what to take",
+          // known foods only, the stay's second choice): the sweep takes only
+          // what you know is food and leaves the rest standing: a species you
+          // know, a bush you have recognized, nothing marked avoid. No wood.
+          if (opts && opts.knownOnly) {
+            const known = this.plantKnown(pid) && (c !== 'bush' || (t.bushNotes || {})[dk] === pid) && plant.edibility !== 'avoid';
+            if (!known) continue;
+          }
           harvested.push({ x: cx, y: cy, cell: c, plantId: pid, plant });
         }
         if (!harvested.length) {

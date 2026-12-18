@@ -12824,6 +12824,58 @@
      "cmd": "scripts/godpath/test-kill-xp.js"
     }
    ]
+  },
+  {
+   "id": "known-greens-takes-unknown",
+   "area": "food",
+   "why": "w10 2026-12-18 Q5 (c): known greens only leaves the unfamiliar standing",
+   "file": "src/js/game.js",
+   "find": "            if (!known) continue;",
+   "replace": "            if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "known-greens-route-ignored",
+   "area": "food",
+   "why": "w10 2026-12-18 Q5 (c): the known stay sweeps with knownOnly",
+   "file": "src/js/fieldChoices.js",
+   "find": "      const r = known ? G.doAction('forage', { cx: q.cx, cy: q.cy, knownOnly: true }) : G.cellInteract(q.cx, q.cy);",
+   "replace": "      const r = G.cellInteract(q.cx, q.cy);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "known-greens-card-always",
+   "area": "food",
+   "why": "w10 2026-12-18 Q5 (c): the second card shows only where the ground holds both",
+   "file": "src/js/fieldChoices.js",
+   "find": "        if (mixed) out.push({ id: 'known:' + n,",
+   "replace": "        if (true) out.push({ id: 'known:' + n,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "known-greens-card-never",
+   "area": "food",
+   "why": "w10 2026-12-18 Q5 (c): mixed ground offers known greens only",
+   "file": "src/js/fieldChoices.js",
+   "find": "        if (mixed) out.push({ id: 'known:' + n,",
+   "replace": "        if (false) out.push({ id: 'known:' + n,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
   }
  ]
 }
