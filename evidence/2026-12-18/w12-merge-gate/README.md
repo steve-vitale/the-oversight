@@ -30,6 +30,12 @@ The goal is met: lostMore +10, residentDaysLoss 0.03. On the same seeds before t
 - **Confirmation, 64 seeds 50101-50164:** met. 20 Havens lost with skills against 42 with skills cut. lostMore +22, residentDaysLoss 0.155, met in 100% of resamples.
 - **Verdict: not confirmed.** The tree no longer slips on this goal.
 
+**The tip after the second merge**, af6b82336. This merges garden-revamp-goals a94e2894f (w11-r6, w14-r3, w7-r8) into the tree above.
+- Same gate command.
+- The screen meets the goal on the 16 goal seeds: residentDaysLoss 0.133, lostMore +4 (5 vs 9 Havens lost). No confirmation was needed.
+- Quick: 514 passed. The only 4 failures are the stale proofs (controller-census, measurement-proof-update, measurement-workflow, phone-frame-proof).
+- The firewood rule is in the merged tree. w11's havenWoodlotOpen calls musterYardOpen, and upkeep asks the people in village.musterWork last. test-haven-work.js: 48/48. test-muster-partial.js: 48/48.
+
 **The bisect.** The coordinator asked for nerve, the partial yard, the hall, defenders and sorties as separate arms. These were prepared as in-memory mutants: D:/owtmp/w12/arms/*.json, applied through SIM_MUTANT to a frozen snapshot. Only the as-is arm (a0) was run. Once the merged tree met the goal on non-goal seeds and then passed the confirmation, there was no slip left to bisect on this tree.
 
 The cause on 73d0fa19e was not isolated. On 32 seeds the lost-Haven counts swing by several Havens between trees with no change in the arms (base 49fe8d447: 13 vs 11; 73d0fa19e: 11 vs 7). On those numbers, lostMore differences under about 6 are within noise.
