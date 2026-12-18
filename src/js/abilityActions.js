@@ -1996,9 +1996,12 @@
         return false;
       }
       s.moltWeek = week; s.moltUses = uses + 1;
-      s.health = game.maxHealth();
       var had = s.equipped && Object.keys(s.equipped).length;
       s.equipped = {};
+      // Whole in the new skin, which wears nothing: full is the maximum
+      // without the gear left behind (a bonded relic's +10 stays in the old
+      // skin; w14 2026-12-18, it read 110 of 100).
+      s.health = game.maxHealth();
       // BREAK-IT abilities 2026-10-10: no direct noteAbilityUse here —
       // useAbility's post-dispatch gainAbilityXP() already logs the use.
       // The direct call double-logged every tap (2 synergy attempts for 1

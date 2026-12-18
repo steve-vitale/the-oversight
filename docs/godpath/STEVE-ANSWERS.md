@@ -1248,3 +1248,22 @@ Steve, verbatim, chat 2026-12-18:
 
 - Raids become somewhat more common than 0.06-0.44 a run, still from causes (dens, hungry or desperate bands, warnings first), never a roll. The rate is set by simulation.
 - The other calls stand: fewer join requests, ascension counting only magic-with-magic synergies, Hoarder stacking left in as a broken build.
+
+## Pressure: waves, growth, the dark side (2026-12-18)
+
+Steve, verbatim, chat 2026-12-18:
+
+> "It feels like our wave scaling is weird. If you think of the game context,
+> it should be roughly time based. There needs to be pressure not only to
+> survive but to level, grow, work together or dominate all. What incentive
+> should give any random villagers temptation to play the dark side? Player
+> kills granting a lot of exp would be a good one. What are others? What else
+> is fundamentally missing from the game? Or is based on a bad assumption?"
+
+On the proposal that followed: "Yes write the proposal to fix all."
+
+### What follows directly
+
+- Wave scaling should be roughly time-based. The kills-only wave ledger (2026-10-10) is to be reworked; the form is in `docs/PRESSURE-PROPOSAL.md`, pending Steve's calls.
+- The game needs pressure to level, grow, work together or dominate, not only to survive.
+- Random villagers need real incentives toward the dark side. Steve proposes that killing people grant a lot of XP.

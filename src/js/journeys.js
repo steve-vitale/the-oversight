@@ -29,7 +29,7 @@
 //   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway | hands (i = season|cook|smoke|off, the standing choice): the counter's real engine calls
 //   - counterHandsTurn() -> {done:{butcher,cook,preserver,shell}, shelved, hands:[vid], held:[vid]}: at each part's turn (resolveAssignments), residents at Haven free this part do the counter's obvious work at their own skill; knife and fire work holds them their next part (a HAVEN_CHORE cook objective), shelling and shelving are done in passing
 //   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble
-//   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then the fire (placeLoreHearFire); each telling carries voice {shared} or {shared:false, lang, tongue, words}: a teller you share no words with tells it in their tongue and you hear it (langExposureGain)
+//   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then supper (at Haven's own fire the bearer drinks from the cistern, game.js hallCup, kept in scholar.supperCup for the night screen), then the fire (placeLoreHearFire); each telling carries voice {shared} or {shared:false, lang, tongue, words}: a teller you share no words with tells it in their tongue and you hear it (langExposureGain)
 //   - placeSkillActions() -> [{id, name, desc, context, available, why}]: the bearer's own actions out of a fight (the classic ability bar's explore/field/camp entries: occupation skills, learned skills, System abilities)
 //   - placeSkillDo(id) -> {ok, ran} | {ok:false, why}: use one through activateAbility, as the classic bar does
 //   - playerDeath wrap: a bearer's death clears state.journey and records state.lastFall {day,x,y,n}
@@ -1056,6 +1056,18 @@
       const day0 = G.state.scholar.day;
       for (let i = 0; i < 4 && (G.dayPart || 0) < 2 && !G.over && G.state.scholar.day === day0; i++) G.endDayPart();
       try { if (G.placeLoreHearFire) G.placeLoreHearFire(); } catch (e) { console.warn('[journeys] fire talk', e); }
+      // SUPPER (2026-12-18): at Haven's own fire the bearer drinks from the
+      // cistern, the hall's cup (game.js hallCup), so someone home from a
+      // night away is not sent to their bottles. Kept for the night screen,
+      // which says it only when it changed something.
+      try {
+        const s = G.state.scholar;
+        if (G.hallCup && G.pantryInReach && G.pantryInReach() && !s.joinedVillage) {
+          const cup = G.hallCup();
+          s.supperCup = { day: s.day, litres: cup.litres };
+          if (cup.litres > 0) G.say(`Supper at the hall fire: you drink ${cup.litres}L from the cistern.`);
+        }
+      } catch (e) { console.warn('[journeys] supper cup', e); }
       const heard = G.placeLoreHeardTonight ? G.placeLoreHeardTonight() : [];
       for (const h of heard) {
         if (h.voice) continue;

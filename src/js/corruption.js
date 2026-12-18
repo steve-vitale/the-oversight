@@ -291,7 +291,7 @@
       // eat it: the calories are real. So is everything else.
       const cap = this.kcalCap ? this.kcalCap() : 99999;
       const kcal = Math.min(it.kcalEach || 550, Math.max(0, cap - (s.kcal || 0)));
-      s.kcal = Math.min(cap, (s.kcal || 0) + (it.kcalEach || 550));
+      s.kcal = this.bellyAfter((s.kcal || 0) + (it.kcalEach || 550));
       this.recordHarvestIntake(intakeEater, [{item:it,kcal:it.kcalEach || 550,nourishment:this.villagerId===eaterId && s.health>0?kcal:0}], 'cannibal');
       it.units -= 1; if (it.units <= 0) s.inventory.splice(idx, 1);
       s.cannibalMeals = meals + 1;
