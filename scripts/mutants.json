@@ -6732,11 +6732,11 @@
   {
    "id": "hw-sheltered-walk-out",
    "area": "brain",
-   "why": "under a muster the sheltered only mend and build inside; here they are sent out to cut wood",
+   "why": "under a muster the sheltered cut wood only while the monster is beyond the yard's reach (the lead's rule 2026-12-18); here they are sent out with it in the yard",
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "(indoor || !inside(h))",
+     "find": "(indoor || yardOpen || !inside(h))",
      "replace": "(indoor || true)"
     }
    ],
@@ -8957,6 +8957,91 @@
    "checks": [
     {
      "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-muster-no-wood",
+   "area": "brain",
+   "why": "under a muster only work within the monster's reach stops (the lead's rule 2026-12-18); here the sheltered never cut wood, so a long muster sits cold with the monster far off",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "(indoor || yardOpen || !inside(h))",
+     "replace": "(indoor || !inside(h))"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-muster-wood-in-reach",
+   "area": "brain",
+   "why": "the woodlot is Haven's yard: with the monster within its reach nobody cuts wood; here the woodlot is always open",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "      if (!v.shelterMustered) return true;\n",
+     "replace": "      return true;\n"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-muster-no-layin",
+   "area": "brain",
+   "why": "a mustered Haven lays in wood for a siege while the yard is open; here it keeps only the ordinary few days",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "(f.musterKeepDays || f.keepDays || 3)",
+     "replace": "(f.keepDays || 3)"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-full-cistern-says-takes0",
+   "area": "brain",
+   "why": "back from the creek to a full cistern, nothing is poured and the line says where the water went; here it says the cistern takes 0L",
+   "edits": [
+    {
+     "file": "src/js/villager-objectives.js",
+     "find": "          : n <= 0 ? `💧 ${nm} is back from the creek with ${carry}L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.`\n",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-supper-dry",
+   "area": "brain",
+   "why": "supper at Haven's fire waters the bearer from the cistern and the night screen says so; here nobody drinks at supper",
+   "edits": [
+    {
+     "file": "src/js/journeys.js",
+     "find": "          const cup = G.hallCup();\n",
+     "replace": "          const cup = { litres: 0 };\n"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
     }
    ]
   }
