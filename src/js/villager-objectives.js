@@ -1643,10 +1643,11 @@
         companion: vid,
       };
       // TWO GATHER MORE THAN ONE (work food, 2026-12-17): who walks out with a
-      // forager to watch their back gathers alongside them; they bring their
-      // own catch home, not just company.
+      // forager to watch their back guards them and gathers alongside them;
+      // they bring their own catch home, not just company. A rally volunteer
+      // who heard the raid (below) came to guard, and only guards.
       try {
-        if (obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) { offerBase.purpose = 'forage'; offerBase.foodRole = 'gather'; }
+        if (!rallyOnly && obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) offerBase.foodRole = 'gather';
       } catch (eCo) { console.warn('[objectives] companion gathers', eCo); }
       // RALLY-GUARD: protect/prove/lead who heard the raid are volunteering,
       // not being lured. Skip the invite lottery so this path draws no new
@@ -1748,7 +1749,7 @@
         sinceDay: s.day, sincePart: this.dayPart, duration: obj.partsLeft,
       };
       // WORK FOOD: a food trip's role (gather, hunt, fish) comes home with it.
-      if (obj.purpose === 'forage' && obj.foodRole) v.away[vid].role = obj.foodRole;
+      if ((obj.purpose === 'forage' || obj.purpose === 'guard') && obj.foodRole) v.away[vid].role = obj.foodRole;
       obj.state = 'out';
       var nm = 'Someone';
       try { nm = this.displayName(vid); } catch (e) {}

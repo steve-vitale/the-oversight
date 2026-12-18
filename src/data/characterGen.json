@@ -4569,6 +4569,15 @@
   "workFood": {
     "_doc": "Villager food comes from the work they actually did (foodStore.js, game.js villagerMealDay and the forage return; Steve 2026-12-17: \"tie to work, but villagers are pursuing different path with diffferent roles. some gaather wa more, others do moree hunting or looting, others stay home and ook or proess. but it should be tied to reality.\" and \"ver few things in this should be 'dice3 driven\"). There is no flat daily production: a villager who hauled water, kept the fire or walked away brought no food that day. A food trip brings home what the place held for this person: kcalPerPart for each part out working, times the ground (terrain, how picked over it is, its vigor, the plants this person knows there), the season, their body (job, age, health, how settled they are, what they learned at your side) and a small spread (spread, plus or minus) inside those causes. A hunter takes the game actually on the ground they walk, a fisher the fish in the water there, and both deplete it. Who goes is each person's lean: their path (pathLean), job (jobLean), temperament (temperLean) and range (homebodies cook), weighed against how short Haven is of targetDays of food for its people (leanWeight). Home cooks run the smoke racks. waterWork is the pulling-weight credit (kcal-equivalent) of one water run. waterCarryL is what one person carries back on a water run (a 20 L jerrycan), by their competence. walkOnParts is the part of a working day a forager loses walking on from a patch they find picked bare to the next that still holds food. kcalPerPart (1,300) and fish.landKcalPerPart (1,500) are set from real return rates, not by sim: a forager working three parts of a day brings home about 3,000-4,000 kcal on ordinary ground, inside the 3,000-6,000 kcal a day adult foragers produce (Kaplan, Hill, Lancaster and Hurtado 2000; evidence/2026-12-17/work-food). Agent decision 2026-12-17; the numbers are set by simulation on non-goal seeds (evidence/2026-12-17/food).",
     "on": true,
+    "huntWound": {
+      "_doc": "A hunt duty wounds the hunter from what they closed with, never a roll (game.js huntDutyWound; w9 2026-12-17). Threat: a fleeDifficulty 'dangerous' animal (it turns on the hunter, kill or miss) is 'dangerous'; an animal of bigKcal or more cornered at the kill is 'big'; anything else none. Guard: competence x (1 + weapon bonus) x stance by temperament (bold closes in, cautious keeps its distance). Guard short of the threat wounds by how far short: minDmg..maxDmg health, the old duty's 10-30.",
+      "dangerous": 1,
+      "big": 0.5,
+      "bigKcal": 10000,
+      "stance": { "bold": 0.8, "steady": 1, "cautious": 1.25 },
+      "minDmg": 10,
+      "maxDmg": 30
+    },
     "kcalPerPart": 1300,
     "spread": 0.1,
     "targetDays": 6,

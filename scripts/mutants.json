@@ -3478,8 +3478,8 @@
    "area": "food",
    "why": "a hungry keeper holding their own food walks to the hall for Haven's pantry",
    "file": "src/js/villager-objectives.js",
-   "find": "if ((n.hunger || 0) > 55 && pantry > 500 && !ownMeal && !_ateOnce) {",
-   "replace": "if ((n.hunger || 0) > 55 && pantry > 500 && !_ateOnce) {",
+   "find": "if ((n.hunger || 0) > 55 && pantry > 500 && !ownMeal && !_ateOnce && _eatHour) {",
+   "replace": "if ((n.hunger || 0) > 55 && pantry > 500 && !_ateOnce && _eatHour) {",
    "checks": [
     {
      "cmd": "scripts/test-food-store.js"
@@ -5058,7 +5058,7 @@
    "area": "food",
    "why": "the trip forgets its role on departure",
    "file": "src/js/villager-objectives.js",
-   "find": "if (obj.purpose === 'forage' && obj.foodRole) v.away[vid].role = obj.foodRole;",
+   "find": "if ((obj.purpose === 'forage' || obj.purpose === 'guard') && obj.foodRole) v.away[vid].role = obj.foodRole;",
    "replace": "",
    "checks": [
     {
@@ -5084,7 +5084,7 @@
    "area": "food",
    "why": "a villager's water run carries 2-4 L again",
    "file": "src/js/villager-objectives.js",
-   "find": "n = Math.max(0, Math.min(Math.round(12 * _wc * _wsf * (0.85 + 0.3 * _wr)), Math.max(0, _wcap - _whave)));",
+   "find": "n = Math.max(0, Math.min(Math.round(_wl * _wc * _wsf * (0.85 + 0.3 * _wr)), Math.max(0, _wcap - _whave)));",
    "replace": "n = n;",
    "checks": [
     {
@@ -5123,7 +5123,7 @@
    "area": "food",
    "why": "hunger sends them back to the hall every part instead of to work",
    "file": "src/js/villager-objectives.js",
-   "find": "var _ateOnce = !!(this.workFoodOn && this.workFoodOn() && o.eatDay === _eatToday);",
+   "find": "var _ateOnce = _wfEat && o.eatDay === _eatToday;",
    "replace": "var _ateOnce = false;",
    "checks": [
     {
@@ -6008,8 +6008,8 @@
    "area": "food",
    "why": "who walks out with a forager only watches",
    "file": "src/js/villager-objectives.js",
-   "find": "offerBase.purpose = 'forage'; offerBase.foodRole = 'gather'; }",
-   "replace": "offerBase.purpose = 'guard'; }",
+   "find": "if (!rallyOnly && obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) offerBase.foodRole = 'gather';",
+   "replace": "if (false) offerBase.foodRole = 'gather';",
    "checks": [
     {
      "cmd": "scripts/test-food-labour.js"
@@ -6065,6 +6065,97 @@
    "checks": [
     {
      "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-guard-brings-nothing",
+   "area": "food",
+   "why": "a guard who gathered comes home with nothing",
+   "file": "src/js/game.js",
+   "find": "const _guardGathers = away.purpose === 'guard' && away.role === 'gather' && !!(this.workFoodOn && this.workFoodOn());",
+   "replace": "const _guardGathers = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-rally-gathers",
+   "area": "food",
+   "why": "a rally guard who heard the raid wanders off gathering",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (!rallyOnly && obj.purpose === 'forage'",
+   "replace": "if (obj.purpose === 'forage'",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "rolls-cause-regrowth-flip",
+   "area": "food",
+   "why": "wildlife regrowth is a 30% coin flip again",
+   "file": "src/js/game.js",
+   "find": "const _raw = n + growth + 0.3 + (_wg[sid] || 0);",
+   "replace": "const _raw = n + growth + (Math.random() < 0.3 ? 1 : 0) + (_wg[sid] || 0);",
+   "checks": [
+    {
+     "cmd": "scripts/test-rolls-to-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "rolls-cause-regrowth-forgets",
+   "area": "food",
+   "why": "part-grown young are not carried, so a lone animal never breeds",
+   "file": "src/js/game.js",
+   "find": "else { t.wildlife[sid] = _whole; _wg[sid] = Math.round((_raw - _whole) * 1000) / 1000; }",
+   "replace": "else { t.wildlife[sid] = _whole; _wg[sid] = 0; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-rolls-to-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "rolls-cause-wound-roll",
+   "area": "food",
+   "why": "a hunt wound is a roll again",
+   "file": "src/js/game.js",
+   "find": "      if (guard >= threat) return 0;",
+   "replace": "      if (Math.random() >= 0.15) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-rolls-to-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "rolls-cause-wound-small-game",
+   "area": "food",
+   "why": "small game wounds as a dangerous animal does",
+   "file": "src/js/game.js",
+   "find": "      if (threat <= 0) return 0;\n      const stance",
+   "replace": "      if (threat <= 0) threat = 0.5;\n      const stance",
+   "checks": [
+    {
+     "cmd": "scripts/test-rolls-to-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "rolls-cause-wound-stance",
+   "area": "food",
+   "why": "temperament does not change how close a hunter goes in",
+   "file": "src/js/game.js",
+   "find": "const stance = (cfg.stance || {})[temp] || 1;",
+   "replace": "const stance = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-rolls-to-causes.js"
     }
    ]
   }

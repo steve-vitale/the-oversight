@@ -6898,7 +6898,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // the numbers are pinned by scripts/attack-hunter-20261011.js H3, which
     // caught the old comment claiming they were "the same butcherYieldFrac").
     // The wildlife count decrements. Returns
-    // {kcal, msg, note}. The duty's injury roll stays with the caller.
+    // {kcal, msg, note, faced, gear}: faced is the animal they stalked,
+    // gear their weapon bonus; the caller's huntDutyWound reads both.
     villagerHuntResolve(vid, eff) {
       const v = this.state.village || {};
       const hx = v.px ?? 4, hy = v.py ?? 4;
@@ -6989,6 +6990,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return {
           kcal: 0,
           at: { x: best.x, y: best.y },
+          faced: aid, gear: wbonus,
           msg: '🏹 ' + this.leadPick('stalkfail', vid, [
             `${first} stalks ${this.indefArt(an)} ${an} all morning — the wind turns mid-stalk and it winds them. Gone. Nothing to bring home.`,
             `${first} stalks ${this.indefArt(an)} ${an} all morning — close enough to count whiskers, then a twig snaps underfoot and the morning is over. Nothing to bring home.`,
@@ -7021,10 +7023,37 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return {
         kcal,
         aid,
+        faced: aid, gear: wbonus,
         at: { x: best.x, y: best.y }, // where the hunt was (placeLore: a told account, C5)
         msg: `🏹 ${first} brings down ${this.indefArt(aname)} ${aname} — clean kill, +${kcal} kcal to the pantry.`,
         note: isHunter ? 'Old hands. They\'ve done this before.' : null,
       };
+    },
+
+    // huntDutyWound(hr, comp, temp): the wound a hunt duty leaves, from what
+    // the hunter closed with, never a roll (w9 2026-12-17; Steve: "ver few
+    // things in this should be 'dice3 driven"). A dangerous animal turns on
+    // the hunter whether they bring it down or miss; a big animal only when
+    // it is cornered at the kill; small game never. The hunter's guard is
+    // their competence, their weapon and how close their temperament takes
+    // them in (workFood.huntWound). Short of the threat, they are hurt by
+    // how far short they are: minDmg..maxDmg health. Returns 0 when unhurt.
+    huntDutyWound(hr, comp, temp) {
+      const cfg = (((this.data.characterGen || {}).workFood || {}).huntWound) || {};
+      const aid = hr && hr.faced;
+      if (!aid) return 0;
+      const an = (this.data.animals || []).find(a => a.id === aid);
+      if (!an) return 0;
+      const closed = (hr.kcal || 0) > 0;
+      let threat = 0;
+      if (an.fleeDifficulty === 'dangerous') threat = Number(cfg.dangerous) || 1;
+      else if (closed && (an.calories || 0) >= (Number(cfg.bigKcal) || 10000)) threat = Number(cfg.big) || 0.5;
+      if (threat <= 0) return 0;
+      const stance = (cfg.stance || {})[temp] || 1;
+      const guard = Math.max(0, Number(comp) || 0) * (1 + Math.max(0, Number(hr.gear) || 0)) * stance;
+      if (guard >= threat) return 0;
+      const lo = Number(cfg.minDmg) || 10, hi = Number(cfg.maxDmg) || 30;
+      return Math.round(lo + (hi - lo) * Math.min(1, (threat - guard) / threat));
     },
 
     resolveOneAssignment(vid, a) {
@@ -7203,8 +7232,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const kcal = hr.kcal;
         // A hunter who came home tells where (ledger C5): heard at the fire.
         try { if (hr.at && this.placeLoreVillagerHunt) this.placeLoreVillagerHunt(vid, hr.at, kcal, hr.aid); } catch (eL) { console.warn('[placeLore] hunt', eL); }
-        const injuryRisk = temp === 'bold' ? 0.22 : temp === 'cautious' ? 0.08 : 0.15;
-        const injuryRoll = Math.max(0.03, injuryRisk / Math.max(0.7, comp));
         if (kcal > 0) this.stockPantry(kcal, 'Game meat', { foodKind: 'meat' });
         try { if (kcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought hunt', eB); }
         // VILLAGE LEARNS THE ANIMAL (longsim knowledge r6 2026-10-12): the
@@ -7222,8 +7249,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             }
           }
         } catch (e) {}
-        if (Math.random() < injuryRoll) {
-          const dmg = R(10, 30);
+        const dmg = this.huntDutyWound(hr, comp, temp);
+        if (dmg > 0) {
           this.hurtVillager(vid, dmg, 'hunting');
           this.say(`🏹 ${first} brings back meat (+${kcal} kcal) but got hurt out there (-${dmg} health). The wild charges interest.${hr.note ? ' ' + hr.note : ''}`);
         } else {
@@ -11428,7 +11455,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           }
           // growth rate ~20%/day (35% for small fish), capped by K
           const growth = n * rate * (1 - n / kCap);
-          t.wildlife[sid] = Math.min(kCap, Math.round(n + growth + (Math.random() < 0.3 ? 1 : 0)));
+          // BIRTHS ACCUMULATE (w9 2026-12-17; Steve: "ver few things in this
+          // should be 'dice3 driven"): the old 30% coin flip for one more
+          // animal is now the young a tile's animals raise, three tenths of
+          // one a day, carried on the tile (t.wildGrow) until a whole one has
+          // grown. The same mean; a lone animal is no longer stuck at one.
+          const _wg = (t.wildGrow = t.wildGrow || {});
+          const _raw = n + growth + 0.3 + (_wg[sid] || 0);
+          const _whole = Math.floor(_raw);
+          if (_whole >= kCap) { t.wildlife[sid] = kCap; _wg[sid] = 0; }
+          else { t.wildlife[sid] = _whole; _wg[sid] = Math.round((_raw - _whole) * 1000) / 1000; }
           // natural death: 5%/day
           if (Math.random() < 0.05 && t.wildlife[sid] > 0) {
             t.wildlife[sid]--;
@@ -18099,8 +18135,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const hpNow = (v.health || {})[rid];
               this.say(`🧭 ${first} returns from the wilds hurt (health ${hpNow}/100) — the trip cut short.`);
             }
-            if (away.purpose !== 'forage' && S.buildarounds) S.buildarounds.onForage(this, false, rid);
-            if (away.purpose === 'forage') {
+            // A GUARD WHO GATHERED (work food, 2026-12-17): who walked out with a
+            // forager to watch their back gathered alongside them, and comes
+            // home with their own catch as well as the guard's return.
+            const _guardGathers = away.purpose === 'guard' && away.role === 'gather' && !!(this.workFoodOn && this.workFoodOn());
+            if (away.purpose !== 'forage' && !_guardGathers && S.buildarounds) S.buildarounds.onForage(this, false, rid);
+            if (away.purpose === 'forage' || _guardGathers) {
               const BAForage = S.buildarounds;
               if (BAForage) BAForage.onForage(this, true, rid);
               const cornucopia = BAForage ? BAForage.forageMult(this, rid) : 1;
@@ -18159,6 +18199,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // credit it; the self-chosen errand, where villagers now do
               // most of their foraging, credited nothing.
               if (kcal > 0) { try { this.creditDeed && this.creditDeed(rid, 'foraging'); } catch (eT) { console.warn('[tracks] forage errand deed', eT); } }
+              if (_guardGathers) { try { this.objReturnEffect(rid, 'guard'); } catch (eG) { console.warn('[objectives] guard return', eG); } }
             } else if (away.purpose === 'explore') {
               if (this.map.px === hx && this.map.py === hy && Math.random() < 0.6) {
                 const dirs = ['north', 'south', 'east', 'west'];

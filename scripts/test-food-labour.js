@@ -222,8 +222,31 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     const lead = { kind: 'FORAGE', purpose: 'forage', foodRole: 'gather', tx: N.x, ty: N.y, tightness: 1, partsLeft: 3 };
     const cid = G.objAskCompanion(a, lead, hx, hy, { roll: 0 });
     const co = cid ? G.objOf(cid) : null;
-    Object.assign(G, { npcInviteDecision: keepFns.inv, companionScore: keepFns.cs, companionRank: keepFns.cr });
-    ok('who walks out with a forager gathers alongside them', !!co && co.purpose === 'forage' && co.foodRole === 'gather', JSON.stringify(co && { kind: co.kind, purpose: co.purpose, role: co.foodRole }));
+    Object.assign(G, { npcInviteDecision: keepFns.inv });
+    ok('who walks out with a forager guards them and gathers alongside', !!co && co.kind === 'GUARD' && co.purpose === 'guard' && co.foodRole === 'gather', JSON.stringify(co && { kind: co.kind, purpose: co.purpose, role: co.foodRole }));
+    if (co) {
+      G.objDepart(cid, co, hx, hy, false);
+      const aw = v.away[cid];
+      ok('the guard goes out with the gathering on the trip', !!aw && aw.purpose === 'guard' && aw.role === 'gather', JSON.stringify(aw));
+      for (const id of ids) if (id !== cid) delete v.away[id];
+      if (aw) { aw.sinceDay = G.state.scholar.day; aw.sincePart = (G.dayPart || 0) - 4; aw.duration = 3; } // a whole day out (day 1: sinceDay 0 would read as today)
+      const keepBrought = G.noteFoodBrought; let brought = 0;
+      G.noteFoodBrought = function (id, k) { if (id === cid) brought += k; return keepBrought.apply(this, arguments); };
+      try { await quietLog(() => G.npcNodeTravel()); } finally { G.noteFoodBrought = keepBrought; }
+      ok('and comes home with their own catch', !v.away[cid] && brought > 0, 'away=' + !!v.away[cid] + ' brought=' + brought);
+    }
+    // A rally volunteer who heard a raid walks out to guard, and only guards.
+    {
+      for (const id of ids) { G.npcSetNode(id, hx, hy); delete v.away[id]; }
+      const keepGoal = G.npcGoal, keepRaid = G.objRallyFreshRaid;
+      G.npcGoal = () => 'protect'; G.objRallyFreshRaid = () => true;
+      G.companionScore = () => 1; G.companionRank = (vid, list) => list.map(id => ({ id, s: 1 }));
+      const lead2 = { kind: 'FORAGE', purpose: 'forage', foodRole: 'gather', tx: N.x, ty: N.y, tightness: 1, partsLeft: 3 };
+      let rid = null;
+      try { rid = G.objAskCompanion(a, lead2, hx, hy, { rallyOnly: true }); } finally { Object.assign(G, { npcGoal: keepGoal, objRallyFreshRaid: keepRaid, companionScore: keepFns.cs, companionRank: keepFns.cr }); }
+      const ro = rid ? G.objOf(rid) : null;
+      ok('a rally guard who heard the raid only guards', !!ro && ro.purpose === 'guard' && !ro.foodRole, JSON.stringify(ro && { purpose: ro.purpose, role: ro.foodRole }));
+    }
   }
 
   // 9. A Haven is judged by what its people really bring in: a stranger
