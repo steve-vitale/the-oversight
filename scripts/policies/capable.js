@@ -1597,13 +1597,33 @@ function heldRoad(Game, ctx) {
 // duty is the game's own preserve action (smoking, drying).
 function putByForWinter(Game, ctx) {
   try {
-    if (Game.over || !Game.hardSeasonAhead || !Game.hardSeasonAhead()) return;
+    if (Game.over || !Game.hardSeasonAhead) return;
     const v = Game.state.village || {};
+    const hs = Game.hardSeasonAhead();
+    // (2026-12-17) Putting by is done BEFORE the hard season: once it is
+    // here (inDays 0) or past, the leader sends the winter cooks back to the
+    // day's work; the racks then take only what fresh comes in. Before this
+    // the cooks stayed on the racks for good, bringing no food in.
+    ctx.winterCooks = ctx.winterCooks || [];
+    if (!hs || !(hs.inDays > 0)) {
+      if (Game.playerAtHaven && !Game.playerAtHaven()) return;
+      ctx.winterCooks = ctx.winterCooks.filter(id => {
+        const a = (v.assignments || {})[id];
+        if (!a || a.task !== 'cook') return false;
+        Game.assignTask(id, 'rest');
+        bump(ctx, 'capWinterCooksReleased');
+        return !!((v.assignments || {})[id]);
+      });
+      return;
+    }
     const cooks = Object.values(v.assignments || {}).filter(a => a && a.task === 'cook').length;
     const want = ((v.roster || []).length >= 10) ? 2 : 1;
     for (let i = cooks; i < want; i++) {
-      if (C.assignAnother(Game, 'cook', ['chef', 'cook', 'butcher', 'fisherman', 'farmer'], ctx)) bump(ctx, 'capWinterCooks');
-      else break;
+      const before = new Set(Object.keys(v.assignments || {}).filter(id => (v.assignments[id] || {}).task === 'cook'));
+      if (C.assignAnother(Game, 'cook', ['chef', 'cook', 'butcher', 'fisherman', 'farmer'], ctx)) {
+        bump(ctx, 'capWinterCooks');
+        for (const id of Object.keys(v.assignments || {})) if ((v.assignments[id] || {}).task === 'cook' && !before.has(id)) ctx.winterCooks.push(id);
+      } else break;
     }
   } catch (e) { note(ctx, 'putByForWinter: ' + e.message); }
 }

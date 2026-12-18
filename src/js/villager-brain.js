@@ -14,7 +14,7 @@
 //   - vbrainSpatialTarget(vid, purpose, hx, hy, reach)
 //   - vbrainNotePlace(vid, x, y, patch)
 //   - vbrainTellPlace(fromVid, toVid)
-//   - vbrainForageYield(vid, away, roll)
+//   - vbrainForageYield(vid, away, roll, opts)
 //   - vbrainKnowTurf(vid, cx, cy, ring, count)
 //   - vbrainExpeditionQuarry(vid, pool, roll)
 //   - vbrainGridIntent(vid)
@@ -30,6 +30,7 @@
 //   - vbrain_pursuit_commitment: what a villager chose yesterday scores 15% higher today while it is still offered; the pursuit survives a day's gate interruption and lapses after three days unchosen (code: vbrainScorePick)
 //   - vbrain_assignment_binding: a standing assignment's weight keeps every other candidate under the 34% band, so the player's order stays the day's pick (code: assignFeedCand, vbrainScorePick)
 //   - vbrain_own_places: outdoor targets, away-forage yield and expedition quarry read only the villager's own place memory (walked, told, origin-seeded, or an adopted far record's turf) and own sightings; unknown ground is a scored exploration choice (code: vbrainSpatialTarget, vbrainForageYield, vbrainExpeditionQuarry)
+//   - food_ground_choice: with work food on, a forager's own memory of what a patch gave counts for most and fades over MEM_REGROW_DAYS as picked ground grows back, and a patch fellows went to for food this morning is worth less by each of them (code: spatialScores)
 //   - vbrain_no_codex_no_roster_scan: known prey is the village animal ledger or game the villager saw; a teach ad needs a present person the teacher has not yet taught — never the scholar's Codex or other heads (code: dutyFeedCands)
 //   - vbrain_grid_acts_commitment: on the watched grid a calm villager walks to and stays at the dawn commitment's work; it is movement and narration only, pays no energy/work/social, and the needs ladder still interrupts (code: vbrainGridIntent)
 //   - vbrain_feeders_not_deciders: goals bias, win-plan stage intents, EXPEDITION, bond/link social ads, and duty ads from believed needs feed candidates here; agency chance-rolls and win-plan re-decides stop owning the day when this module is loaded (code: vbrainFeedExtras, vbrainExecuteDepart)
@@ -576,6 +577,9 @@
   // step from a level reads 1).
   var GROWTH_FLOOR = 0.8;
   var TOP_N = 3;
+  // Picked ground grows back a stock every two days, three at most (game.js
+  // regrowTiles): a forager trusts what they found there less each day.
+  var MEM_REGROW_DAYS = 6;
   // A candidate scoring under this share of the best is not a near-tie and
   // never joins the pool: a standing order (base 99) stays binding, and a
   // villager never "weighted-picks" something three times worse.
@@ -1054,6 +1058,24 @@
     var bel = beliefOf(self, vid);
     var out = [];
     maxD = Math.max(1, maxD | 0);
+    // SPREAD OUT (work food, 2026-12-17): a forager knows where the others
+    // went for food this morning (they said so leaving) and does not follow
+    // them onto the same patch: what one takes is not there for the next.
+    var crowd = {};
+    var wfOn = false;
+    try { wfOn = !!(self.workFoodOn && self.workFoodOn()); } catch (eW) { brainWarn('spatial workfood', eW); }
+    if (wfOn && (purpose === 'forage' || purpose === 'hunt')) {
+      try {
+        var awayAll = ((self.state || {}).village || {}).away || {};
+        for (var aid in awayAll) {
+          if (!Object.prototype.hasOwnProperty.call(awayAll, aid) || aid === vid) continue;
+          var aw = awayAll[aid];
+          if (!aw || aw.purpose !== 'forage' || aw.nx == null || aw.ny == null) continue;
+          if ((aw.role || 'gather') !== (purpose === 'hunt' ? 'hunt' : 'gather')) continue;
+          crowd[aw.nx + ',' + aw.ny] = (crowd[aw.nx + ',' + aw.ny] || 0) + 1;
+        }
+      } catch (eC) { brainWarn('spatial crowd', eC); }
+    }
     for (var dy = -maxD; dy <= maxD; dy++) for (var dx = -maxD; dx <= maxD; dx++) {
       if (!dx && !dy) continue;
       var x = hx + dx, y = hy + dy;
@@ -1096,11 +1118,20 @@
         if (known) {
           var rich = TERRAIN_RICH[p.terrain] != null ? TERRAIN_RICH[p.terrain] : 0.9;
           value = rich / 1.3;
-          if (p.forage != null) { value = 0.5 * value + 0.5 * clamp01(p.forage / 600); why = 'foraged there (' + p.forage + ' kcal)'; }
+          if (p.forage != null) {
+            // What they found there counts for most when they found it
+            // themselves, and less as days pass: picked ground grows back
+            // (a stock a couple of days), and they know it.
+            var memW = 0.5;
+            if (wfOn && p.src === 'seen' && p.lastVisitDay != null) memW = 0.75 * Math.max(0, 1 - Math.max(0, dayOf(self) - p.lastVisitDay) / MEM_REGROW_DAYS);
+            value = (1 - memW) * value + memW * clamp01(p.forage / 600); why = 'foraged there (' + p.forage + ' kcal)';
+          }
           else why = 'knows the ' + p.terrain + (p.src === 'told' ? ' (told)' : '');
           if (p.src === 'told') value *= 0.9; // a story is worth less than a memory
         } else { value = 0.45; why = 'unknown ground'; }
       }
+      var nCrowd = crowd[x + ',' + y] || 0;
+      if (nCrowd > 0) { value /= 1 + nCrowd; why += ', ' + nCrowd + ' already out there'; }
       var danger = purpose === 'expedition' ? 0 : placeDanger(self, vid, x, y);
       var dangerCurve = 1 - danger * (0.9 - 0.4 * bel.bold);
       var distCurve = purpose === 'expedition' ? 1 : (1 - 0.14 * (dist - 1));
@@ -1833,7 +1864,7 @@
     // the ground is) times what this forager knows how to find. `roll` is
     // the caller's one draw from its own seeded stream. Remembers the result
     // so the next choice of ground can use it.
-    vbrainForageYield: function (vid, away, roll) {
+    vbrainForageYield: function (vid, away, roll, opts) {
       roll = clamp01(Number(roll) || 0);
       var legacy = 200 + Math.floor(roll * 400);
       try { if (this.vbrainDisableSpatial) return legacy; } catch (e) { return legacy; }
@@ -1845,7 +1876,9 @@
         var tile = this.tileAt ? this.tileAt(x, y) : null;
         if (tile && tile.maxStock > 0) rich *= 0.7 + 0.3 * clamp01((tile.stock || 0) / tile.maxStock);
         var kcal = Math.max(60, Math.round(legacy * rich * forageKnowledge(this, vid)));
-        notePlace(this, vid, x, y, { forage: kcal });
+        // opts.quiet: a caller that remembers the ground itself, by what it
+        // actually gave (foodTripCatch), reads the estimate only.
+        if (!(opts && opts.quiet)) notePlace(this, vid, x, y, { forage: kcal });
         return kcal;
       } catch (e) { brainWarn('forageYield', e); return legacy; }
     },

@@ -5833,6 +5833,214 @@
      "cmd": "scripts/test-fun-laws.js"
     }
    ]
+  },
+  {
+   "id": "food-people-walk-on",
+   "area": "food",
+   "why": "a forager scrapes a bare patch instead of walking on to food",
+   "file": "src/js/foodStore.js",
+   "find": "if (best) { gx = best.x; gy = best.y; t = best.t; work = Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)); }",
+   "replace": "if (best) { gx = x; gy = y; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-walk-free",
+   "area": "food",
+   "why": "walking on to the next patch costs no time",
+   "file": "src/js/foodStore.js",
+   "find": "work = Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)); }",
+   "replace": "work = n; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-memory-estimate",
+   "area": "food",
+   "why": "the forager remembers the ground by the estimate, not what it gave",
+   "file": "src/js/foodStore.js",
+   "find": "this.vbrainNotePlace(vid, gx, gy, { forage: Math.max(0, Math.round(400 * place)) }); } catch (e) { warn('trip remember', e); }",
+   "replace": "this.vbrainNotePlace(vid, gx, gy, { forage: 400 }); } catch (e) { warn('trip remember', e); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-memory-never-fades",
+   "area": "food",
+   "why": "memory of picked ground never fades as it grows back",
+   "file": "src/js/villager-brain.js",
+   "find": "memW = 0.75 * Math.max(0, 1 - Math.max(0, dayOf(self) - p.lastVisitDay) / MEM_REGROW_DAYS);",
+   "replace": "memW = 0.75;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-follow",
+   "area": "food",
+   "why": "foragers follow each other onto the same patch",
+   "file": "src/js/villager-brain.js",
+   "find": "if (nCrowd > 0) { value /= 1 + nCrowd;",
+   "replace": "if (nCrowd > 99) { value /= 1 + nCrowd;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-reach-thin",
+   "area": "food",
+   "why": "bare near ground does not send foragers farther",
+   "file": "src/js/foodStore.js",
+   "find": "if (this.nearGroundThin && this.nearGroundThin(hx, hy) >= 0.5) d += 1;",
+   "replace": "if (this.nearGroundThin && this.nearGroundThin(hx, hy) >= 2) d += 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-homebody-stays",
+   "area": "food",
+   "why": "a homebody stays home with the stores run low",
+   "file": "src/js/foodStore.js",
+   "find": "if (d < 1 && this.havenFoodNeed && this.havenFoodNeed() >= 0.5) d = 1;",
+   "replace": "if (d < 1 && this.havenFoodNeed && this.havenFoodNeed() >= 2) d = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-drawn-distance",
+   "area": "food",
+   "why": "the forage departure ignores the person's reach",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (_reach > 0) dist = _reach;",
+   "replace": "if (_reach > 0) dist = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-hunter-blind",
+   "area": "food",
+   "why": "a hunter looks for gathering ground, not game",
+   "file": "src/js/villager-objectives.js",
+   "find": "o.foodRole === 'hunt' && this.workFoodOn && this.workFoodOn()) ? 'hunt' : o.purpose",
+   "replace": "o.foodRole === 'hunt' && this.workFoodOn && this.workFoodOn()) ? 'forage' : o.purpose",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-returns-ignored",
+   "area": "food",
+   "why": "role choice ignores what the work has brought home",
+   "file": "src/js/foodStore.js",
+   "find": "if (L.hunt * ex.hunt > sc) { role = 'hunt'; lw = L.hunt; sc = L.hunt * ex.hunt; }",
+   "replace": "if (L.hunt * ex.gather > sc) { role = 'hunt'; lw = L.hunt; sc = L.hunt * ex.gather; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-cooks-always-put-by",
+   "area": "food",
+   "why": "cooks put by as hard in the hard season as before it",
+   "file": "src/js/foodStore.js",
+   "find": "if (hs && hs.inDays > 0 && this.winterPutByOpen && this.winterPutByOpen()) put = 1;",
+   "replace": "if (hs && hs.inDays >= 0 && this.winterPutByOpen && this.winterPutByOpen()) put = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-cooks-crowd",
+   "area": "food",
+   "why": "every cook pulls as hard whoever is already at the racks",
+   "file": "src/js/foodStore.js",
+   "find": "(Number(cfg.leanWeight) || 4) / (1 + cooks);",
+   "replace": "(Number(cfg.leanWeight) || 4) / (1 + 0 * cooks);",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-sweep-in-famine",
+   "area": "food",
+   "why": "side chores keep their weight while the bins are bare",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (_side) _hc.w = _hc.w * _keep;",
+   "replace": "if (_side) _hc.w = _hc.w * 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-guard-idle",
+   "area": "food",
+   "why": "who walks out with a forager only watches",
+   "file": "src/js/villager-objectives.js",
+   "find": "offerBase.purpose = 'forage'; offerBase.foodRole = 'gather'; }",
+   "replace": "offerBase.purpose = 'guard'; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-eat-by-day",
+   "area": "food",
+   "why": "the hall meal takes a daylight part again",
+   "file": "src/js/villager-objectives.js",
+   "find": "var _eatHour = !_wfEat || (this.dayPart || 0) >= 2;",
+   "replace": "var _eatHour = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-water-half-day",
+   "area": "food",
+   "why": "a water run takes a drawn half-day again",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (this.workFoodOn && this.workFoodOn()) o.partsLeft = Math.max(1, dist);",
+   "replace": "if (this.workFoodOn && this.workFoodOn()) o.partsLeft = Math.max(2, dist + 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
   }
  ]
 }

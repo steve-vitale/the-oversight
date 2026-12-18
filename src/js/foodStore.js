@@ -17,6 +17,7 @@
 //   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
 //   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes}; workerBody(vid); fishWaterNear()
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
+//   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
 //   - storageBuildCfg(), storageBuildOffer() -> {ok, tier, parts, builder, useStash, capNow, capAfter}, startStorageBuild(), storageBuildWork(vid), storageBuildActive()
 // rules:
 //   - kept_not_vanished: a villager's kept share is stored as real dried items; a full store sends the rest to the pantry (code: keepSplit, ownStoreAdd; game.js villagerMealDay, villageLives ambient haul)
@@ -31,6 +32,9 @@
 //   - haven_work_ledger: on Haven duty a deed is all Haven's; on their own pursuit only the share they give Haven is pulling weight (code: deedForHaven; tracks.js creditDeed)
 //   - work_food: a villager's food is what their work brought home: the parts worked, the ground's stock and vigor, the season, the person's skill, age and health; a hunter takes the game actually on the tiles walked, a fisher the fish in the water; the one draw moves a trip by no more than workFood.spread; no flat day (code: foodTripCatch, takeGameNear, workerBody; game.js villagerMealDay, npcNodeTravel)
 //   - food_roles: who gathers, hunts, fishes or cooks leans by job, path, temperament and range; Haven's need sets how hard they go (code: foodRoleLean, havenFoodNeed, foodWorkPick; villager-objectives.js objPick)
+//   - what_pays: a person weighs each food role by what it has brought home per part (their own trips, else Haven's); cooks put food by only while a hard season is still ahead, and each cook already at the racks halves the pull on the next (code: noteFoodReturn, foodReturnExpect, foodWorkPick; game.js npcNodeTravel)
+//   - walk_on: a forager who finds the patch picked bare remembers it bare and walks on to the neighbouring patch that still holds food, losing workFood.walkOnParts; with none near they scrape; the ground is remembered by what it actually gave (code: foodTripCatch; villager-brain.js vbrainForageYield opts.quiet, spatialScores)
+//   - food_reach: how far a person walks for food is their own range, one tile more when the near ground is picked bare, and a homebody goes out once Haven is half short; no drawn distance (code: foodReach; villager-objectives.js objPick)
 //   - storage_is_work: bigger bins cost parts of people's hands (fewer with a builder or the stash's stone, branches and fiber) and raise the pantry cap by half when done (code: storageBuildOffer, startStorageBuild, storageBuildWork; havenLife.js 'storage')
 // consumes:
 //   - Game.data.characterGen.sharingPot, Game.data.characterGen.workFood, Game.data.characterGen.storageBuild, Game.data.tracks.feed
@@ -689,9 +693,17 @@
         const cfg = this.workFoodCfg();
         const L = this.foodRoleLean(vid);
         const out = [];
-        let role = 'gather', lw = L.gather;
-        if (L.hunt > lw) { role = 'hunt'; lw = L.hunt; }
-        if (L.fish > lw && this.fishWaterNear && this.fishWaterNear()) { role = 'fish'; lw = L.fish; }
+        // WHAT HAS BEEN PAYING (2026-12-17): a person weighs each food role by
+        // their lean and by what that work has actually brought home per part
+        // (their own trips, else what Haven's people have brought), so an
+        // unarmed hunter whose snares come home light turns to the ground.
+        const ex = this.foodReturnExpect ? this.foodReturnExpect(vid) : { gather: 1, hunt: 1, fish: 1 };
+        const fishOk = !!(this.fishWaterNear && this.fishWaterNear());
+        let role = 'gather', lw = L.gather, sc = L.gather * ex.gather;
+        if (L.hunt * ex.hunt > sc) { role = 'hunt'; lw = L.hunt; sc = L.hunt * ex.hunt; }
+        if (fishOk && L.fish * ex.fish > sc) { role = 'fish'; lw = L.fish; sc = L.fish * ex.fish; }
+        // the person goes for food by how strongly food work suits them at all
+        lw = Math.max(lw, L.gather);
         const w = lw * need * (Number(cfg.leanWeight) || 4);
         if (w > 0.05) out.push({ kind: 'FORAGE', w: Math.round(w * 1000) / 1000, foodRole: role });
         // cooks process what is in: they work the racks when fresh food is
@@ -699,13 +711,47 @@
         if (L.cook > 0) {
           let fresh = 0;
           try { fresh = this.pantryFreshKcal ? this.pantryFreshKcal() : 0; } catch (e) { warn('pick fresh', e); }
+          // putting by is for a hard season still AHEAD; once it is here the
+          // racks only take what fresh comes in. One cook works one rack's
+          // worth, so each cook already at it halves the pull.
           let put = 0.3;
-          try { if (this.winterPutByOpen && this.winterPutByOpen()) put = 1; } catch (e) { warn('pick putby', e); }
-          const cw = L.cook * put * Math.min(1, fresh / 20000) * (Number(cfg.leanWeight) || 4);
+          try { const hs = this.hardSeasonAhead ? this.hardSeasonAhead() : null; if (hs && hs.inDays > 0 && this.winterPutByOpen && this.winterPutByOpen()) put = 1; } catch (e) { warn('pick putby', e); }
+          let cooks = 0;
+          try { for (const id of ((this.state.village || {}).roster || [])) { if (id === vid) continue; const ob = this.objOf ? this.objOf(id) : null; if (ob && ob.kind === 'HAVEN_CHORE' && ob.chore === 'cook' && ob.state === 'indoor') cooks++; } } catch (e) { warn('pick cooks', e); }
+          const cw = L.cook * put * Math.min(1, fresh / 20000) * (Number(cfg.leanWeight) || 4) / (1 + cooks);
           if (cw > 0.05) out.push({ kind: 'HAVEN_CHORE', chore: 'cook', w: Math.round(cw * 1000) / 1000, foodRole: 'cook' });
         }
         return out;
       } catch (e) { warn('foodWorkPick', e); return null; }
+    },
+
+    // noteFoodReturn(vid, role, kcal, parts): what one food trip brought per
+    // part of work, remembered by the person (half old, half new) and by Haven.
+    noteFoodReturn(vid, role, kcal, parts) {
+      try {
+        if (!vid || !role) return;
+        const v = this.state.village || {};
+        const per = Math.max(0, Number(kcal) || 0) / Math.max(1, Number(parts) || 1);
+        v.foodReturns = v.foodReturns || {};
+        const mine = v.foodReturns[vid] = v.foodReturns[vid] || {};
+        mine[role] = mine[role] == null ? per : 0.5 * mine[role] + 0.5 * per;
+        const all = v.foodReturns._haven = v.foodReturns._haven || {};
+        all[role] = all[role] == null ? per : 0.8 * all[role] + 0.2 * per;
+      } catch (e) { warn('noteFoodReturn', e); }
+    },
+    // foodReturnExpect(vid) -> {gather, hunt, fish}: kcal per part this person
+    // expects from each food role: their own trips, else Haven's, else the
+    // ground's rate (workFood.kcalPerPart, fish.landKcalPerPart).
+    foodReturnExpect(vid) {
+      const cfg = this.workFoodCfg();
+      const prior = { gather: Number(cfg.kcalPerPart) || 1300, hunt: Number(cfg.kcalPerPart) || 1300, fish: Number((cfg.fish || {}).landKcalPerPart) || 1500 };
+      const out = {};
+      try {
+        const fr = (this.state.village || {}).foodReturns || {};
+        const mine = fr[vid] || {}, all = fr._haven || {};
+        for (const k of ['gather', 'hunt', 'fish']) out[k] = mine[k] != null ? mine[k] : all[k] != null ? all[k] : prior[k];
+      } catch (e) { warn('foodReturnExpect', e); return prior; }
+      return out;
     },
 
     // nearGroundThin(hx, hy): the share of the gathering ground next to Haven
@@ -721,6 +767,19 @@
         }
         return n ? bare / n : 0;
       } catch (e) { warn('nearGroundThin', e); return 0; }
+    },
+
+    // foodReach(vid, hx, hy): how far out this person walks for food today.
+    // Their own range (npcMaxDist: temperament, age, goal), one tile more
+    // when the ground next to Haven is picked bare (they can see it is), and
+    // at least the near ground when Haven is half short of food or worse: a
+    // homebody goes out when the stores run low. No roll.
+    foodReach(vid, hx, hy) {
+      let d = 0;
+      try { d = Math.max(0, this.npcMaxDist ? this.npcMaxDist(vid) : 1); } catch (e) { warn('reach range', e); d = 1; }
+      try { if (this.nearGroundThin && this.nearGroundThin(hx, hy) >= 0.5) d += 1; } catch (e) { warn('reach thin', e); }
+      try { if (d < 1 && this.havenFoodNeed && this.havenFoodNeed() >= 0.5) d = 1; } catch (e) { warn('reach need', e); }
+      return d;
     },
 
     // fishWaterNear(): Haven's ground holds water with fish in it.
@@ -776,17 +835,44 @@
         // empty water: they gathered along the bank instead
       }
       // GATHER: the ground they stood on, what they know of it, its vigor.
-      let place = 1;
-      try { if (this.vbrainForageYield) place = this.vbrainForageYield(vid, away, 0.5) / 400; } catch (e) { warn('trip place', e); }
+      let gx = x, gy = y, work = n;
       let t = null;
       try { t = (x != null && y != null && this.tileAt) ? this.tileAt(x, y) : null; } catch (e) { warn('trip tile', e); }
+      // WALK ON (2026-12-17): a forager who finds the patch picked bare does
+      // not scrape it; they remember it bare and walk on to the next patch
+      // they can see still holds food, losing the time it takes to get there
+      // (workFood.walkOnParts). Nothing left near: they scrape what is there.
+      if (t && t.maxStock > 0 && (t.stock || 0) <= 0) {
+        try {
+          if (this.vbrainNotePlace) this.vbrainNotePlace(vid, x, y, { forage: 0 });
+          const v = this.state.village || {};
+          const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+          let best = null;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx > 8 || ny > 8 || (nx === hx && ny === hy)) continue;
+            const nt = this.tileAt(nx, ny);
+            if (!nt || !(nt.maxStock > 0) || !((nt.stock || 0) > 0)) continue;
+            const hd = Math.max(Math.abs(nx - hx), Math.abs(ny - hy));
+            if (!best || nt.stock > best.t.stock || (nt.stock === best.t.stock && (hd < best.hd || (hd === best.hd && (ny < best.y || (ny === best.y && nx < best.x)))))) best = { x: nx, y: ny, t: nt, hd };
+          }
+          if (best) { gx = best.x; gy = best.y; t = best.t; work = Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)); }
+        } catch (e) { warn('trip walk on', e); }
+      }
+      let place = 1;
+      try { if (this.vbrainForageYield) place = this.vbrainForageYield(vid, (gx === x && gy === y) ? away : Object.assign({}, away, { nx: gx, ny: gy }), 0.5, { quiet: true }) / 400; } catch (e) { warn('trip place', e); }
       if (t && t.maxStock > 0) {
         try { place *= this.vigorYieldMult ? this.vigorYieldMult(t.vigor) : 1; } catch (e) { warn('trip vigor', e); }
         if ((t.stock || 0) <= 0) place *= 0.3;
         try { if (this.stripGround) this.stripGround(t, 1); } catch (e) { warn('trip strip', e); }
       }
-      const kcal = Math.max(0, Math.round((Number(cfg.kcalPerPart) || 900) * n * place * season * body * spreadMul));
-      return { kcal, kind: 'greens', role: 'gather', what: null, at: (x != null ? { x, y } : null) };
+      // WHAT THE GROUND GAVE (2026-12-17): the forager remembers this ground
+      // by what it actually gave them, picked bare or not, so the next
+      // choice of ground can turn from it.
+      try { if (gx != null && gy != null && this.vbrainNotePlace) this.vbrainNotePlace(vid, gx, gy, { forage: Math.max(0, Math.round(400 * place)) }); } catch (e) { warn('trip remember', e); }
+      const kcal = Math.max(0, Math.round((Number(cfg.kcalPerPart) || 900) * work * place * season * body * spreadMul));
+      return { kcal, kind: 'greens', role: 'gather', what: null, at: (gx != null ? { x: gx, y: gy } : null), walkedOn: (gx !== x || gy !== y) };
     },
 
     // takeGameNear(vid, x, y, role, parts, roll, mult): a hunter takes the

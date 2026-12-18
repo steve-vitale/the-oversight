@@ -94,8 +94,13 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const kWinter = trip(a, 4, 0.5);
   G.seasonFoodFactor = () => 1;
   ok('the season sets what the land gives', Math.abs(kWinter / k4 - 0.5) < 0.05, kWinter + ' vs ' + k4);
+  // (with the patches around it picked bare too: a forager who can walk
+  // on to food does, test-food-labour.js)
   reset(); tile.stock = 0;
+  const nearKeep = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = G.tileAt(gx + dx, gy + dy); if (t && t !== tile) { nearKeep.push([t, t.stock]); t.stock = 0; } }
   const kBare = G.foodTripCatch(a, { nx: gx, ny: gy, role: 'gather' }, 4, 0.5).kcal;
+  for (const [t, st] of nearKeep) t.stock = st;
   ok('stripped ground gives less', kBare < k4 * 0.5, kBare + ' vs ' + k4);
   reset();
   const s0 = tile.stock;
@@ -192,21 +197,38 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const meatIn = (v.pantry || []).filter(i => i.name === 'Game meat').reduce((t, i) => t + i.kcalEach * i.units, 0);
   ok('the return brings the hunt home as meat', !v.away[c] && meatIn > 0 && pk() - pBefore >= meatIn && G.foodBroughtToday(c) === meatIn, JSON.stringify({ meatIn, brought: G.foodBroughtToday(c), d: pk() - pBefore, away: v.away[c], wl: ht.wildlife, over: G.over, eng: G.isEngaged(c) }));
 
-  // 5b. One sitting a day: a hungry villager goes to the hall once, then to work.
+  // 5b. One sitting a day, in the evening: by daylight a hungry villager
+  // goes to work (a meal takes an hour, not a part of the day); at dusk they
+  // sit down at the hall once, then take up other work.
   v.pantry = []; G.stockPantry(30000, 'Stored food');
   G.npcSetNode(a, v.px ?? 4, v.py ?? 4);
   if (G.objResourceSee) G.objResourceSee(a);
   const ne = G.npcNeeds(a); ne.hunger = 90; ne.energy = 100;
+  const dp0 = G.dayPart;
+  G.dayPart = 1;
+  const e0 = G.objPick(a, v.px ?? 4, v.py ?? 4).kind;
+  G.dayPart = 2; ne.hunger = 90;
   const e1 = G.objPick(a, v.px ?? 4, v.py ?? 4).kind;
   ne.hunger = 90;
   const e2 = G.objPick(a, v.px ?? 4, v.py ?? 4).kind;
-  ok('a hungry villager eats once, then takes up other work', e1 === 'EAT' && e2 !== 'EAT', e1 + ' then ' + e2);
+  G.dayPart = dp0;
+  ok('a hungry villager works by daylight, eats once at dusk, then takes up other work', e0 !== 'EAT' && e1 === 'EAT' && e2 !== 'EAT', e0 + ', then ' + e1 + ' then ' + e2);
 
   // 6. Water carry.
   v.water = { clean: 0, dirty: 0 };
   G.objReturnEffect(b, 'water');
   const carried = v.water.clean;
-  ok('a water run carries what one person carries', carried >= 8 && carried <= 20, String(carried));
+  const carryL = Number(G.workFoodCfg().waterCarryL) || 20;
+  ok('a water run carries what one person carries (about waterCarryL by their competence and the creek)', carried >= carryL * 0.5 && carried <= carryL * 1.5, carried + ' of ' + carryL);
+  // 6b. A water run is an errand: a part of the day for each tile out.
+  {
+    const sp = G.vbrainScorePick; G.vbrainScorePick = (vid, cands) => cands.find(x => x.kind === 'WATER') || null;
+    v.water = { clean: 0, dirty: 0 };
+    G.npcSetNode(b, v.px ?? 4, v.py ?? 4);
+    const ow = G.objPick(b, v.px ?? 4, v.py ?? 4);
+    G.vbrainScorePick = sp;
+    ok('a water run takes a part for each tile out', ow.kind === 'WATER' && ow.partsLeft === Math.max(1, ow.tightness), JSON.stringify({ kind: ow.kind, parts: ow.partsLeft, dist: ow.tightness }));
+  }
   v.water = { clean: G.waterCapL() - 3, dirty: 0 };
   G.objReturnEffect(b, 'water');
   ok('never more than the cistern has room for', v.water.clean <= G.waterCapL(), String(v.water.clean));

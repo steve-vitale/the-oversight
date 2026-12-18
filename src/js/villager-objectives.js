@@ -27,6 +27,7 @@
 //   - objectives_drive_departures: npcNodeTravel's old dice triggers are replaced by objMaybeDepart (code: villager-objectives.js)
 //   - midday_repick_event_only: idle/done mid-day objPick runs only via objRefreshPick when commit day/part is stale or a perception flag fired; dawn force-refreshes; with work food on, a villager home with the job done and daylight left (dayPart < 3) takes up the next job (code: objRefreshPick, objTick, VILLAGER-BRAIN seam 9)
 //   - work_food_picks: with work food on, the food trip (gather/hunt/fish by foodRoleLean and havenFoodNeed), cooking at home and building the bins are objPick candidates; the hall meal is one sitting a day; the departure carries the trip role (code: objPick, objDepart, objTick; foodStore.js foodWorkPick, homeCookDay, storageBuildWork)
+//   - work_food_labour: with work food on, the hall meal is at dusk or night; a forager is out the rest of the day; a food trip walks foodReach and a hunter seeks ground where they saw game; a water run takes a part per tile; as Haven runs short of food the side chores, visits, seeking, exploring and hauling give way; who guards a forager gathers too (code: objPick, objAskCompanion, objCommitGuardOffer; foodStore.js foodReach, havenFoodNeed)
 //   - night_departure_ban: nobody sets out at night, hard rule kept from base (code: villager-objectives.js)
 //   - danger_gates_departure: every departure verdicts go / ask / tighten / defer via objDanger (code: villager-objectives.js)
 //   - danger_heard_filtered: door, rally and safety all read danger through objDangerBelief — gossip counts only if this villager is in its heard list (code: villager-objectives.js, VILLAGER-BRAIN seam 4)
@@ -477,12 +478,17 @@
       // instead of to work. WORKFOOD=0 keeps the old loop.
       var _eatToday = 0;
       try { _eatToday = (this.state.scholar || {}).day || 0; } catch (eD) { console.warn('[obj] eat day', eD); }
-      var _ateOnce = !!(this.workFoodOn && this.workFoodOn() && o.eatDay === _eatToday);
-      if ((n.hunger || 0) > 55 && pantry > 500 && !ownMeal && !_ateOnce) {
+      var _wfEat = !!(this.workFoodOn && this.workFoodOn());
+      var _ateOnce = _wfEat && o.eatDay === _eatToday;
+      // THE EVENING SITTING (work food, 2026-12-17): a meal takes an hour,
+      // not a quarter of the day. The hungry sit down at the hall at dusk or
+      // night, after the day's work; by daylight they go to their work.
+      var _eatHour = !_wfEat || (this.dayPart || 0) >= 2;
+      if ((n.hunger || 0) > 55 && pantry > 500 && !ownMeal && !_ateOnce && _eatHour) {
         o.eatDay = _eatToday;
         o.kind = 'EAT'; o.purpose = 'eat'; o.state = 'indoor';
         o.indoor = true; o.targetVid = null; o.companion = null;
-        o.partsLeft = 1 + Math.floor(R() * 2);
+        o.partsLeft = _wfEat ? 1 : 1 + Math.floor(R() * 2);
         try { if (typeof this.vbrainLogGate === 'function') this.vbrainLogGate(vid, 'EAT', 'hunger', { hunger: n.hunger, pantry: pantry }); } catch (e) {}
         return o;
       }
@@ -731,7 +737,10 @@
       if (wfPicks && wfPicks.length) {
         for (var wfi = 0; wfi < wfPicks.length; wfi++) {
           var wfc = wfPicks[wfi];
-          if (wfc.kind === 'FORAGE' && maxD <= 0) continue;
+          // a food trip goes as far as this person will walk for food today
+          // (foodStore.js foodReach: their range, farther on bare near ground,
+          // a homebody too when the stores run low)
+          if (wfc.kind === 'FORAGE' && !(this.foodReach ? this.foodReach(vid, hx, hy) > 0 : maxD > 0)) continue;
           var wfHave = null;
           for (var wfj = 0; wfj < cands.length; wfj++) if (cands[wfj].kind === wfc.kind && (wfc.kind !== 'HAVEN_CHORE' || cands[wfj].chore === wfc.chore)) { wfHave = cands[wfj]; break; }
           if (wfHave) { if (wfc.w > wfHave.w) wfHave.w = wfc.w; wfHave.foodRole = wfc.foodRole; }
@@ -844,6 +853,25 @@
       // EXPEDITION feed the same list; the pick is logged with every
       // consideration. Missing module → legacy inline lottery below.
       try { if (typeof this.vbrainFeedExtras === 'function') this.vbrainFeedExtras(vid, cands, hx, hy); } catch (e) {}
+      // A HUNGRY HAVEN PUTS ITS HANDS ON FOOD (work food, 2026-12-17): as
+      // Haven runs short of food for its people (havenFoodNeed), the hall's
+      // other work (sweeping, mending, visits, lessons, wandering, hauling
+      // salvage) gives way: nobody sweeps while the bins are bare. Food work,
+      // water, cooking, the bins and the garden keep their weight.
+      try {
+        if (this.workFoodOn && this.workFoodOn() && this.havenFoodNeed) {
+          var _hn = this.havenFoodNeed(pantry);
+          if (_hn > 0) {
+            var _keep = Math.max(0.15, 1 - _hn);
+            for (var _hi = 0; _hi < cands.length; _hi++) {
+              var _hc = cands[_hi];
+              var _side = (_hc.kind === 'HAVEN_CHORE' && _hc.chore !== 'cook' && _hc.chore !== 'build' && _hc.chore !== 'garden') ||
+                _hc.kind === 'VISIT' || _hc.kind === 'SEEK' || _hc.kind === 'EXPLORE' || _hc.kind === 'HAUL';
+              if (_side) _hc.w = _hc.w * _keep;
+            }
+          }
+        }
+      } catch (eHn) { console.warn('[objectives] hungry haven', eHn); }
       var chosen = null;
       if (typeof this.vbrainScorePick === 'function') {
         // No rng handed over: the brain's top-3 pick rolls on its own
@@ -970,8 +998,15 @@
         // run does for a parched cistern (DESIGNCALL 7). Same one draw.
         var _thin = false;
         try { _thin = !!(this.workFoodOn && this.workFoodOn() && this.nearGroundThin && this.nearGroundThin(hx, hy) >= 0.5); } catch (eTh) { console.warn('[objectives] thin ground', eTh); }
-        var _fr = R();
-        o.purpose = 'forage'; dist = Math.max(1, Math.min(maxD, (_thin ? 2 : 1) + Math.floor(_fr * 2)));
+        // WHERE THE FOOD IS (2026-12-17): under work food a forager walks as
+        // far as they will for food today (foodReach) and the ground is chosen
+        // by what they believe it holds and how far it is (vbrainSpatialTarget),
+        // not a drawn distance.
+        var _reach = 0;
+        try { _reach = (this.workFoodOn && this.workFoodOn() && this.foodReach) ? this.foodReach(vid, hx, hy) : 0; } catch (eRc) { console.warn('[objectives] food reach', eRc); }
+        o.purpose = 'forage';
+        if (_reach > 0) dist = _reach;
+        else { var _fr = R(); dist = Math.max(1, Math.min(maxD, (_thin ? 2 : 1) + Math.floor(_fr * 2))); }
         o.partsLeft = 2 + Math.floor(R() * 3); o.tightness = dist;
       } else if (chosen.kind === 'WATER') {
         o.purpose = 'water'; dist = Math.min(1 + Math.floor(R() * 2), Math.max(1, maxD));
@@ -980,6 +1015,10 @@
         // out, like foragers do when the near grounds are thin.
         if (waterDays < 0.5) dist = Math.max(1, Math.min(maxD, 2 + Math.floor(R() * 3)));
         o.partsLeft = 2 + Math.floor(R() * 2) + (waterDays < 0.5 ? 1 : 0); o.tightness = dist;
+        // A WATER RUN IS AN ERRAND (work food, 2026-12-17): a walk to the
+        // creek and back with full containers takes a part of the day for
+        // each tile out, not a drawn half-day or more.
+        if (this.workFoodOn && this.workFoodOn()) o.partsLeft = Math.max(1, dist);
       } else if (chosen.kind === 'TRAPS') {
         o.purpose = 'traps'; dist = Math.min(1 + Math.floor(R() * 2), Math.max(1, maxD));
         o.partsLeft = 2 + Math.floor(R() * 2); o.tightness = dist;
@@ -1048,7 +1087,8 @@
       var spot = null;
       try {
         if (typeof this.vbrainSpatialTarget === 'function') {
-          spot = this.vbrainSpatialTarget(vid, o.purpose === 'traps' ? 'forage' : (o.purpose === 'forage' && o.foodRole === 'fish') ? 'water' : o.purpose, hx, hy, Math.max(1, dist));
+          // a fisher looks for water; a hunter for the ground where they saw game
+          spot = this.vbrainSpatialTarget(vid, o.purpose === 'traps' ? 'forage' : (o.purpose === 'forage' && o.foodRole === 'fish') ? 'water' : (o.purpose === 'forage' && o.foodRole === 'hunt' && this.workFoodOn && this.workFoodOn()) ? 'hunt' : o.purpose, hx, hy, Math.max(1, dist));
         }
       } catch (e) { console.warn('[objectives] spatial target', e); spot = null; }
       if (spot) {
@@ -1500,6 +1540,7 @@
       if (!co2) return null;
       co2.kind = 'GUARD';
       co2.purpose = offer.purpose || 'guard';
+      co2.foodRole = offer.foodRole || null;
       co2.state = 'ready';
       co2.goal = null; co2.goalLine = null;
       co2.huntMid = null; co2.huntTx = null; co2.huntTy = null; co2.huntDay = null;
@@ -1601,6 +1642,12 @@
         targetVid: vid,
         companion: vid,
       };
+      // TWO GATHER MORE THAN ONE (work food, 2026-12-17): who walks out with a
+      // forager to watch their back gathers alongside them; they bring their
+      // own catch home, not just company.
+      try {
+        if (obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) { offerBase.purpose = 'forage'; offerBase.foodRole = 'gather'; }
+      } catch (eCo) { console.warn('[objectives] companion gathers', eCo); }
       // RALLY-GUARD: protect/prove/lead who heard the raid are volunteering,
       // not being lured. Skip the invite lottery so this path draws no new
       // RNG (win-drives 2026-11-03 bit-identity). Still commit via
@@ -1682,6 +1729,16 @@
       try { node = this.npcNode(vid); } catch (e) { return; }
       this.npcSetNode(vid, obj.tx, obj.ty);
       try { this.npcSetInside(vid, false); } catch (e) {}
+      // A FORAGER'S DAY (work food, 2026-12-17): a food trip is out for the
+      // daylight left (dawn: dawn, midday and dusk) and home by night, not a
+      // drawn length; a danger-tightened trip keeps its short leash.
+      try {
+        if (obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) {
+          var _dp = this.dayPart || 0;
+          var _day = _dp < 3 ? 3 - _dp : 1;
+          obj.partsLeft = obj.tightened ? Math.min(_day, obj.partsLeft || 2) : _day;
+        }
+      } catch (eDay) { console.warn('[objectives] forager day', eDay); }
       v.away = v.away || {};
       // Freeze pantry/cistern belief at departure — last seen before they
       // walk out. Writer is perception (they just saw the bins at haven).
@@ -2443,7 +2500,8 @@
             try { _wsf = this.seasonWaterFactor ? this.seasonWaterFactor() : 1; } catch (eS) { console.warn('[objectives] water season', eS); }
             var _wcap = this.waterCapL ? this.waterCapL() : 40;
             var _whave = ((v.water || {}).clean || 0) + ((v.water || {}).dirty || 0);
-            n = Math.max(0, Math.min(Math.round(12 * _wc * _wsf * (0.85 + 0.3 * _wr)), Math.max(0, _wcap - _whave)));
+            var _wl = Number(((this.workFoodCfg() || {}).waterCarryL)) || 20;
+            n = Math.max(0, Math.min(Math.round(_wl * _wc * _wsf * (0.85 + 0.3 * _wr)), Math.max(0, _wcap - _whave)));
           }
         } catch (eWc) { console.warn('[objectives] water carry', eWc); }
         v.water = v.water || { clean: 0 };
