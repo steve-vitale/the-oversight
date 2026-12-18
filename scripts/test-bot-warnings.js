@@ -1,0 +1,216 @@
+#!/usr/bin/env node
+// test-bot-warnings.js: the bots heed what the game warns (lead 2026-12-17,
+// from w7's death anatomy, evidence/2026-12-17/fights-monsters-w7):
+//   A. a bearer warned by the bars (food at a quarter, water under 30) with
+//      nothing in the pack turns for home and eats and drinks from the
+//      stores; fed at Haven, they carry a day's food out (capable).
+//   T. a bearer standing in a shown telegraph's cells (a windup's line, a
+//      raised beam's lane) steps out of them (capable's grid), and the card
+//      player steps aside from a windup it cannot place yet (fight-choice-bot).
+//   H. at Haven the grid bearer judges stay or run as anywhere (capable).
+// Usage: node scripts/test-bot-warnings.js
+'use strict';
+const path = require('path');
+const ROOT = path.resolve(__dirname, '..');
+const K = require(path.join(ROOT, 'scripts', 'godpath', 'lib.js'));
+const F = require(path.join(ROOT, 'scripts', 'lib', 'fight-fixture.js'));
+const FB = require(path.join(ROOT, 'scripts', 'lib', 'fight-choice-bot.js'));
+const CAP = require(path.join(ROOT, 'scripts', 'policies', 'capable.js'));
+const C = require(path.join(ROOT, 'scripts', 'policies', 'competent.js'));
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; process.stdout.write('ok - ' + name + '\n'); }
+  else { fail++; process.stdout.write('FAIL - ' + name + (extra ? ' :: ' + extra : '') + '\n'); }
+}
+function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete process.env[k]; else process.env[k] = v; try { return fn(); } finally { if (was == null) delete process.env[k]; else process.env[k] = was; } }
+const packKcal = (G) => (G.state.scholar.inventory || []).filter(i => (i.kcalEach || 0) > 0 && (i.units || 0) > 0 && i.edible !== false).reduce((t, i) => t + i.kcalEach * i.units, 0);
+
+// The card player (fight-choice-bot): a foe winding up to land next.
+function cardView(o) {
+  const tell = o.tell === undefined ? { landsNext: true, beam: !!o.beam, winding: true } : o.tell;
+  const choices = (o.choices || ['move:side:left', 'move:back', 'act:strike:m_0', 'end:done']).map(id => ({ id, group: id.split(':')[0] === 'move' ? 'move' : id.split(':')[0], label: id, promise: '' }));
+  return { mine: true, round: o.round || 1, moveLeft: o.moveLeft == null ? 3 : o.moveLeft, acted: false, choices,
+    scene: { you: { hp: 90, maxHp: 100, kcal: 2000 }, foes: [{ key: 'm_0', id: 'gallowdeer', look: 'unhurt', dist: 1, dx: 1, dy: 0, tell }], allies: [], signs: [] } };
+}
+function cardPress(o, st) {
+  const pressed = [];
+  const P = { fightChoices: () => cardView(o), fightChoose: (id) => { pressed.push(id); return { ok: true }; } };
+  FB.turn(P, st || FB.state({}));
+  return pressed[0] || null;
+}
+
+(async () => {
+  // ---- T (card): the windup the card cannot place yet ----
+  ok('card: a beam winding up to land next is stepped aside from', cardPress({ beam: true }) === 'move:side:left');
+  ok('card: another windup landing next is stepped back from', cardPress({ beam: false }) === 'move:back');
+  ok('card: no windup, the blow in reach is struck', cardPress({ tell: null }) === 'act:strike:m_0');
+  ok('card: a windup not landing yet is struck through', cardPress({ tell: { landsNext: false, beam: true } }) === 'act:strike:m_0');
+  ok('card: FB_NOTELLSTEP=1 stands and strikes', withEnv('FB_NOTELLSTEP', '1', () => cardPress({ beam: true })) === 'act:strike:m_0');
+  {
+    const st = FB.state({});
+    cardPress({ beam: false }, st);
+    const second = cardPress({ beam: false, choices: ['move:close:m_0', 'end:done'] }, st);
+    ok('card: after the step, the same turn does not close back in', second === 'end:done', String(second));
+  }
+  ok('card: "Out of" is still taken first when the card offers it', cardPress({ beam: true, choices: ['move:clear', 'move:side:left', 'act:strike:m_0'] }) === 'move:clear');
+
+  const Game = await K.load({ seed: 61901 });
+  await K.H.quietLog(async () => {
+    // ---- T (grid): out of a shown line ----
+    const grid = (env) => withEnv('CAP_NODODGE', env, () => {
+      const mf = F.meet(Game, 'gallowdeer', { i: 0, known: false, kit: { weapon: 'hunting_spear' } });
+      const f = Game.tbfight, p = Game.tbFighter('p');
+      if (!mf || !f || !p) return { skip: true };
+      const m = f.fighters.find(x => x.kind === 'monster');
+      const cells = [{ cx: p.mx, cy: p.my }];
+      for (let k = 1; k <= 3; k++) cells.push({ cx: p.mx + k * Math.sign(m.mx - p.mx || 1), cy: p.my });
+      m.telegraph = { kind: 'line', cells, dmg: [80, 90], turnsLeft: 1, seen: true, attackName: 'Ocular Discharge' };
+      const ctx = { notes: [] };
+      const at0 = p.mx + ',' + p.my;
+      let r = null;
+      try { r = CAP.dodgeShownLine(Game, ctx, f, p, [m]); } catch (e) { r = 'err ' + e.message; }
+      const q = Game.tbFighter('p');
+      const inLine = cells.some(c => q && c.cx === q.mx && c.cy === q.my);
+      const out = { r, inLine, from: at0, to: q && (q.mx + ',' + q.my), ctx };
+      if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+      return out;
+    });
+    const on = grid(null), off = grid('1');
+    ok('grid: the bearer standing in a shown line steps out of it', !on.skip && on.r === true && !on.inLine && on.ctx.capDodge_moved === 1, JSON.stringify(on));
+    ok('grid: CAP_NODODGE=1 stays in the line', !off.skip && off.r === false && off.inLine, JSON.stringify(off));
+    {
+      const mf = F.meet(Game, 'gallowdeer', { i: 0, known: false, kit: { weapon: 'hunting_spear' } });
+      const f = Game.tbfight, p = Game.tbFighter('p');
+      const m = f && f.fighters.find(x => x.kind === 'monster');
+      if (m) m.telegraph = { kind: 'line', cells: [{ cx: p.mx, cy: p.my }], turnsLeft: 1, seen: false };
+      const ctx = { notes: [] };
+      const r = m ? CAP.dodgeShownLine(Game, ctx, f, p, [m]) : 'skip';
+      ok('grid: a telegraph not drawn for the player is not read', !!mf && r === false, String(r));
+      if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+    }
+    // Wired: the capable fight turn steps out before it swings.
+    {
+      const mf = F.meet(Game, 'gallowdeer', { i: 0, known: false, kit: { weapon: 'hunting_spear' } });
+      const f = Game.tbfight, p = Game.tbFighter('p');
+      const m = f && f.fighters.find(x => x.kind === 'monster');
+      let res = { skip: true };
+      if (m && Game.tbIsPlayerTurn()) {
+        Game.state.scholar.health = p.hp = p.maxHp || 100;
+        const cells = [{ cx: p.mx, cy: p.my }];
+        m.telegraph = { kind: 'line', cells, dmg: [80, 90], turnsLeft: 1, seen: true };
+        const ctx = { notes: [] };
+        CAP.capable.fight(Game, ctx);
+        const q = Game.tbFighter('p');
+        res = { moved: ctx.capDodge_moved || 0, inLine: !!q && q.mx === cells[0].cx && q.my === cells[0].cy, flee: ctx.capFleeDecisions || 0 };
+      }
+      ok('grid, wired: capable\'s fight turn steps out of the shown line', !res.skip && (res.moved === 1 || res.flee >= 1) && !res.inLine, JSON.stringify(res));
+      if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+    }
+
+    // ---- H: at Haven, stay or run as anywhere ----
+    {
+      const H = C.DIR_FLEE_HAVEN;
+      K.newRun(Game);
+      Game.map.px = H.x; Game.map.py = H.y;
+      const d = CAP.havenFleeDir(Game);
+      ok('Haven: a side out of the Haven tile is found, not into danger', !!d && !d.danger && (d.dx || d.dy), JSON.stringify(d));
+      ok('Haven: CAP_HAVEN_HOLD=1 holds', withEnv('CAP_HAVEN_HOLD', '1', () => CAP.havenFleeDir(Game)) === null);
+      Game.map.px = H.x + 1;
+      ok('Haven: away from the Haven tile it leaves the choice to competent', CAP.havenFleeDir(Game) === null);
+      // Wired: a losing flee on the Haven tile runs instead of holding.
+      const mf = F.meet(Game, 'gallowdeer', { i: 0, known: false, kit: { weapon: 'hunting_spear' } });
+      let w = { skip: true };
+      if (mf && Game.tbfight && Game.tbIsPlayerTurn()) {
+        Game.map.px = H.x; Game.map.py = H.y;
+        const f = Game.tbfight, p = Game.tbFighter('p');
+        const ctx = { notes: [] }, st = { fleeing: false, why: 'low-hp' };
+        const r = CAP.realFlee(Game, ctx, st, f, p);
+        w = { r, from: ctx.capFleeFromHaven || 0, held: ctx.capFleeHeld || 0 };
+      }
+      ok('Haven, wired: a flee decided on the Haven tile runs, not holds', !w.skip && w.r === true && w.from === 1 && !w.held, JSON.stringify(w));
+      if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+    }
+
+    // ---- A: the warnings ----
+    const fresh = () => {
+      K.newRun(Game);
+      const s = Game.state.scholar;
+      s.inventory = (s.inventory || []).filter(i => !((i.kcalEach || 0) > 0));
+      s.water = [];
+      const v = Game.state.village;
+      v.pantry = [{ name: 'Smoked fish', kcalEach: 300, units: 20, foodState: 'smoked' }, { name: 'Raw venison', plantId: 'meat_deer', kcalEach: 400, units: 20, foodState: 'raw' }];
+      return s;
+    };
+    {
+      const s = fresh();
+      if (!Game.playerAtHaven()) { Game.map.px = C.DIR_FLEE_HAVEN.x; Game.map.py = C.DIR_FLEE_HAVEN.y; }
+      s.kcal = Game.kcalCap() * 0.2; s.hydration = 80;
+      const ctx = { notes: [] };
+      const r = CAP.heedWarnings(Game, ctx);
+      ok('A: warned at Haven, the bearer eats from the stores', r === 'home' && s.kcal > Game.kcalCap() * 0.5 && ctx.capHeedAte === 1, JSON.stringify({ r, kcal: s.kcal, ctx }));
+      const s2 = fresh();
+      s2.kcal = Game.kcalCap() * 0.6; s2.hydration = 80;
+      ok('A: not warned, nothing is done', CAP.heedWarnings(Game, {}) === null);
+      s2.kcal = Game.kcalCap() * 0.2;
+      ok('A: CAP_NOHEED=1 heeds nothing', withEnv('CAP_NOHEED', '1', () => CAP.heedWarnings(Game, {})) === null);
+    }
+    {
+      // Away, hungry, nothing carried: home, then eat.
+      const s = fresh();
+      const H = C.DIR_FLEE_HAVEN;
+      Game.map.px = Math.min(8, H.x + 2); Game.map.py = H.y;
+      s.kcal = Game.kcalCap() * 0.1; s.hydration = 80;
+      const away = !Game.playerAtHaven();
+      const ctx = { notes: [] };
+      const r = CAP.heedWarnings(Game, ctx);
+      ok('A: warned away with an empty pack, the bearer turns for home and eats', away && ctx.capHeedHome === 1 && r === 'home' && Game.playerAtHaven() && s.kcal > Game.kcalCap() * 0.5, JSON.stringify({ away, r, kcal: s.kcal, at: [Game.map.px, Game.map.py], ctx }));
+      // Away, hungry, food carried: eat it, stay out.
+      const s2 = fresh();
+      Game.map.px = Math.min(8, H.x + 2); Game.map.py = H.y;
+      s2.inventory.push({ name: 'Smoked fish', kcalEach: 300, units: 6, foodState: 'smoked' });
+      s2.kcal = Game.kcalCap() * 0.1; s2.hydration = 80;
+      const c2 = { notes: [] };
+      const r2 = CAP.heedWarnings(Game, c2);
+      ok('A: warned away with food carried, the bearer eats it and stays out', r2 === 'ate' && !c2.capHeedHome && s2.kcal > Game.kcalCap() * 0.25, JSON.stringify({ r2, kcal: s2.kcal, c2 }));
+    }
+    {
+      // Carry out: fed at Haven, a day's food from the stores, cooked or kept first.
+      const s = fresh();
+      Game.map.px = C.DIR_FLEE_HAVEN.x; Game.map.py = C.DIR_FLEE_HAVEN.y;
+      try { Game.enterBuilding(); } catch (e) { console.warn('enter', e.message); }
+      s.kcal = Game.kcalCap(); s.hydration = 90;
+      const ctx = { notes: [] };
+      const took = CAP.carryOut(Game, ctx);
+      const raw = (s.inventory || []).some(i => i.plantId === 'meat_deer');
+      ok('A: fed at Haven, the bearer carries a day\'s food out, never raw meat', took >= 1 && packKcal(Game) >= CAP.CARRY_KCAL && !raw, JSON.stringify({ took, pack: packKcal(Game), raw, acc: Game.havenStoresAccess() }));
+      const s2 = fresh();
+      Game.map.px = C.DIR_FLEE_HAVEN.x; Game.map.py = C.DIR_FLEE_HAVEN.y;
+      try { Game.enterBuilding(); } catch (e) { console.warn('enter', e.message); }
+      s2.kcal = Game.kcalCap() * 0.5;
+      ok('A: hungry at Haven, the meal comes before packing', CAP.carryOut(Game, {}) === 0);
+      // Only raw food in the stores: plant food is carried, raw meat never.
+      const s3 = fresh();
+      Game.state.village.pantry = [{ name: 'Raw venison', plantId: 'meat_deer', kcalEach: 400, units: 20, foodState: 'raw' }, { name: 'Blackberries', plantId: 'blackberry', kcalEach: 200, units: 20, foodState: 'raw' }];
+      Game.map.px = C.DIR_FLEE_HAVEN.x; Game.map.py = C.DIR_FLEE_HAVEN.y;
+      try { Game.enterBuilding(); } catch (e) { console.warn('enter', e.message); }
+      s3.kcal = Game.kcalCap(); s3.hydration = 90;
+      const t3 = CAP.carryOut(Game, {});
+      const raw3 = (s3.inventory || []).some(i => i.plantId === 'meat_deer');
+      ok('A: with only raw food stored, berries are carried and raw meat is not', t3 >= 1 && !raw3, JSON.stringify({ t3, raw3, pack: packKcal(Game) }));
+    }
+    {
+      // Wired: the policy's upkeep heeds the warning.
+      const s = fresh();
+      Game.map.px = C.DIR_FLEE_HAVEN.x; Game.map.py = C.DIR_FLEE_HAVEN.y;
+      s.kcal = Game.kcalCap() * 0.15; s.hydration = 80;
+      global.__policyRandom = global.__policyRandom || (() => 0.5);
+      const ctx = { notes: [] };
+      try { CAP.capable.upkeep(Game, ctx); } catch (e) { ctx.err = e.message; }
+      ok('A, wired: capable\'s upkeep heeds the warning', (ctx.capWarned || 0) >= 1 && (ctx.capHeedAte || 0) >= 1, JSON.stringify({ warned: ctx.capWarned, ate: ctx.capHeedAte, err: ctx.err }));
+    }
+  });
+
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

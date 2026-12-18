@@ -204,6 +204,17 @@ function turn(P, st) {
   if (boring && !v.acted && by('end:hold')) return press(by('end:hold'));
   // Dodge first: the card promised it misses you there.
   if (!st.dodged && by('move:clear')) { st.dodged = true; return press(by('move:clear')); }
+  // A blow winding up to land next that the card cannot place yet (not yet
+  // survived, so no "Out of ..." is offered): the scene shows the windup
+  // (the Highbeam Deer's "MOVE"), so move. A beam or line is aimed down a
+  // lane at you: a step to the side leaves it; anything else, a step back
+  // (lead 2026-12-17, w7's death anatomy). Once a turn. FB_NOTELLSTEP=1 is
+  // the A/B arm.
+  if (!st.dodged && v.moveLeft > 0 && process.env.FB_NOTELLSTEP !== '1' && foes.some(x => x.tell && x.tell.landsNext && !x.tell.firing)) {
+    const beam = foes.some(x => x.tell && x.tell.landsNext && x.tell.beam);
+    const mv = beam ? (pre('move:side:')[0] || by('move:back')) : (by('move:back') || pre('move:side:')[0]);
+    if (mv) { st.dodged = true; return press(mv); }
+  }
   // What you know works on it, once per foe per fight (the trick, as the
   // card names it); a strike it names is the target below.
   st.ctr = st.ctr || {};
@@ -244,7 +255,7 @@ function turn(P, st) {
   }
   // Nothing to hit: close in on the one that matters (only if it ends
   // within reach, or toward it).
-  if (v.moveLeft > 0 && !v.acted && !st.closed) {
+  if (v.moveLeft > 0 && !v.acted && !st.closed && !st.dodged) {
     const closes = pre('move:close:');
     const close = closes[0];
     if (close) { st.closed = true; return press(close); }

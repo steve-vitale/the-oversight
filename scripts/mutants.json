@@ -6928,6 +6928,146 @@
    "file": "src/js/betrayal.js",
    "find": "      if (p >= 0.5) {\n        const nicked = !_faster;",
    "replace": "      if (R() < p) {\n        const nicked = !_faster;"
+  },
+  {
+   "id": "instruments-capable-heed-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): capable's upkeep no longer heeds the bars (bearers starved beside full stores); test-bot-warnings.js must see the upkeep eat when warned",
+   "file": "scripts/policies/capable.js",
+   "find": "    try { heedWarnings(Game, ctx); carryOut(Game, ctx); } catch (e)",
+   "replace": "    try { carryOut(Game, ctx); } catch (e)",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-heed-no-home",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): warned away with an empty pack, the bearer stays out; test-bot-warnings.js must see the turn for home",
+   "file": "scripts/policies/capable.js",
+   "find": "    try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }",
+   "replace": "    void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-heed-inside-skipped",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): warned inside the hall, nothing is eaten (the doorstep step skips the inside); test-bot-warnings.js must see the meal",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (w.hungry) { try { C.competentEat(Game); } catch (e) { note(ctx, 'heed eat: ' + e.message); } }",
+   "replace": "  void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-carry-raw-meat",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): the food carried out includes raw meat (trichinosis on the road); test-bot-warnings.js must see none packed",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (fs === 'raw' && String(it.plantId || '').startsWith('meat_')) return -1;",
+   "replace": "    void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-carry-none",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): the bearer goes out with an empty pack; test-bot-warnings.js must see a day's food carried",
+   "file": "scripts/policies/capable.js",
+   "find": "  while (packKcalOf(Game) < CARRY_KCAL && guard++ < 12) {",
+   "replace": "  while (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-dodge-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): capable stands in a shown line (the Highbeam Deer's windup did 73-102 in one hit); test-bot-warnings.js must see the fight turn step out",
+   "file": "scripts/policies/capable.js",
+   "find": "  try { if (dodgeShownLine(Game, ctx, f, p, mons)) return true; } catch (e)",
+   "replace": "  try { if (false) return true; } catch (e)",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-dodge-unseen",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): the bot reads a telegraph the player is not shown; test-bot-warnings.js must see an unseen one ignored",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (!t || t.seen === false || !Array.isArray(t.cells)) continue;",
+   "replace": "    if (!t || !Array.isArray(t.cells)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-haven-hold",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): capable holds at Haven whatever the fight (realFlee's old hold); test-bot-warnings.js must see a flee decided on the Haven tile run",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (!dir) { try { dir = havenFleeDir(Game); }",
+   "replace": "  if (false) { try { dir = havenFleeDir(Game); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-choicebot-tell-stood",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): the card player stands through a windup it cannot place yet; test-bot-warnings.js must see it step",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  if (!st.dodged && v.moveLeft > 0 && process.env.FB_NOTELLSTEP !== '1' && foes.some(",
+   "replace": "  if (false && foes.some(",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-choicebot-closes-after-dodge",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): after stepping out of a windup the card player closes straight back in; test-bot-warnings.js must see it wait",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  if (v.moveLeft > 0 && !v.acted && !st.closed && !st.dodged) {",
+   "replace": "  if (v.moveLeft > 0 && !v.acted && !st.closed) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
   }
  ]
 }
