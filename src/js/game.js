@@ -7402,9 +7402,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.bumpTrust(vid, 1, 'fetched creek water');
       } else if (a.task === 'garden') {
         // GARDEN (depletion 2026-10-10): the farming build, worked by
-        // villagers. They tend every live plot (tending is the build's cost)
-        // and bring ripe harvests home at 0.8 efficiency. Sowing is the
-        // player's call — seed choice is knowledge, not labor.
+        // villagers. Older-save crops (cultivation version 1 and legacy)
+        // still come home at 0.8 x eff; version 2 harvests are what the bed
+        // grew, with no haircut (below).
         // GARDENS FROM REAL RATES (w9 2026-12-18; Steve: "Revamp garden
         // entirely."): a garden day is one person-day of real work, spent in
         // the order the beds need it: bring in what is ripe, clear a dead
@@ -7442,10 +7442,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         let tended = 0;
         if (budget > 0) { tended = this.gardenMaintain(vid); budget -= this.gardenLastWork || 0; }
         if (this.gardenMagicGate(vid).ok) this.cultivateGarden(vid);
+        // A day with nothing else in the beds goes to the next glazed light,
+        // when someone at Haven can work garden magic (gardenGlazeDue).
+        let glazed = false;
+        if (!n && !sown && !tended && !cleared && this.gardenGlazeDue(vid)) glazed = this.gardenGlaze(vid);
         if (kcal > 0) { try { if (this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought garden', eB); } }
         const did = [n ? `brings in ${n} bed${n === 1 ? '' : 's'} (+${kcal} kcal to the store)` : '', cleared ? `clears ${cleared} dead bed${cleared === 1 ? '' : 's'}` : '', tended ? `weeds ${tended} bed${tended === 1 ? '' : 's'}` : ''].filter(Boolean);
-        this.say(`🌱 ${first} works the garden${did.length ? ': ' + did.join(', ') : ''}.${bits.length ? ' ' + bits.join(' ') : ''}${!n && !sown && !tended && !cleared ? ' Nothing needed doing yet.' : ''}`);
-        if (n || sown || tended || cleared) {
+        if (!glazed) this.say(`🌱 ${first} works the garden${did.length ? ': ' + did.join(', ') : ''}.${bits.length ? ' ' + bits.join(' ') : ''}${!n && !sown && !tended && !cleared ? ' Nothing needed doing yet.' : ''}`);
+        if (n || sown || tended || cleared || glazed) {
           try { this.creditDeed && this.creditDeed(vid, 'gardening'); } catch (e) { console.warn('[tracks] deed', e); }
           this.bumpTrust(vid, 1, 'worked the garden');
         }
@@ -24478,7 +24482,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           }
         } catch (e) {}
         const thirsty = this.gardenNeedsWeeding(p, day) ? ' · thirsty' : '';
-        return `${name} (${state}${thirsty})`;
+        const glass = this.gardenUnderGlass && this.gardenUnderGlass(p) ? ' · under glass' : '';
+        return `${name} (${state}${thirsty}${glass})`;
       });
       let ripe = 0, needsTend = 0;
       for (const p of live) {
@@ -24486,7 +24491,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.gardenNeedsWeeding(p, day)) needsTend++;
       }
       return { capacity: this.gardenCapacity(), count: plots.length, live: live.length, empty: empty.length,
-               dead: dead.length, ripe, needsTend, lines };
+               dead: dead.length, ripe, needsTend, lines, lights: this.gardenLights ? this.gardenLights() : 0 };
     },
 
     // gardenGate(action): honest gates for the haven panel's garden buttons.
@@ -24502,6 +24507,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (action === 'make') return this.gardenMakeGate();
       if(action==='reclaim')return {ok:deadBedReady(),short:'no dead bed',reason:'No dead bed needs clearing.'};
       if(action==='cultivate'){const g=this.gardenMagicGate();return {ok:g.ok,short:'not ready',reason:g.why};}
+      if(action==='glaze'){const g=this.gardenGlazeGate();return {ok:g.ok,short:g.short||'',reason:g.reason||''};}
       function deadBedReady(){return plots.some(p=>p.dead);}
       if (action === 'sow') {
         if (!empty.length)
@@ -24557,6 +24563,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (gs.dead) choices.push(choice('reclaim', 'Clear a dead bed · 40 kcal'));
         const magic = this.gardenMagicPlan ? this.gardenMagicPlan() : null;
         if (magic && gs.live) choices.push(choice('cultivate', `Cultivate · ${magic.costKcal} kcal · ${magic.growth}d growth`));
+        // The greenhouse: a glazed light over the next bed, a day's work at a
+        // time (gardenGlaze). Offered while Haven can roof another bed.
+        if (gs.count && this.gardenLights() < this.gardenGlassCap()) choices.push(choice('glaze', `Glaze a light over bed ${this.gardenLights() + 1} · a day's work`));
         // The pantry and stores are in the hall (havenStoresAccess): the play
         // loop has no door, so the garden always offers the way back in.
         choices.push({ id: 'inside', label: 'Back into the hall', ok: true, reason: '' });
@@ -24592,6 +24601,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (id === 'harvest') return this.harvestGarden();
       if (id === 'reclaim') return this.reclaimGarden();
       if (id === 'cultivate') return this.cultivateGarden();
+      if (id === 'glaze') return this.gardenGlaze();
       return null;
     },
 

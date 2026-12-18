@@ -56,6 +56,9 @@ const has = k => args.includes(k);
 const GENEROUS = ['generous', 'open-handed', 'communal'];
 const SELFISH = ['selfish', 'hoarder', 'stingy', 'grudging', 'secretive'];
 const WORK_DAY_TICKS = 384; // three of the day's four parts
+// The fewest runs a goal judged on a subset of runs may read (gardens-worth-it):
+// the measurement plan's minimum pairs (balance-metrics.json, EVALUATION.md).
+const MIN_RUNS = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'balance-metrics.json'), 'utf8')).minimumPairs;
 
 function sourceHash() {
   const h = crypto.createHash('sha256');
@@ -162,16 +165,32 @@ const MEASURE = {
     return { met: ratio != null && gen.length >= t.minVillagersPerGroup && sel.length >= t.minVillagersPerGroup && ratio >= t.generousOverSelfishMin,
       metrics: { generous: gen.length, selfish: sel.length, generousWorkPerDay: r3(rate(gen)), selfishWorkPerDay: r3(rate(sel)), ratio: r3(ratio) } };
   },
+  // GARDENS WORTH IT FOR THE INVESTED GARDENER (Steve 2026-12-18, verbatim:
+  // "Growing things without garden magic should be basically pointless.";
+  // coordinator: the goal reads whether an invested gardener makes gardens
+  // worth it, and a plain gardener failing it is correct). Judged on the runs
+  // where garden magic was cast (player, keeper or another resident); with
+  // fewer of them than balance-metrics.json minimumPairs the verdict is
+  // unknown, never met. Plain-garden runs are reported beside it, never judged.
   'gardens-worth-it'(R, g) {
-    const gk = sum(R.none.map(r => (r.garden.playerKcal || 0) + (r.garden.villagerKcal || 0)));
-    const gd = sum(R.none.map(r => (r.garden.keeperDays || 0) + (r.garden.playerTicks || 0) / WORK_DAY_TICKS));
-    const fk = sum(R.none.map(r => r.forage.kcal)), fd = sum(R.none.map(r => r.forage.days));
-    const gpd = gd ? gk / gd : null, fpd = fd ? fk / fd : null;
-    const ratio = gpd != null && fpd ? gpd / fpd : null;
-    return { met: ratio != null && gd >= g.threshold.laborDaysMin && ratio >= g.threshold.ratioMin,
-      metrics: { gardenKcal: Math.round(gk), gardenWorkDays: r3(gd), gardenKcalPerDay: r3(gpd), forageKcalPerDay: r3(fpd), ratio: r3(ratio),
-        harvests: sum(R.none.map(r => r.garden.harvestEvents || 0)), bedsDiedToWeeds: sum(R.none.map(r => (r.garden.bedDeaths || {}).weeds || 0)),
-        casts: R.none.reduce((c, r) => { for (const [k, n] of Object.entries(r.garden.casts || {})) c[k] = (c[k] || 0) + n; return c; }, {}) } };
+    const casts = r => sum(Object.values((r.garden || {}).casts || {}));
+    const side = runs => {
+      const gk = sum(runs.map(r => (r.garden.playerKcal || 0) + (r.garden.villagerKcal || 0)));
+      const gd = sum(runs.map(r => (r.garden.keeperDays || 0) + (r.garden.playerTicks || 0) / WORK_DAY_TICKS));
+      const fk = sum(runs.map(r => r.forage.kcal)), fd = sum(runs.map(r => r.forage.days));
+      const gpd = gd ? gk / gd : null, fpd = fd ? fk / fd : null;
+      return { gk, gd, gpd, fpd, ratio: gpd != null && fpd ? gpd / fpd : null };
+    };
+    const invested = R.none.filter(r => casts(r) > 0), plain = R.none.filter(r => !(casts(r) > 0));
+    const minRuns = MIN_RUNS(), m = side(invested), p = side(plain);
+    const enough = invested.length >= minRuns;
+    const metrics = { investedRuns: invested.length, runs: R.none.length, minRuns,
+      gardenKcal: Math.round(m.gk), gardenWorkDays: r3(m.gd), gardenKcalPerDay: r3(m.gpd), forageKcalPerDay: r3(m.fpd), ratio: r3(m.ratio),
+      plainRuns: plain.length, plainGardenWorkDays: r3(p.gd), plainRatio: r3(p.ratio),
+      harvests: sum(invested.map(r => r.garden.harvestEvents || 0)), bedsDiedToWeeds: sum(R.none.map(r => (r.garden.bedDeaths || {}).weeds || 0)),
+      casts: R.none.reduce((c, r) => { for (const [k, n] of Object.entries(r.garden.casts || {})) c[k] = (c[k] || 0) + n; return c; }, {}) };
+    if (!enough) return { met: false, unknown: true, note: `${invested.length} runs cast garden magic, fewer than ${minRuns}`, metrics };
+    return { met: m.ratio != null && m.gd >= g.threshold.laborDaysMin && m.ratio >= g.threshold.ratioMin, metrics };
   },
   'info-both-ways'(R, g) {
     const t = g.threshold;

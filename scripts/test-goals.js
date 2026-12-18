@@ -116,11 +116,22 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   ok(!MEASURE['selfishness-by-personality']({ none: [run({ villagers: gen.map(x => Object.assign({}, x, { work: 400 })).concat(sel) })] }, G('selfishness-by-personality')).met, 'selfishness: no difference by personality -> not met');
 }
 {
-  const gr = (gk, kd) => run({ garden: { playerKcal: 0, villagerKcal: gk, keeperDays: kd, playerTicks: 0, harvestEvents: 1, bedDeaths: {}, casts: {} }, forage: { kcal: 6000, days: 10 } });
-  ok(MEASURE['gardens-worth-it']({ none: [gr(14000, 20)] }, G('gardens-worth-it')).met, 'gardens: 700 kcal a work-day against 600 foraging -> met');
-  ok(!MEASURE['gardens-worth-it']({ none: [gr(6000, 20)] }, G('gardens-worth-it')).met, 'gardens: 300 kcal a work-day against 600 foraging -> not met');
-  ok(!MEASURE['gardens-worth-it']({ none: [gr(1400, 2)] }, G('gardens-worth-it')).met, 'gardens: too little garden work to judge -> not met');
-  ok(MEASURE['gardens-worth-it']({ none: [run({ garden: { playerKcal: 7000, villagerKcal: 0, keeperDays: 0, playerTicks: 384 * 10, harvestEvents: 1, bedDeaths: {}, casts: {} }, forage: { kcal: 6000, days: 10 } }), gr(7000, 10)] }, G('gardens-worth-it')).met, 'gardens: the player\'s garden time counts as work-days at 384 ticks');
+  // gardens-worth-it reads the invested gardener (w9 2026-12-18, changed on
+  // purpose; Steve: "Growing things without garden magic should be basically
+  // pointless."): only runs where garden magic was cast are judged, at least
+  // balance-metrics.json minimumPairs of them, else unknown; plain-garden runs
+  // are reported beside it.
+  const MIN = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'balance-metrics.json'), 'utf8')).minimumPairs;
+  const gr = (gk, kd, casts = { player: 1 }) => run({ garden: { playerKcal: 0, villagerKcal: gk, keeperDays: kd, playerTicks: 0, harvestEvents: 1, bedDeaths: {}, casts }, forage: { kcal: 6000, days: 10 } });
+  const n = (k, f) => Array.from({ length: k }, f);
+  ok(MEASURE['gardens-worth-it']({ none: n(MIN, () => gr(2100, 3)) }, G('gardens-worth-it')).met, 'gardens: 700 kcal a work-day against 600 foraging in the invested runs -> met');
+  ok(!MEASURE['gardens-worth-it']({ none: n(MIN, () => gr(900, 3)) }, G('gardens-worth-it')).met, 'gardens: 300 kcal a work-day against 600 foraging -> not met');
+  ok(!MEASURE['gardens-worth-it']({ none: n(MIN, () => gr(140, 0.2)) }, G('gardens-worth-it')).met, 'gardens: too little garden work to judge -> not met');
+  ok(MEASURE['gardens-worth-it']({ none: [run({ garden: { playerKcal: 7000, villagerKcal: 0, keeperDays: 0, playerTicks: 384 * 10, harvestEvents: 1, bedDeaths: {}, casts: { keeper: 2 } }, forage: { kcal: 6000, days: 10 } })].concat(n(MIN - 1, () => gr(1400, 2))) }, G('gardens-worth-it')).met, 'gardens: the player\'s garden time counts as work-days at 384 ticks');
+  const few = MEASURE['gardens-worth-it']({ none: n(MIN - 1, () => gr(14000, 20)).concat(n(4, () => gr(0, 20, {}))) }, G('gardens-worth-it'));
+  ok(!few.met && few.unknown && few.metrics.investedRuns === MIN - 1, 'gardens: fewer invested runs than minimumPairs -> unknown, never met');
+  const mix = MEASURE['gardens-worth-it']({ none: n(MIN, () => gr(2100, 3)).concat(n(MIN, () => gr(100, 20, { player: 0, keeper: 0, other: 0 }))) }, G('gardens-worth-it'));
+  ok(mix.met && mix.metrics.investedRuns === MIN && mix.metrics.plainRuns === MIN && mix.metrics.plainRatio < 0.1, 'gardens: plain-garden runs are left out of the verdict and reported beside it (plainRatio)');
 }
 {
   ok(Math.abs(spearman([1, 2, 3, 4], [10, 20, 30, 40]) - 1) < 1e-9 && Math.abs(spearman([1, 2, 3, 4], [4, 3, 2, 1]) + 1) < 1e-9, 'spearman: perfect and reversed ranks');
