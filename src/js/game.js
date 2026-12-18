@@ -166,6 +166,8 @@
   // The same six reserved cells serve plot interactions and door placement.
   const havenGardenIndex = (x, y) => x < 3 || x > 5 || y < 0 || y > 2 ? -1 : y === 0 ? 6 + x - 3 : (y - 1) * 3 + x - 3;
   const DAY_PARTS = ['dawn', 'midday', 'dusk', 'night'];
+  // Standing asks with a once-a-day shape (resolveAssignments): a hunt's stalk, the racks, the garden's keeping.
+  const STANDING_ONCE_A_DAY = ['hunt', 'cook', 'garden'];
   const DAY_PART_HINT = {
     dawn: 'The world wakes. Animals are active.',
     midday: 'Honest work hours. Heat builds.',
@@ -6803,6 +6805,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // resolve all assignments at end of day-part. Each assigned villager
     // executes. Results reported. Danger is real.
+    // standingAskDue(a): is this standing ask worked this part turn? Each
+    // part, once (a part key); hunt, cook and garden once a day, at the turn
+    // into night.
+    standingAskDue(a) {
+      if (!a) return false;
+      const today = (this.state.scholar || {}).day || 0;
+      if (STANDING_ONCE_A_DAY.includes(a.task)) return this.dayPart >= 2 && a.lastDay !== today;
+      return a.lastPart !== today * 4 + (this.dayPart || 0);
+    },
     resolveAssignments() {
       const v = this.state.village;
       // Green hands first (strongest magic casts), then the caretaker's day.
@@ -6817,11 +6828,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // are deleted from assignments as they resolve).
       try {
         const asg0 = v.assignments || {};
-        // Standing asks are worked once a day (below): the crew is out together
-        // on the turn their asks are worked, not every part.
-        const d0 = this.state.scholar.day || 0, last0 = this.dayPart >= 2;
+        // The crew is out together on the turns their standing asks are
+        // worked (below: each part, a hunt once a day).
         this._outdoorCrew = Object.keys(asg0).filter(rid =>
-          ['patrol', 'scout', 'hunt', 'forage'].includes((asg0[rid] || {}).task) && last0 && (asg0[rid] || {}).lastDay !== d0);
+          ['patrol', 'scout', 'hunt', 'forage'].includes((asg0[rid] || {}).task) && this.standingAskDue(asg0[rid]));
       } catch (e) { this._outdoorCrew = []; }
       // TASK LEADS: domains you yielded run themselves. The lead works their
       // domain every part — building their own power base, on your behalf.
@@ -6844,19 +6854,25 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // STANDING ASKS (w13 2026-12-18, agreed with w9): an ask is the
       // person's work each day until the player changes it (assignTask), the
       // person refuses (their trust under the task's gate, a cause, never a
-      // roll) or they can't (gone, or too hurt for outdoor work). It is
-      // worked once a day, never once a part: on a day the person did the
-      // task as their own objective (v.workedToday, stamped when they commit
-      // to it), that was the day's work; otherwise one part stands in for it
-      // at the turn into night, after the day's own work is in.
+      // roll) or they can't (gone, or too hurt for outdoor work). The brain
+      // binds them to it all day (villager-brain assignFeedCandFor), so it
+      // is worked each part, a part of work at the rate the per-part asks
+      // always had; work with a once-a-day shape (a hunt's stalk, the racks,
+      // the garden's keeping) once, at the turn into night. On a day the
+      // person did the task as their own objective (v.workedToday, stamped
+      // when they commit to it), that was the day's work.
+      // (Once a day for everything left Haven short: wood for the hearth's
+      // boiling and water came in at a third of the rate, and in the 16-seed
+      // panel the capable bearer was under 15% water on 39% of days against
+      // 16%.)
       const today = this.state.scholar.day || 0;
-      const lastTurn = this.dayPart >= 2;
+      const partKey = today * 4 + (this.dayPart || 0);
       let workedN = 0;
       for (const vid of ids) {
         const a = asg[vid];
         // must be alive and still in roster
         if (!(v.roster || []).includes(vid)) { delete asg[vid]; continue; }
-        if (a.lastDay === today) continue;
+        if (!this.standingAskDue(a)) continue;
         // SHELTER (2026-10-16): mustered villagers are inside, not working.
         // The assignment is KEPT (not deleted) — they resume it on release.
         // This is the verb's honest cost: shelter trades production for lives.
@@ -6882,16 +6898,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           delete asg[vid]; continue;
         }
         const wt = (v.workedToday || {})[vid];
-        if (wt && wt.day === today && wt.task === a.task) { a.lastDay = today; workedN++; continue; }
-        if (!lastTurn) continue;
+        if (wt && wt.day === today && wt.task === a.task) { if (a.lastDay !== today) workedN++; a.lastDay = today; a.lastPart = partKey; continue; }
         if ((v.away || {})[vid]) continue; // out on a trip of their own: the ask waits
         // A copy: the resolver may redirect the day's work (prodThrottle),
         // which must not rewrite the standing ask.
-        // parts: the day's three parts were the ask's (water reads them as
-        // carries; work with a once-a-day shape, a hunt's stalk or the racks,
-        // ignores it).
-        try { this.resolveOneAssignment(vid, Object.assign({}, a, { parts: 3 })); } catch (e) { console.warn('[assign] resolve', e); delete asg[vid]; continue; }
-        a.lastDay = today;
+        try { this.resolveOneAssignment(vid, Object.assign({}, a)); } catch (e) { console.warn('[assign] resolve', e); delete asg[vid]; continue; }
+        a.lastDay = today; a.lastPart = partKey;
         workedN++;
         if (a.task === 'cook') (v.homeCookDay = v.homeCookDay || {})[vid] = today;
       }
@@ -7429,13 +7441,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // carry in what Haven has (buckets, yoke, cart), by their body and
         // skill, in what the season leaves in the creek. No roll.
         const _carry = this.waterCarryL ? this.waterCarryL(vid, eff) : Math.max(2, Math.round(12 * eff));
-        // A DAY AT THE CREEK (w13 2026-12-18): a standing ask is worked once
-        // a day, but the person's whole day is the ask (the brain binds them
-        // to it), so the day's work is a carry for each part of it (a.parts,
-        // set by resolveAssignments), until the cistern is full. One carry a
-        // part is the rate the per-part asks always had.
-        const _trips = Math.max(1, Math.min(3, Math.floor(Number(a.parts) || 1)));
-        const liters = _ccOff ? _carry * _trips : Math.min(_carry * _trips, room);
+        const liters = _ccOff ? _carry : Math.min(_carry, room);
         const added = Math.min(liters, room);
         vw.dirty += added;
         // TELEMETRY (sim-cisterncheck-b): overflow-haul measurement — trips
@@ -7446,8 +7452,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           v.cisternOverflowL = (v.cisternOverflowL || 0) + (liters - added);
         }
         this.say(added >= liters
-          ? (_trips > 1 ? `💧 ${first} spends the day at the creek: ${liters}L of creek water. Risky until the hearth boils it.`
-            : `💧 ${first} returns with ${liters}L of creek water. Risky until the hearth boils it.`)
+          ? `💧 ${first} returns with ${liters}L of creek water. Risky until the hearth boils it.`
           : `💧 ${first} returns with ${liters}L, but the cistern only holds ${added}L more.`);
         this.bumpTrust(vid, 1, 'fetched creek water');
       } else if (a.task === 'garden') {
