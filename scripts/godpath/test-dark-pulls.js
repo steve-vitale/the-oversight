@@ -250,6 +250,17 @@ const K = require('./lib'), T = K.reporter('dark-pulls');
   const corr0 = G.corruptionOf(G.villagerId), tf0 = v.trust[f];
   G.havenAnswer('mouths', 'send');
   T.ok('sending them away: they go, the lead\'s corruption rises, their friend trusts the lead less', !v.roster.includes(e) && G.corruptionOf(G.villagerId) > corr0 && v.trust[f] < tf0, `${corr0}->${G.corruptionOf(G.villagerId)} ${tf0}->${v.trust[f]}`);
+  // an ask that lapsed because the one named went out is not a new question
+  revive(e); calm(); famine();
+  setTemper(a, 'restless'); G.npcNeeds(a).hunger = 100; v.trust[a] = 0; G.addNpcCorruption(a, 50, 'test');
+  v.contribHist = {}; for (const id of people) v.contribHist[id] = [{ day: 1, actual: 2000, expected: 2000 }];
+  v.contribHist[e] = [{ day: 1, actual: 100, expected: 2000 }];
+  for (let i = 0; i < 6 && !G.darkPendingMouths(); i++) { dawn(); famine(); }
+  const lapse0 = v.dark.acts.filter(x => x.kind === 'mouths_ask').length;
+  if (v.dark.pendingMouths) v.dark.pendingMouths.mouth = 'gone_on_the_road';
+  G.darkPendingMouths();
+  for (let i = 0; i < 4; i++) { dawn(); famine(); }
+  T.ok('one famine asks once: a lapsed ask is not asked again', lapse0 >= 1 && v.dark.acts.filter(x => x.kind === 'mouths_ask').length === lapse0 && !G.darkPendingMouths(), `${lapse0} -> ${v.dark.acts.filter(x => x.kind === 'mouths_ask').length}`);
   // control: a fed Haven never asks
   revive(e); calm();
   for (let i = 0; i < 10; i++) { dawn(); }

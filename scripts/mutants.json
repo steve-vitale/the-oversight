@@ -12687,8 +12687,21 @@
    "area": "brain",
    "why": "w12 2026-12-18 dark pulls: the fewer-mouths question belongs to the famine; only a fed Haven ends it (no evening ask every day a famine flickers)",
    "file": "src/js/darkPulls.js",
-   "find": "        if (level === 0) { d.pendingMouths = null; d.mouthsFed = null; }",
-   "replace": "        d.pendingMouths = null; d.mouthsFed = null;",
+   "find": "        if (level === 0) { d.pendingMouths = null; d.mouthsFed = null; d.famineAsked = null; }",
+   "replace": "        d.pendingMouths = null; d.mouthsFed = null; d.famineAsked = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-famine-asks-again",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: one famine asks once, even when an ask lapsed because someone went out",
+   "file": "src/js/darkPulls.js",
+   "find": "      if (u >= n(K.act) && !d.pendingMouths && !d.famineAsked) {",
+   "replace": "      if (u >= n(K.act) && !d.pendingMouths) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-dark-pulls.js"

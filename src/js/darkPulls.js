@@ -465,7 +465,7 @@
         for (const k of Object.keys(d.urge)) if (/>mouths$/.test(k)) this._darkUrge(k, -1);
         // only a fed Haven ends the famine's question (a day or two of food
         // between empty shelves is the same famine): the next one is new
-        if (level === 0) { d.pendingMouths = null; d.mouthsFed = null; }
+        if (level === 0) { d.pendingMouths = null; d.mouthsFed = null; d.famineAsked = null; }
         return out;
       }
       // an ask left unanswered two days: Haven is still feeding everyone
@@ -521,12 +521,15 @@
       }
       if (!best) return out;
       const { by, m, p, u } = best;
-      if (u >= n(K.act) && !d.pendingMouths) {
+      // one famine asks once: an ask that lapsed because someone went out
+      // on the road is not a new question
+      if (u >= n(K.act) && !d.pendingMouths && !d.famineAsked) {
         let eats = 2000;
         try { eats = n(((this.getPerson ? this.getPerson(m.id) : null) || {}).kcalPerDay) || 2000; } catch (e) { warn('eats', e); }
         let brings = null;
         try { brings = this.foodLately ? this.foodLately(m.id) : null; } catch (e) { warn('brings', e); }
         d.pendingMouths = { by, mouth: m.id, day: dayOf(this), eats, brings };
+        d.famineAsked = dayOf(this);
         this._darkLog(by, 'mouths_ask', m.id, p, true);
         out.asked++;
       }
