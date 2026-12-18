@@ -1511,6 +1511,21 @@ function readNight(P, ctx) {
     ctx.plTheftDay = (P.st().scholar || {}).day || 0;
     bump(ctx, 'plTheftRead');
   }
+  // Sims silence the game's narration (sim-harness: say is a no-op), so the
+  // line above never reaches the log there. The game marks the night it says
+  // "Something went missing from the pantry in the night" (corruption.js:
+  // the stage-0 theft sets the stage to 1); that mark is what the player was
+  // told. Who it was stays unread: only that a theft happened, once each.
+  const ps = ((P.st().village || {})._psychoState) || {};
+  const was = ctx.plTheftStage || (ctx.plTheftStage = {});
+  for (const k of Object.keys(ps)) {
+    const stg = (ps[k] && ps[k].stage) || 0;
+    if (stg >= 1 && !(was[k] >= 1) && !log.some(e => e && seen.has(e) && /went missing from the pantry/.test(String(e.text != null ? e.text : e)))) {
+      ctx.plTheftDay = (P.st().scholar || {}).day || 0;
+      bump(ctx, 'plTheftMarked');
+    }
+    was[k] = stg;
+  }
 }
 function watchReasons(P, ctx) {
   const d = (P.st().scholar || {}).day || 0, out = [];

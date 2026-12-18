@@ -7138,6 +7138,48 @@
     }
    ],
    "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-playloop-theft-mark-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (f), the watch: sims silence say, so the night theft line never reaches the log; the game's own mark of the night it said it is what the player was told; test-playloop-sense.js must see the marked theft post a watch",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (stg >= 1 && !(was[k] >= 1) && !log.some(",
+   "replace": "    if (false && !log.some(",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-theft-mark-twice",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (f), the watch: sims silence say, so the night theft line never reaches the log; the game's own mark of the night it said it is what the player was told; a theft both said and marked counts once",
+   "file": "scripts/policies/playloop.js",
+   "find": "&& !log.some(e => e && seen.has(e) && /went missing from the pantry/.test(String(e.text != null ? e.text : e)))) {",
+   "replace": ") {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-theft-mark-again",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (f), the watch: sims silence say, so the night theft line never reaches the log; the game's own mark of the night it said it is what the player was told; each marked theft counts once however often the night is read",
+   "file": "scripts/policies/playloop.js",
+   "find": "    was[k] = stg;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
   }
  ]
 }

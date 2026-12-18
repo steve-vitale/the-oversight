@@ -355,7 +355,7 @@ function monsterP(sd, o) {
     const WP = (o) => {
       o = o || {};
       const asked = [];
-      const village = { visitors: o.visitors || [], assignments: o.asg || {} };
+      const village = { visitors: o.visitors || [], assignments: o.asg || {}, _psychoState: o.psycho || {} };
       return { asked, view: { log: o.log || [] },
         st: () => ({ scholar: { day: o.day == null ? 20 : o.day }, village }),
         status: () => ({ pantryDays: o.days == null ? 4 : o.days, rosterCount: o.roster == null ? 10 : o.roster }),
@@ -376,6 +376,17 @@ function monsterP(sd, o) {
     S.readNight(t.P, cx);
     ok('the watch: a night theft read posts a watch, and the line counts once', t.who === 'nat' && cx.plTheftRead === 1 && cx.plWatchFor_theft === 1, JSON.stringify(cx));
     ok('the watch: the theft reason ends after a week', S.watchReasons(WP({ day: 38 }), cx).length === 0 && S.watchReasons(WP({ day: 37 }), cx).join() === 'theft');
+    // Sims silence say: the game's own mark of the night it said the theft line.
+    const cm = {};
+    t = run({ day: 40, psycho: { q: { stage: 1, lastActDay: 40 } } }, cm);
+    S.readNight(t.P, cm);
+    ok('the watch: with the log silent, the night the game marked a theft posts a watch, once', t.who === 'nat' && cm.plTheftMarked === 1 && cm.plWatchFor_theft === 1 && cm.plTheftDay === 40, JSON.stringify(cm));
+    const cb = {};
+    run({ log: nightLog.slice(), day: 40, psycho: { q: { stage: 1, lastActDay: 40 } } }, cb);
+    ok('the watch: a theft both said and marked counts once', cb.plTheftRead === 1 && !cb.plTheftMarked, JSON.stringify(cb));
+    const cz = {};
+    run({ day: 40, psycho: { q: { stage: 0 } } }, cz);
+    ok('the watch: no theft marked, none read', !cz.plTheftMarked && cz.plTheftDay == null, JSON.stringify(cz));
     t = run({ days: 20, refuse: ['nat'] });
     ok('the watch: a refusal moves to the next on the card', t.who === 'busy' && t.P.asked.join() === 'nat:ask:patrol,busy:ask:patrol', JSON.stringify(t.P.asked));
     t = run({ days: 20, asg: { plain: { task: 'patrol' } } });
