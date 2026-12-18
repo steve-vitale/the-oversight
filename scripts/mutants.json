@@ -5396,6 +5396,20 @@
     }
    ],
    "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "food-ask-specialist-own-say",
+   "area": "food",
+   "why": "the bearer asking a specialist must still run and be said: a quiet say for the hands that falls back to itself overflows the stack on every player ask (caught in quick 2026-12-17)",
+   "file": "src/js/food.js",
+   "find": "      const say = hands ? () => {} : (m => this.say(m));",
+   "replace": "      const say = hands ? () => {} : (m => say(m));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-counter-hands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
   }
  ]
 }

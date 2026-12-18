@@ -1350,7 +1350,7 @@
     askSpecialist(vid, idx, container, forceTask, opts) {
       const inv = container || this.state.scholar.inventory;
       const hands = !!(opts && opts.hands);
-      const say = hands ? () => {} : (m => say(m));
+      const say = hands ? () => {} : (m => this.say(m));
       const it = inv[idx];
       if (!it) return null;
       const task = forceTask

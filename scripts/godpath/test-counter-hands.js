@@ -122,5 +122,17 @@ const K = require('./lib'), T = K.reporter('counter hands');
   const ra = G.counterHandsTurn();
   T.ok('with the bearer away from Haven, nothing is done', !Object.keys(ra.done).length && G.prepStash().length === 4);
 
+  // 8. The bearer's own ask is unchanged by the hands: asking A to clean the
+  // carcass is still the bearer's time and is still said. (The hands' quiet
+  // say once called itself, so every player ask threw a stack overflow.)
+  st = scene('off');
+  const said = [], say0 = G.say;
+  G.say = function (m) { said.push(String(m)); return say0.apply(this, arguments); };
+  const t0 = G.state.scholar.dayTicks;
+  let askErr = null;
+  try { G.askSpecialist(A, 0, st); } catch (e) { askErr = e; } finally { G.say = say0; }
+  T.ok('the bearer asking a specialist runs: no error, the carcass is cleaned', !askErr && st.some(it => it.foodState === 'cleaned' && it.plantId === 'meat_white_tailed_deer'), String(askErr && askErr.message) + ' ' + JSON.stringify(kinds()));
+  T.ok('and is said and costs the bearer time', said.length > 0 && G.state.scholar.dayTicks > t0, JSON.stringify(said.slice(-2)));
+
   T.done();
 })().catch(e => { console.error(e.stack || e); process.exitCode = 1; });
