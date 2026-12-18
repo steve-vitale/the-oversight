@@ -126,6 +126,12 @@ function surface(Game) {
   P.equipment = () => (globalThis.Scattering && globalThis.Scattering.equipment) || null;
   P.personality = () => { try { const p = Game.getPerson(Game.villagerId); return (p && p.personality) || {}; } catch (e) { return {}; } };
   P.wearKeepsakes = (ctx) => wearKeepsakes(Game, ctx);
+  // The ability sheet a player reads (abilities.json: what an action does,
+  // whom it targets) and the game's own build read (villager-build.js
+  // buildScore, the one scoring function for the player's bots and every
+  // villager): how far an ability belongs to the build the bearer holds.
+  P.abilityAct = (aid, act) => { const a = (Game.data.abilities || []).find(x => x.id === aid); return a ? ((a.actions || []).find(x => x.id === act) || null) : null; };
+  P.buildScore = (aid) => { try { return typeof Game.buildScore === 'function' ? (Game.buildScore('player', aid) || 0) : 0; } catch (e) { return 0; } };
   return P;
 }
 
@@ -889,6 +895,63 @@ function talkAtHaven(Game, P, ctx) {
   bump(ctx, 'plTalks', (ctx.capConvos || 0) - before);
 }
 
+// The build's fight kit (w7, 2026-12-17: a juggernaut almost never pressed
+// rage, trade of blows or unbreakable: the choice bot scored abilities by
+// the grid player's fixed plan, where a general verb or a plain blow
+// outranks them). Each ability action on the card is read from the ability
+// sheet (what it does) and ranked by the game's buildScore (how far it
+// belongs to the build held), and used where its sheet says it pays: a
+// blow-loader ("your next strikes deal ...") with a blow in reach against a
+// foe that still looks strong, once a fight; a cash-in once the fight has
+// cost a quarter of your health; a guard when a blow lands next; a mend when
+// under half. A plan verb the build ranks higher keeps its turn. PL_NOBUILDKIT=1 is the
+// A/B arm (the plan alone).
+const KIT = [
+  { kind: 'load', re: /next (?:\w+ )?(?:strikes?|attacks?|blows?|hits?)|double damage|\+\d+% damage/i },
+  { kind: 'cash', re: /cash in|bonus damage equal/i },
+  { kind: 'guard', re: /incoming damage|reduce (?:the )?next/i },
+  { kind: 'mend', re: /\bheal|\bmend|restore \d+/i },
+];
+const KIT_STRONG = 0.4, KIT_CASH = 0.25, KIT_MEND = 0.5;
+function buildKit(P, ctx) {
+  if (process.env.PL_NOBUILDKIT) return null;
+  return (v, st, plan, strikesNow) => {
+    const sc = v.scene || {}, you = sc.you || {};
+    const kcal = you.kcal || 0;
+    if (kcal < 500) return null; // the hunger gate refuses every ability
+    const hpf = you.maxHp ? you.hp / you.maxHp : 1;
+    const look = { unhurt: 1, hurt: 0.82, 'badly hurt': 0.55, staggering: 0.27, 'nearly down': 0.07 };
+    const foeHp = Math.max(0, ...(sc.foes || []).map(f => (f.hp != null ? f.hp : (look[f.look] != null ? look[f.look] : 1))));
+    const lands = (sc.foes || []).some(f => f.tell && f.tell.landsNext);
+    const taken = Math.max(0, (st.hp0 || you.hp || 0) - (you.hp || 0)) / Math.max(1, you.maxHp || 100);
+    const done = (st.kit = st.kit || {});
+    let best = null;
+    for (const c of (v.choices || []).filter(x => /^act:ability:/.test(x.id))) {
+      const key = c.id.slice('act:ability:'.length).split(':')[0];
+      if (st.used['refused:' + key]) continue;
+      const [aid, act] = key.split('.');
+      const a = P.abilityAct(aid, act);
+      if (!a) continue;
+      const k = KIT.find(x => x.re.test(String(a.effect || '')));
+      if (!k) continue;
+      const kc = (c.cost && c.cost.kcal) || 0;
+      if (kc && kcal < 500 + kc + 50) continue;
+      let go = false;
+      if (k.kind === 'load') go = !done[key] && !st.loaded && strikesNow.length > 0 && foeHp >= KIT_STRONG && !(/take \d+ damage/i.test(a.effect) && hpf < 0.6);
+      else if (k.kind === 'cash') go = !done[key] && strikesNow.length > 0 && taken >= KIT_CASH;
+      else if (k.kind === 'guard') go = lands && done[key] !== st.turn;
+      else if (k.kind === 'mend') go = !done[key] && hpf < KIT_MEND;
+      if (!go) continue;
+      const bs = P.buildScore(aid);
+      if (!best || bs > best.bs) best = { c, key, bs, kind: k.kind };
+    }
+    if (!best) return null;
+    if (plan && P.buildScore(plan.key.split('.')[0]) > best.bs) return null;
+    st.kit[best.key] = best.kind === 'guard' ? st.turn : 1;
+    st.kitWant = { id: best.c.id, key: best.key };
+    return { c: best.c, key: best.key, sc: 5, loads: best.kind === 'load' };
+  };
+}
 // One press of the fight's choices (the place scene's buttons). A press
 // that changes nothing ends the turn the way the screen's Hold/Stay does.
 // An army beside you (a titan muster) is a fight you chose to stand in.
@@ -897,7 +960,7 @@ function choiceFight(P, ctx) {
   if (!v || !v.mine) return false;
   if (!ctx.plFight || ctx.plFight.id !== v.fight) {
     const army = ((v.scene && v.scene.allies) || []).some(a => a.kind === 'ally');
-    ctx.plFight = { id: v.fight, st: FB.state({ committed: army }) };
+    ctx.plFight = { id: v.fight, st: FB.state({ committed: army, build: buildKit(P, ctx) }) };
     bump(ctx, 'plChoiceFights');
     strangerMet(P, ctx, v);
   }
@@ -905,6 +968,10 @@ function choiceFight(P, ctx) {
   const look = (x) => JSON.stringify(x && x.mine ? [x.round, x.moveLeft, x.acted, x.scene && x.scene.you.x, x.scene && x.scene.you.y] : null);
   const before = look(v);
   try { FB.turn(P, ctx.plFight.st); } catch (e) { note(ctx, 'choice turn: ' + e.message); }
+  // The kit's verb counts once it is on the card's log (pressed, not just named).
+  const fst = ctx.plFight.st;
+  if (fst.kitWant && fst.log[fst.log.length - 1] === fst.kitWant.id) { bump(ctx, 'plKitUsed'); bump(ctx, 'plKit_' + fst.kitWant.key); }
+  fst.kitWant = null;
   bump(ctx, 'plChoicePresses');
   const w = P.fightChoices();
   if (!w || !w.mine || look(w) !== before) return true;
@@ -1484,4 +1551,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, FOOD_ACTS } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, FOOD_ACTS } };

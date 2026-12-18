@@ -5453,6 +5453,48 @@
     }
    ],
    "mustKill": "Steve: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "instruments-playloop-buildkit-unwired",
+   "area": "instruments",
+   "why": "the play loop fights with the grid player's fixed plan only, so a juggernaut almost never presses rage, trade of blows or unbreakable (w7, 2026-12-17); test-playloop-sense.js must see the build's verbs pressed in a real fight",
+   "file": "scripts/policies/playloop.js",
+   "find": "st: FB.state({ committed: army, build: buildKit(P, ctx) })",
+   "replace": "st: FB.state({ committed: army })",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"I love the broken builds component of roguelites.\""
+  },
+  {
+   "id": "instruments-playloop-buildkit-unranked",
+   "area": "instruments",
+   "why": "the kit takes the first ability its sheet allows, not the one the build ranks highest (buildScore); test-playloop-sense.js must see the higher-ranked loader taken whatever the card order",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (!best || bs > best.bs) best = { c, key, bs, kind: k.kind };",
+   "replace": "      if (!best) best = { c, key, bs, kind: k.kind };",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"I love the broken builds component of roguelites.\""
+  },
+  {
+   "id": "instruments-choicebot-build-hook-ignored",
+   "area": "instruments",
+   "why": "the fight bot asks the build kit and then plays the plan anyway, so the build's verbs never reach the card; test-playloop-sense.js must see them pressed in a real fight",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "    if (bk) return pressAbility(bk);",
+   "replace": "    if (bk && false) return pressAbility(bk);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"I love the broken builds component of roguelites.\""
   }
  ]
 }

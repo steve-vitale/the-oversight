@@ -284,6 +284,30 @@ function monsterP(sd, o) {
     ok('the Table: a door at its price is taken on day 40', PL.field.surface(strong).tableJudge() === true);
   }
 
+  // (b, w7 2026-12-17) The build's fight kit: the abilities the build holds,
+  // read from their sheets and ranked by buildScore.
+  {
+    const A = { 'rage.unleash_rage': 'Your next three strikes deal double damage.', 'unbreakable.brace': 'Plant your feet. Reduce next incoming damage by 60%.', 'trade_of_blows.settle_debt': 'Cash in: deal bonus damage equal to 50% of damage taken this fight. Once per fight.', 'game_sense.read_stance': 'Read its stance.', 'trade_of_blows.open_trade': 'Take 10 damage voluntarily. Your next 3 attacks deal +50% damage.' };
+    const BS = { rage: 8, unbreakable: 7, trade_of_blows: 9, game_sense: 2, scream_cheese: 9.5 };
+    const P = { abilityAct: (aid, act) => (A[aid + '.' + act] ? { effect: A[aid + '.' + act] } : null), buildScore: (aid) => BS[aid] || 0 };
+    const card = (o) => ({ scene: { you: { hp: o.hp || 90, maxHp: 100, kcal: o.kcal == null ? 3000 : o.kcal }, foes: [{ key: 'm_0', look: o.look || 'unhurt', tell: o.tell ? { landsNext: true } : null }] },
+      choices: (o.ab || ['rage.unleash_rage', 'unbreakable.brace', 'game_sense.read_stance']).map(k => ({ id: 'act:ability:' + k, cost: { kcal: 20 } })) });
+    const strike = [{ id: 'act:strike:m_0' }];
+    const pick = (o, plan, st) => { const k = S.buildKit(P, {}); st = st || { used: {}, turn: 1, hp0: 100, loaded: false }; const r = k(card(o), st, plan || null, o.reach === false ? [] : strike); return r && r.key; };
+    ok('the kit: rage before the blow against a strong foe in reach', pick({}) === 'rage.unleash_rage');
+    ok('the kit: of two loaders, the one the build ranks higher', pick({ ab: ['rage.unleash_rage', 'trade_of_blows.open_trade'] }) === 'trade_of_blows.open_trade' && pick({ ab: ['trade_of_blows.open_trade', 'rage.unleash_rage'] }) === 'trade_of_blows.open_trade');
+    ok('the kit: no rage on a foe nearly down, nor with nothing in reach, nor under the hunger gate', !pick({ look: 'nearly down' }) && !pick({ reach: false }) && !pick({ kcal: 400 }));
+    ok('the kit: a guard when its blow lands next', pick({ tell: true, ab: ['unbreakable.brace', 'game_sense.read_stance'] }) === 'unbreakable.brace');
+    ok('the kit: a cash-in once the fight has cost a quarter of your health', pick({ hp: 70, ab: ['trade_of_blows.settle_debt'] }) === 'trade_of_blows.settle_debt' && !pick({ hp: 90, ab: ['trade_of_blows.settle_debt'] }));
+    const st = { used: {}, turn: 1, hp0: 100, loaded: false };
+    pick({}, null, st);
+    ok('the kit: a loader once a fight', !pick({ ab: ['rage.unleash_rage'] }, null, st));
+    ok('the kit: a plan verb the build ranks higher keeps its turn', !pick({}, { key: 'scream_cheese.scream' }) && pick({}, { key: 'game_sense.read_stance' }) === 'rage.unleash_rage');
+    const was = process.env.PL_NOBUILDKIT; process.env.PL_NOBUILDKIT = '1';
+    const off = S.buildKit(P, {}); if (was == null) delete process.env.PL_NOBUILDKIT; else process.env.PL_NOBUILDKIT = was;
+    ok('the kit: PL_NOBUILDKIT=1 is the plan alone', off === null);
+  }
+
   // Real engine: gear (5) and the Table's score (11).
   const { Game } = await loadGame({ seed: 61901, mode: 'test-playloop-sense', fullTelemetry: false });
   await setupGame(Game);
@@ -335,6 +359,26 @@ function monsterP(sd, o) {
     } else ok('the evening at Haven drinks and eats (skipped: the bearer is not home)', false, 'set-up left the bearer away');
   });
   function Scattering_slot(d) { try { return globalThis.Scattering.equipment.slotForItem(d); } catch (e) { return null; } }
+
+  // (b) Real engine: a bearer holding rage, trade of blows and unbreakable
+  // uses them in a fight in place (the fixture starts a fresh run each meet);
+  // with PL_NOBUILDKIT=1 the same fights use none.
+  {
+    const F = require(path.join(ROOT, 'scripts', 'lib', 'fight-fixture.js'));
+    const K = require(path.join(ROOT, 'scripts', 'godpath', 'lib.js'));
+    const { driveFights } = require(path.join(ROOT, 'scripts', 'sim-harness.js'));
+    const fights = () => { const ctx = { notes: [] }; for (let i = 0; i < 3; i++) {
+      F.meet(Game, 'gallowdeer', { i: 0, known: true, kit: { weapon: 'hunting_spear' } });
+      for (const id of ['rage', 'trade_of_blows', 'unbreakable']) K.giveAbility(Game, id, { force: true });
+      Game.state.scholar.kcal = 3000;
+      const f0 = Game.tbfight; let g = 0;
+      while (Game.tbfight === f0 && f0 && !f0.over && !Game.over && g++ < 60) driveFights(Game, PL.playloop, ctx);
+      if (Game.tbfight === f0 && f0 && !f0.over) Game.tbEnd('fled');
+    } return ctx; };
+    let on = {}, off = {};
+    await quietLog(async () => { on = fights(); process.env.PL_NOBUILDKIT = '1'; try { off = fights(); } finally { delete process.env.PL_NOBUILDKIT; } });
+    ok('the kit in a real fight: the build\'s own verbs are pressed; none with the kit off', (on.plKitUsed || 0) >= 1 && !(off.plKitUsed), JSON.stringify({ on: Object.keys(on).filter(k => /plKit_/.test(k)), off: off.plKitUsed || 0 }));
+  }
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

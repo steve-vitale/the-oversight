@@ -30,9 +30,12 @@ function seen(f) { return f.hp != null ? f.hp : (LOOK[f.look] != null ? LOOK[f.l
 // committed: a fight chosen with an army behind you (a titan muster, a
 // campaign node). It does not read the race to leave early; it leaves only
 // when low, as the grid player does with the same commitment.
+// build: an optional (v, st, planPick, strikesNow) => pick hook, the play
+// loop's build kit (the abilities the bearer's build holds, ranked by the
+// game's buildScore); without it the bot plays the grid player's plan alone.
 function state(o) {
   o = o || {};
-  return { turn: 0, round: -1, used: {}, abil: {}, log: [], dodged: false, closed: false, backed: false, flipped: false, hist: [], committed: !!o.committed, hp0: null, loaded: false, escTried: false };
+  return { build: typeof o.build === 'function' ? o.build : null, turn: 0, round: -1, used: {}, abil: {}, log: [], dodged: false, closed: false, backed: false, flipped: false, hist: [], committed: !!o.committed, hp0: null, loaded: false, escTried: false };
 }
 
 // Start of a new turn of yours: remember how the fight looked.
@@ -123,7 +126,7 @@ function turn(P, st) {
     st.abil[b.key] = (st.abil[b.key] || 0) + 1;
     const r = choose(b.c);
     if (r && r.ok === false) st.used['refused:' + b.key] = 1;
-    else if (LOADS.test(b.key)) st.loaded = true;
+    else if (LOADS.test(b.key) || b.loads) st.loaded = true;
     return true;
   };
   // The signature's pinned signs, once it is known: a count you can play
@@ -224,6 +227,10 @@ function turn(P, st) {
     // Food-priced abilities where the grid player would use them; a minor
     // one (a read, a stance) does not take the place of a blow in reach.
     const ab = abilityPick(v, st, false);
+    // The build's own verbs before the general plan's, when the hook names one.
+    let bk = null;
+    if (st.build) { try { bk = st.build(v, st, ab, strikesNow); } catch (e) { console.warn('[choice-bot] build kit', e.message); } }
+    if (bk) return pressAbility(bk);
     if (ab && (ab.sc >= 4 || !strikesNow.length)) return pressAbility(ab);
     // With people beside you, call them together once (rally, war cry).
     for (const id of ['act:warcry', 'act:rally']) { const c = by(id); if (c && foeHp > 0.5 && !st.used[id]) { st.used[id] = st.turn; return press(c); } }
