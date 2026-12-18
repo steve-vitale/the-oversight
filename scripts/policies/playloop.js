@@ -1491,12 +1491,17 @@ function people(P, ctx, days) {
 // The watch (w5's dice conversions, 2026-12-17: a night theft is seen only
 // by someone on watch). A player asks one person on their card, "Could you
 // patrol for threats?", when there is reason to: a theft line read since
-// (WATCH_THEFT_DAYS), strangers in Haven (the Haven panel's Visitor row), or
-// stores worth taking (WATCH_STORE_DAYS of food). Only with a village big
-// enough to spare one (LINE_PEOPLE), never someone the card calls "Not their
-// strength" or someone already asked for work today; a natural first, then
-// card order. A refusal moves to the next, three asks at most. PL_NOWATCH=1
-// is the A/B arm.
+// (WATCH_THEFT_DAYS), or strangers in Haven (the Haven panel's Visitor row).
+// Only with a village big enough to spare one (LINE_PEOPLE), and only someone
+// the card calls "A natural" and not already asked for work today; card
+// order among them. A refusal moves to the next, three asks at most.
+// The patrol is a hunt: the game sends the patroller at the nearest roaming
+// monster (game.js resolvePatrol). Posted every evening the pantry held 14
+// days ("stores worth taking"), on anyone not "Not their strength", it got
+// villagers killed (seeds 61004/61006/61013: 40 patrol deaths in three runs)
+// while the watch it posts is never present when a theft is judged (game
+// finding). PL_WATCH_WIDE=1 keeps that old rule for an A/B; PL_NOWATCH=1
+// posts none.
 const WATCH_THEFT_DAYS = 7, WATCH_STORE_DAYS = 14, WATCH_ASKS = 3;
 const NIGHT_THEFT = /went missing from the pantry in the night|seen near the stores in the night/;
 // The night-theft lines a player reads (the log since their last look); each
@@ -1531,7 +1536,7 @@ function watchReasons(P, ctx) {
   const d = (P.st().scholar || {}).day || 0, out = [];
   if (ctx.plTheftDay != null && d - ctx.plTheftDay <= WATCH_THEFT_DAYS) out.push('theft');
   if (((P.st().village || {}).visitors || []).length) out.push('strangers');
-  if ((P.status().pantryDays || 0) >= WATCH_STORE_DAYS) out.push('stores');
+  if (process.env.PL_WATCH_WIDE === '1' && (P.status().pantryDays || 0) >= WATCH_STORE_DAYS) out.push('stores');
   return out;
 }
 function postWatch(P, ctx) {
@@ -1545,7 +1550,7 @@ function postWatch(P, ctx) {
   const can = (P.havenPeople() || []).map(p => {
     const ask = (p.acts || []).find(a => a.id === 'ask' && a.ok !== false);
     return { vid: p.vid, o: ask && (ask.opts || []).find(o => o.id === 'patrol') };
-  }).filter(c => c.o && !asg[c.vid] && !/Not their strength/.test(c.o.sub || ''));
+  }).filter(c => c.o && !asg[c.vid] && (process.env.PL_WATCH_WIDE === '1' ? !/Not their strength/.test(c.o.sub || '') : /A natural/.test(c.o.sub || '')));
   const order = can.map((c, i) => [c, i]).sort((a, b) => natural(a[0]) - natural(b[0]) || a[1] - b[1]).map(x => x[0]);
   for (const c of order.slice(0, WATCH_ASKS)) {
     bump(ctx, 'plWatchAsk');
@@ -1554,6 +1559,7 @@ function postWatch(P, ctx) {
       bump(ctx, 'plWatchPosted');
       for (const w of why) bump(ctx, 'plWatchFor_' + w);
       ctx.plWatchDay = (P.st().scholar || {}).day || 0;
+      ctx.plWatchWho = c.vid;
       return c.vid;
     }
   }

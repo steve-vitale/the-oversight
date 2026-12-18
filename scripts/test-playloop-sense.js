@@ -28,7 +28,7 @@ const S = PL.sense;
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {
   if (cond) { pass++; console.log('ok - ' + name); }
-  else { fail++; console.log('FAIL - ' + name + (extra ? ' :: ' + extra : '')); }
+  else { fail++; process.stdout.write('FAIL - ' + name + (extra ? ' :: ' + extra : '') + '\n'); }
 }
 // No coin anywhere in a judged answer: the policy's random source throws.
 function noCoin(fn) {
@@ -366,10 +366,15 @@ function monsterP(sd, o) {
     const run = (o, cx) => { const P = WP(o); cx = cx || {}; S.readNight(P, cx); const r = noCoin(() => S.postWatch(P, cx)); return { P, cx, who: r.r, used: r.used }; };
     let t = run({ days: 4 });
     ok('the watch: no reason, no ask', t.who === null && !t.P.asked.length);
-    t = run({ days: 20, asg: { busy: { task: 'cook' } } });
-    ok('the watch: stores worth taking post a watch on a natural, through the card, no coin', t.who === 'nat' && t.P.asked.join() === 'nat:ask:patrol' && t.cx.plWatchFor_stores === 1 && t.used === 0, JSON.stringify(t.P.asked));
+    t = run({ days: 20 });
+    ok('the watch: deep stores alone send no one on the patrol (a hunt)', t.who === null && !t.P.asked.length, JSON.stringify(t.P.asked));
+    process.env.PL_WATCH_WIDE = '1';
+    try { t = run({ days: 20, asg: { busy: { task: 'cook' } } }); } finally { delete process.env.PL_WATCH_WIDE; }
+    ok('the watch: PL_WATCH_WIDE=1 keeps the old stores reason', t.who === 'nat' && t.cx.plWatchFor_stores === 1, JSON.stringify(t.P.asked));
+    t = run({ visitors: [{ id: 'x' }], asg: { busy: { task: 'cook' } } });
+    ok('the watch: strangers in Haven post one on a natural, through the card, no coin', t.who === 'nat' && t.P.asked.join() === 'nat:ask:patrol' && t.cx.plWatchFor_strangers === 1 && t.used === 0, JSON.stringify(t.P.asked));
     t = run({ visitors: [{ id: 'x' }], people: [card('weak', 'Not their strength'), card('plain', '')] });
-    ok('the watch: strangers in Haven post one; never someone the card calls "Not their strength"', t.who === 'plain' && t.cx.plWatchFor_strangers === 1, JSON.stringify(t.P.asked));
+    ok('the watch: only someone the card calls "A natural" is sent on the hunt', t.who === null && !t.P.asked.length, JSON.stringify(t.P.asked));
     const nightLog = [line('Dawn.'), line('🌙 Something went missing from the pantry in the night. Nobody was on watch, and nobody saw who.')];
     const cx = {};
     t = run({ log: nightLog, day: 30 }, cx);
@@ -387,16 +392,16 @@ function monsterP(sd, o) {
     const cz = {};
     run({ day: 40, psycho: { q: { stage: 0 } } }, cz);
     ok('the watch: no theft marked, none read', !cz.plTheftMarked && cz.plTheftDay == null, JSON.stringify(cz));
-    t = run({ days: 20, refuse: ['nat'] });
+    t = run({ visitors: [{ id: 'x' }], refuse: ['nat'] });
     ok('the watch: a refusal moves to the next on the card', t.who === 'busy' && t.P.asked.join() === 'nat:ask:patrol,busy:ask:patrol', JSON.stringify(t.P.asked));
-    t = run({ days: 20, asg: { plain: { task: 'patrol' } } });
+    t = run({ visitors: [{ id: 'x' }], asg: { plain: { task: 'patrol' } } });
     ok('the watch: one already on patrol holds it', t.who === 'held' && !t.P.asked.length);
-    t = run({ days: 20, roster: 4 });
+    t = run({ visitors: [{ id: 'x' }], roster: 4 });
     ok('the watch: a village too small to spare one posts none', t.who === null && !t.P.asked.length);
-    t = run({ days: 20, people: [card('a', 'A natural', false)] });
+    t = run({ visitors: [{ id: 'x' }], people: [card('a', 'A natural', false)] });
     ok('the watch: no one the card lets you ask, no ask', t.who === null && !t.P.asked.length);
     process.env.PL_NOWATCH = '1';
-    try { t = run({ days: 20 }); } finally { delete process.env.PL_NOWATCH; }
+    try { t = run({ visitors: [{ id: 'x' }] }); } finally { delete process.env.PL_NOWATCH; }
     ok('the watch: PL_NOWATCH=1 posts none', t.who === null && !t.P.asked.length);
   }
 
@@ -426,6 +431,12 @@ function monsterP(sd, o) {
     global.__policyRandom = coin;
     ok('the Table\'s door is scored without the coin', s1 === s2, JSON.stringify({ s1, s2 }));
     // The watch, wired: after a theft read, the card's ask posts a real patrol.
+    // Some villagers are made natural patrollers (the card's 'A natural' reads
+    // villagerCompetence >= 1.3); the watch sends no one else. The evening
+    // below asks people for work first, so it gets more than one.
+    const vc0 = Game.villagerCompetence;
+    const nats = ((Game.state.village || {}).roster || []).filter(id => id !== Game.villagerId).slice(-4), natId = nats[0];
+    Game.villagerCompetence = function (vid, tid) { return nats.includes(vid) && tid === 'patrol' ? 1.4 : vc0.apply(this, arguments); };
     if (Game.playerAtHaven()) {
       const v = Game.state.village;
       for (const id of v.roster || []) { (v.trust = v.trust || {})[id] = 60; (v.health = v.health || {})[id] = 100; }
@@ -433,7 +444,7 @@ function monsterP(sd, o) {
       const wc = { plTheftDay: s.day };
       const who = S.postWatch(P, wc);
       const a = who && v.assignments[who];
-      ok('the watch: the card\'s ask posts a real patrol in the game', !!a && a.task === 'patrol' && wc.plWatchPosted === 1, JSON.stringify({ who, a, wc, roster: P.status().rosterCount }));
+      ok('the watch: the card\'s ask posts a real patrol in the game, on the natural', who === natId && !!a && a.task === 'patrol' && wc.plWatchPosted === 1, JSON.stringify({ who, a, wc, roster: P.status().rosterCount }));
       v.assignments = {};
     } else ok('the watch, wired (skipped: the bearer is not at Haven)', false);
     // 10, wired: the evening at Haven (the policy's daily) puts the bedtime
@@ -449,7 +460,7 @@ function monsterP(sd, o) {
       const wasB = process.env.PL_NOBEDTIME; delete process.env.PL_NOBEDTIME;
       PL.playloop.daily(Game, dc);
       if (wasB != null) process.env.PL_NOBEDTIME = wasB;
-      ok('the watch, wired: the evening at Haven posts it after a theft read', (dc.plWatchPosted || 0) === 1 && (dc.plWatchFor_theft || 0) === 1, JSON.stringify({ posted: dc.plWatchPosted, asks: dc.plWatchAsk, short: dc.plWatchShort, held: dc.plWatchHeld, errs: dc.plErrors }));
+      ok('the watch, wired: the evening at Haven posts it after a theft read, on a natural', nats.includes(dc.plWatchWho) && (dc.plWatchPosted || 0) === 1 && (dc.plWatchFor_theft || 0) === 1, JSON.stringify({ posted: dc.plWatchPosted, asks: dc.plWatchAsk, short: dc.plWatchShort, held: dc.plWatchHeld, errs: dc.plErrors, theft: dc.plTheftDay }));
       ok('the evening at Haven drinks and eats from the stores before the night', (dc.plBedDrinks || 0) >= 1 && s.hydration >= 70 && (dc.plBedTakes || 0) >= 1 && Game.pantryKcal() < pk0 && s.kcal > 600, JSON.stringify({ hyd: s.hydration, kcal: s.kcal, drinks: dc.plBedDrinks, takes: dc.plBedTakes, errs: dc.plErrors }));
       // The night often falls inside the day's last wait, before the evening
       // call: the last part at home (the policy's upkeep) is bedtime too.
@@ -462,6 +473,7 @@ function monsterP(sd, o) {
         ok('the last part at home is bedtime too (the policy\'s upkeep)', (uc.plBedDrinks || 0) >= 1 && s.hydration >= 70, JSON.stringify({ hyd: s.hydration, drinks: uc.plBedDrinks, part: Game.dayPart }));
       } else ok('the last part at home is bedtime too', false, JSON.stringify({ part: Game.dayPart, home: Game.journeyAtHome() }));
     } else ok('the evening at Haven drinks and eats (skipped: the bearer is not home)', false, 'set-up left the bearer away');
+    Game.villagerCompetence = vc0;
   });
   function Scattering_slot(d) { try { return globalThis.Scattering.equipment.slotForItem(d); } catch (e) { return null; } }
 

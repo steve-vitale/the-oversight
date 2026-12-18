@@ -6156,10 +6156,10 @@
   {
    "id": "instruments-playloop-watch-not-their-strength",
    "area": "instruments",
-   "why": "lead 2026-12-17, from w5's dice conversions: a theft is seen only by someone on watch, and no bot posted one; the watch sent with someone the card calls \"Not their strength\" (patrol is the card's DANGEROUS task); test-playloop-sense.js must see them passed over",
+   "why": "lead 2026-12-17 (f), the watch: the patrol is a hunt (resolvePatrol sends the patroller at the nearest roaming monster); only someone the card calls A natural is sent; test-playloop-sense.js must see no one else asked",
    "file": "scripts/policies/playloop.js",
-   "find": " && !/Not their strength/.test(c.o.sub || ''));",
-   "replace": ");",
+   "find": " : /A natural/.test(c.o.sub || '')));",
+   "replace": " : !/Not their strength/.test(c.o.sub || '')));",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -7174,6 +7174,20 @@
    "file": "scripts/policies/playloop.js",
    "find": "    was[k] = stg;",
    "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-watch-stores-standing",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (f), the watch: posted every evening the pantry held 14 days, the patrol got villagers killed (40 patrol deaths in three traced runs) and the watch it posts never sees a theft (game finding); deep stores alone must post none",
+   "file": "scripts/policies/playloop.js",
+   "find": "process.env.PL_WATCH_WIDE === '1' && (P.status().pantryDays",
+   "replace": "(P.status().pantryDays",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
