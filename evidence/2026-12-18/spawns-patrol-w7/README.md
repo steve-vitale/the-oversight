@@ -230,6 +230,11 @@ believing it"), so it is a player's skill and not a defect.
 should still be the one the monster goes for.** Today a monster strikes
 the nearest enemy, so company makes a fight much easier on the bearer.
 
+Decided by the lead from canon (2026-12-18), not asked: a monster keeps
+going for whoever its own nature and position say. Combat is the risky
+choice unless the player brings a build and a party, so company making the
+fight easier is intended; alone, a wave 3-5 fight still costs 20-30 HP.
+
 ## Reproduce
 
 The probes read scratch paths (D:/owtmp/w7/...): change ROOT and the
