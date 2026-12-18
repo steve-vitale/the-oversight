@@ -53,6 +53,19 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
   const ctx = {};
   CAP.heedWarnings(Game, ctx);
   ok('heed: warned thirsty at a dry well, the bearer fetches and boils', ctx.capFetchBoiled === 1 && s.hydration > 20, JSON.stringify(ctx));
+  // One clean bottle left: drunk at the warning, and the haul goes out too
+  // (one bottle is gone by morning; the night takes about 60).
+  setup(0);
+  s.water = [{ quality: 'clean', source: 'test' }];
+  const ctx2 = {};
+  CAP.heedWarnings(Game, ctx2);
+  ok('heed: one bottle left at a dry well, drunk and the haul goes out', ctx2.capFetchBoiled === 1 && (s.water || []).length >= 1 && s.hydration >= 60, JSON.stringify({ ctx2, hyd: s.hydration, n: (s.water || []).length }));
+  // Two bottles left: drunk, no haul.
+  setup(0);
+  s.water = [{ quality: 'clean', source: 'test' }, { quality: 'clean', source: 'test' }, { quality: 'clean', source: 'test' }];
+  const ctx3 = {};
+  CAP.heedWarnings(Game, ctx3);
+  ok('heed: bottles enough left, no haul', !ctx3.capFetchNeed && s.hydration > 20, JSON.stringify({ ctx3, hyd: s.hydration }));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

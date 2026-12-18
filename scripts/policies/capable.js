@@ -403,7 +403,7 @@ function heedWarnings(Game, ctx) {
     if (Game.tbfight && !Game.tbfight.over) return 'fight';
     if (!Game.playerAtHaven()) { bump(ctx, 'capHeedHomeBlocked'); return 'blocked'; }
   }
-  const s = Game.state.scholar || {}, k0 = s.kcal || 0, h0 = s.hydration || 0;
+  const s = Game.state.scholar || {}, k0 = s.kcal || 0, h0 = s.hydration || 0, warnedThirst = w.thirsty;
   // Outside the hall: competent's doorstep step (in, eat, drink). Inside
   // already: the same meal and drink (the doorstep step skips the inside).
   if (!s.insideHaven && !s.insideTent) { try { C.doorstepStep(Game, ctx); } catch (e) { note(ctx, 'heed doorstep: ' + e.message); } }
@@ -413,8 +413,8 @@ function heedWarnings(Game, ctx) {
     // The well, as competent's drinkSafe drinks it: fill, boil, drink.
     try { if ((s.water || []).length < 3) Game.fillWater(); } catch (e) { note(ctx, 'heed fill: ' + e.message); }
     try { if ((s.water || []).length) { Game.boilWater(); Game.doAction('drink'); } } catch (e) { note(ctx, 'heed drink: ' + e.message); }
-    if (warned(Game).thirsty && !(s.water || []).length) fetchAndBoil(Game, ctx);
   }
+  if (warnedThirst && (s.water || []).length < FETCH_LOW) fetchAndBoil(Game, ctx);
   const s1 = Game.state.scholar || {};
   if ((s1.kcal || 0) > k0) bump(ctx, 'capHeedAte');
   if ((s1.hydration || 0) > h0) bump(ctx, 'capHeedDrank');
@@ -428,10 +428,12 @@ function heedWarnings(Game, ctx) {
 // capable bearer sat at Haven at 0 hydration for 20 days a run with an empty
 // pack. A player hauls it: travel to the nearest creek, pond or wetland the
 // map shows within reach (travelTargets), fill FETCH_BOTTLES, walk home, and
-// boil them at the hearth (Boil, the fire's own action), then drink. Only
-// with the well dry, warned thirsty and nothing in the pack. CAP_NOFETCH=1
-// is the A/B arm.
-const FETCH_BOTTLES = 4, FETCH_TRIES = 3, WATER_TILES = { creek: 1, pond: 1, wetland: 1 };
+// boil them at the hearth (Boil, the fire's own action), then drink (two
+// at most, to FETCH_DRINK_TO; the night takes about 60). Only with the well
+// dry, warned thirsty and under FETCH_LOW bottles left after the warned
+// drink (one bottle is gone by the next morning). CAP_NOFETCH=1 is the A/B
+// arm.
+const FETCH_BOTTLES = 4, FETCH_LOW = 2, FETCH_DRINK_TO = 90, FETCH_TRIES = 3, WATER_TILES = { creek: 1, pond: 1, wetland: 1 };
 function fetchAndBoil(Game, ctx) {
   if (process.env.CAP_NOFETCH === '1' || Game.over || (Game.tbfight && !Game.tbfight.over)) return false;
   const v = Game.state.village || {}, s = Game.state.scholar || {};
@@ -464,7 +466,7 @@ function fetchAndBoil(Game, ctx) {
   if (!Game.playerAtHaven()) { bump(ctx, 'capFetchNotHome'); return false; }
   const h0 = s.hydration || 0;
   if (Game.nearFire()) { Game.boilWater(); bump(ctx, 'capFetchBoiled'); }
-  if ((s.water || []).some(b => b.quality === 'clean')) Game.doAction('drink');
+  for (let i = 0; i < 2 && (s.hydration || 0) < FETCH_DRINK_TO && (s.water || []).some(b => b.quality === 'clean'); i++) Game.doAction('drink');
   if ((s.hydration || 0) > h0) bump(ctx, 'capFetchDrank');
   return true;
 }

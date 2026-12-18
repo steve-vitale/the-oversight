@@ -12596,8 +12596,8 @@
    "area": "instruments",
    "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): warned thirsty at Haven with the well dry and an empty pack, the capable bearer hauls from the creek (it sat at 0 hydration 20 days a run)",
    "file": "scripts/policies/capable.js",
-   "find": "    if (warned(Game).thirsty && !(s.water || []).length) fetchAndBoil(Game, ctx);",
-   "replace": "    // (no haul)",
+   "find": "  if (warnedThirst && (s.water || []).length < FETCH_LOW) fetchAndBoil(Game, ctx);",
+   "replace": "  // (no haul)",
    "checks": [
     {
      "cmd": "scripts/test-capable-fetch-boil.js"
