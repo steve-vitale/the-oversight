@@ -287,3 +287,22 @@ screen wave summaries + final `sickconfirm-b-screen.json`
 64/64 + selftest 17/17 post-rebase. No push/bump/merge/
 release/live — coordinator lands. Findings in evidence
 only per prereg (coordinator appends sim-findings.md).
+
+## Adoption note — 2026-12-18 (Loop B run fleshout-loop-b-20261218T1930Z)
+
+Merged by adoption: the original Dec 13 run finished this
+branch (`sim-sickconfirm-b`, evidence commit `400450d86`,
+base `7d22341e2`) but it was never merged; lock/claim sat
+5 days. On 2026-12-18 the 10 commits were cherry-picked
+(rebase-equivalent, messages preserved) onto current
+master `5fb9d2f24` as branch `sim-sickadopt-b` — clean,
+no conflicts, scripts+evidence only, no `src/` changes.
+Proofs re-run on the rebased tree: `test-sickconfirm-b.js`
+64/64 passed, analyzer `--selftest` 17/17 — green despite
+master drift since Dec 13 (seekflip defaults ON,
+conversation fix); no instrument changes were needed.
+Corpus numbers, frozen bars, and verdict are unchanged
+from the Dec 12–13 substrate: **NO-GO GUARDRAIL,
+wave5-faced 3<4 sole miss; primary pass; family parked;
+no flip.** Findings section above left intact for the
+coordinator to append to sim-findings.md.
