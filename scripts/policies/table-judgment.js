@@ -10,7 +10,9 @@
 // This module gives the bots the same read: sit when the best earned door
 // opens at or above barAdd - SLACK, or once the run is late enough that
 // waiting costs more than it buys. TABLE_JUDGE=0 restores "sit the day it
-// opens" for an A/B.
+// opens" for an A/B. TABLE_LATE_SIT=0 drops the late-day sit: the bot then
+// sits only on a strong price (the 2026-12-17 review found run length set by
+// LATE_DAY; this lets the panel measure the game without it).
 const SLACK = 0;
 const LATE_DAY = 125;
 
@@ -31,7 +33,7 @@ function bestOpen(Game) {
 // priceReady(Game) -> true when a bot should take the seat now.
 function priceReady(Game) {
   if (process.env.TABLE_JUDGE === '0') return true;
-  if (day(Game) >= LATE_DAY) return true;
+  if (process.env.TABLE_LATE_SIT !== '0' && day(Game) >= LATE_DAY) return true;
   const D = (Game.data || {}).tableBeats || {};
   const add = ((D.price || {}).barAdd | 0) || 0;
   if (!add) return true;
