@@ -11955,6 +11955,591 @@
      "cmd": "scripts/godpath/test-hoarder-interest-parity.js"
     }
    ]
+  },
+  {
+   "id": "instruments-capable-haven-home-unweighed",
+   "area": "instruments",
+   "why": "capable at a Haven fight the people at home would meet (Game.havenLeaveNote, w7 4f2027f77): a fresh monster is fought down, not handed to them on the turn-1 outmatched read (lead 2026-12-18)",
+   "file": "scripts/policies/capable.js",
+   "find": " && !homeMeetsIt(Game, ctx, st, f)) { st.why = 'outmatched'; return true; }",
+   "replace": ") { st.why = 'outmatched'; return true; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-haven-home-unread",
+   "area": "instruments",
+   "why": "capable holds for the home only where the engine says the monster goes on to the door; with no note Haven is judged as anywhere",
+   "file": "scripts/policies/capable.js",
+   "find": "if (!told) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-choicebot-leaves-haven-unweighed",
+   "area": "instruments",
+   "why": "the card player at Haven (check.leavesHaven): a slow lost race is fought down, not handed to the people at home (lead 2026-12-18)",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "const horizon = homeBound ? 3 : 10;",
+   "replace": "const horizon = 10;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-blow-before-turn-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18: bots read the HP bar, not the narration sims silence; the bar's drop before a fight's first turn (an ambush) is a blow seen",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (p && out != null && out - (p.hp || 0) > (st.maxBlow || 0)) st.maxBlow = out - (p.hp || 0);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-bar-out-unkept",
+   "area": "instruments",
+   "why": "lead 2026-12-18: the bar a fight starts from is kept between fights (forgetBlows), so the drop before the first turn can be read",
+   "file": "scripts/policies/capable.js",
+   "find": "  ctx._capHpOut = (Game.state.scholar || {}).health;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-held-food-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18: what a held take told of its food is read from the place's lore (state), not the log sims silence",
+   "file": "scripts/policies/capable.js",
+   "find": "  return kcalFiled(Game.placeGains(Game.map.px, Game.map.py), (Game.state.scholar || {}).day || 0);",
+   "replace": "  return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-held-food-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18: the play loop reads a held take's food from the place's lore (state), not the log sims silence",
+   "file": "scripts/policies/playloop.js",
+   "find": "[take.held] = heldKcalP(P) > k0;",
+   "replace": "[take.held] = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-commons-raid-unheard",
+   "area": "instruments",
+   "why": "lead 2026-12-18: a raid is heard from the gossip the game seeds (state), not the log line sims silence",
+   "file": "scripts/policies/commons-talk.js",
+   "find": "    want[id] = day; bump(ctx, 'ct_heard'); bump(ctx, 'ct_heardRaid');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-deal.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-commons-raid-reheard",
+   "area": "instruments",
+   "why": "lead 2026-12-18: each raid's news is heard once",
+   "file": "scripts/policies/commons-talk.js",
+   "find": "    if (!g || g.action !== 'raid' || seen.has(g)) continue;",
+   "replace": "    if (!g || g.action !== 'raid') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-deal.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-commons-raid-heard-away",
+   "area": "instruments",
+   "why": "lead 2026-12-18: a raid's news is heard at Haven's fire, not on the road",
+   "file": "scripts/policies/commons-talk.js",
+   "find": "  if (!(Game.playerAtHaven ? Game.playerAtHaven() : true)) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-deal.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-heed-clear-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-18: the warned walk home was blocked 141 of 246 times (33011: rubble, 0 kcal, four tiles from Haven, days 15-18); a starving bearer clears the way the game lets anyone clear",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-heed-clear-by-kcal",
+   "area": "instruments",
+   "why": "lead 2026-12-18: the heed clear does not wait for kcal the warned bearer does not have",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (HEED_CLEARABLE[type]) ok = !!Game.clearBlockage(ret.x, ret.y);",
+   "replace": "    if (HEED_CLEARABLE[type] && ((Game.state.scholar || {}).kcal || 0) > 80) ok = !!Game.clearBlockage(ret.x, ret.y);",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-kind-lose-shift-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: a forage day that brought nothing home turns the next food day to a hunt (no coin)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return outFed(P, f) ? ['forage', 'hunt'] : ['hunt', 'forage'];",
+   "replace": "  return ['forage', 'hunt'];",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-outfed-anyone",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: the day out is read from the bearer's own filing, not another's telling",
+   "file": "scripts/policies/playloop.js",
+   "find": "a && a.who === 'you' && a.day === out.day",
+   "replace": "a && a.day === out.day",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-kind-spot-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: a found spot is gone to once the pantry holds three days",
+   "file": "scripts/policies/playloop.js",
+   "find": "  else if (spot) { bump(ctx, 'plKindSpot'); return spot; }",
+   "replace": "  else if (false) { bump(ctx, 'plKindSpot'); return spot; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-kind-visit-gap-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: one neighbour is visited a week, the longest unvisited first",
+   "file": "scripts/policies/playloop.js",
+   "find": "today - lastVisit >= VISIT_GAP && ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-kind-fed-last-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: with the pantry three days deep, a day off food follows only a food day (round 4 first measure: 8 of 32 villages lost to map runs)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (days < 3 || !fedLast) order = food.concat(['explore']);",
+   "replace": "  if (days < 3) order = food.concat(['explore']);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-plan-swap-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: the dawn's first route is swapped only when it is the place that gave nothing",
+   "file": "scripts/policies/playloop.js",
+   "find": "&& p0.target.x === last.target.x && p0.target.y === last.target.y && outFed(P, last) === false)",
+   "replace": "&& p0.target.x === last.target.x && p0.target.y === last.target.y)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-dusk-fed-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: a food day whose place fed Haven keeps the bearer in at dusk",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (outFed(P, out)) { bump(ctx, 'plDuskFed'); return false; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-creep-need-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: the unpriced creep is for food the pantry needs",
+   "file": "scripts/policies/playloop.js",
+   "find": " && (P.status().pantryDays || 0) < CREEP_NEED_DAYS)) {",
+   "replace": ")) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-rob-need-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: another haven's catch is taken only when the pantry is short",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (days < ROB_NEED_DAYS && P.fieldStoreDo(rob.id).ok)",
+   "replace": "if (P.fieldStoreDo(rob.id).ok)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-stash-keep-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: no more stashes buried while two lie out",
+   "file": "scripts/policies/playloop.js",
+   "find": " && stashes < STASH_KEEP) {",
+   "replace": ") {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-shelter-full-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: shelter is built when the card says everyone is housed",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (m && +m[1] >= +m[2]) go(sh); }",
+   "replace": "if (m) go(sh); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-arrears-always",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: an old debt is called in only while the pantry is not deep",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (arr && days < ARREARS_CALL_DAYS) go(arr);",
+   "replace": "  if (arr) go(arr);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-buyout-unpriced",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: the buy-out is paid only when 8 days are left after it",
+   "file": "scripts/policies/playloop.js",
+   "find": "(H.kcal - BUYOUT_KCAL) / per >= 8) go(bo);",
+   "replace": "(H.kcal - BUYOUT_KCAL) / per >= 0) go(bo);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-propose-cold",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: only a neighbour that thinks well of Haven is asked",
+   "file": "scripts/policies/playloop.js",
+   "find": "/think well of us/.test(y.sub || '')",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-propose-gap-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: the same neighbour is asked at most once a fortnight",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (!once(x, 'propose:' + vid, PROPOSE_GAP)) continue;",
+   "replace": "    if (!once(x, 'propose:' + vid, 0)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-relay-log-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: the relay log is read when its counts move",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (rl && rl.sub !== ctx.plRelaySeen) { ctx.plRelaySeen = rl.sub; go(rl); }",
+   "replace": "  if (rl) { ctx.plRelaySeen = rl.sub; go(rl); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-block-offer-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 6: the bot presses Clear/Bridge only where the block card draws it",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (offered && !cl[bk]) { cl[bk] = 1; P.clearBlockage(b.x ?? b.tx, b.y ?? b.ty); continue; }",
+   "replace": "      if (!cl[bk]) { cl[bk] = 1; P.clearBlockage(b.x ?? b.tx, b.y ?? b.ty); continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-block-bridge-wood-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 6: the bridge is on the card only with four wood",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return b.blockType === 'creek' && (P.woodCount ? P.woodCount() : 0) >= BRIDGE_WOOD;",
+   "replace": "  return b.blockType === 'creek';",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-fish-release-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-18 (w13): the fish crew shrinks back when the pantry recovers",
+   "file": "scripts/policies/competent.js",
+   "find": "      if (fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-water-release-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-18 (w13): the water fetcher is released once the cistern is stocked",
+   "file": "scripts/policies/competent.js",
+   "find": "    if (stored >= mouths * WATER_RELEASE_PER_MOUTH) releaseAsks(Game, 'water', 0, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-water-release-early",
+   "area": "instruments",
+   "why": "lead 2026-12-18 (w13): the fetcher stays until the cistern is stocked, not at the ask line",
+   "file": "scripts/policies/competent.js",
+   "find": "const WATER_RELEASE_PER_MOUTH = 8, WOOD_RELEASE = 16;",
+   "replace": "const WATER_RELEASE_PER_MOUTH = 4, WOOD_RELEASE = 8;",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-deadfall-release-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-18 (w13): the deadfall crew is released once the stick pile is stocked",
+   "file": "scripts/policies/competent.js",
+   "find": "    if (sticks >= DEADFALL_PILE_WANT) { if (have) releaseAsks(Game, 'deadfall', 0, ctx); return 0; }",
+   "replace": "    if (sticks >= DEADFALL_PILE_WANT) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-release-unconditional",
+   "area": "instruments",
+   "why": "lead 2026-12-18 (w13): nobody is sent to rest while the need holds",
+   "file": "scripts/policies/competent.js",
+   "find": "  if (on.length <= keep) return 0;",
+   "replace": "  if (!on.length) return 0; keep = Math.max(0, keep - 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-quiet-no-flame",
+   "area": "instruments",
+   "why": "lead 2026-12-18 (w13): the quiet woods are worth it with flame, else the door is barred",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const worth = process.env.PL_QUIET_ANY === '1' ? hp >= QUIET_HP : flame;",
+   "replace": "  const worth = hp >= QUIET_HP;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-dusk-not-dawn",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: a dusk outing does not count as the day's own outing in the food/map alternation",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!dusk) ctx.plDawnKind = kind;",
+   "replace": "  ctx.plDawnKind = kind;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-dusk-no-food-day",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: a day on the map or a visit is not made up in the dark",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!(out && out.day === today && (out.kind === 'forage' || out.kind === 'hunt'))) { bump(ctx, 'plDuskNoFoodDay'); return false; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-hunt-sticky",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: after a hunt day the bearer forages again",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!f || ctx.plFoodOut !== f) return ['forage', 'hunt'];",
+   "replace": "  if (!f) return ['forage', 'hunt'];",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-slip-undrawn-back",
+   "area": "instruments",
+   "why": "w13 2026-12-18 standoff streaks: caught at a place's edge the bot pressed Back off whether or not the screen drew it, and with a titan's fight refused the bearer stood there until thirst killed them; only a drawn move is pressed",
+   "file": "scripts/policies/playloop.js",
+   "find": "    const id = SLIP_ORDER.find(x => have.includes(x));",
+   "replace": "    const id = 'back';",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-slip-unread",
+   "area": "instruments",
+   "why": "w13 2026-12-18 standoff streaks: cut off at the edge, the place's own moves are tried before the walk home asks to leave",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!goesClear(P.standoffGoPlan())) {",
+   "replace": "  if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-shed-unread",
+   "area": "instruments",
+   "why": "w13 2026-12-18 standoff streaks: a bearer straining under 27 of 28 kg of sticks and branches stood cut off by a Herald at 3 paces for five days; cut off with nothing drawn, the woods' pickings are dropped and the edge reads clean",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (shedLoad(P, ctx)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-shed-anything",
+   "area": "instruments",
+   "why": "w13 2026-12-18 standoff streaks: only the pack's materials are left for the woods, never food, gear or a bonded thing",
+   "file": "scripts/policies/playloop.js",
+   "find": "w: (it && it.material && !it.bonded)",
+   "replace": "w: (it && !it.bonded)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-stash-light-pack",
+   "area": "instruments",
+   "why": "w13 2026-12-18 standoff streaks: materials are stashed at home only when the pack chip reads past half, never at a light pack",
+   "file": "scripts/policies/playloop.js",
+   "find": "const STASH_FRAC = 0.5;",
+   "replace": "const STASH_FRAC = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-stash-anything",
+   "area": "instruments",
+   "why": "w13 2026-12-18 standoff streaks: only the pack's materials go to the hall's stash; food, gear and bonded things stay in the pack",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (!it || !it.material || it.bonded) continue;",
+   "replace": "    if (!it || it.bonded) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
   }
  ]
 }

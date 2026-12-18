@@ -34,7 +34,7 @@
 //          is here (the pack sheet's Drink)
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
-const { capable, chooseOffers, scoreTableOption, capableTalk, heldReadsWinning, wearKeepsakes } = require('./capable');
+const { capable, chooseOffers, scoreTableOption, capableTalk, heldReadsWinning, wearKeepsakes, kcalFiled } = require('./capable');
 const { priceReady: tablePriceReady } = require('./table-judgment');
 const FB = require('../lib/fight-choice-bot');
 const { counterPlay, workWater } = require('./competent');
@@ -46,8 +46,8 @@ const SURFACE = [
   'journeyKinds', 'journeyStart', 'journeyWalk', 'journeyAtHome', 'journeyPlanned', 'journeyStay', 'journeyEnd',
   'areaActions', 'areaPrepare', 'areaDo', 'counterOptions', 'counterDo', 'fireEvening', 'gardenChoices', 'gardenDo',
   'standoffRead', 'standoffGoPlan', 'standoffWalkOut', 'standoffMove', 'standoffStrike',
-  'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'contestChoose', 'startCombat',
-  'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
+  'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'woodCount', 'contestChoose', 'startCombat',
+  'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk', 'placeGains', 'nearFire',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
   'scatterActive', 'scatterOutlook',
   'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct', 'heldRouteNote', 'fieldRead', 'fieldChoices', 'fieldDo',
@@ -59,8 +59,9 @@ const SURFACE = [
   'havenGatherings', 'havenGatherDo', 'havenLifeLog', 'fieldStoreActions', 'fieldStoreBuryOptions', 'fieldStoreDo',
   'snaresOnMap', 'snareLedger', 'lootLedger', 'tablePreview', 'tableState', 'chooseTableOption',
   // The pack sheet's Equip / Wear buttons (app.js invSheet: equip, the
-  // accessory Wear: equipAccessory).
-  'equip', 'equipAccessory',
+  // accessory Wear: equipAccessory), its Drop ("Left for the woods") and,
+  // in the hall, a material's Stash (donateMaterial).
+  'equip', 'equipAccessory', 'dropItem', 'donateMaterial',
   // The classic pantry sheet's Pack (reached from "Everyone at Haven":
   // people, stores, plans): food and the well's water into the pack.
   'takeFromPantryBulk',
@@ -96,9 +97,11 @@ function surface(Game) {
   P.part = () => Game.dayPart || 0;
   P.over = () => !!Game.over;
   // What the player reads and sees, for answering a village (commons-talk):
-  // the log lines, the places they know, the village card, the pantry.
-  P.view = { get log() { return Game.log; }, get state() { return Game.state; }, villageCard: id => Game.villageCard(id), pantryKcal: () => Game.pantryKcal() };
-  // Where the log stands before a press (the screen's markLog).
+  // the marks the game keeps of what it said, the village card, the pantry
+  // (never the log: sims silence it, lead 2026-12-18).
+  P.view = { get state() { return Game.state; }, villageCard: id => Game.villageCard(id), pantryKcal: () => Game.pantryKcal() };
+  // Where the log stands before a press (the screen's markLog): what the
+  // screens show after a press, never a decision read.
   P.logMark = () => { const log = Game.log || []; return { at: log.length ? log[log.length - 1] : null }; };
   // The Table screen's read, as a player reads the price at the door and
   // the prompt: capable's own judgment and scoring (table-judgment.js),
@@ -135,10 +138,8 @@ function surface(Game) {
   return P;
 }
 
-function rnd() {
-  if (typeof global.__policyRandom === 'function') return global.__policyRandom();
-  throw new Error('playloop policy needs the harness RNG (global.__policyRandom)');
-}
+// No coin is drawn anywhere in this policy (2026-12-18): every choice is
+// read off the screen and the state a player sees.
 function bump(ctx, k, n) { ctx[k] = (ctx[k] || 0) + (n == null ? 1 : n); }
 function note(ctx, msg) { (ctx.plErrors = ctx.plErrors || []).push(msg); if (ctx.plErrors.length > 50) ctx.plErrors.shift(); }
 
@@ -167,12 +168,40 @@ function forcedOnce(P, ctx, env) {
   return what;
 }
 
-// What the day is for: food first, by how many days the pantry holds.
+// What the last day out gave: the place's own lore (placeLore.js), the
+// food the bearer brought in from that place that day (units of food, or a
+// carcass's weight). null when there is nothing to read.
+function outFed(P, out) {
+  if (!out || !out.target || out.target.x == null) return null;
+  return (P.placeGains(out.target.x, out.target.y) || []).some(a => a && a.who === 'you' && a.day === out.day && ((a.units || 0) > 0 || (a.kg || 0) > 0));
+}
+// Food: foraging is the safe day (combat is the risky choice); a hunt is
+// the day after a forage day that brought nothing home, and a hunt day is
+// followed by foraging again. (Round 4's first read, "the kind that fed
+// stays", made hunting sticky: 893 hunt days against 573 and more bearers
+// lost on 61001-61032.)
+function foodOrder(P, ctx) {
+  const f = ctx.plForageOut;
+  if (!f || ctx.plFoodOut !== f) return ['forage', 'hunt'];
+  return outFed(P, f) ? ['forage', 'hunt'] : ['hunt', 'forage'];
+}
+// What the day is for, from what the bearer knows (no coin; Steve
+// 2026-12-17, "very few things in this should be 'dice' driven"):
+// - under three days in the pantry, food (foodOrder), else the map;
+// - with three days or more, a day not spent on food follows only a day
+//   that was (the pantry is eaten from every day: a run of map days drained
+//   it, round 4's first measure lost 8 of 32 villages against 2);
+//   after a food day, a spot found and not yet worked (explore's first plan
+//   names it) is gone to; with six days or more, a neighbour is visited
+//   when none has been for VISIT_GAP days (the longest unvisited first),
+//   else the map is explored.
+const VISIT_GAP = 7;
+const FOOD_KINDS = { forage: 1, hunt: 1 };
 function chooseKind(P, ctx, st) {
   const days = st.pantryDays == null ? 0 : st.pantryDays;
   const kinds = P.journeyKinds() || [];
   const has = id => { const k = kinds.find(x => x.id === id); return k && k.plans.length ? k : null; };
-  const r = rnd();
+  const today = (P.st().scholar || {}).day || 0;
   const forced = forcedOnce(P, ctx, 'PLAYLOOP_FORCE_KIND');
   if (forced) { const fk = has(forced); if (fk) return fk; ctx.forcedMissing = 1; }
   let order;
@@ -188,11 +217,43 @@ function chooseKind(P, ctx, st) {
     const plan = vk && vk.plans.find(p => p.target && grievance.includes(p.target.village));
     if (plan) { bump(ctx, 'ct_journeys'); return { id: 'visit', plans: [plan] }; }
   }
-  if (days < 3) order = r < 0.65 ? ['forage', 'hunt', 'explore'] : ['hunt', 'forage', 'explore'];
-  else if (days < 6) order = r < 0.45 ? ['forage', 'hunt', 'explore'] : r < 0.7 ? ['hunt', 'forage'] : ['explore', 'forage'];
-  else order = r < 0.4 ? ['explore', 'forage'] : r < 0.55 ? ['visit', 'explore', 'forage'] : r < 0.75 ? ['hunt', 'forage'] : ['forage', 'explore'];
+  const food = foodOrder(P, ctx);
+  const ek = has('explore');
+  const spot = ek && ek.plans[0].target && ek.plans[0].target.landmark ? ek : null;
+  const fedLast = FOOD_KINDS[ctx.plDawnKind];
+  if (days < 3 || !fedLast) order = food.concat(['explore']);
+  else if (spot) { bump(ctx, 'plKindSpot'); return spot; }
+  else if (days < 6) order = food.concat(['explore']);
+  else {
+    const vk = has('visit');
+    const seen = ctx.plVisitDay || {};
+    const lastVisit = Math.max(-99, ...Object.values(seen));
+    const due = vk && today - lastVisit >= VISIT_GAP && vk.plans.filter(p => p.target && p.target.village)
+      .sort((a, b) => (seen[a.target.village] ?? -99) - (seen[b.target.village] ?? -99))[0];
+    if (due) { bump(ctx, 'plKindVisitDue'); return { id: 'visit', plans: [due] }; }
+    order = ['explore'].concat(food);
+  }
   for (const id of order) { const k = has(id); if (k) return k; }
   return null;
+}
+// The day's outing, kept for the next choice: its kind and place, read
+// back from the place's lore (outFed).
+function rememberOut(P, ctx, kind, target, dusk) {
+  const day = (P.st().scholar || {}).day || 0;
+  const out = { day, kind, target: target || null };
+  ctx.plOut = out;
+  if (!dusk) ctx.plDawnKind = kind;
+  if (kind === 'forage' || kind === 'hunt') ctx.plFoodOut = out;
+  if (kind === 'forage') ctx.plForageOut = out;
+  if (kind === 'visit' && target && target.village) (ctx.plVisitDay || (ctx.plVisitDay = {}))[target.village] = day;
+}
+// The dawn's plan: the game ranks the routes; the first is taken, unless it
+// is the very place that gave nothing on the last day of this kind.
+function pickPlan(P, ctx, k) {
+  const p0 = k.plans[0], last = ctx.plFoodOut;
+  if (k.plans.length > 1 && last && last.kind === k.id && p0.target && last.target
+    && p0.target.x === last.target.x && p0.target.y === last.target.y && outFed(P, last) === false) { bump(ctx, 'plPlanSwapped'); return k.plans[1]; }
+  return p0;
 }
 
 // A monster on the place: the standoff's own choices, read off what the
@@ -286,18 +347,80 @@ function handleMonster(P, ctx) {
   kindOver(P, ctx);
   if (forced === 'strike' || (!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd, ctx))) { bump(ctx, 'plFirstStrikes'); kindBegan(P, ctx, sd.mid); P.standoffStrike(); return 'fight'; }
   if (!forced && process.env.PL_WORKNEAR !== '0' && workBesideReads(P, ctx, sd)) { bump(ctx, 'plWorkNear'); return 'work'; }
-  const go = P.standoffGoPlan();
-  if (go && go.kind === 'walk') {
-    const r = P.standoffWalkOut();
-    if (P.inCombat()) { bump(ctx, 'plCaught'); kindBegan(P, ctx, sd.mid); return 'fight'; }
-    if (!r || !r.ok) { const b = P.standoffMove('back'); if (P.inCombat()) { bump(ctx, 'plCaught'); kindBegan(P, ctx, sd.mid); return 'fight'; } if (!b || !b.ok) return 'stuck'; }
-  } else if (go && go.kind === 'caught') {
-    const b = P.standoffMove('back');
-    if (P.inCombat()) { bump(ctx, 'plCaught'); kindBegan(P, ctx, sd.mid); return 'fight'; }
-    if (!b || !b.ok) return 'stuck';
+  if (!goesClear(P.standoffGoPlan())) {
+    const s = slipOut(P, ctx);
+    if (s === 'fight') { bump(ctx, 'plCaught'); kindBegan(P, ctx, sd.mid); return 'fight'; }
+    if (s === 'stuck') return 'stuck';
   }
   bump(ctx, 'plMonsterLeft');
   return 'leave';
+}
+
+// Leaving under its eye (standoff.js goOf): walk to the edge it shows, and
+// where the screen says "Close enough to cut you off" (or the walk is
+// stopped, or no edge is open) take one of the moves the place draws, then
+// read the way out again: into cover first (out of its sight the leave is
+// clean), lie low, back off. Only a drawn move is pressed. Before
+// 2026-12-18 the bot pressed Back off whether or not it was drawn: at a
+// Herald watching from 3 paces with only Into cover and Close in drawn,
+// Back off did nothing, the walk home asked to leave, the titan fight was
+// refused (titans.js no_solo_titans) and the bearer stood there four
+// presses a day until thirst killed them (seed 34004, days 132-138).
+const SLIP_ORDER = ['cover', 'low', 'back'];
+const SLIP_TRIES = 3;
+function goesClear(go) { return !go || (go.ok && go.kind !== 'walk'); }
+function slipOut(P, ctx) {
+  for (let i = 0; i < SLIP_TRIES; i++) {
+    const go = P.standoffGoPlan();
+    if (goesClear(go)) return 'clear';
+    if (go.kind === 'walk') {
+      const r = P.standoffWalkOut();
+      if (P.inCombat()) return 'fight';
+      if (r && r.ok) continue;
+    }
+    const sd = shownMonster(P);
+    if (!sd) return 'clear';
+    const have = (sd.moves || []).map(m => m && m.id);
+    const id = SLIP_ORDER.find(x => have.includes(x));
+    if (!id) {
+      if (shedLoad(P, ctx)) continue;
+      bump(ctx, 'plSlipNone'); return 'stuck';
+    }
+    bump(ctx, 'plSlip'); bump(ctx, 'plSlip_' + id);
+    const b = P.standoffMove(id);
+    if (P.inCombat()) return 'fight';
+    if (!b || !b.ok) return 'stuck';
+  }
+  if (goesClear(P.standoffGoPlan())) return 'clear';
+  bump(ctx, 'plSlipStill');
+  return 'stuck';
+}
+// Cut off with nothing drawn to take, and the pack chip near full: a heavy
+// pack is what slows you (engine/calories.js burdenTier: past three
+// quarters of what you carry, your speed drops, and a faster monster's reach
+// at the edge grows; standoff.js reachOf). The woods' own pickings (sticks,
+// branches, bark, vine, fibre: the pack's materials, no food, no gear) are
+// left for the woods with the pack sheet's Drop, heaviest first, until the
+// chip reads under three quarters. In seed 35007 a bearer straining under
+// 27 of 28 kg (about 16 kg of sticks and branches) stood cut off by a Herald
+// at 3 paces for five days; at a light pack the same edge reads "Slip out".
+const SHED_FRAC = 0.75;
+function shedLoad(P, ctx) {
+  const st = P.status() || {};
+  let kg = st.packKg || 0;
+  const cap = st.packCap || 0;
+  if (!cap || kg < cap * SHED_FRAC) return false;
+  const inv = (P.st().scholar || {}).inventory || [];
+  const left = inv.map((it, i) => ({ it, i, w: (it && it.material && !it.bonded) ? (it.kg || 0.1) * (it.units || 1) : 0 }))
+    .filter(x => x.w > 0).sort((a, b) => b.w - a.w || b.i - a.i);
+  if (!left.length) return false;
+  const drop = [];
+  for (const x of left) { if (kg < cap * SHED_FRAC) break; drop.push(x); kg -= x.w; }
+  // Highest index first, so each Drop still names the row it means.
+  drop.sort((a, b) => b.i - a.i);
+  for (const x of drop) P.dropItem(x.i);
+  bump(ctx, 'plShed'); ctx.plShedItems = (ctx.plShedItems || 0) + drop.length;
+  return drop.length > 0;
 }
 
 // Held ground (C10, heldPlaces.js): the place screen's own choices, read
@@ -311,6 +434,13 @@ function handleMonster(P, ctx) {
 // A/B gates: PLAYLOOP_HELD=0 leaves held ground alone (no take, creep, fight
 // or scout; held plans still passed by); PLAYLOOP_HELD_TAKE=0 and
 // PLAYLOOP_HELD_SCOUT=0 turn off only the take or the scout.
+// What the bearer could tell of a take here: the kcal the place's lore
+// filed today (capable.js kcalFiled; read from state, not the narration).
+function heldKcalP(P) {
+  const st = P.status() || {};
+  return kcalFiled(P.placeGains(st.px, st.py), (P.st().scholar || {}).day || 0);
+}
+const CREEP_NEED_DAYS = 3;
 function handleHeld(P, ctx) {
   if (process.env.PLAYLOOP_HELD === '0') return null;
   let acts = [];
@@ -326,12 +456,13 @@ function handleHeld(P, ctx) {
   if (!done[key]) {
     if (take && process.env.PLAYLOOP_HELD_TAKE !== '0') {
       done[key] = 1;
+      const k0 = heldKcalP(P);
       const r = P.heldAct(take.held, 'take');
       if (r && r.ok) {
         bump(ctx, 'plHeldTakes'); bump(ctx, 'plHeldTakeKcal', r.kcal || 0);
-        // What the take said: "(About N kcal.)" only for food you can read.
-        const log = P.view.log || [], last = log[log.length - 1];
-        (ctx.plHeldFood || (ctx.plHeldFood = {}))[take.held] = /kcal/i.test(String((last && (last.text || last)) || ''));
+        // What the take told: "(About N kcal.)" only for food you can read;
+        // the place's lore keeps it (capable.js heldKcalRead).
+        (ctx.plHeldFood || (ctx.plHeldFood = {}))[take.held] = heldKcalP(P) > k0;
       }
       return 'took';
     }
@@ -340,7 +471,9 @@ function handleHeld(P, ctx) {
       P.heldAct(fight.held, 'fight');
       return 'fight';
     }
-    if (creep && (creep.priced ? creep.alert <= 0.4 : (s.health || 0) >= 85 && rnd() < 0.35)) {
+    // Unpriced (the holder's alertness unread), the bearer creeps for food
+    // only when fit and the pantry is short: the risk is worth the need.
+    if (creep && (creep.priced ? creep.alert <= 0.4 : (s.health || 0) >= 85 && (P.status().pantryDays || 0) < CREEP_NEED_DAYS)) {
       done[key] = 1; bump(ctx, 'plHeldCreeps');
       const r = P.heldAct(creep.held, 'creep');
       if (r && r.alerted) { bump(ctx, 'plHeldCreepAlerts'); return 'fight'; }
@@ -631,11 +764,15 @@ function restAtDawn(P, st) {
   return hp < h && days >= 1;
 }
 // The quiet woods (game.js evQuietWoods: "Investigate and the morning is
-// gone ... Bar the door and you learn nothing. Your call."): the place
-// action "Investigate the quiet woods" is taken at dawn when the bearer is
-// fit for what may come out of the treeline and the pantry can spare the
-// morning (review 2026-12-17: 0 of 20 investigated). From Haven the fire is
-// at hand, which is the branch that teaches. PL_NOQUIET=1 is the A/B arm.
+// gone ... Bar the door and you learn nothing. Your call."; w13 offers it as
+// the place action "Investigate the quiet woods", "A day-part"). The choice
+// is weighed on the flame (lead 2026-12-18: worth it with flame, else bar
+// the door): with a fire burning where the bearer stands (nearFire, drawn
+// on the board) the pack flinches from it and the bearer learns it
+// (investigateQuietWoods' fire branch); without one the pack rushes out of
+// the treeline, so the door is barred (the action is not pressed). The
+// morning is spent only when the pantry can spare it. PL_QUIET_ANY=1 is the
+// old read (fit, fire or not) for an A/B; PL_NOQUIET=1 never investigates.
 const QUIET_HP = 70, QUIET_DAYS = 2;
 function quietWoods(P, ctx, st) {
   if (process.env.PL_NOQUIET) return false;
@@ -643,7 +780,9 @@ function quietWoods(P, ctx, st) {
   if (!a) return false;
   bump(ctx, 'plQuietSeen');
   const hp = st.health == null ? 100 : st.health;
-  if (hp < QUIET_HP || (st.pantryDays == null ? 0 : st.pantryDays) < QUIET_DAYS) return false;
+  const flame = !!(P.nearFire && P.nearFire());
+  const worth = process.env.PL_QUIET_ANY === '1' ? hp >= QUIET_HP : flame;
+  if (!worth || (st.pantryDays == null ? 0 : st.pantryDays) < QUIET_DAYS) { bump(ctx, 'plQuietBarred'); if (!flame) bump(ctx, 'plQuietNoFlame'); return false; }
   if (!P.areaPrepare(a.cx, a.cy)) return false;
   const r = P.areaDo(a.cx, a.cy, a.raw || a.label);
   if (r && r.ok) bump(ctx, 'plQuietInvestigated');
@@ -655,24 +794,32 @@ function dayOut(P, ctx) {
   if (quietWoods(P, ctx, st)) return;
   const k = safeKind(P, ctx, chooseKind(P, ctx, st));
   if (!k) { P.journeyStay(); bump(ctx, 'plStayed'); return; }
-  const plan = k.plans[k.plans.length > 1 && rnd() < 0.2 ? 1 : 0];
+  const plan = pickPlan(P, ctx, k);
   bump(ctx, 'plJourneys'); bump(ctx, 'plKind_' + k.id);
+  rememberOut(P, ctx, k.id, plan.target);
   P.journeyStart(plan);
   ctx.plToday = { kind: k.id, target: plan.target, heldSign: readsHeldRisky(P, plan) };
   continueDay(P, ctx);
 }
 
 // Out at dusk (C4): the evening's "Out after dark", when the pantry is
-// short and the bearer is fit; the night has its own game (and monsters).
+// short, the bearer is fit and the day's food outing came home empty (one
+// whose place gave something is enough for one day; a day spent on the map
+// or a visit is not made up in the dark); the night has its own game (and
+// monsters).
 function duskOut(P, ctx) {
   const st = P.status();
   const days = st.pantryDays == null ? 0 : st.pantryDays;
-  if (days >= 3 || (P.st().scholar.health || 0) < 60 || rnd() >= 0.5) return false;
+  if (days >= 3 || (P.st().scholar.health || 0) < 60) return false;
+  const out = ctx.plOut, today = (P.st().scholar || {}).day || 0;
+  if (!(out && out.day === today && (out.kind === 'forage' || out.kind === 'hunt'))) { bump(ctx, 'plDuskNoFoodDay'); return false; }
+  if (outFed(P, out)) { bump(ctx, 'plDuskFed'); return false; }
   const kinds = P.journeyKinds() || [];
   const k = ['hunt', 'forage'].map(id => kinds.find(x => x.id === id && x.plans.length)).find(Boolean);
   if (!k) return false;
   const plan = k.plans[0];
   bump(ctx, 'plDusk'); bump(ctx, 'plDuskKind_' + k.id);
+  rememberOut(P, ctx, k.id, plan.target, true);
   P.journeyStart(plan);
   ctx.plToday = { kind: k.id, target: plan.target, dusk: true, heldSign: readsHeldRisky(P, plan) };
   continueDay(P, ctx);
@@ -707,19 +854,28 @@ function continueDay(P, ctx) {
     if (r.stop === 'blocked') {
       const b = r.blocked || {};
       bump(ctx, 'plBlocked'); bump(ctx, 'plBlocked_' + String(b.blockType || 'unknown'));
-      // Each thing in the way is cleared once (a fallen tree, then the next).
-      // One that will not clear (a fast creek with no wood to bridge it and
-      // no swimmer) is walked at again twice, as the card's Turn for home
-      // does, then the turn ends rather than spinning (the screen offers no
-      // way around it: journeys.js keeps the home path through the creek).
+      // The block card (playloop.js blockCard): "Clear it / Bridge it /
+      // Scramble across" only where it draws one (blockOffered), and "Turn
+      // for home". What it offers is pressed once (a fallen tree, then the
+      // next); a block it offers nothing for (a fast creek, no wood, no
+      // swimmer) is turned from at once. Turn for home keeps a home path
+      // already walked (journeys.js journeyWalk does not re-plan a home
+      // journey; reported 2026-12-18), so a home path into a creek is
+      // pressed twice and then the turn ends rather than spinning.
       const bk = (b.x ?? b.tx) + ',' + (b.y ?? b.ty), cl = (today.cleared = today.cleared || {});
-      if (!cl[bk]) { cl[bk] = 1; P.clearBlockage(b.x ?? b.tx, b.y ?? b.ty); continue; }
+      const offered = blockOffered(P, b);
+      if (offered && !cl[bk]) { cl[bk] = 1; P.clearBlockage(b.x ?? b.tx, b.y ?? b.ty); continue; }
+      if (!offered && !cl[bk]) bump(ctx, 'plBlockNoOffer');
+      cl[bk] = cl[bk] || 1;
       if (cl[bk]++ < 3) { P.journeyWalk(true); continue; }
-      bump(ctx, 'plStuckBlocked');
+      bump(ctx, 'plStuckBlocked'); bump(ctx, 'plStuckBlocked_' + String(b.blockType || 'unknown') + (j.kind === 'home' ? '_home' : ''));
       ctx.plLastStop = 'blocked'; return;
     }
     if (r.stop === 'interrupted') {
-      if (r.interrupted === 'combat') { ctx.plLastStop = 'walk-combat'; return; }
+      // Caught turning to go, and no fight came of it: a titan's fight is
+      // refused without a muster (titans.js no_solo_titans), so it stands
+      // there cutting you off. Counted; reported 2026-12-18.
+      if (r.interrupted === 'combat') { if (!P.inCombat()) bump(ctx, 'plCaughtNoFight'); ctx.plLastStop = 'walk-combat'; return; }
       bump(ctx, 'plInterrupted'); bump(ctx, 'plInt_' + String(r.interrupted || 'none').replace(/\W+/g, ''));
       if (r.interrupted === 'lost') { P.journeyWalk(true); continue; }
       // Watched and the way out blocked ("Reach the edge first", "No way
@@ -803,12 +959,56 @@ function wearGear(P, ctx) {
 }
 
 // Home: the counter, a meal, the fire.
+// What the block card offers besides Turn for home (src/js/playloop.js
+// blockCard): clearing a fallen tree or rubble, scrambling across a washed-
+// out bank, or bridging a creek with four wood in the pack.
+const CLEARABLE = { fallen_tree: 1, rubble: 1, washed_out: 1 };
+const BRIDGE_WOOD = 4;
+function blockOffered(P, b) {
+  if (!b) return false;
+  if (CLEARABLE[b.blockType]) return true;
+  return b.blockType === 'creek' && (P.woodCount ? P.woodCount() : 0) >= BRIDGE_WOOD;
+}
 function finishAtHome(P, ctx) {
   ctx.plToday = null;
   ctx.plSkillHere = {};
   wearGear(P, ctx);
   useSkills(P, ctx, 'home');
   counterHome(P, ctx);
+  stashHome(P, ctx);
+}
+// Home with the pack chip past half: the pack's materials (sticks,
+// branches, bark, vine, fibre) go into the hall's stash with the pack
+// sheet's Stash, heaviest first, until it reads under half. Before
+// 2026-12-18 the bot never stashed them: a forager's pickings piled up
+// until the bearer strained under 27 of 28 kg (seed 35007), every walk
+// cost double, and a Herald could cut them off at a place's edge.
+const STASH_FRAC = 0.5;
+function stashHome(P, ctx) {
+  const st = P.status() || {};
+  let kg = st.packKg || 0;
+  const cap = st.packCap || 0;
+  if (!cap || kg < cap * STASH_FRAC) return 0;
+  const inv = (P.st().scholar || {}).inventory || [];
+  // One Stash per material: the stash counts a material across the pack.
+  const by = {};
+  for (const it of inv) {
+    if (!it || !it.material || it.bonded) continue;
+    const x = by[it.material] || (by[it.material] = { mat: it.material, units: 0, w: 0 });
+    x.units += it.units || 1; x.w += (it.kg || 0.1) * (it.units || 1);
+  }
+  const rows = Object.values(by).sort((a, b) => b.w - a.w);
+  let n = 0;
+  for (const x of rows) {
+    if (kg < cap * STASH_FRAC) break;
+    const k0 = (P.status() || {}).packKg || 0;
+    P.donateMaterial(x.mat, x.units);
+    const k1 = (P.status() || {}).packKg || 0;
+    if (k1 >= k0) { bump(ctx, 'plStashRefused'); continue; }
+    kg = k1; n++;
+  }
+  if (n) { bump(ctx, 'plStashHome'); ctx.plStashRows = (ctx.plStashRows || 0) + n; }
+  return n;
 }
 // The counter, by what the village needs (w13, 2026-12-17: 79% of home
 // picks were "Into the pantry", most of them pressed again after the
@@ -1221,9 +1421,11 @@ function bedtime(P, ctx) {
 
 // ---- The place's snares and stashes (fieldStores.js, C8) ----
 // Dig up a stash you stand on; set a snare on wild ground while you hold
-// fewer than three; take the catch from another haven's held snare now and
-// then; bury a little when the pantry is deep (a stash is found again only
-// by standing on it, so the bot buries what it can spare).
+// fewer than three; take the catch from another haven's held snare only
+// when the pantry is short (hunger, not habit); bury a little when the
+// pantry is deep and fewer than STASH_KEEP stashes of yours lie out there
+// (a stash is found again only by standing on it). No coin (2026-12-18).
+const ROB_NEED_DAYS = 3, BURY_DAYS = 6, STASH_KEEP = 2;
 function fieldStores(P, ctx) {
   let n = 0;
   try {
@@ -1232,13 +1434,15 @@ function fieldStores(P, ctx) {
       if (P.fieldStoreDo(a.id).ok) { n++; bump(ctx, 'plStashDug'); }
     }
     const rob = acts.find(x => /^rob:/.test(x.id) && x.ok !== false);
-    if (rob) { bump(ctx, 'plSnareRobSeen'); if (rnd() < 0.35 && P.fieldStoreDo(rob.id).ok) { n++; bump(ctx, 'plSnareRobbed'); } }
-    const mine = (P.snaresOnMap() || []).filter(m => m.mine && !m.stash).length;
+    const days = P.status().pantryDays || 0;
+    if (rob) { bump(ctx, 'plSnareRobSeen'); if (days < ROB_NEED_DAYS && P.fieldStoreDo(rob.id).ok) { n++; bump(ctx, 'plSnareRobbed'); } }
+    const onMap = P.snaresOnMap() || [];
+    const mine = onMap.filter(m => m.mine && !m.stash).length;
+    const stashes = onMap.filter(m => m.mine && m.stash).length;
     const set = acts.find(x => /^set:/.test(x.id) && x.ok !== false) || acts.find(x => /^make:/.test(x.id) && x.ok !== false);
     if (set) bump(ctx, 'plSnareSetSeen');
-    if (set && mine < 3 && rnd() < 0.6) { if (P.fieldStoreDo(set.id).ok) { n++; bump(ctx, 'plSnareSet'); } }
-    const days = P.status().pantryDays || 0;
-    if (acts.some(x => x.id === 'bury') && days >= 6 && rnd() < 0.15) {
+    if (set && mine < 3) { if (P.fieldStoreDo(set.id).ok) { n++; bump(ctx, 'plSnareSet'); } }
+    if (acts.some(x => x.id === 'bury') && days >= BURY_DAYS && stashes < STASH_KEEP) {
       const opts = P.fieldStoreBuryOptions() || [];
       const o = opts.find(x => /^bury:material:/.test(x.id)) || opts.find(x => /^bury:food:/.test(x.id));
       if (o && P.fieldStoreDo(o.id).ok) { n++; bump(ctx, 'plStashBuried'); }
@@ -1646,8 +1850,12 @@ function people(P, ctx, days) {
 // order among them. A refusal moves to the next, three asks at most.
 // The patrol is a hunt: the game sends the patroller at the nearest roaming
 // monster (game.js resolvePatrol). Posted every evening the pantry held 14
-// days ("stores worth taking"), on anyone not "Not their strength", it got
-// villagers killed (seeds 61004/61006/61013: 40 patrol deaths in three runs)
+// days ("stores worth taking"), on anyone not "Not their strength", it
+// took people off the day's work (w7's panel, 61001-61016, 100 days: the
+// wide watch ended lower than none, w7: 1,221 resident-days and 1 village
+// lost against no watch; not from deaths: the "patrol combat" death records first
+// counted here, 40 on seeds 61004/61006/61013, are monsters the patrollers
+// killed, resolvePatrol killCorpse kind 'monster'; no patroller was lost),
 // while the watch it posts is never present when a theft is judged (game
 // finding). Strangers in Haven are no reason either: a visitor's theft is
 // never seen, watch or not (betrayal.js hostileVisitorTick: witnessed
@@ -1657,29 +1865,19 @@ function people(P, ctx, days) {
 // reasons (theft, strangers, stores) and patrollers for an A/B; PL_NOWATCH=1
 // posts none.
 const WATCH_THEFT_DAYS = 7, WATCH_STORE_DAYS = 14, WATCH_ASKS = 3;
-const NIGHT_THEFT = /went missing from the pantry in the night|seen near the stores in the night/;
-// The night-theft lines a player reads (the log since their last look); each
-// line counts once, however often the log is read.
+// The night's theft, as the game marks it. The game marks the night it says
+// "Something went missing from the pantry in the night" or "... seen near
+// the stores in the night" (corruption.js: the stage-0 theft sets the stage
+// to 1); that mark is what the player was told. Who it was stays unread:
+// only that a theft happened, once each. Read from state, never the
+// narration (lead 2026-12-18: sims silence say, so a log reader played one
+// way in the browser and another in sims).
 function readNight(P, ctx) {
-  const log = (P.view && P.view.log) || [];
-  const seen = ctx.theftLines || (ctx.theftLines = new WeakSet());
-  for (const e of log) {
-    if (!e || typeof e !== 'object' || seen.has(e)) continue;
-    if (!NIGHT_THEFT.test(String(e.text != null ? e.text : e))) continue;
-    seen.add(e);
-    ctx.plTheftDay = (P.st().scholar || {}).day || 0;
-    bump(ctx, 'plTheftRead');
-  }
-  // Sims silence the game's narration (sim-harness: say is a no-op), so the
-  // line above never reaches the log there. The game marks the night it says
-  // "Something went missing from the pantry in the night" (corruption.js:
-  // the stage-0 theft sets the stage to 1); that mark is what the player was
-  // told. Who it was stays unread: only that a theft happened, once each.
   const ps = ((P.st().village || {})._psychoState) || {};
   const was = ctx.plTheftStage || (ctx.plTheftStage = {});
   for (const k of Object.keys(ps)) {
     const stg = (ps[k] && ps[k].stage) || 0;
-    if (stg >= 1 && !(was[k] >= 1) && !log.some(e => e && seen.has(e) && /went missing from the pantry/.test(String(e.text != null ? e.text : e)))) {
+    if (stg >= 1 && !(was[k] >= 1)) {
       ctx.plTheftDay = (P.st().scholar || {}).day || 0;
       bump(ctx, 'plTheftMarked');
     }
@@ -1719,6 +1917,7 @@ function postWatch(P, ctx) {
   }
   return null;
 }
+const GRAIN_DAYS = 10, ARREARS_CALL_DAYS = 8, FORGIVE_DAYS = 16, BUYOUT_KCAL = 8000, PROPOSE_GAP = 14;
 function gatherings(P, ctx, days) {
   const gs = P.havenGatherings() || [];
   const g = id => gs.find(x => x.id === id && x.ok !== false);
@@ -1727,25 +1926,68 @@ function gatherings(P, ctx, days) {
   for (const x of gs.filter(y => /^tribute:/.test(y.id) && y.ok !== false)) go(x);
   const last = ctx.plFeastDay == null ? -99 : ctx.plFeastDay, d = (P.st().scholar || {}).day || 0;
   if (g('feast') && days >= 8 && d - last >= 10) { if ((go(g('feast')) || {}).ok) ctx.plFeastDay = d; }
+  // Shelter when the card says everyone's roof is full (room for the next
+  // who would join).
   const sh = g('shelter');
-  if (sh) { const m = /(\d+)\/(\d+) housed/.exec(sh.sub || ''); if (m && +m[1] >= +m[2] && rnd() < 0.5) go(sh); }
+  if (sh) { const m = /(\d+)\/(\d+) housed/.exec(sh.sub || ''); if (m && +m[1] >= +m[2]) go(sh); }
   // Bigger bins (2026-12-17): a player builds when the pantry sits near its
   // cap; the card says how full it is and what the work costs.
   const sb = g('storage');
   if (sb) { const m = /Pantry ([\d,]+) \/ ([\d,]+) kcal/.exec(sb.sub || ''); if (m && +m[1].replace(/,/g, '') >= 0.8 * +m[2].replace(/,/g, '')) go(sb); }
-  const grain = gs.find(y => /^grain:/.test(y.id) && y.ok !== false);
-  if (grain && days >= 10 && rnd() < 0.3) go(grain);
-  // The links, the neighbours, the ladder, the relay: what a player reaches
-  // for when it fits the pantry (asks for aid when short, pays debts and
-  // feeds a famine when deep), and a proposal now and then.
+  // The links, the neighbours, the ladder, the relay: each read off its card
+  // and the pantry, as a person at the fire would (no coin, 2026-12-18).
   const first = re => gs.find(y => re.test(y.id) && y.ok !== false);
-  const pick = (re, p) => { const x = first(re); if (x && rnd() < p) go(x); };
+  // Pressed at most once per gap days under one key; true when pressed.
+  const once = (x, key, gap) => {
+    const seen = ctx.plGatherDay || (ctx.plGatherDay = {});
+    if (!x || d - (seen[key] ?? -99) < gap) return false;
+    seen[key] = d;
+    go(x);
+    return true;
+  };
+  // A link kept: the grain the card offers once a week, when the pantry is deep.
+  if (days >= GRAIN_DAYS) for (const x of gs.filter(y => /^grain:/.test(y.id) && y.ok !== false)) go(x);
   for (const x of gs.filter(y => /^capstone:/.test(y.id) && y.ok !== false)) go(x);
-  if (days < 2) { pick(/^aidreq:.*:food$/, 0.7); pick(/^pool:2000$/, 0.7); }
-  if (days >= 8) { pick(/^repay:/, 0.5); pick(/^famine:/, 0.3); pick(/^arrears:/, 0.3); pick(/^forgive:/, 0.1); }
-  if (days >= 12) pick(/^buyout$/, 0.3);
-  pick(/^understanding:/, 0.08); pick(/^covenant:/, 0.04); pick(/^trade:/, 0.04); pick(/^askbow:/, 0.02);
-  pick(/^relay:commune$/, 0.4); pick(/^relay:probe$/, 0.2); pick(/^relay:log$/, 0.2);
+  // Short: ask the links for food and draw the league's famine relief.
+  if (days < 2) { const a = first(/^aidreq:.*:food$/); if (a) go(a); const p = first(/^pool:2000$/); if (p) go(p); }
+  // Deep: the aid debt is repaid, a starving neighbour fed (one a week each).
+  if (days >= 8) {
+    const r = first(/^repay:/); if (r) go(r);
+    const fam = first(/^famine:/); if (fam) once(fam, fam.id, 7);
+  }
+  // An old debt owed to Haven: called in while the pantry is not deep,
+  // forgiven (their trust) once Haven has food to spare.
+  const arr = first(/^arrears:/);
+  if (arr && days < ARREARS_CALL_DAYS) go(arr);
+  else if (arr && days >= FORGIVE_DAYS) { const fg = gs.find(y => y.id === 'forgive:' + arr.id.slice(8) && y.ok !== false); if (fg) go(fg); }
+  // The feast bundle's buy-out when the pantry keeps 8 days after paying.
+  const bo = g('buyout');
+  if (bo && days >= 12) {
+    const H = havenView(P);
+    const per = H.days > 0 ? H.kcal / H.days : 0;
+    if (per > 0 && (H.kcal - BUYOUT_KCAL) / per >= 8) go(bo);
+  }
+  // Neighbours: only one that thinks well of Haven is asked (a cold ask
+  // costs their regard, hierarchy.js proposeLink); an understanding first,
+  // then, allies, a covenant; a trade league after a covenant came to
+  // nothing; asking them to bow only when they are starving. One proposal
+  // an evening, the same village at most once a fortnight.
+  const warm = gs.filter(y => /^bow:/.test(y.id) && /think well of us/.test(y.sub || '')).map(y => y.id.slice(4));
+  for (const vid of warm) {
+    const card = re => gs.find(y => y.id === re + vid && y.ok !== false);
+    const x = card('understanding:') || (gs.some(y => y.id === 'famine:' + vid) && card('askbow:'))
+      || ((ctx.plCovenantTried || {})[vid] != null ? card('trade:') : card('covenant:'));
+    if (!once(x, 'propose:' + vid, PROPOSE_GAP)) continue;
+    if (/^covenant:/.test(x.id)) (ctx.plCovenantTried || (ctx.plCovenantTried = {}))[vid] = d;
+    bump(ctx, 'plProposed');
+    break;
+  }
+  // The relay: its log is read when its counts have moved since the last
+  // read; the wires probed and the System communed with once a week.
+  const rl = first(/^relay:log$/);
+  if (rl && rl.sub !== ctx.plRelaySeen) { ctx.plRelaySeen = rl.sub; go(rl); }
+  once(first(/^relay:probe$/), 'relay:probe', 7);
+  once(first(/^relay:commune$/), 'relay:commune', 7);
 }
 function evening(P, ctx) {
   try {
@@ -1848,4 +2090,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, staff: { staffHaven, askThroughCard, stashHome }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };

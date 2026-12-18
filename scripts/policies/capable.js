@@ -184,7 +184,7 @@ function shouldFlee(Game, ctx, st, f, p, mons) {
     let totalMhp = 0, maxWave = 1;
     for (const m of mons) { totalMhp += m.maxHp || m.hp || 0; maxWave = Math.max(maxWave, monWave(Game, m)); }
     const huntCommitted = !!(ctx._huntCommit && maxWave === 3 && hp >= 0.5);
-    if (!huntCommitted && !(ctx._capNoOutmatchFlee && ctx._capNoOutmatchFlee === f) && (totalMhp > 2.5 * pmax || (maxWave >= 2 && hp < 0.7) || hp < 0.5)) { st.why = 'outmatched'; return true; }
+    if (!huntCommitted && !(ctx._capNoOutmatchFlee && ctx._capNoOutmatchFlee === f) && (totalMhp > 2.5 * pmax || (maxWave >= 2 && hp < 0.7) || hp < 0.5) && !homeMeetsIt(Game, ctx, st, f)) { st.why = 'outmatched'; return true; }
   }
   const lowFloor = (ctx._capLowHpFlee != null && ctx._capLowHpFleeFight === f) ? ctx._capLowHpFlee : (ctx._huntCommit ? 0.12 : 0.35);
   if (hp < lowFloor) { st.why = 'low-hp'; return true; }
@@ -247,37 +247,68 @@ function dodgeShownLine(Game, ctx, f, p, mons) {
   if (Game.tbfight && !Game.tbfight.over && Game.tbIsPlayerTurn()) endTurn(Game);
   return true;
 }
-// The blows the log has shown the player ("X hits you for N."), each line
-// read once into st.maxBlow. The log keeps 40 lines, so a fight's first read
-// also takes blows that landed before the bot's first turn (an ambush).
-// forgetBlows marks the log read outside fights, so older lines stay history.
-const BLOW_LINE = /\bhits you for (\d+)\./;
+// The blows the HP bar has shown, all into st.maxBlow (lead 2026-12-18: sims
+// silence the narration, so a bot that read "X hits you for N." from the
+// log played one way in the browser and another in sims; the bar shows in
+// both). Three drops: before the first turn (readBlows: the bar outside
+// the fight, which forgetBlows keeps each part between fights, against the
+// bar at the first turn: an ambush, a first strike on you), over our own
+// turn (recordTurnEnd) and between turns (capableFight).
 function readBlows(Game, ctx, st) {
-  const seen = ctx._capLogSeen || (ctx._capLogSeen = new WeakSet());
-  for (const e of (Game.log || [])) {
-    if (!e || typeof e !== 'object' || seen.has(e)) continue;
-    seen.add(e);
-    const m = BLOW_LINE.exec(String(e.text != null ? e.text : e));
-    if (m) st.maxBlow = Math.max(st.maxBlow || 0, +m[1]);
-  }
+  if (st.outRead) return st.maxBlow || 0;
+  st.outRead = true;
+  const p = Game.tbFighter && Game.tbFighter('p');
+  const out = ctx._capHpOut;
+  if (p && out != null && out - (p.hp || 0) > (st.maxBlow || 0)) st.maxBlow = out - (p.hp || 0);
   return st.maxBlow || 0;
 }
-// Sims silence the game's narration (sim-harness: say is a no-op), so the
-// log lines above reach the log only in the browser and narrated tests. The
-// HP bar shows in both: the drop over our own turn, and (capableFight, next
-// turn) the drop between turns. Both go into st.maxBlow.
+// The drop over our own turn; it also starts the next between-turns read.
 function recordTurnEnd(Game, ctx, f0, hp0) {
   const st = ctx._cap;
   if (!st || !f0 || st.f !== f0 || hp0 == null) return;
   const p1 = Game.tbFighter && Game.tbFighter('p');
+  // The last bar seen is where the next fight starts from, if one opens
+  // before the next part (a second ambush on the same walk).
+  ctx._capHpOut = p1 && !f0.over ? (p1.hp || 0) : (Game.state.scholar || {}).health;
   if (!p1 || f0.over) { st.hpEnd = null; return; }
   const hp1 = p1.hp || 0;
   if (hp0 - hp1 > (st.maxBlow || 0)) st.maxBlow = hp0 - hp1;
   st.hpEnd = hp1;
 }
+// Between fights: the bar a fight starts from.
 function forgetBlows(Game, ctx) {
-  const seen = ctx._capLogSeen || (ctx._capLogSeen = new WeakSet());
-  for (const e of (Game.log || [])) if (e && typeof e === 'object') seen.add(e);
+  ctx._capHpOut = (Game.state.scholar || {}).health;
+}
+// The people at home meet what you leave (lead 2026-12-18; w7 4f2027f77:
+// a fight at or beside Haven can be left, and the monster goes on to the
+// door, where the first fit villager at home meets it in a real fight).
+// The Run button says so (Game.havenLeaveNote). A player who reads it does
+// not hand a fresh monster to the people at home on a first look (the
+// turn-1 outmatched read); they fight it down and go when staying would
+// cost their own life (under the floor, one more of the biggest blow seen,
+// a losing race), since their death leaves it at the door just the same.
+// Where nothing follows to the door (the note is empty), Haven is judged as
+// anywhere. CAP_HAVEN_ANYWHERE=1 is the A/B arm.
+function homeMeetsIt(Game, ctx, st, f) {
+  if (process.env.CAP_HAVEN_ANYWHERE === '1') return false;
+  let told = '';
+  try { told = Game.havenLeaveNote ? Game.havenLeaveNote(f) : ''; } catch (e) { note(ctx, 'havenLeaveNote: ' + e.message); }
+  if (!told) return false;
+  if (!st.homeHeld) { st.homeHeld = true; bump(ctx, 'capHavenStayForHome'); }
+  return true;
+}
+// What the bearer could tell of a take here, in kcal: the place's own lore
+// (placeLore.js placeGains), the accounts the bearer filed today. A take
+// files its kcal only when the food is something they can read ("(About N
+// kcal.)"); an unknown plant files handfuls, fish their weight. Read from
+// state, not the narration (sims silence it; lead 2026-12-18), so the
+// browser and sims read alike.
+function kcalFiled(gains, day) {
+  return (gains || []).filter(a => a && a.who === 'you' && a.day === day).reduce((t, a) => t + (a.kcal || 0), 0);
+}
+function heldKcalRead(Game) {
+  if (!Game.placeGains) return 0;
+  return kcalFiled(Game.placeGains(Game.map.px, Game.map.py), (Game.state.scholar || {}).day || 0);
 }
 // One flee turn. Returns true when the turn is consumed.
 function realFlee(Game, ctx, st, f, p) {
@@ -368,6 +399,8 @@ function heedWarnings(Game, ctx) {
     if (w.thirsty && !(s.water || []).length) bump(ctx, 'thirstHome');
     try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }
     if (Game.tbfight && !Game.tbfight.over) return 'fight';
+    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }
+    if (Game.tbfight && !Game.tbfight.over) return 'fight';
     if (!Game.playerAtHaven()) { bump(ctx, 'capHeedHomeBlocked'); return 'blocked'; }
   }
   const s = Game.state.scholar || {}, k0 = s.kcal || 0, h0 = s.hydration || 0;
@@ -385,6 +418,42 @@ function heedWarnings(Game, ctx) {
   if ((s1.kcal || 0) > k0) bump(ctx, 'capHeedAte');
   if ((s1.hydration || 0) > h0) bump(ctx, 'capHeedDrank');
   return 'home';
+}
+// The way home is blocked (lead 2026-12-18: the warned walk home was
+// blocked 141 of 246 times in the census, 136 of them one seed). competent's
+// walk clears a fallen tree, rubble or a washed-out gap only when the bearer
+// has the kcal it costs (60, 40, 80); a bearer warned for food is the one
+// who has not, so it stood four tiles from Haven at 0 kcal, day after day,
+// and starved (33011: rubble at (5,1), days 15-18). The game lets anyone
+// clear it (clearBlockage takes what kcal there is, down to 0, and the
+// work's time): the food is on the other side. Clear it and walk on. A
+// creek is not cleared by hand; with 4 wood it is bridged. CAP_NOHEEDCLEAR=1
+// is the A/B arm.
+const HEED_CLEARABLE = { fallen_tree: 1, rubble: 1, washed_out: 1 };
+function heedClearHome(Game, ctx) {
+  if (process.env.CAP_NOHEEDCLEAR === '1') return 0;
+  const H = C.DIR_FLEE_HAVEN;
+  let n = 0;
+  for (let i = 0; i < 6 && !Game.playerAtHaven() && !Game.over && !(Game.tbfight && !Game.tbfight.over); i++) {
+    let best = null, bd = 1e9;
+    for (const tt of (Game.travelTargets() || [])) {
+      const d = Math.abs(tt.x - H.x) + Math.abs(tt.y - H.y);
+      if (d < bd) { bd = d; best = tt; }
+    }
+    if (!best) break;
+    const ret = Game.travelTo(best.x, best.y);
+    if (Game.playerAtHaven() || (Game.tbfight && !Game.tbfight.over)) break;
+    if (!(ret && (ret.kind === 'blockage' || ret.blockType))) { C.walkTo(Game, H.x, H.y); continue; }
+    const tile = (Game.tileAt && Game.tileAt(ret.x, ret.y)) || {};
+    const type = ret.blockType || (tile.blockFrom && tile.blockFrom.type) || null;
+    let ok = false;
+    if (HEED_CLEARABLE[type]) ok = !!Game.clearBlockage(ret.x, ret.y);
+    else if (tile.type === 'creek' && tile.needsBridge && !tile.bridged && Game.woodCount && Game.woodCount() >= 4 && Game.buildBridge) ok = !!Game.buildBridge(ret.x, ret.y);
+    if (!ok) { bump(ctx, 'capHeedClearRefused_' + (type || tile.type || '?')); break; }
+    n++; bump(ctx, 'capHeedCleared');
+    C.walkTo(Game, H.x, H.y);
+  }
+  return n;
 }
 function carryOut(Game, ctx) {
   if (process.env.CAP_NOHEED === '1' || Game.over || (Game.tbfight && !Game.tbfight.over)) return 0;
@@ -1757,10 +1826,10 @@ function heldRoad(Game, ctx) {
     const take = acts.find(a => a.id === 'take' && a.ok);
     const fight = acts.find(a => a.id === 'fight');
     const creep = acts.find(a => a.id === 'creep' && a.ok);
-    const said = (id) => { const log = Game.log || [], last = log[log.length - 1]; food[id] = /kcal/i.test(String((last && (last.text || last)) || '')); };
     if (take) {
+      const k0 = heldKcalRead(Game);
       const r = Game.heldAct(take.held, 'take');
-      if (r && r.ok) { bump(ctx, 'capHeldTakes'); bump(ctx, 'capHeldTakeKcal', r.kcal || 0); said(take.held); }
+      if (r && r.ok) { bump(ctx, 'capHeldTakes'); bump(ctx, 'capHeldTakeKcal', r.kcal || 0); food[take.held] = heldKcalRead(Game) > k0; }
     } else if (fight && heldReadsWinning(fight, hpFrac(Game))) {
       bump(ctx, 'capHeldFights');
       Game.heldAct(fight.held, 'fight');
@@ -1774,7 +1843,7 @@ function heldRoad(Game, ctx) {
     if (!Game.over && !(Game.tbfight && !Game.tbfight.over)) {
       // A beaten holder's prize is taken before the walk home.
       const t2 = (Game.heldHereActions() || []).find(a => a.id === 'take' && a.ok);
-      if (t2) { const r = Game.heldAct(t2.held, 'take'); if (r && r.ok) { bump(ctx, 'capHeldTakes'); bump(ctx, 'capHeldTakeKcal', r.kcal || 0); said(t2.held); } }
+      if (t2) { const k1 = heldKcalRead(Game); const r = Game.heldAct(t2.held, 'take'); if (r && r.ok) { bump(ctx, 'capHeldTakes'); bump(ctx, 'capHeldTakeKcal', r.kcal || 0); food[t2.held] = heldKcalRead(Game) > k1; } }
       C.walkTo(Game, hx, hy);
     }
   } catch (e) { note(ctx, 'heldRoad: ' + e.message); }
@@ -1846,4 +1915,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

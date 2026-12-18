@@ -142,6 +142,8 @@ function turn(P, st) {
   // and it is still strong, or the body says it is deadly and it will not
   // weaken; and the card says running gets clear.
   const h = st.hist, n = h.length;
+  const homeBound = process.env.FB_HAVEN_ANYWHERE !== '1' && pre('escape:').some(c => c.check && c.check.leavesHaven);
+  if (homeBound) st.homeBound = (st.homeBound || 0) + 1;
   let losing = false;
   const counting = boring || quiet;
   // How many more turns the count needs (the sign says where it stands).
@@ -170,7 +172,14 @@ function turn(P, st) {
     // fall within ten turns at this rate.
     // The two-turn read of a deadly thing needs it to be hurting you.
     // Blows that leave you a few turns from falling are read at once.
-    losing = (n >= 3 && ((rtd < 10 && rtd < rtk * 0.85) || (deadly && rtk > 20))) || (death && rtk > 20 && (n >= 3 || z.hp < 0.8));
+    // At Haven the card says what running leaves (check.leavesHaven, w7
+    // 4f2027f77): the monster goes on to the door and the people at home
+    // meet it. A race you lose slowly is then fought down, not handed to
+    // them: the race counts only when you would fall within three turns.
+    // A thing that will not weaken, or a low bar, is a run as anywhere (you
+    // soften nothing for them by staying). FB_HAVEN_ANYWHERE=1 is the A/B arm.
+    const horizon = homeBound ? 3 : 10;
+    losing = (n >= 3 && ((rtd < horizon && rtd < rtk * 0.85) || (deadly && rtk > 20))) || (death && rtk > 20 && (n >= 3 || z.hp < 0.8));
     // Playing to a count, the count is the progress: run only when you
     // would fall before it comes due.
     // The last blow is the rate to fear while you wait out a count.
