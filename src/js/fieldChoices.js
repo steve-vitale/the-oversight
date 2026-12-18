@@ -21,6 +21,7 @@
 //   - fieldWind() -> {from, to:[dx,dy], word}: today's wind (deterministic per day, no RNG drawn)
 //   - encWindRate(a, px, py) -> number: how the wind changes how fast an animal notices you (animalTurn reads it)
 //   - fieldHoldStill() -> true: stay still one beat; the world (monsters, the animal, villagers) takes its turn
+//   - fieldDo('twist') -> {ok, ran:'craft', line}: by water with no line and the recipe's materials in the pack, make the fishing line (Game.craft('fishing_line'): its own materials, odds and words; line is the craft's own outcome sentence)
 //   - fieldDo('work:1'|'work:2') -> {ok, sweeps, stop, got, line}: stay and work the ground: the best safe patch, sweep after sweep, until the next day part (or the one after) turns, the safe green is gone, the pack is full or something interrupts
 // rules:
 //   - real_engine: each choice is one engine call (or a path of microMove steps) the grid already made; nothing here rolls an outcome of its own
@@ -30,7 +31,7 @@
 //   - no_free_steps: moving inside a place with an animal on it walks real microMove steps it answers (journeys.js areaPrepare, ledger C1 field-depth)
 //   - wind_from_engine_numbers: the wind multiplies the animal's notice rate by the engine's own approach factors (1.25 closing, 0.85 drifting); fallback until a calibration sets it (evidence/2026-12-16/field-depth)
 // consumes:
-//   - Game.stalkAnimal, microMove, animalTurn, monsterTurn, villagerTurn, tickAction, huntAnimal, encStrikeReact, encAnimalDef, encAnimalLabel, encAnimalKnown, encAnimalCue, encWaterPrey, encWaterCell, encWeaponMethod, encMethodToolReady, encPreyPhaseBadge, equippedWeapon, equip, unequip, fish, setNet, setTrap, hasItem, fishKnown, cellInteract, examineCell, cleanCarcass, hasCuttingTool, stashClock, packWeight, packCapacity, plantKnown, plantCalledName, treeName, cellScorched, genDetail, cellProps, findPath, areaPrepare, standoffRead, abilityLevel, hasAbility
+//   - Game.stalkAnimal, microMove, animalTurn, monsterTurn, villagerTurn, tickAction, huntAnimal, encStrikeReact, encAnimalDef, encAnimalLabel, encAnimalKnown, encAnimalCue, encWaterPrey, encWaterCell, encWeaponMethod, encMethodToolReady, encPreyPhaseBadge, equippedWeapon, equip, unequip, fish, setNet, setTrap, craft, hasItem, fishKnown, cellInteract, examineCell, cleanCarcass, hasCuttingTool, stashClock, packWeight, packCapacity, plantKnown, plantCalledName, treeName, cellScorched, genDetail, cellProps, findPath, areaPrepare, standoffRead, abilityLevel, hasAbility
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -376,6 +377,42 @@
     for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (G.encWaterCell(d, x, y)) out.push({ x, y });
     return out;
   }
+  // TWIST A LINE (fishing-line gap, 2026-12-18): by water with no line, and
+  // the pack holds what the recipe takes, the line is made here (Game.craft,
+  // the recipe's own materials and odds). The promise is the recipe's own
+  // last words; the materials are named only to someone who knows the
+  // recipe (L2+). At L1 you have only seen one, and the card says so (the
+  // place card shows the promise, so the warning rides on it).
+  function packMaterial(mat) {
+    return (G.state.scholar.inventory || []).filter(i => i && i.material === mat).reduce((t, i) => t + (i.units || 0), 0);
+  }
+  function twistChoice() {
+    const r = (G.data.recipes || []).find(x => x.id === 'fishing_line');
+    if (!r) return null;
+    const lvl = (((G.state.codex || {}).recipes || {}).fishing_line || {}).level || 0;
+    if (lvl < 1) return null;
+    for (const [m, n] of Object.entries(r.materials || {})) if (packMaterial(m) < n) return null;
+    const words = String(r.description || '').split('.').map(x => x.trim()).filter(Boolean);
+    const last = words.length ? words[words.length - 1] : 'a line';
+    const said = last.charAt(0).toUpperCase() + last.slice(1) + '.';
+    const promise = lvl >= 2 ? said : said + ' From memory: it may fail.';
+    const cost = lvl >= 2
+      ? Object.entries(r.materials).map(([m, n]) => n + ' ' + m).join(', ')
+      : 'From memory: it may come apart';
+    return { id: 'twist', group: 'fish', label: 'Twist a line and hook', promise, cost };
+  }
+  // The craft's own words for what happened (made, or came apart) are the
+  // place's line; the "only seen it" preface stays in the log.
+  function twistLine() {
+    const said = [];
+    const say0 = G.say;
+    G.say = function (m) { said.push(String(m)); return say0.apply(this, arguments); };
+    let made = null;
+    try { made = G.craft('fishing_line'); } finally { G.say = say0; }
+    const ok = made != null && !!(G.hasItem && G.hasItem('fishing_line'));
+    const line = said.filter(l => !/^You've only SEEN/.test(l))[0] || '';
+    return { ok, ran: 'craft', line };
+  }
   function fishChoices() {
     const out = [];
     const d = detail();
@@ -390,6 +427,9 @@
     if (G.hasItem && G.hasItem('fishing_line')) {
       out.push({ id: 'cast:' + spot.x + ',' + spot.y, group: 'fish', label: 'Cast a line',
         promise: (running ? 'Running water' : 'Still water: small fish') + (reads ? ', and you read it' : '') + ' · an hour', cost: '60 kcal' });
+    } else {
+      const tw = twistChoice();
+      if (tw) out.push(tw);
     }
     if (G.hasItem && G.hasItem('gill_net') && /^(creek|wetland|pond)$/.test(t.type)) {
       out.push({ id: 'net:' + spot.x + ',' + spot.y, group: 'fish', label: 'Stake the gill net', promise: 'Checked at dawn. Fishes this water.', cost: 'A short job' });
@@ -668,6 +708,7 @@
         case 'cast':
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the water' };
           return { ok: G.fish() != null, ran: 'fish' };
+        case 'twist': return twistLine();
         case 'net':
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the water' };
           return { ok: G.setNet() != null, ran: 'setNet' };

@@ -10067,6 +10067,84 @@
      "cmd": "scripts/test-ambition-synergy-draft-20261117.js"
     }
    ]
+  },
+  {
+   "id": "fish-twist-never-offered",
+   "area": "food",
+   "why": "by water with no line and the recipe materials, the play loop offers to twist a line (the only way to make one in the place scene)",
+   "file": "src/js/fieldChoices.js",
+   "find": "      const tw = twistChoice();\n      if (tw) out.push(tw);",
+   "replace": "      const tw = null;\n      if (tw) out.push(tw);",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "fish-twist-no-craft",
+   "area": "food",
+   "why": "the twist runs the engine craft (materials, odds, time), not a free line",
+   "file": "src/js/fieldChoices.js",
+   "find": "try { made = G.craft('fishing_line'); } finally { G.say = say0; }",
+   "replace": "try { G.state.scholar.inventory.push({ itemId: 'fishing_line', name: 'Fishing Line', units: 1, kg: 0.05 }); made = true; } finally { G.say = say0; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "fish-twist-materials-ignored",
+   "area": "food",
+   "why": "the twist is offered only when the pack holds what the recipe takes",
+   "file": "src/js/fieldChoices.js",
+   "find": "for (const [m, n] of Object.entries(r.materials || {})) if (packMaterial(m) < n) return null;",
+   "replace": "for (const [m, n] of Object.entries(r.materials || {})) if (packMaterial(m) < 0) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "fish-twist-blind-names-materials",
+   "area": "food",
+   "why": "at L1 (seen only) the card does not name the recipe materials (If you don't know, it doesn't show)",
+   "file": "src/js/fieldChoices.js",
+   "find": "const cost = lvl >= 2",
+   "replace": "const cost = lvl >= 1",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "fish-twist-blind-no-warning",
+   "area": "food",
+   "why": "at L1 the twist card (which shows only its promise) says a line made from memory may fail",
+   "file": "src/js/fieldChoices.js",
+   "find": "const promise = lvl >= 2 ? said : said + ' From memory: it may fail.';",
+   "replace": "const promise = said;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "fish-twist-line-preface",
+   "area": "food",
+   "why": "the twist account on the place line is the craft outcome (made or came apart), not the only-seen preface",
+   "file": "src/js/fieldChoices.js",
+   "find": "const line = said.filter(l => !/^You've only SEEN/.test(l))[0] || '';",
+   "replace": "const line = said[0] || '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
   }
  ]
 }
