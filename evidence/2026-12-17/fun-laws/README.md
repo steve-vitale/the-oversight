@@ -76,7 +76,7 @@ The game warns honestly, with the "N more empty nights" line. What it lacks is a
 | capable | 109.5 | 66-150 |
 | playloop | 125 | 87-150 |
 
-**7 of 32** playloop runs end on exactly day 125. That is the bots' shared Table rule (wait for a strong door or day 125), so the playloop median measures that rule. naive's short runs are the game: its Havens scatter or run out of heirs between days 47 and 102.
+**7 of 32** playloop runs end on exactly day 125. That is the bots' shared Table rule (wait for a strong door or day 125), so the playloop median measures that rule. Since this run, the base has a switch for it: `TABLE_LATE_SIT=0 PL_TABLE_STRICT=1 node scripts/fun-eval.js` re-reads pacing with the bots' Table sits off (the `run-length-without-bot-sits` suite does the same for sim-value). naive's short runs are the game: its Havens scatter or run out of heirs between days 47 and 102.
 
 New content per day falls from about 2.5-3 in days 1-30 to about 1 by days 61-90. That is above the proposed 0.5 floor for every policy.
 
@@ -117,9 +117,9 @@ playloop came back from 90% of bearer deaths and 78% of all bad turns, against a
 ## What this reading cannot establish
 
 - **Fun.** These are bot proxies.
-- **Which roll mattered.** See section 1: one burned draw reshuffles every later draw.
+- **Which roll mattered.** One burned draw reshuffles every later draw. The roll-by-roll list is w5's [dice census](../dice-census/README.md); read the two together: this reading says how much the stream decides, the census says which rolls decide.
 - **Payoffs past 10 days.** The branch arm reads only 10 days after the decision.
-- **Run length where a bot sits at the Table.** The day-125 rule sets it.
+- **Run length where a bot sits at the Table.** The day-125 rule sets it in this reading (see section 3 for the switch).
 - **Conversation, classic-grid fights and the Table.** Their presses are counted, but not their options.
 - **Landing effects beyond the agency split.** Play explains 49% of days survived under fixed landing and 36% under varied landing. Other fixed-against-varied differences were not tested for significance.
 
