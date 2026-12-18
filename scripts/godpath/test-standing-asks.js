@@ -47,6 +47,21 @@ const K = require('./lib'), T = K.reporter('standing asks');
   T.ok('and it still stands', (G.state.village.assignments[R] || {}).task === 'water');
   T.ok('the resolver gets a copy: a redirect cannot rewrite the ask', calls.every(c => !c.same));
 
+  // A day at the creek is a carry a part, until the cistern is full (the
+  // per-part asks' rate; once-a-day work at one carry left Haven dry: in the
+  // 16-seed panel capable's bearer went under 15% water on 39% of days
+  // against 16%).
+  {
+    const v = G.state.village, vw = v.water = v.water || { clean: 0, dirty: 0 };
+    vw.clean = 0; vw.dirty = 0;
+    const cap = G.waterCapL(), carry = G.waterCarryL(R, 1);
+    v.assignments[R].lastDay = null;
+    calls.length = 0;
+    day();
+    const got = vw.clean + vw.dirty;
+    T.ok('a standing water day brings a carry for each part, up to the cistern', calls.length === 1 && got > carry && got <= cap && got >= Math.min(cap, 2 * carry), `carry ${carry} cap ${cap} got ${got}`);
+  }
+
   // The day's own work counts once (w9: the stamp at commitment).
   calls.length = 0;
   G.state.village.workedToday[R] = { day: G.state.scholar.day, task: 'water' };

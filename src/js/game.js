@@ -6887,7 +6887,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if ((v.away || {})[vid]) continue; // out on a trip of their own: the ask waits
         // A copy: the resolver may redirect the day's work (prodThrottle),
         // which must not rewrite the standing ask.
-        try { this.resolveOneAssignment(vid, Object.assign({}, a)); } catch (e) { console.warn('[assign] resolve', e); delete asg[vid]; continue; }
+        // parts: the day's three parts were the ask's (water reads them as
+        // carries; work with a once-a-day shape, a hunt's stalk or the racks,
+        // ignores it).
+        try { this.resolveOneAssignment(vid, Object.assign({}, a, { parts: 3 })); } catch (e) { console.warn('[assign] resolve', e); delete asg[vid]; continue; }
         a.lastDay = today;
         workedN++;
         if (a.task === 'cook') (v.homeCookDay = v.homeCookDay || {})[vid] = today;
@@ -7426,7 +7429,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // carry in what Haven has (buckets, yoke, cart), by their body and
         // skill, in what the season leaves in the creek. No roll.
         const _carry = this.waterCarryL ? this.waterCarryL(vid, eff) : Math.max(2, Math.round(12 * eff));
-        const liters = _ccOff ? _carry : Math.min(_carry, room);
+        // A DAY AT THE CREEK (w13 2026-12-18): a standing ask is worked once
+        // a day, but the person's whole day is the ask (the brain binds them
+        // to it), so the day's work is a carry for each part of it (a.parts,
+        // set by resolveAssignments), until the cistern is full. One carry a
+        // part is the rate the per-part asks always had.
+        const _trips = Math.max(1, Math.min(3, Math.floor(Number(a.parts) || 1)));
+        const liters = _ccOff ? _carry * _trips : Math.min(_carry * _trips, room);
         const added = Math.min(liters, room);
         vw.dirty += added;
         // TELEMETRY (sim-cisterncheck-b): overflow-haul measurement — trips
@@ -7437,7 +7446,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           v.cisternOverflowL = (v.cisternOverflowL || 0) + (liters - added);
         }
         this.say(added >= liters
-          ? `💧 ${first} returns with ${liters}L of creek water. Risky until the hearth boils it.`
+          ? (_trips > 1 ? `💧 ${first} spends the day at the creek: ${liters}L of creek water. Risky until the hearth boils it.`
+            : `💧 ${first} returns with ${liters}L of creek water. Risky until the hearth boils it.`)
           : `💧 ${first} returns with ${liters}L, but the cistern only holds ${added}L more.`);
         this.bumpTrust(vid, 1, 'fetched creek water');
       } else if (a.task === 'garden') {

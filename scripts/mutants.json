@@ -9071,6 +9071,20 @@
     }
    ],
    "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" The trader: \"Feed them (~600 kcal), trade (a day-part), or be rude (free — but the river remembers).\""
+  },
+  {
+   "id": "assign-standing-water-day",
+   "area": "brain",
+   "why": "a standing water ask is the person's day at the creek: one carry a day left Haven dry (capable bearer under 15% water on 39% of days against 16%, 16 seeds)",
+   "file": "src/js/game.js",
+   "find": "        try { this.resolveOneAssignment(vid, Object.assign({}, a, { parts: 3 })); }",
+   "replace": "        try { this.resolveOneAssignment(vid, Object.assign({}, a)); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
   }
  ]
 }
