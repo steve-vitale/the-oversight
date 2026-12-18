@@ -27,6 +27,8 @@ Sims ran on non-goal seeds only: 33001-33008, 34001-34016, 35001-35032 and 36001
 | 2d5dc8b50 | Standing asks worked each part; hunt, cook and garden once a day |
 | c81a7843d | Parts out on the person's own run are that run; the parts at home are the ask |
 | 576ee8514 | Conversion census refreshed |
+| f3fe3405d | This evidence |
+| 1951538f7 | Merge garden-revamp-goals 84d44d14d |
 
 ## 1. Hands at the counter and the chores panel, rerun on 8ce002014
 
@@ -231,6 +233,13 @@ The 64-seed confirmation cleared every one. Each was met on the confirmation see
 `node scripts/check.js --quick` on c81a7843d: 510 passed, 4 failed.
 - Three failures are the expected stale proofs: measurement-proof-update, measurement-workflow and phone-frame-proof.
 - The fourth was test-conversion-ledger's census freshness. After `scripts/conversion-census.js`, committed as 576ee8514, it passes 12 of 12.
+
+After the sims, the branch merged garden-revamp-goals 84d44d14d (1951538f7). That brought in w14, w7-r8 and w11-r6; w11-r6 adds "a full cistern sends water to the pot" next to the water branch. The mutant catalog is the union of both sides (708).
+
+On the merged tip:
+- quick: 512 passed; the 3 failures are the stale proofs;
+- the 10 mutants from this round are killed again;
+- the panels above were run before the merge, on c81a7843d.
 
 ## Files
 
