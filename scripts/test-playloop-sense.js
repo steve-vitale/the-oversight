@@ -473,7 +473,7 @@ function monsterP(sd, o) {
     const PLS = PL.sense;
     const pl = (x, y, extra) => ({ target: Object.assign({ x, y }, extra || {}), path: [{ x, y }] });
     const K = (o) => [{ id: 'forage', plans: [pl(1, 1), pl(2, 2)] }, { id: 'hunt', plans: [pl(3, 3)] },
-      { id: 'explore', plans: [o && o.spot ? pl(5, 5, { landmark: 'cache' }) : pl(5, 5)] }, { id: 'visit', plans: [pl(7, 7, { village: 'v1' })] }];
+      { id: 'explore', plans: [o && o.spot ? pl(5, 5, { landmark: 'cache' }) : pl(5, 5)] }, { id: 'visit', plans: [pl(7, 7, { village: 'v1' })].concat(o && o.two ? [pl(8, 8, { village: 'v2' })] : []) }];
     const mkP = (o) => {
       const calls = [];
       const sc = { day: o.day == null ? 20 : o.day, health: o.hp == null ? 90 : o.hp };
@@ -500,11 +500,13 @@ function monsterP(sd, o) {
     const k0 = kindOf({ days: 1 });
     ok('kind: short pantry, no day out yet: forage, no coin drawn', k0.id === 'forage' && k0.used === 0, JSON.stringify(k0));
     const outF = { day: 19, kind: 'forage', target: { x: 1, y: 1 } };
-    ok('kind: the last forage day brought nothing home: hunt', kindOf({ days: 1 }, { plFoodOut: outF }).id === 'hunt');
-    ok('kind: the last forage day fed Haven: forage again', kindOf({ days: 1, gains: { '1,1': [{ day: 19, units: 3 }] } }, { plFoodOut: outF }).id === 'forage');
-    ok('kind: a carcass\'s weight counts as food brought in', kindOf({ days: 1, gains: { '3,3': [{ day: 19, kg: 40 }] } }, { plFoodOut: { day: 19, kind: 'hunt', target: { x: 3, y: 3 } } }).id === 'hunt');
-    ok('kind: food on another day does not count for that day out', kindOf({ days: 1, gains: { '1,1': [{ day: 12, units: 3 }] } }, { plFoodOut: outF }).id === 'hunt');
-    ok('kind: someone else\'s telling of the place is not the bearer\'s day', kindOf({ days: 1, gains: { '1,1': [{ day: 19, units: 3, who: 'v_2' }] } }, { plFoodOut: outF }).id === 'hunt');
+    const fo = { plFoodOut: outF, plForageOut: outF };
+    ok('kind: the last forage day brought nothing home: hunt', kindOf({ days: 1 }, Object.assign({}, fo)).id === 'hunt');
+    ok('kind: the last forage day fed Haven: forage again', kindOf({ days: 1, gains: { '1,1': [{ day: 19, units: 3 }] } }, Object.assign({}, fo)).id === 'forage');
+    ok('kind: after a hunt day, forage again (hunting is not sticky)', kindOf({ days: 1, gains: { '3,3': [{ day: 20, kg: 40 }] } }, { plForageOut: outF, plFoodOut: { day: 20, kind: 'hunt', target: { x: 3, y: 3 } } }).id === 'forage');
+    ok('kind: a carcass\'s weight counts as food brought in', PLS.outFed(mkP({ gains: { '3,3': [{ day: 19, kg: 40 }] } }), { day: 19, kind: 'hunt', target: { x: 3, y: 3 } }) === true);
+    ok('kind: food on another day does not count for that day out', kindOf({ days: 1, gains: { '1,1': [{ day: 12, units: 3 }] } }, Object.assign({}, fo)).id === 'hunt');
+    ok('kind: someone else\'s telling of the place is not the bearer\'s day', kindOf({ days: 1, gains: { '1,1': [{ day: 19, units: 3, who: 'v_2' }] } }, Object.assign({}, fo)).id === 'hunt');
     const fedDawn = { plDawnKind: 'forage' };
     ok('kind: three days in the pantry, a found spot, the last day out was for food: explore it', kindOf({ days: 4, spot: true }, Object.assign({}, fedDawn)).id === 'explore');
     ok('kind: three days, a found spot, but the last day out was not for food: food first', kindOf({ days: 4, spot: true }, { plDawnKind: 'explore' }).id === 'forage');
@@ -515,6 +517,9 @@ function monsterP(sd, o) {
     ok('kind: deep pantry, no day out yet: food first', kindOf({ days: 8 }).id === 'forage');
     ok('kind: deep pantry after a food day, the neighbour visited five days ago: explore', kindOf({ days: 8 }, { plDawnKind: 'hunt', plVisitDay: { v1: 15 } }).id === 'explore');
     ok('kind: deep pantry after a food day, visited a week ago: visit again', kindOf({ days: 8 }, { plDawnKind: 'forage', plVisitDay: { v1: 13 } }).id === 'visit');
+    ok('kind: deep pantry, one neighbour visited three days ago and one never: explore (one visit a week)', kindOf({ days: 8, two: true }, { plDawnKind: 'forage', plVisitDay: { v1: 17 } }).id === 'explore');
+    const v2 = kindOf({ days: 8, two: true }, { plDawnKind: 'forage', plVisitDay: { v1: 12 } });
+    ok('kind: a week since the last visit: the neighbour never visited goes first', v2.id === 'visit' && v2.plan.target.village === 'v2', JSON.stringify(v2));
     ok('kind: deep pantry, explored on the last day out: food', kindOf({ days: 8 }, { plDawnKind: 'explore', plVisitDay: { v1: 15 } }).id === 'forage');
     { const P = mkP({ days: 1 }); const c = { plDawnKind: 'forage' }; PLS.rememberOut(P, c, 'hunt', { x: 3, y: 3 }, true); const d1 = c.plDawnKind; PLS.rememberOut(P, c, 'visit', { x: 7, y: 7, village: 'v1' }); ok('kind: a dusk outing is not the day\'s own (the dawn kind stays); the dawn\'s is', d1 === 'forage' && c.plDawnKind === 'visit' && c.plVisitDay.v1 === 20, JSON.stringify(c)); }
     // The dawn's plan.
@@ -529,7 +534,8 @@ function monsterP(sd, o) {
     const d0 = dusk({ days: 1 }, { plOut: today });
     ok('dusk: short, fit, the day\'s place gave nothing: out after dark, no coin', d0.went && d0.used === 0, JSON.stringify(d0));
     ok('dusk: the day\'s place fed Haven: stays in', !dusk({ days: 1, gains: { '1,1': [{ day: 20, units: 4 }] } }, { plOut: today }).went);
-    ok('dusk: a day spent exploring brings no food: out after dark', dusk({ days: 1 }, { plOut: { day: 20, kind: 'explore', target: { x: 5, y: 5 } } }).went);
+    ok('dusk: a day spent exploring is not made up in the dark: stays in', !dusk({ days: 1 }, { plOut: { day: 20, kind: 'explore', target: { x: 5, y: 5 } } }).went);
+    ok('dusk: no day out at all: stays in', !dusk({ days: 1 }, {}).went);
     ok('dusk: three days in the pantry: stays in', !dusk({ days: 3 }, { plOut: today }).went);
     ok('dusk: hurt: stays in', !dusk({ days: 1, hp: 50 }, { plOut: today }).went);
     // The unpriced creep onto held ground.

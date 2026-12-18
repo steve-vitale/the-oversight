@@ -174,13 +174,15 @@ function outFed(P, out) {
   if (!out || !out.target || out.target.x == null) return null;
   return (P.placeGains(out.target.x, out.target.y) || []).some(a => a && a.who === 'you' && a.day === out.day && ((a.units || 0) > 0 || (a.kg || 0) > 0));
 }
-// Food: the kind that fed Haven last time is taken again; one whose last
-// day out brought nothing home is swapped for the other.
+// Food: foraging is the safe day (combat is the risky choice); a hunt is
+// the day after a forage day that brought nothing home, and a hunt day is
+// followed by foraging again. (Round 4's first read, "the kind that fed
+// stays", made hunting sticky: 893 hunt days against 573 and more bearers
+// lost on 61001-61032.)
 function foodOrder(P, ctx) {
-  const f = ctx.plFoodOut;
-  if (!f) return ['forage', 'hunt'];
-  const other = f.kind === 'forage' ? 'hunt' : 'forage';
-  return outFed(P, f) ? [f.kind, other] : [other, f.kind];
+  const f = ctx.plForageOut;
+  if (!f || ctx.plFoodOut !== f) return ['forage', 'hunt'];
+  return outFed(P, f) ? ['forage', 'hunt'] : ['hunt', 'forage'];
 }
 // What the day is for, from what the bearer knows (no coin; Steve
 // 2026-12-17, "very few things in this should be 'dice' driven"):
@@ -189,8 +191,9 @@ function foodOrder(P, ctx) {
 //   that was (the pantry is eaten from every day: a run of map days drained
 //   it, round 4's first measure lost 8 of 32 villages against 2);
 //   after a food day, a spot found and not yet worked (explore's first plan
-//   names it) is gone to; with six days or more, a known neighbour not
-//   visited for VISIT_GAP days is visited, else the map is explored.
+//   names it) is gone to; with six days or more, a neighbour is visited
+//   when none has been for VISIT_GAP days (the longest unvisited first),
+//   else the map is explored.
 const VISIT_GAP = 7;
 const FOOD_KINDS = { forage: 1, hunt: 1 };
 function chooseKind(P, ctx, st) {
@@ -223,7 +226,9 @@ function chooseKind(P, ctx, st) {
   else {
     const vk = has('visit');
     const seen = ctx.plVisitDay || {};
-    const due = vk && vk.plans.find(p => p.target && p.target.village && !(today - (seen[p.target.village] ?? -99) < VISIT_GAP));
+    const lastVisit = Math.max(-99, ...Object.values(seen));
+    const due = vk && today - lastVisit >= VISIT_GAP && vk.plans.filter(p => p.target && p.target.village)
+      .sort((a, b) => (seen[a.target.village] ?? -99) - (seen[b.target.village] ?? -99))[0];
     if (due) { bump(ctx, 'plKindVisitDue'); return { id: 'visit', plans: [due] }; }
     order = ['explore'].concat(food);
   }
@@ -238,6 +243,7 @@ function rememberOut(P, ctx, kind, target, dusk) {
   ctx.plOut = out;
   if (!dusk) ctx.plDawnKind = kind;
   if (kind === 'forage' || kind === 'hunt') ctx.plFoodOut = out;
+  if (kind === 'forage') ctx.plForageOut = out;
   if (kind === 'visit' && target && target.village) (ctx.plVisitDay || (ctx.plVisitDay = {}))[target.village] = day;
 }
 // The dawn's plan: the game ranks the routes; the first is taken, unless it
@@ -717,15 +723,17 @@ function dayOut(P, ctx) {
 }
 
 // Out at dusk (C4): the evening's "Out after dark", when the pantry is
-// short, the bearer is fit and the day did not bring food home (a food day
-// out whose place gave something is enough for one day); the night has its
-// own game (and monsters).
+// short, the bearer is fit and the day's food outing came home empty (one
+// whose place gave something is enough for one day; a day spent on the map
+// or a visit is not made up in the dark); the night has its own game (and
+// monsters).
 function duskOut(P, ctx) {
   const st = P.status();
   const days = st.pantryDays == null ? 0 : st.pantryDays;
   if (days >= 3 || (P.st().scholar.health || 0) < 60) return false;
   const out = ctx.plOut, today = (P.st().scholar || {}).day || 0;
-  if (out && out.day === today && (out.kind === 'forage' || out.kind === 'hunt') && outFed(P, out)) { bump(ctx, 'plDuskFed'); return false; }
+  if (!(out && out.day === today && (out.kind === 'forage' || out.kind === 'hunt'))) { bump(ctx, 'plDuskNoFoodDay'); return false; }
+  if (outFed(P, out)) { bump(ctx, 'plDuskFed'); return false; }
   const kinds = P.journeyKinds() || [];
   const k = ['hunt', 'forage'].map(id => kinds.find(x => x.id === id && x.plans.length)).find(Boolean);
   if (!k) return false;
@@ -1624,8 +1632,12 @@ function people(P, ctx, days) {
 // order among them. A refusal moves to the next, three asks at most.
 // The patrol is a hunt: the game sends the patroller at the nearest roaming
 // monster (game.js resolvePatrol). Posted every evening the pantry held 14
-// days ("stores worth taking"), on anyone not "Not their strength", it got
-// villagers killed (seeds 61004/61006/61013: 40 patrol deaths in three runs)
+// days ("stores worth taking"), on anyone not "Not their strength", it
+// took people off the day's work (w7's panel, 61001-61016, 100 days: the
+// wide watch ended lower than none, w7: 1,221 resident-days and 1 village
+// lost against no watch; not from deaths: the "patrol combat" death records first
+// counted here, 40 on seeds 61004/61006/61013, are monsters the patrollers
+// killed, resolvePatrol killCorpse kind 'monster'; no patroller was lost),
 // while the watch it posts is never present when a theft is judged (game
 // finding). Strangers in Haven are no reason either: a visitor's theft is
 // never seen, watch or not (betrayal.js hostileVisitorTick: witnessed

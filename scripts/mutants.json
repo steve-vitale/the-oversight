@@ -7185,10 +7185,10 @@
   {
    "id": "instruments-playloop-quiet-woods-ignored",
    "area": "instruments",
-   "why": "the quiet woods are never investigated (0 of 20); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see them investigated when fit",
+   "why": "the quiet woods are never investigated (0 of 20); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see them investigated when fit; re-pointed 2026-12-18 when the choice moved to the flame (w13 offer, lead): never investigated even with a fire",
    "file": "scripts/policies/playloop.js",
-   "find": "  if (hp < QUIET_HP || (st.pantryDays == null ? 0 : st.pantryDays) < QUIET_DAYS) return false;",
-   "replace": "  return false;",
+   "find": "  if (!worth || (st.pantryDays == null ? 0 : st.pantryDays) < QUIET_DAYS) {",
+   "replace": "  if (true) {",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -7759,7 +7759,7 @@
   {
    "id": "instruments-playloop-watch-stores-standing",
    "area": "instruments",
-   "why": "lead 2026-12-17 (f), the watch: posted every evening the pantry held 14 days, the patrol got villagers killed (40 patrol deaths in three traced runs) and the watch it posts never sees a theft (game finding); deep stores alone must post none",
+   "why": "lead 2026-12-17 (f), the watch: posted every evening the pantry held 14 days, the patrol took people off the day's work (corrected 2026-12-18 from w7: the 40 \"patrol combat\" death records were monsters the patrollers killed, no patroller was lost) and the watch it posts never sees a theft (game finding); deep stores alone must post none",
    "file": "scripts/policies/playloop.js",
    "find": "process.env.PL_WATCH_WIDE === '1' && (P.status().pantryDays",
    "replace": "(P.status().pantryDays",
@@ -9091,10 +9091,10 @@
   {
    "id": "instruments-playloop-kind-lose-shift-unread",
    "area": "instruments",
-   "why": "lead 2026-12-18 item 5: a food day that brought nothing home turns the next day to the other food kind (no coin)",
+   "why": "lead 2026-12-18 item 5: a forage day that brought nothing home turns the next food day to a hunt (no coin)",
    "file": "scripts/policies/playloop.js",
-   "find": "  return outFed(P, f) ? [f.kind, other] : [other, f.kind];",
-   "replace": "  return [f.kind, other];",
+   "find": "  return outFed(P, f) ? ['forage', 'hunt'] : ['hunt', 'forage'];",
+   "replace": "  return ['forage', 'hunt'];",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -9130,10 +9130,10 @@
   {
    "id": "instruments-playloop-kind-visit-gap-unread",
    "area": "instruments",
-   "why": "lead 2026-12-18 item 5: a neighbour is visited again only after a week",
+   "why": "lead 2026-12-18 item 5: one neighbour is visited a week, the longest unvisited first",
    "file": "scripts/policies/playloop.js",
-   "find": "!(today - (seen[p.target.village] ?? -99) < VISIT_GAP)",
-   "replace": "true",
+   "find": "today - lastVisit >= VISIT_GAP && ",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -9141,12 +9141,12 @@
    ]
   },
   {
-   "id": "instruments-playloop-kind-explore-yesterday-unread",
+   "id": "instruments-playloop-kind-fed-last-unread",
    "area": "instruments",
-   "why": "lead 2026-12-18 item 5: deep pantry, the day after exploring goes to food",
+   "why": "lead 2026-12-18 item 5: with the pantry three days deep, a day off food follows only a food day (round 4 first measure: 8 of 32 villages lost to map runs)",
    "file": "scripts/policies/playloop.js",
-   "find": "    order = (lastDay.explore ?? -99) < today - 1 ? ['explore'].concat(food) : food.concat(['explore']);",
-   "replace": "    order = ['explore'].concat(food);",
+   "find": "  if (days < 3 || !fedLast) order = food.concat(['explore']);",
+   "replace": "  if (days < 3) order = food.concat(['explore']);",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -9171,8 +9171,8 @@
    "area": "instruments",
    "why": "lead 2026-12-18 item 5: a food day whose place fed Haven keeps the bearer in at dusk",
    "file": "scripts/policies/playloop.js",
-   "find": "(out.kind === 'forage' || out.kind === 'hunt') && outFed(P, out)) { bump(ctx, 'plDuskFed'); return false; }",
-   "replace": "(out.kind === 'forage' || out.kind === 'hunt') && false) { bump(ctx, 'plDuskFed'); return false; }",
+   "find": "  if (outFed(P, out)) { bump(ctx, 'plDuskFed'); return false; }",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -9394,6 +9394,45 @@
    "file": "scripts/policies/playloop.js",
    "find": "  const worth = process.env.PL_QUIET_ANY === '1' ? hp >= QUIET_HP : flame;",
    "replace": "  const worth = hp >= QUIET_HP;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-dusk-not-dawn",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: a dusk outing does not count as the day's own outing in the food/map alternation",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!dusk) ctx.plDawnKind = kind;",
+   "replace": "  ctx.plDawnKind = kind;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-dusk-no-food-day",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: a day on the map or a visit is not made up in the dark",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!(out && out.day === today && (out.kind === 'forage' || out.kind === 'hunt'))) { bump(ctx, 'plDuskNoFoodDay'); return false; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-hunt-sticky",
+   "area": "instruments",
+   "why": "lead 2026-12-18 item 5: after a hunt day the bearer forages again",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!f || ctx.plFoodOut !== f) return ['forage', 'hunt'];",
+   "replace": "  if (!f) return ['forage', 'hunt'];",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
