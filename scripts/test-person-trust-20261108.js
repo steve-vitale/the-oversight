@@ -345,7 +345,18 @@ const BASELINE = {
   // EAT 36, as do 7f44390c6, 6aa8ef435 and the tip. Measured twice,
   // identical. Only the failing kind moves; tolerance stays ±25%; no
   // assertion loosened.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 36, VISIT: 6, FORAGE: 13, SEEK: 12, HUNT: 41 },
+  // Re-pinned 2026-12-18 (kill XP, agent/w10-pressure-c, on purpose: Steve
+  // "A large share (Recommended)"; the harvest pulls on a ringleader,
+  // tracks.js harvestPull): on day 10 gen_dwvgh9a plots against
+  // catalina_reyes for ambition and the harvest (motive 35, the bar), and she
+  // answers with grievance plots of her own from day 11; the base tree arms
+  // no plot in these 30 days. EAT 36 -> 25 is the only kind outside
+  // tolerance; WATER 62, FORAGE 14, SEEK 14, HUNT 42, LEAVE 1 stay inside;
+  // entries 86, maxTrust 78, trustedOpen 7. Bisected: the same tree with
+  // killHarvest.temptation.gainScale 0 gives the previous panel exactly (EAT
+  // 36), as does 39d0dcb7f. Measured twice, identical. Only the failing kind
+  // moves; tolerance stays ±25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 13, SEEK: 12, HUNT: 41 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
