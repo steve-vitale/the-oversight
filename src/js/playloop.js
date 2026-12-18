@@ -747,7 +747,7 @@
   function gardenRows(choices) {
     const ordered = choices.filter(c => c.ok).concat(choices.filter(c => !c.ok));
     const list = ui.gardenMore ? ordered : ordered.slice(0, 2);
-    return list.map(c => `<button type="button" class="pl-choice${c.ok ? '' : ' dim'}" data-pl-garden="${c.id}"${c.ok ? '' : ' disabled'}><span>${esc(c.label)}</span>${c.reason ? `<small>${esc(c.reason)}</small>` : ''}</button>`);
+    return list.map(c => `<button type="button" class="pl-choice${c.ok ? '' : ' dim'}" data-pl-garden="${c.id}"${c.ok ? '' : ' disabled'}><span>${esc(c.label)}</span>${c.reason ? `<small>${esc(c.reason)}</small>` : c.note ? `<small>${esc(c.note)}</small>` : ''}</button>`);
   }
   function gardenCard() {
     const g = G();
@@ -758,10 +758,11 @@
       // close is the way back in (the pantry and stores are in the hall;
       // the play loop has no door).
       const outside = !!ui.gardenOut && !g.state.scholar.insideHaven;
-      // It comes up by itself when the beds need you: ripe, untended, seed
-      // to sow, or a dead bed (trampled or weeded over) to clear.
-      const gs0 = gc.status;
-      const needs = gs0.ripe || gs0.needsTend || gs0.dead || (gs0.empty && gc.seeds.length);
+      // It comes up by itself only when the beds need a decision: ripe, a
+      // dead bed to clear, weeds with nobody keeping the beds, or an empty bed
+      // and seed worth sowing (gardenChoices raise). A plain bed that would
+      // give little waits for the Garden action.
+      const needs = gc.raise;
       if (!ui.garden && !outside && !needs) return '';
       const gs = gc.status;
       const head = `${gs.count}/${gs.capacity} beds${gs.ripe ? ` · ${gs.ripe} ripe` : ''}${gs.empty ? ` · ${gs.empty} empty` : ''}${gs.dead ? ` · ${gs.dead} dead` : ''}`;
@@ -774,13 +775,15 @@
       if (!btns.length) return '';
       // What grows, as the classic strip says it (gardenStatus lines).
       const beds = (gs.lines || []).length ? `<div class="pl-garden-beds">${esc(gs.lines.join(' · '))}</div>` : '';
+      // What a bed is worth here, with the magic, glass and season known (gardenOutlook).
+      const say = gc.outlook && gc.outlook.say ? `<div class="pl-garden-say">${esc(gc.outlook.say)}</div>` : '';
       const listing = ui.gardenSow || ui.gardenKeep;
       const more = !listing && gc.choices.filter(c => c.id !== 'inside').length > 2
         ? `<button type="button" class="pl-text left" data-pl="garden-more">${ui.gardenMore ? 'Fewer' : `More in the garden (${gc.choices.filter(c => c.id !== 'inside').length - 2})`}</button>` : '';
       // One row under the choices: more of them on the left, the way out on
       // the right ("Everyone at Haven" returns with the card closed, and is in the menu).
       const close = `<button type="button" class="pl-text" data-pl="garden-x">${listing ? 'Back' : outside ? 'Back inside' : 'Not now'}</button>`;
-      return `<div class="pl-card pl-decision pl-garden"><div class="pl-eyebrow">The garden · ${esc(head)}</div>${beds}
+      return `<div class="pl-card pl-decision pl-garden"><div class="pl-eyebrow">The garden · ${esc(head)}</div>${say}${beds}
         <div class="pl-choices${listing || ui.gardenMore ? ' scroll' : ''}">${btns.join('')}</div>
         <div class="pl-foot-row">${more || '<span></span>'}${close}</div></div>`;
     } catch (e) { console.warn('[playloop] garden', e); return ''; }

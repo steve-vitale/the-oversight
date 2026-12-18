@@ -12512,6 +12512,104 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "garden-card-unseen-magic",
+   "area": "gardens",
+   "why": "a resident's garden magic the player never saw shows on the card",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        if (!seen[id] && !src.includes('witnessed:' + id) && !src.includes('observed:' + id)) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "garden-card-seen-cast",
+   "area": "gardens",
+   "why": "a cast the player stood by is not remembered, so a known resident's magic stays off the card",
+   "file": "src/js/gardenCultivation.js",
+   "find": "          (this.state.village.gardenMagicSeen=this.state.village.gardenMagicSeen||{})[vid]=day();\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "garden-card-magic-side",
+   "area": "gardens",
+   "why": "the bed's worth has no magic side: the card cannot say what garden magic would give",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      const magic = known ? { ...walk(known.plan), vid: known.vid, self: known.self } : null;",
+   "replace": "      const magic = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "garden-card-cold-glass",
+   "area": "gardens",
+   "why": "the worth counts garden magic in the cold outside glass",
+   "file": "src/js/gardenCultivation.js",
+   "find": "          if (plan && (glass || !this.gardenColdDay(d))) acc += plan.growth;",
+   "replace": "          if (plan) acc += plan.growth;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "garden-card-forage-words",
+   "area": "gardens",
+   "why": "a seed's harvest is not set against a day's foraging",
+   "file": "src/js/game.js",
+   "find": "      if (o.kcalHarvest) bits.push(`about ${o.kcalHarvest} kcal a harvest${w ? ', ' + this.gardenForageWords(o.kcalHarvest, w.forageDay) : ''}`);",
+   "replace": "      if (o.kcalHarvest) bits.push(`about ${o.kcalHarvest} kcal a harvest`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "garden-card-raise-sow",
+   "area": "gardens",
+   "why": "the card raises itself for any empty bed and seed, a plain bed that gives little included (a chore)",
+   "file": "src/js/game.js",
+   "find": "(gs.empty && seeds.length && (sowMagic || sowWorth >= 1))",
+   "replace": "(gs.empty && seeds.length)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "garden-card-raise-keeper",
+   "area": "gardens",
+   "why": "the card raises itself for weeds the keeper tends anyway (a chore)",
+   "file": "src/js/game.js",
+   "find": "(gs.needsTend && !v.gardenKeeper)",
+   "replace": "gs.needsTend",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
   }
  ]
 }
