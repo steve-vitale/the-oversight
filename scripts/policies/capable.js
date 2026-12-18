@@ -1839,7 +1839,7 @@ function heldRoad(Game, ctx) {
     if (!Game.over && !(Game.tbfight && !Game.tbfight.over)) {
       // A beaten holder's prize is taken before the walk home.
       const t2 = (Game.heldHereActions() || []).find(a => a.id === 'take' && a.ok);
-      if (t2) { const r = Game.heldAct(t2.held, 'take'); if (r && r.ok) { bump(ctx, 'capHeldTakes'); bump(ctx, 'capHeldTakeKcal', r.kcal || 0); said(t2.held); } }
+      if (t2) { const k1 = heldKcalRead(Game); const r = Game.heldAct(t2.held, 'take'); if (r && r.ok) { bump(ctx, 'capHeldTakes'); bump(ctx, 'capHeldTakeKcal', r.kcal || 0); food[t2.held] = heldKcalRead(Game) > k1; } }
       C.walkTo(Game, hx, hy);
     }
   } catch (e) { note(ctx, 'heldRoad: ' + e.message); }
