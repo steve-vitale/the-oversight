@@ -11,7 +11,8 @@
 //   Survivor is held, 110 stands;
 // - letting Deep Reserves go (the belly's cap x5) holds the belly to its new
 //   cap and says what was lost: it used to read 12,000 kcal on a 2,400 cap.
-//   Control: while Deep Reserves is held, 12,000 stands.
+//   Control: while Deep Reserves is held, 12,000 stands; and gaining an
+//   ability (no cap lost) never trims a body already past its caps.
 // Usage: node scripts/test-food-body-caps.js [seed]
 'use strict';
 const path = require('path');
@@ -92,6 +93,17 @@ function workPatch(G, kcal) {
     R.ok('Deep Reserves is let go through the real replace path', replace(G, 'deep_reserves'));
     R.ok('the belly is held to the new cap', s.kcal <= G.kcalCap() && G.kcalCap() < held, s.kcal + '/' + G.kcalCap());
     R.ok('and the loss is said aloud', says.some(m => /can't bank what it held/.test(m)));
+  }
+  {
+    // Only a cap that shrank holds the body down: taking an ability (no cap
+    // lost) leaves a belly already past its cap, and health past its max, as
+    // they were (a feast, a god's table and the tests' own set-ups do this).
+    const G = await fresh(), s = G.state.scholar;
+    G.recomputeActiveSynergies();
+    s.kcal = 5000; s.health = 130;
+    K.giveAbility(G, 'purify', { force: true });
+    G.recomputeActiveSynergies();
+    R.ok('control: gaining an ability leaves 5,000 kcal and 130 health untouched', s.kcal === 5000 && s.health === 130, s.kcal + ' kcal, ' + s.health + ' hp');
   }
   R.done();
 })().catch(e => { console.error(e && e.stack || e); process.exit(1); });

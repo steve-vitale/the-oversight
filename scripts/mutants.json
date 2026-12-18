@@ -8991,8 +8991,8 @@
    "area": "food",
    "why": "health stays past the maximum the body now has",
    "file": "src/js/game.js",
-   "find": "      if ((sch.health || 0) > mh) {\n        sch.health = mh;",
-   "replace": "      if ((sch.health || 0) > mh) {",
+   "find": "      if (mh < seen.mh && (sch.health || 0) > mh) {\n        sch.health = mh;",
+   "replace": "      if (mh < seen.mh && (sch.health || 0) > mh) {",
    "checks": [
     {
      "cmd": "scripts/test-food-body-caps.js"
@@ -9006,6 +9006,19 @@
    "file": "src/js/game.js",
    "find": "        const lost = Math.round(sch.kcal - cap);\n        sch.kcal = cap;",
    "replace": "        const lost = Math.round(sch.kcal - cap);",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-caps-trim-on-gain",
+   "area": "food",
+   "why": "a body already past its caps is trimmed when an ability is gained and no cap shrank",
+   "file": "src/js/game.js",
+   "find": "      if (cap < seen.cap && (sch.kcal || 0) > cap) {",
+   "replace": "      if ((sch.kcal || 0) > cap) {",
    "checks": [
     {
      "cmd": "scripts/test-food-body-caps.js"

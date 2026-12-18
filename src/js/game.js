@@ -31942,16 +31942,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // can hold and no more, said aloud: health 110 of 100 and a 12,000 kcal
     // belly on a 2,400 kcal cap were ledgers past their own limits. Out of a
     // fight only: in a fight the fighter's own hp and max are the truth.
+    // Only a cap that shrank since the last settle holds the body down: a
+    // gained ability, or a cap that did not move, leaves the body as it is
+    // (the caps last seen are kept on Game in memory, never in the save; the
+    // load recompute sets them, so a save's own state is never trimmed).
     settleBodyCaps() {
       const sch = this.state && this.state.scholar;
       if (!sch || (this.inCombat && this.inCombat())) return;
       const mh = this.maxHealth();
-      if ((sch.health || 0) > mh) {
+      const cap = this.kcalCap();
+      const seen = this._bodyCapsSeen;
+      this._bodyCapsSeen = { sch, mh, cap };
+      if (!seen || seen.sch !== sch) return;
+      if (mh < seen.mh && (sch.health || 0) > mh) {
         sch.health = mh;
         this.say(`Your body settles to what it can hold now: ${mh} health at most.`);
       }
-      const cap = this.kcalCap();
-      if ((sch.kcal || 0) > cap) {
+      if (cap < seen.cap && (sch.kcal || 0) > cap) {
         const lost = Math.round(sch.kcal - cap);
         sch.kcal = cap;
         this.say(`Your belly can't bank what it held: ${lost.toLocaleString()} kcal over its ${cap.toLocaleString()} kcal cap are burned away.`);
