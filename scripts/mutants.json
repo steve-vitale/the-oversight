@@ -5354,6 +5354,20 @@
     }
    ],
    "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "food-counter-putaway-room",
+   "area": "food",
+   "why": "the counter offers \"Into the pantry\" with no room for the batch: a press that moves nothing, every evening the pantry is full (the 2026-12-17 audit: 9 of 10 putaway presses moved nothing)",
+   "file": "src/js/journeys.js",
+   "find": "const fits = ready.filter(it => (it.kcalEach || 0) * (it.units ?? 1) <= room);",
+   "replace": "const fits = ready;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-counter-pantry-room.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
   }
  ]
 }

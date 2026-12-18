@@ -718,11 +718,12 @@
       if (!top.length && !rest.length) return '';
       const head = c.item
         ? `<p><b>${esc(g.itemDisplayName ? g.itemDisplayName(c.item) : (c.item.name || 'A haul'))}</b>${c.clock ? ` · ${esc(c.clock)}` : ''}</p>`
-        : '<p>Food, ready to eat.</p>';
+        : `<p>${esc(c.full || 'Food, ready to eat.')}</p>`;
+      const fullLine = c.item && c.full ? `<p class="pl-sub">${esc(c.full)}</p>` : '';
       const list = ui.counterMore ? top.concat(rest) : top;
       const toggle = `<div class="pl-foot-row">${rest.length ? `<button type="button" class="pl-text left" data-pl="counter-more">${ui.counterMore ? 'Fewer' : `More at the counter (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="classic">Everyone at Haven</button></div>`;
       return `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter${c.more > 0 ? ` · ${c.more} more` : ''}</div>
-        <div class="pl-body">${head}</div>
+        <div class="pl-body">${head}${fullLine}</div>
         <div class="pl-choices${ui.counterMore ? ' scroll' : ''}">${list.map(btn).join('')}</div>${toggle}</div>`;
     } catch (e) { console.warn('[playloop] counter', e); return ''; }
   }

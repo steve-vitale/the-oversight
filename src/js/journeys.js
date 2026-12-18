@@ -25,7 +25,7 @@
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs
 //   - areaDo(cx, cy, label, extra) -> {ok, ran} | {ok:false, ui}: run a place action by its label (the classic cell buttons and the play loop both use it); Talk, Garden, Set up camp and Leave the village need their own screen
-//   - counterOptions() -> {item, idx, more, clock, needs, options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers
+//   - counterOptions() -> {item, idx, more, clock, needs, options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so
 //   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway: the counter's real engine calls
 //   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble
 //   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then the fire (placeLoreHearFire); each telling carries voice {shared} or {shared:false, lang, tongue, words}: a teller you share no words with tells it in their tongue and you hear it (langExposureGain)
@@ -695,7 +695,14 @@
       const order = (G.stashUrgency ? G.stashUrgency() : stash.map((it, idx) => ({ it, idx })))
         .filter(o => o.it && !spoiled(o.it) && !(G.isFinishedFood && G.isFinishedFood(o.it)));
       const ready = stash.filter(it => it && G.isFinishedFood && G.isFinishedFood(it) && !spoiled(it) && !it.bonded && (it.units ?? 1) > 0);
-      const putAway = ready.length ? { verb: 'putaway', idx: -1, label: 'Into the pantry', detail: ready.length === 1 ? (G.itemDisplayName ? G.itemDisplayName(ready[0]) : 'Food') : ready.length + ' finished' } : null;
+      // Into the pantry only when it would put something there. A full
+      // pantry is said on the counter, never offered as a button that does
+      // nothing (the 2026-12-17 audit: 9 of 10 presses of it moved nothing).
+      let room = Infinity;
+      try { if (G.pantryCapKcal && G.pantryKcal) room = G.pantryCapKcal() - G.pantryKcal(); } catch (e) { console.warn('[journeys] pantry room', e); }
+      const fits = ready.filter(it => (it.kcalEach || 0) * (it.units ?? 1) <= room);
+      const putAway = fits.length ? { verb: 'putaway', idx: -1, label: 'Into the pantry', detail: fits.length === 1 ? (G.itemDisplayName ? G.itemDisplayName(fits[0]) : 'Food') : fits.length + ' finished' } : null;
+      const full = ready.length && !fits.length ? `The pantry is full. ${ready.length === 1 ? 'This stays' : ready.length + ' finished batches stay'} on the counter until there is room.` : '';
       // The batch row: honest counts of what each verb will touch.
       const batch = [];
       // Food for the road: a finished portion into your pack (2 ticks).
@@ -721,7 +728,7 @@
           if (prev.sets > 0) batch.push({ verb: 'pemmican', idx: -1, label: `Make pemmican (${prev.bars} bar${prev.bars === 1 ? '' : 's'})`, detail: 'Keeps for months' });
         }
       } catch (e) { console.warn('[journeys] pemmican', e); }
-      if (!order.length) return (putAway || batch.length) ? { item: null, idx: -1, more: 0, clock: '', needs: '', options: [], batch, putAway } : null;
+      if (!order.length) return (putAway || batch.length || full) ? { item: null, idx: -1, more: 0, clock: '', needs: '', options: [], batch, putAway, full } : null;
       const { it, idx } = order[0];
       const options = [];
       const opt = (verb, label, detail, vid, blocked) => options.push({ verb, idx, label, detail: detail || '', vid: vid || null, blocked: blocked || null });
@@ -765,7 +772,7 @@
         }
       }
       if (it.foodKind === 'fat' && it.foodState === 'raw') opt('render', 'Render', '12 ticks · keeps ~3 months');
-      return { item: it, idx, more: order.length - 1, clock: G.stashClock ? G.stashClock(it) : '', needs: G.prepNeeds ? G.prepNeeds(it) : '', options, batch, putAway };
+      return { item: it, idx, more: order.length - 1, clock: G.stashClock ? G.stashClock(it) : '', needs: G.prepNeeds ? G.prepNeeds(it) : '', options, batch, putAway, full };
     },
     counterDo(verb, i, vid) {
       // The counter's verbs take the stash they index into.
