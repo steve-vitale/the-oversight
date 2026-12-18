@@ -1076,7 +1076,10 @@
         if (b.done >= b.need) {
           b.doneDay = dayOf(this);
           v.storageTier = (v.storageTier || 0) + 1;
-          v.pantryCapKcal = Math.round((this.pantryCapKcal ? this.pantryCapKcal() : 120000) * 1.5);
+          // x1.5 of Haven's own stored cap, once: pantryCapKcal() also holds the
+          // Longhouse x1.25 (havenGrowth.js), which compounded tier on tier
+          // (w14 broken-build search 2026-12-18: 281k, 527k, 989k, 1.85M).
+          v.pantryCapKcal = Math.round((v.pantryCapKcal || 120000) * 1.5);
           v.waterCapL = (this.waterCapL ? this.waterCapL() : 40) + 20;
           const n = Object.keys(b.hands).length;
           this.say(`🪵 The new bins are done: ${this.pluralize ? this.pluralize(n, 'pair') : n + ' pairs'} of hands, ${b.done} parts of work. The pantry holds ${v.pantryCapKcal.toLocaleString()} kcal now, the cistern ${v.waterCapL}L.`);

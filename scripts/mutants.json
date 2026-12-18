@@ -8224,7 +8224,7 @@
    "area": "food",
    "why": "finishing the bins does not grow the pantry",
    "file": "src/js/foodStore.js",
-   "find": "v.pantryCapKcal = Math.round((this.pantryCapKcal ? this.pantryCapKcal() : 120000) * 1.5);",
+   "find": "v.pantryCapKcal = Math.round((v.pantryCapKcal || 120000) * 1.5);",
    "replace": "",
    "checks": [
     {
@@ -9361,6 +9361,32 @@
     }
    ],
    "mustKill": "Steve 2026-12-18: \"Sims should vary.\""
+  },
+  {
+   "id": "pantry-bins-compound-longhouse",
+   "area": "food",
+   "why": "the bins Haven builds multiply a cap that already holds the Longhouse, compounding tier on tier",
+   "file": "src/js/foodStore.js",
+   "find": "v.pantryCapKcal = Math.round((v.pantryCapKcal || 120000) * 1.5);",
+   "replace": "v.pantryCapKcal = Math.round((this.pantryCapKcal ? this.pantryCapKcal() : 120000) * 1.5);",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-cap-tiers.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-own-bins-compound-longhouse",
+   "area": "food",
+   "why": "the bins you build multiply a cap that already holds the Longhouse",
+   "file": "src/js/food.js",
+   "find": "v.pantryCapKcal = Math.round((v.pantryCapKcal || 120000) * 1.5);",
+   "replace": "v.pantryCapKcal = Math.round(this.pantryCapKcal() * 1.5);",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-cap-tiers.js"
+    }
+   ]
   }
  ]
 }
