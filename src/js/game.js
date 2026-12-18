@@ -42913,6 +42913,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (actDef && actDef.automatic) continue;
         out.push({
           aid: e.abilityId, act: e.actionId, name: e.name || e.actionId,
+          // What it does, with its food bill (activatableAbilities desc,
+          // foodPower.js): the phone's Actions row shows it as the hint.
+          desc: e.desc || '',
           kcal: (e.cost && e.cost.kcal) || 0,
           ok: !!e.available, why: e.why || null,
           target: e.target || 'none',

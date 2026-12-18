@@ -6491,6 +6491,45 @@
    "file": "src/js/game.js",
    "find": "      return st !== 'territorial' && st !== 'grazing';",
    "replace": "      return true;"
+  },
+  {
+   "area": "abilities",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-wording.js"
+    }
+   ],
+   "id": "combat-actions-listed-twice",
+   "why": "every combat action is listed on both bars again (Loom / Loom)",
+   "file": "src/js/app.js",
+   "find": "      acts = acts.filter(a => a.combat && !a.abilityId);",
+   "replace": "      acts = acts.filter(a => a.combat);"
+  },
+  {
+   "area": "abilities",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-wording.js"
+    }
+   ],
+   "id": "combat-bar-no-effect",
+   "why": "the combat bar names an action without saying what it does",
+   "file": "src/js/app.js",
+   "find": "${a.desc ? `<span class=\"ctx-desc\"> — ${esc(a.desc)}</span>` : (a.kcal ? ' (' + a.kcal + ')' : '')}",
+   "replace": "${a.kcal ? ' (' + a.kcal + ')' : ''}"
+  },
+  {
+   "area": "abilities",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-wording.js"
+    }
+   ],
+   "id": "message-bill-alone",
+   "why": "the message box shows only the food bill, hiding what the action did",
+   "file": "src/js/app.js",
+   "find": "    return beats.length === 2 ? beats[1] + ' ' + beats[0] : (beats[0] || '');",
+   "replace": "    return beats[0] || '';"
   }
  ]
 }
