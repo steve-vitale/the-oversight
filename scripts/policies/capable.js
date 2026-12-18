@@ -399,6 +399,8 @@ function heedWarnings(Game, ctx) {
     if (w.thirsty && !(s.water || []).length) bump(ctx, 'thirstHome');
     try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }
     if (Game.tbfight && !Game.tbfight.over) return 'fight';
+    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }
+    if (Game.tbfight && !Game.tbfight.over) return 'fight';
     if (!Game.playerAtHaven()) { bump(ctx, 'capHeedHomeBlocked'); return 'blocked'; }
   }
   const s = Game.state.scholar || {}, k0 = s.kcal || 0, h0 = s.hydration || 0;
@@ -416,6 +418,42 @@ function heedWarnings(Game, ctx) {
   if ((s1.kcal || 0) > k0) bump(ctx, 'capHeedAte');
   if ((s1.hydration || 0) > h0) bump(ctx, 'capHeedDrank');
   return 'home';
+}
+// The way home is blocked (lead 2026-12-18: the warned walk home was
+// blocked 141 of 246 times in the census, 136 of them one seed). competent's
+// walk clears a fallen tree, rubble or a washed-out gap only when the bearer
+// has the kcal it costs (60, 40, 80); a bearer warned for food is the one
+// who has not, so it stood four tiles from Haven at 0 kcal, day after day,
+// and starved (33011: rubble at (5,1), days 15-18). The game lets anyone
+// clear it (clearBlockage takes what kcal there is, down to 0, and the
+// work's time): the food is on the other side. Clear it and walk on. A
+// creek is not cleared by hand; with 4 wood it is bridged. CAP_NOHEEDCLEAR=1
+// is the A/B arm.
+const HEED_CLEARABLE = { fallen_tree: 1, rubble: 1, washed_out: 1 };
+function heedClearHome(Game, ctx) {
+  if (process.env.CAP_NOHEEDCLEAR === '1') return 0;
+  const H = C.DIR_FLEE_HAVEN;
+  let n = 0;
+  for (let i = 0; i < 6 && !Game.playerAtHaven() && !Game.over && !(Game.tbfight && !Game.tbfight.over); i++) {
+    let best = null, bd = 1e9;
+    for (const tt of (Game.travelTargets() || [])) {
+      const d = Math.abs(tt.x - H.x) + Math.abs(tt.y - H.y);
+      if (d < bd) { bd = d; best = tt; }
+    }
+    if (!best) break;
+    const ret = Game.travelTo(best.x, best.y);
+    if (Game.playerAtHaven() || (Game.tbfight && !Game.tbfight.over)) break;
+    if (!(ret && (ret.kind === 'blockage' || ret.blockType))) { C.walkTo(Game, H.x, H.y); continue; }
+    const tile = (Game.tileAt && Game.tileAt(ret.x, ret.y)) || {};
+    const type = ret.blockType || (tile.blockFrom && tile.blockFrom.type) || null;
+    let ok = false;
+    if (HEED_CLEARABLE[type]) ok = !!Game.clearBlockage(ret.x, ret.y);
+    else if (tile.type === 'creek' && tile.needsBridge && !tile.bridged && Game.woodCount && Game.woodCount() >= 4 && Game.buildBridge) ok = !!Game.buildBridge(ret.x, ret.y);
+    if (!ok) { bump(ctx, 'capHeedClearRefused_' + (type || tile.type || '?')); break; }
+    n++; bump(ctx, 'capHeedCleared');
+    C.walkTo(Game, H.x, H.y);
+  }
+  return n;
 }
 function carryOut(Game, ctx) {
   if (process.env.CAP_NOHEED === '1' || Game.over || (Game.tbfight && !Game.tbfight.over)) return 0;
@@ -1873,4 +1911,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

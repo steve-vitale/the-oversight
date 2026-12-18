@@ -308,6 +308,29 @@ function cardPress(o, st) {
       s2.kcal = Game.kcalCap() * 0.1; s2.hydration = 80;
       const c2 = { notes: [] };
       const r2 = CAP.heedWarnings(Game, c2);
+      // Starved beside home with rubble across the way (33011, days 15-18):
+      // competent's walk will not clear it below 40 kcal; the game lets anyone
+      // clear it, and the food is on the other side.
+      {
+        const blocked = (kcal, env) => withEnv('CAP_NOHEEDCLEAR', env, () => {
+          const s3 = fresh();
+          const hx = C.DIR_FLEE_HAVEN.x, hy = C.DIR_FLEE_HAVEN.y;
+          const ht = Game.tileAt(hx - 1, hy), bf0 = ht.blockFrom;
+          ht.blockFrom = { type: 'rubble', dx: -1, dy: 0 };
+          Game.map.px = hx - 2; Game.map.py = hy;
+          s3.kcal = kcal; s3.hydration = 80;
+          const tw0 = C.thirstWalkHome; C.thirstWalkHome = () => {}; // competent's refusal at 0 kcal
+          const cx = { notes: [] };
+          let r;
+          try { r = CAP.heedWarnings(Game, cx); } finally { C.thirstWalkHome = tw0; }
+          const out = { r, home: Game.playerAtHaven(), at: [Game.map.px, Game.map.py], cleared: cx.capHeedCleared || 0, blocked: cx.capHeedHomeBlocked || 0, kcal: Math.round(s3.kcal), rubble: !!ht.blockFrom };
+          if (ht.blockFrom) ht.blockFrom = bf0; else if (bf0) ht.blockFrom = bf0;
+          return out;
+        });
+        const b0 = blocked(0), bn = blocked(0, '1');
+        ok('A: starving with rubble across the way home, the bearer clears it, gets home and eats', b0.cleared === 1 && b0.home && b0.r === 'home' && !b0.rubble && b0.kcal > 0, JSON.stringify(b0));
+        ok('A: CAP_NOHEEDCLEAR=1 leaves the bearer outside, blocked', !bn.home && bn.blocked === 1 && bn.rubble, JSON.stringify(bn));
+      }
       ok('A: warned away with food carried, the bearer eats it and stays out', r2 === 'ate' && !c2.capHeedHome && s2.kcal > Game.kcalCap() * 0.25, JSON.stringify({ r2, kcal: s2.kcal, c2 }));
     }
     {

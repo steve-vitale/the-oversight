@@ -9061,6 +9061,32 @@
      "cmd": "scripts/test-commons-deal.js"
     }
    ]
+  },
+  {
+   "id": "instruments-capable-heed-clear-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-18: the warned walk home was blocked 141 of 246 times (33011: rubble, 0 kcal, four tiles from Haven, days 15-18); a starving bearer clears the way the game lets anyone clear",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (!Game.playerAtHaven()) { try { heedClearHome(Game, ctx); } catch (e) { note(ctx, 'heed clear: ' + e.message); } }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-heed-clear-by-kcal",
+   "area": "instruments",
+   "why": "lead 2026-12-18: the heed clear does not wait for kcal the warned bearer does not have",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (HEED_CLEARABLE[type]) ok = !!Game.clearBlockage(ret.x, ret.y);",
+   "replace": "    if (HEED_CLEARABLE[type] && ((Game.state.scholar || {}).kcal || 0) > 80) ok = !!Game.clearBlockage(ret.x, ret.y);",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
   }
  ]
 }
