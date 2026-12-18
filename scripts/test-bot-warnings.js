@@ -199,44 +199,64 @@ function cardPress(o, st) {
       Game.tbfight = null;
     }
 
+    // ---- R: a held take's food read from the place's lore (state) ----
+    {
+      K.newRun(Game);
+      const x = Game.map.px + 1, y = Game.map.py;
+      Game.map.px = x;
+      const k0 = CAP.heldKcalRead(Game);
+      Game.placeTellYield('forage', x, y, { kcal: 640, items: { berries: 4 } });
+      const k1 = CAP.heldKcalRead(Game);
+      Game.placeTellYield('forage', x, y, { units: 5, items: { leaves: 5 } });
+      const k2 = CAP.heldKcalRead(Game);
+      ok('R, wired: a take whose kcal the bearer could read files it in the place lore, and capable reads it there', k1 - k0 === 640, JSON.stringify({ k0, k1 }));
+      ok('R, wired: an unnamed take files no kcal', k2 === k1, JSON.stringify({ k1, k2 }));
+    }
+
     // ---- C: the blow a player has seen ----
     {
       const line = (t) => { const e = new String(t); e.text = t; return e; };
-      const G = { log: [line('Eulogy\'s Final Chapter hits you for 41.'), line('You hit Eulogy for 12.'), line('Shrapnel hits you for 9.')], state: {} };
+      // Before the first turn: the bar outside the fight against the bar at
+      // the first turn (an ambush). The narration is not read (sims silence it).
+      let barNow = 59;
+      const G = { tbFighter: () => ({ hp: barNow }), state: { scholar: { health: 100 } }, log: [line('Eulogy hits you for 90.')] };
       const ctx = {}, st = {};
-      ok('C: the log\'s hardest blow on you is read', CAP.readBlows(G, ctx, st) === 41);
-      G.log.push(line('Eulogy hits you for 30.'));
-      ok('C: a lighter blow after does not lower it', CAP.readBlows(G, ctx, st) === 41);
-      ok('C: lines already read are not read again', CAP.readBlows(G, ctx, {}) === 0);
-      const G2 = { log: [line('Eulogy hits you for 41.')], state: {} }, c2 = {};
-      CAP.forgetBlows(G2, c2);
-      ok('C: outside a fight the old blows are history', CAP.readBlows(G2, c2, {}) === 0);
+      CAP.forgetBlows(G, ctx);
+      ok('C: between fights the bar a fight starts from is kept', ctx._capHpOut === 100, JSON.stringify(ctx));
+      ok('C: the drop before the first turn is read as a blow, not the log line', CAP.readBlows(G, ctx, st) === 41, JSON.stringify(st));
+      barNow = 20;
+      ok('C: it is read once a fight (later drops are the turn reads)', CAP.readBlows(G, ctx, st) === 41);
+      const c2 = { _capHpOut: 50 };
+      barNow = 80;
+      ok('C: a heal before the fight is not a blow', CAP.readBlows(G, c2, {}) === 0);
       const f = { fighters: [] }, mons = [{ hp: 200, maxHp: 200 }];
       const flee = (hp, blow) => { const s = { turn: 2, hpHist: [100, hp], maxBlow: blow }; const r = CAP.shouldFlee({ state: {} }, {}, s, f, { hp, maxHp: 100 }, mons); return r && s.why; };
       ok('C: one more of that blow would put you under the running line: run', flee(71, 41) === 'one-blow');
       ok('C: healthy enough to take it once more: stay', flee(90, 41) === false);
       ok('C: CAP_NOBLOWREAD=1 stays', withEnv('CAP_NOBLOWREAD', '1', () => flee(71, 41)) === false);
-      // Wired: a real fight turn reads the blow from the game's own log (the
-      // kit silences say, so the line goes in as emit writes it) and from
-      // the HP bar between turns (what sims, with no log, still show).
+      // Wired: a real fight turn reads the blow from the HP bar before its
+      // first turn and between turns; a log line alone moves nothing.
       const wired = (how) => {
         K.newRun(Game);
         const mf = F.meet(Game, 'gallowdeer', { i: 0, known: false, kit: { weapon: 'hunting_spear' } });
         if (!(mf && Game.tbfight && Game.tbIsPlayerTurn())) return { skip: true };
         const ff = Game.tbfight, p = Game.tbFighter('p');
-        p.hp = Game.state.scholar.health = 80;
+        p.hp = Game.state.scholar.health = 100;
         const cx = { notes: [] };
         CAP.forgetBlows(Game, cx);
         const s = CAP.fightState(Game, cx, ff); s.turn = 1;
-        if (how === 'log') Game.log.push(line('The deer hits you for 60.'));
-        else { s.hpEnd = 100; p.hp = Game.state.scholar.health = 55; }
+        if (how === 'log') { p.hp = Game.state.scholar.health = 80; cx._capHpOut = 80; Game.log.push(line('The deer hits you for 60.')); }
+        else if (how === 'before') { p.hp = Game.state.scholar.health = 40; }
+        else { p.hp = Game.state.scholar.health = 80; cx._capHpOut = 80; s.outRead = true; s.hpEnd = 100; p.hp = Game.state.scholar.health = 55; }
         CAP.capable.fight(Game, cx);
         const w = { why: s.why, blow: s.maxBlow, end: s.hpEnd, notes: cx.notes };
         if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
         return w;
       };
+      const wo = wired('before');
+      ok('C, wired: capable\'s fight turn reads the bar\'s drop before its first turn and runs', !wo.skip && wo.why === 'one-blow' && wo.blow === 60, JSON.stringify(wo));
       const wl = wired('log');
-      ok('C, wired: capable\'s fight turn reads the logged blow and runs', !wl.skip && wl.why === 'one-blow' && wl.blow === 60, JSON.stringify(wl));
+      ok('C, wired: a logged blow the bar never showed moves nothing (browser and sims read alike)', !wl.skip && !wl.blow, JSON.stringify(wl));
       const wb = wired('bar');
       ok('C, wired: the HP bar\'s drop between turns is read as a blow, and the turn end is kept', !wb.skip && wb.why === 'one-blow' && wb.blow === 45 && wb.end !== 100, JSON.stringify(wb));
       // Over our own turn: the bar's drop goes in, and starts the next read.

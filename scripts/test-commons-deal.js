@@ -35,6 +35,23 @@ async function engine(seed) {
   a.commons.rumorStage = 1;
   ok('the rumor said: that village is wanted', CT.wanted(G, ctx).includes(a.id), JSON.stringify(ctx.ctWant));
   ok('the other, never spoken of, is not', !CT.wanted(G, ctx).includes(b.id));
+  // A raid is news the village carries (commonsRaid seeds the 'raid'
+  // gossip); heard at Haven's fire, never from a log line alone.
+  {
+    const v = G.state.village;
+    const rc = {};
+    G.log.push({ text: 'Raid — ' + b.name + ' came in the night from the north.' });
+    ok('a raid line in the log alone is not heard (sims and browser alike)', !CT.wanted(G, rc).includes(b.id));
+    const hx = G.map.px, hy = G.map.py;
+    G.map.px = b.x; G.map.py = b.y;
+    G.seedGossip('raid', { village: b.id }, []);
+    ok('away from Haven the raid is not heard yet', !CT.wanted(G, rc).includes(b.id) && G.playerAtHaven() === false);
+    G.map.px = hx; G.map.py = hy;
+    ok('at Haven the raid is heard, and that village is wanted', CT.wanted(G, rc).includes(b.id) && rc.ct_heardRaid === 1, JSON.stringify(rc));
+    delete rc.ctWant[b.id];
+    ok('the same raid is heard once', !CT.wanted(G, rc).includes(b.id) && rc.ct_heardRaid === 1, JSON.stringify(rc));
+    v.gossip = (v.gossip || []).filter(g => !(g.action === 'raid' && g.dims && g.dims.village === b.id));
+  }
   // 2. At the fire.
   G.map.px = a.x; G.map.py = a.y;
   G.stockPantry(12000, 'Stored food');

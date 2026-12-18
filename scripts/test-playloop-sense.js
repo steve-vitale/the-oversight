@@ -403,19 +403,19 @@ function monsterP(sd, o) {
     t = run({ theft: 1, people: [card('weak', 'Not their strength'), card('plain', '')] });
     ok('the watch: only someone the card calls "A natural" is sent on the hunt', t.who === null && !t.P.asked.length, JSON.stringify(t.P.asked));
     const nightLog = [line('Dawn.'), line('🌙 Something went missing from the pantry in the night. Nobody was on watch, and nobody saw who.')];
+    // The read is the game's own mark of the night it said the theft line
+    // (state), never the line (sims silence say; browser and sims alike).
     const cx = {};
     t = run({ log: nightLog, day: 30 }, cx);
-    S.readNight(t.P, cx);
-    ok('the watch: a night theft read posts a watch, and the line counts once', t.who === 'nat' && cx.plTheftRead === 1 && cx.plWatchFor_theft === 1, JSON.stringify(cx));
-    ok('the watch: the theft reason ends after a week', S.watchReasons(WP({ day: 38 }), cx).length === 0 && S.watchReasons(WP({ day: 37 }), cx).join() === 'theft');
-    // Sims silence say: the game's own mark of the night it said the theft line.
+    ok('the watch: a theft line in the log alone posts nothing', t.who === null && cx.plTheftDay == null && !cx.plTheftMarked, JSON.stringify(cx));
     const cm = {};
     t = run({ day: 40, psycho: { q: { stage: 1, lastActDay: 40 } } }, cm);
     S.readNight(t.P, cm);
-    ok('the watch: with the log silent, the night the game marked a theft posts a watch, once', t.who === 'nat' && cm.plTheftMarked === 1 && cm.plWatchFor_theft === 1 && cm.plTheftDay === 40, JSON.stringify(cm));
+    ok('the watch: the night the game marked a theft posts a watch, and counts once', t.who === 'nat' && cm.plTheftMarked === 1 && cm.plWatchFor_theft === 1 && cm.plTheftDay === 40, JSON.stringify(cm));
+    ok('the watch: the theft reason ends after a week', S.watchReasons(WP({ day: 48 }), cm).length === 0 && S.watchReasons(WP({ day: 47 }), cm).join() === 'theft');
     const cb = {};
     run({ log: nightLog.slice(), day: 40, psycho: { q: { stage: 1, lastActDay: 40 } } }, cb);
-    ok('the watch: a theft both said and marked counts once', cb.plTheftRead === 1 && !cb.plTheftMarked, JSON.stringify(cb));
+    ok('the watch: a theft both said and marked is one theft', cb.plTheftMarked === 1, JSON.stringify(cb));
     const cz = {};
     run({ day: 40, psycho: { q: { stage: 0 } } }, cz);
     ok('the watch: no theft marked, none read', !cz.plTheftMarked && cz.plTheftDay == null, JSON.stringify(cz));
@@ -430,6 +430,30 @@ function monsterP(sd, o) {
     process.env.PL_NOWATCH = '1';
     try { t = run({ theft: 1 }); } finally { delete process.env.PL_NOWATCH; }
     ok('the watch: PL_NOWATCH=1 posts none', t.who === null && !t.P.asked.length);
+  }
+
+  // Held take: what the bearer could tell of it comes from the place's lore
+  // (state), never the narration (lead 2026-12-18: sims silence say).
+  {
+    const H = PL.held;
+    const run = (filed, logLine) => {
+      const lore = [];
+      const log = logLine ? [{ text: logLine }] : [];
+      const fakeP = {
+        heldHereActions: () => [{ held: 'h1', id: 'take', ok: true }],
+        st: () => ({ scholar: { day: 9, health: 90 } }),
+        status: () => ({ px: 3, py: 2 }),
+        view: { log },
+        placeGains: (x, y) => (x === 3 && y === 2 ? lore.map(a => Object.assign({}, a)) : []),
+        heldAct: () => { lore.push(Object.assign({ act: 'forage', day: 9, who: 'you', kcal: 0 }, filed)); return { ok: true, kcal: 900 }; },
+      };
+      const cx = {};
+      H.handleHeld(fakeP, cx);
+      return (cx.plHeldFood || {}).h1;
+    };
+    ok('held take: food the bearer can read (its kcal filed in the place lore) is known as food', run({ kcal: 900 }) === true);
+    ok('held take: handfuls of something unnamed (no kcal filed) are not', run({ units: 6 }) === false);
+    ok('held take: a "kcal" line in the log alone moves nothing', run({ units: 6 }, 'You take it. (About 900 kcal.)') === false);
   }
 
   // Real engine: gear (5) and the Table's score (11).

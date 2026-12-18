@@ -247,37 +247,37 @@ function dodgeShownLine(Game, ctx, f, p, mons) {
   if (Game.tbfight && !Game.tbfight.over && Game.tbIsPlayerTurn()) endTurn(Game);
   return true;
 }
-// The blows the log has shown the player ("X hits you for N."), each line
-// read once into st.maxBlow. The log keeps 40 lines, so a fight's first read
-// also takes blows that landed before the bot's first turn (an ambush).
-// forgetBlows marks the log read outside fights, so older lines stay history.
-const BLOW_LINE = /\bhits you for (\d+)\./;
+// The blows the HP bar has shown, all into st.maxBlow (lead 2026-12-18: sims
+// silence the narration, so a bot that read "X hits you for N." from the
+// log played one way in the browser and another in sims; the bar shows in
+// both). Three drops: before the first turn (readBlows: the bar outside
+// the fight, which forgetBlows keeps each part between fights, against the
+// bar at the first turn: an ambush, a first strike on you), over our own
+// turn (recordTurnEnd) and between turns (capableFight).
 function readBlows(Game, ctx, st) {
-  const seen = ctx._capLogSeen || (ctx._capLogSeen = new WeakSet());
-  for (const e of (Game.log || [])) {
-    if (!e || typeof e !== 'object' || seen.has(e)) continue;
-    seen.add(e);
-    const m = BLOW_LINE.exec(String(e.text != null ? e.text : e));
-    if (m) st.maxBlow = Math.max(st.maxBlow || 0, +m[1]);
-  }
+  if (st.outRead) return st.maxBlow || 0;
+  st.outRead = true;
+  const p = Game.tbFighter && Game.tbFighter('p');
+  const out = ctx._capHpOut;
+  if (p && out != null && out - (p.hp || 0) > (st.maxBlow || 0)) st.maxBlow = out - (p.hp || 0);
   return st.maxBlow || 0;
 }
-// Sims silence the game's narration (sim-harness: say is a no-op), so the
-// log lines above reach the log only in the browser and narrated tests. The
-// HP bar shows in both: the drop over our own turn, and (capableFight, next
-// turn) the drop between turns. Both go into st.maxBlow.
+// The drop over our own turn; it also starts the next between-turns read.
 function recordTurnEnd(Game, ctx, f0, hp0) {
   const st = ctx._cap;
   if (!st || !f0 || st.f !== f0 || hp0 == null) return;
   const p1 = Game.tbFighter && Game.tbFighter('p');
+  // The last bar seen is where the next fight starts from, if one opens
+  // before the next part (a second ambush on the same walk).
+  ctx._capHpOut = p1 && !f0.over ? (p1.hp || 0) : (Game.state.scholar || {}).health;
   if (!p1 || f0.over) { st.hpEnd = null; return; }
   const hp1 = p1.hp || 0;
   if (hp0 - hp1 > (st.maxBlow || 0)) st.maxBlow = hp0 - hp1;
   st.hpEnd = hp1;
 }
+// Between fights: the bar a fight starts from.
 function forgetBlows(Game, ctx) {
-  const seen = ctx._capLogSeen || (ctx._capLogSeen = new WeakSet());
-  for (const e of (Game.log || [])) if (e && typeof e === 'object') seen.add(e);
+  ctx._capHpOut = (Game.state.scholar || {}).health;
 }
 // The people at home meet what you leave (lead 2026-12-18; w7 4f2027f77:
 // a fight at or beside Haven can be left, and the monster goes on to the
@@ -296,6 +296,19 @@ function homeMeetsIt(Game, ctx, st, f) {
   if (!told) return false;
   if (!st.homeHeld) { st.homeHeld = true; bump(ctx, 'capHavenStayForHome'); }
   return true;
+}
+// What the bearer could tell of a take here, in kcal: the place's own lore
+// (placeLore.js placeGains), the accounts the bearer filed today. A take
+// files its kcal only when the food is something they can read ("(About N
+// kcal.)"); an unknown plant files handfuls, fish their weight. Read from
+// state, not the narration (sims silence it; lead 2026-12-18), so the
+// browser and sims read alike.
+function kcalFiled(gains, day) {
+  return (gains || []).filter(a => a && a.who === 'you' && a.day === day).reduce((t, a) => t + (a.kcal || 0), 0);
+}
+function heldKcalRead(Game) {
+  if (!Game.placeGains) return 0;
+  return kcalFiled(Game.placeGains(Game.map.px, Game.map.py), (Game.state.scholar || {}).day || 0);
 }
 // One flee turn. Returns true when the turn is consumed.
 function realFlee(Game, ctx, st, f, p) {
@@ -1771,10 +1784,10 @@ function heldRoad(Game, ctx) {
     const take = acts.find(a => a.id === 'take' && a.ok);
     const fight = acts.find(a => a.id === 'fight');
     const creep = acts.find(a => a.id === 'creep' && a.ok);
-    const said = (id) => { const log = Game.log || [], last = log[log.length - 1]; food[id] = /kcal/i.test(String((last && (last.text || last)) || '')); };
     if (take) {
+      const k0 = heldKcalRead(Game);
       const r = Game.heldAct(take.held, 'take');
-      if (r && r.ok) { bump(ctx, 'capHeldTakes'); bump(ctx, 'capHeldTakeKcal', r.kcal || 0); said(take.held); }
+      if (r && r.ok) { bump(ctx, 'capHeldTakes'); bump(ctx, 'capHeldTakeKcal', r.kcal || 0); food[take.held] = heldKcalRead(Game) > k0; }
     } else if (fight && heldReadsWinning(fight, hpFrac(Game))) {
       bump(ctx, 'capHeldFights');
       Game.heldAct(fight.held, 'fight');
@@ -1860,4 +1873,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, homeMeetsIt, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

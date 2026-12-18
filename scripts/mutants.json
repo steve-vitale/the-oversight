@@ -7519,20 +7519,6 @@
    "mustKill": "Steve: \"Decisions, not chores.\""
   },
   {
-   "id": "instruments-playloop-theft-line-recounted",
-   "area": "instruments",
-   "why": "lead 2026-12-17, from w5's dice conversions: a theft is seen only by someone on watch, and no bot posted one; one night-theft line read again on every look keeps a theft fresh forever; test-playloop-sense.js must count the line once",
-   "file": "scripts/policies/playloop.js",
-   "find": "    if (!e || typeof e !== 'object' || seen.has(e)) continue;",
-   "replace": "    if (!e || typeof e !== 'object') continue;",
-   "checks": [
-    {
-     "cmd": "scripts/test-playloop-sense.js"
-    }
-   ],
-   "mustKill": "Steve: \"Decisions, not chores.\""
-  },
-  {
    "id": "instruments-capable-heed-unwired",
    "area": "instruments",
    "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): capable's upkeep no longer heeds the bars (bearers starved beside full stores); test-bot-warnings.js must see the upkeep eat when warned",
@@ -7745,24 +7731,10 @@
   {
    "id": "instruments-playloop-theft-mark-unread",
    "area": "instruments",
-   "why": "lead 2026-12-17 (f), the watch: sims silence say, so the night theft line never reaches the log; the game's own mark of the night it said it is what the player was told; test-playloop-sense.js must see the marked theft post a watch",
+   "why": "lead 2026-12-17 (f) and 2026-12-18: the night theft is read from the game's own mark of the night it said the line (state), never the narration; test-playloop-sense.js must see the marked theft post a watch",
    "file": "scripts/policies/playloop.js",
-   "find": "    if (stg >= 1 && !(was[k] >= 1) && !log.some(",
-   "replace": "    if (false && !log.some(",
-   "checks": [
-    {
-     "cmd": "scripts/test-playloop-sense.js"
-    }
-   ],
-   "mustKill": "Steve: \"Decisions, not chores.\""
-  },
-  {
-   "id": "instruments-playloop-theft-mark-twice",
-   "area": "instruments",
-   "why": "lead 2026-12-17 (f), the watch: sims silence say, so the night theft line never reaches the log; the game's own mark of the night it said it is what the player was told; a theft both said and marked counts once",
-   "file": "scripts/policies/playloop.js",
-   "find": "&& !log.some(e => e && seen.has(e) && /went missing from the pantry/.test(String(e.text != null ? e.text : e)))) {",
-   "replace": ") {",
+   "find": "    if (stg >= 1 && !(was[k] >= 1)) {",
+   "replace": "    if (false) {",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -8996,6 +8968,97 @@
    "checks": [
     {
      "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-blow-before-turn-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18: bots read the HP bar, not the narration sims silence; the bar's drop before a fight's first turn (an ambush) is a blow seen",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (p && out != null && out - (p.hp || 0) > (st.maxBlow || 0)) st.maxBlow = out - (p.hp || 0);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-bar-out-unkept",
+   "area": "instruments",
+   "why": "lead 2026-12-18: the bar a fight starts from is kept between fights (forgetBlows), so the drop before the first turn can be read",
+   "file": "scripts/policies/capable.js",
+   "find": "  ctx._capHpOut = (Game.state.scholar || {}).health;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-held-food-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18: what a held take told of its food is read from the place's lore (state), not the log sims silence",
+   "file": "scripts/policies/capable.js",
+   "find": "  return kcalFiled(Game.placeGains(Game.map.px, Game.map.py), (Game.state.scholar || {}).day || 0);",
+   "replace": "  return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-held-food-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-18: the play loop reads a held take's food from the place's lore (state), not the log sims silence",
+   "file": "scripts/policies/playloop.js",
+   "find": "[take.held] = heldKcalP(P) > k0;",
+   "replace": "[take.held] = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-commons-raid-unheard",
+   "area": "instruments",
+   "why": "lead 2026-12-18: a raid is heard from the gossip the game seeds (state), not the log line sims silence",
+   "file": "scripts/policies/commons-talk.js",
+   "find": "    want[id] = day; bump(ctx, 'ct_heard'); bump(ctx, 'ct_heardRaid');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-deal.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-commons-raid-reheard",
+   "area": "instruments",
+   "why": "lead 2026-12-18: each raid's news is heard once",
+   "file": "scripts/policies/commons-talk.js",
+   "find": "    if (!g || g.action !== 'raid' || seen.has(g)) continue;",
+   "replace": "    if (!g || g.action !== 'raid') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-deal.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-commons-raid-heard-away",
+   "area": "instruments",
+   "why": "lead 2026-12-18: a raid's news is heard at Haven's fire, not on the road",
+   "file": "scripts/policies/commons-talk.js",
+   "find": "  if (!(Game.playerAtHaven ? Game.playerAtHaven() : true)) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-commons-deal.js"
     }
    ]
   }

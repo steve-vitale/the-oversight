@@ -34,7 +34,7 @@
 //          is here (the pack sheet's Drink)
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
-const { capable, chooseOffers, scoreTableOption, capableTalk, heldReadsWinning, wearKeepsakes } = require('./capable');
+const { capable, chooseOffers, scoreTableOption, capableTalk, heldReadsWinning, wearKeepsakes, kcalFiled } = require('./capable');
 const { priceReady: tablePriceReady } = require('./table-judgment');
 const FB = require('../lib/fight-choice-bot');
 const { counterPlay, workWater } = require('./competent');
@@ -47,7 +47,7 @@ const SURFACE = [
   'areaActions', 'areaPrepare', 'areaDo', 'counterOptions', 'counterDo', 'fireEvening', 'gardenChoices', 'gardenDo',
   'standoffRead', 'standoffGoPlan', 'standoffWalkOut', 'standoffMove', 'standoffStrike',
   'landmarkHereActions', 'landmarkAct', 'clearBlockage', 'contestChoose', 'startCombat',
-  'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk',
+  'eat', 'drinkWater', 'status', 'inCombat', 'playerMonster', 'placeYield', 'placeRisk', 'placeGains',
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
   'scatterActive', 'scatterOutlook',
   'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct', 'heldRouteNote', 'fieldRead', 'fieldChoices', 'fieldDo',
@@ -96,9 +96,11 @@ function surface(Game) {
   P.part = () => Game.dayPart || 0;
   P.over = () => !!Game.over;
   // What the player reads and sees, for answering a village (commons-talk):
-  // the log lines, the places they know, the village card, the pantry.
-  P.view = { get log() { return Game.log; }, get state() { return Game.state; }, villageCard: id => Game.villageCard(id), pantryKcal: () => Game.pantryKcal() };
-  // Where the log stands before a press (the screen's markLog).
+  // the marks the game keeps of what it said, the village card, the pantry
+  // (never the log: sims silence it, lead 2026-12-18).
+  P.view = { get state() { return Game.state; }, villageCard: id => Game.villageCard(id), pantryKcal: () => Game.pantryKcal() };
+  // Where the log stands before a press (the screen's markLog): what the
+  // screens show after a press, never a decision read.
   P.logMark = () => { const log = Game.log || []; return { at: log.length ? log[log.length - 1] : null }; };
   // The Table screen's read, as a player reads the price at the door and
   // the prompt: capable's own judgment and scoring (table-judgment.js),
@@ -311,6 +313,12 @@ function handleMonster(P, ctx) {
 // A/B gates: PLAYLOOP_HELD=0 leaves held ground alone (no take, creep, fight
 // or scout; held plans still passed by); PLAYLOOP_HELD_TAKE=0 and
 // PLAYLOOP_HELD_SCOUT=0 turn off only the take or the scout.
+// What the bearer could tell of a take here: the kcal the place's lore
+// filed today (capable.js kcalFiled; read from state, not the narration).
+function heldKcalP(P) {
+  const st = P.status() || {};
+  return kcalFiled(P.placeGains(st.px, st.py), (P.st().scholar || {}).day || 0);
+}
 function handleHeld(P, ctx) {
   if (process.env.PLAYLOOP_HELD === '0') return null;
   let acts = [];
@@ -326,12 +334,13 @@ function handleHeld(P, ctx) {
   if (!done[key]) {
     if (take && process.env.PLAYLOOP_HELD_TAKE !== '0') {
       done[key] = 1;
+      const k0 = heldKcalP(P);
       const r = P.heldAct(take.held, 'take');
       if (r && r.ok) {
         bump(ctx, 'plHeldTakes'); bump(ctx, 'plHeldTakeKcal', r.kcal || 0);
-        // What the take said: "(About N kcal.)" only for food you can read.
-        const log = P.view.log || [], last = log[log.length - 1];
-        (ctx.plHeldFood || (ctx.plHeldFood = {}))[take.held] = /kcal/i.test(String((last && (last.text || last)) || ''));
+        // What the take told: "(About N kcal.)" only for food you can read;
+        // the place's lore keeps it (capable.js heldKcalRead).
+        (ctx.plHeldFood || (ctx.plHeldFood = {}))[take.held] = heldKcalP(P) > k0;
       }
       return 'took';
     }
@@ -1539,29 +1548,19 @@ function people(P, ctx, days) {
 // reasons (theft, strangers, stores) and patrollers for an A/B; PL_NOWATCH=1
 // posts none.
 const WATCH_THEFT_DAYS = 7, WATCH_STORE_DAYS = 14, WATCH_ASKS = 3;
-const NIGHT_THEFT = /went missing from the pantry in the night|seen near the stores in the night/;
-// The night-theft lines a player reads (the log since their last look); each
-// line counts once, however often the log is read.
+// The night's theft, as the game marks it. The game marks the night it says
+// "Something went missing from the pantry in the night" or "... seen near
+// the stores in the night" (corruption.js: the stage-0 theft sets the stage
+// to 1); that mark is what the player was told. Who it was stays unread:
+// only that a theft happened, once each. Read from state, never the
+// narration (lead 2026-12-18: sims silence say, so a log reader played one
+// way in the browser and another in sims).
 function readNight(P, ctx) {
-  const log = (P.view && P.view.log) || [];
-  const seen = ctx.theftLines || (ctx.theftLines = new WeakSet());
-  for (const e of log) {
-    if (!e || typeof e !== 'object' || seen.has(e)) continue;
-    if (!NIGHT_THEFT.test(String(e.text != null ? e.text : e))) continue;
-    seen.add(e);
-    ctx.plTheftDay = (P.st().scholar || {}).day || 0;
-    bump(ctx, 'plTheftRead');
-  }
-  // Sims silence the game's narration (sim-harness: say is a no-op), so the
-  // line above never reaches the log there. The game marks the night it says
-  // "Something went missing from the pantry in the night" (corruption.js:
-  // the stage-0 theft sets the stage to 1); that mark is what the player was
-  // told. Who it was stays unread: only that a theft happened, once each.
   const ps = ((P.st().village || {})._psychoState) || {};
   const was = ctx.plTheftStage || (ctx.plTheftStage = {});
   for (const k of Object.keys(ps)) {
     const stg = (ps[k] && ps[k].stage) || 0;
-    if (stg >= 1 && !(was[k] >= 1) && !log.some(e => e && seen.has(e) && /went missing from the pantry/.test(String(e.text != null ? e.text : e)))) {
+    if (stg >= 1 && !(was[k] >= 1)) {
       ctx.plTheftDay = (P.st().scholar || {}).day || 0;
       bump(ctx, 'plTheftMarked');
     }
