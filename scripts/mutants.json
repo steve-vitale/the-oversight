@@ -5397,6 +5397,90 @@
     }
    ],
    "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "learn-word-of-mouth-rolls",
+   "area": "gardens",
+   "why": "word of mouth back to a per-learner coin; test-plant-learning-causes.js must see the same part land whatever Math.random returns",
+   "file": "src/js/game.js",
+   "find": "if (!this.tallyCause('learn', learner + ':' + pid, 1 / learners.length, 0)) continue;",
+   "replace": "if (!(Math.random() < 1 / learners.length)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plant-learning-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "learn-mentor-random-plant",
+   "area": "gardens",
+   "why": "the mentored villager learns a random one of your plants instead of the one they saw you handle; test-plant-learning-causes.js must see the newest plant",
+   "file": "src/js/game.js",
+   "find": "const pid = newOnes[newOnes.length - 1];",
+   "replace": "const pid = newOnes[0];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plant-learning-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "learn-fire-gate-rolls",
+   "area": "gardens",
+   "why": "the fireside lesson back to a coin per part; test-plant-learning-causes.js must see the 2nd part teach whatever Math.random returns",
+   "file": "src/js/game.js",
+   "find": "this.tallyCause('learn', 'fire:lesson', fireGate, 0)",
+   "replace": "(Math.random() < fireGate)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plant-learning-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "learn-listen-one-lesson",
+   "area": "gardens",
+   "why": "one fireside lesson alone teaches you; test-plant-learning-causes.js and test-break-knowledge-r2 must see the first lesson miss",
+   "file": "src/js/game.js",
+   "find": "'fire:listen', 0.6, 0)",
+   "replace": "'fire:listen', 0.6)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plant-learning-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "learn-witness-anyone",
+   "area": "gardens",
+   "why": "anyone at home picks up a plant you name, watching or not; test-plant-learning-causes.js must see nobody learn when nobody curious or at your side was there",
+   "file": "src/js/game.js",
+   "find": "const witnesses = homeNow.filter(rid => side.includes(rid)).concat(homeNow.filter(rid => !side.includes(rid) && curious(rid)));",
+   "replace": "const witnesses = homeNow.slice();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plant-learning-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "learn-lesson-rolls",
+   "area": "gardens",
+   "why": "a villager's lesson to a villager back to a coin; test-plant-learning-causes.js must see a 0.6 teacher land yes,no,yes,no whatever Math.random returns",
+   "file": "src/js/villager-agency.js",
+   "find": "if (!this.tallyCause('learn', learnerVid + ':lesson', success))",
+   "replace": "if (!(Math.random() < success))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plant-learning-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
   }
  ]
 }

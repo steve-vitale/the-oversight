@@ -2256,7 +2256,10 @@
             if (_hungry || _novice) {
               // the teacher knows the wire cold — binary knowledge, no
               // breadth tiers; the lesson lands or it doesn't.
-              if (R() < 0.85) {
+              // TIME WITH THE TEACHER (w5 2026-12-17, no roll): each lesson
+              // adds 0.85 to the learner's hours at the wire; it lands when
+              // they add up.
+              if (this.tallyCause('learn', learnerVid + ':snare', 0.85)) {
                 _lvp.knowsSnare = true;
                 _lvp.snareTaught = true;
                 var _day = 0;
@@ -2306,7 +2309,7 @@
               _pnovice = !_plxp || (_plxp.tracking || 0) < 8;
             } catch (e) {}
             if (_phungry || _pnovice) {
-              if (R() < 0.85) {
+              if (this.tallyCause('learn', learnerVid + ':pit', 0.85)) {
                 _plvp.knowsPit = true;
                 _plvp.pitTaught = true;
                 var _pday = 0;
@@ -2366,18 +2369,23 @@
         try { for (var u = 0; u < (p.uses || []).length; u++) if (p.uses[u].kind === 'food') return true; } catch (e) {}
         return false;
       };
+      // WHAT THEY NEED, NOT A DRAW (w5 2026-12-17): a wounded learner is
+      // shown a medicine first, a hungry or new one a food, else the
+      // teacher's first plant the learner lacks.
       var pid;
       if (need === 'wound') {
-        pid = pickW(cands, function (id) { return isMedicinal(id) ? 4 : 1; });
+        pid = cands.filter(isMedicinal)[0] || cands[0];
       } else if (need === 'hunger' || need === 'novice') {
-        pid = pickW(cands, function (id) { return isFood(id) ? 3 : 1; });
+        pid = cands.filter(isFood)[0] || cands[0];
       } else {
-        pid = pick(cands);
+        pid = cands[0];
       }
-      // TEACHER QUALITY: does the teacher actually know the wild?
+      // TEACHER QUALITY: does the teacher actually know the wild? A broad
+      // teacher's lesson counts for more of the learner's time with them
+      // (w5 2026-12-17, no roll); it lands when that time adds up.
       var breadth = tKnown.length;
       var success = breadth >= 12 ? 0.95 : (breadth >= 5 ? 0.85 : 0.60);
-      if (R() >= success) return { taught: false, failed: true }; // didn't land; chore line stays honest
+      if (!this.tallyCause('learn', learnerVid + ':lesson', success)) return { taught: false, failed: true }; // didn't land; chore line stays honest
       var landed = false;
       try { landed = this.villagerLearnsPlant ? this.villagerLearnsPlant(learnerVid, pid, 'taught') : false; } catch (e) {}
       if (!landed) return { taught: false };

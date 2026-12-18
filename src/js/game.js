@@ -19277,24 +19277,32 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const learners = roster.filter(rid => !knows(rid) && canLearn(rid));
         if (!learners.length) { delete v.plantRumors[pid]; continue; }
         if (!knowers.length) continue;
-        // WORD OF MOUTH, BRISK (Steve 2026-10-09): two teaching chances per
-        // day-part — knowledge percolates the village in days, not weeks.
-        // Still not instant: a dozen mouths take a few days.
-        for (let w = 0; w < 2; w++) {
-          const knowersW = roster.filter(knows);
-          const learnersW = roster.filter(rid => !knows(rid) && canLearn(rid));
-          if (!learnersW.length || !knowersW.length) break;
-          if (Math.random() < 0.5) {
-          // DISTRUSTED (break-it 2026-10-09): an exposed liar's word carries
-          // no weight — the village doesn't pass on what they "taught." This
-          // is the mechanic the public-callout copy promises ("the village
-          // now discounts their word") — it used to be a dead write.
-          const teachers = knowersW.filter(rid => !((v.distrusted || {})[rid]));
+        // WORD OF MOUTH, BRISK (Steve 2026-10-09): knowledge percolates the
+        // village in days, not weeks. Still not instant: a dozen mouths take
+        // a few days.
+        // TIME WITH THE TEACHER (w5 2026-12-17; Steve: "ver few things in
+        // this should be 'dice3 driven"): no roll. Each day-part a learner
+        // spends at home while someone who knows it (and is believed) is
+        // home too adds 1/learners to their time with it (the old two 50%
+        // lessons a part, shared out); they learn it when that adds up, from
+        // the knower the village trusts most.
+        // DISTRUSTED (break-it 2026-10-09): an exposed liar's word carries
+        // no weight — the village doesn't pass on what they "taught." This
+        // is the mechanic the public-callout copy promises ("the village
+        // now discounts their word") — it used to be a dead write.
+        {
+          const home = rid => !(v.away && v.away[rid]);
+          const tr = rid => ((v.trust || {})[rid] == null ? 15 : v.trust[rid]);
+          const teachers = knowers.filter(rid => !((v.distrusted || {})[rid]) && home(rid))
+            .sort((a, b) => tr(b) - tr(a) || roster.indexOf(a) - roster.indexOf(b));
           if (!teachers.length) continue;
-          const teacher = teachers[Math.floor(Math.random() * teachers.length)];
-          const learner = learnersW[Math.floor(Math.random() * learnersW.length)];
+          const teacher = teachers[0];
+          let told = false;
+          for (const learner of learners.filter(home)) {
+          if (!this.tallyCause('learn', learner + ':' + pid, 1 / learners.length, 0)) continue;
           if (this.villagerLearnsPlant(learner, pid, 'word of mouth', teacher)) {
-            if (Math.random() < 0.3) {
+            if (!told) {
+              told = true;
               // BELIEVED NAME (break-it knowledge 2026-10-09 r2): the narrator
               // speaks to the player in the player's terms.
               // ARTICLE FOLD (journey-endgame r12 2026-10-15): plantDisplayName
@@ -20171,8 +20179,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const unknown = Object.keys(vAnim).filter(aid => {
           try { return !this.encAnimalKnown(aid); } catch (e) { return false; }
         });
-        if (present0 && unknown.length && Math.random() < 0.5) {
-          const aid = unknown[Math.floor(Math.random() * unknown.length)];
+        // EVENINGS AT THE FIRE (w5 2026-12-17, no roll): each part you sit
+        // with them adds 0.5; a hunting story every other one, the oldest
+        // untold kill first.
+        if (present0 && unknown.length && this.tallyCause('learn', 'fire:animal', 0.5, 0)) {
+          const aid = unknown[0];
           const adef = (this.data.animals || []).find(a => a.id === aid) || {};
           const teacher = this.displayName(vAnim[aid].learnedBy || '');
           // DEAD TEACHERS DON'T TEACH (journey crisis r51 2026-10-26): the
@@ -20199,14 +20210,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // there is something to teach. The bottleneck is the first two weeks —
       // guarantee flow there; after that it stays event-driven.
       const earlyDays = this.state.scholar.day <= 5;
-      if (!v.roster || (!homecoming && !earlyDays && Math.random() > fireGate)) return; // not every part
+      // THE FIRE GATHERS (w5 2026-12-17, no roll): each part adds fireGate
+      // (more at home, more evenings together); a lesson when it adds up.
+      if (!v.roster) return;
+      if (!homecoming && !earlyDays && !this.tallyCause('learn', 'fire:lesson', fireGate, 0)) return; // not every part
       // the lesson is spoken at the fire — you only hear it if you're there.
       const present = isPresent === undefined ? this.playerAtHaven() : isPresent;
       const shared = v.sharedKnowledge || {};
       const taught = Object.keys(shared).filter(pid => !shared[pid].taughtAround);
       if (!taught.length) return;
-      // someone shares what they learned, by the fire, in words
-      const pid = taught[Math.floor(Math.random() * taught.length)];
+      // someone shares what they learned, by the fire, in words: the
+      // oldest untold find first (w5 2026-12-17)
+      const pid = taught[0];
       const entry = shared[pid];
       // DEAD TEACHERS DON'T TEACH (journey crisis r51 2026-10-26): the queue
       // is written while the discoverer lives but drains later — a
@@ -20231,8 +20246,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const cc = pp && pp.personality && pp.personality.curiosity;
           return (cc === 'curious' || cc === 'hungry-to-learn') && !this.plantKnownBy(rid, pid);
         });
-        if (askers.length && present && Math.random() < 0.5) {
-          const asker = this.displayName(askers[Math.floor(Math.random() * askers.length)]);
+        if (askers.length && present) {
+          const asker = this.displayName(askers[0]);
           askBead = `${asker} has been asking about the strange leaves all week — "but what IS it?" Tonight, an answer. `;
         }
       } catch (e) {}
@@ -20297,10 +20312,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         `Fireside lesson: ${teacher} passes around ${pname}. Someone asks a dumb question. Nobody minds. That's how you learn.`,
         `${teacher} drew ${pname} in the dirt for the others. It'll wash away. The knowledge won't.`,
       ];
-      if (present) this.say(askBead + lines[Math.floor(Math.random() * lines.length)]);
+      if (present) this.say(askBead + this.rotLine('firesideLesson', lines));
       // YOU can learn by being there. If you don't know it yet, this is your chance.
       // (Presence-gated: no learning from a fire five nodes away.)
-      if (present && !this.plantKnown(pid) && Math.random() < 0.6) {
+      // LISTENING ADDS UP (w5 2026-12-17, no roll): each lesson you sit
+      // through for a plant you don't know adds 0.6; one lesson alone never
+      // sticks, the second does, then three in every five.
+      if (present && !this.plantKnown(pid) && this.tallyCause('learn', 'fire:listen', 0.6, 0)) {
         this.identifyPlant(pid, 'fireside');
         this.say(`You were listening. Now you know ${p.name} too.`);
       }
@@ -33515,13 +33533,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!person || person.dead) continue;
         const m = (vv.mentored[vid] = vv.mentored[vid] || { sinceDay: day, plants: 0, xp: 0 });
         // learn by watching: one of the player's plants per day, if any's new
+        // WHAT WAS SEEN (w5 2026-12-17, no roll): each day at your side adds
+        // 0.7 to their watching; when it adds up they have it, and what they
+        // have is the plant you came to know most recently (the one they
+        // saw you handle).
         if (known.length) {
           const taught = this.plantsKnownBy(vid, vv);
           const newOnes = known.filter(pid => !taught.includes(pid));
-          if (newOnes.length && Math.random() < 0.7) {
-            const pid = newOnes[Math.floor(Math.random() * newOnes.length)];
-            try { if (this.villagerLearnsPlant(vid, pid, 'mentored')) { m.plants++; } } catch (e) {}
-            if (this.playerAtHaven() && Math.random() < 0.3) {
+          if (newOnes.length && this.tallyCause('learn', vid + ':watch', 0.7, 0)) {
+            const pid = newOnes[newOnes.length - 1];
+            try { if (this.villagerLearnsPlant(vid, pid, 'mentored')) { m.plants++; } } catch (e) { console.warn('[mentor] learn', e); }
+            if (this.playerAtHaven() && m.plants % 3 === 1) {
               const first = String(person.name || 'Someone').split(' ')[0];
               this.say(`${first} watches how you handle ${pid} — files it away. Learning by watching.`);
             }
@@ -33539,11 +33561,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try {
           const theirAbils = ((this.state.village || {}).npcAbilities || {})[vid] || [];
           const teachable = theirAbils.filter(aid => this.codexAbilityLevel(aid) < 2 && this.codexAbilityDef(aid));
-          if (teachable.length && Math.random() < 0.25) {
-            const aid = teachable[Math.floor(Math.random() * teachable.length)];
+          // Time at their side (w5 2026-12-17, no roll): 0.25 a day; the
+          // first ability they hold that you have not seen.
+          if (teachable.length && this.tallyCause('learn', vid + ':show', 0.25, 0)) {
+            const aid = teachable[0];
             const first = String(person.name || 'Someone').split(' ')[0];
             const def = this.codexAbilityDef(aid);
-            if (this.playerAtHaven() || Math.random() < 0.5) {
+            {
               this.say(`${first} shows you ${def.name || aid} — not the power, just the shape of it. Watch and learn.`);
             }
             this.codexLearnAbility(aid, 2, 'mentor:' + vid);
@@ -51876,9 +51900,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // broker beat). That's the drifter's job: the bridge, not a teleport.
         const present = this.playerAtHaven();
         if (present) {
-          const witnesses = (v.roster || []).filter(rid => rid !== this.villagerId);
-          if (witnesses.length && Math.random() < 0.5) {
-            const w = witnesses[Math.floor(Math.random() * witnesses.length)];
+          // WHO SAW (w5 2026-12-17, no roll): someone home who was
+          // watching: one travelling at your side first, else a curious one
+          // (curious or hungry to learn). Nobody like that home, nobody
+          // picked it up on the spot.
+          const homeNow = (v.roster || []).filter(rid => rid !== this.villagerId && !(v.away && v.away[rid]));
+          let side = [];
+          try { side = (this.travelingWith ? this.travelingWith() : []) || []; } catch (eS) { console.warn('[identify] party', eS); }
+          const curious = rid => { const pp = this.getPerson ? this.getPerson(rid) : null; const cc = pp && pp.personality && pp.personality.curiosity; return cc === 'curious' || cc === 'hungry-to-learn'; };
+          const witnesses = homeNow.filter(rid => side.includes(rid)).concat(homeNow.filter(rid => !side.includes(rid) && curious(rid)));
+          if (witnesses.length) {
+            const w = witnesses[0];
             if (this.villagerLearnsPlant(w, pid, 'observed')) {
               this.say(`${this.displayName(w)} was watching. Now they know ${p.name} too.`);
             }
