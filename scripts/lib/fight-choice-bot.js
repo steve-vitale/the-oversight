@@ -30,9 +30,12 @@ function seen(f) { return f.hp != null ? f.hp : (LOOK[f.look] != null ? LOOK[f.l
 // committed: a fight chosen with an army behind you (a titan muster, a
 // campaign node). It does not read the race to leave early; it leaves only
 // when low, as the grid player does with the same commitment.
+// build: an optional (v, st, planPick, strikesNow) => pick hook, the play
+// loop's build kit (the abilities the bearer's build holds, ranked by the
+// game's buildScore); without it the bot plays the grid player's plan alone.
 function state(o) {
   o = o || {};
-  return { turn: 0, round: -1, used: {}, abil: {}, log: [], dodged: false, closed: false, backed: false, flipped: false, hist: [], committed: !!o.committed, hp0: null, loaded: false, escTried: false };
+  return { build: typeof o.build === 'function' ? o.build : null, turn: 0, round: -1, used: {}, abil: {}, log: [], dodged: false, closed: false, backed: false, flipped: false, hist: [], committed: !!o.committed, hp0: null, loaded: false, escTried: false };
 }
 
 // Start of a new turn of yours: remember how the fight looked.
@@ -123,7 +126,7 @@ function turn(P, st) {
     st.abil[b.key] = (st.abil[b.key] || 0) + 1;
     const r = choose(b.c);
     if (r && r.ok === false) st.used['refused:' + b.key] = 1;
-    else if (LOADS.test(b.key)) st.loaded = true;
+    else if (LOADS.test(b.key) || b.loads) st.loaded = true;
     return true;
   };
   // The signature's pinned signs, once it is known: a count you can play
@@ -201,6 +204,17 @@ function turn(P, st) {
   if (boring && !v.acted && by('end:hold')) return press(by('end:hold'));
   // Dodge first: the card promised it misses you there.
   if (!st.dodged && by('move:clear')) { st.dodged = true; return press(by('move:clear')); }
+  // A blow winding up to land next that the card cannot place yet (not yet
+  // survived, so no "Out of ..." is offered): the scene shows the windup
+  // (the Highbeam Deer's "MOVE"), so move. A beam or line is aimed down a
+  // lane at you: a step to the side leaves it; anything else, a step back
+  // (lead 2026-12-17, w7's death anatomy). Once a turn. FB_NOTELLSTEP=1 is
+  // the A/B arm.
+  if (!st.dodged && v.moveLeft > 0 && process.env.FB_NOTELLSTEP !== '1' && foes.some(x => x.tell && x.tell.landsNext && !x.tell.firing)) {
+    const beam = foes.some(x => x.tell && x.tell.landsNext && x.tell.beam);
+    const mv = beam ? (pre('move:side:')[0] || by('move:back')) : (by('move:back') || pre('move:side:')[0]);
+    if (mv) { st.dodged = true; return press(mv); }
+  }
   // What you know works on it, once per foe per fight (the trick, as the
   // card names it); a strike it names is the target below.
   st.ctr = st.ctr || {};
@@ -224,6 +238,10 @@ function turn(P, st) {
     // Food-priced abilities where the grid player would use them; a minor
     // one (a read, a stance) does not take the place of a blow in reach.
     const ab = abilityPick(v, st, false);
+    // The build's own verbs before the general plan's, when the hook names one.
+    let bk = null;
+    if (st.build) { try { bk = st.build(v, st, ab, strikesNow); } catch (e) { console.warn('[choice-bot] build kit', e.message); } }
+    if (bk) return pressAbility(bk);
     if (ab && (ab.sc >= 4 || !strikesNow.length)) return pressAbility(ab);
     // With people beside you, call them together once (rally, war cry).
     for (const id of ['act:warcry', 'act:rally']) { const c = by(id); if (c && foeHp > 0.5 && !st.used[id]) { st.used[id] = st.turn; return press(c); } }
@@ -237,7 +255,7 @@ function turn(P, st) {
   }
   // Nothing to hit: close in on the one that matters (only if it ends
   // within reach, or toward it).
-  if (v.moveLeft > 0 && !v.acted && !st.closed) {
+  if (v.moveLeft > 0 && !v.acted && !st.closed && !st.dodged) {
     const closes = pre('move:close:');
     const close = closes[0];
     if (close) { st.closed = true; return press(close); }

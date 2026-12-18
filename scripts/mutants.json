@@ -7055,6 +7055,831 @@
      "cmd": "scripts/test-haven-not-sealed.js"
     }
    ]
+  },
+  {
+   "id": "instruments-playloop-firststrike-string",
+   "area": "instruments",
+   "why": "the old first-strike read compares the standoff's awareness label with 0, so the bot never strikes an unaware monster (0 first strikes in 32 runs); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see an unaware monster struck first",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (!UNSEEN[sd.aware] || (s.health || 0) < STRIKE_HP) return false;",
+   "replace": "if ((sd.aware || 0) !== 0 || (s.health || 0) < STRIKE_HP) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-14: \"Choosing the non fight option ... should risk stating the fight right away\""
+  },
+  {
+   "id": "instruments-playloop-hidden-lurker",
+   "area": "instruments",
+   "why": "the bot answers a lurking monster the screen does not draw (85 of 696 meetings); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see a lurker left unanswered",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!sd.shown) { bump(ctx, 'plMonsterHidden'); return 'none'; }",
+   "replace": "  if (false) { bump(ctx, 'plMonsterHidden'); return 'none'; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "instruments-playloop-never-work-near",
+   "area": "instruments",
+   "why": "the bot leaves every place a monster is on and never risks working beside an unaware one; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the place worked when the pantry is short",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!forced && process.env.PL_WORKNEAR !== '0' && workBesideReads(P, ctx, sd))",
+   "replace": "  if (false && workBesideReads(P, ctx, sd))",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-14: \"Choosing the non fight option ... should risk stating the fight right away\""
+  },
+  {
+   "id": "instruments-playloop-fish-after-search",
+   "area": "instruments",
+   "why": "fishing sits after the search that ends the forage list, so the bot almost never casts (1 cast in 32 runs); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see Fish on forage, hunt and explore days ahead of the search",
+   "file": "scripts/policies/playloop.js",
+   "find": "const FOOD_ACTS = { forage: ['Forage', 'Fish', 'Search'], hunt: ['Stalk', 'Hunt', 'Fish', 'Forage'], explore: ['Search', 'Fish', 'Forage'], visit: [], tend: [] };",
+   "replace": "const FOOD_ACTS = { forage: ['Forage', 'Search', 'Fish'], hunt: ['Stalk', 'Hunt', 'Forage'], explore: ['Search', 'Forage'], visit: [], tend: [] };",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"we need to find a way to give that scene the same amount of character and strategy as the old grid fights have. Same for all content, hunting, fishing, foraging etc.\""
+  },
+  {
+   "id": "instruments-playloop-fish-one-cast",
+   "area": "instruments",
+   "why": "one cast and the bot walks on even when the line brought a fish; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see casts go on while they bring fish",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (packKg(s) === kg0) { bump(ctx, 'plEmptyTries'); break; }",
+   "replace": "if (true) { bump(ctx, 'plEmptyTries'); break; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Same for all content, hunting, fishing, foraging etc.\""
+  },
+  {
+   "id": "instruments-playloop-gear-unworn",
+   "area": "instruments",
+   "why": "found gear stays in the pack (5.6 unworn items a run); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see a found spear worn through the pack sheet's Equip",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (best.acc) P.equipAccessory(best.idx); else P.equip(best.idx, best.slot);",
+   "replace": "    break;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Gear is more likely to grant another type of action in certain scenarios.\" (worn gear only)"
+  },
+  {
+   "id": "instruments-playloop-party-unmanaged",
+   "area": "instruments",
+   "why": "the bot never asks anyone along; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the two most trusted well people invited",
+   "file": "scripts/policies/playloop.js",
+   "find": "  for (const p of ppl.slice(0, 2)) {",
+   "replace": "  for (const p of [].slice(0, 2)) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "review 2026-12-17 item 6: the bot never managed its party invites"
+  },
+  {
+   "id": "instruments-playloop-asks-by-coin",
+   "area": "instruments",
+   "why": "evening asks answered by option order and a coin (Give and Pay listed first); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see no coin used",
+   "file": "scripts/policies/playloop.js",
+   "find": "      else c = askChoice(P, a, ctx);",
+   "replace": "      else c = rnd() < 0.6 ? a.choices[0] : a.choices[Math.floor(rnd() * a.choices.length)];",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-beg-always-give",
+   "area": "instruments",
+   "why": "a beggar fed whatever the stores hold; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see a thin pantry refuse",
+   "file": "scripts/policies/playloop.js",
+   "find": "    case 'beg': case 'aidbeg': return spare(ask) ? by('give') : by('refuse');",
+   "replace": "    case 'beg': case 'aidbeg': return by('give');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-quiet-woods-ignored",
+   "area": "instruments",
+   "why": "the quiet woods are never investigated (0 of 20); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see them investigated when fit",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (hp < QUIET_HP || (st.pantryDays == null ? 0 : st.pantryDays) < QUIET_DAYS) return false;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "review 2026-12-17 item 8: the quiet woods were never investigated (0 of 20)"
+  },
+  {
+   "id": "instruments-playloop-stranger-unlearned",
+   "area": "instruments",
+   "why": "after strangers have killed bearers the bot still closes in on the next one (18 stranger deaths in 15 runs); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the next stranger run from",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (process.env.PL_NOSTRANGER || !ctx.plStrangerFeared || !strangerIn(v)) return false;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\" (a fight the player chose)"
+  },
+  {
+   "id": "instruments-playloop-stranger-no-memory",
+   "area": "instruments",
+   "why": "a stranger that kills the bearer leaves no memory; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the death remembered",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (died || (m.hp0 - (s.health || 0)) >= m.max * STRANGER_HURT)",
+   "replace": "  if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"If they learn and experiment enough, people can get there\""
+  },
+  {
+   "id": "instruments-playloop-bedtime-unwired",
+   "area": "instruments",
+   "why": "the evening at Haven goes to sleep thirsty and hungry beside full stores (7 bearer hunger/thirst deaths in 15 runs); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the policy's daily drink and eat before the night",
+   "file": "scripts/policies/playloop.js",
+   "find": "        bedtime(P, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "review 2026-12-17 item 10: bearers starved or went thirsty at Haven beside full stores"
+  },
+  {
+   "id": "instruments-playloop-bedtime-no-stores",
+   "area": "instruments",
+   "why": "with an empty pack the bot never takes food from Haven's stores; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the stores opened",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (!(s.inventory || []).some(food)) {",
+   "replace": "    if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"does this let you skip dinner?\" (dinner is real)"
+  },
+  {
+   "id": "instruments-playloop-table-coin",
+   "area": "instruments",
+   "why": "the Table's door chosen by a 0-2 jitter when doors are close; review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see the score the same whatever the coin",
+   "file": "scripts/policies/playloop.js",
+   "find": "    global.__policyRandom = () => 0;",
+   "replace": "    void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-stranded-outside",
+   "area": "instruments",
+   "why": "a bearer left one step outside Haven with no journey stands there until it starves (seed 61003 trace: two bearers in a row, 117k kcal in the stores); test-playloop-sense.js must see Head home pressed",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (process.env.PL_NOSTRANDED || P.over() || P.inCombat() || P.journeyAtHome() || P.st().journey) return false;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "review 2026-12-17 item 10: bearers starved or went thirsty at Haven beside full stores"
+  },
+  {
+   "id": "instruments-playloop-bedtime-only-evening",
+   "area": "instruments",
+   "why": "bedtime only in the evening call, which often runs after the night has already fallen inside the last wait (seed 61003 trace: 29 of 93 nights cost over 10 health); test-playloop-sense.js must see the last part at home drink",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (P.journeyAtHome() && P.part() >= 3) bedtime(P, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "review 2026-12-17 item 10: bearers starved or went thirsty at Haven beside full stores"
+  },
+  {
+   "id": "instruments-playloop-shelter-flip",
+   "area": "instruments",
+   "why": "the muster card pressed every evening whatever it shows, so Haven flips between barred and out (682 stand-downs, 498 musters in 32 baseline runs); test-playloop-sense.js must see the barred night kept and a stood-down threat left out",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (!by('standdown')) return null;",
+   "replace": "      if (!by('standdown')) return open[0];",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-card-kcal-thousands",
+   "area": "instruments",
+   "why": "a price written in thousands (~12k kcal) is read as 12 kcal, so any restitution looks affordable; test-playloop-sense.js must read it as 12,000",
+   "file": "scripts/policies/playloop.js",
+   "find": "function cardKcal(a) { const m = /~?([\\d,.]+)(k?)\\s*kcal/.exec(String(a.text || '')); return m ? +m[1].replace(/,/g, '') * (m[2] ? 1000 : 1) : null; }",
+   "replace": "function cardKcal(a) { const m = /~?([\\d,]+)\\s*kcal/.exec(String(a.text || '')); return m ? +m[1].replace(/,/g, '') : null; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-shelter-forever",
+   "area": "instruments",
+   "why": "the muster kept while the pantry is deep, however long it lasts: a barred hall does no work and still eats, and on seed 61024 a Haven barred 30 days broke to a raid with 22 inside (village losses 7 to 11 of 32, end roster 949 to 568); test-playloop-sense.js must see people let back out after the barred nights",
+   "file": "scripts/policies/playloop.js",
+   "find": "(H.days < AFFORD_DAYS || d - m.from >= MUSTER_NIGHTS)",
+   "replace": "(H.days < AFFORD_DAYS)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-shelter-count-stale",
+   "area": "instruments",
+   "why": "the muster count never restarts, so a later muster is stood down on its first night; test-playloop-sense.js must see a new muster start its own count",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (m.last == null || d - m.last > 1) m.from = d;",
+   "replace": "if (m.from == null) m.from = d;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-table-late-sit",
+   "area": "instruments",
+   "why": "the play loop takes the shared judgment's day-125 sit, so runs that would live to day 150 end in a downgraded seat on days 124-128 (w5, evidence/2026-12-17/landing-endings); test-playloop-sense.js must see no sit on day 130 at a weak price",
+   "file": "scripts/policies/playloop.js",
+   "find": "  P.tableJudge = () => tablePriceReady(Game, { lateSit: false });",
+   "replace": "  P.tableJudge = () => tablePriceReady(Game);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"the table prices the run, never gates on godhood; reachable by competent non-god play\""
+  },
+  {
+   "id": "instruments-playloop-table-guessed-danger",
+   "area": "instruments",
+   "why": "the last-chance sit fires on a guess at danger (a short pantry) rather than the dangers the game shows (the scattering clock, five people left), turning runs that recover into Table endings; test-table-last-chance.js must see a short pantry with people lost this week wait",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return n <= 5 || lastNight;",
+   "replace": "  return n <= 5 || lastNight || (st.pantryDays != null && st.pantryDays < 2);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-last-chance.js"
+    }
+   ],
+   "mustKill": "Steve: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "instruments-playloop-buildkit-unwired",
+   "area": "instruments",
+   "why": "the play loop fights with the grid player's fixed plan only, so a juggernaut almost never presses rage, trade of blows or unbreakable (w7, 2026-12-17); test-playloop-sense.js must see the build's verbs pressed in a real fight",
+   "file": "scripts/policies/playloop.js",
+   "find": "st: FB.state({ committed: army, build: buildKit(P, ctx) })",
+   "replace": "st: FB.state({ committed: army })",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"I love the broken builds component of roguelites.\""
+  },
+  {
+   "id": "instruments-playloop-buildkit-unranked",
+   "area": "instruments",
+   "why": "the kit takes the first ability its sheet allows, not the one the build ranks highest (buildScore); test-playloop-sense.js must see the higher-ranked loader taken whatever the card order",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (!best || bs > best.bs) best = { c, key, bs, kind: k.kind };",
+   "replace": "      if (!best) best = { c, key, bs, kind: k.kind };",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"I love the broken builds component of roguelites.\""
+  },
+  {
+   "id": "instruments-choicebot-build-hook-ignored",
+   "area": "instruments",
+   "why": "the fight bot asks the build kit and then plays the plan anyway, so the build's verbs never reach the card; test-playloop-sense.js must see them pressed in a real fight",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "    if (bk) return pressAbility(bk);",
+   "replace": "    if (bk && false) return pressAbility(bk);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"I love the broken builds component of roguelites.\""
+  },
+  {
+   "id": "instruments-playloop-putaway-repeat",
+   "area": "instruments",
+   "why": "the counter presses Into the pantry again after the pantry refused it (w13: 79% of home picks were put-aways; 16,361 counter presses in 32 runs, 5,556 that changed anything); test-playloop-sense.js must see a refused put-away pressed once",
+   "file": "scripts/policies/playloop.js",
+   "find": "|| (!refused && c.putAway) || road;",
+   "replace": "|| c.putAway || road;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-road-food-unpacked",
+   "area": "instruments",
+   "why": "with the pantry refusing finished food, the bearer leaves it on the counter instead of packing road food when the pack is light; test-playloop-sense.js must see packfood pressed",
+   "file": "scripts/policies/playloop.js",
+   "find": "    const road = refused && packKcal < PACK_ROAD_KCAL ?",
+   "replace": "    const road = false ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-firststrike-coin",
+   "area": "instruments",
+   "why": "the first strike decided by the old 25% coin rather than the read (unaware, fit, a companion or a beast stood against before); test-playloop-sense.js must see no coin drawn",
+   "file": "scripts/policies/playloop.js",
+   "find": "(!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd, ctx))",
+   "replace": "(!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd, ctx) && rnd() < 0.25)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-forced-standoff-dropped",
+   "area": "instruments",
+   "why": "the fun laws' forced standoff (PLAYLOOP_FORCE_STANDOFF, w13) no longer forces a strike, so the branch arm measures nothing; test-playloop-sense.js must see the forced strike",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (forced === 'strike' || (!forced",
+   "replace": "  if ((!forced",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-watch-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-17, from w5's dice conversions: a theft is seen only by someone on watch, and no bot posted one; the evening no longer posts the watch; test-playloop-sense.js must see the policy's daily post it after a theft read",
+   "file": "scripts/policies/playloop.js",
+   "find": "    readNight(P, ctx);\n    postWatch(P, ctx);",
+   "replace": "    readNight(P, ctx);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-watch-no-reason",
+   "area": "instruments",
+   "why": "lead 2026-12-17, from w5's dice conversions: a theft is seen only by someone on watch, and no bot posted one; a watch posted with no reason (every evening a patroller lost to the fields); test-playloop-sense.js must see no ask without a theft, strangers or stores",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!why.length) return null;\n  const asg",
+   "replace": "  const asg",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-watch-not-their-strength",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (f), the watch: the patrol is a hunt (resolvePatrol sends the patroller at the nearest roaming monster); only someone the card calls A natural is sent; test-playloop-sense.js must see no one else asked",
+   "file": "scripts/policies/playloop.js",
+   "find": " : /A natural/.test(c.o.sub || '')));",
+   "replace": " : !/Not their strength/.test(c.o.sub || '')));",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-theft-line-recounted",
+   "area": "instruments",
+   "why": "lead 2026-12-17, from w5's dice conversions: a theft is seen only by someone on watch, and no bot posted one; one night-theft line read again on every look keeps a theft fresh forever; test-playloop-sense.js must count the line once",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (!e || typeof e !== 'object' || seen.has(e)) continue;",
+   "replace": "    if (!e || typeof e !== 'object') continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-capable-heed-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): capable's upkeep no longer heeds the bars (bearers starved beside full stores); test-bot-warnings.js must see the upkeep eat when warned",
+   "file": "scripts/policies/capable.js",
+   "find": "    try { heedWarnings(Game, ctx); carryOut(Game, ctx); } catch (e)",
+   "replace": "    try { carryOut(Game, ctx); } catch (e)",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-heed-no-home",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): warned away with an empty pack, the bearer stays out; test-bot-warnings.js must see the turn for home",
+   "file": "scripts/policies/capable.js",
+   "find": "    try { C.thirstWalkHome(Game, ctx); } catch (e) { note(ctx, 'heed home: ' + e.message); }",
+   "replace": "    void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-heed-inside-skipped",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): warned inside the hall, nothing is eaten (the doorstep step skips the inside); test-bot-warnings.js must see the meal",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (w.hungry) { try { C.competentEat(Game); } catch (e) { note(ctx, 'heed eat: ' + e.message); } }",
+   "replace": "  void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-carry-raw-meat",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): the food carried out includes raw meat (trichinosis on the road); test-bot-warnings.js must see none packed",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (fs === 'raw' && String(it.plantId || '').startsWith('meat_')) return -1;",
+   "replace": "    void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-carry-none",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): the bearer goes out with an empty pack; test-bot-warnings.js must see a day's food carried",
+   "file": "scripts/policies/capable.js",
+   "find": "  while (packKcalOf(Game) < CARRY_KCAL && guard++ < 12) {",
+   "replace": "  while (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-dodge-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): capable stands in a shown line (the Highbeam Deer's windup did 73-102 in one hit); test-bot-warnings.js must see the fight turn step out",
+   "file": "scripts/policies/capable.js",
+   "find": "  try { if (dodgeShownLine(Game, ctx, f, p, mons)) return true; } catch (e)",
+   "replace": "  try { if (false) return true; } catch (e)",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-dodge-unseen",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): the bot reads a telegraph the player is not shown; test-bot-warnings.js must see an unseen one ignored",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (!t || t.seen === false || !Array.isArray(t.cells)) continue;",
+   "replace": "    if (!t || !Array.isArray(t.cells)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-haven-hold",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): capable holds at Haven whatever the fight (realFlee's old hold); test-bot-warnings.js must see a flee decided on the Haven tile run",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (!dir) { try { dir = havenFleeDir(Game); }",
+   "replace": "  if (false) { try { dir = havenFleeDir(Game); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-choicebot-tell-stood",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): the card player stands through a windup it cannot place yet; test-bot-warnings.js must see it step",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  if (!st.dodged && v.moveLeft > 0 && process.env.FB_NOTELLSTEP !== '1' && foes.some(",
+   "replace": "  if (false && foes.some(",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-choicebot-closes-after-dodge",
+   "area": "instruments",
+   "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): after stepping out of a windup the card player closes straight back in; test-bot-warnings.js must see it wait",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  if (v.moveLeft > 0 && !v.acted && !st.closed && !st.dodged) {",
+   "replace": "  if (v.moveLeft > 0 && !v.acted && !st.closed) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-blowread-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (C), w7's death anatomy: capable bearers took 41-49 a blow with a clear way out and stayed; test-bot-warnings.js must see the fight turn read the logged blow",
+   "file": "scripts/policies/capable.js",
+   "find": "  try { readBlows(Game, ctx, st); } catch (e) { note(ctx, 'readBlows: ' + e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-blowread-no-floor",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (C), w7's death anatomy: capable bearers took 41-49 a blow with a clear way out and stayed; the read is against the line the bearer runs at anyway, not death",
+   "file": "scripts/policies/capable.js",
+   "find": "if ((p.hp || 0) - st.maxBlow < lowFloor * pmax && left > 25)",
+   "replace": "if ((p.hp || 0) - st.maxBlow < 0 && left > 25)",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-bar-between-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (C), w7's death anatomy: capable bearers took 41-49 a blow with a clear way out and stayed; sims have no log; the HP bar between turns must be read",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (st.hpEnd != null && st.hpEnd - (p.hp || 0) > (st.maxBlow || 0)) st.maxBlow = st.hpEnd - (p.hp || 0);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-turnend-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (C), w7's death anatomy: capable bearers took 41-49 a blow with a clear way out and stayed; the fight turn must keep where the HP bar ended",
+   "file": "scripts/policies/capable.js",
+   "find": "    try { recordTurnEnd(Game, ctx, f0, hp0); } catch (e) { note(ctx, 'turn end: ' + e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-turnend-own-drop",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (C), w7's death anatomy: capable bearers took 41-49 a blow with a clear way out and stayed; a blow taken while acting (a move returned) is a blow seen",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (hp0 - hp1 > (st.maxBlow || 0)) st.maxBlow = hp0 - hp1;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-playloop-theft-mark-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (f), the watch: sims silence say, so the night theft line never reaches the log; the game's own mark of the night it said it is what the player was told; test-playloop-sense.js must see the marked theft post a watch",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (stg >= 1 && !(was[k] >= 1) && !log.some(",
+   "replace": "    if (false && !log.some(",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-theft-mark-twice",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (f), the watch: sims silence say, so the night theft line never reaches the log; the game's own mark of the night it said it is what the player was told; a theft both said and marked counts once",
+   "file": "scripts/policies/playloop.js",
+   "find": "&& !log.some(e => e && seen.has(e) && /went missing from the pantry/.test(String(e.text != null ? e.text : e)))) {",
+   "replace": ") {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-theft-mark-again",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (f), the watch: sims silence say, so the night theft line never reaches the log; the game's own mark of the night it said it is what the player was told; each marked theft counts once however often the night is read",
+   "file": "scripts/policies/playloop.js",
+   "find": "    was[k] = stg;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-watch-stores-standing",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (f), the watch: posted every evening the pantry held 14 days, the patrol got villagers killed (40 patrol deaths in three traced runs) and the watch it posts never sees a theft (game finding); deep stores alone must post none",
+   "file": "scripts/policies/playloop.js",
+   "find": "process.env.PL_WATCH_WIDE === '1' && (P.status().pantryDays",
+   "replace": "(P.status().pantryDays",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-watch-strangers-standing",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (f), the watch: a visitor's theft is never seen (hostileVisitorTick: witnessed false), so a patrol posted for strangers in Haven is a monster hunt for nothing; strangers alone must post none",
+   "file": "scripts/policies/playloop.js",
+   "find": "process.env.PL_WATCH_WIDE === '1' && ((P.st().village",
+   "replace": "((P.st().village",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-strike-any-party",
+   "area": "instruments",
+   "why": "play-loop first strike (review 2026-12-17 item 1, re-measured): struck at anything unseen with someone beside, Haven lost 12 villages and ended with 477 people against 8 and 807 (seeds 61001-61032); a player strikes first at a kind their side has beaten; test-playloop-sense.js must see no strike on a kind only stood against",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return ((ctx && ctx.plKinds) || {})[sd.mid] === 'beaten';",
+   "replace": "  return (v.party || []).length >= 1 || standsAgainstBefore(P, sd.mid);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-playloop-kind-unread",
+   "area": "instruments",
+   "why": "play-loop first strike (review 2026-12-17 item 1, re-measured): struck at anything unseen with someone beside, Haven lost 12 villages and ended with 477 people against 8 and 807 (seeds 61001-61032); a player strikes first at a kind their side has beaten; the standoff must read how the last fight with the kind went",
+   "file": "scripts/policies/playloop.js",
+   "find": "  kindOver(P, ctx);\n  if (forced === 'strike'",
+   "replace": "  if (forced === 'strike'",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-playloop-kind-roster-ignored",
+   "area": "instruments",
+   "why": "play-loop first strike (review 2026-12-17 item 1, re-measured): struck at anything unseen with someone beside, Haven lost 12 villages and ended with 477 people against 8 and 807 (seeds 61001-61032); a player strikes first at a kind their side has beaten; a fight that cost someone is not a kind beaten",
+   "file": "scripts/policies/playloop.js",
+   "find": "rosterNow(P) >= k.roster && ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-playloop-kind-not-begun",
+   "area": "instruments",
+   "why": "play-loop first strike (review 2026-12-17 item 1, re-measured): struck at anything unseen with someone beside, Haven lost 12 villages and ended with 477 people against 8 and 807 (seeds 61001-61032); a player strikes first at a kind their side has beaten; a first strike must be remembered",
+   "file": "scripts/policies/playloop.js",
+   "find": "bump(ctx, 'plFirstStrikes'); kindBegan(P, ctx, sd.mid);",
+   "replace": "bump(ctx, 'plFirstStrikes');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-heed-thirsthome-uncounted",
+   "area": "instruments",
+   "why": "capable heedWarnings walks home thirsty and dry ahead of competent daily; without counting it the thirst-home walk reads as never taken (test-capable-water-route-20261015 section 2)",
+   "file": "scripts/policies/capable.js",
+   "find": "if (w.thirsty && !(s.water || []).length) bump(ctx, 'thirstHome');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-water-route-20261015.js"
+    }
+   ]
   }
  ]
 }
