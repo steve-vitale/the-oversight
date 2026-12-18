@@ -1190,6 +1190,48 @@
       return true;
     } catch (e) { return false; }
   }
+  // LAUNCHCENSUS (sim-launchsupply-a): gate-by-gate census
+  // of the dawn-ask path. Opt-in LAUNCHCENSUS=1 only;
+  // unset/=0/browser exact old (no writes, no RNG, no
+  // voice, no extra reads — detail builders run only
+  // under the flag). One deduped note per
+  // (day, initiator, outcome code) on v.launchCensus.
+  function launchCensusOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.LAUNCHCENSUS === '1'; } catch (e) { return false; }
+  }
+  function launchCensusNote(v, day, vid, code, detail) {
+    if (!launchCensusOn() || !v) return;
+    try {
+      var c = v.launchCensus || (v.launchCensus = { log: [], seen: {}, calls: 0 });
+      c.calls++;
+      var key = day + '|' + vid + '|' + code;
+      if (c.seen[key]) return;
+      c.seen[key] = 1;
+      var row = { day: day, vid: vid, code: code };
+      if (detail) for (var k in detail) row[k] = detail[k];
+      c.log.push(row);
+    } catch (e) {}
+  }
+  // Census-only alternative scan: sensed pool members
+  // (deedpartyCandidates, perception-clean) other than
+  // the named ids who already carry weapon+armor
+  // (gearOf pure read, no gear-up) — a skipped usable
+  // alternative is what makes a block silent/defective
+  // rather than truthful unreadiness.
+  function launchCensusAlts(self, vid, hx, hy, exclude) {
+    var out = [];
+    try {
+      var pool = deedpartyCandidates(self, vid, hx, hy);
+      for (var i = 0; i < pool.length; i++) {
+        var cid = pool[i].id;
+        if (exclude.indexOf(cid) !== -1) continue;
+        var g = gearOf(self, cid);
+        if (g.armed && g.armored) out.push(cid);
+      }
+    } catch (e) {}
+    return out;
+  }
+
   // Dawn ask + launch. Initiator vid is at Haven on the
   // agency tick (upstream ranger/commit/Haven/night/danger
   // gates reused, not bypassed). Candidate-initiated
@@ -1202,27 +1244,70 @@
     try {
       if (!vetaskOn() || !plan || vid === self.villagerId) return false;
       if (!alive(self, vid)) return false;
+      var day = meetDay(self);
       var vets = vetseekBinding(self);
       vetaskCloseWindow(self, v, vets);
-      if (vets == null || vets > 1) return false;
-      if (plan.w5seek) return false;
-      var day = meetDay(self);
-      if (plan.vetaskTryDay === day) return false;
+      if (vets == null || vets > 1) {
+        if (launchCensusOn()) {
+          var sub = 'other', det = { vets: vets };
+          try {
+            var df = self.standingDeferral ? self.standingDeferral(5) : null;
+            var rd = self.waveUnlockReady ? self.waveUnlockReady(5) : null;
+            det.deferred = !!(df && df.deferred);
+            det.grandfathered = !!(df && df.grandfathered);
+            det.capped = df && df.capped != null ? df.capped : null;
+            det.threshold = df && df.threshold != null ? df.threshold : null;
+            det.short = rd ? (rd.short || []) : null;
+            det.rdVets = rd ? (rd.veterans | 0) : null;
+            if (det.grandfathered) sub = 'wave5-released';
+            else if (det.deferred) sub = 'veterans-met';
+            else if (rd && rd.ready) sub = 'readiness-met';
+            else if (det.capped != null && det.threshold != null &&
+                     det.capped < det.threshold) sub = 'standing-short';
+          } catch (e) {}
+          det.sub = sub;
+          launchCensusNote(v, day, vid, 'binding-none', det);
+        }
+        return false;
+      }
+      if (plan.w5seek) {
+        launchCensusNote(v, day, vid, 'w5seek-plan', { vets: vets, stage: plan.stage || null });
+        return false;
+      }
+      if (plan.vetaskTryDay === day) {
+        launchCensusNote(v, day, vid, 'tryday', { vets: vets });
+        return false;
+      }
       try {
-        if ((v.away || {})[vid]) return false;
-        if (self.isEngaged && self.isEngaged(vid)) return false;
+        if ((v.away || {})[vid]) {
+          launchCensusNote(v, day, vid, 'away-engaged-exped', { vets: vets, which: 'away' });
+          return false;
+        }
+        if (self.isEngaged && self.isEngaged(vid)) {
+          launchCensusNote(v, day, vid, 'away-engaged-exped', { vets: vets, which: 'engaged' });
+          return false;
+        }
         var a0 = self.agencyState ? self.agencyState() : null;
-        if (a0 && a0.exped && a0.exped[vid]) return false;
+        if (a0 && a0.exped && a0.exped[vid]) {
+          launchCensusNote(v, day, vid, 'away-engaged-exped', { vets: vets, which: 'exped' });
+          return false;
+        }
       } catch (e) {}
       var vidKiller = hasKillWaveAtLeast(self, vid, 4);
       var cand = null, part = null;
       if (!vidKiller) {
         if (plan.stage === 'table' || plan.stage === 'standing' ||
-            plan.stage === 'hunt') return false;
+            plan.stage === 'hunt') {
+          launchCensusNote(v, day, vid, 'stage-blocked', { vets: vets, stage: plan.stage });
+          return false;
+        }
         cand = vid;
       } else if (vets === 1) {
         part = vid; // veteran initiates; candidate picked below
-      } else return false;
+      } else {
+        launchCensusNote(v, day, vid, 'killer-not-candidate', { vets: vets, stage: plan.stage || null });
+        return false;
+      }
       // One active pair per village: a voiced unlaunched
       // pair retries; no second pair voices over it. A
       // launched pair may re-launch after cooldown.
@@ -1232,46 +1317,103 @@
           !(cand && active.cand === cand) &&
           !(part && active.part === part)) {
         // Another pair holds the ask; only its members retry.
-        if (vid !== active.cand && vid !== active.part) return false;
+        if (vid !== active.cand && vid !== active.part) {
+          launchCensusNote(v, day, vid, 'active-pair-other',
+            { vets: vets, pairCand: active.cand, pairPart: active.part,
+              pairDay: active.day != null ? active.day : null,
+              pairAge: active.day != null ? day - active.day : null });
+          return false;
+        }
       }
       var picked = vetseekHeardTarget(self, cand || part);
-      if (!picked) return false;
+      if (!picked) {
+        launchCensusNote(v, day, vid, 'heard-none', { vets: vets, cand: cand, part: part });
+        return false;
+      }
       plan.vetaskTryDay = day;
       // Resolve the other member from the widened sensed pool.
       var pool = deedpartyCandidates(self, vid, hx, hy);
       var tries = 0;
+      var lcWrong = 0, lcMismatch = 0, lcTryFails = [], lcUntried = [];
       for (var i = 0; i < pool.length && tries < 3; i++) {
         var cid = pool[i].id;
         if (cand) {
           // Partner: the sensed living veteran, or (0 vets)
           // any widened sensed partner.
-          if (vets === 1 && !hasKillWaveAtLeast(self, cid, 4)) continue;
+          if (vets === 1 && !hasKillWaveAtLeast(self, cid, 4)) { lcWrong++; continue; }
           if (active && !active.launched && active.cand === cand &&
-              active.part !== cid) continue;
+              active.part !== cid) { lcMismatch++; continue; }
         } else {
           // Candidate: non-killer, no w5seek/table plan.
-          if (hasKillWaveAtLeast(self, cid, 4)) continue;
+          if (hasKillWaveAtLeast(self, cid, 4)) { lcWrong++; continue; }
           var cp0 = (v.winPlan || {})[cid] || null;
-          if (cp0 && (cp0.w5seek || cp0.stage === 'table')) continue;
+          if (cp0 && (cp0.w5seek || cp0.stage === 'table')) { lcWrong++; continue; }
           if (active && !active.launched && active.part === part &&
-              active.cand !== cid) continue;
+              active.cand !== cid) { lcMismatch++; continue; }
         }
         tries++;
-        if (companionLaunchable(self, cid) && gearOf(self, cid).armed) {
+        var lcLaunch = companionLaunchable(self, cid);
+        var lcGear = gearOf(self, cid);
+        if (lcLaunch && lcGear.armed) {
           if (cand) part = cid; else cand = cid;
           break;
         }
+        if (launchCensusOn()) lcTryFails.push({ id: cid, launchable: !!lcLaunch,
+          armed: !!lcGear.armed, armored: !!lcGear.armored,
+          health: (v.health || {})[cid] != null ? v.health[cid] : 100,
+          sick: !!((v.sick || {})[cid]) });
       }
-      if (!cand || !part) { bump(self, 'vetaskBlocks'); return false; }
+      if (!cand || !part) {
+        bump(self, 'vetaskBlocks');
+        if (launchCensusOn()) {
+          // Eligible-type pool members past the tries cap
+          // who already carry weapon+armor: skipped usable
+          // alternatives (silent block evidence).
+          for (var ui = 0; ui < pool.length; ui++) {
+            var uid = pool[ui].id;
+            if (lcTryFails.some(function (f) { return f.id === uid; })) continue;
+            if (cand && vets === 1 && !hasKillWaveAtLeast(self, uid, 4)) continue;
+            if (!cand && hasKillWaveAtLeast(self, uid, 4)) continue;
+            var ug = gearOf(self, uid);
+            if (ug.armed && ug.armored) lcUntried.push(uid);
+          }
+          launchCensusNote(v, day, vid, 'pool-none',
+            { vets: vets, cand: cand, part: part, poolSize: pool.length,
+              tries: tries, wrongType: lcWrong, pairMismatch: lcMismatch,
+              tryFails: lcTryFails, untriedArmedArmored: lcUntried,
+              sub: !pool.length ? 'pool-empty'
+                : tries >= 3 ? 'tries-exhausted'
+                : lcMismatch && !tries ? 'pair-mismatch-only'
+                : !tries ? 'wrong-type-only' : 'tries-failed' });
+        }
+        return false;
+      }
       // Candidate must be armed + launchable (gear them as
       // departure would); the veteran partner likewise when
       // they initiated (pool path already judged them).
-      if (!companionLaunchable(self, cand) || !gearOf(self, cand).armed) {
-        bump(self, 'vetaskBlocks'); return false;
+      var candLaunch = companionLaunchable(self, cand);
+      var candGear = gearOf(self, cand);
+      if (!candLaunch || !candGear.armed) {
+        bump(self, 'vetaskBlocks');
+        launchCensusNote(v, day, vid, candLaunch ? 'cand-unarmed' : 'cand-unlaunchable',
+          { vets: vets, cand: cand, part: part, armed: !!candGear.armed,
+            armored: !!candGear.armored,
+            health: (v.health || {})[cand] != null ? v.health[cand] : 100,
+            sick: !!((v.sick || {})[cand]) });
+        return false;
       }
-      if (part === vid &&
-          (!companionLaunchable(self, part) || !gearOf(self, part).armed)) {
-        bump(self, 'vetaskBlocks'); return false;
+      if (part === vid) {
+        var partLaunch = companionLaunchable(self, part);
+        var partGear = gearOf(self, part);
+        if (!partLaunch || !partGear.armed) {
+          bump(self, 'vetaskBlocks');
+          launchCensusNote(v, day, vid, partLaunch ? 'part-unarmed' : 'part-unlaunchable',
+            { vets: vets, cand: cand, part: part, armed: !!partGear.armed,
+              armored: !!partGear.armored,
+              health: (v.health || {})[part] != null ? v.health[part] : 100,
+              sick: !!((v.sick || {})[part]) });
+          return false;
+        }
       }
       // Form/refresh the active pair and voice once per pair.
       if (!active || active.cand !== cand || active.part !== part) {
@@ -1284,15 +1426,27 @@
       // voiced pair stays active, retries silently.
       if (v.vetaskLastLaunchDay != null &&
           day - v.vetaskLastLaunchDay < VETASK_COOLDOWN_DAYS) {
-        bump(self, 'vetaskBlocks'); return false;
+        bump(self, 'vetaskBlocks');
+        launchCensusNote(v, day, vid, 'cooldown',
+          { vets: vets, cand: cand, part: part, lastLaunchDay: v.vetaskLastLaunchDay });
+        return false;
       }
       var pd = pantryDays(self);
-      if (pd != null && pd < 3) { bump(self, 'vetaskBlocks'); return false; }
+      if (pd != null && pd < 3) {
+        bump(self, 'vetaskBlocks');
+        launchCensusNote(v, day, vid, 'pantry',
+          { vets: vets, cand: cand, part: part, pantryDays: pd });
+        return false;
+      }
       // Stamp the candidate plan so the trio scan + fight
       // gate read it; third from the Haven-sensed scan.
       var cplan = null;
       try { cplan = self.winPlanOf ? self.winPlanOf(cand) : null; } catch (e) {}
-      if (!cplan) { bump(self, 'vetaskBlocks'); return false; }
+      if (!cplan) {
+        bump(self, 'vetaskBlocks');
+        launchCensusNote(v, day, vid, 'no-cplan', { vets: vets, cand: cand, part: part });
+        return false;
+      }
       cplan.needWave = 4;
       cplan.vetask = true;
       cplan.vetaskPartner = part;
@@ -1302,9 +1456,22 @@
         third = self.winPlanSecondCompanion
           ? self.winPlanSecondCompanion(cand, hx, hy, part) : null;
       } catch (e) { third = null; }
+      var thirdLaunch = (third && third !== cand && third !== part)
+        ? companionLaunchable(self, third) : false;
+      var thirdGear = third ? gearOf(self, third) : { armed: false, armored: false };
       if (!third || third === cand || third === part ||
-          !companionLaunchable(self, third) || !gearOf(self, third).armed) {
-        bump(self, 'vetaskBlocks'); return false;
+          !thirdLaunch || !thirdGear.armed) {
+        bump(self, 'vetaskBlocks');
+        if (launchCensusOn()) launchCensusNote(v, day, vid,
+          !third || third === cand || third === part ? 'third-none'
+            : thirdLaunch ? 'third-unarmed' : 'third-unlaunchable',
+          { vets: vets, cand: cand, part: part, third: third,
+            armed: !!thirdGear.armed, armored: !!thirdGear.armored,
+            health: third && (v.health || {})[third] != null ? v.health[third] : null,
+            sick: third ? !!((v.sick || {})[third]) : null,
+            altsArmedArmored: launchCensusAlts(self, vid, hx, hy,
+              [vid, cand, part, third].filter(Boolean)) });
+        return false;
       }
       var members = [cand, part, third];
       // SEEKCONTACT gate-ready trio: the fight gate's SEEK
@@ -1316,6 +1483,17 @@
           if (!gg.armed || !gg.armored) {
             bump(self, 'vetaskBlocks');
             bump(self, 'seekArmorBlocks');
+            if (launchCensusOn()) launchCensusNote(v, day, vid, 'armor-block',
+              { vets: vets, cand: cand, part: part, third: third,
+                member: members[gi],
+                role: gi === 0 ? 'cand' : gi === 1 ? 'part' : 'third',
+                armed: !!gg.armed, armored: !!gg.armored,
+                memberGear: members.map(function (mm) {
+                  var mg = gearOf(self, mm);
+                  return { id: mm, armed: !!mg.armed, armored: !!mg.armored };
+                }),
+                altsArmedArmored: launchCensusAlts(self, vid, hx, hy,
+                  [vid, cand, part, third].filter(Boolean)) });
             return false;
           }
         }
@@ -1346,7 +1524,11 @@
         var am = null;
         try { am = self.agencyState ? self.agencyState() : null; } catch (e) {}
         if (am && !(am.exped && am.exped[members[m]])) {
-          bump(self, 'vetaskBlocks'); return false;
+          bump(self, 'vetaskBlocks');
+          launchCensusNote(v, day, vid, 'exped-fail',
+            { vets: vets, cand: cand, part: part, third: third,
+              member: members[m], memberIndex: m });
+          return false;
         }
         if (m === 0) bump(self, 'partyInvites');
       }
@@ -1389,6 +1571,9 @@
         if (typeof self.winPlanDepartLaunchBeat === 'function')
           self.winPlanDepartLaunchBeat(cand, [part, third]);
       } catch (e) {}
+      launchCensusNote(v, day, vid,
+        seekAim ? 'launched-directed' : 'launched-blind',
+        { vets: vets, cand: cand, part: part, third: third });
       return true;
     } catch (e) { return false; }
   }
