@@ -154,7 +154,7 @@ and a killed mutant:
 | Defect | Source | Fix | Mutants |
 |---|---|---|---|
 | kcal -17 after `fieldDo:patch` | forage sweep, pry, thorns and rubble debited with no floor (10 kcal became -50) | spend to 0, like every other paid action | `body-forage-below-empty` |
-| health 102 or 110 of 100 | letting Survivor (+10 max HP) go through the real replace path left 110 of 100 | `settleBodyCaps` after every ability-set change | `body-caps-unsettled`, `body-health-over-max` |
+| health 102 or 110 of 100 | letting Survivor (+10 max HP) go through the real replace path left 110 of 100 | `settleBodyCaps` when an ability-set change lowers a cap (a gain never trims) | `body-caps-unsettled`, `body-health-over-max` |
 | belly 2,844 on a 2,400 cap | letting Deep Reserves go left 12,000 on 2,400 | the same settle; the burned kcal are said aloud [needs-eyes] | `body-belly-over-cap` |
 | pack 48.8 kg on 24 kg | a held fishing place hands over a whole 30 kg pirarucu carcass. Kills are never refused; the burden tier prices the haul (Steve 2026-10-06, "weight is a calorie tax") | the designed soft overload: the detector leaves carcass weight out and still flags any other overload | `exploit-detector-carcass-haul` |
 
