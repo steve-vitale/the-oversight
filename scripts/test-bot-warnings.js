@@ -8,6 +8,9 @@
 //      raised beam's lane) steps out of them (capable's grid), and the card
 //      player steps aside from a windup it cannot place yet (fight-choice-bot).
 //   H. at Haven the grid bearer judges stay or run as anywhere (capable).
+//   C. the hardest blow seen (the log line, or the HP bar over a turn or
+//      between turns), landing once more, would take the bearer under the
+//      line they run at anyway: they run now (capable).
 // Usage: node scripts/test-bot-warnings.js
 'use strict';
 const path = require('path');
@@ -130,6 +133,55 @@ function cardPress(o, st) {
       }
       ok('Haven, wired: a flee decided on the Haven tile runs, not holds', !w.skip && w.r === true && w.from === 1 && !w.held, JSON.stringify(w));
       if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+    }
+
+    // ---- C: the blow a player has seen ----
+    {
+      const line = (t) => { const e = new String(t); e.text = t; return e; };
+      const G = { log: [line('Eulogy\'s Final Chapter hits you for 41.'), line('You hit Eulogy for 12.'), line('Shrapnel hits you for 9.')], state: {} };
+      const ctx = {}, st = {};
+      ok('C: the log\'s hardest blow on you is read', CAP.readBlows(G, ctx, st) === 41);
+      G.log.push(line('Eulogy hits you for 30.'));
+      ok('C: a lighter blow after does not lower it', CAP.readBlows(G, ctx, st) === 41);
+      ok('C: lines already read are not read again', CAP.readBlows(G, ctx, {}) === 0);
+      const G2 = { log: [line('Eulogy hits you for 41.')], state: {} }, c2 = {};
+      CAP.forgetBlows(G2, c2);
+      ok('C: outside a fight the old blows are history', CAP.readBlows(G2, c2, {}) === 0);
+      const f = { fighters: [] }, mons = [{ hp: 200, maxHp: 200 }];
+      const flee = (hp, blow) => { const s = { turn: 2, hpHist: [100, hp], maxBlow: blow }; const r = CAP.shouldFlee({ state: {} }, {}, s, f, { hp, maxHp: 100 }, mons); return r && s.why; };
+      ok('C: one more of that blow would put you under the running line: run', flee(71, 41) === 'one-blow');
+      ok('C: healthy enough to take it once more: stay', flee(90, 41) === false);
+      ok('C: CAP_NOBLOWREAD=1 stays', withEnv('CAP_NOBLOWREAD', '1', () => flee(71, 41)) === false);
+      // Wired: a real fight turn reads the blow from the game's own log (the
+      // kit silences say, so the line goes in as emit writes it) and from
+      // the HP bar between turns (what sims, with no log, still show).
+      const wired = (how) => {
+        K.newRun(Game);
+        const mf = F.meet(Game, 'gallowdeer', { i: 0, known: false, kit: { weapon: 'hunting_spear' } });
+        if (!(mf && Game.tbfight && Game.tbIsPlayerTurn())) return { skip: true };
+        const ff = Game.tbfight, p = Game.tbFighter('p');
+        p.hp = Game.state.scholar.health = 80;
+        const cx = { notes: [] };
+        CAP.forgetBlows(Game, cx);
+        const s = CAP.fightState(Game, cx, ff); s.turn = 1;
+        if (how === 'log') Game.log.push(line('The deer hits you for 60.'));
+        else { s.hpEnd = 100; p.hp = Game.state.scholar.health = 55; }
+        CAP.capable.fight(Game, cx);
+        const w = { why: s.why, blow: s.maxBlow, end: s.hpEnd, notes: cx.notes };
+        if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+        return w;
+      };
+      const wl = wired('log');
+      ok('C, wired: capable\'s fight turn reads the logged blow and runs', !wl.skip && wl.why === 'one-blow' && wl.blow === 60, JSON.stringify(wl));
+      const wb = wired('bar');
+      ok('C, wired: the HP bar\'s drop between turns is read as a blow, and the turn end is kept', !wb.skip && wb.why === 'one-blow' && wb.blow === 45 && wb.end !== 100, JSON.stringify(wb));
+      // Over our own turn: the bar's drop goes in, and starts the next read.
+      {
+        const st0 = { f: { over: false } }, c0 = { _cap: st0 };
+        const G0 = { tbFighter: () => ({ hp: 37 }) };
+        CAP.recordTurnEnd(G0, c0, st0.f, 80);
+        ok('C: a blow taken while acting (a move returned) is read', st0.maxBlow === 43 && st0.hpEnd === 37, JSON.stringify(st0));
+      }
     }
 
     // ---- A: the warnings ----

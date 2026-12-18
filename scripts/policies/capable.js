@@ -188,6 +188,16 @@ function shouldFlee(Game, ctx, st, f, p, mons) {
   }
   const lowFloor = (ctx._capLowHpFlee != null && ctx._capLowHpFleeFight === f) ? ctx._capLowHpFlee : (ctx._huntCommit ? 0.12 : 0.35);
   if (hp < lowFloor) { st.why = 'low-hp'; return true; }
+  // one blow (lead 2026-12-17 (C), w7's death anatomy: capable bearers took
+  // 41-49 a blow with a clear way out and stood until the third). The hardest
+  // blow the log has shown this fight ("... hits you for N."), landing once
+  // more, would put a player under the line they run at anyway (lowFloor):
+  // they go now, while the edge is still walkable. CAP_NOBLOWREAD=1 is the
+  // A/B arm.
+  if (process.env.CAP_NOBLOWREAD !== '1' && (st.maxBlow || 0) > 0 && !(ctx._capNoRaceFlee && ctx._capNoRaceFlee === f)) {
+    const left = mons.reduce((t, m) => t + (m.hp || 0), 0);
+    if ((p.hp || 0) - st.maxBlow < lowFloor * pmax && left > 25) { st.why = 'one-blow'; return true; }
+  }
   // losing race: average incoming over the last two turns, doubled, >= HP left
   const h = st.hpHist;
   if (h.length >= 3 && !(ctx._capNoRaceFlee && ctx._capNoRaceFlee === f)) {
@@ -236,6 +246,38 @@ function dodgeShownLine(Game, ctx, f, p, mons) {
   if (r !== 'moved') return false;
   if (Game.tbfight && !Game.tbfight.over && Game.tbIsPlayerTurn()) endTurn(Game);
   return true;
+}
+// The blows the log has shown the player ("X hits you for N."), each line
+// read once into st.maxBlow. The log keeps 40 lines, so a fight's first read
+// also takes blows that landed before the bot's first turn (an ambush).
+// forgetBlows marks the log read outside fights, so older lines stay history.
+const BLOW_LINE = /\bhits you for (\d+)\./;
+function readBlows(Game, ctx, st) {
+  const seen = ctx._capLogSeen || (ctx._capLogSeen = new WeakSet());
+  for (const e of (Game.log || [])) {
+    if (!e || typeof e !== 'object' || seen.has(e)) continue;
+    seen.add(e);
+    const m = BLOW_LINE.exec(String(e.text != null ? e.text : e));
+    if (m) st.maxBlow = Math.max(st.maxBlow || 0, +m[1]);
+  }
+  return st.maxBlow || 0;
+}
+// Sims silence the game's narration (sim-harness: say is a no-op), so the
+// log lines above reach the log only in the browser and narrated tests. The
+// HP bar shows in both: the drop over our own turn, and (capableFight, next
+// turn) the drop between turns. Both go into st.maxBlow.
+function recordTurnEnd(Game, ctx, f0, hp0) {
+  const st = ctx._cap;
+  if (!st || !f0 || st.f !== f0 || hp0 == null) return;
+  const p1 = Game.tbFighter && Game.tbFighter('p');
+  if (!p1 || f0.over) { st.hpEnd = null; return; }
+  const hp1 = p1.hp || 0;
+  if (hp0 - hp1 > (st.maxBlow || 0)) st.maxBlow = hp0 - hp1;
+  st.hpEnd = hp1;
+}
+function forgetBlows(Game, ctx) {
+  const seen = ctx._capLogSeen || (ctx._capLogSeen = new WeakSet());
+  for (const e of (Game.log || [])) if (e && typeof e === 'object') seen.add(e);
 }
 // One flee turn. Returns true when the turn is consumed.
 function realFlee(Game, ctx, st, f, p) {
@@ -614,6 +656,9 @@ function capableFight(Game, ctx) {
   const st = fightState(Game, ctx, f);
   st.turn++;
   st.hpHist.push(p.hp || 0);
+  try { readBlows(Game, ctx, st); } catch (e) { note(ctx, 'readBlows: ' + e.message); }
+  // The HP bar between turns: what their side's turns took, net of heals.
+  if (st.hpEnd != null && st.hpEnd - (p.hp || 0) > (st.maxBlow || 0)) st.maxBlow = st.hpEnd - (p.hp || 0);
   const mons = liveMons(f);
   if (!mons.length) return withEnv(() => C.competent.fight(Game, ctx));
   // 1. real flee (an escape ability gets one try first)
@@ -1555,6 +1600,7 @@ const capable = Object.assign({}, BASE, {
     if (BASE.setup) withEnv(() => BASE.setup(Game, ctx));
   },
   upkeep(Game, ctx) {
+    if (!Game.tbfight || Game.tbfight.over) { try { forgetBlows(Game, ctx); } catch (e) { note(ctx, 'forgetBlows: ' + e.message); } }
     chooseOffers(Game, ctx); // before competent's ch[0] pick in daily
     // Haven broke (scatter.js): the day is the road's, toward a haven that
     // may take the party in; not the ruin's (scatter-seek.js).
@@ -1564,6 +1610,7 @@ const capable = Object.assign({}, BASE, {
     deedHunt(Game, ctx); // in upkeep: the harness drives the fight right after
   },
   daily(Game, ctx) {
+    if (!Game.tbfight || Game.tbfight.over) { try { forgetBlows(Game, ctx); } catch (e) { note(ctx, 'forgetBlows: ' + e.message); } }
     chooseOffers(Game, ctx);
     answerRelic(Game, ctx);
     wearKeepsakes(Game, ctx);
@@ -1582,7 +1629,14 @@ const capable = Object.assign({}, BASE, {
     try { heedWarnings(Game, ctx); } catch (e) { note(ctx, 'heed: ' + e.message); }
   },
   fight(Game, ctx) {
-    try { return capableFight(Game, ctx); } catch (e) { note(ctx, 'capableFight: ' + e.message); return false; }
+    const f0 = Game.tbfight, p0 = f0 && !f0.over ? Game.tbFighter('p') : null, hp0 = p0 ? (p0.hp || 0) : null;
+    let r = false;
+    try { r = capableFight(Game, ctx); } catch (e) { note(ctx, 'capableFight: ' + e.message); return false; }
+    // The HP bar over our own turn: a blow returned or a counter taken while
+    // acting is a blow seen (shouldFlee's one-blow read); hpEnd starts the
+    // between-turns read.
+    try { recordTurnEnd(Game, ctx, f0, hp0); } catch (e) { note(ctx, 'turn end: ' + e.message); }
+    return r;
   },
   contest: capableContest,
 });
@@ -1749,4 +1803,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

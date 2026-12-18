@@ -7068,6 +7068,76 @@
     }
    ],
    "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-blowread-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (C), w7's death anatomy: capable bearers took 41-49 a blow with a clear way out and stayed; test-bot-warnings.js must see the fight turn read the logged blow",
+   "file": "scripts/policies/capable.js",
+   "find": "  try { readBlows(Game, ctx, st); } catch (e) { note(ctx, 'readBlows: ' + e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-blowread-no-floor",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (C), w7's death anatomy: capable bearers took 41-49 a blow with a clear way out and stayed; the read is against the line the bearer runs at anyway, not death",
+   "file": "scripts/policies/capable.js",
+   "find": "if ((p.hp || 0) - st.maxBlow < lowFloor * pmax && left > 25)",
+   "replace": "if ((p.hp || 0) - st.maxBlow < 0 && left > 25)",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-bar-between-unread",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (C), w7's death anatomy: capable bearers took 41-49 a blow with a clear way out and stayed; sims have no log; the HP bar between turns must be read",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (st.hpEnd != null && st.hpEnd - (p.hp || 0) > (st.maxBlow || 0)) st.maxBlow = st.hpEnd - (p.hp || 0);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-turnend-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (C), w7's death anatomy: capable bearers took 41-49 a blow with a clear way out and stayed; the fight turn must keep where the HP bar ended",
+   "file": "scripts/policies/capable.js",
+   "find": "    try { recordTurnEnd(Game, ctx, f0, hp0); } catch (e) { note(ctx, 'turn end: ' + e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-capable-turnend-own-drop",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (C), w7's death anatomy: capable bearers took 41-49 a blow with a clear way out and stayed; a blow taken while acting (a move returned) is a blow seen",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (hp0 - hp1 > (st.maxBlow || 0)) st.maxBlow = hp0 - hp1;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
   }
  ]
 }
