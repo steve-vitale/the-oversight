@@ -336,7 +336,16 @@ const BASELINE = {
   // stage pacing, the social coin flips become people). Measured twice on
   // the merged tree, identical. Only the failing kinds move; tolerance stays
   // ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 28, VISIT: 6, FORAGE: 13, SEEK: 12, HUNT: 41 },
+  // Re-pinned 2026-12-18 (ascension counts magic-with-magic synergies only,
+  // Lead Q2 (c), on purpose: villagers who were gods by accident are not):
+  // EAT 34 -> 36 is the only kind outside tolerance; WATER 55, FORAGE 13,
+  // SEEK 14, HUNT 41, LEAVE 1 stay inside; entries 81, maxTrust 60,
+  // trustedOpen 7. Bisected on archived trees: 287860319 gives EAT 34 (passes
+  // the previous pin), 66b502782 (the ascension change alone on top) gives
+  // EAT 36, as do 7f44390c6, 6aa8ef435 and the tip. Measured twice,
+  // identical. Only the failing kind moves; tolerance stays ±25%; no
+  // assertion loosened.
+  kinds: { LEAVE: 1, WATER: 61, EAT: 36, VISIT: 6, FORAGE: 13, SEEK: 12, HUNT: 41 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
