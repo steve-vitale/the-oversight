@@ -7770,10 +7770,10 @@
   {
    "id": "instruments-playloop-quiet-woods-ignored",
    "area": "instruments",
-   "why": "the quiet woods are never investigated (0 of 20); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see them investigated when fit",
+   "why": "the quiet woods are never investigated (0 of 20); review 2026-12-17 (evidence/2026-12-17/sense-review): the play-loop bot must play as a phone player does; test-playloop-sense.js must see them investigated when fit; re-pointed 2026-12-18 when the choice moved to the flame (w13 offer, lead): never investigated even with a fire",
    "file": "scripts/policies/playloop.js",
-   "find": "  if (hp < QUIET_HP || (st.pantryDays == null ? 0 : st.pantryDays) < QUIET_DAYS) return false;",
-   "replace": "  return false;",
+   "find": "  if (!worth || (st.pantryDays == null ? 0 : st.pantryDays) < QUIET_DAYS) {",
+   "replace": "  if (true) {",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -8104,20 +8104,6 @@
    "mustKill": "Steve: \"Decisions, not chores.\""
   },
   {
-   "id": "instruments-playloop-theft-line-recounted",
-   "area": "instruments",
-   "why": "lead 2026-12-17, from w5's dice conversions: a theft is seen only by someone on watch, and no bot posted one; one night-theft line read again on every look keeps a theft fresh forever; test-playloop-sense.js must count the line once",
-   "file": "scripts/policies/playloop.js",
-   "find": "    if (!e || typeof e !== 'object' || seen.has(e)) continue;",
-   "replace": "    if (!e || typeof e !== 'object') continue;",
-   "checks": [
-    {
-     "cmd": "scripts/test-playloop-sense.js"
-    }
-   ],
-   "mustKill": "Steve: \"Decisions, not chores.\""
-  },
-  {
    "id": "instruments-capable-heed-unwired",
    "area": "instruments",
    "why": "lead 2026-12-17, w7's death anatomy (evidence/2026-12-17/fights-monsters-w7): capable's upkeep no longer heeds the bars (bearers starved beside full stores); test-bot-warnings.js must see the upkeep eat when warned",
@@ -8330,24 +8316,10 @@
   {
    "id": "instruments-playloop-theft-mark-unread",
    "area": "instruments",
-   "why": "lead 2026-12-17 (f), the watch: sims silence say, so the night theft line never reaches the log; the game's own mark of the night it said it is what the player was told; test-playloop-sense.js must see the marked theft post a watch",
+   "why": "lead 2026-12-17 (f) and 2026-12-18: the night theft is read from the game's own mark of the night it said the line (state), never the narration; test-playloop-sense.js must see the marked theft post a watch",
    "file": "scripts/policies/playloop.js",
-   "find": "    if (stg >= 1 && !(was[k] >= 1) && !log.some(",
-   "replace": "    if (false && !log.some(",
-   "checks": [
-    {
-     "cmd": "scripts/test-playloop-sense.js"
-    }
-   ],
-   "mustKill": "Steve: \"Decisions, not chores.\""
-  },
-  {
-   "id": "instruments-playloop-theft-mark-twice",
-   "area": "instruments",
-   "why": "lead 2026-12-17 (f), the watch: sims silence say, so the night theft line never reaches the log; the game's own mark of the night it said it is what the player was told; a theft both said and marked counts once",
-   "file": "scripts/policies/playloop.js",
-   "find": "&& !log.some(e => e && seen.has(e) && /went missing from the pantry/.test(String(e.text != null ? e.text : e)))) {",
-   "replace": ") {",
+   "find": "    if (stg >= 1 && !(was[k] >= 1)) {",
+   "replace": "    if (false) {",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
