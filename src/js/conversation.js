@@ -6914,7 +6914,14 @@
       // secret:promise/comfort answers were stripped and the confession
       // was never answered. Secret holds the staged beats for the
       // continuer, nothing lost.
-      const openerOwnsReply = c.pendingQ || c.reactiveQ || c.genericQ || opThread === 'grief' || opThread === 'secret' || (c.thread === 'want' && c.want && (c.want.stage || 0) < 3);
+      // TABLE OWNS THE REPLY (journey-endgame r369 2026-12-18): same
+      // shape as grief/secret below — the resolved table imperative
+      // ("Tell me it meant something.", 266102 d90 Onni; r361 3/3
+      // sittings) does not parse as a generic question, so a pending
+      // invite spoke over it and turn-0 choices were betrayal-only;
+      // the table remark was never answerable. Table holds the staged
+      // beats for the continuer, nothing lost.
+      const openerOwnsReply = c.pendingQ || c.reactiveQ || c.genericQ || opThread === 'grief' || opThread === 'secret' || opThread === 'table' || (c.thread === 'want' && c.want && (c.want.stage || 0) < 3);
       if (inviteBeat) {
         if (openerOwnsReply) c.invitePending = inviteBeat;
         else this.sayLine(vid, inviteBeat, { inviteBeat: true, tag: 'invitation' });
