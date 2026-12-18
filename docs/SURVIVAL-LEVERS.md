@@ -2428,3 +2428,47 @@ Steve (2026-12-16): "Haven fights should be rare, but yes if there's a monster o
 - **Fix, no number (coordinator Q2, 2026-12-17):** the garden lies at the village the bearer lives in (`gardenHome`: the village's px/py, (4,4) when unset). Beds, the work gate, the keeper and the green-hand casters were pinned to tile (4,4), so an adopted fire could never garden. A home game is unchanged. Rout on day 45, capable, merged with w9's food work: days lived after adoption 27.3 -> 27.9 on 64 holdouts (+0.7, interval -3.0 to 4.8; 16 screening seeds had shown +4.1), alive at day 90 7 -> 9 of 64, garden duty 0 -> 1.1% of the adopted people's days. Their duties are real and their work carries 85-95% of the far record's intake; the adopted haven still dies the late famine that ends Haven itself in 12 of 16 runs, about a week sooner (`evidence/2026-12-16/adopted-haven-econ`). Goal-seed slips from rare raids did not hold on 64 non-goal seeds (`evidence/2026-12-16/goals-confirm64`).
 - **Changed rule (coordinator 2026-12-17: "Off-screen neighbours shouldn't live in a kinder world than on-screen ones."):** the far sim (`simVillageDay`, `_linkedVillageWeek`) multiplies a neighbour's hands and ranging by Haven's difficulty-curve production and season food factor on the village's own day (`farLandFactor`: 1.49 on day 1, 1.31 on day 30, 0.80 on day 45, 0.55 on day 90; it was a flat 1). No compensation. Capable, 90 days, rout forced on day 45, seeds 62001-62064: adopted 55 -> 54 of 64 (z 0.25), neighbours' hunger deaths per village 0.32 -> 0.09, their end stores 3.73 -> 3.61 days, the party's days after the scatter 24.0 -> 25.6 (interval -1.5 to 4.8), alive at day 90 4 -> 2 (`evidence/2026-12-17/far-season`).
 - **Fix, no number (coordinator 2026-12-17):** the garden keeper is held at the fire while the garden has beds: a voluntary outdoor objective becomes a Haven chore, like medic duty (since ae578f302 the keeper could walk out by draw and leave the beds unworked). Fright on a monster attack and the leave-the-hall tile reset follow `gardenHome` instead of (4,4).
+
+## Raids from known sources; neighbours and arrivals from causes (2026-12-17)
+
+The lead's rounds 6 and 7 asked w8 to make these outcomes follow causes. Steve,
+2026-12-17: "ver few things in this should be 'dice3 driven". Details are in
+`evidence/2026-12-17/raid-sources` and `evidence/2026-12-17/world-causes`.
+
+- **Applications (`migration.json apply`).** A neighbour applies when their own
+  reasons have built up: famine or trouble at home, a partner or people of
+  theirs at Haven, Haven's name. Each person carries a leaky stock, and there is
+  no roll. Applications a run fell from 50-59 to 2.5-6. A thinned village takes a
+  settler from the road, never someone from nowhere.
+- **Scatter carry (`scatter.carryKcal` 8,000; wounded runners half).** Each
+  runner carries what one person can, never more than Haven had left. It was a
+  flat 1,200 kcal a head.
+- **Raids (`raidSources.js`, `migration.json raids`).** Villages and monster
+  dens build a resolve to raid, weighed against how weak Haven looks. Every raid
+  is warned first, by a rumour and then scouts. A headliner that nobody killed
+  claims ground and grows a brood: `broodGrowDays` 10, chosen on 63001-63008.
+  The daily raid rolls, the grudge 4% and wanderers from nothing are gone.
+  Raids a run went from 3.9-4.7 to 0.06-0.44. Villager deaths within 2 days of a
+  raid fell from 206-428 a panel to 0-5. Havens lost fell from 22 to 5 across the
+  four reviewer panels. No village raided a hale Haven.
+- **Neighbours' crises (`migration.json crisis`, reach 0).** A crisis is a stock
+  of what presses on the village: a beast on its own tile, a raid it suffered,
+  famine or a lean store, and people it has lost. It replaces the 1.5% daily
+  roll. Village-days in crisis went from 3.9% to 1.9% on 610001-610016 (5.0% on
+  63001-63008). Reach 1 kept villages in crisis 37-68% of days, refusing all aid.
+- **Leaders** die of famine, a festering quarrel, or a bold leader going out to a
+  beast at the door (`leaderDeath`). Deaths went from 1.00 to 0.31 a run.
+- **Visitors (`strangers`).** Visitors are real people of villages that know
+  Haven, and the villages take turns. Of visitors a run, curious went 7.5 to
+  25.9, trader 15.8 to 11.6, fleeing 6.9 to 1.5, scout 7.7 to 0, and hostile 1.19
+  to 0. Hostile acts need nobody watching and at most 2 able at home.
+- **Kin (`family.hopDays` 70).** Kin walk, the nearer regions first: 3.25 to 2.94
+  a run.
+- **Followers.** Followers went 1.69 to 1.69.
+- **Invitations.** An invitation is a threshold at 50. Lure acceptances went
+  from 30.0 to 19.6.
+- **Merge, fold and commons.** Merge asks went 0.88 to 0.19. Commons raids went
+  4.19 to 3.38 a run, each warned by torches first.
+- **Survival on 610001-610016 (playloop).** Deaths went 59.8 to 58.3. Runs ending
+  early went 6 to 3. Haven living at the end went 12.4 to 11.6. Neighbour
+  villages alive went 3.94 to 3.69.
