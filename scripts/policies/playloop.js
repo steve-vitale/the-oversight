@@ -115,12 +115,30 @@ const FOOD_ACTS = { forage: ['Forage', 'Search', 'Fish'], hunt: ['Stalk', 'Hunt'
 const MAX_TRIES = 4;     // the same action at one place before moving on
 const TURN_BACK = 1;     // turn home once the day reaches midday (day part 1), as the screen's "back by" plans it
 
+// The branch arm of the fun laws (scripts/fun-eval.js, docs/FUN-LAWS.md,
+// "Meaningful choice"): PLAYLOOP_FORCE_KIND=<day>:<kind> takes that kind of
+// day, and PLAYLOOP_FORCE_STANDOFF=<day>:strike|leave that answer to a
+// monster, at the first such choice on or after <day>, once. The day it
+// applied is left in ctx (fun-probe reads it from the counters); a kind the
+// screen does not offer is left in ctx as missing. Unset, nothing changes.
+function forcedOnce(P, ctx, env) {
+  const v = process.env[env];
+  if (!v) return null;
+  const [d, what] = v.split(':');
+  const day = (P.st().scholar || {}).day || 0;
+  if (ctx['forced_' + env] || day < Number(d)) return null;
+  ctx['forced_' + env] = day;
+  return what;
+}
+
 // What the day is for: food first, by how many days the pantry holds.
 function chooseKind(P, ctx, st) {
   const days = st.pantryDays == null ? 0 : st.pantryDays;
   const kinds = P.journeyKinds() || [];
   const has = id => { const k = kinds.find(x => x.id === id); return k && k.plans.length ? k : null; };
   const r = rnd();
+  const forced = forcedOnce(P, ctx, 'PLAYLOOP_FORCE_KIND');
+  if (forced) { const fk = has(forced); if (fk) return fk; ctx.forcedMissing = 1; }
   let order;
   // Haven broke (scatter.js): the day is for reaching a haven that may take
   // the party in (scatter-seek.js); with no way there known, food.
@@ -157,7 +175,9 @@ function handleMonster(P, ctx) {
     if (t && t.stop === 'gone') { bump(ctx, 'plStrangerTalkedAway'); bump(ctx, 'plMonsterLeft'); return 'leave'; }
   }
   const strong = (s.health || 0) >= 70 && (sd.aware || 0) === 0;
-  if (strong && rnd() < 0.25) { bump(ctx, 'plFirstStrikes'); P.standoffStrike(); return 'fight'; }
+  const roll = strong ? rnd() : 1; // drawn as before, so a forced run keeps the policy's stream
+  const forced = forcedOnce(P, ctx, 'PLAYLOOP_FORCE_STANDOFF');
+  if (forced === 'strike' || (forced !== 'leave' && roll < 0.25)) { bump(ctx, 'plFirstStrikes'); P.standoffStrike(); return 'fight'; }
   const go = P.standoffGoPlan();
   if (go && go.kind === 'walk') {
     const r = P.standoffWalkOut();

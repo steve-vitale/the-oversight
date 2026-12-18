@@ -134,6 +134,16 @@
       "kind": "newcomer_proxy",
       "cannotEstablish": "A real newcomer's learning across runs, reading of text or sense of fairness; the naive bot never learns."
     },
+    "fun-laws": {
+      "question": "How far is the game from each empirical law of fun and replayability (docs/FUN-LAWS.md): meaningful choice, agency, dice, learnability, tension and flow, dead time, readable failure, variety, build diversity, comeback and pacing?",
+      "tool": "scripts/fun-eval.js",
+      "seeds": "33001-33016",
+      "policies": ["capable", "playloop", "naive"],
+      "days": 150,
+      "kind": "law_reading",
+      "requires": "At most 3 runs at once; the panel at fixed and varied landing, the dice arm (same world and player, other dice) and the branch arm (each option of a decision, 10 days on) on subsets of the same seeds. Never the goal or confirmation seeds.",
+      "cannotEstablish": "Fun itself: every band is proposed until Steve sets it, and bots are narrower than people. A bot's pick spread describes the bot; the branch arm's dominance holds only for the policy that played the other days and the horizon read."
+    },
     "landing-varied": {
       "question": "Do the season and place a run lands in change its pressures, and how do runs fare by start season and region? (Steve 2026-11-15: \"Season and location should introduce different pressures\"; the 2026-12-17 review found every sim landing on Oct 14 in the eastern woodland, with no lean day ever.)",
       "tool": "scripts/sim-value.js",
