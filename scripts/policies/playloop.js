@@ -1490,9 +1490,8 @@ function people(P, ctx, days) {
 }
 // The watch (w5's dice conversions, 2026-12-17: a night theft is seen only
 // by someone on watch). A player asks one person on their card, "Could you
-// patrol for threats?", when there is reason to: a theft line read since
-// (WATCH_THEFT_DAYS), or strangers in Haven (the Haven panel's Visitor row).
-// Only with a village big enough to spare one (LINE_PEOPLE), and only someone
+// patrol for threats?", when there is reason to: a known thief, that is a
+// theft read in the last WATCH_THEFT_DAYS. Only with a village big enough to spare one (LINE_PEOPLE), and only someone
 // the card calls "A natural" and not already asked for work today; card
 // order among them. A refusal moves to the next, three asks at most.
 // The patrol is a hunt: the game sends the patroller at the nearest roaming
@@ -1500,7 +1499,12 @@ function people(P, ctx, days) {
 // days ("stores worth taking"), on anyone not "Not their strength", it got
 // villagers killed (seeds 61004/61006/61013: 40 patrol deaths in three runs)
 // while the watch it posts is never present when a theft is judged (game
-// finding). PL_WATCH_WIDE=1 keeps that old rule for an A/B; PL_NOWATCH=1
+// finding). Strangers in Haven are no reason either: a visitor's theft is
+// never seen, watch or not (betrayal.js hostileVisitorTick: witnessed
+// false), so that patrol is all cost. On non-goal seeds 61001-61016, with
+// skills on, the watch posted for strangers and stores took Haven from
+// 25,719 resident-days (no watch) to 19,076. PL_WATCH_WIDE=1 keeps the old
+// reasons (theft, strangers, stores) and patrollers for an A/B; PL_NOWATCH=1
 // posts none.
 const WATCH_THEFT_DAYS = 7, WATCH_STORE_DAYS = 14, WATCH_ASKS = 3;
 const NIGHT_THEFT = /went missing from the pantry in the night|seen near the stores in the night/;
@@ -1535,7 +1539,7 @@ function readNight(P, ctx) {
 function watchReasons(P, ctx) {
   const d = (P.st().scholar || {}).day || 0, out = [];
   if (ctx.plTheftDay != null && d - ctx.plTheftDay <= WATCH_THEFT_DAYS) out.push('theft');
-  if (((P.st().village || {}).visitors || []).length) out.push('strangers');
+  if (process.env.PL_WATCH_WIDE === '1' && ((P.st().village || {}).visitors || []).length) out.push('strangers');
   if (process.env.PL_WATCH_WIDE === '1' && (P.status().pantryDays || 0) >= WATCH_STORE_DAYS) out.push('stores');
   return out;
 }

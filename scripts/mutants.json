@@ -7194,6 +7194,20 @@
     }
    ],
    "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-watch-strangers-standing",
+   "area": "instruments",
+   "why": "lead 2026-12-17 (f), the watch: a visitor's theft is never seen (hostileVisitorTick: witnessed false), so a patrol posted for strangers in Haven is a monster hunt for nothing; strangers alone must post none",
+   "file": "scripts/policies/playloop.js",
+   "find": "process.env.PL_WATCH_WIDE === '1' && ((P.st().village",
+   "replace": "((P.st().village",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
   }
  ]
 }

@@ -363,7 +363,7 @@ function monsterP(sd, o) {
         havenPersonDo: (vid, id, arg) => { asked.push(vid + ':' + id + ':' + arg); return { ok: !(o.refuse || []).includes(vid) }; } };
     };
     const line = t => Object.assign(new String(t), { text: t });
-    const run = (o, cx) => { const P = WP(o); cx = cx || {}; S.readNight(P, cx); const r = noCoin(() => S.postWatch(P, cx)); return { P, cx, who: r.r, used: r.used }; };
+    const run = (o, cx) => { const P = WP(o); cx = cx || {}; if (o.theft) cx.plTheftDay = o.day == null ? 20 : o.day; S.readNight(P, cx); const r = noCoin(() => S.postWatch(P, cx)); return { P, cx, who: r.r, used: r.used }; };
     let t = run({ days: 4 });
     ok('the watch: no reason, no ask', t.who === null && !t.P.asked.length);
     t = run({ days: 20 });
@@ -371,9 +371,14 @@ function monsterP(sd, o) {
     process.env.PL_WATCH_WIDE = '1';
     try { t = run({ days: 20, asg: { busy: { task: 'cook' } } }); } finally { delete process.env.PL_WATCH_WIDE; }
     ok('the watch: PL_WATCH_WIDE=1 keeps the old stores reason', t.who === 'nat' && t.cx.plWatchFor_stores === 1, JSON.stringify(t.P.asked));
-    t = run({ visitors: [{ id: 'x' }], asg: { busy: { task: 'cook' } } });
-    ok('the watch: strangers in Haven post one on a natural, through the card, no coin', t.who === 'nat' && t.P.asked.join() === 'nat:ask:patrol' && t.cx.plWatchFor_strangers === 1 && t.used === 0, JSON.stringify(t.P.asked));
-    t = run({ visitors: [{ id: 'x' }], people: [card('weak', 'Not their strength'), card('plain', '')] });
+    t = run({ theft: 1, asg: { busy: { task: 'cook' } } });
+    ok('the watch: a known thief posts one on a natural, through the card, no coin', t.who === 'nat' && t.P.asked.join() === 'nat:ask:patrol' && t.cx.plWatchFor_theft === 1 && t.used === 0, JSON.stringify(t.P.asked));
+    t = run({ visitors: [{ id: 'x' }] });
+    ok('the watch: strangers in Haven alone send no one (their theft is never seen)', t.who === null && !t.P.asked.length, JSON.stringify(t.P.asked));
+    process.env.PL_WATCH_WIDE = '1';
+    try { t = run({ visitors: [{ id: 'x' }], people: [card('weak', 'Not their strength'), card('plain', '')] }); } finally { delete process.env.PL_WATCH_WIDE; }
+    ok('the watch: PL_WATCH_WIDE=1 keeps strangers and any patroller not "Not their strength"', t.who === 'plain' && t.cx.plWatchFor_strangers === 1, JSON.stringify(t.P.asked));
+    t = run({ theft: 1, people: [card('weak', 'Not their strength'), card('plain', '')] });
     ok('the watch: only someone the card calls "A natural" is sent on the hunt', t.who === null && !t.P.asked.length, JSON.stringify(t.P.asked));
     const nightLog = [line('Dawn.'), line('🌙 Something went missing from the pantry in the night. Nobody was on watch, and nobody saw who.')];
     const cx = {};
@@ -392,16 +397,16 @@ function monsterP(sd, o) {
     const cz = {};
     run({ day: 40, psycho: { q: { stage: 0 } } }, cz);
     ok('the watch: no theft marked, none read', !cz.plTheftMarked && cz.plTheftDay == null, JSON.stringify(cz));
-    t = run({ visitors: [{ id: 'x' }], refuse: ['nat'] });
+    t = run({ theft: 1, refuse: ['nat'] });
     ok('the watch: a refusal moves to the next on the card', t.who === 'busy' && t.P.asked.join() === 'nat:ask:patrol,busy:ask:patrol', JSON.stringify(t.P.asked));
-    t = run({ visitors: [{ id: 'x' }], asg: { plain: { task: 'patrol' } } });
+    t = run({ theft: 1, asg: { plain: { task: 'patrol' } } });
     ok('the watch: one already on patrol holds it', t.who === 'held' && !t.P.asked.length);
-    t = run({ visitors: [{ id: 'x' }], roster: 4 });
+    t = run({ theft: 1, roster: 4 });
     ok('the watch: a village too small to spare one posts none', t.who === null && !t.P.asked.length);
-    t = run({ visitors: [{ id: 'x' }], people: [card('a', 'A natural', false)] });
+    t = run({ theft: 1, people: [card('a', 'A natural', false)] });
     ok('the watch: no one the card lets you ask, no ask', t.who === null && !t.P.asked.length);
     process.env.PL_NOWATCH = '1';
-    try { t = run({ visitors: [{ id: 'x' }] }); } finally { delete process.env.PL_NOWATCH; }
+    try { t = run({ theft: 1 }); } finally { delete process.env.PL_NOWATCH; }
     ok('the watch: PL_NOWATCH=1 posts none', t.who === null && !t.P.asked.length);
   }
 
