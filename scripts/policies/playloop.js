@@ -416,6 +416,8 @@ function fieldForage(P, ctx, turn) {
       const r = P.fieldDo(w.id);
       bump(ctx, 'plField_work');
       if (r && r.ok) { acted++; bump(ctx, 'plActions'); bump(ctx, 'plAct_Forage'); bump(ctx, 'plWorkSweeps', r.sweeps || 0); }
+      // the stay was the decision: what it left is ground to avoid, or no time
+      return acted;
     }
   }
   for (let t = 0; t < MAX_TRIES; t++) {
