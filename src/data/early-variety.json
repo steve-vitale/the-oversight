@@ -132,6 +132,7 @@
     "cohorts": { "1": [2, 3], "2": [1, 1], "3": [1, 1], "4": [1, 1], "5": [1, 1], "6": [1, 1] }, "reachPerWave": 1, "reachMax": 8,
     "minDist": 2, "maxDist": 5, "spacing": 2, "behaviors": ["territorial"],
     "creepShare": 0.4, "havenTry": 0.08, "havenReach": 2,
+    "_havenTry": "A haven within havenReach of a held place goes after it when its resolve on that place reaches 1, no roll (Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\"): each day it adds havenTry x (its boldness + its leader's) x 1.5 when hungry (famine or under a day of food a head); one without two people who would go does not try. A middling village goes about every 12 days, as the old 8% a day.",
     "stealth": { "base": 0.35, "slip": 0.15, "offHours": 0.15, "cover": 0.15, "min": 0.05, "max": 0.95 },
     "scout": { "ticks": 32, "kcal": 40 }, "creep": { "ticks": 32, "kcal": 60 }, "take": { "ticks": 64 },
     "kinds": [

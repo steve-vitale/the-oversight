@@ -4280,6 +4280,7 @@
         try { dnm = String(this.displayName(dead[di])); } catch (e) {}
         try { this.registerDeath({ kind: 'person', villagerId: dead[di], name: dnm, cause: 'raid' }); } catch (e) {}
       }
+      try { var rov = (this.state.otherVillages || []).find(function (o) { return o && o.id === pr.target; }); if (rov) rov.raidedDay = day; } catch (e) { console.warn('[hierarchy] raided mark', e && e.message); }
       var slink = this._formLink(pr.target, { asSubordinate: false, tributeKcalPerWeek: 7000 }, null);
       slink.conquered = true; slink.trust = 15;
       try { this._nudgeOpinion(pr.target, -40, 'raid'); } catch (e) {}

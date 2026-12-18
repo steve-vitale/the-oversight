@@ -18,7 +18,8 @@
 //   - fireSplinter(villageId, cause)
 //   - _vaInner(v)
 //   - _vaSimInner(v)
-//   - _vaStartSuccession(v)
+//   - _vaStartSuccession(v, cause)
+//   - vaLeaderDeathCause(v) -> 'famine' | 'quarrel' | 'door' | null: what kills a neighbour's leader today
 //   - _vaResolveSuccession(v, backedIdx)
 //   - _vaPickSplinterCause(v)
 //   - _vaSplinterMembers(v, n)
@@ -247,12 +248,19 @@
       // out — and sets the pantry empty for real (the catch-up sim will
       // starve them by its own rules when you arrive; aid refills it).
       if (starving) inner.famineDays++; else inner.famineDays = 0;
+      // Hungry days under the leader they have now (reset at a succession).
+      if (starving) inner.leaderHungry = (inner.leaderHungry | 0) + 1; else inner.leaderHungry = 0;
       if (!v.famine && inner.famineDays >= 2) {
         v.famine = { since: day, severity: 1 };
         inner.tension = Math.min(100, inner.tension + 25);
         this.queueVillageEventRumor(v.id, 'famine', {});
       }
-      if (!v.generated && !v.famine && inner.tension >= 70 && inner.fragility >= 0.6 && R() < 0.10) {
+      // A played-out turf (no roll): tension and fragility held together wear
+      // the turf down, one playedOutDays-th a day; worn through, famine.
+      var LD = ((((this.data || {}).migration) || {}).leaderDeath) || {};
+      if (!v.generated && !v.famine && inner.tension >= 70 && inner.fragility >= 0.6) inner.turfWorn = (inner.turfWorn || 0) + 1 / Math.max(1, LD.playedOutDays || 10);
+      if (!v.generated && !v.famine && (inner.turfWorn || 0) >= 1) {
+        inner.turfWorn = 0;
         v.famine = { since: day, severity: 1, abstract: true };
         v.pantryKcal = Math.min(v.pantryKcal || 0, 1500);
         inner.famineDays = 2;
@@ -264,10 +272,15 @@
         inner.tension = Math.max(0, inner.tension - 15);
       }
 
-      // SUCCESSION: the leader dies — condition-weighted, never scheduled.
+      // SUCCESSION: the leader dies of something that happened to them
+      // (coordinator 2026-12-17: "A leader dies of something that happened to
+      // them"; no roll): a famine long enough to starve the one who eats last,
+      // a quarrel that festers into a killing, or a bold leader who goes out
+      // to the thing at their door (vaLeaderDeathCause).
+      if (inner.tension >= (LD.coupAt || 101)) inner.tenseDays = (inner.tenseDays || 0) + 1; else inner.tenseDays = 0;
       if (!inner.crisis) {
-        var deathP = 0.0008 + (starving ? 0.006 : 0) + (inner.tension / 100) * 0.004 + (v.famine ? 0.004 : 0);
-        if (R() < deathP) this._vaStartSuccession(v);
+        var why = this.vaLeaderDeathCause(v);
+        if (why) this._vaStartSuccession(v, why);
       } else {
         var c = inner.crisis;
         if (day - c.since >= c.resolveIn) {
@@ -283,11 +296,12 @@
           // linked villages send a runner asking for backing
           var linked = null;
           try { linked = this.linkWith(v.id); } catch (e) {}
-          if (linked && day - c.since >= 1 && R() < 0.5) {
+          if (linked && day - c.since >= (LD.runnerDays || 2)) {
             inner.runnerSent = true;
             this.stageSuccessionBeat(v.id);
             var faces = this.ensureFaces(v);
-            this.say(`🏃 A runner from ${v.name} comes in muddy and breathless. "${faces.leader.name} is dead, and the fire's got two mouths arguing over it. ${v.name} is asking Haven to back a claimant."`);
+            var how = { famine: 'starved giving their share away', quarrel: 'killed in the quarrel at the fire', door: 'went out to the thing at our door and did not come back' }[c.cause] || 'is dead';
+            this.say(`🏃 A runner from ${v.name} comes in muddy and breathless. "${faces.leader.name} ${how}, and the fire's got two mouths arguing over it. ${v.name} is asking Haven to back a claimant."`);
           }
         }
       }
@@ -311,8 +325,27 @@
       }
     },
 
+    // vaLeaderDeathCause(v): what kills another village's leader today, if
+    // anything (migration.json leaderDeath): famine for starveDays, tension
+    // at coupAt for coupDays, or a monster crisis at their door for doorDays
+    // with a leader at least boldAt bold. Pure.
+    vaLeaderDeathCause(v) {
+      var LD = ((((this.data || {}).migration) || {}).leaderDeath) || {};
+      var inner = (v && v.inner) || {};
+      var day = 0;
+      try { day = (this.state.scholar || {}).day || 0; } catch (e) { console.warn('[villageAgency] day', e && e.message); }
+      if (v.famine && (inner.leaderHungry | 0) >= (LD.starveDays || 999)) return 'famine';
+      if ((inner.tenseDays | 0) >= (LD.coupDays || 999)) return 'quarrel';
+      if (v.crisis && v.crisis.kind === 'monster' && v.crisis.since != null && day - Math.max(v.crisis.since, inner.leaderFrom || 0) >= (LD.doorDays || 999)) {
+        var lb = 0.5;
+        try { if (this.villageLeaderBold) lb = this.villageLeaderBold(v); } catch (e) { console.warn('[villageAgency] leader bold', e && e.message); }
+        if (lb >= (LD.boldAt != null ? LD.boldAt : 2)) return 'door';
+      }
+      return null;
+    },
+
     // _vaStartSuccession: the leader is dead; claimants circle the fire.
-    _vaStartSuccession(v) {
+    _vaStartSuccession(v, cause) {
       var inner = this._vaInner(v);
       var day = 0;
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
@@ -334,7 +367,9 @@
       // WHO LEADS DECIDES (raid design, Steve 2026-12-17): each claimant is
       // who they are; the one who wins leads the village's choices, raids
       // on Haven among them (raidSources.js villageLeaderBold).
-      inner.crisis = { type: 'succession', since: day, resolveIn: 4 + Math.floor(R() * 6), claimants: claimants, tempers: tempers, deadLeader: faces.leader.name };
+      // The quarrel lasts while the claimants argue: two days a claimant.
+      inner.crisis = { type: 'succession', since: day, resolveIn: 2 + 2 * claimants.length, claimants: claimants, tempers: tempers, deadLeader: faces.leader.name, cause: cause || null };
+      inner.tenseDays = 0; inner.leaderHungry = 0; inner.leaderFrom = day;
       inner.tension = Math.min(100, inner.tension + 20);
       inner.runnerSent = false;
       this.queueVillageEventRumor(v.id, 'succession', {});

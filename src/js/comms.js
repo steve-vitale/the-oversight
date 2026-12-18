@@ -24,6 +24,7 @@
 //   - aidAllyDown(villageId, face, allyName)
 //   - commsTick()
 //   - foreignCrisisTick()
+//   - foreignCrisisVitals(ov) -> {parts:{door,raid,hunger,grief}, push}: what presses on another village today
 //   - collectSystemFavor()
 //   - answerSystemFavor(how)
 //   - switchboard()
@@ -47,7 +48,7 @@
 //   - raid_raises_crisis: raids raise the crisis reactively (havenGrowth.js havenRaidTick) — the "monster at your door" beat the chain was built for; raiseAidCrisis had no organic caller (0/120 runs). Lingering raiders are the persistent threat; the crisis resolves 'fought' when the treeline is clear, 'moved-on' on the 6-day valve (lingering cleared). (code: commsTick, 2026-10-10)
 //   - raid_raises_siege: a RAID crisis (crisis.raiders) resolved 'fought' fires the 'the-siege' crisis kind (progression.js CRISIS_BEATS) — the peaceful-stable run's crisis: wealth drew teeth, teeth were answered. Generic monster-at-the-door aid crises don't qualify. Once per run (fireCrisis dedupes). (code: resolveAidCrisis, 2026-10-11)
 //   - standing_ge_ask: only links with trust >= 35 can be asked; below that the refusal names the number. (code: aidAskVillage)
-//   - mid_crisis_cant_come: a village with its own crisis says so aloud and stays home; foreign crises start/end reactively (seeded), never on a calendar. (code: aidAskVillage, foreignCrisisTick)
+//   - mid_crisis_cant_come: a village with its own crisis says so aloud and stays home; foreign crises start and end from what presses on the village (monsters at its door, a raid suffered, hunger in the lean season, the people it lost), never by a roll or on a calendar. (code: aidAskVillage, foreignCrisisTick)
 //   - capped_party_named_face: help is a party of at most 4 led by one of the village's ~3 named faces (consistent across calls); the party marches real day-parts and can stand down aloud if the door goes quiet. (code: aidAskVillage, aidHelpArrived)
 //   - cost_remembered: their foragers leave their fields — trust >= 60 forgives it into trust; otherwise it's aidDebtKcal on the link, repayable aloud via repayAidDebt. (code: aidAskVillage)
 //   - help_fights_blow_by_blow: arrived parties join the crisis fight as real combatants through fieldFight (allyFromStart, real blows, real risk) — never an outcome table; a fallen ally costs trust and forgives debt in blood. (code: aidFight, aidAllyDown)
@@ -860,28 +861,92 @@
       }
     },
 
-    // foreignCrisisTick: other villages live their own game — doors rattle
-    // reactively (seeded), never on a calendar.
+    // foreignCrisisVitals(ov): what is pressing on another village today,
+    // from its real state (Steve 2026-12-17: "ver few things in this should
+    // be 'dice3 driven"; coordinator: "A village's crisis comes from its real
+    // state: food, winter, the people it's lost, raids it suffered"). Pure
+    // apart from noting the village's head count. migration.json crisis.
+    foreignCrisisVitals(ov) {
+      var C = ((((this.data || {}).migration) || {}).crisis) || {};
+      var day = _day(this);
+      var parts = { door: 0, raid: 0, hunger: 0, grief: 0 };
+      // Something at their door: live monsters standing within reach of
+      // their fire, weighed by how dangerous each is (its wave).
+      if (ov.x != null && ov.y != null) {
+        var ms = [];
+        try { ms = this.worldMonsters ? (this.worldMonsters() || []) : []; } catch (e) { console.warn('[comms] crisis monsters', e && e.message); }
+        var defs = ((this.data || {}).monsters) || [];
+        for (var k = 0; k < ms.length; k++) {
+          var m = ms[k];
+          if (!m || (m.hp | 0) <= 0 || m.tx == null) continue;
+          if (Math.max(Math.abs(m.tx - ov.x), Math.abs(m.ty - ov.y)) > (C.reach != null ? C.reach : 1)) continue;
+          var d = null;
+          for (var q = 0; q < defs.length; q++) if (defs[q].id === m.id) { d = defs[q]; break; }
+          parts.door += (C.door || 0) * ((d && d.wave) || 1);
+        }
+      }
+      // A raid they suffered (a feud, a Haven strike) weighs for raidDays.
+      if (ov.raidedDay != null && day - ov.raidedDay <= (C.raidDays || 0)) parts.raid = C.raid || 0;
+      // Hunger: famine, or stores short of leanDays for their people; the
+      // lean season (Haven's own season food factor) makes it bite harder.
+      var pop = Math.max(1, ov.population | 0);
+      var theirDays = Math.max(0, ov.pantryKcal || 0) / (pop * 2000);
+      var hunger = 0;
+      if (ov.famine) hunger += C.famine || 0;
+      if (theirDays < (C.leanDays || 0)) hunger += (C.lean || 0) * (1 - theirDays / C.leanDays);
+      var season = 1;
+      try { if (this.seasonFoodFactor) { var sf = this.seasonFoodFactor(day); if (typeof sf === 'number' && isFinite(sf) && sf > 0) season = sf; } } catch (e) { console.warn('[comms] crisis season', e && e.message); }
+      if (season < 1) hunger = hunger / season;
+      parts.hunger = hunger;
+      // The people they have lost (to raids, hunger, the road, Haven): grief
+      // carries while it fades with the stock.
+      ov.inner = ov.inner || {};
+      var seen = ov.inner.popSeen;
+      if (seen != null && (ov.population | 0) < seen) parts.grief = (C.lost || 0) * (seen - (ov.population | 0));
+      return { parts: parts, push: parts.door + parts.raid + parts.hunger + parts.grief };
+    },
+
+    // foreignCrisisTick: other villages live their own game. A crisis is a
+    // leaky stock of what presses on them (foreignCrisisVitals): it starts
+    // when the stock reaches crisis.at, named for what pressed hardest, and
+    // ends when it has eased below clearAt. Once a day. No roll.
     foreignCrisisTick() {
       var ovs = [];
       try { ovs = this.state.otherVillages || []; } catch (e) { return; }
+      var C = ((((this.data || {}).migration) || {}).crisis) || {};
       for (var i = 0; i < ovs.length; i++) {
         var ov = ovs[i];
         if (!ov || ov.id === HOME) continue;
         var known = false, linked = false;
-        try { known = this.knowsVillage(ov); linked = !!this.linkWith(ov.id); } catch (e) {}
+        try { known = this.knowsVillage(ov); linked = !!this.linkWith(ov.id); } catch (e) { console.warn('[comms] crisis known', e && e.message); }
         if (!known) continue;
+        // Once a day (commsTick rides every part of the day).
+        ov.inner = ov.inner || {};
+        if (ov.inner.crisisDay === _day(this)) continue;
+        ov.inner.crisisDay = _day(this);
+        var vt = this.foreignCrisisVitals(ov);
+        ov.inner.popSeen = ov.population | 0;
+        var x = +((ov.inner.crisisPress || 0) * (1 - (C.fade || 0)) + vt.push).toFixed(4);
+        ov.inner.crisisPress = x;
         if (ov.crisis) {
-          ov.crisis.parts--;
-          if (ov.crisis.parts <= 0) {
+          if (x < (C.clearAt || 0)) {
             ov.crisis = null;
             if (linked) this.say('Word with the traders: ' + (ov.name || 'their') + ' door is clear again. Whatever had them, let go.');
           }
           continue;
         }
-        if (R() < 0.015) {
-          ov.crisis = { kind: 'monster', parts: 2 + Math.floor(R() * 4) };
-          if (linked) this.say('Riders from ' + (ov.name || 'the other fire') + ': something\'s at THEIR door now. They can\'t spare anyone — and they wanted Haven to know first.');
+        if (x >= (C.at || 1)) {
+          var kind = 'door', top = -1;
+          for (var pk in vt.parts) if (vt.parts[pk] > top) { top = vt.parts[pk]; kind = pk; }
+          ov.crisis = { kind: kind === 'door' ? 'monster' : kind, since: _day(this) };
+          var nm = ov.name || 'the other fire';
+          var LINES = {
+            door: 'Riders from ' + nm + ': something\'s at THEIR door now. They can\'t spare anyone — and they wanted Haven to know first.',
+            raid: 'Riders from ' + nm + ': they were raided, and they are still counting what was taken. They can\'t spare anyone.',
+            hunger: 'Riders from ' + nm + ': their stores are scraped bare and the season is against them. They can\'t spare anyone.',
+            grief: 'Riders from ' + nm + ': they have buried too many of their own of late. They can\'t spare anyone.',
+          };
+          if (linked) this.say(LINES[kind] || LINES.door);
         }
       }
     },

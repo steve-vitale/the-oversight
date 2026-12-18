@@ -262,8 +262,15 @@
       try { if (this.recordMoment) this.recordMoment('Haven set ' + a.name + ' against ' + b.name + '.'); } catch (e) { console.warn('[roads] moment', e && e.message); }
       return { ok: true, brokePolity: broke };
     },
-    // feudTick: weekly. Each live feud may flare: one side raids the other,
-    // burning stores and a life. Said through the traders' word.
+    // feudTick: weekly. Each live feud flares when one side's resolve to
+    // raid the other has built (no roll; Steve 2026-12-17: "ver few things
+    // in this should be 'dice3 driven"): each week each side's resolve grows
+    // by weeklyRaidChance x its share of the pair's boldness (who they are,
+    // vaCharacter and who leads them), half again in famine; at 1 it raids.
+    // The raid burns raidPantryLoss of the stores; when the raiders who would
+    // come outnumber the defenders who would stand, the one who stood at the
+    // front (their leader, champion or boldest) dies. Said through the
+    // traders' word.
     feudTick() {
       var F = this.roadsCfg().feud || {};
       var s = this.roadsState(), day = this._roadsDay();
@@ -274,16 +281,34 @@
       for (var i = 0; i < s.feuds.length; i++) {
         var f = s.feuds[i];
         if ((f.until | 0) <= day) continue;
-        if (R() >= (F.weeklyRaidChance || 0)) continue;
-        var atk = R() < 0.5 ? f.a : f.b, def = atk === f.a ? f.b : f.a;
-        var dv = this._roadsVillage(def);
-        if (!dv || dv.extinct) continue;
+        var va = this._roadsVillage(f.a), vb = this._roadsVillage(f.b);
+        if (!va || !vb || va.extinct || vb.extinct) continue;
+        var boldOf = (ov) => {
+          var b = 0.5;
+          try { b = this.vaCharacter ? this.vaCharacter(ov).bold : 0.5; } catch (e) { console.warn('[roads] feud bold', e && e.message); }
+          var lb = b;
+          try { if (this.villageLeaderBold) lb = this.villageLeaderBold(ov); } catch (e) { console.warn('[roads] feud leader', e && e.message); }
+          return Math.max(0.05, (b + lb) / 2);
+        };
+        var ba = boldOf(va), bb = boldOf(vb);
+        f.resolve = f.resolve || { a: 0, b: 0 };
+        f.resolve.a += (F.weeklyRaidChance || 0) * ba / (ba + bb) * (va.famine ? 1.5 : 1);
+        f.resolve.b += (F.weeklyRaidChance || 0) * bb / (ba + bb) * (vb.famine ? 1.5 : 1);
+        var side = f.resolve.a >= 1 && f.resolve.a >= f.resolve.b ? 'a' : f.resolve.b >= 1 ? 'b' : null;
+        if (!side) continue;
+        f.resolve[side] = 0;
+        var atk = f[side], def = side === 'a' ? f.b : f.a;
+        var dv = side === 'a' ? vb : va, av = side === 'a' ? va : vb;
         var lost = Math.round((dv.pantryKcal || 0) * (F.raidPantryLoss || 0));
         dv.pantryKcal = Math.max(0, (dv.pantryKcal || 0) - lost);
+        dv.raidedDay = day;
         var died = 0;
-        if ((dv.population | 0) > 1 && R() < 0.5 && (F.raidDeadMax | 0) > 0) {
+        var came = [], stood = [];
+        try { came = this.villageRaidParty ? this.villageRaidParty(av) : []; stood = this.villageRaidParty ? this.villageRaidParty(dv) : []; } catch (e) { console.warn('[roads] feud parties', e && e.message); }
+        if ((dv.population | 0) > 1 && (F.raidDeadMax | 0) > 0 && came.length > stood.length) {
+          var front = stood[0] || null;
           dv.population = (dv.population | 0) - 1; died = 1;
-          try { if (this._migFace) this._migFace(dv, null); } catch (e) { console.warn('[roads] feud face', e && e.message); }
+          try { if (this._migFace) this._migFace(dv, null, front ? front.id : null); } catch (e) { console.warn('[roads] feud face', e && e.message); }
         }
         f.raids = (f.raids | 0) + 1; n++;
         dv.news = dv.news || [];

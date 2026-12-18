@@ -328,7 +328,18 @@
         // just talk, earn a follower.
         if ((trust[rid] || 10) < 50) continue;
         if (this.npcGoal(rid) === 'alone') continue;
-        if (Math.random() < 0.12) {
+        // No roll (Steve 2026-12-17: "ver few things in this should be
+        // 'dice3 driven"): a person's mind to come along grows each day by
+        // how far their trust runs past the line and who they are
+        // (migration.json followers), and at 1 they say so.
+        const FC = ((((this.data || {}).migration) || {}).followers) || {};
+        let temper = 'steady';
+        try { temper = (this.npcTemper && this.npcTemper(rid)) || 'steady'; } catch (e) { console.warn('[party] follower temper', e && e.message); }
+        const tf = (FC.temper || {})[temper] != null ? FC.temper[temper] : 1;
+        v.followMind = v.followMind || {};
+        v.followMind[rid] = (v.followMind[rid] || 0) + (FC.base || 0) * (1 + ((trust[rid] || 10) - 50) / 50) * tf;
+        if (v.followMind[rid] >= 1) {
+          v.followMind[rid] = 0;
           v.followers.push(rid);
           const dname = this.displayName(rid);
           const lines = [

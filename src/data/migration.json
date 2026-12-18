@@ -77,7 +77,7 @@
     "dailyChance": 0.04,
     "graceDays": 14
   },
-  "_leave": "a Haven villager (never the bearer, never someone away) may walk out on any day, to their home village if it still stands, else to the village with the most people, when their trust is below trustBelow, or below strainedTrustBelow while Haven is crowded (over its housing) or hungry (short each day with under hungryPantryDays of pantry). Captives start at trust 0, so they tend to try for home. No one walks out in their first graceDays in Haven (the founders count from day 1), so the bearer has time to earn them.",
+  "_leave": "a Haven villager (never the bearer, never someone away) walks out, no roll (Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\"), when their mind to go (village.leaveMind, growing each day by dailyChance x (1 + how far under the bar their trust is, as a share of the bar); forgotten once trust is back over the bar) reaches 1, to their home village if it still stands, else to the village with the most people, when their trust is below trustBelow, or below strainedTrustBelow while Haven is crowded (over its housing) or hungry (short each day with under hungryPantryDays of pantry). Captives start at trust 0, so they tend to try for home. No one walks out in their first graceDays in Haven (the founders count from day 1), so the bearer has time to earn them.",
   "rout": {
     "scatterChance": 0.4,
     "pantryTake": 0.3,
@@ -148,7 +148,7 @@
   "family": {
     "dailyChance": 0.004
   },
-  "_family": "PEOPLE LOOKING FOR THEIR FAMILY: each day, each scattered relative of a living Haven villager (state.world.kin, fate 'scattered', not found) may find their own way to Haven with this chance. They arrive, the reunion is said aloud, the kin entry is marked found, and they join Haven. Never the Taken, and never the current bearer's own kin: those stay out in the world for the Long Way Home (nomad.js) to seek.",
+  "_family": "PEOPLE LOOKING FOR THEIR FAMILY: each day, each scattered relative of a living Haven villager (state.world.kin, fate 'scattered', not found) comes nearer to Haven each day, no roll (Steve 2026-12-17): their search grows by dailyChance x (1 + villageNotability / 100), how loudly Haven is talked about on the roads, and at 1 they find it. They arrive, the reunion is said aloud, the kin entry is marked found, and they join Haven. Never the Taken, and never the current bearer's own kin: those stay out in the world for the Long Way Home (nomad.js) to seek.",
   "merge": {
     "collapseAt": 4,
     "famineDays": 10,
@@ -156,7 +156,7 @@
     "proudBelow": 0.7,
     "dailyChance": 0.08
   },
-  "_merge": "A VILLAGE ABOUT TO COLLAPSE MAY COMBINE WITH HAVEN (Steve 2026-11-18). A village down to collapseAt people or fewer asks unless it is warlike or too proud (proud below proudBelow): at the end, grudges matter less than survival. A village in famineDays of famine asks only if it does not hate Haven (opinion at least opinionAtLeast) and is not too proud. It comes to Haven's fire as one petition, all of it (villageAgency openPetition, cause 'collapse'). Admitted, the village is gone into Haven; turned away, they go home.",
+  "_merge": "A VILLAGE ABOUT TO COLLAPSE MAY COMBINE WITH HAVEN (Steve 2026-11-18). A village down to collapseAt people or fewer asks unless it is warlike or too proud (proud below proudBelow): at the end, grudges matter less than survival. A village in famineDays of famine asks only if it does not hate Haven (opinion at least opinionAtLeast) and is not too proud. It comes to Haven's fire as one petition, all of it (villageAgency openPetition, cause 'collapse'). Admitted, the village is gone into Haven; turned away, they go home. No roll (Steve 2026-12-17): a village that would ask swallows its pride a day at a time, dailyChance x 2 x (1 - proud) a day (ov.mergeMind), and asks at 1.",
   "fold": {
     "peopleAtMost": 3,
     "hungryDays": 2,
@@ -166,7 +166,7 @@
     "dailyChance": 0.5,
     "declineCooldown": 10
   },
-  "_fold": "OR VICE VERSA (Steve 2026-11-18): when Haven is about to collapse (peopleAtMost living people besides the bearer, or hungryDays days of an empty pantry), a neighbour that could carry it (hostMin people, not warlike, giving at least givingAtLeast, opinion of Haven at least opinionAtLeast) may offer to take Haven in. Accepted (answerFoldOffer 'join'), the bearer and every living Haven villager move into that village, which becomes home (betrayal adoptJoinedVillage, carry). Declined, the offer may come again after declineCooldown days.",
+  "_fold": "OR VICE VERSA (Steve 2026-11-18): when Haven is about to collapse (peopleAtMost living people besides the bearer, or hungryDays days of an empty pantry), a neighbour that could carry it (hostMin people, not warlike, giving at least givingAtLeast, opinion of Haven at least opinionAtLeast) may offer to take Haven in. Accepted (answerFoldOffer 'join'), the bearer and every living Haven villager move into that village, which becomes home (betrayal adoptJoinedVillage, carry). Declined, the offer may come again after declineCooldown days. No roll (Steve 2026-12-17): the word of Haven's trouble builds at the best such neighbour, dailyChance x (its giving / givingAtLeast) each failing day (state.foldWord, forgotten when Haven stops failing), and it offers at 1.",
   "keep": {
     "atLeast": 4
   },
@@ -249,5 +249,99 @@
       "scavenger": null
     }
   },
-  "_adoptKnow": "THE FAR RECORD'S PEOPLE KNOW THEIR LAND (coordinator 2026-12-16, through people: \"Give an adopted neighbour's people the field tracks and place knowledge their far record implies\"; betrayal.js adoptedKnowFarRecord). When a neighbour becomes the story, each of its people comes to what a home villager knows after as many days as the village lived (byDay, straight lines between the points, held at the last): field-track XP (field for most, expertField for its experts, the first knowledgeProfile.experts seats, measured as the two most practised home villagers), practice in the focus duty (focusTask; practice / expertPractice, the most-practised food duty), the plants of its profile and codex, and that many tiles (places) of its turf (turfRing around the fire, the ground simVillageDay forages) as walked ground, nearest the fire first, with today's expected haul. byDay is the home village measured by scripts/forage-raid-measure.js (knowByDay) on the capable policy, screening seeds 61001-61016, the shipped raid scale, at the days every one of the 16 runs still had a Haven (to day 60; later days hold only the survivors): evidence/2026-12-16/adopt-knowledge."
+  "_adoptKnow": "THE FAR RECORD'S PEOPLE KNOW THEIR LAND (coordinator 2026-12-16, through people: \"Give an adopted neighbour's people the field tracks and place knowledge their far record implies\"; betrayal.js adoptedKnowFarRecord). When a neighbour becomes the story, each of its people comes to what a home villager knows after as many days as the village lived (byDay, straight lines between the points, held at the last): field-track XP (field for most, expertField for its experts, the first knowledgeProfile.experts seats, measured as the two most practised home villagers), practice in the focus duty (focusTask; practice / expertPractice, the most-practised food duty), the plants of its profile and codex, and that many tiles (places) of its turf (turfRing around the fire, the ground simVillageDay forages) as walked ground, nearest the fire first, with today's expected haul. byDay is the home village measured by scripts/forage-raid-measure.js (knowByDay) on the capable policy, screening seeds 61001-61016, the shipped raid scale, at the days every one of the 16 runs still had a Haven (to day 60; later days hold only the survivors): evidence/2026-12-16/adopt-knowledge.",
+  "crisis": {
+    "fade": 0.2,
+    "at": 1,
+    "clearAt": 0.4,
+    "reach": 1,
+    "door": 0.15,
+    "raidDays": 5,
+    "raid": 0.3,
+    "famine": 0.15,
+    "leanDays": 1,
+    "lean": 0.08,
+    "lost": 0.25
+  },
+  "_crisis": "ANOTHER VILLAGE'S CRISIS COMES FROM ITS REAL STATE (Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\"; coordinator 2026-12-17: \"A village's crisis comes from its real state: food, winter, the people it's lost, raids it suffered\"). Read by comms.js foreignCrisisTick/foreignCrisisVitals, once a day for each village Haven knows. What presses on it is a leaky stock (inner.crisisPress x (1 - fade) + push): door per wave of each live monster standing within reach tiles of its fire; raid for raidDays after a raid it suffered (a feud raid, a Haven strike); famine in famine, and lean x (1 - days/leanDays) when its stores are under leanDays of food a head, both divided by Haven's season food factor in the lean season; lost per person it has lost since the day before. At `at` it is in crisis (named for what pressed hardest: something at its door, a raid, hunger, grief), and stays so until the stock eases below clearAt. A village in crisis cannot answer Haven's call for aid or send food. Replaces the old 1.5% roll with a 2-5 part countdown. Agent decisions 2026-12-17: a wave-2 beast at the door brings a crisis in about three days, a wave-1 animal alone never; famine alone does not, famine in the lean season does; four people lost at once do.",
+  "leaderDeath": {
+    "starveDays": 12,
+    "coupAt": 85,
+    "coupDays": 4,
+    "doorDays": 5,
+    "boldAt": 0.7,
+    "runnerDays": 2,
+    "playedOutDays": 10
+  },
+  "_leaderDeath": "A LEADER DIES OF SOMETHING THAT HAPPENED TO THEM (coordinator 2026-12-17; Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\"). Read by villageAgency.js vaLeaderDeathCause. Another village's leader dies when they have gone hungry starveDays days running under a famine (the one who eats last), when the village's tension has stood at coupAt or more for coupDays days (killed in the quarrel at the fire), or, with a leader at least boldAt bold (raidSources villageLeaderBold), when something has stood at the village's door (a monster crisis, crisis above) for doorDays days of their rule (they go out to it). Then the succession: two days of quarrel for each claimant; a linked village's runner reaches Haven runnerDays after the death. An unapproached village's turf wears out under tension 70+ and fragility 0.6+, one playedOutDays-th a day, into famine. Replaces the daily deathP roll (0.08% + 0.6% starving + up to 0.4% tension + 0.4% famine), the 50% runner roll, the 4-9 day succession roll and the 10% played-out-turf roll. Agent decisions 2026-12-17.",
+  "strangers": {
+    "traderPantry": 15000,
+    "desperateDays": 1,
+    "shadyOpinion": -20,
+    "hostileOpinion": -40,
+    "scamReturnDays": 7,
+    "guardAt": 2,
+    "entrepreneurial": [
+      "curious",
+      "bold",
+      "warm"
+    ],
+    "shady": [
+      "hotheaded",
+      "reckless"
+    ],
+    "hostileTempers": [
+      "hotheaded",
+      "reckless",
+      "bold"
+    ],
+    "attackTempers": [
+      "reckless"
+    ],
+    "tempers": {
+      "fleeing": [
+        "anxious",
+        "cautious",
+        "gentle",
+        "warm"
+      ],
+      "scout": [
+        "bold",
+        "stoic",
+        "cautious"
+      ],
+      "trader": [
+        "curious",
+        "warm",
+        "bold"
+      ],
+      "curious": [
+        "curious",
+        "reckless",
+        "bold",
+        "warm"
+      ]
+    }
+  },
+  "_strangers": "VISITORS ARE REAL PEOPLE WITH REASONS (coordinator 2026-12-17: \"Arrivals come from real people with real reasons: where they came from, what drove them, what they heard about Haven\"; Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\"). Read by betrayal.js considerStrangers/strangerFrom and hostileVisitorTick. How much Haven is talked about (villageNotability: past 40, (n - 35)/100 a day) builds a stock of word; at each whole visit someone comes (no daily roll). From the villages that know Haven, the most pressing reason wins: fleeing (their famine or crisis), scout (they are building toward a raid on Haven, raidSources), trader (Haven's stores at traderPantry or more and they have someone of an entrepreneurial temperament), curious; among equals the village whose people came longest ago. The person is a grown adult of that village, not its leader, who has not come before, whose temperament fits the errand (tempers, first fits best); they carry their name, age and temperament, and invited to stay they leave that very village (takeMigrant faceId). With no village that knows Haven, a road person comes while the road has people (roads). What they are follows who they are: entrepreneurial for a trader or an entrepreneurial temperament; desperate when their village is in famine or under desperateDays of food a head; hostile for a hostileTempers temperament from a village at hostileOpinion or worse, or a scout from a village already scouting Haven (raid stage 2); shady when hostile, of a shady temperament, or from a village at shadyOpinion or worse. A discovered, unresolved scam brings the scammer back with the next dealer once scamReturnDays have passed since it. A hostile visitor acts once, only while Haven is thin at home (guardAt able people or fewer, no double watch): the desperate steal, an attackTempers temperament attacks, the rest threaten; the weakest at home is the one cornered; two or more at home see it. Replaces the visitor roll, the type pick, the 25% / 20% / 30% / 3% trait rolls, the 40% scammer roll and the hostile 30% act roll, its act pick, victim pick and 50% witness roll. Agent decisions 2026-12-17.",
+  "followers": {
+    "base": 0.12,
+    "temper": {
+      "reckless": 1.5,
+      "bold": 1.5,
+      "curious": 1.3,
+      "hotheaded": 1.2,
+      "warm": 1.2,
+      "steady": 1,
+      "gentle": 0.9,
+      "stoic": 0.8,
+      "cautious": 0.6,
+      "anxious": 0.5
+    }
+  },
+  "_followers": "A FOLLOWER MAKES UP THEIR MIND (Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\"). Read by party.js followerCheck (before the System, with trust 50+ and a goal other than alone). Each day their mind to come along grows by base x (1 + (trust - 50) / 50) x temper (by temperament; 1 otherwise), and at 1 they say they are coming. A steady person at trust 50 comes after about 8 days, as the old 12% a day did on average; a bold one at trust 80 in 3; an anxious one at 50 in 17. A talker travelling with the bearer gives the check a second pass (party-formal.js).",
+  "commons": {
+    "raidMind": 0.04
+  },
+  "_commons": "A COMMONS RAID IS MADE UP, NOT ROLLED (Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\"). Read by game.js commonsTick/commonsRaid. While a neighbour's tension over the shared ground is 70 or more, its trust in Haven under 15 and there is no deal, its mind to take the ground back grows each day by raidMind x (1 + (tension - 70)/30) x (its boldness + its leader's); past half-way Haven sees torches at the treeline (news); at 1 it comes, unless a double watch stands (or the young-national cooldown holds). A middling village at tension 70 comes about 25 days after the line is crossed (the old 8% a day, at once in about 12; this is slower on purpose, with the warning), a bold one at 100 in about 7. A hungry village (under a day of food a head) carries off its shortfall (500-1500 kcal); a fed one tramples two beds to make its point. Agent decisions 2026-12-17."
 }

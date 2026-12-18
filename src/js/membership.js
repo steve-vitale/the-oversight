@@ -1419,11 +1419,19 @@
         var id = roster[k];
         if (id === this.villagerId || away[id]) continue;
         var tr = t[id] == null ? 20 : t[id];
-        if (tr >= bar) continue;
+        if (tr >= bar) { if (v.leaveMind && v.leaveMind[id]) delete v.leaveMind[id]; continue; }
         var since = ((v.arrivedDay || {})[id]) || 0;
         if (((this.state.scholar || {}).day || 0) < since + (L.graceDays || 0)) continue;
-        if (R() >= (L.dailyChance || 0)) continue;
         if (!this.migrantSources().length && !homeOf[id]) continue;
+        // No roll (Steve 2026-12-17: "ver few things in this should be 'dice3
+        // driven"): their mind to go grows each day by dailyChance x how far
+        // under the bar their trust has fallen (from 1 at the bar to 2 at
+        // nothing), and they go when it reaches 1. Earned back above the
+        // bar, it is forgotten.
+        v.leaveMind = v.leaveMind || {};
+        v.leaveMind[id] = (v.leaveMind[id] || 0) + (L.dailyChance || 0) * (1 + Math.max(0, bar - tr) / Math.max(1, bar));
+        if (v.leaveMind[id] < 1) continue;
+        delete v.leaveMind[id];
         var nm = 'Someone';
         try { nm = String(this.displayName(id)); } catch (e) { console.warn('[membership] leave name', e && e.message); }
         var home = homeOf[id] || null;
@@ -1434,9 +1442,12 @@
       }
     },
     // familyArrivalTick: PEOPLE LOOKING FOR THEIR FAMILY (Steve 2026-11-18).
-    // A scattered relative of a living Haven villager (state.world.kin) may
-    // find their own way to Haven: "If they're out there, they're looking
-    // for me too." They join; the kin entry is found. Never the Taken.
+    // A scattered relative of a living Haven villager (state.world.kin) finds
+    // their own way to Haven: "If they're out there, they're looking for me
+    // too." They join; the kin entry is found. Never the Taken. No roll
+    // (Steve 2026-12-17): each day their search gets dailyChance x how loudly
+    // Haven is talked about on the roads (1 + villageNotability / 100) nearer,
+    // and at 1 they find it (while Haven has room: they wait for it).
     familyArrivalTick() {
       var F = this._migRules().family || {};
       var w = this.state.world;
@@ -1455,7 +1466,11 @@
         if (k.owner === this.villagerId) continue; // the bearer's own kin are the Long Way Home's to seek
         var dead = false;
         try { dead = this.deadMarked ? !!this.deadMarked(k.owner) : false; } catch (e) { console.warn('[membership] kin owner', e && e.message); }
-        if (dead || R() >= F.dailyChance) continue;
+        if (dead) continue;
+        var loud = 0;
+        try { loud = this.villageNotability ? this.villageNotability() : 0; } catch (e) { console.warn('[membership] kin word', e && e.message); }
+        k.search = (k.search || 0) + F.dailyChance * (1 + loud / 100);
+        if (k.search < 1) continue;
         var day = (this.state.scholar || {}).day || 0;
         var nid = 'kin_' + String(k.owner) + '_' + i;
         if (roster.indexOf(nid) >= 0) continue;
@@ -1493,7 +1508,8 @@
     foldOfferTick() {
       var F = this._migRules().fold || {};
       var st = this.state, s = st.scholar || {};
-      if (st.pendingFold || s.joinedVillage || s.exiled || !this.havenFailing()) return null;
+      if (st.pendingFold || s.joinedVillage || s.exiled) return null;
+      if (!this.havenFailing()) { st.foldWord = 0; return null; }
       var day = s.day || 0;
       if (day < (st.foldDeclinedUntil || 0)) return null;
       if (this.tableActive && this.tableActive()) return null;
@@ -1508,7 +1524,15 @@
         if (!ch || ch.giving < (F.givingAtLeast || 0)) continue;
         if (!best || (ov.opinion || 0) > (best.opinion || 0)) best = ov;
       }
-      if (!best || R() >= (F.dailyChance || 0)) return null;
+      // No roll (Steve 2026-12-17): the word of Haven's trouble reaches that
+      // fire and they talk it over: each failing day adds dailyChance x how
+      // giving they are (vaCharacter giving / givingAtLeast); at 1 they come.
+      if (!best) { st.foldWord = 0; return null; }
+      var bch = null;
+      try { bch = this.vaCharacter ? this.vaCharacter(best) : null; } catch (e) { console.warn('[membership] fold word', e && e.message); }
+      st.foldWord = (st.foldWord || 0) + (F.dailyChance || 0) * ((bch && bch.giving) || 0) / Math.max(0.01, F.givingAtLeast || 0.5);
+      if (st.foldWord < 1) return null;
+      st.foldWord = 0;
       var speaker = 'Their speaker';
       try { var fc = this.ensureFaces ? this.ensureFaces(best) : null; if (fc && fc.speaker && fc.speaker.name) speaker = fc.speaker.name; } catch (e) { console.warn('[membership] fold faces', e && e.message); }
       st.pendingFold = { villageId: best.id, villageName: best.name || 'a neighbour', speaker: speaker, day: day };
@@ -1561,7 +1585,11 @@
         var ch = null;
         try { ch = this.vaCharacter ? this.vaCharacter(ov) : null; } catch (e) { console.warn('[membership] merge character', e && e.message); }
         if (ch && ch.proud >= (M.proudBelow != null ? M.proudBelow : 0.7)) continue;
-        if (R() >= (M.dailyChance || 0)) continue;
+        // No roll (Steve 2026-12-17): they swallow their pride a day at a
+        // time: dailyChance x (1 - proud) x 2 a day (the prouder, the
+        // longer), and at 1 they come to Haven's fire.
+        ov.mergeMind = (ov.mergeMind || 0) + (M.dailyChance || 0) * 2 * (1 - ((ch && ch.proud != null) ? ch.proud : 0.5));
+        if (ov.mergeMind < 1) continue;
         var people = [];
         var faces = (ov.roster || []).filter(function (p) { return p && p.alive !== false; });
         for (var n = 0; n < (ov.population | 0); n++) {

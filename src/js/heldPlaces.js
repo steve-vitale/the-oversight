@@ -625,8 +625,26 @@
     }
     return out;
   }
-  // Another haven near a held place goes after it now and then: a real
-  // blow-by-blow fight with their people (fieldFight, aid fighters).
+  // Another haven near a held place goes after it when it has made up its
+  // mind: a real blow-by-blow fight with their people (fieldFight, aid
+  // fighters). No roll (Steve 2026-12-17: "ver few things in this should be
+  // 'dice3 driven"): each day each haven in reach adds havenTry x who they
+  // are (twice their boldness, vaCharacter with whoever leads them) x their
+  // need (1.5 when hungry: famine or under a day of food a head) to its
+  // resolve on that place, and goes at 1; a haven without two people who
+  // would go (villageRaidParty) does not try.
+  function havenTryPush(v) {
+    const C = cfg();
+    let party = 2;
+    try { party = G.villageRaidParty ? G.villageRaidParty(v).length : 2; } catch (e) { warn('haven party', e); }
+    if (party < 2) return 0;
+    let bold = 0.5, lb = 0.5;
+    try { bold = G.vaCharacter ? G.vaCharacter(v).bold : 0.5; } catch (e) { warn('haven bold', e); }
+    try { lb = G.villageLeaderBold ? G.villageLeaderBold(v) : bold; } catch (e) { warn('haven leader', e); }
+    const days = Math.max(0, v.pantryKcal || 0) / (Math.max(1, v.population | 0) * 2000);
+    const need = (v.famine || days < 1) ? 1.5 : 1;
+    return (C.havenTry || 0) * (bold + lb) * need;
+  }
   function havensTry() {
     const C = cfg();
     if (!C) return;
@@ -637,7 +655,10 @@
         Math.max(Math.abs(v.x - p.x), Math.abs(v.y - p.y)) <= C.havenReach);
       for (const v of vs) {
         if (p.cleared) break;
-        if (Math.random() >= C.havenTry) continue;
+        p.havenResolve = p.havenResolve || {};
+        p.havenResolve[v.id] = (p.havenResolve[v.id] || 0) + havenTryPush(v);
+        if (p.havenResolve[v.id] < 1) continue;
+        p.havenResolve[v.id] = 0;
         const def = mdefOf(p.holder.id);
         if (!def) continue;
         const m = { id: def.id, hp: p.holder.hp, maxHp: p.holder.maxHp, tx: p.x, ty: p.y, mx: p.holder.mx, my: p.holder.my, holds: p.id };
@@ -702,6 +723,8 @@
 
   Object.assign(G, {
     heldEnsure, heldPlaceAt: placeAt, heldKnown, heldHereActions, heldAct, heldAlert, heldScout, heldRouteNote, heldMapMarks, heldHearFire,
+    heldHavenTryPush: havenTryPush, // wired-exempt: test seam (scripts/godpath/test-world-causes.js); the game reads it through havensTry
+    heldHavensTry: havensTry, // wired-exempt: test seam; the game runs it each day (endDay wrap below)
     heldReport() { // wired-exempt: measurement read (scripts/test-held-places.js, the held-places sim driver); no game behaviour reads it
       const H = st(), places = heldEnsure();
       const by = {};
