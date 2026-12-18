@@ -888,10 +888,12 @@
           if (this.map && Math.abs((this.map.px || 0) - (cn.x || 0)) + Math.abs((this.map.py || 0) - (cn.y || 0)) <= 1) continue;
           // ONE OF OURS WALKS OVER IT: an errand that ends at the cache or
           // beside it finds the turned earth, and the one there with a
-          // motive digs (cacheAppetite > 1; the strongest first).
+          // motive digs: cacheAppetite above 2.5 (selfish, or pragmatic and
+          // distrustful or desperate; set on 72001-72016 to the old rate of
+          // robberies, 14 vs 12 playloop), the strongest first.
           const hv = this.state.village;
           const there = this.cacheOutNear(c, 1).map(o => o.id)
-            .filter(id => this.cacheAppetite(id, hv) > 1)
+            .filter(id => this.cacheAppetite(id, hv) > 2.5)
             .sort((a, b) => this.cacheAppetite(b, hv) - this.cacheAppetite(a, hv) || (a < b ? -1 : a > b ? 1 : 0));
           if (there.length) { this.resolveCacheRobbery(c, hv, there[0]); continue; }
           // ANOTHER FIRE'S PEOPLE: an old haven's or a neighbour's ranging

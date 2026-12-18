@@ -92,6 +92,9 @@ function wild(G, from, minD) {
       let c = mk('gen');
       G.dailyCacheCheck();
       const generousLeaves = !c.found;
+      per(a).sharing = 'pragmatic';
+      G.dailyCacheCheck();
+      const pragmaticLeaves = !c.found;
       per(a).sharing = 'selfish';
       G.map.px = at.x; G.map.py = at.y;
       G.dailyCacheCheck();
@@ -105,9 +108,10 @@ function wild(G, from, minD) {
       v.away = { [a]: { purpose: 'forage', nx: at.x, ny: at.y }, [b]: { purpose: 'water', nx: at.x + 1, ny: at.y } };
       G.dailyCacheCheck();
       const d = (G.state.codex.doubts || []).find(x => x.theft && x.theft.cacheId === 'seen');
-      return { generousLeaves, guarded, robbedBy, a, unseen, seenBy: d && d.theft.witness, b, onRobber: d && d.vid };
+      return { generousLeaves, pragmaticLeaves, guarded, robbedBy, a, unseen, seenBy: d && d.theft.witness, b, onRobber: d && d.vid };
     });
     T.ok('a generous villager whose errand ends at the cache leaves it', cache[0].generousLeaves, JSON.stringify(cache[0]));
+    T.ok('a pragmatic one who trusts you (appetite 2) leaves it too: digging takes more motive', cache[0].pragmaticLeaves, JSON.stringify(cache[0]));
     T.ok('you standing at it guard it', cache[0].guarded, JSON.stringify(cache[0]));
     T.ok('a selfish one whose errand ends there digs it up', cache[0].robbedBy === cache[0].a, JSON.stringify(cache[0]));
     T.ok('with nobody else out there, nobody saw (no doubt planted)', cache[0].unseen, JSON.stringify(cache[0]));

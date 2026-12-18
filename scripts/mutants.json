@@ -5277,7 +5277,7 @@
    "area": "brain",
    "why": "anyone whose errand ends at a cache digs it up, motive or not; test-villager-loss-causes.js must see a generous villager leave it",
    "file": "src/js/storage.js",
-   "find": ".filter(id => this.cacheAppetite(id, hv) > 1)",
+   "find": ".filter(id => this.cacheAppetite(id, hv) > 2.5)",
    "replace": ".filter(id => true)",
    "checks": [
     {
@@ -5495,6 +5495,20 @@
     }
    ],
    "mustKill": "Steve: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "loss-cache-low-motive",
+   "area": "brain",
+   "why": "anyone with a little motive (appetite above 1, e.g. a trusting pragmatic) digs up your cache on the way past; test-villager-loss-causes.js must see a pragmatic who trusts you leave it",
+   "file": "src/js/storage.js",
+   "find": ".filter(id => this.cacheAppetite(id, hv) > 2.5)",
+   "replace": ".filter(id => this.cacheAppetite(id, hv) > 1)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
   }
  ]
 }
