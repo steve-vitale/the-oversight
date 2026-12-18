@@ -9557,6 +9557,71 @@
      "cmd": "scripts/test-muster-partial.js"
     }
    ]
+  },
+  {
+   "id": "triage-anyone-tends",
+   "area": "food",
+   "why": "anyone at Haven runs the tents, skill or not, so triage works with no tender",
+   "file": "src/js/safetynets.js",
+   "find": "        if (sk < TRIAGE.tendBar) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-survival-triage.js"
+    }
+   ]
+  },
+  {
+   "id": "triage-skill-ignored",
+   "area": "food",
+   "why": "the tents give the whole care whoever runs them, a natural's hands the same as a healer's",
+   "file": "src/js/safetynets.js",
+   "find": "      var K = tender.k;",
+   "replace": "      var K = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-survival-triage.js"
+    }
+   ]
+  },
+  {
+   "id": "triage-no-tender-still-pays",
+   "area": "food",
+   "why": "with no tender the tents still go up and spend the pantry",
+   "file": "src/js/safetynets.js",
+   "find": "      if (!tender.ok) { this.say(",
+   "replace": "      if (false) { this.say(",
+   "checks": [
+    {
+     "cmd": "scripts/test-survival-triage.js"
+    }
+   ]
+  },
+  {
+   "id": "triage-card-ignores-tender",
+   "area": "food",
+   "why": "the relief card offers the tents with nobody who can tend",
+   "file": "src/js/havenLife.js",
+   "find": "          const ok = !!(td && td.ok);",
+   "replace": "          const ok = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-survival-triage.js"
+    }
+   ]
+  },
+  {
+   "id": "triage-severe-any-hands",
+   "area": "food",
+   "why": "a natural's tents step the severe back from the brink, the healer's work",
+   "file": "src/js/safetynets.js",
+   "find": "          if (sev >= 2 && K >= 1) {",
+   "replace": "          if (sev >= 2) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-survival-triage.js"
+    }
+   ]
   }
  ]
 }

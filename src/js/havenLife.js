@@ -179,7 +179,14 @@
     { kind: 'relief', when: G => G.state.relief,
       ask: (G, p) => {
         const used = p.used || {}, choices = [];
-        if (!used.triage) choices.push(ch('triage', 'Triage tents (800 kcal)', 'From the pantry; the sick mend 2 days sooner'));
+        // The tents are the tender's work (safetynets.js triageTender): the
+        // row names who runs them; with nobody who can tend, it is closed.
+        if (!used.triage) {
+          let td = null;
+          try { td = G.triageTender ? G.triageTender() : null; } catch (e) { console.warn('[havenLife] tender', e && e.message); }
+          const ok = !!(td && td.ok);
+          choices.push(ch('triage', 'Triage tents (800 kcal)', ok ? `${td.name} tends; the sick mend ${Math.round(2 * td.k) === 1 ? 'a day' : Math.round(2 * td.k) + ' days'} sooner` : '', ok, ok ? '' : ((td && td.why) || 'No one to tend')));
+        }
         if (!used.rations) choices.push(ch('rations', 'Rationing vote', 'Half rations, 3 days: hungry, mood strained'));
         // The hunt is the hunt duty (safetynets.js reliefHuntPlan): the best
         // hunters are asked onto it and may refuse; nothing is made at the

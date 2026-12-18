@@ -125,7 +125,7 @@ Systems: 171. Reached from the play loop: 68. Classic screens only: 38. Engine o
 | relay-dialogue | `relay-dialogue.js` | play-loop | 4/11 | 0 |
 | roads | `roads.js` | play-loop | 1/14 | 0 |
 | runRecords | `records.js` | engine | 0/7 | 0 |
-| safety-nets | `safetynets.js` | play-loop | 9/22 | 0 |
+| safety-nets | `safetynets.js` | play-loop | 10/23 | 0 |
 | scaleDiscovery | `scaleDiscovery.js` | engine | 0/2 | 0 |
 | scatter | `scatter.js` | play-loop | 5/12 | 0 |
 | shelter | `shelter.js` | play-loop | 8/16 | 0 |

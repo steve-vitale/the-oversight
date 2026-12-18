@@ -448,7 +448,11 @@
       if (rel) {
         const used = rel.used || {};
         const sickN = Object.keys((Game.state.village || {}).sick || {}).length;
-        const triageBtn = !used.triage ? ` <button class="btn sm" data-beat="rel:triage" title="800 kcal from the pantry; the sick mend 2 days sooner">⛺ Triage tents (800 kcal)</button>` : '';
+        // The tents are the tender's work (safetynets.js triageTender).
+        let tender = null;
+        try { tender = Game.triageTender ? Game.triageTender() : null; } catch (e) { console.warn('[relief] tender', e && e.message); }
+        const tOk = !!(tender && tender.ok);
+        const triageBtn = !used.triage ? ` <button class="btn sm" data-beat="rel:triage"${tOk ? '' : ' disabled'} title="${esc(tOk ? '800 kcal from the pantry; ' + tender.name + ' tends' : ((tender && tender.why) || 'No one to tend'))}">⛺ Triage tents (800 kcal)</button>` : '';
         const rationsBtn = !used.rations ? ` <button class="btn sm ghost" data-beat="rel:rations" title="Half rations, 3 days, everyone: the bins stretch, people go hungry, mood to strained">🗳️ Rationing vote</button>` : '';
         // The hunt is the hunt duty (safetynets.js reliefHuntPlan): the best
         // hunters are asked onto it. The rally the speech offers has its button.
