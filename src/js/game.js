@@ -7,6 +7,7 @@
 //   - doAction(actionId)
 //   - sleep()
 //   - eat()
+//   - settleBodyCaps() -> after the ability set changes, health and belly are held to the caps they now have
 //   - eatOne(idx)
 //   - hurtFromStarvation(personId, damage) -> unmitigated NPC meal/famine damage, personal refusals and one death announcement
 //   - hostFeast(opts) -> feast report (feast ritual: guest list, real pantry cost, quality formula, broadcast beats, grantFeastBuff contract)
@@ -14063,7 +14064,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // while saying "you get the berries" is a lie and a punishment.
         const pickedClean = t.detailRegrow && t.detailRegrow[key];
         if (!pickedClean && secret && secret.thorns) {
-          this.state.scholar.kcal -= 20; // thorns scratch
+          // KCAL FLOOR (w14 2026-12-18): a field cost spends what the belly
+          // holds and stops at empty, like every other paid action; hunger past
+          // empty is the night's starvation, never a negative bar.
+          this.state.scholar.kcal = Math.max(0, (this.state.scholar.kcal || 0) - 20); // thorns scratch
           this.say('Thorns. You get the berries, but they take a little blood. (-20 kcal)');
         }
         return this.doAction('forage', { cx, cy });
@@ -14085,7 +14089,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say('The rubble shifts under you. Careful.');
           // 20% chance of minor injury
           if (Math.random() < 0.2) {
-            this.state.scholar.kcal -= 50;
+            this.state.scholar.kcal = Math.max(0, (this.state.scholar.kcal || 0) - 50);
             this.say('A stone slips — your ankle twists. (-50 kcal)');
           }
         }
@@ -29318,7 +29322,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const gearDef = !item.medType && (this.data.items || []).find(i => i.id === lootId);
           if (gearDef) {
             scholar.inventory.push({ itemId: lootId, units: 1, kcalEach: 0, spoilDay: 9999, name: gearDef.name, unit: 'piece', kg: gearDef.kg || item.kg || 0.5 });
-            scholar.kcal -= 100;
+            scholar.kcal = Math.max(0, (scholar.kcal || 0) - 100);
             this.say(`You ${isCache ? 'dig out the stash' : 'pry open a ' + (isBld ? 'cabinet' : 'cupboard')}: ${gearDef.name}. ${item.text}` + (t.loot.length ? '' : (isCache ? ' That\'s everything. This cache is done.' : isBld ? ' That\'s everything. This building is done.' : ' That\'s everything. This house is done.')));
             this.tele('scavenge', { item: gearDef.name, kcal: 0, lootLeft: t.loot.length, packKg: Math.round(this.packWeight() * 10) / 10 });
             return this.tickAction(64) || this.status();
@@ -29357,7 +29361,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               this.say(`Taste vision: behind the loose panel — ${bonus.name}. The walls were right.`);
             } else if (bonus) t.loot.unshift(bonusId);
           }
-          scholar.kcal -= 100;
+          scholar.kcal = Math.max(0, (scholar.kcal || 0) - 100);
           msg = `You ${isCache ? 'dig out the stash' : 'pry open a ' + (isBld ? 'cabinet' : 'cupboard')}: ${item.name}${item.kcal ? ` (+${item.kcal} kcal)` : ''}. ${item.text}` + (t.loot.length ? '' : (isCache ? ' That\'s everything. This cache is done.' : isBld ? ' That\'s everything. This building is done.' : ' That\'s everything. This house is done.'));
           this.say(msg);
           this.tele('scavenge', { item: item.name, kcal: item.kcal, lootLeft: t.loot.length, packKg: Math.round(this.packWeight() * 10) / 10 });
@@ -29654,7 +29658,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             scholar.inventory.push({ plantId: 'rare_herb', harvestShares: this.harvestOrigin(this.villagerId), units: 1, kcalEach: 300, spoilDay: scholar.day + 4, name: this.plantKnown('rare_herb') ? rp.name : (rp.description || 'unfamiliar plant'), unit: 'bundle', prep: 'Potent. The Codex is interested.', kg: 0.3 });
           }
         }
-        scholar.kcal -= S.calories.ACTION_COSTS.forage;
+        // KCAL FLOOR (w14 2026-12-18): the sweep spends what the belly holds
+        // and stops at empty (fieldDo patch at 43 kcal read -17 before).
+        scholar.kcal = Math.max(0, (scholar.kcal || 0) - S.calories.ACTION_COSTS.forage);
         // THE MESSAGE: honest. Named hauls for what you knew; lumps for what
         // you didn't. Blind sweeps say so; deliberate ones feel it.
         const knownBits = [], unknownBits = [];
@@ -31925,6 +31931,38 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } catch (e) {}
       sch.activeSynergies = active;
+      // The ability set just changed: a body whose caps shrank holds no more
+      // than its caps (settleBodyCaps).
+      this.settleBodyCaps();
+    },
+
+    // settleBodyCaps (w14 2026-12-18): letting an ability or a synergy go can
+    // lower maxHealth (Survivor +10, Perfect Chrysalis +25) or the belly's
+    // cap (Deep Reserves x5, Extra Stomach, War Chest). The body keeps what it
+    // can hold and no more, said aloud: health 110 of 100 and a 12,000 kcal
+    // belly on a 2,400 kcal cap were ledgers past their own limits. Out of a
+    // fight only: in a fight the fighter's own hp and max are the truth.
+    // Only a cap that shrank since the last settle holds the body down: a
+    // gained ability, or a cap that did not move, leaves the body as it is
+    // (the caps last seen are kept on Game in memory, never in the save; the
+    // load recompute sets them, so a save's own state is never trimmed).
+    settleBodyCaps() {
+      const sch = this.state && this.state.scholar;
+      if (!sch || (this.inCombat && this.inCombat())) return;
+      const mh = this.maxHealth();
+      const cap = this.kcalCap();
+      const seen = this._bodyCapsSeen;
+      this._bodyCapsSeen = { sch, mh, cap };
+      if (!seen || seen.sch !== sch) return;
+      if (mh < seen.mh && (sch.health || 0) > mh) {
+        sch.health = mh;
+        this.say(`Your body settles to what it can hold now: ${mh} health at most.`);
+      }
+      if (cap < seen.cap && (sch.kcal || 0) > cap) {
+        const lost = Math.round(sch.kcal - cap);
+        sch.kcal = cap;
+        this.say(`Your belly can't bank what it held: ${lost.toLocaleString()} kcal over its ${cap.toLocaleString()} kcal cap are burned away.`);
+      }
     },
 
     // hasSynergy: is this synergy currently resonating?
