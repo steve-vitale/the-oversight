@@ -199,6 +199,40 @@ const plan = over => Object.assign(JSON.parse(JSON.stringify(BS.REFERENCE)), ove
     const rep = det.report();
     ok('controls: fights that cost HP, hungry and thirsty days that move raise no flag', !rep.flags.length, JSON.stringify(rep.flags));
   }
+  // A pack far past its cap: a whole carcass is the designed soft overload
+  // (never refused, paid by the burden tier), anything else still flags.
+  for (const [what, item, want] of [
+    ['a 40 kg carcass on a 24 kg pack is the designed haul, not flagged', { name: 'Elk (carcass)', foodKind: 'meat', foodState: 'carcass', kcalEach: 40000, units: 1, kg: 40 }, false],
+    ['control: 40 kg of stone on a 24 kg pack is flagged over_cap', { itemId: 'stone', name: 'Stone', units: 40, kg: 1 }, true],
+  ]) {
+    const { Game: G3 } = await loadGame({ seed: seed + 2 });
+    await quietLog(() => setupGame(G3, 'Columbus, Ohio'));
+    const s = G3.state.scholar;
+    const det = XD.attach(G3);
+    s.inventory.push(Object.assign({ spoilDay: 9999 }, item));
+    det.onDaily();
+    const packed = det.report().flags.some(f => f.kind === 'over_cap' && f.key === 'pack');
+    ok(what, packed === want, JSON.stringify({ packKg: G3.packWeight(), cap: G3.packCapacity(), flags: det.report().flags.map(f => f.kind + ':' + f.key) }));
+  }
+
+  // A belly a fallen cap left above it keeps what it holds and burns it down
+  // (settleBodyCaps): draining over the cap is not flagged; rising over it is.
+  for (const [what, path2, want] of [
+    ['a belly over a fallen cap that burns down is not flagged', [12000, 9000, 7000], false],
+    ['control: a belly that rises while over its cap is flagged over_cap', [12000, 9000, 9500], true],
+  ]) {
+    const { Game: G4 } = await loadGame({ seed: seed + 3 });
+    await quietLog(() => setupGame(G4, 'Columbus, Ohio'));
+    const s = G4.state.scholar;
+    s.kcal = path2[0];
+    G4.kcalCap = () => 12000;
+    const det = XD.attach(G4);
+    det.onDaily();
+    G4.kcalCap = () => 2400;
+    for (const k of path2.slice(1)) { s.kcal = k; det.onDaily(); }
+    const over = det.report().flags.some(f => f.kind === 'over_cap' && f.key === 'kcal');
+    ok(what, over === want, JSON.stringify(det.report().flags.map(f => f.kind + ':' + f.key)));
+  }
 
   // ---- 6. The search's power score ----
   {

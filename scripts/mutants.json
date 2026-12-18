@@ -9044,6 +9044,188 @@
      "cmd": "scripts/godpath/test-haven-work.js"
     }
    ]
+  },
+  {
+   "id": "body-forage-below-empty",
+   "area": "food",
+   "why": "the forage sweep's kcal cost runs the belly below empty (the -17 after fieldDo:patch)",
+   "file": "src/js/game.js",
+   "find": "scholar.kcal = Math.max(0, (scholar.kcal || 0) - S.calories.ACTION_COSTS.forage);",
+   "replace": "scholar.kcal -= S.calories.ACTION_COSTS.forage;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-caps-unsettled",
+   "area": "food",
+   "why": "letting an ability go leaves health and belly past the caps it no longer gives (110 of 100, 12,000 on 2,400)",
+   "file": "src/js/game.js",
+   "find": "      sch.activeSynergies = active;\n      // The ability set just changed: a body whose caps shrank holds no more\n      // than its caps (settleBodyCaps).\n      this.settleBodyCaps();",
+   "replace": "      sch.activeSynergies = active;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-health-over-max",
+   "area": "food",
+   "why": "health stays past the maximum the body now has",
+   "file": "src/js/game.js",
+   "find": "      if (mh < seen.mh && (sch.health || 0) > mh) {\n        sch.health = mh;",
+   "replace": "      if (mh < seen.mh && (sch.health || 0) > mh) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-belly-burned-away",
+   "area": "food",
+   "why": "a fallen belly cap burns the food already in the belly (Steve: realism; food banked in a body does not vanish)",
+   "file": "src/js/game.js",
+   "find": "        const over = Math.round(sch.kcal - cap);",
+   "replace": "        const over = Math.round(sch.kcal - cap); sch.kcal = cap;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-belly-intake-past-cap",
+   "area": "food",
+   "why": "an intake raises a belly that is already over its cap",
+   "file": "src/js/food.js",
+   "find": "      return Math.min(next, Math.max(this.kcalCap(), s.kcal || 0));",
+   "replace": "      return (s.kcal || 0) > this.kcalCap() ? next : Math.min(next, this.kcalCap());",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-belly-eat-snaps-to-cap",
+   "area": "food",
+   "why": "eating with a belly over a fallen cap snaps it down to the cap (burns it)",
+   "file": "src/js/game.js",
+   "find": "      if (scholar.kcal > cap) scholar.kcal = Math.max(cap, Math.min(scholar.kcal, eatKcalBefore));",
+   "replace": "      if (scholar.kcal > cap) scholar.kcal = cap;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "exploit-detector-belly-drain-flagged",
+   "area": "instruments",
+   "why": "the detector flags a belly burning down over a fallen cap",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "      if (prevKcal == null || (s.kcal || 0) > prevKcal) chk(",
+   "replace": "      if (true) chk(",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ]
+  },
+  {
+   "id": "body-caps-trim-on-gain",
+   "area": "food",
+   "why": "a body already past its max health is trimmed when an ability is gained and no cap fell",
+   "file": "src/js/game.js",
+   "find": "      if (mh < seen.mh && (sch.health || 0) > mh) {",
+   "replace": "      if ((sch.health || 0) > mh) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-molt-heals-to-relic-max",
+   "area": "food",
+   "why": "Molt by hand heals to the maximum the shed relic gave (110 of 100)",
+   "file": "src/js/abilityActions.js",
+   "find": "      var had = s.equipped && Object.keys(s.equipped).length;\n      s.equipped = {};\n      // Whole in the new skin, which wears nothing: full is the maximum\n      // without the gear left behind (a bonded relic's +10 stays in the old\n      // skin; w14 2026-12-18, it read 110 of 100).\n      s.health = game.maxHealth();",
+   "replace": "      s.health = game.maxHealth();\n      var had = s.equipped && Object.keys(s.equipped).length;\n      s.equipped = {};",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-death-molt-heals-to-relic-max",
+   "area": "food",
+   "why": "Molt cheating death heals to the maximum the shed relic gave (110 of 100)",
+   "file": "src/js/game.js",
+   "find": "        const eq = s.equipped || {};\n        s.equipped = {};\n        // Whole in the new skin, which wears nothing: full is the maximum\n        // without the gear left behind (a bonded relic's +10 stays in the\n        // old skin; w14 2026-12-18, it read 110 of 100).\n        s.health = this.maxHealth();",
+   "replace": "        s.health = this.maxHealth();\n        const eq = s.equipped || {};\n        s.equipped = {};",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-caps-not-settled-between-actions",
+   "area": "food",
+   "why": "a cap that fell outside the ability set (a relic gone) is never settled",
+   "file": "src/js/game.js",
+   "find": "      // ability let go (settleBodyCaps: only a fallen cap trims health).\n      this.settleBodyCaps();",
+   "replace": "      // ability let go (settleBodyCaps: only a fallen cap trims health).",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-relic-pack-loses-bonus",
+   "area": "food",
+   "why": "a bonded relic in the pack no longer counts, so unequipping it drops max health under the body",
+   "file": "src/js/engine/modifiers.js",
+   "find": "    const relicHolders = (scholar.inventory || []).concat(Object.values(scholar.equipped || {}));",
+   "replace": "    const relicHolders = Object.values(scholar.equipped || {});",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-feast-raises-belly-cap",
+   "area": "food",
+   "why": "a feast surge raises the belly cap, so its expiry would leave the belly over",
+   "file": "src/js/food.js",
+   "find": "      return Math.round(2400 * mult * this.bankMult());",
+   "replace": "      return Math.round(2400 * mult * this.bankMult() * (this.feastedActive && this.feastedActive() ? 1.5 : 1));",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "exploit-detector-carcass-haul",
+   "area": "instruments",
+   "why": "the detector flags a hauled carcass, the designed soft overload, as a pack past its cap",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "chk('pack', st.packKg - carcassKg(s), st.packCap, 0.5);",
+   "replace": "chk('pack', st.packKg, st.packCap, 0.5);",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ]
   }
  ]
 }
