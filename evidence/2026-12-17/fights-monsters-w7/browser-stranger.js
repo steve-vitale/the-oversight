@@ -155,24 +155,91 @@ async function run(browser, base, w, h) {
   const sb = await screen();
   log.push({ sceneB: sb });
   await shot('b-cruel');
-  result.b = { fits: sb.scrollH <= sb.innerH, rows: sb.buttons.filter(x => x.sd).map(x => x.sd + (x.inView ? '' : '(off)')) };
+  result.b = { fits: sb.scrollH <= sb.innerH, rows: sb.buttons.filter(x => x.sd).map(x => x.sd + (x.inView ? '' : '(off)')), leaveRows: sb.buttons.filter(x => x.sd === 'home' || x.sd === 'go').map(x => x.t) };
+  // Turning to go in an armed hunter's sight: they raise the beam (the
+  // seen telegraph), and you are still on the place.
+  if (await tap('[data-pl-sd="home"]')) {
+    await page.waitForTimeout(600);
+    const sr = await screen();
+    result.b.turnToGo = { at: sr.at, stranger: sr.stranger, combat: sr.combat, line: sr.line, rows: sr.buttons.filter(x => x.sd).map(x => x.sd + ':' + x.t.slice(0, 60)), fits: sr.scrollH <= sr.innerH };
+    await shot('b-raised-standoff');
+  }
   if (await tap('[data-pl-sd="strike"]')) {
     await page.waitForTimeout(1200);
     const turns = [];
     for (let i = 0; i < 14; i++) {
       const f = await screen();
       if (!f.combat) { turns.push({ end: true, line: f.line, hp: f.hp }); break; }
+      if (i === 0) { await shot('b-fight-open'); result.b.open = { screen: f.screen, hp: f.hp, fight: f.fight, line: f.line, log: f.log, bodyClass: await page.evaluate(() => document.body.className + ' | ' + [...document.querySelectorAll('body > *')].filter(e => e.offsetParent || e.tagName === 'MAIN').map(e => e.tagName + '#' + e.id + '.' + e.className).join(' ').slice(0, 300)) }; }
       const clear = f.buttons.find(x => x.fc === 'move:clear');
-      turns.push({ i, hp: f.fight && f.fight.you && f.fight.you.hp, maxHp: f.fight && f.fight.you && f.fight.you.maxHp, telegraph: f.fight && f.fight.telegraph, mine: f.fight && f.fight.mine, clear: clear || null, fits: f.scrollH <= f.innerH, log: f.log });
+      turns.push({ i, screen: f.screen, fcs: f.buttons.map(x => x.fc).filter(Boolean), hp: f.fight && f.fight.you && f.fight.you.hp, maxHp: f.fight && f.fight.you && f.fight.you.maxHp, telegraph: f.fight && f.fight.telegraph, mine: f.fight && f.fight.mine, clear: clear || null, fits: f.scrollH <= f.innerH, log: f.log });
       if (clear && !result.b.clearShot) { await shot('b-raised'); result.b.clearShot = true; result.b.raised = { clear, fits: f.scrollH <= f.innerH, log: f.log, hp: f.fight.you.hp }; }
       if (clear && clear.inView) { await tap('[data-pl-fc="move:clear"]'); await page.waitForTimeout(400); }
-      const ended = await page.evaluate(() => [...document.querySelectorAll('[data-pl-fc]')].find(e => e.offsetParent && /^end/.test(e.dataset.plFc)));
+      const ended = await page.evaluate(() => !![...document.querySelectorAll('[data-pl-fc]')].find(e => e.offsetParent && /^end/.test(e.dataset.plFc)));
       if (ended) { await tap('[data-pl-fc^="end"]'); } else await page.waitForTimeout(800);
       await page.waitForTimeout(1200);
       const g = await screen();
       if (result.b.raised && !result.b.afterBeam && g.fight && !(g.fight.telegraph && g.fight.telegraph.seen)) { result.b.afterBeam = { hp: g.fight.you && g.fight.you.hp, log: g.log }; await shot('b-after-beam'); }
     }
     result.b.turns = turns;
+  }
+  // ---- Scene C: Loom in a fight (PREPARED: any fight ended, the bearer
+  // given fear_aura in chooseAbility's shape, a hushwolf fight started on
+  // this place with the game's own startCombat) ----
+  const c = await page.evaluate(() => {
+    const G = Scattering.Game, s = G.state.scholar;
+    if (G.tbfight && !G.tbfight.over) G.tbEnd('fled');
+    G.state.strangerNear = null;
+    s.health = s.maxHealth || 100;
+    s.abilities = s.abilities || [];
+    if (!s.abilities.some(a => a.id === 'fear_aura')) { const d = G.data.abilities.find(a => a.id === 'fear_aura') || {}; s.abilities.push({ id: 'fear_aura', name: d.name || 'fear_aura', desc: d.description || '', level: 1, xp: 0 }); }
+    s.kcal = Math.max(s.kcal || 0, 1500);
+    const ok = G.startCombat('hushwolf');
+    Scattering.ui.rerender();
+    return { ok: !!ok, fight: !!(G.inCombat && G.inCombat()) };
+  });
+  log.push({ preparedC: c });
+  await page.waitForTimeout(800);
+  result.c = { prepared: c };
+  for (let i = 0; i < 6; i++) {
+    const f = await screen();
+    if (i === 0) await shot('c-fight-open');
+    if (!f.combat) break;
+    const mine = await page.evaluate(() => Scattering.Game.tbIsPlayerTurn && Scattering.Game.tbIsPlayerTurn());
+    if (!mine) { await page.waitForTimeout(1200); continue; }
+    let loom = f.buttons.find(x => x.fc && /fear_aura\.loom/.test(x.fc));
+    if (!loom && f.buttons.some(x => /More choices/.test(x.t))) { await tap('[data-pl-fcmore]'); loom = (await screen()).buttons.find(x => x.fc && /fear_aura\.loom/.test(x.fc)); }
+    result.c.offered = loom || null;
+    if (!loom) { result.c.fcs = (await screen()).buttons.map(x => x.fc).filter(Boolean); break; }
+    await shot('c-loom-offered');
+    const before = await page.evaluate(() => { const G = Scattering.Game, p = G.tbFighter('p'), m = G.tbfight.fighters.find(x => x.kind === 'monster'); return { d: Math.max(Math.abs(p.mx - m.mx), Math.abs(p.my - m.my)) }; });
+    await tap(`[data-pl-fc="${loom.fc}"]`);
+    await page.waitForTimeout(800);
+    const after = await screen();
+    const d1 = await page.evaluate(() => { const G = Scattering.Game; if (!G.tbfight || G.tbfight.over) return null; const p = G.tbFighter('p'), m = G.tbfight.fighters.find(x => x.kind === 'monster'); return m ? { d: Math.max(Math.abs(p.mx - m.mx), Math.abs(p.my - m.my)), hesitate: !!m.loomHesitate, cornered: !!m.loomCornered } : null; });
+    result.c.used = { before, after: d1, log: after.log, line: after.line, fits: after.scrollH <= after.innerH };
+    await shot('c-after-loom');
+    break;
+  }
+  // The live fight here is the grid screen (body.pl-fight), not the play
+  // loop's choice list: the Loom is under Actions. Tap it there.
+  if (!result.c.used) {
+    const gridMine = await page.evaluate(() => { const G = Scattering.Game; return !!(G.tbfight && !G.tbfight.over && G.tbIsPlayerTurn && G.tbIsPlayerTurn()); });
+    result.c.grid = { mine: gridMine };
+    if (gridMine && await tap('button', 'Actions')) {
+      await page.waitForTimeout(500);
+      await shot('c-actions');
+      const offered = await page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => b.innerText.replace(/\s+/g, ' ').trim()).filter(x => /loom/i.test(x)));
+      result.c.grid.loomButtons = offered;
+      if (offered.length) {
+        const before = await page.evaluate(() => { const G = Scattering.Game, p = G.tbFighter('p'), m = G.tbfight.fighters.find(x => x.kind === 'monster'); return { d: Math.max(Math.abs(p.mx - m.mx), Math.abs(p.my - m.my)) }; });
+        await tap('button', offered[0].split(' ')[0]);
+        await page.waitForTimeout(900);
+        await shot('c-after-loom');
+        const after = await page.evaluate(() => { const G = Scattering.Game; const f = G.tbfight; const out = { log: (G.log || []).slice(-4).map(x => String(x.text || x.msg || x).slice(0, 200)) }; if (f && !f.over) { const p = G.tbFighter('p'), m = f.fighters.find(x => x.kind === 'monster'); if (m) Object.assign(out, { d: Math.max(Math.abs(p.mx - m.mx), Math.abs(p.my - m.my)), hesitate: !!m.loomHesitate, cornered: !!m.loomCornered }); } return out; });
+        result.c.grid.used = { before, after };
+      }
+    }
   }
   result.touches = await page.evaluate(() => ({ n: (window.fieldTouches || []).length, untrusted: (window.fieldTouches || []).filter(t => !t.trusted).length }));
   result.errors = errors;
