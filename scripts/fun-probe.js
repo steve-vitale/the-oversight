@@ -30,6 +30,9 @@
 //   BRANCH_OFFER=<day>:<rank>       at the first System offer on or after
 //                     <day>, take the offered card at <rank> instead of the
 //                     policy's pick
+//   NO_FOOD_DAYS=1                  the dawn never offers a forage or hunt
+//                     day (journeyKinds without them): does Haven eat
+//                     without the player's own food days?
 //   PLAYLOOP_FORCE_KIND / PLAYLOOP_FORCE_STANDOFF are read by the play-loop
 //                     policy itself (scripts/policies/playloop.js)
 //   STOP_DAY=<day>    end the loop at that game day (branch runs need only
@@ -308,7 +311,7 @@ function wrapPolicy(base, F, onDaily) {
 
 function burnDice(n) { for (let i = 0; i < n; i++) Math.random(); }
 
-async function probe({ seed, policy: policyName, days, origin, observer = true, landing, diceBurn = 0, diceAt = 0, branchOffer = null, stopDay = 0 }) {
+async function probe({ seed, policy: policyName, days, origin, observer = true, landing, diceBurn = 0, diceAt = 0, branchOffer = null, stopDay = 0, noFoodDays = false }) {
   const cat = L.catalog(ROOT);
   const base = SV.policyFor(policyName);
   const { Game: G } = await loadGame({ seed, fullTelemetry: true, landing: landing || undefined });
@@ -332,6 +335,10 @@ async function probe({ seed, policy: policyName, days, origin, observer = true, 
       }
       return ca.apply(this, arguments);
     };
+  }
+  if (noFoodDays && typeof G.journeyKinds === 'function') {
+    const jk = G.journeyKinds;
+    G.journeyKinds = function () { const r = jk.apply(this, arguments); return Array.isArray(r) ? r.filter(k => k && k.id !== 'forage' && k.id !== 'hunt') : r; };
   }
   const F = fo ? fo.F : { inPolicy: 0 };
   let lastCtx = null, burned = false;
@@ -363,7 +370,7 @@ async function probe({ seed, policy: policyName, days, origin, observer = true, 
   Object.assign(out, fo.finish());
   out.landingMode = landing || 'fixed';
   out.startSeason = startSeason;
-  out.arm = { diceBurn, diceAt, branchOffer, branch: branch.applied, stopDay, stopped };
+  out.arm = { diceBurn, diceAt, branchOffer, branch: branch.applied, stopDay, stopped, noFoodDays: !!noFoodDays };
   out.counters = {};
   for (const [k, v] of Object.entries(lastCtx || {})) if (typeof v === 'number' && Number.isFinite(v)) out.counters[k] = v;
   out.pacing = res && res.pacing ? { totalDeliberate: res.pacing.totalDeliberate, meanDeliberatePerDay: res.pacing.meanDeliberatePerDay } : null;
@@ -374,7 +381,7 @@ if (require.main === module) {
   const e = process.env;
   probe({
     seed: Number(e.SEED || 7), policy: e.POLICY || 'capable', days: Number(e.DAYS || 60), origin: e.ORIGIN || null,
-    observer: e.NO_OBSERVER !== '1', landing: e.SIM_LANDING || null, diceBurn: Number(e.DICE_BURN || 0), diceAt: Number(e.DICE_AT || 0),
+    observer: e.NO_OBSERVER !== '1', landing: e.SIM_LANDING || null, diceBurn: Number(e.DICE_BURN || 0), diceAt: Number(e.DICE_AT || 0), noFoodDays: e.NO_FOOD_DAYS === '1',
     branchOffer: e.BRANCH_OFFER || null, stopDay: Number(e.STOP_DAY || 0),
   })
     .then(out => { const s = JSON.stringify(out); if (e.OUT) fs.writeFileSync(e.OUT, s); else process.stdout.write(s + '\n'); })
