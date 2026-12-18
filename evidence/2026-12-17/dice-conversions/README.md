@@ -120,3 +120,8 @@ What moved:
 - **Item 4:** alien loot finds fell 1320 -> 1041. The loot tally is kept per monster kind and starts at 0.5. A kind killed only once or twice, with a low chance, never reaches 1, so those kills never pay. Across a run that undercounts the old expected loot by about a quarter.
 - **Item 7:** cache robberies rose 85 -> 135 (fixed later by the threshold). Villager deaths by "a stranger" rose 50 -> 69. Psycho thefts were all unseen (since fixed by `nightWakers`).
 - No finer split inside item 7 was run.
+
+Checks on the merged tree b4d46eb07 (garden-revamp-goals 390eaa055 merged in):
+- quick (`--jobs 3`): 494 passed, 3 failed, and the 3 are the stale proofs.
+- goals-eval (`--par 3`): no confirmed slip.
+  - Two goals missed on the screen and both were met on the 64 confirmation seeds, so neither is confirmed: food-solution-power (playloop) and villagers-own-paths (capable).
