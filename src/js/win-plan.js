@@ -1247,12 +1247,71 @@
   function asksweepOn() {
     try { return typeof process !== 'undefined' && process.env && process.env.ASKSWEEP === '1'; } catch (e) { return false; }
   }
+  // ASKGATE (sim-askgate-a): ASKSWEEP cost gate.
+  // Launchsupply pilot NO-GO people 45->58: cost was
+  // timing/repeats (267105 three vets=0 launches
+  // d49/57/66; 267103 binding 4 dawns, sweep launch
+  // d48, people +7), not blind walks (all launches
+  // directed; heard target already required inside
+  // vetaskDawnAsk). Gate BOTH sweep effects (seat +
+  // lesser-hunt veto removal): open only after
+  // veterans bind continuously >= 7 days (one weekly
+  // standing-voice cycle for the ordinary ask) AND
+  // (vets==1 one-away OR never launched first-blood).
+  // Closed = exact shipped ask. Opt-in ASKGATE=1
+  // layered on ASKSWEEP=1; alone/off/browser exact
+  // old (no stamps/stats/voice). Perception-clean:
+  // binding/vets is the voiced shortfall, last
+  // launch is the village's own memory.
+  var ASKGATE_WAIT_DAYS = 7;
+  function askgateOn() {
+    try { return asksweepOn() && typeof process !== 'undefined' && process.env && process.env.ASKGATE === '1'; } catch (e) { return false; }
+  }
+  // Stamp/clear binding persistence, judge openness.
+  // vets null = not binding (clear, closed). Called
+  // only under askgateOn.
+  function askgateOpen(self, v, vets, day) {
+    try {
+      if (vets == null || vets > 1) {
+        if (v && v.askgateBindSinceDay != null)
+          v.askgateBindSinceDay = null;
+        return false;
+      }
+      if (v.askgateBindSinceDay == null)
+        v.askgateBindSinceDay = day;
+      if (day - v.askgateBindSinceDay < ASKGATE_WAIT_DAYS)
+        return false;
+      return vets === 1 || v.vetaskLastLaunchDay == null;
+    } catch (e) { return false; }
+  }
   function askSweepTick(self, hx, hy) {
     try {
       if (!asksweepOn() || !vetaskOn()) return false;
       var v = self.state && self.state.village;
       if (!v || !v.winPlan) return false;
-      if (vetseekBinding(self) == null) return false;
+      var sweepVets = vetseekBinding(self);
+      if (askgateOn()) {
+        var sweepDay = meetDay(self);
+        if (!askgateOpen(self, v, sweepVets, sweepDay)) {
+          if (sweepVets != null) {
+            if (v.askgateBlockStatDay !== sweepDay) {
+              v.askgateBlockStatDay = sweepDay;
+              bump(self, 'askGateSweepBlockedDays');
+            }
+            launchCensusNote(v, sweepDay, 'sweep',
+              'askgate-closed', { vets: sweepVets,
+                bindSinceDay: v.askgateBindSinceDay != null
+                  ? v.askgateBindSinceDay : null,
+                lastLaunchDay: v.vetaskLastLaunchDay != null
+                  ? v.vetaskLastLaunchDay : null });
+          }
+          return false;
+        }
+        if (v.askgateOpenStatDay !== sweepDay) {
+          v.askgateOpenStatDay = sweepDay;
+          bump(self, 'askGateSweepOpenDays');
+        }
+      } else if (sweepVets == null) return false;
       try { if (self.isNight && self.isNight()) return false; } catch (e) {}
       var actors = planActorsAtHaven(self, hx, hy);
       for (var i = 0; i < actors.length; i++) {
@@ -1357,8 +1416,18 @@
         // pair hunts. Table/standing and wave-4+ hunts
         // still block. Opt-in only; off exact old.
         var lesserHunt = plan.stage === 'hunt' && asksweepOn() &&
+          (!askgateOn() || askgateOpen(self, v, vets, day)) &&
           (plan.needWave | 0) < 4 &&
           (!plan.target || (monsterWaveOf(self, plan.target) | 0) < 4);
+        if (!lesserHunt && plan.stage === 'hunt' && askgateOn() &&
+            (plan.needWave | 0) < 4 &&
+            (!plan.target || (monsterWaveOf(self, plan.target) | 0) < 4))
+          launchCensusNote(v, day, vid, 'askgate-closed',
+            { vets: vets, stage: plan.stage,
+              bindSinceDay: v.askgateBindSinceDay != null
+                ? v.askgateBindSinceDay : null,
+              lastLaunchDay: v.vetaskLastLaunchDay != null
+                ? v.vetaskLastLaunchDay : null });
         if (!lesserHunt &&
             (plan.stage === 'table' || plan.stage === 'standing' ||
             plan.stage === 'hunt')) {
