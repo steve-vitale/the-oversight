@@ -570,6 +570,19 @@
       // engages. No extra RNG anywhere.
       var ff = null;
       var ffCare = null;
+      // HEALHANDS (sim-healhands-b): heal-hands hole mechanism.
+      // Opt-in HEALHANDS=1 layered on FRAGILEFLOOR=3 only; unset/0
+      // (or =3 absent) = exact identity. Census: sickconfirm
+      // 253187/253248 heal exemptions 0/331 eligible events —
+      // coincidence-gating (heal hands pulled home only on
+      // thin-bin days) + narrow hands (no heal-eligible villager
+      // = nobody sits with the sick). A: heal-capable villager
+      // with sick present + fresh belief gets the care floor
+      // even when bins are fed. B: heal-fit folk tender (gentle /
+      // homebody / belong-protect-home goal; canon folk tier —
+      // anyone can tend) exempt under guard conditions, capped
+      // 2 folk exemptions per village-day so food labor holds.
+      var hhCare = null;
       try {
         var ffMode = null;
         if (typeof process !== 'undefined' && process.env && process.env.FRAGILEFLOOR === '1') ffMode = '1';
@@ -613,6 +626,7 @@
                    desperate: ffPerCap < 1000, sustained: ffMode !== '1' };
           }
         }
+        var hhMode = (ffMode === '3' && typeof process !== 'undefined' && process.env && process.env.HEALHANDS === '1');
         if (ffMode === '3' && ff && resBelief && resBelief.fromLive) {
           var ffSickIds = [];
           try {
@@ -642,10 +656,52 @@
             if (ffSelfSick || ffHeal) {
               ffCare = { kind: ffSelfSick ? 'self' : 'heal', perCap: ff.perCap };
               ff = null;
+            } else if (hhMode && (temp === 'gentle' || prof === 'homebody' ||
+                        goal === 'belong' || goal === 'protect' || goal === 'home')) {
+              // HEALHANDS B: folk tender, capped 2/village-day.
+              var hhDay = 0;
+              try { hhDay = (this.state.scholar || {}).day || 0; } catch (e) {}
+              var hhStats = v.fragileFloorStats || (v.fragileFloorStats = { floorPicks: 0, foragePicks: 0, trapPicks: 0, desperatePicks: 0, pickDays: {} });
+              hhStats.hhFolkDays = hhStats.hhFolkDays || {};
+              if ((hhStats.hhFolkDays[hhDay] || 0) < 2) {
+                hhStats.hhFolkDays[hhDay] = (hhStats.hhFolkDays[hhDay] || 0) + 1;
+                hhStats.hhFolkExemptions = (hhStats.hhFolkExemptions || 0) + 1;
+                hhCare = 'folk';
+                ff = null;
+              }
             }
           }
         }
-      } catch (e) { ff = null; ffCare = null; }
+        if (hhMode && !ff && !ffCare && resBelief && resBelief.fromLive) {
+          // HEALHANDS A: bins fed (or not yet sustained-thin) but
+          // fever in the hall and heal hands at the lottery —
+          // pull them to the care floor now, while presence can
+          // still become duty/tending, instead of ranging out.
+          var hhSick = false, hhSelf = false;
+          try {
+            var hhMap = v.sick || {};
+            for (var hhSid in hhMap) {
+              if (!hhMap[hhSid]) continue;
+              var hhSp = null;
+              try { hhSp = this.getPerson ? this.getPerson(hhSid) : null; } catch (e) {}
+              if (hhSp && hhSp.dead) continue;
+              hhSick = true;
+              if (hhSid === vid) hhSelf = true;
+            }
+          } catch (e) { hhSick = false; }
+          if (hhSick && !hhSelf) {
+            var hhHeal = false;
+            try { hhHeal = (goal === 'heal') || !!(this.isMedicDutyEligible && this.isMedicDutyEligible(vid)); } catch (e) {}
+            if (hhHeal) {
+              hhCare = 'pull';
+              try {
+                var hhPStats = v.fragileFloorStats || (v.fragileFloorStats = { floorPicks: 0, foragePicks: 0, trapPicks: 0, desperatePicks: 0, pickDays: {} });
+                hhPStats.hhPulls = (hhPStats.hhPulls || 0) + 1;
+              } catch (e) {}
+            }
+          }
+        }
+      } catch (e) { ff = null; ffCare = null; hhCare = null; }
       var cands = [];
       // DORMANT MOTIVATIONS (rogue P1, audit Talk 2 P2-2): the 11 generated
       // goals with no objPick voice now bias the lottery as visible weights
@@ -777,10 +833,11 @@
       // is floored at 3.6 (max-merge; ordinary chore tag — fire /
       // cook / repair / sweep, keeping a hall with sick in it).
       var ffChoreCand = { kind: 'HAVEN_CHORE',
-        w: ffCare ? Math.max((prof === 'homebody' ? 3 : 1.4) + gwChore, 3.6)
+        w: (ffCare || hhCare) ? Math.max((prof === 'homebody' ? 3 : 1.4) + gwChore, 3.6)
                   : (prof === 'homebody' ? 3 : 1.4) + gwChore,
         chore: gwChoreTag };
       if (ffCare) ffChoreCand.sickCare = ffCare.kind;
+      else if (hhCare) ffChoreCand.sickCare = hhCare;
       cands.push(ffChoreCand);
       // VILLAGER GOALS (goals-sys 2026-11-03): persistent-goal bias from
       // villager-goals.js — adds weight to existing candidates only, no
@@ -858,11 +915,19 @@
       // floored chore speaks why they are staying (deterministic
       // vid+day variant, zero extra RNG) and counts the care pick.
       // Only on the marked candidate — never when nobody is sick.
-      if (ffCare || o.sickCare != null) o.sickCare = null;
-      if (ffCare && chosen.sickCare && chosen.kind === 'HAVEN_CHORE') {
+      if (ffCare || hhCare || o.sickCare != null) o.sickCare = null;
+      if ((ffCare || hhCare) && chosen.sickCare && chosen.kind === 'HAVEN_CHORE') {
         o.sickCare = chosen.sickCare;
         if (!o.goalLine) {
-          var ffCareLines = ffCare.kind === 'self' ? [
+          var ffCareLines = chosen.sickCare === 'pull' ? [
+            '"Bins can spare me today. The fever can\'t — I\'ll stay with the sick."',
+            '"Stores are holding, kin are burning up. My hands stay here."',
+            '"No thin bins to chase. Someone feverish needs watching, and I know how."',
+          ] : chosen.sickCare === 'folk' ? [
+            '"Bins thin, kin feverish. I can\'t doctor, but I can sit with them."',
+            '"Others bring food in. I\'ll keep the sick company and the cloth cool."',
+            '"No healer\'s training in me — just hands, and they\'re staying here."',
+          ] : chosen.sickCare === 'self' ? [
             '"I\'m feverish and the bins are thin. I\'d only fall out there — staying by the fire."',
             '"Fever\'s got me. No use dragging myself out; I\'ll keep to the hall."',
             '"Sick as I am, I\'d bring back nothing but worse. Staying in."',
@@ -880,7 +945,9 @@
         }
         try {
           var ffCStats = v.fragileFloorStats || (v.fragileFloorStats = { floorPicks: 0, foragePicks: 0, trapPicks: 0, desperatePicks: 0, pickDays: {} });
-          ffCStats.carePicks = (ffCStats.carePicks || 0) + 1;
+          if (chosen.sickCare === 'pull') ffCStats.hhCarePicks = (ffCStats.hhCarePicks || 0) + 1;
+          else if (chosen.sickCare === 'folk') ffCStats.hhFolkCarePicks = (ffCStats.hhFolkCarePicks || 0) + 1;
+          else ffCStats.carePicks = (ffCStats.carePicks || 0) + 1;
         } catch (e) {}
       }
       o.companion = null; o.indoor = false; o.state = 'ready';
@@ -901,7 +968,7 @@
         // FRAGILEFLOOR=3: same discipline for the care reason.
         if (obj && obj.sickCare != null && obj.kind !== 'HAVEN_CHORE') {
           obj.sickCare = null;
-          if (obj.goalLine && /fever needs hands|sickness in the hall|sit with the feverish|sick kin|feverish and the bins|Fever's got me|Sick as I am/.test(obj.goalLine)) obj.goalLine = null;
+          if (obj.goalLine && /fever needs hands|sickness in the hall|sit with the feverish|sick kin|feverish and the bins|Fever's got me|Sick as I am|Bins can spare me|kin are burning up|feverish needs watching|can't doctor|keep the sick company|healer's training/.test(obj.goalLine)) obj.goalLine = null;
         }
         return obj;
       }.bind(this);
