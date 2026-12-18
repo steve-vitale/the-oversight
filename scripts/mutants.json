@@ -9973,6 +9973,58 @@
      "cmd": "scripts/godpath/test-ascension-magic-legs.js"
     }
    ]
+  },
+  {
+   "id": "forage-work-no-account",
+   "area": "food",
+   "why": "the stay returns one account for the place line (phone pass 2026-12-18)",
+   "file": "src/js/fieldChoices.js",
+   "find": "return { ok: n > 0, ran: 'cellInteract', sweeps: n, stop, got, line };",
+   "replace": "return { ok: n > 0, ran: 'cellInteract', sweeps: n, stop, got };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "forage-work-account-not-said",
+   "area": "food",
+   "why": "the account is said, so history keeps it",
+   "file": "src/js/fieldChoices.js",
+   "find": "G.say(line);",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "forage-work-account-full-unsaid",
+   "area": "food",
+   "why": "a full pack is named as why the stay ended",
+   "file": "src/js/fieldChoices.js",
+   "find": "why = full ? ' The pack is full.' : ' Nothing more comes up.';",
+   "replace": "why = ' Nothing more comes up.';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "forage-work-promise-long",
+   "area": "food",
+   "why": "the work card promise fits the one-line phone card",
+   "file": "src/js/fieldChoices.js",
+   "find": "promise: cap('Time for about ' + w.sweeps + ' patches, best first'),",
+   "replace": "promise: cap('Best patch first, ' + patchWords(safe[0]) + '; time for about ' + w.sweeps + ' patches, or until it is picked clean. Ground to avoid is left alone'),",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
   }
  ]
 }

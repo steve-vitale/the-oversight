@@ -968,7 +968,11 @@
   function act(fn) {
     ui.msg = null; markLog();
     const run = UI().runCellAction;
-    try { if (run) run(fn); else { fn(); rerender(); } }
+    // A choice that gives its own one-line account (fieldDo 'work:N': the
+    // stay's summary) has that account as the place's line; the steps it
+    // took stay in the log.
+    const go = () => { const r = fn(); if (r && typeof r.line === 'string' && r.line) ui.msg = r.line; return r; };
+    try { if (run) run(go); else { go(); rerender(); } }
     catch (e) { console.warn('[playloop] action', e); rerender(); }
   }
   function walkOn(home) {

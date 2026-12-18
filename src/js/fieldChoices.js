@@ -21,7 +21,7 @@
 //   - fieldWind() -> {from, to:[dx,dy], word}: today's wind (deterministic per day, no RNG drawn)
 //   - encWindRate(a, px, py) -> number: how the wind changes how fast an animal notices you (animalTurn reads it)
 //   - fieldHoldStill() -> true: stay still one beat; the world (monsters, the animal, villagers) takes its turn
-//   - fieldDo('work:1'|'work:2') -> {ok, sweeps, stop}: stay and work the ground: the best safe patch, sweep after sweep, until the next day part (or the one after) turns, the safe green is gone, the pack is full or something interrupts
+//   - fieldDo('work:1'|'work:2') -> {ok, sweeps, stop, got, line}: stay and work the ground: the best safe patch, sweep after sweep, until the next day part (or the one after) turns, the safe green is gone, the pack is full or something interrupts
 // rules:
 //   - real_engine: each choice is one engine call (or a path of microMove steps) the grid already made; nothing here rolls an outcome of its own
 //   - one_decision_not_presses: working a place's green is one choice (how long to stay); its yield is the real sweeps the time and the ground allow, not repeated presses (decisions-not-grind 2026-12-17)
@@ -483,9 +483,36 @@
   // part turns, the ground holds no safe green, the pack is full, or the
   // world interrupts (a fight, an encounter, a monster seen). Each sweep is
   // the engine's own forage (cellInteract -> doAction('forage')).
+  // What the pack holds, by name: the stay's account is what came into it.
+  function packCounts() {
+    const m = {};
+    for (const it of (G.state.scholar.inventory || [])) {
+      if (!it) continue;
+      const k = it.name || it.itemId || it.id;
+      m[k] = (m[k] || 0) + (it.units || 1);
+    }
+    return m;
+  }
+  // stayLine: one account of the stay, for the place's line (the play loop
+  // shows a choice's returned line; the sweeps' own lines stay in the log).
+  function stayLine(n, stop, until, got) {
+    // Four lines on a phone (the place line's clamp): the count, the three
+    // biggest takes, a word on unknowns, why it ended.
+    const head = n ? 'You work ' + n + (n === 1 ? ' patch' : ' patches') + (stop === 'time' ? ' until ' + until : '') + '.' : 'You look the ground over.';
+    const shown = got.slice(0, 3).map(g => g.n + ' ' + g.name);
+    const bag = got.length ? ' Into the bag: ' + shown.join(', ') + (got.length > 3 ? ' and more' : '') + '.' : (n ? ' Nothing came up.' : '');
+    const unk = got.some(g => /^unknown /i.test(g.name)) ? ' Sort the unknowns at camp.' : '';
+    let why = '';
+    if (stop === 'clean') why = n ? ' The safe green here is worked.' : ' There is no safe green to work here.';
+    else if (stop === 'nothing') { let full = false; try { full = G.canCarry ? !G.canCarry(0.1) : false; } catch (e) { warn('stay full', e); } why = full ? ' The pack is full.' : ' Nothing more comes up.'; }
+    else if (stop === 'interrupted') why = ' Something cuts the work short.';
+    return head + bag + unk + why;
+  }
   function workGround(parts) {
     const s = G.state.scholar;
     const part0 = G.dayPart, day0 = s.day, end = part0 + (parts === 2 ? 2 : 1);
+    const until = workRead(parts === 2 ? 2 : 1).until;
+    const before = packCounts();
     let n = 0, stop = 'clean';
     for (let i = 0; i < 24; i++) {
       if (busy()) { stop = 'interrupted'; break; }
@@ -496,8 +523,11 @@
       if (G.cellInteract(q.cx, q.cy) == null) { stop = 'nothing'; break; }
       n++;
     }
-    if (n && stop === 'clean') G.say('The safe green here is worked. It comes back in a few days.');
-    return { ok: n > 0, ran: 'cellInteract', sweeps: n, stop };
+    const after = packCounts();
+    const got = Object.keys(after).filter(k => after[k] > (before[k] || 0)).map(k => ({ name: k, n: after[k] - (before[k] || 0) })).sort((a, b) => b.n - a.n);
+    const line = stayLine(n, stop, until, got);
+    G.say(line);
+    return { ok: n > 0, ran: 'cellInteract', sweeps: n, stop, got, line };
   }
   function forageChoices() {
     const out = [];
@@ -525,7 +555,7 @@
       for (const n of part <= 1 ? [1, 2] : [1]) {
         const w = workRead(n);
         if (w.sweeps < 2) continue;
-        out.push({ id: 'work:' + n, group: 'forage', label: 'Work the ground until ' + w.until, promise: cap('Best patch first, ' + patchWords(safe[0]) + '; time for about ' + w.sweeps + ' patches, or until it is picked clean. Ground to avoid is left alone'), risky: false, cost: n === 1 ? 'The rest of the ' + w.now : 'The rest of the ' + w.now + ' and the next part', info: { sweeps: w.sweeps, until: w.until, parts: n } });
+        out.push({ id: 'work:' + n, group: 'forage', label: 'Work the ground until ' + w.until, promise: cap('Time for about ' + w.sweeps + ' patches, best first'), risky: false, cost: n === 1 ? 'The rest of the ' + w.now : 'The rest of the ' + w.now + ' and the next part', info: { sweeps: w.sweeps, until: w.until, parts: n } });
       }
     }
     // A close look at a green you do not know (the grid's Examine).

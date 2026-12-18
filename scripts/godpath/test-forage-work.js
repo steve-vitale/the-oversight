@@ -62,18 +62,26 @@ const T = K.reporter('Work the ground');
   const parts = G.DAY_PARTS || ['dawn', 'midday', 'dusk', 'night'];
   T.ok('its label names when you stop', !!w && w.label === 'Work the ground until ' + parts[(G.dayPart + 1) % 4], w && w.label);
   T.ok('its promise says how many patches the time allows', !!w && /about 7 patches/.test(w.promise), w && w.promise);
+  T.ok('the promise is one short line (the phone card is one line tall)', !!w && w.promise.length <= 40, w && w.promise);
   const w2 = work(2);
   T.ok('a longer stay is offered too, until the part after', !!w2 && w2.label === 'Work the ground until ' + parts[(G.dayPart + 2) % 4] && /about 15 patches/.test(w2.promise), w2 && (w2.label + ' / ' + w2.promise));
 
   // 2. One press works the place until the safe green is gone.
   {
     const inv0 = s.inventory.length, ticks0 = s.dayTicks, green0 = plantCells();
+    const said = [], say0 = G.say;
+    G.say = function (t) { said.push(String(t)); return say0.apply(this, arguments); };
     const r = G.fieldDo('work:1');
+    G.say = say0;
     T.ok('one press sweeps patch after patch', !!r && r.ok && r.sweeps === 3 && r.stop === 'clean', JSON.stringify(r));
     T.ok('every plant cell was picked (regrowing)', green0 === 27 && plantCells() === 0 && Object.keys(t.detailRegrow).length === 27, JSON.stringify([green0, plantCells(), Object.keys(t.detailRegrow).length]));
     T.ok('the pack holds what the sweeps took', s.inventory.length > inv0, s.inventory.length + ' vs ' + inv0);
     T.ok('the clock moved a sweep per patch', s.dayTicks - ticks0 >= 3 * 16, String(s.dayTicks - ticks0));
     T.ok('worked out, it is no longer offered', !work());
+    // The stay's own account (the place's line on a phone): how many
+    // patches, what came into the bag, why it stopped; said once.
+    T.ok('the stay gives one account: patches, what came into the bag, why it stopped', !!r.line && /^You work 3 patches\. Into the bag: \d+ /.test(r.line) && /The safe green here is worked\.$/.test(r.line) && Array.isArray(r.got) && r.got.length > 0 && r.got.slice(0, 3).every(g => r.line.includes(g.n + ' ' + g.name)) && (r.got.length > 3) === / and more\./.test(r.line) && r.line.length <= 170, JSON.stringify({ line: r.line, got: r.got }));
+    T.ok('the account is said once, last', said.filter(t => t.includes(r.line)).length === 1 && said[said.length - 1].includes(r.line), JSON.stringify(said.slice(-2)));
   }
 
   // 3. Time sets the yield: near the end of the part it stops as it turns.
@@ -85,6 +93,7 @@ const T = K.reporter('Work the ground');
     T.ok('near the part\'s end the promise is short', !!w3 && /about 2 patches/.test(w3.promise), w3 && w3.promise);
     const r = G.fieldDo('work:1');
     T.ok('it stops when the day part turns', !!r && r.stop === 'time' && G.dayPart === part0 + 1, JSON.stringify(r) + ' part ' + G.dayPart);
+    T.ok('its account says until when', !!r && new RegExp('^You work \\d+ patch(es)? until ' + parts[part0 + 1] + '\\.').test(r.line || ''), r && r.line);
     T.ok('and leaves green it had no time for', plantCells() > 0 && r.sweeps < 4, plantCells() + ' cells, ' + (r && r.sweeps) + ' sweeps');
     // the longer stay, from the same spot, works on through the next part
     reset(many, 40);
@@ -100,6 +109,7 @@ const T = K.reporter('Work the ground');
     const r3 = G.fieldDo('work:1');
     G.canCarry = cc1;
     T.ok('a full pack ends the stay', !!r3 && r3.sweeps === 2 && r3.stop === 'nothing', JSON.stringify(r3));
+    T.ok('and its account says the pack is full', !!r3 && /The pack is full\./.test(r3.line || ''), r3 && r3.line);
     T.ok('staying on through the next part takes more of the same ground', !!r2 && r2.sweeps === 4 && r2.stop === 'clean' && r2.sweeps > r.sweeps && pAfter === p2 + 1, JSON.stringify([r, r2]) + ' part ' + p2 + '->' + pAfter + ' ' + JSON.stringify(said.slice(-2)));
   }
 
@@ -133,6 +143,7 @@ const T = K.reporter('Work the ground');
   const r7 = G.fieldDo('work:1');
   G.cellInteract = ci0; G.pendingEncounter = null;
   T.ok('an encounter mid-work stops it after that patch', !!r7 && r7.sweeps === 1 && r7.stop === 'interrupted', JSON.stringify(r7));
+  T.ok('and its account says the work was cut short', !!r7 && /Something cuts the work short\./.test(r7.line || ''), r7 && r7.line);
 
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
