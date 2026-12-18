@@ -249,7 +249,18 @@ const BASELINE = {
   // game.js, migration.json) gives FORAGE 5; the scatter and raid commits
   // keep FORAGE 5. Measured twice, identical. Only the failing kind moves;
   // tolerance stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 5, SEEK: 12, HUNT: 8 },
+  // Re-pinned 2026-12-17 (agent/w8 round 7, neighbours' fates and arrivals
+  // from causes; Steve: "ver few things in this should be 'dice3 driven"):
+  // crises, leader deaths, visitors, invitations, kin, commons and feud raids
+  // follow causes, so this seed's 30-day trajectory moves. FORAGE 5 -> 3 and
+  // EAT 19 -> 28 leave the bar; WATER 223, SEEK 13, HUNT 10, LEAVE 1 stay
+  // inside; entries 77, maxTrust 98, trustedOpen 7. Bisected by file on
+  // a05ac2b82: migration.json + betrayal.js give FORAGE 7 / EAT 17,
+  // + membership.js 6 / 18, + comms.js 7 / 18, + villageAgency.js 3 / 28
+  // (the remaining files keep it). The final tree gives the same. Measured
+  // twice, identical. Only the failing kinds move; tolerance stays ±25%; no
+  // assertion loosened.
+  kinds: { LEAVE: 1, WATER: 223, EAT: 28, VISIT: 6, FORAGE: 3, SEEK: 12, HUNT: 8 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];

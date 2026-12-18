@@ -77,8 +77,13 @@ const K = require('./lib'), T = K.reporter('roads');
     C.feud.baseChance = base; C.feud.trustedBonus = bonus;
     const wr = C.feud.weeklyRaidChance; C.feud.weeklyRaidChance = 1;
     const k0 = B.pantryKcal + Cv.pantryKcal;
-    G.roadsState()._feudWeek = -1;
-    T.ok('feuding villages raid each other', G.feudTick() === 1 && B.pantryKcal + Cv.pantryKcal < k0);
+    // DESIGN CHANGE ON PURPOSE (w8 2026-12-17, world causes): no weekly
+    // roll. Each side's resolve grows by its share of the bold each week
+    // (weeklyRaidChance between them), and a side raids when its resolve is
+    // made up: at one raid a week between them, within two weeks.
+    let feudRaids = 0, feudWeeks = 0;
+    for (let w = 0; w < 3 && feudRaids === 0; w++) { G.roadsState()._feudWeek = -1; feudRaids = G.feudTick(); feudWeeks++; }
+    T.ok('feuding villages raid each other', feudRaids === 1 && feudWeeks <= 2 && B.pantryKcal + Cv.pantryKcal < k0, feudRaids + ' raid(s) by week ' + feudWeeks);
     C.feud.weeklyRaidChance = wr;
     T.ok('a feuding village does not bind into a realm', G.villageInDisorder(B.id));
     // Raids come from known sources now (Steve 2026-12-17, raid-sources):

@@ -143,10 +143,42 @@ traces predicted 1.50 a run, and the live run gave exactly that.
 
 - Tests: world-causes 44/0; raid-sources 44/0; finite-people 48/0; and
   village-character 46/0. Old tests updated on purpose: finite-people runs its
-  captive-leaving section with no kin on the roads, and village-character sets
-  kin walking instead of a chance.
+  captive-leaving section with no kin on the roads, village-character sets
+  kin walking instead of a chance; test-roads lets a feud's resolve build
+  (a raid within two weeks) instead of forcing a weekly roll;
+  test-consequence-report feeds the commons raiders instead of pinning
+  Math.random; test-person-trust-20261108 is re-pinned (FORAGE 5 -> 3,
+  EAT 19 -> 28 on seed 7). For that re-pin, a bisect by file on
+  a05ac2b82 ends at villageAgency.js; details are in the test's header.
 - Mutation: 49/49 killed (every mutant checked by those four tests).
 - check-wired: comms, membership and villageAgency show 0 unwired. betrayal
   shows `recentTrauma`, which was already unwired before this work.
+- `node scripts/check.js --quick` on the final tree: 475 passed and 4 failed.
+  The 4 are the stale proofs (phone-frame-proof, measurement-proof-update,
+  measurement-workflow) and w10's controller-census.
 - validate-ontology passes. The census and offline assets were regenerated with
   no change.
+
+## Goals eval (final tree, c9323d506)
+
+Run: `node scripts/goals-eval.js --par 2`. It screened 11 goals on the 16 goal
+seeds (136 runs) and confirmed on the 64 confirmation seeds (192 runs). It
+exited 0 with no confirmed slip. Raw output is in `D:/owtmp/w8/goals-r7`.
+
+Three goals, all for playloop, missed on the screen but were met in the
+baseline:
+
+- **food-solution-power:** spearman -0.24 on the screen, 0.28 on the
+  confirmation seeds. That still misses, and so does the confirmation baseline,
+  so it is not a slip.
+- **skills-make-or-break:** met on the confirmation seeds (96.4% of
+  resamples).
+- **abilities-make-or-break:** met on the confirmation seeds (99.4% of
+  resamples).
+
+Three more goals miss on the screen, but the baseline misses them too:
+abilities-used and selfishness-by-personality (both bots), and
+food-solution-power (capable). Everything else is met.
+
+An earlier screen on the stale round 6 tree (before the den fix) was stopped
+and is superseded by this run.

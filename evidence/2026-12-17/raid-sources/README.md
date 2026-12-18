@@ -172,3 +172,27 @@ at about one raid a run.
 - `summary.json.gz`: per-panel aggregates (before = base, after = tip2) and the
   calibration.
 - Raw per-seed runs stay on D: (`D:/owtmp/w8/rev/out`, `D:/owtmp/w8/rev/cal`).
+
+## Goals eval (final tree, c9323d506)
+
+Run: `node scripts/goals-eval.js --par 2`. It screened 11 goals on the 16 goal
+seeds (136 runs) and confirmed on the 64 confirmation seeds (192 runs). It
+exited 0 with no confirmed slip. Raw output is in `D:/owtmp/w8/goals-r7`.
+
+Three goals, all for playloop, missed on the screen but were met in the
+baseline:
+
+- **food-solution-power:** spearman -0.24 on the screen, 0.28 on the
+  confirmation seeds. That still misses, and so does the confirmation baseline,
+  so it is not a slip.
+- **skills-make-or-break:** met on the confirmation seeds (96.4% of
+  resamples).
+- **abilities-make-or-break:** met on the confirmation seeds (99.4% of
+  resamples).
+
+Three more goals miss on the screen, but the baseline misses them too:
+abilities-used and selfishness-by-personality (both bots), and
+food-solution-power (capable). Everything else is met.
+
+An earlier screen on the stale round 6 tree (before the den fix) was stopped
+and is superseded by this run.
