@@ -8,7 +8,8 @@
 //   - keepSplit(person, trustFactor, kcal) -> {haven, own}; keepHaul(vid, kcal, kind) -> kcal kept of a haul carried home
 //   - feedPrice(who, target), feedOptions(who), feedGate(who), feedIt(who, targetId), feedHeadroomKcal()
 //   - hardSeasonAhead() -> {inDays, food, from} | null; pantryPreservedKcal()
-//   - winterPutByOpen() -> bool: a hard season is near and less than leanReserveDays is put by
+//   - winterPutByOpen() -> bool: a hard season is near, Haven knows it, and less than leanReserveDays is put by; winterPutByShort() -> bool
+//   - havenKnowsLean() -> {why} | null: someone at Haven knows a hard season is coming (the bearer told them, or Haven lived one here); putByAskDue() -> {inDays} | null; answerPutBy('putby'|'later')
 //   - villageFeedTick() -> feedings made tonight by residents (after the meal)
 //   - deedForHaven(who) -> 0..1 of a deed's work that served Haven (the pulling-weight ledger)
 //   - havenHungerLevel() -> 0 fed, 1 low, 2 nearly bare, 3 the scattering night
@@ -36,6 +37,7 @@
 //   - what_pays: a person weighs each food role by what it has brought home per part (their own trips, else Haven's); cooks put food by only while a hard season is still ahead, and each cook already at the racks halves the pull on the next (code: noteFoodReturn, foodReturnExpect, foodWorkPick; game.js npcNodeTravel)
 //   - walk_on: a forager who finds the patch picked bare remembers it bare and walks on to the neighbouring patch that still holds food, losing workFood.walkOnParts; with none near they scrape; the ground is remembered by what it actually gave (code: foodTripCatch; villager-brain.js vbrainForageYield opts.quiet, spatialScores)
 //   - food_reach: how far a person walks for food is their own range, one tile more when the near ground is picked bare, and a homebody goes out once Haven is half short; no drawn distance (code: foodReach; villager-objectives.js objPick)
+//   - lean_known_through_people: Haven's people put food by for a hard season still ahead only when the bearer told them (the evening's Put food by) or Haven has lived a lean season on this land; once it is here everyone sees it (code: havenKnowsLean, winterPutByOpen, putByAskDue, answerPutBy; havenLife.js ASKS putby)
 //   - storage_is_work: bigger bins cost parts of people's hands (fewer with a builder or the stash's stone, branches and fiber) and raise the pantry cap by half when done (code: storageBuildOffer, startStorageBuild, storageBuildWork; havenLife.js 'storage')
 // consumes:
 //   - Game.data.characterGen.sharingPot, Game.data.characterGen.workFood, Game.data.characterGen.storageBuild, Game.data.tracks.feed
@@ -421,14 +423,75 @@
     // by (preserved) covers less than leanReserveDays of what Haven eats. While
     // it is open nobody eases off food work (prodThrottleEngaged) and every
     // rack is used (the cook's racks-full guard stands down).
+    // A season still ahead counts only when Haven knows it is coming
+    // (havenKnowsLean, pressure D 2026-12-18).
     winterPutByOpen() {
       try {
-        if (!this.hardSeasonAhead()) return false;
+        const hs = this.hardSeasonAhead();
+        if (!hs) return false;
+        // asked every day: on a lean day it also marks the season lived here
+        const knows = this.havenKnowsLean();
+        if (hs.inDays > 0 && !knows) return false;
+        return this.winterPutByShort();
+      } catch (e) { warn('winterPutByOpen', e); return false; }
+    },
+    // LEAN KNOWN THROUGH PEOPLE (pressure D, 2026-12-18; PRESSURE-PROPOSAL.md
+    // D: "Haven's food runs on the player's decisions ... what to put by
+    // before the lean season"). Haven's people put food by for a hard
+    // season still ahead only when someone at Haven knows it is coming:
+    // the bearer told them (the evening's "Put food by", the dawn and the
+    // fire say the land turns lean), or Haven has already lived a lean
+    // season on this land. Once the season is here, everyone sees it.
+    // -> {why: 'told'|'lived'} | null
+    havenKnowsLean() {
+      try {
+        const v = this.state.village || {};
+        const d = dayOf(this);
+        const land = String(this.homeRegion || 'here');
+        if (this.isLeanSeason && this.isLeanSeason(d)) { v.leanLived = v.leanLived || {}; if (v.leanLived[land] == null) v.leanLived[land] = d; }
+        if (v.putByCall && d <= (v.putByCall.until || 0)) return { why: 'told' };
+        if (v.leanLived && v.leanLived[land] != null && v.leanLived[land] < d) return { why: 'lived' };
+        return null;
+      } catch (e) { warn('havenKnowsLean', e); return null; }
+    },
+    // putByAskDue(): the evening asks the bearer, who reads the land's turn
+    // at dawn, while Haven does not know a hard season is coming and too
+    // little is put by; "Not now" quiets it for putByAskAgainDays.
+    // -> {inDays} | null
+    putByAskDue() {
+      try {
+        const hs = this.hardSeasonAhead();
+        if (!hs || !(hs.inDays > 0) || this.havenKnowsLean()) return null;
+        if (!this.winterPutByShort()) return null;
+        const v = this.state.village || {};
+        const again = Number(feedCfg().putByAskAgainDays) || 3;
+        if (v.putByLaterDay != null && dayOf(this) - v.putByLaterDay < again) return null;
+        return { inDays: hs.inDays };
+      } catch (e) { warn('putByAskDue', e); return null; }
+    },
+    // answerPutBy('putby'|'later'): the bearer tells the hall, and the word
+    // holds until the hard season arrives; or not now.
+    answerPutBy(choice) {
+      try {
+        const v = this.state.village || {};
+        const d = dayOf(this);
+        if (choice !== 'putby') { v.putByLaterDay = d; return { ok: true, later: true }; }
+        const hs = this.hardSeasonAhead();
+        if (!hs || !(hs.inDays > 0)) return { ok: false, why: 'The lean season is already here.' };
+        v.putByCall = { day: d, until: d + hs.inDays };
+        this.say(`You tell the hall the land turns lean in ${hs.inDays === 1 ? 'a day' : hs.inDays + ' days'}. The cooks start putting food by, smoked and dried, against the hungry weeks.`);
+        return { ok: true };
+      } catch (e) { warn('answerPutBy', e); return { ok: false, why: 'error' }; }
+    },
+    // winterPutByShort(): what is put by covers less than leanReserveDays of
+    // what Haven eats.
+    winterPutByShort() {
+      try {
         const v = this.state.village || {};
         const eaten = (v.eatHistory || []).filter(x => x > 0).slice(-3);
         const perDay = eaten.length ? eaten.reduce((a, b) => a + b, 0) / eaten.length : ((v.roster || []).length || 12) * 2000;
         return this.pantryPreservedKcal() < (feedCfg().leanReserveDays || 20) * perDay;
-      } catch (e) { warn('winterPutByOpen', e); return false; }
+      } catch (e) { warn('winterPutByShort', e); return false; }
     },
 
     hardSeasonAhead() {

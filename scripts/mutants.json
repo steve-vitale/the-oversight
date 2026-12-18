@@ -3192,8 +3192,8 @@
    "area": "food",
    "why": "the put-by never opens: Havens ease off and stop smoking before a hard season",
    "file": "src/js/foodStore.js",
-   "find": "if (!this.hardSeasonAhead()) return false;",
-   "replace": "return false;",
+   "find": "        const hs = this.hardSeasonAhead();\n        if (!hs) return false;\n        // asked every day",
+   "replace": "        const hs = this.hardSeasonAhead();\n        return false;\n        // asked every day",
    "checks": [
     {
      "cmd": "scripts/test-winter-putby.js"
@@ -12510,6 +12510,84 @@
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-known-always",
+   "area": "food",
+   "why": "Haven knows a hard season is coming with nobody told and none lived",
+   "file": "src/js/foodStore.js",
+   "find": "        if (v.leanLived && v.leanLived[land] != null && v.leanLived[land] < d) return { why: 'lived' };\n        return null;",
+   "replace": "        if (v.leanLived && v.leanLived[land] != null && v.leanLived[land] < d) return { why: 'lived' };\n        return { why: 'told' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-open-ignores-knowing",
+   "area": "food",
+   "why": "the put-by opens on the calendar alone, whether Haven knows or not",
+   "file": "src/js/foodStore.js",
+   "find": "        if (hs.inDays > 0 && !knows) return false;",
+   "replace": "        if (false && !knows) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-answer-tells-nobody",
+   "area": "food",
+   "why": "Put food by is answered but the hall is never told",
+   "file": "src/js/foodStore.js",
+   "find": "        v.putByCall = { day: d, until: d + hs.inDays };",
+   "replace": "        v.putByCall = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-lean-lived-forgotten",
+   "area": "food",
+   "why": "a lean season lived on this land is never remembered",
+   "file": "src/js/foodStore.js",
+   "find": "if (v.leanLived[land] == null) v.leanLived[land] = d;",
+   "replace": "if (false) v.leanLived[land] = d;",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-never-asked",
+   "area": "food",
+   "why": "the evening never asks the bearer to put food by",
+   "file": "src/js/foodStore.js",
+   "find": "        if (!hs || !(hs.inDays > 0) || this.havenKnowsLean()) return null;",
+   "replace": "        return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-later-never-quiets",
+   "area": "food",
+   "why": "Not now does not quiet the ask",
+   "file": "src/js/foodStore.js",
+   "find": "        if (choice !== 'putby') { v.putByLaterDay = d; return { ok: true, later: true }; }",
+   "replace": "        if (choice !== 'putby') { return { ok: true, later: true }; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
     }
    ]
   }

@@ -10,6 +10,10 @@
 // 3. The racks hold characterGen.json racks.kcalPerHeadShelfDay x residents x
 //    (shelf - 2): at the old 125 a cook stops at the racks-full line; with
 //    larger racks the same cook keeps smoking the about-to-spoil surplus.
+// (pressure D, 2026-12-18, changed on purpose: a season still ahead opens
+// the put-by only once Haven knows it is coming, foodStore.js
+// havenKnowsLean; scene 1 now has the bearer's word, and a claim holds that
+// untold it stays closed. scripts/test-putby-known.js holds the rest.)
 // Each claim is broken by a mutant in scripts/mutants.json (winter-putby-*).
 // Usage: node scripts/test-winter-putby.js [seed]
 'use strict';
@@ -35,7 +39,10 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   // 1. a hard season coming, little put by, a full fresh pantry
   v.pantry = [fresh(perDay * 8, 6), preserved(perDay * 2)];
   winter();
-  ok('the put-by is open with a hard season near and 2 of ' + F.leanReserveDays + ' days put by', G.winterPutByOpen() === true);
+  v.putByCall = null; v.leanLived = {};
+  ok('untold, a season still ahead leaves the put-by closed', G.winterPutByOpen() === false);
+  v.putByCall = { day: day(), until: day() + 5 };
+  ok('told, the put-by is open with a hard season near and 2 of ' + F.leanReserveDays + ' days put by', G.winterPutByOpen() === true);
   ok('and the plenty throttle does not engage at 8 fresh days', G.pantryFreshDays() > 4 && G.prodThrottleEngaged() === false, JSON.stringify({ fd: G.pantryFreshDays() }));
 
   // 2. no hard season: the throttle engages as before

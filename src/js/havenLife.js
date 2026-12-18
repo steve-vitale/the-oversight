@@ -2,7 +2,7 @@
 // system: haven-life
 // description: Haven's social life as the play loop's evening decisions (ledger C12, Steve 2026-12-15: "So many social mechanics."; and C13, the Table seat and titans' musters). The classic screens reach these through "Everyone at Haven" (the beats row, the Haven panel, the person card, the chat box, the feast sheet, the grave markers). This layer gathers the same decisions, with the classic's own authored words, as data the play loop draws one at a time and the play-loop bot answers: what Haven is waiting on you for (asks), the people at Haven and what you can do with each (people), and what you can call the whole fire to (gatherings). Every choice runs the game's own function, the one the classic button runs. Nothing here decides an outcome.
 // provides:
-//   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, a justice confrontation
+//   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor, the season's put-by), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, a justice confrontation
 //   - havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice
 //   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each
 //   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, amends, mediate, support, rally, confront, their request, a use-name)
@@ -26,6 +26,7 @@
 //   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
 //   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, reliefHuntPlan, aidRunnerPreview, monsterNoun, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo, storageBuildOffer, startStorageBuild
 //   - startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, npcMood, npcNeeds, trustTone, personActivityLine
+//   - putByAskDue, answerPutBy (foodStore.js: the season's put-by)
 //   - hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink
 //   - callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
 //   - villageLadder, feastBundleBuyOut, ladderCapstones, ladderCapstoneReady, ladderCapstoneDelivered, ladderDeliverCapstone, answerNationalChoice, _leaguePoolRate, nomadDrive.pendingChoice/changedTap/pendingVillageEncounter/villageTap
@@ -176,6 +177,13 @@
     { kind: 'aqactive', when: G => { const a = G.state.activeAidQuest; return a && a.kind === 'fetch' ? a : null; },
       ask: (G, p) => ({ eyebrow: 'Aid quest', text: `${p.title} — ${p.needText} (${Math.max(0, (p.deadlineDay || 1) - day())}d left).`, choices: [ch('handin', 'Hand over ' + p.needText), ch('abandon', 'Abandon')] }),
       answer: (G, p, c) => (c === 'handin' ? G.handInAidQuest() : G.abandonAidQuest()) },
+    // Put food by (pressure D, 2026-12-18): the bearer reads the land's turn
+    // at dawn; Haven puts food by for a season still ahead only once told
+    // (foodStore.js havenKnowsLean).
+    { kind: 'putby', when: G => (G.putByAskDue ? G.putByAskDue() : null),
+      ask: (G, p) => ({ eyebrow: 'The season turns', text: `The land turns lean in ${p.inDays === 1 ? 'a day' : p.inDays + ' days'}, and little is put by. Haven's people do not know it is coming.`,
+        choices: [ch('putby', 'Put food by', 'Cooks smoke and dry what comes in'), ch('later', 'Not now')] }),
+      answer: (G, p, c) => G.answerPutBy(c) },
     { kind: 'relief', when: G => G.state.relief,
       ask: (G, p) => {
         const used = p.used || {}, choices = [];
