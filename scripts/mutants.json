@@ -5386,6 +5386,19 @@
      "cmd": "scripts/godpath/test-world-causes.js"
     }
    ]
+  },
+  {
+   "id": "brain-held-alert-first-monster",
+   "area": "brain",
+   "why": "a claimant sharing a held place hides its holder: the place stops hearing you",
+   "file": "src/js/heldPlaces.js",
+   "find": "    const m = (here && liveHolder(here)) || (G.playerMonster && G.playerMonster());",
+   "replace": "    const m = G.playerMonster && G.playerMonster();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
   }
  ]
 }

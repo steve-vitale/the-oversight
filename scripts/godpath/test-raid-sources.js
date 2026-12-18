@@ -106,6 +106,25 @@ const T = K.reporter('test-raid-sources');
     T.ok('a titan on claimed ground makes no den (titans keep their own campaign)', !!ti && !G.raidDens().some(dn => dn.head === ti) && G.raidDens().some(dn => dn.head === head), tdef ? tdef.id : 'no titan');
     if (ti) G.removeWorldMonster(ti);
   }
+  {
+    // A claimant on a held place's ground: the holder still hears you there.
+    const places = G.heldEnsure ? G.heldEnsure() : [];
+    const hp = places.find(p => !p.cleared && p.holder);
+    if (hp) {
+      const hdef = (G.data.monsters || []).find(d => d.id === hp.holder.id);
+      const sx = G.map.px, sy = G.map.py;
+      const intruder = G.spawnWorldMonster(def, hp.x, hp.y, {}); intruder.tx = hp.x; intruder.ty = hp.y; intruder.claimsGround = { x: hp.x, y: hp.y, day: day(), key: 'onHeld' };
+      const hold = G.spawnWorldMonster(hdef, hp.x, hp.y, {}); hold.tx = hp.x; hold.ty = hp.y; hold.holds = hp.id;
+      G.map.px = hp.x; G.map.py = hp.y;
+      const first = G.playerMonster && G.playerMonster();
+      let acts = null, err = null;
+      try { acts = G.heldHereActions(); } catch (e) { err = e; }
+      const a = G.heldAlert('creep');
+      T.ok('a claimant standing on a held place: the holder there still hears you, and its choices stand', first !== hold && !!a && typeof a.p === 'number' && !err && Array.isArray(acts) && acts.some(x => x.id === 'creep' || x.held === hp.id), JSON.stringify({ firstIsHolder: first === hold, a: !!a, acts: acts && acts.map(x => x.id) }));
+      G.map.px = sx; G.map.py = sy;
+      G.removeWorldMonster(intruder); G.removeWorldMonster(hold);
+    } else T.ok('a held place to stand in', false);
+  }
 
   T.section('6b. a den\'s raid is warned first');
   const brood = [];

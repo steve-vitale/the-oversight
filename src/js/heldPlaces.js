@@ -253,7 +253,11 @@
   // Step, Stalk), tracking, the holder's off hours, and cover.
   function heldAlert(mode) {
     const C = cfg();
-    const m = G.playerMonster && G.playerMonster();
+    // The holder of the place you stand in hears you, even when another
+    // creature shares its ground (a lapsed headliner that claimed it,
+    // raidSources): reading the tile's first monster missed it.
+    const here = placeAt(G.map.px, G.map.py);
+    const m = (here && liveHolder(here)) || (G.playerMonster && G.playerMonster());
     if (!C || !m || !m.holds) return null;
     const mdef = mdefOf(m.id) || {};
     const T = C.stealth;
