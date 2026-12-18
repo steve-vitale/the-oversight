@@ -6848,6 +6848,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } catch (e) { console.warn('[shelter] muster plan', e && e.message); }
       const shelteredIdle = (id) => !!(this.isSheltered && this.isSheltered(id)) && !(musterWork && musterWork.has(id));
+
+      // THE NIGHT WATCH (w5 2026-12-18; Lead from canon: "a posted watch sees
+      // most"): the night part's patrol resolves here and its assignment is
+      // deleted, before the dawn that judges the night's thefts (corruption.js
+      // psychoViolenceTick, nightWakers). Who stood the night watch is kept:
+      // the patrols posted for this night part and the patrol lead, if any.
+      try {
+        if ((this.dayPart || 0) === 3) {
+          const asgW = v.assignments || {};
+          const ids = Object.keys(asgW).filter(rid => (asgW[rid] || {}).task === 'patrol');
+          const lead = (v.taskLeads || {}).patrol;
+          if (lead && lead !== this.villagerId && (v.roster || []).includes(lead) && !ids.includes(lead) && !(this.isSheltered && this.isSheltered(lead))) ids.push(lead);
+          v.nightWatch = { day: (this.state.scholar || {}).day || 1, ids };
+        }
+      } catch (eW) { console.warn('[watch] night watch', eW); }
       // TASK LEADS: domains you yielded run themselves. The lead works their
       // domain every part — building their own power base, on your behalf.
       // That's the trade you made.
@@ -49432,13 +49447,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // through the campaign prize path, not carcass loot ("The Network
       // drops nothing. The key is the prize."). Do not "fix" the zero.
       if (!loot || !(loot.chance > 0)) return null;
-      // SEARCHED, NOT ROLLED (w5 2026-12-17): each carcass of a kind you
-      // open teaches where that kind keeps what it carries; the find comes
-      // when that practice adds up (loot.chance a carcass). A prize with
-      // no carcass (contest, event, trade) is the show paying its share
-      // of the wins it aired, counted per source. Which tier it is stays
-      // the variation below.
-      const lootKey = (mdef && mdef.id) || ('src:' + (loot.rewardSource || '?'));
+      // SEARCHED, NOT ROLLED (w5 2026-12-17): every carcass searched adds
+      // its kind's loot.chance to one search tally; the find comes when the
+      // searching adds up. One tally across every carcass (Lead, approved
+      // 2026-12-18): a tally per kind left each rarely-killed kind's share
+      // unpaid (64 holdouts: 1320 finds -> 1041); pooled, every carcass's
+      // share counts. The carcass that tips it gives its own kind's tier.
+      // A prize with no carcass (contest, event, trade) is the show paying
+      // its share of the wins it aired, counted per source. Which tier it
+      // is stays the variation below.
+      const lootKey = (mdef && mdef.id) ? 'carcass' : ('src:' + (loot.rewardSource || '?'));
       if (!this.tallyCause('loot', lootKey, loot.chance)) return null;
       const wave = mdef.wave || 1;
       let maxTier = loot.tier || 1;

@@ -1,0 +1,767 @@
+{
+ "schemaVersion": 1,
+ "source": "810475ae4ddca260",
+ "mutant": null,
+ "seeds": [
+  50101,
+  50102,
+  50103,
+  50104,
+  50105,
+  50106,
+  50107,
+  50108,
+  50109,
+  50110,
+  50111,
+  50112,
+  50113,
+  50114,
+  50115,
+  50116,
+  50117,
+  50118,
+  50119,
+  50120,
+  50121,
+  50122,
+  50123,
+  50124,
+  50125,
+  50126,
+  50127,
+  50128,
+  50129,
+  50130,
+  50131,
+  50132,
+  50133,
+  50134,
+  50135,
+  50136,
+  50137,
+  50138,
+  50139,
+  50140,
+  50141,
+  50142,
+  50143,
+  50144,
+  50145,
+  50146,
+  50147,
+  50148,
+  50149,
+  50150,
+  50151,
+  50152,
+  50153,
+  50154,
+  50155,
+  50156,
+  50157,
+  50158,
+  50159,
+  50160,
+  50161,
+  50162,
+  50163,
+  50164
+ ],
+ "days": 90,
+ "policies": [
+  "capable",
+  "playloop"
+ ],
+ "landing": "varied",
+ "node": "v24.13.0",
+ "at": "2026-12-18T16:30:34.835Z",
+ "errors": [],
+ "goals": [
+  {
+   "id": "food-limits",
+   "steve": "Food should be one of the biggest limiters to success and survival of a haven.",
+   "thresholdBy": "proposed",
+   "ledger": "C14",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "hungryShare": 0.089,
+      "residentDaysGain": 0.026,
+      "lostSaved": 9,
+      "aliveGain": 1.828
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "hungryShare": 0.099,
+      "residentDaysGain": 0.174,
+      "lostSaved": -1,
+      "aliveGain": -0.031
+     }
+    }
+   },
+   "met": true
+  },
+  {
+   "id": "food-solution-power",
+   "steve": "Places that find a great food solution gain quite a bit of power whether they are physical or magic build.",
+   "thresholdBy": "proposed",
+   "ledger": "C14",
+   "perPolicy": {
+    "capable": {
+     "met": false,
+     "metrics": {
+      "spearman": -0.236,
+      "meanIntakePerResidentDay": 317.144,
+      "meanPowerPerResident": 5.895
+     }
+    },
+    "playloop": {
+     "met": false,
+     "metrics": {
+      "spearman": 0.255,
+      "meanIntakePerResidentDay": 68.421,
+      "meanPowerPerResident": 1.311
+     }
+    }
+   },
+   "met": false
+  },
+  {
+   "id": "skills-make-or-break",
+   "steve": "the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
+   "thresholdBy": "proposed",
+   "ledger": "C15",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "residentDaysLoss": 0.174,
+      "lostMore": 10,
+      "aliveLoss": 1.422,
+      "lostNone": 38,
+      "lostCut": 48
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "residentDaysLoss": 0.25,
+      "lostMore": 12,
+      "aliveLoss": 0.938,
+      "lostNone": 51,
+      "lostCut": 63
+     }
+    }
+   },
+   "met": true
+  },
+  {
+   "id": "abilities-make-or-break",
+   "steve": "the abilities and skills earned and developed as well as the choices of synergistic ones should make or break the game.",
+   "thresholdBy": "proposed",
+   "ledger": "C15",
+   "perPolicy": {
+    "capable": {
+     "met": false,
+     "metrics": {
+      "residentDaysLoss": 0.045,
+      "lostMore": 0,
+      "aliveLoss": -0.203,
+      "lostNone": 38,
+      "lostCut": 38
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "residentDaysLoss": 0.023,
+      "lostMore": 6,
+      "aliveLoss": 0.484,
+      "lostNone": 51,
+      "lostCut": 57
+     }
+    }
+   },
+   "met": false
+  },
+  {
+   "id": "abilities-used",
+   "steve": "All build types and abilities being gained and actually used?",
+   "thresholdBy": "proposed",
+   "ledger": "C15",
+   "perPolicy": {
+    "capable": {
+     "met": false,
+     "metrics": {
+      "playerUsedShare": 0.727,
+      "playerHeld": 33,
+      "villagerUsedShare": 0.167,
+      "villagerHeld": 36,
+      "playerNeverUsed": [
+       "aegis_link",
+       "bribe",
+       "iron_stomach",
+       "long_table",
+       "molt",
+       "retribution",
+       "second_wind",
+       "trophy_room",
+       "water_breathing"
+      ],
+      "villagerNeverUsed": [
+       "aegis_link",
+       "bird_strike",
+       "blink",
+       "bribe",
+       "cheese_wheel",
+       "coin_guard",
+       "foresight",
+       "freeze_tag",
+       "gravity_well",
+       "green_thumb",
+       "green_whisper",
+       "iron_stomach",
+       "landslide",
+       "leech",
+       "live_broadcast",
+       "long_table",
+       "mending_hands",
+       "molt",
+       "pack_hunt",
+       "raise_earth",
+       "retribution",
+       "second_wind",
+       "static_toss",
+       "stoke",
+       "switcheroo",
+       "the_crowd_moves",
+       "trophy_room",
+       "turncoat",
+       "unbreakable",
+       "water_breathing"
+      ]
+     }
+    },
+    "playloop": {
+     "met": false,
+     "metrics": {
+      "playerUsedShare": 0.6,
+      "playerHeld": 30,
+      "villagerUsedShare": 0.143,
+      "villagerHeld": 35,
+      "playerNeverUsed": [
+       "gravity_well",
+       "iron_stomach",
+       "leech",
+       "long_table",
+       "mending_hands",
+       "retribution",
+       "second_wind",
+       "the_crowd_moves",
+       "trophy_room",
+       "turncoat",
+       "unbreakable",
+       "water_breathing"
+      ],
+      "villagerNeverUsed": [
+       "aegis_link",
+       "bird_strike",
+       "blink",
+       "bribe",
+       "cheese_wheel",
+       "coin_guard",
+       "foresight",
+       "gravity_well",
+       "green_thumb",
+       "green_whisper",
+       "iron_stomach",
+       "landslide",
+       "leech",
+       "live_broadcast",
+       "long_table",
+       "mending_hands",
+       "molt",
+       "pack_hunt",
+       "raise_earth",
+       "retribution",
+       "second_wind",
+       "static_toss",
+       "stoke",
+       "switcheroo",
+       "the_crowd_moves",
+       "trophy_room",
+       "turncoat",
+       "unbreakable",
+       "war_cry",
+       "water_breathing"
+      ]
+     }
+    }
+   },
+   "met": false
+  },
+  {
+   "id": "builds-gained",
+   "steve": "All build types and abilities being gained and actually used?",
+   "thresholdBy": "steve",
+   "ledger": "C15",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "pathShare": 1,
+      "paths": 10,
+      "missing": []
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "pathShare": 1,
+      "paths": 10,
+      "missing": []
+     }
+    }
+   },
+   "met": true
+  },
+  {
+   "id": "villagers-own-paths",
+   "steve": "Each villager needs to pursue their own path to success and power.",
+   "thresholdBy": "proposed",
+   "ledger": "C6",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "villagers": 691,
+      "grewShare": 0.886,
+      "topGoal": "lead",
+      "topGoalShare": 0.077,
+      "villagers30to49": 154,
+      "grewShare30to49": 0.74,
+      "villagers50plus": 537,
+      "grewShare50plus": 0.927
+     }
+    },
+    "playloop": {
+     "met": false,
+     "metrics": {
+      "villagers": 484,
+      "grewShare": 0.517,
+      "topGoal": "record",
+      "topGoalShare": 0.085,
+      "villagers30to49": 229,
+      "grewShare30to49": 0.41,
+      "villagers50plus": 255,
+      "grewShare50plus": 0.612
+     }
+    }
+   },
+   "met": false
+  },
+  {
+   "id": "selfishness-by-personality",
+   "steve": "To varying degree of selfishness depending on personality.",
+   "thresholdBy": "proposed",
+   "ledger": "C6",
+   "perPolicy": {
+    "capable": {
+     "met": false,
+     "metrics": {
+      "generous": 284,
+      "selfish": 164,
+      "generousWorkPerDay": 441.755,
+      "selfishWorkPerDay": 481.43,
+      "ratio": 0.918
+     }
+    },
+    "playloop": {
+     "met": false,
+     "metrics": {
+      "generous": 287,
+      "selfish": 147,
+      "generousWorkPerDay": 355.292,
+      "selfishWorkPerDay": 359.14,
+      "ratio": 0.989
+     }
+    }
+   },
+   "met": false
+  },
+  {
+   "id": "gardens-worth-it",
+   "steve": "Gardens need to be worth it if they're going to take that long and require so much care.",
+   "thresholdBy": "proposed",
+   "ledger": "C14",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "gardenKcal": 668586,
+      "gardenWorkDays": 689.479,
+      "gardenKcalPerDay": 969.697,
+      "forageKcalPerDay": 812.256,
+      "ratio": 1.194,
+      "harvests": 206,
+      "bedsDiedToWeeds": 274,
+      "casts": {
+       "player": 926,
+       "keeper": 0,
+       "other": 0
+      }
+     }
+    },
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "gardenKcal": 514451,
+      "gardenWorkDays": 563.688,
+      "gardenKcalPerDay": 912.653,
+      "forageKcalPerDay": 854.379,
+      "ratio": 1.068,
+      "harvests": 398,
+      "bedsDiedToWeeds": 1,
+      "casts": {
+       "player": 1814,
+       "keeper": 0,
+       "other": 0
+      }
+     }
+    }
+   },
+   "met": true
+  },
+  {
+   "id": "info-both-ways",
+   "steve": "Yes villagers should be constant info source and vice versa.",
+   "thresholdBy": "proposed",
+   "ledger": "C5",
+   "perPolicy": {
+    "playloop": {
+     "met": true,
+     "metrics": {
+      "runShare": 0.984,
+      "heardPer10": 7.875,
+      "toldPer10": 12.398
+     }
+    }
+   },
+   "met": true
+  },
+  {
+   "id": "run-length",
+   "steve": "The game should last 80-120 days on average.",
+   "thresholdBy": "steve",
+   "ledger": "C10",
+   "perPolicy": {
+    "capable": {
+     "met": true,
+     "metrics": {
+      "meanEndDay": 90.906,
+      "ended": 63,
+      "runs": 64,
+      "capped": 1
+     }
+    }
+   },
+   "met": true
+  }
+ ],
+ "byLanding": {
+  "capable": {
+   "season": {
+    "wet": {
+     "runs": 26,
+     "lost": 16,
+     "won": 0,
+     "leanRuns": 0,
+     "meanDay": 100
+    },
+    "winter": {
+     "runs": 22,
+     "lost": 20,
+     "won": 0,
+     "leanRuns": 10,
+     "meanDay": 63
+    },
+    "dry_cool": {
+     "runs": 2,
+     "lost": 2,
+     "won": 0,
+     "leanRuns": 2,
+     "meanDay": 47
+    },
+    "spring": {
+     "runs": 12,
+     "lost": 7,
+     "won": 0,
+     "leanRuns": 6,
+     "meanDay": 84
+    },
+    "summer": {
+     "runs": 18,
+     "lost": 8,
+     "won": 0,
+     "leanRuns": 1,
+     "meanDay": 109
+    },
+    "hot": {
+     "runs": 6,
+     "lost": 5,
+     "won": 0,
+     "leanRuns": 6,
+     "meanDay": 67
+    },
+    "dry": {
+     "runs": 16,
+     "lost": 15,
+     "won": 0,
+     "leanRuns": 8,
+     "meanDay": 69
+    },
+    "fall": {
+     "runs": 18,
+     "lost": 16,
+     "won": 0,
+     "leanRuns": 6,
+     "meanDay": 82
+    },
+    "cool": {
+     "runs": 8,
+     "lost": 5,
+     "won": 0,
+     "leanRuns": 6,
+     "meanDay": 94
+    }
+   },
+   "region": {
+    "south_asia": {
+     "runs": 24,
+     "lost": 14,
+     "won": 0,
+     "leanRuns": 12,
+     "meanDay": 97
+    },
+    "eu_temperate": {
+     "runs": 26,
+     "lost": 23,
+     "won": 0,
+     "leanRuns": 23,
+     "meanDay": 64
+    },
+    "africa_sahel_savanna": {
+     "runs": 12,
+     "lost": 12,
+     "won": 0,
+     "leanRuns": 10,
+     "meanDay": 54
+    },
+    "na_eastern_woodlands": {
+     "runs": 18,
+     "lost": 14,
+     "won": 0,
+     "leanRuns": 0,
+     "meanDay": 85
+    },
+    "sa_amazon": {
+     "runs": 22,
+     "lost": 17,
+     "won": 0,
+     "leanRuns": 0,
+     "meanDay": 90
+    },
+    "east_asia": {
+     "runs": 26,
+     "lost": 14,
+     "won": 0,
+     "leanRuns": 0,
+     "meanDay": 101
+    }
+   }
+  },
+  "playloop": {
+   "season": {
+    "wet": {
+     "runs": 13,
+     "lost": 9,
+     "won": 0,
+     "leanRuns": 0,
+     "meanDay": 83
+    },
+    "winter": {
+     "runs": 11,
+     "lost": 11,
+     "won": 0,
+     "leanRuns": 6,
+     "meanDay": 55
+    },
+    "dry_cool": {
+     "runs": 1,
+     "lost": 1,
+     "won": 0,
+     "leanRuns": 1,
+     "meanDay": 32
+    },
+    "spring": {
+     "runs": 6,
+     "lost": 3,
+     "won": 0,
+     "leanRuns": 3,
+     "meanDay": 70
+    },
+    "summer": {
+     "runs": 9,
+     "lost": 4,
+     "won": 0,
+     "leanRuns": 0,
+     "meanDay": 95
+    },
+    "hot": {
+     "runs": 3,
+     "lost": 3,
+     "won": 0,
+     "leanRuns": 3,
+     "meanDay": 45
+    },
+    "dry": {
+     "runs": 8,
+     "lost": 8,
+     "won": 0,
+     "leanRuns": 4,
+     "meanDay": 38
+    },
+    "fall": {
+     "runs": 9,
+     "lost": 9,
+     "won": 0,
+     "leanRuns": 2,
+     "meanDay": 60
+    },
+    "cool": {
+     "runs": 4,
+     "lost": 3,
+     "won": 0,
+     "leanRuns": 2,
+     "meanDay": 89
+    }
+   },
+   "region": {
+    "south_asia": {
+     "runs": 12,
+     "lost": 7,
+     "won": 0,
+     "leanRuns": 5,
+     "meanDay": 83
+    },
+    "eu_temperate": {
+     "runs": 13,
+     "lost": 11,
+     "won": 0,
+     "leanRuns": 11,
+     "meanDay": 51
+    },
+    "africa_sahel_savanna": {
+     "runs": 6,
+     "lost": 6,
+     "won": 0,
+     "leanRuns": 5,
+     "meanDay": 26
+    },
+    "na_eastern_woodlands": {
+     "runs": 9,
+     "lost": 7,
+     "won": 0,
+     "leanRuns": 0,
+     "meanDay": 73
+    },
+    "sa_amazon": {
+     "runs": 11,
+     "lost": 11,
+     "won": 0,
+     "leanRuns": 0,
+     "meanDay": 68
+    },
+    "east_asia": {
+     "runs": 13,
+     "lost": 9,
+     "won": 0,
+     "leanRuns": 0,
+     "meanDay": 85
+    }
+   }
+  }
+ },
+ "slipped": [],
+ "reference": "game 3766f83883 (frozen root of goals-baseline.json) with the eval scripts of a5ba54c3b (goals-probe.js also records start and leanDays, reads only), varied landing",
+ "longSeeds": [
+  50101,
+  50102,
+  50103,
+  50104,
+  50105,
+  50106,
+  50107,
+  50108,
+  50109,
+  50110,
+  50111,
+  50112,
+  50113,
+  50114,
+  50115,
+  50116,
+  50117,
+  50118,
+  50119,
+  50120,
+  50121,
+  50122,
+  50123,
+  50124,
+  50125,
+  50126,
+  50127,
+  50128,
+  50129,
+  50130,
+  50131,
+  50132,
+  50133,
+  50134,
+  50135,
+  50136,
+  50137,
+  50138,
+  50139,
+  50140,
+  50141,
+  50142,
+  50143,
+  50144,
+  50145,
+  50146,
+  50147,
+  50148,
+  50149,
+  50150,
+  50151,
+  50152,
+  50153,
+  50154,
+  50155,
+  50156,
+  50157,
+  50158,
+  50159,
+  50160,
+  50161,
+  50162,
+  50163,
+  50164
+ ]
+}

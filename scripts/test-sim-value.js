@@ -249,6 +249,8 @@ const runs = Promise.all([
     const rows = SV.loadRows(path.join(tdir, 'p1') + ',' + path.join(tdir, 'p2'));
     ok('loadRows reads several panels; a varied run reads as reference@varied with its base policy kept', rows.length === 2 && rows.map(r => r.policy).sort().join() === 'reference,reference@varied' && rows.find(r => r.policy === 'reference@varied').basePolicy === 'reference', rows.map(r => r.policy).join());
     ok('a run file names its landing and arm', path.basename(SV.runFile('raw', 'capable', 5, 'varied', 'sits-off')) === 'capable-5@varied#sits-off.json' && path.basename(SV.runFile('raw', 'capable', 5, 'fixed', null)) === 'capable-5.json');
+    // Steve 2026-12-18: "Sims should vary." A panel lands varied unless asked.
+    ok('a panel lands varied by default; LANDING=fixed and both stay available', SV.landingsOf({}).join() === 'varied' && SV.landingsOf({ LANDING: 'fixed' }).join() === 'fixed' && SV.landingsOf({ LANDING: 'both' }).join() === 'fixed,varied');
   } finally { fs.rmSync(tdir, { recursive: true, force: true }); }
 
   const [obs, raw, nv, land] = await runs;

@@ -10094,6 +10094,174 @@
     }
    ],
    "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "loss-night-watch-forgotten",
+   "area": "brain",
+   "why": "the night part's patrol is resolved and deleted before dawn judges the night's theft, and nobody remembers who stood watch; test-villager-loss-causes.js must see the patrol posted for the night see the theft at dawn on the real clock",
+   "file": "src/js/game.js",
+   "find": "v.nightWatch = { day: (this.state.scholar || {}).day || 1, ids };",
+   "replace": "v.nightWatch = { day: (this.state.scholar || {}).day || 1, ids: [] };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18 (w6's finding): a watch posted for the night is still on watch when the night's thefts happen"
+  },
+  {
+   "id": "loss-night-watch-stood-unread",
+   "area": "brain",
+   "why": "nightWakers reads only live patrol assignments, never the watch that stood the night; test-villager-loss-causes.js must see the night's patrol see the theft at dawn",
+   "file": "src/js/corruption.js",
+   "find": "if (task(id) === 'patrol' || stood.indexOf(id) >= 0) add(id, 'watch');",
+   "replace": "if (task(id) === 'patrol') add(id, 'watch');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18 (w6's finding): a watch posted for the night is still on watch when the night's thefts happen"
+  },
+  {
+   "id": "loss-psycho-every-part",
+   "area": "brain",
+   "why": "the psycho's once-a-day dawn check reads state.scholar.part again (never set), so it runs every part and a night theft is judged at midday; test-villager-loss-causes.js must see the theft judged at dawn of day 50 on the real clock",
+   "file": "src/js/corruption.js",
+   "find": "var part = this.dayPart || 0;",
+   "replace": "var part = (this.state.scholar || {}).part || 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "corruption.js psychoViolenceTick: once per day, at dawn; the night's acts are seen by who was up that night"
+  },
+  {
+   "id": "gift-alien-loot-per-kind",
+   "area": "food",
+   "why": "alien loot goes back to one tally per carcass kind, so kinds killed once never pay; test-survival-gift-causes.js must see four kinds killed once at 0.25 give one find",
+   "file": "src/js/game.js",
+   "find": "const lootKey = (mdef && mdef.id) ? 'carcass' : ('src:' + (loot.rewardSource || '?'));",
+   "replace": "const lootKey = (mdef && mdef.id) || ('src:' + (loot.rewardSource || '?'));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18 (approved): pool the alien-loot tally across every carcass searched, so expected loot matches the old rate"
+  },
+  {
+   "id": "instruments-goals-default-fixed",
+   "area": "instruments",
+   "why": "goals-eval lands fixed unless asked, so the goals are judged on the one woodland-fall landing; test-goals.js must see varied runs judged by default",
+   "file": "scripts/goals-eval.js",
+   "find": "const landing = opt('--landing', process.env.SIM_LANDING || 'varied');",
+   "replace": "const landing = opt('--landing', process.env.SIM_LANDING || 'fixed');",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Sims should vary.\""
+  },
+  {
+   "id": "instruments-goals-confirm-landing-blind",
+   "area": "instruments",
+   "why": "a fixed confirmation baseline judges a varied slip; test-goals.js must see it unjudged",
+   "file": "scripts/goals-eval.js",
+   "find": "cb.days === days && (cb.landing || 'fixed') === landing;",
+   "replace": "cb.days === days;",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Sims should vary.\""
+  },
+  {
+   "id": "instruments-funeval-default-fixed",
+   "area": "instruments",
+   "why": "fun-eval runs the fixed landing by default, and its dice and branch arms land fixed; test-fun-laws.js must see the default varied",
+   "file": "scripts/fun-eval.js",
+   "find": "landings: list(env.LANDINGS, 'varied'),",
+   "replace": "landings: list(env.LANDINGS, 'fixed,varied'),",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Sims should vary.\""
+  },
+  {
+   "id": "instruments-funlaws-dice-landing-blind",
+   "area": "instruments",
+   "why": "a dice run pairs only with the fixed panel run, so varied dice runs have no stream 0; test-fun-laws.js must see a varied dice run pair with its varied panel run",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "const seeds = new Set(dice.map(lk));",
+   "replace": "const seeds = new Set(dice.map(r => r.policy + ':' + r.seed + ':fixed'));",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Sims should vary.\""
+  },
+  {
+   "id": "instruments-simvalue-default-fixed",
+   "area": "instruments",
+   "why": "sim-value panels land fixed unless asked; test-sim-value.js must see the default varied",
+   "file": "scripts/sim-value.js",
+   "find": "const landing = env.LANDING || 'varied';",
+   "replace": "const landing = env.LANDING || 'fixed';",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Sims should vary.\""
+  },
+  {
+   "id": "instruments-sweep-default-fixed",
+   "area": "instruments",
+   "why": "sweeps (and balance-panel cases) land fixed unless asked; test-varied-landing.js must see a real sweep land varied by default",
+   "file": "scripts/sweep-compare.js",
+   "find": "const landingMode = opts.landing || process.env.SIM_LANDING || 'varied';",
+   "replace": "const landingMode = opts.landing || process.env.SIM_LANDING || 'fixed';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-varied-landing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Sims should vary.\""
+  },
+  {
+   "id": "instruments-balancepanel-default-fixed",
+   "area": "instruments",
+   "why": "balance panels land fixed unless asked; test-varied-landing.js must see the default varied",
+   "file": "scripts/balance-panel.js",
+   "find": "const l = value || (env && env.SIM_LANDING) || 'varied';",
+   "replace": "const l = value || (env && env.SIM_LANDING) || 'fixed';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-varied-landing.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Sims should vary.\""
+  },
+  {
+   "id": "instruments-scorecard-landing-blind",
+   "area": "instruments",
+   "why": "a varied panel is compared with a fixed one as if only the game changed; test-balance-scorecard.js must see the pairing refused",
+   "file": "scripts/lib/balance-scorecard.js",
+   "find": "if ((before.options.landing || 'fixed') !== (after.options.landing || 'fixed')) errors.push('Unmatched landing');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-balance-scorecard.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Sims should vary.\""
   }
  ]
 }

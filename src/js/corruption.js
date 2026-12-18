@@ -575,7 +575,13 @@
       var out = [], seen = {};
       var add = function (id, why) { if (id && home.indexOf(id) >= 0 && !seen[id]) { seen[id] = 1; out.push({ id: id, why: why }); } };
       var task = function (id) { return (v.assignments && v.assignments[id] && v.assignments[id].task) || null; };
-      home.forEach(function (id) { if (task(id) === 'patrol') add(id, 'watch'); });
+      // The watch: a patrol posted now, or the one that stood this night
+      // (v.nightWatch, kept when the night part's patrol resolved and its
+      // assignment was deleted: game.js resolveAssignments). At dawn the
+      // night just ended is yesterday's.
+      var today = (this.state.scholar || {}).day || 1, nw = v.nightWatch || null;
+      var stood = nw && (nw.day === today || (nw.day === today - 1 && (this.dayPart || 0) === 0)) ? (nw.ids || []) : [];
+      home.forEach(function (id) { if (task(id) === 'patrol' || stood.indexOf(id) >= 0) add(id, 'watch'); });
       home.forEach(function (id) { if (task(id) === 'tend') add(id, 'fire'); });
       var sickHome = home.filter(function (id) { return v.sick && v.sick[id]; });
       sickHome.forEach(function (id) { add(id, 'sick'); });
@@ -614,8 +620,12 @@
         if (!psychos.length) return;
 
         var day = (this.state.scholar || {}).day || 1;
-        var part = (this.state.scholar || {}).part || 0;
-        // Only check once per day (dawn part)
+        // Only check once per day, at dawn: the night just ended is when the
+        // night's acts happen, and who was up then is who sees. (This read
+        // state.scholar.part, which nothing sets, so it ran every part: four
+        // urges a day for the "per day" rates below, and night thefts judged
+        // at noon. w5 2026-12-18.)
+        var part = this.dayPart || 0;
         if (part !== 0) return;
 
         v._psychoState = v._psychoState || {};
