@@ -1,7 +1,10 @@
 # Pressure that rises: waves on the calendar, rivals who grow, the dark side's pull, food that needs you
 
-A proposal, 2026-12-18. Nothing here is built. It needs Steve's calls on the form
-(asked in chat) before anyone starts.
+A proposal, 2026-12-18. **Approved** by Steve the same day: calendar waves with
+an early call, a large share of the victim's track XP for killing a person, full
+rivals, and water stays Haven's job (his calls are recorded verbatim in
+`docs/godpath/STEVE-ANSWERS.md`, "Steve's calls on the proposal"). Nothing here
+is built yet; the order of work is section 4.
 
 Steve, verbatim, chat 2026-12-18:
 
@@ -191,7 +194,7 @@ Haven, the body's thirst stays the clock on every trip. Steve to confirm.
 - Every number above is set by simulation on non-goal seeds, under varied
   landings ("Sims should vary").
 
-## 4. Order of work, once approved
+## 4. Order of work (approved 2026-12-18)
 
 1. **A, the exam calendar,** with w7's depth audit as the before. Workers: w7
    (monsters) and w5 (measurement).

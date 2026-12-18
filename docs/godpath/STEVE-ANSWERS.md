@@ -1264,6 +1264,32 @@ On the proposal that followed: "Yes write the proposal to fix all."
 
 ### What follows directly
 
-- Wave scaling should be roughly time-based. The kills-only wave ledger (2026-10-10) is to be reworked; the form is in `docs/PRESSURE-PROPOSAL.md`, pending Steve's calls.
+- Wave scaling should be roughly time-based. The kills-only wave ledger (2026-10-10) is to be reworked; the form is in `docs/PRESSURE-PROPOSAL.md`, approved by Steve's four calls below.
 - The game needs pressure to level, grow, work together or dominate, not only to survive.
 - Random villagers need real incentives toward the dark side. Steve proposes that killing people grant a lot of XP.
+
+### Steve's calls on the proposal (2026-12-18, the options he chose)
+
+Asked in chat with options; these are the option labels Steve selected, and the
+option text he selected, verbatim:
+
+- **Waves: "Calendar, early call (Recommended)".** "Waves come by date on the
+  30-day seasons the ladder already uses. Kills pay in XP, codex, standing and
+  loot. A village that has mastered its wave can call the next one early, for
+  bigger rewards and the audience."
+- **Kill XP: "A large share (Recommended)".** "The killer takes a large share
+  of the victim's track XP, as the System harvesting a cultivated subject. The
+  victim's abilities and gear don't move. Corruption, trust drag, fear, exile
+  and the witness rule are the price." This overrules "XP weights
+  discovery/survival over kills" for the killing of people only.
+- **Rivals: "Yes, full rivals (Recommended)".** "Same XP rules as Haven
+  (parity). Their road comes from their leader. They can demand tribute, yoke
+  neighbours, court your allies, and take a Table seat first. Ground is
+  contested."
+- **Water: "Haven's job (Recommended)".** "Keep it as built. The cistern and
+  the haulers carry the pressure, and the body's thirst is the clock on every
+  trip away."
+
+The rough calendar asked about: wave 2 around days 10-15, wave 3 around day 30,
+wave 4 around day 60, wave 5 around day 90, then "truly ridiculous". The exact
+days are set by simulation inside that shape.
