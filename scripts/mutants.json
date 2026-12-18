@@ -9895,6 +9895,84 @@
      "cmd": "scripts/godpath/test-forage-work.js"
     }
    ]
+  },
+  {
+   "id": "asc-magic-legs-off",
+   "area": "godpath",
+   "why": "toward ascension a synergy counts only through an all-magic leg set (Lead option (c), 2026-12-18)",
+   "file": "src/js/godhood.js",
+   "find": "if (req.synergyLegs !== 'magic') return true;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ascension-magic-legs.js"
+    }
+   ]
+  },
+  {
+   "id": "asc-magic-legs-skill-lane-counts",
+   "area": "godpath",
+   "why": "a skill-lane ability is not a magic leg",
+   "file": "src/js/godhood.js",
+   "find": "if (a) return a.lane === 'magic';",
+   "replace": "if (a) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ascension-magic-legs.js"
+    }
+   ]
+  },
+  {
+   "id": "asc-magic-legs-prefix-counts",
+   "area": "godpath",
+   "why": "a skill:, tech: or item: leg is not a magic leg",
+   "file": "src/js/godhood.js",
+   "find": "if (l.indexOf(':') >= 0) return false;",
+   "replace": "if (l.indexOf(':') >= 0) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ascension-magic-legs.js"
+    }
+   ]
+  },
+  {
+   "id": "asc-magic-legs-not-held",
+   "area": "godpath",
+   "why": "a magic synergy counts only while its magic legs are held",
+   "file": "src/js/godhood.js",
+   "find": "return sets.some(set => set.every(l => abs.has(l) || held.has(l)));",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ascension-magic-legs.js"
+    }
+   ]
+  },
+  {
+   "id": "asc-magic-legs-hint-names-skill",
+   "area": "godpath",
+   "why": "the ascension hint names only a resonance that would count",
+   "file": "src/js/godhood.js",
+   "find": "&& (req.synergyLegs !== 'magic' || (req.magicSynergySets || {})[sid])).map(sid => {",
+   "replace": ").map(sid => {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ascension-magic-legs.js"
+    }
+   ]
+  },
+  {
+   "id": "asc-magic-legs-data-off",
+   "area": "godpath",
+   "why": "the data lever is set to magic",
+   "file": "src/data/godpaths.json",
+   "find": "\"synergyLegs\": \"magic\",",
+   "replace": "\"synergyLegs\": \"any\",",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ascension-magic-legs.js"
+    }
+   ]
   }
  ]
 }
