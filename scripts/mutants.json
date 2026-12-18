@@ -10145,6 +10145,214 @@
      "cmd": "scripts/test-hunt-fish-forage.js"
     }
    ]
+  },
+  {
+   "id": "trial-raw-room-coin",
+   "area": "brain",
+   "why": "the room is raw because of a fresh killing or exile, not a 10% coin",
+   "file": "src/js/betrayal.js",
+   "find": "return (this.betrayalState().trauma || []).some(t => (t.kind === 'killed' || t.kind === 'exile') && day - t.day <= TRIAL_RAW_DAYS);",
+   "replace": "return Math.random() < 0.10;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-raw-window-wide",
+   "area": "brain",
+   "why": "a killing or exile leaves the room raw for two days, then it cools",
+   "file": "src/js/betrayal.js",
+   "find": "const TRIAL_RAW_DAYS = 2, TRIAL_RAW_SWING = 35;",
+   "replace": "const TRIAL_RAW_DAYS = 5, TRIAL_RAW_SWING = 35;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-raw-any-trauma",
+   "area": "brain",
+   "why": "only a death or an exile makes the room raw",
+   "file": "src/js/betrayal.js",
+   "find": "(t.kind === 'killed' || t.kind === 'exile') && day - t.day",
+   "replace": "day - t.day",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-raw-no-swing",
+   "area": "brain",
+   "why": "a raw room leans hard toward guilty",
+   "file": "src/js/betrayal.js",
+   "find": "const trialSwing = (wildDay ? -TRIAL_RAW_SWING : 0) + mood * 0.5;",
+   "replace": "const trialSwing = mood * 0.5;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-voter-noise-back",
+   "area": "brain",
+   "why": "each voter leans by who they are, not a +-15 roll",
+   "file": "src/js/betrayal.js",
+   "find": "      s += this.trialVoterLean(vid, c);",
+   "replace": "      s += Math.random() * 30 - 15;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-lean-grudge-uncapped",
+   "area": "brain",
+   "why": "a grudge against the accused counts, capped at 15",
+   "file": "src/js/betrayal.js",
+   "find": "l -= Math.min(15, (this.grievanceBetween",
+   "replace": "l -= Math.min(99, (this.grievanceBetween",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-lean-hunger-any-charge",
+   "area": "brain",
+   "why": "an empty belly leans guilty only on a food charge",
+   "file": "src/js/betrayal.js",
+   "find": "if ((n.hunger || 0) > 70 && /theft|hoard|food|steal/.test(String(c.charge || ''))) l -= 5;",
+   "replace": "if ((n.hunger || 0) > 70) l -= 5;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "cue-coin-back",
+   "area": "brain",
+   "why": "a plotter gives a cue when weighing a moment (opportunity), not on an 18% coin",
+   "file": "src/js/party.js",
+   "find": "        if (opp <= 0) continue;\n        const tm = this.npcTemper(vid);",
+   "replace": "        if (Math.random() > 0.18) continue;\n        const tm = this.npcTemper(vid);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "cue-composed-ignored",
+   "area": "brain",
+   "why": "a composed plotter hides it until the moment is good",
+   "file": "src/js/party.js",
+   "find": "&& opp < CUE_COMPOSED) continue;",
+   "replace": "&& false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "cue-many-a-day",
+   "area": "brain",
+   "why": "one cue a day per plotter",
+   "file": "src/js/party.js",
+   "find": "if (!bs.intent || bs.cuesSeen.length >= 3 || bs.cueDay === day) continue;",
+   "replace": "if (!bs.intent || bs.cuesSeen.length >= 3) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "cue-scene-ignored",
+   "area": "brain",
+   "why": "the cue fits the scene (the rock when you are hurt, the pack when you carry food)",
+   "file": "src/js/party.js",
+   "find": "const idx = want.concat([1, 4, 0, 2, 3]).find(",
+   "replace": "const idx = [1, 4, 0, 2, 3].find(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "cue-notice-coin",
+   "area": "brain",
+   "why": "a cue is seen when sharp, blatant or after one was caught, not on a 50% coin",
+   "file": "src/js/party.js",
+   "find": "|| (bs.cuesNoticed || 0) > 0) {",
+   "replace": "|| Math.random() < 0.5) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-coin-back",
+   "area": "brain",
+   "why": "a plotter lures after their patience in days at Haven, not on a 20% coin",
+   "file": "src/js/party.js",
+   "find": "if (bs.lureDays < this.lurePatience(vid)) continue;",
+   "replace": "if (Math.random() > 0.2) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-patience-temper-ignored",
+   "area": "brain",
+   "why": "the bold lure sooner",
+   "file": "src/js/party.js",
+   "find": "      if (t === 'bold' || t === 'intense' || t === 'prickly') p -= 1;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-line-fixed",
+   "area": "brain",
+   "why": "the lure line is what is on their mind (pantry, nerves)",
+   "file": "src/js/party.js",
+   "find": "this.say(`🪤 ${dname}: ${lures[li]}`);",
+   "replace": "this.say(`🪤 ${dname}: ${lures[0]}`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "petition-attend-coin",
+   "area": "brain",
+   "why": "who is at the petition moot is who is home and on their feet, not an 88% coin",
+   "file": "src/js/villageAgency.js",
+   "find": "var present = voters.filter(function (id) { try { return self.mootAttends ? self.mootAttends(id) : true; } catch (eA) { console.warn('[petition] attends', eA); return false; } });",
+   "replace": "var present = voters.filter(function () { return R() < 0.88; });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
   }
  ]
 }

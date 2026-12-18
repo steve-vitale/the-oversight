@@ -793,8 +793,10 @@
       try { if (this.drama) this.drama('social', { type: 'moot', caller: 'You' }); } catch (e) {}
       var voters = [];
       try { voters = this.npcIds(); } catch (e) {}
-      // attendance varies, like every moot
-      var present = voters.filter(function () { return R() < 0.88; });
+      // who is at the fire: home and on their feet (mootAttends, the trial's
+      // own rule; was an 88% coin per voter, dice census #8 follow-up)
+      var self = this;
+      var present = voters.filter(function (id) { try { return self.mootAttends ? self.mootAttends(id) : true; } catch (eA) { console.warn('[petition] attends', eA); return false; } });
       var mood = 0;
       try { mood = this.villageMood(); } catch (e) {}
       var ppm = this._vaPantryPerMouth();

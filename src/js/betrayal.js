@@ -50,6 +50,7 @@
 // rules:
 //   - betrayal_requires_motive: true (code: betrayal.js)
 //   - bonds_form_in_run: true (code: betrayal.js — bondAdd; meals/visits/feasts build, grievances decay, +6/pair/day cap, no bonds with the dead/gone)
+//   - trial_room_from_causes: the room is raw (a hard lean to guilty, TRIAL_RAW_SWING) only within TRIAL_RAW_DAYS of a killing or an exile; each voter's lean is temperament, a capped grudge against the accused and an empty belly on a food charge; the count draws no random number (code: trialRoomRaw, trialVoterLean, tallyVotes; dice census 2026-12-18)
 //   - switchboard_talker_cost: appointing the village's best talker to the relay weakens moots — trial swing -8 while they hold the office (code: betrayal.js — tallyVotes, switchboardTalkerCost)
 //   - switchboard_resentment: timed mood modifiers (village.moodMods) model appointment resentment — e.g. honoring the weakest forager (code: betrayal.js — villageMood)
 //   - switchboard_holder_absent: the relay holder runs the relay, not the moot — excluded from moot voters (code: betrayal.js — tallyVotes)
@@ -89,6 +90,12 @@
   if (!Game) return;
 
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  // THE ROOM AT A TRIAL (dice census, 2026-12-18; was a 10% wild-day coin, a
+  // +-12 or +-70 room swing and +-15 per voter). TRIAL_RAW_DAYS: a killing
+  // or an exile this many days back leaves the room raw; TRIAL_RAW_SWING:
+  // how hard a raw room leans toward guilty. Set by the lab on non-goal
+  // seeds (evidence/2026-12-18/trial-cues-lures).
+  const TRIAL_RAW_DAYS = 2, TRIAL_RAW_SWING = 35;
   const R = Math.random;
   const pick = (arr) => arr[Math.floor(R() * arr.length)];
 
@@ -2070,13 +2077,15 @@
     // (health 25+). mootAttends says which.
     const present = voters.filter(id => this.mootAttends(id));
     const mood = this.villageMood();
-    const trialSwing = (wildDay ? (R() * 140 - 70) : (R() * 24 - 12)) + mood * 0.5;
+    // THE ROOM (no coin): a raw room (trialRoomRaw: a killing or an exile
+    // is fresh) leans hard toward guilty; otherwise the room is the
+    // village's mood. rng is kept for old callers and unused.
+    const trialSwing = (wildDay ? -TRIAL_RAW_SWING : 0) + mood * 0.5;
     // SWITCHBOARD COST (comms 2026-10-10): appointing the village's best
     // talker to the relay costs the moots their voice — the swing loses 8.
     let _swingAdj = 0;
     try { if (this.switchboardTalkerCost && this.switchboardTalkerCost()) _swingAdj = -8; } catch (e) {}
     const _trialSwing = trialSwing + _swingAdj;
-    const noise = () => (R() * 30 - 15);
     let guilty = 0, votes = [];
     // the player's role: always at the moot unless they're the one accused.
     // PLAYER-CONVENED moots (Steve 2026-10-08): you called it, you're there —
@@ -2094,7 +2103,7 @@
       for (const gr of (v.groups || [])) {
         if (gr.members.includes(vid) && gr.members.some(m => c.accused.includes(m))) s += 12;
       }
-      s += noise();
+      s += this.trialVoterLean(vid, c);
       // bribery
       const br = (c.bribes || []).find(b => b.voter === vid && !c.exposedBribes.includes(vid));
       if (br) {
@@ -2120,22 +2129,34 @@
     const day = this.state.scholar.day;
     return (bs.trauma || []).some(t => day - t.day <= (days || 5));
   },
-  // Wild-day rate. Tuned by sim (scripts/sim-trial-frequency.js): 0.10 keeps
-  // the gamble alive — a good case can lose, a weak case can win — without
-  // making injustice weather. Trauma clustering was tested and REJECTED:
-  // in violent games the village is always "recently traumatized," which
-  // pushed the effective rate back up to ~0.27. The trauma log stays, but
-  // only so wild days can be narrated honestly ("still raw after the exile").
-  wildDayRate() {
-    return (this.WILD_DAY_RATE != null) ? this.WILD_DAY_RATE : 0.10;
+  // trialRoomRaw(): the room is wrong today because something happened: a
+  // killing or an exile within TRIAL_RAW_DAYS (the trauma log). It was a
+  // 10% coin (wildDayRate, tuned by scripts/sim-trial-frequency.js), and
+  // trauma clustering was once rejected because "recently traumatized"
+  // over five days hit ~27% of trials in violent games; the window here is
+  // two days and only a death or an exile counts (lab rate in the evidence).
+  trialRoomRaw() {
+    try {
+      const day = this.state.scholar.day || 0;
+      return (this.betrayalState().trauma || []).some(t => (t.kind === 'killed' || t.kind === 'exile') && day - t.day <= TRIAL_RAW_DAYS);
+    } catch (e) { console.warn('[moot] raw room', e); return false; }
+  },
+  // trialVoterLean(vid, c): how this voter leans, from who they are, not a
+  // roll: temperament (the hard-edged convict sooner, the kind acquit
+  // sooner), what they hold against the accused (grievanceBetween), and an
+  // empty belly when the charge is about food. Negative = toward guilty.
+  trialVoterLean(vid, c) {
+    const t = this.npcTemper ? this.npcTemper(vid) : null;
+    let l = (t === 'prickly' || t === 'intense' || t === 'bold' || t === 'sardonic') ? -6 : (t === 'warm' || t === 'gentle' || t === 'earnest') ? 6 : 0;
+    try { for (const a of (c.accused || [])) l -= Math.min(15, (this.grievanceBetween ? this.grievanceBetween(vid, a) : 0) / 3); } catch (e) { console.warn('[moot] voter grievance', e); }
+    const n = (this.npcNeeds && this.npcNeeds(vid)) || {};
+    if ((n.hunger || 0) > 70 && /theft|hoard|food|steal/.test(String(c.charge || ''))) l -= 5;
+    return l;
   },
   conductTrial(c) {
-    // TRIAL-LEVEL SWING: the village woke up angry, or forgiving. Most days
-    // the room is calm and evidence rules; some days the whole village woke
-    // up wrong and the trial is a crapshoot. This is the gamble Steve wants:
-    // a good case can lose, a weak case can win. Rate via wildDayRate().
-    const rate = this.wildDayRate();
-    const wildDay = Math.random() < rate;
+    // THE ROOM: most days it is calm and evidence rules; the day after a
+    // killing or an exile it is raw, and a weak case can convict.
+    const wildDay = this.trialRoomRaw();
     const t = this.tallyVotes(c, wildDay);
     c.trial = { present: t.present, votes: t.votes, guilty: t.guilty, day: this.state.scholar.day, playerVoter: t.playerVoter, wildDay: t.wildDay };
     // MOOT QUORUM (Steve's spec): below quorum the moot talks but can't bind.
@@ -2146,9 +2167,8 @@
       }
     }
     if (t.wildDay) {
-      // narrate the weather honestly: the room is off today. If there's
-      // fresh blood behind it, say so — otherwise it's just the village
-      // waking up wrong, which is also true sometimes.
+      // narrate the weather honestly: the room is off today because of
+      // fresh blood (trialRoomRaw), and the line says which.
       let why = '';
       try {
         const tr = (this.betrayalState().trauma || []).slice(-1)[0];

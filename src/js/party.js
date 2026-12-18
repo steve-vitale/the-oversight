@@ -29,6 +29,7 @@
 //   - villagersHeard(m, mdef, ids) -> {heard, vid}: whether a monster hears villagers on its ground and who it goes for
 //   - monsterComing() -> {m, mdef, dx, dy, seen} | null: the monster on the next ground over that hears you (checkEncounter)
 // rules:
+//   - cues_lures_from_causes: a plotter gives a cue when alone with you weighing the moment (opportunity above 0; a composed one at CUE_COMPOSED), once a day, the cue fitting the scene; you see it when sharp, when it is blatant or once you have caught them before; a lure comes after lurePatience days at Haven with you, its line from the pantry or their nerves; no coin (code: betrayalCueCheck, lureCheck, lurePatience; dice census 2026-12-18)
 //   - one_bearer_body: formal and traveling companions exclude the current bearer by canonical ID and deduplicate real members, including after succession (code: partyMembers, travelingWith)
 //   - party_panel_truth: member status via displayName (knowledge-gated); HP from v.health (persistent, default/cap 100) or the live fighter in combat; conditions from real tracked state only (v.sick; hp-derived hurt/critical<=20) (code: partyMemberStatus, partyPanelHTML, Steve 2026-10-09)
 //   - ally_strip: in-combat ally strip uses the enemy line's visual language; downed allies greyed with X, never silently dropped (code: allyStripHTML, Steve 2026-10-09)
@@ -67,6 +68,13 @@
   // so a steady person now waits for 85 (alone with you, you hurt, a full
   // pack) and the bold or starving strike at 75.
   const BETRAY_RESOLVE = 40, BETRAY_STRIKE = 85;
+  // CUES AND LURES WITHOUT COINS (dice census, 2026-12-18; were an 18% coin
+  // per sweep, a 50% coin to notice and a 20% coin per sweep at Haven).
+  // CUE_COMPOSED: the opportunity at which a composed plotter (cautious,
+  // withdrawn, sardonic, steady) shows it too; LURE_PATIENCE: days at Haven
+  // with you before an ordinary plotter asks you somewhere alone. Set by
+  // the lab (evidence/2026-12-18/trial-cues-lures).
+  const CUE_COMPOSED = 75, LURE_PATIENCE = 3;
   if (!Game) return;
 
   // PARTY PANEL (Steve 2026-10-09): the 👥 HUD chip toggles a compact
@@ -587,11 +595,23 @@
 
     // Warning signs. NOT from the trust meter — from watching.
     // Observant/social player intelligences pick these up more often.
+    // NO COIN (dice census, 2026-12-18): a plotter gives themself away when
+    // they are alone with you weighing the moment (betrayalOpportunity above
+    // 0) and do not strike; a composed one (cautious, withdrawn, sardonic,
+    // steady) only once the moment is good (CUE_COMPOSED). One cue a day
+    // each. The cue is what they are doing: a rock when you are hurt, your
+    // pack when you carry food, else the treeline or a wish to split up.
+    // You see it when your mind is sharp, when it is blatant (asking twice,
+    // the rock, splitting up), or once you have caught them at it before.
     betrayalCueCheck() {
+      const day = (this.state.scholar || {}).day || 0;
       for (const vid of this.travelingWith()) {
         const bs = this.partyBetrayalState(vid);
-        if (!bs.intent || bs.cuesSeen.length >= 3) continue;
-        if (Math.random() > 0.18) continue;
+        if (!bs.intent || bs.cuesSeen.length >= 3 || bs.cueDay === day) continue;
+        const opp = this.betrayalOpportunity(vid);
+        if (opp <= 0) continue;
+        const tm = this.npcTemper(vid);
+        if ((tm === 'cautious' || tm === 'withdrawn' || tm === 'sardonic' || tm === 'steady') && opp < CUE_COMPOSED) continue;
         const dname = this.displayName(vid);
         const cues = [
           `${dname} has been watching your pack a little too closely.`,
@@ -600,14 +620,19 @@
           `You catch ${dname} weighing something in their hand. A rock. They put it down when you look.`,
           `${dname} suggested splitting up. "Cover more ground." Alone. In the woods.`,
         ];
-        const avail = cues.filter((_, i) => !bs.cuesSeen.includes(i));
-        if (!avail.length) continue;
-        const idx = cues.indexOf(avail[Math.floor(Math.random() * avail.length)]);
+        const sc = this.state.scholar || {};
+        const food = (sc.inventory || []).filter(i => i && i.kcal > 0).reduce((a, i) => a + (i.units || 1), 0);
+        const want = [];
+        if ((sc.health || 100) < 60) want.push(3);
+        if (food >= 5) want.push(0, 2);
+        const idx = want.concat([1, 4, 0, 2, 3]).find(i => !bs.cuesSeen.includes(i));
+        if (idx == null) continue;
         bs.cuesSeen.push(idx);
+        bs.cueDay = day;
         bs.suspicion = Math.min(100, bs.suspicion + 30);
-        // Observant/social minds notice. Others might miss it.
         const sharp = this.playerSharp ? this.playerSharp() : false;
-        if (sharp || Math.random() < 0.5) {
+        if (sharp || idx === 2 || idx === 3 || idx === 4 || (bs.cuesNoticed || 0) > 0) {
+          bs.cuesNoticed = (bs.cuesNoticed || 0) + 1;
           this.say(`👁 ${cues[idx]} (Something feels off.)`);
         }
       }
@@ -908,21 +933,47 @@
       let atHaven = false;
       try { const t = this.playerTile(); atHaven = !!(t && (t.type === 'haven' || t.isHaven)); } catch (e) {}
       if (!atHaven) return;
+      // PATIENCE (no coin): at Haven there are too many eyes. Each day a
+      // plotter spends at Haven with you counts; at lurePatience days they
+      // ask you somewhere alone. The line is what is on their mind: an
+      // empty pantry (a cache), their own nerves (air), else something found.
+      const day = this.state.scholar.day || 0;
       for (const vid of this.travelingWith()) {
         const bs = this.partyBetrayalState(vid);
         if (!bs.intent) continue;
-        if (Math.random() > 0.2) continue;
+        if (bs.lureDay !== day) { bs.lureDay = day; bs.lureDays = (bs.lureDays || 0) + 1; }
+        if (bs.lureDays < this.lurePatience(vid)) continue;
+        bs.lureDays = 0;
         const dname = this.displayName(vid);
         const lures = [
           `"Hey — I found something in the woods. North. Come see? Just us."`,
           `"There's a cache out there, I'm sure of it. Help me carry it back?"`,
           `"Walk with me? I need air. And... I want to show you something."`,
         ];
-        v.lure = { vid, day: this.state.scholar.day };
-        this.say(`🪤 ${dname}: ${lures[Math.floor(Math.random() * lures.length)]}`);
+        let li = 0;
+        try { if ((this.pantryDaysEstimate ? this.pantryDaysEstimate() : 99) < 3) li = 1; } catch (e) { console.warn('[party] lure pantry', e); }
+        const tm = this.npcTemper(vid);
+        if (li === 0 && (tm === 'anxious' || tm === 'withdrawn' || tm === 'restless')) li = 2;
+        v.lure = { vid, day };
+        this.say(`🪤 ${dname}: ${lures[li]}`);
         this.say(`(They want you to go somewhere isolated. With them. You can feel the shape of it — or not.)`);
         break;
       }
+    },
+
+    // lurePatience(vid): days at Haven with you before this plotter lures
+    // you out: the bold, the intense, the prickly and the malicious sooner;
+    // the careful and the kind later; a starving one a day sooner.
+    lurePatience(vid) {
+      const t = this.npcTemper(vid);
+      let p = LURE_PATIENCE;
+      if (t === 'bold' || t === 'intense' || t === 'prickly') p -= 1;
+      if (t === 'cautious' || t === 'anxious' || t === 'warm' || t === 'gentle') p += 1;
+      const dark = this.npcDark ? this.npcDark(vid) : null;
+      if (dark && dark.kind === 'malicious') p -= 1;
+      const n = this.npcNeeds(vid) || {};
+      if ((n.hunger || 0) > 80) p -= 1;
+      return Math.max(1, p);
     },
 
     // ---------- OPPORTUNITY SWEEP ----------
