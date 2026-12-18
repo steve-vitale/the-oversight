@@ -258,7 +258,16 @@ const BASELINE = {
   // (those two rules) with the mending number held at 6 gives these exact
   // numbers, as do 76c8103f2 and 7860cbd5e. Only the failing kinds move;
   // tolerance stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 53, EAT: 21, VISIT: 6, FORAGE: 7, SEEK: 12, HUNT: 46 },
+  // Re-pinned 2026-12-17 (the hall's cup, on purpose: at the hall meal the
+  // bearer drinks from the cistern and no 1L bottle is handed over; Steve
+  // "We want the player making decisions, not just grinding out resources
+  // constantly."): the bearer's water changes, so this seeded run moves.
+  // FORAGE 7 -> 12, SEEK 12 -> 16 and HUNT 46 -> 26 leave the bar; WATER
+  // 60, EAT 18, LEAVE 1 stay inside; entries 104, maxTrust 75, trustedOpen 7.
+  // Bisected: 5109186ef (the tree before the cup) passes the previous pin;
+  // f08c37f32 (the cup alone on top) gives these numbers, twice, identical.
+  // Only the failing kinds move; tolerance stays ±25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 53, EAT: 21, VISIT: 6, FORAGE: 12, SEEK: 16, HUNT: 26 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
