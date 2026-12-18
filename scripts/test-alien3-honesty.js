@@ -52,8 +52,9 @@ async function main() {
     Game.isSafeTile = () => false;
     let tamBeams = 0, otherBeams = 0;
     for (const pid of ['vex_marlowe', 'countess_sable', 'rax_dentist', 'pip_quindle', 'sarge', 'dr_fenwick', 'old_tam']) {
-      const f = { alienPid: pid, _enraged: true };
-      Game.tbfight = { fighters: [f], _beamCooldown: 0, over: false };
+      // Round 6: the beam is raised at the player (who must be in the fight).
+      const f = { key: 'ap_' + pid, kind: 'hostile', alienPid: pid, _enraged: true, alive: true, mx: 4, my: 1 };
+      Game.tbfight = { fighters: [{ key: 'p', kind: 'player', alive: true, hp: 100, maxHp: 100, mx: 4, my: 2 }, f], _beamCooldown: 0, over: false }; // adjacent: a clear line
       for (let i = 0; i < 40; i++) {
         RNG.reset((i * 2654435761 + pid.length * 97) >>> 0 || 1);
         H.clearLog();

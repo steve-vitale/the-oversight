@@ -246,7 +246,25 @@ const BASELINE = {
   // the same tree with only the old 30% regrowth flip restored passes the
   // previous pin (HUNT 9). Measured twice, identical. Only the failing kind
   // moves; tolerance stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 7, SEEK: 12, HUNT: 12 },
+  // Re-pinned 2026-12-17 (w5, dice conversions, design changed on purpose:
+  // sickness from body load, gifts and losses from causes, learning from
+  // time together; Steve: "ver few things in this should be 'dice3 driven"):
+  // the removed rolls move this seed's run, FORAGE 7 -> 3 and HUNT 8 -> 13
+  // (the only kinds outside tolerance); WATER 216, EAT 21, SEEK 13, LEAVE 1
+  // stay inside; entries 81, maxTrust 84, trustedOpen 6. Bisected to the
+  // sickness commit (e904730f3 alone gives FORAGE 4, HUNT 7 with 7 living).
+  // Measured twice, identical. Only the failing kinds move; tolerance stays
+  // ±25%; no assertion loosened.
+  // Re-pinned 2026-12-18 on the merged tree (agent/w9 + garden-revamp-goals
+  // 390eaa055; both re-pins above were taken on one side each): FORAGE 3 ->
+  // 11 is the only kind outside tolerance; WATER 211, EAT 20, SEEK 12, LEAVE
+  // 1, HUNT 10 stay inside (HUNT stays 13); entries 83, maxTrust 76,
+  // trustedOpen 6. Bisected: the merged tree with only the old 30% regrowth
+  // flip restored in simEcology gives FORAGE 4 (the births-accumulate change,
+  // agent/w9 8b58d82eb, on purpose: Steve "ver few things in this should be
+  // 'dice3 driven"). Measured twice, identical. Only the failing kind moves;
+  // tolerance stays ±25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 11, SEEK: 12, HUNT: 13 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];

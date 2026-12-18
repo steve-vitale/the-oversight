@@ -128,9 +128,11 @@ async function main() {
     ok(!knownAlien('vex_marlowe') && !knownAlien('rax_dentist'), 'H s' + seed + ': 2 encounters each, neither revealed');
     try { Game.apOnCombatEnd('vex_marlowe', 'won', {}); } catch (e) {}
     ok(knownAlien('vex_marlowe') && !knownAlien('rax_dentist'), 'H s' + seed + ': 3rd reveals vex only, rax untouched');
-    // H-beam: targeting convention still 'player'
+    // H-beam: targeting convention still 'player' for the bearer. Since the
+    // round-6 beam (raise one turn, fire the next, down the raised lane),
+    // the hit goes to whoever stands in the lane: the bearer as 'player'.
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src/js/alienPlayers.js'), 'utf8');
-    ok(/apBeamHit\('player'/.test(src), 'H s' + seed + ': beam targets player (telegraph/hit match)');
+    ok(/apBeamHit\(hit\.key === 'p' \? 'player' : hit\.key/.test(src), 'H s' + seed + ': beam targets player (telegraph/hit match)');
   }
 
   // H-dead-code: every flagged function has a real call site in the module

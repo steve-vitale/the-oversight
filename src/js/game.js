@@ -67,8 +67,12 @@
 //   - nearestWorldMonster(tx, ty) -> monster | null
 //   - worldMonsterCap() -> int (3 base, 5 arrived, 8 deep, +1 night)
 //   - maintainWorldMonsters(), wanderWorldMonsters(), villagerMonsterTick(), worldTick() (living-world step on tile entry)
+//   - thinRoaming() -> the plain wanderers that moved on to bring the wild back under worldMonsterCap (oldest first)
 //   - villageSicknessTick() (villager disease: same vectors as the player — wounds, dirty water, ticks)
 //   - diseaseVectorTick() (ambient vectors: mosquitoes at dusk in wetlands, attached-tick fever escalation)
+//   - exposeBody(who, route, dose) -> true when that person's load on the route reaches 1 (sickness from causes, no roll; w5 2026-12-17)
+//   - bodyLoad(who, route), clearBodyLoad(who, route), ticksActive(day?) (the body-load book; ticks out of a cold season)
+//   - tallyCause(scope, key, add, start?) -> true when a cause's tally reaches 1 (outcomes that were a chance per event; w5 2026-12-17)
 //   - mosquitoIs(m), tickIs(m) (vector-monster id gates: giant mosquito, alien tick)
 //   - tbMosquitoTurn(m) (hit-and-run drinker: circle, dive, drink, heavy phases; bite may carry eurika or east_nile)
 //   - tbTickTurn(m) (questing ambusher: quest, latch, feed, engorged phases; latch may carry lemons)
@@ -110,6 +114,7 @@
 //   - entry_has_exit: findWalkableEntry prefers the nearest walkable cell with at least one walkable neighbor — travel never strands the player in a pocket with zero grid moves; falls back to the nearest walkable only when the whole tile is pockets (code: findWalkableEntry, explorer break-it 2026-10-10)
 //   - travel_world_step_priced: travelTimeStep's needs+gossip world-step is proportional to player time actually spent — each travel banks its elapsed dayTicks; every 128 banked (one day-part) releases one step. The zero-tick ping-pong (2026-10-08) and the 1-tick re-arm (r7) buy nothing the clock didn't pay for. Exception (by design): the first crossing ever and each new day's first crossing grant one step — the crossing itself is a beat (code: travelTimeStep, break-it travel r7 2026-10-09)
 //   - one_monster_per_tile: the engine is singular (monsterAt, scholar.monster alias, perception, combat) — wanderWorldMonsters never wanders onto an occupied tile, pickWorldTile never picks one for maintenance spawns, the wanderer circles off claimed ground, and followers hold at the boundary rather than chasing onto it; stacking made phantoms the engine can't perceive or fight (deliberate same-species packs, e.g. the hushwolf trio, are the exception — they ship with their own flows) (code: wanderWorldMonsters, pickWorldTile, checkEncounter, travelTo, break-it travel r7 2026-10-09)
+//   - roaming_cap: every monster but titan pieces counts against worldMonsterCap; while the wild is over it, the plain wanderers that have roamed longest move on, oldest first, never one on a place someone stands on, on a trail, or with its own story (titan, lair, holder, lingerer, raider, headliner); no roll (code: thinRoaming, worldTick, review 2026-12-17)
 //   - glasswing_dive_drives_off: the dive slams onto the player tile — if another monster claimed the ground while the shadow circled, the impact drives it to an adjacent tile (still out there, wounds kept); stacking would make startCombat delete the wrong monster and drop the promised grounded window (code: gwTrapTick, break-it travel r8 2026-10-10)
 //   - world_monsters_live: monsters exist on tiles independent of the player (state.worldMonsters); they persist when you leave, wander between tiles, and villagers fight them (code: worldTick, Steve 2026-10-06)
 //   - maps_are_social: pre-System, ground knowledge spreads by comparing maps in conversation (code: compareMaps, Steve 2026-10-06)
@@ -2352,6 +2357,14 @@
       // the legacy path (no seed was given, so there is no run string).
       this.state.worldSeed = this._pendingWorldSeed || null;
       this.state.region = (landRegion && landRegion.id) || DEFAULT_REGION_ID;
+      // DAY ONE'S SKY (review 2026-12-17): weather was undefined until the
+      // first night's roll. Day one has the landing season's commonest sky.
+      try {
+        const wtbl = (this.season(1) || {}).weather || {};
+        let wBest = 'clear', wW = -1;
+        for (const k of Object.keys(wtbl)) if ((wtbl[k] || 0) > wW) { wW = wtbl[k] || 0; wBest = k; }
+        this.state.weather = wBest;
+      } catch (e) { console.warn('[weather] day one', e); this.state.weather = 'clear'; }
       // SYSTEM VOICE (Steve 2026-10-12): warm the ElevenLabs manifest early
       // so the text->id index is ready before the System's first line.
       try { if (typeof this.preloadSystemVoice === 'function') this.preloadSystemVoice(); } catch (e) {}
@@ -13509,6 +13522,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.state.scholar.animal && leaveTile) leaveTile.animal = this.state.scholar.animal;
       } catch (e) {}
       this.state.scholar.animal = null;
+      // LOST YOU (review 2026-12-17): a monster you got clean away from has
+      // lost you while you stay; leaving its place ends that, so coming
+      // back is meeting it again.
+      try {
+        for (const wm of this.worldMonsters()) if (wm && wm.lostYou && wm.tx === fromX && wm.ty === fromY) delete wm.lostYou;
+      } catch (e) { console.warn('[monsters] lost-you clear', e); }
       this.map.px = x; this.map.py = y;
       this.state.scholar.facing = { x: odx || 0, y: ody || 1 };
       this.reveal(x, y);
@@ -14935,11 +14954,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // is a map-visible monster with a real fight (giant_mosquito);
           // background ticks never carry alien viruses. A rare bite may
           // still raise the mild generic Fever (1.5%).
-          const mr = Math.random();
-          if (mr < 0.015) {
+          // BODY LOAD (w5 2026-12-17): each wet dusk doses the bites; the
+          // fever comes when they add up. The plain-mosquito line is flavour.
+          if (this.exposeBody('scholar', 'bite', 0.015)) {
             this.say('A mosquito bite swells hot and angry — by nightfall you\u2019re feverish.');
             this.contractDisease('disease', { source: 'a mosquito bite' });
-          } else if (mr < 0.12) {
+          } else if (Math.random() < 0.105) {
             this.say('Mosquitoes. Just mosquitoes \u2014 itchy, whining, nothing more.');
           }
         }
@@ -14949,6 +14969,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // Lemons (alien now — the alien tick MONSTER's bite only).
         try {
           const ticks = this.seList('scholar').filter(e => e.id === 'tick_attached');
+          // The tick is off: its load goes with it (w5 2026-12-17).
+          if (!ticks.length) this.clearBodyLoad('scholar', 'tickbite');
           const day = (this.state.scholar || {}).day || 0;
           for (const te of ticks) {
             if (te.lastRollDay === day) continue; // one roll per day, not per part
@@ -14961,22 +14983,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (te.day == null) te.day = day;
             const daysOn = Math.max(1, day - te.day + 1);
             const chance = Math.min(0.03 + 0.03 * (daysOn - 1), 0.15);
-            if (!this.hasStatus('scholar', 'disease') && Math.random() < chance) {
+            // BODY LOAD (w5 2026-12-17): each day on adds that day's dose; a
+            // tick left on about a week brings the fever.
+            if (!this.hasStatus('scholar', 'disease') && this.exposeBody('scholar', 'tickbite', chance)) {
               this.say(`The tick\u2019s been on you ${daysOn === 1 ? 'a day' : daysOn + ' days'} now. You wake up feverish, aching all over.`);
               this.contractDisease('disease', { source: 'a tick bite' });
             }
           }
         } catch (e) {}
         // WOUNDS: low health means open cuts \u2014 they infect.
+        // BODY LOAD (w5 2026-12-17): an open wound doses infection each part
+        // it stays open; it closes clean above 40 health.
+        if ((s.health == null ? 100 : s.health) >= 40) { this.clearBodyLoad('scholar', 'wound'); this.clearBodyLoad('scholar', 'lockjaw'); }
         if ((s.health == null ? 100 : s.health) < 40 && !this.hasStatus('scholar', 'wound_fever') && !this.hasStatus('scholar', 'lockjaw')) {
-          const r = Math.random();
           // KNOWLEDGE (2026-11-14): Wound Care L1 (unlock treat_wound) —
           // clean it, close it, cover it: half the infection risk. The Clean
-          // Transfer technique (wound_care + leech) takes it to zero. Same
-          // single draw either way.
+          // Transfer technique (wound_care + leech) takes it to zero. The same
+          // halving applies to the dose (BODY LOAD).
           const wk = this.techniqueActive('clean_transfer') ? 0 : this.hasKnowledgeUnlock('treat_wound') ? 0.5 : 1;
-          if (r < 0.12 * wk) this.contractDisease('wound_fever', { source: 'a cut gone wrong' });
-          else if (r < 0.16 * wk) this.contractDisease('lockjaw', { source: 'a dirty cut' });
+          if (this.exposeBody('scholar', 'wound', 0.12 * wk)) this.contractDisease('wound_fever', { source: 'a cut gone wrong' });
+          else if (this.exposeBody('scholar', 'lockjaw', 0.04 * wk)) this.contractDisease('lockjaw', { source: 'a dirty cut' });
         }
       } catch (e) {}
     },
@@ -15489,7 +15515,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const tt = this.playerTile();
         const ttype = tt && tt.type;
         if ((ttype === 'forest' || ttype === 'grove' || ttype === 'thicket') &&
-            !this.hasStatus('scholar', 'tick_attached') && Math.random() < 0.02) {
+            !this.hasStatus('scholar', 'tick_attached') && this.ticksActive() && this.exposeBody('scholar', 'brush', 0.02)) {
           this.applyStatus('scholar', 'tick_attached', { source: 'brushing through the brush' });
           this.say('Something itches at your ankle \u2014 you look down: a tick, latched on. (Tick attached \u2014 get it off cleanly; each day it stays, the fever risk climbs.)');
         }
@@ -16758,9 +16784,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // like every other consumable (Steve 2026-10-05).
       if (this.inCombat()) this.spendCombatAction('drink'); else this.tickAction(1);
       if (b.quality === 'risky') {
-        // 30% chance of sickness — DISEASE REWORK (2026-10-09): risky water
-        // carries gut rot, not just a flat HP tax. Boiling is the answer.
-        if (Math.random() < 0.3) {
+        // DISEASE REWORK (2026-10-09): risky water carries gut rot, not just
+        // a flat HP tax. Boiling is the answer. BODY LOAD (w5 2026-12-17):
+        // each risky drink doses 0.3; the 4th close together sickens.
+        if (this.exposeBody('scholar', 'water', 0.3)) {
           this.addHealth(-5);
           this.contractDisease('gutrot', { source: 'the creek water' });
           this.state.codex = this.state.codex || {};
@@ -18138,6 +18165,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // They come home. Foragers bring food. Explorers bring news.
             this.npcSetNode(rid, hx, hy);
             delete v.away[rid];
+            // HANDLED MATERIALS (w5 2026-12-17): what the trip handled comes
+            // home with them (storage.js); the stash's real inflow.
+            try { if (this.villagerBringsMaterials) this.villagerBringsMaterials(rid, away); } catch (eM) { console.warn('[stash] trip materials', eM); }
             const first = this.displayName(rid);
             // HURT-RETURN (sim-hurthome-fix-a): when the hurt check, not
             // the clock, brings them home, say so — the old return lines
@@ -19345,24 +19375,32 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const learners = roster.filter(rid => !knows(rid) && canLearn(rid));
         if (!learners.length) { delete v.plantRumors[pid]; continue; }
         if (!knowers.length) continue;
-        // WORD OF MOUTH, BRISK (Steve 2026-10-09): two teaching chances per
-        // day-part — knowledge percolates the village in days, not weeks.
-        // Still not instant: a dozen mouths take a few days.
-        for (let w = 0; w < 2; w++) {
-          const knowersW = roster.filter(knows);
-          const learnersW = roster.filter(rid => !knows(rid) && canLearn(rid));
-          if (!learnersW.length || !knowersW.length) break;
-          if (Math.random() < 0.5) {
-          // DISTRUSTED (break-it 2026-10-09): an exposed liar's word carries
-          // no weight — the village doesn't pass on what they "taught." This
-          // is the mechanic the public-callout copy promises ("the village
-          // now discounts their word") — it used to be a dead write.
-          const teachers = knowersW.filter(rid => !((v.distrusted || {})[rid]));
+        // WORD OF MOUTH, BRISK (Steve 2026-10-09): knowledge percolates the
+        // village in days, not weeks. Still not instant: a dozen mouths take
+        // a few days.
+        // TIME WITH THE TEACHER (w5 2026-12-17; Steve: "ver few things in
+        // this should be 'dice3 driven"): no roll. Each day-part a learner
+        // spends at home while someone who knows it (and is believed) is
+        // home too adds 1/learners to their time with it (the old two 50%
+        // lessons a part, shared out); they learn it when that adds up, from
+        // the knower the village trusts most.
+        // DISTRUSTED (break-it 2026-10-09): an exposed liar's word carries
+        // no weight — the village doesn't pass on what they "taught." This
+        // is the mechanic the public-callout copy promises ("the village
+        // now discounts their word") — it used to be a dead write.
+        {
+          const home = rid => !(v.away && v.away[rid]);
+          const tr = rid => ((v.trust || {})[rid] == null ? 15 : v.trust[rid]);
+          const teachers = knowers.filter(rid => !((v.distrusted || {})[rid]) && home(rid))
+            .sort((a, b) => tr(b) - tr(a) || roster.indexOf(a) - roster.indexOf(b));
           if (!teachers.length) continue;
-          const teacher = teachers[Math.floor(Math.random() * teachers.length)];
-          const learner = learnersW[Math.floor(Math.random() * learnersW.length)];
+          const teacher = teachers[0];
+          let told = false;
+          for (const learner of learners.filter(home)) {
+          if (!this.tallyCause('learn', learner + ':' + pid, 1 / learners.length, 0)) continue;
           if (this.villagerLearnsPlant(learner, pid, 'word of mouth', teacher)) {
-            if (Math.random() < 0.3) {
+            if (!told) {
+              told = true;
               // BELIEVED NAME (break-it knowledge 2026-10-09 r2): the narrator
               // speaks to the player in the player's terms.
               // ARTICLE FOLD (journey-endgame r12 2026-10-15): plantDisplayName
@@ -20239,8 +20277,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const unknown = Object.keys(vAnim).filter(aid => {
           try { return !this.encAnimalKnown(aid); } catch (e) { return false; }
         });
-        if (present0 && unknown.length && Math.random() < 0.5) {
-          const aid = unknown[Math.floor(Math.random() * unknown.length)];
+        // EVENINGS AT THE FIRE (w5 2026-12-17, no roll): each part you sit
+        // with them adds 0.5; a hunting story every other one, the oldest
+        // untold kill first.
+        if (present0 && unknown.length && this.tallyCause('learn', 'fire:animal', 0.5, 0)) {
+          const aid = unknown[0];
           const adef = (this.data.animals || []).find(a => a.id === aid) || {};
           const teacher = this.displayName(vAnim[aid].learnedBy || '');
           // DEAD TEACHERS DON'T TEACH (journey crisis r51 2026-10-26): the
@@ -20267,14 +20308,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // there is something to teach. The bottleneck is the first two weeks —
       // guarantee flow there; after that it stays event-driven.
       const earlyDays = this.state.scholar.day <= 5;
-      if (!v.roster || (!homecoming && !earlyDays && Math.random() > fireGate)) return; // not every part
+      // THE FIRE GATHERS (w5 2026-12-17, no roll): each part adds fireGate
+      // (more at home, more evenings together); a lesson when it adds up.
+      if (!v.roster) return;
+      if (!homecoming && !earlyDays && !this.tallyCause('learn', 'fire:lesson', fireGate, 0)) return; // not every part
       // the lesson is spoken at the fire — you only hear it if you're there.
       const present = isPresent === undefined ? this.playerAtHaven() : isPresent;
       const shared = v.sharedKnowledge || {};
       const taught = Object.keys(shared).filter(pid => !shared[pid].taughtAround);
       if (!taught.length) return;
-      // someone shares what they learned, by the fire, in words
-      const pid = taught[Math.floor(Math.random() * taught.length)];
+      // someone shares what they learned, by the fire, in words: the
+      // oldest untold find first (w5 2026-12-17)
+      const pid = taught[0];
       const entry = shared[pid];
       // DEAD TEACHERS DON'T TEACH (journey crisis r51 2026-10-26): the queue
       // is written while the discoverer lives but drains later — a
@@ -20299,8 +20344,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const cc = pp && pp.personality && pp.personality.curiosity;
           return (cc === 'curious' || cc === 'hungry-to-learn') && !this.plantKnownBy(rid, pid);
         });
-        if (askers.length && present && Math.random() < 0.5) {
-          const asker = this.displayName(askers[Math.floor(Math.random() * askers.length)]);
+        if (askers.length && present) {
+          const asker = this.displayName(askers[0]);
           askBead = `${asker} has been asking about the strange leaves all week — "but what IS it?" Tonight, an answer. `;
         }
       } catch (e) {}
@@ -20365,10 +20410,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         `Fireside lesson: ${teacher} passes around ${pname}. Someone asks a dumb question. Nobody minds. That's how you learn.`,
         `${teacher} drew ${pname} in the dirt for the others. It'll wash away. The knowledge won't.`,
       ];
-      if (present) this.say(askBead + lines[Math.floor(Math.random() * lines.length)]);
+      if (present) this.say(askBead + this.rotLine('firesideLesson', lines));
       // YOU can learn by being there. If you don't know it yet, this is your chance.
       // (Presence-gated: no learning from a fire five nodes away.)
-      if (present && !this.plantKnown(pid) && Math.random() < 0.6) {
+      // LISTENING ADDS UP (w5 2026-12-17, no roll): each lesson you sit
+      // through for a plant you don't know adds 0.6; one lesson alone never
+      // sticks, the second does, then three in every five.
+      if (present && !this.plantKnown(pid) && this.tallyCause('learn', 'fire:listen', 0.6, 0)) {
         this.identifyPlant(pid, 'fireside');
         this.say(`You were listening. Now you know ${p.name} too.`);
       }
@@ -21687,6 +21735,41 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!spot) return;
       this.spawnWorldMonster(mdef, spot.x, spot.y, {});
     },
+    // THE ROAMING CAP (review 2026-12-17): the cap only held back the
+    // top-up; every other arrival (encounters, raids, headliners, events,
+    // the fled) pushed the wild past it (13-30 roaming against 8-11). Now
+    // every monster but titan pieces counts, and while the wild is over its
+    // cap the plain wanderers that have roamed longest move on out of the
+    // valley, oldest first. Never one on your place or a villager's, never
+    // one on your trail, never a titan, lair guardian, holder, lingerer,
+    // raider or headliner: those stories are their own. No roll.
+    // Returns the ones that moved on.
+    thinRoaming() {
+      const all = this.worldMonsters();
+      const counted = all.filter(m => m && !m.titan && !m.networkNode);
+      let over = counted.length - this.worldMonsterCap();
+      if (over <= 0) return [];
+      const v = this.state.village || {};
+      const busy = new Set();
+      try {
+        busy.add(this.map.px + ',' + this.map.py);
+        for (const rid of (v.roster || [])) { if (rid === this.villagerId) continue; const n = this.npcNode(rid); if (n) busy.add(n.nx + ',' + n.ny); }
+      } catch (e) { console.warn('[roam] busy', e); }
+      const gone = [];
+      for (const m of counted.slice()) {
+        if (over <= 0) break;
+        if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign) continue;
+        if (busy.has(m.tx + ',' + m.ty)) continue;
+        let pulled = null;
+        try { pulled = this.trailPull ? this.trailPull(m) : null; } catch (e) { console.warn('[roam] trail', e); }
+        if (pulled) continue;
+        this.removeWorldMonster(m);
+        gone.push(m);
+        over--;
+      }
+      if (gone.length) this.syncMonsterAlias();
+      return gone;
+    },
     // wanderWorldMonsters: the woods are restless. Monsters drift between
     // adjacent tiles; they steer clear of villages. One that wanders onto
     // your tile announces itself — a beat, not a silent ambush.
@@ -21697,7 +21780,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // keeps to its den. Skipped before the move roll, so other
         // monsters' draws are unchanged.
         if (m.lairOf) continue;
-        if (Math.random() > 0.35) continue;
+        // ON YOUR TRAIL (review 2026-12-17; party.js trailPull): a monster
+        // that hunts by ear or nose follows a group's fresh trail instead of
+        // drifting. No roll: the trail's strength and its senses decide.
+        let pulled = null;
+        try { pulled = this.trailPull ? this.trailPull(m) : null; } catch (e) { console.warn('[trail] pull', e); }
+        if (!pulled && Math.random() > 0.35) continue;
         // HERALD STEER (build-herald-steer 2026-11-01): the Herald seeks
         // the village it watches. Same move chance, same one-tile step —
         // but half the time a Herald step is drawn from the Haven-ward
@@ -21707,7 +21795,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // (state.village.px/py, the convention the rest of this file
         // uses) — a place, never a roster or list of people.
         let dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-        if (m.id === 'herald') {
+        if (!pulled && m.id === 'herald') {
           const hx = (this.state.village && this.state.village.px != null) ? this.state.village.px : 4;
           const hy = (this.state.village && this.state.village.py != null) ? this.state.village.py : 4;
           const dHere = Math.abs(m.tx - hx) + Math.abs(m.ty - hy);
@@ -21716,7 +21804,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           });
           if (ward.length && Math.random() < 0.5) dirs = ward;
         }
-        const d = dirs[Math.floor(Math.random() * dirs.length)];
+        const d = pulled ? [pulled.dx, pulled.dy] : dirs[Math.floor(Math.random() * dirs.length)];
         const nx = m.tx + d[0], ny = m.ty + d[1];
         if (nx < 0 || nx > 8 || ny < 0 || ny > 8) continue; // 9x9 world (2026-10-07)
         if (this.isSafeTile(nx, ny)) continue;
@@ -21728,11 +21816,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.monsterAt(nx, ny)) continue;
         const ox = m.tx, oy = m.ty;
         m.tx = nx; m.ty = ny;
-        m.mx = Math.floor(Math.random() * 9); m.my = Math.floor(Math.random() * 9);
+        if (pulled) {
+          // It comes in on the side it followed you from.
+          m.mx = d[0] > 0 ? 0 : d[0] < 0 ? 8 : 4; m.my = d[1] > 0 ? 0 : d[1] < 0 ? 8 : 4;
+          m.trailed = true;
+        } else { m.mx = Math.floor(Math.random() * 9); m.my = Math.floor(Math.random() * 9); }
         this.touchTileScene(ox, oy); this.touchTileScene(nx, ny);
         moved = true;
         if (nx === this.map.px && ny === this.map.py) {
-          this.say(`Something pads into the clearing — ${this.monsterDisplayName(m.id)}. It's here.`);
+          if (pulled) this.say(`Something comes in on your trail — ${this.monsterDisplayName(m.id)}. It followed the noise of all of you here.`);
+          else this.say(`Something pads into the clearing — ${this.monsterDisplayName(m.id)}. It's here.`);
         }
       }
       if (moved) this.syncMonsterAlias();
@@ -21784,8 +21877,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // has a mechanism (sim-siegeroster 2026-10-15: "narration without a mechanism").
         try { npcIds = this.npcsOnNode(m.tx, m.ty).filter(id => (v.roster || []).includes(id) && !(this.isSheltered && this.isSheltered(id)) && !(this.isPostFleeResting && this.isPostFleeResting(id))); } catch (e) {}
         if (!npcIds.length) continue;
-        if (Math.random() > 0.5) continue; // not every tick is a bloodbath
-        const vid = npcIds[Math.floor(Math.random() * npcIds.length)];
+        // WHO IT HEARS (review 2026-12-17, Steve: "ver few things in this
+        // should be 'dice3 driven"): a coin used to decide each tick whether
+        // it fell on them, and a second picked who. Now a group's noise, the
+        // ground and the monster's senses decide whether it hears them, and
+        // how it hunts decides who it goes for (party.js villagersHeard).
+        let _heard = null;
+        try { _heard = this.villagersHeard ? this.villagersHeard(m, (this.data.monsters || []).find(d => d.id === m.id) || {}, npcIds) : null; } catch (e) { console.warn('[noise] heard', e); }
+        if (!_heard) _heard = { heard: true, vid: npcIds[0] };
+        if (!_heard.heard) continue;
+        const vid = _heard.vid;
         this.resolveWildMonsterEncounter(vid, m);
       }
     },
@@ -22281,6 +22382,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } else if (rec.outcome === 'vFlee') {
         // real wounds from the real fight — not a scaled table number
         try { this.hurtVillager(vid, rec.vTaken, 'monster', rec, { monsterId: m.id, monsterName: mName }); } catch (e) {}
+        // Got away: it has lost them for today (party.js villagersHeard).
+        try { m.lostVids = m.lostVids || {}; m.lostVids[vid] = (this.state.scholar || {}).day || 0; } catch (e) { console.warn('[noise] lost', e); }
         // POST-FLEE REST: fled at or below 25% of max (and not an aid-crisis
         // fight, which never flags) — the rest decision rides in the same
         // awayNews line, never a silent save.
@@ -22322,6 +22425,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // worldTick: one living-world step — population, wandering, villagers.
     // Called on tile entry (checkEncounter), so the world moves when you do.
     worldTick() {
+      try { this.thinRoaming(); } catch (e) { console.warn('[roam] thin', e); }
       try { this.maintainWorldMonsters(); } catch (e) {}
       try { this.wanderWorldMonsters(); } catch (e) {}
       try { this.villagerMonsterTick(); } catch (e) {}
@@ -25628,6 +25732,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // drift valve are untouched, and non-lingering intruders still
       // breach exactly as before. Nothing despawns.
       if (m.lingering) return;
+      // LOST YOU (review 2026-12-17: the Algorithm was fought 34 times in
+      // 10 seeds, up to 7 in a day, each a fresh charge right after a clean
+      // escape): you got away; it has lost you. It does not warn, close or
+      // charge again until you leave its place and come back (travelTo
+      // clears it). The standoff reads it as lost: leaving is clean.
+      if (m.lostYou) return;
 
       const px = s.mx ?? 4, py = s.my ?? 4;
       const mDist = Math.max(Math.abs(px - m.mx), Math.abs(py - m.my));
@@ -25821,7 +25931,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // did nothing because this only checked player distance).
           const tgt = this.nearestTarget(m.mx, m.my);
           const tdist = tgt.dist;
-          if (tdist > 4) { m.warned = false; m.warnTurns = 0; break; } // not your place, not its problem
+          // A group is heard from farther off (party.js noiseReachOf).
+          const warnAt = this.monsterWarnAt ? this.monsterWarnAt(m, mdef) : 4;
+          if (tdist > warnAt) { m.warned = false; m.warnTurns = 0; break; } // not your place, not its problem
           if (!m.warned) {
             m.warned = true; m.warnTurns = 0;
             const w = this.monsterCue(m.id, 'warn');
@@ -26187,117 +26299,45 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.say(`🌙 ${castLine}${tentLine}${dodgeLine} Haven's walls end every argument.`);
     },
     checkEncounter() {
-      // RNG, not staged. Monsters spawn in the wild.
-      // Villages are safe. Everywhere else? Roll the dice.
+      // Villages are safe. In the wild, what is out there may come.
       // WORLD MONSTERS (Steve 2026-10-06): the living world ticks first —
-      // population, wandering, villagers — then your own encounter roll.
+      // population, wandering, villagers — then what hears you arriving.
       this.worldTick();
       const scholar = this.state.scholar;
       const px = this.map.px, py = this.map.py;
-      // Safe in villages. Don't even roll.
+      // Safe in villages.
       if (this.isSafeTile(px, py)) return;
-      // LEVER (not grounded): spawn chance per tile entry.
-      // Thickets feel dangerous, meadows feel safe. Tune with playtest.
-      // TODO: replace with monster population system (N monsters / 49 tiles).
-      const tile = this.playerTile();
-      let chance = 0.08;
-      if (tile.type === 'thicket') chance = 0.15;
-      else if (tile.type === 'meadow') chance = 0.05;
-      else if (tile.type === 'ruin') chance = 0.12;
-      // NIGHT (Steve 2026-10-06): the night belongs to nocturnal things. The
-      // cast already shifts after dark (creatureWeight), but at the same flat
-      // rate night legs felt identical to day legs in playtests (3 days, 9+
-      // night entries, 0 night encounters — the night cast never appeared).
-      // Night travel is tangibly riskier now; night_eyes / nocturnal_patterns
-      // still dodge it, so the counter-play is already in the game.
-      // KNOWLEDGE (2026-11-14): there is no "lost" roll in this game — the
-      // night's price is this surcharge (blundering into things). Star
-      // Navigation L1 (unlock navigate_night): you hold a bearing, x1.35.
-      // travel.lost (L3: -0.5) takes half of its value off again (x1.10).
-      // Owl's Ledger (nocturnal_patterns + night_eyes): no surcharge at all.
-      if (this.isNight()) {
-        let nightMult = 1.5;
-        if (this.techniqueActive('owls_ledger')) nightMult = 1;
-        else {
-          if (this.hasKnowledgeUnlock('navigate_night')) nightMult = 1.35;
-          nightMult = Math.max(1, nightMult + 0.5 * Math.min(0, this.modTarget('travel.lost', 0)));
-        }
-        chance *= nightMult;
-      }
-      // RELIC — ghost_weave: harder to detect, by animals and otherwise.
-      chance *= S.modifiers.resolve(1, 'travel.encounter', S.modifiers.collectModifiers(scholar, this.data.abilities, this.data.synergies), {});
-      // soft_step: you move quiet. Fewer encounters find you.
-      chance = this.modTarget('travel.encounter_chance', chance);
-      // loud_chewer: they heard you eating. More encounters while noisy.
-      if (scholar.noisyUntil && scholar.noisyUntil >= scholar.day) chance *= 2;
-      // SKUNK SPRAY (Steve 2026-10-06): you smell. Monsters have noses —
-      // more encounters find you while the scent lasts.
-      if (scholar.skunkScent > 0) chance *= 1.5;
-      // bird_whisperer / third_eye: the birds see everything. On a successful
-      // detect you slip away first — no spawn, just a warning.
-      const detect = this.modTarget('monster.detect_chance', 0);
-      // NIGHT EYES (ability): at night you spot trouble before it spots you.
-      // NOCTURNAL PATTERNS (knowledge L2+): you read the night's signs.
-      let nightRead = 0;
-      if (this.isNight()) {
-        if (this.hasAbility('night_eyes')) nightRead += 0.3;
-        // KNOWLEDGE (2026-11-14): data-driven — night_spot in knowledge.json
-        // (L2 0.15, L3 0.30) through monster.night_detect.
-        nightRead += this.modTarget('monster.night_detect', 0);
-      }
-      // KNOWLEDGE (2026-11-14): combat.ambush_avoid (Animal Behavior L3,
-      // Small-Unit Tactics L3: 0.3 each) — you read the ground and are not
-      // where the ambush is. Day or night; same slip-away roll.
-      const ambushAvoid = this.modTarget('combat.ambush_avoid', 0);
-      if (detect + nightRead + ambushAvoid > 0 && Math.random() < detect + nightRead + ambushAvoid && !this.monsterAt(px, py)) {
-        this.say('Birds scatter in a sudden hush — something is moving out there. You give it a wide berth.');
-        scholar.spawnMisses = 0; // a dodge is still a beat — the pity clock resets
-        return;
-      }
-      // PITY (Steve 2026-10-06): anti-clustering. Raw chance per entry is
-      // Poisson — 3 days of playtests showed whole quiet days (P(0 encounters
-      // in 8 entries) ~51% at base 8%) then ambush clusters, so "thickets feel
-      // dangerous" never landed per-crossing. Each miss raises the next roll;
-      // a spawn (or a monster already present) resets it. Measured effective
-      // rates with pity (seed 42, 5760 entries): thicket ~26%, base ~16%,
-      // meadow ~12%, ruin ~22% — the designed gradient holds (thicket >= 2x
-      // meadow), droughts roughly halve. The face chances below stay the design's.
-      const misses = this.monsterAt(px, py) ? 0 : (scholar.spawnMisses || 0);
-      const effChance = Math.min(chance * (1 + 0.25 * misses), 0.6);
-      if (Math.random() < effChance && !this.monsterAt(px, py)) {
-        scholar.spawnMisses = 0;
-        // MONSTER WAVES: the System escalates on the kill-gated schedule —
-        // wave 2 joins at day 8 + 5 wave-1 ledger points (kills only) (see monsterWavePool, which
-        // follows unlockedWave). Earlier waves never leave the pool.
-        const mdefs = this.monsterWavePool();
-        // WAVE RATIO (Steve 2026-10-06): tile-entry spawns use the same wave
-        // ratios as castMonster (60% newest unlocked wave / 40% older) — the
-        // System's escalation reads the same whichever path spawns the beast.
-        // (Before: uniform over the pool — 55/45 at day 10, and the two spawn
-        // paths disagreed with each other.)
-        // NIGHT ECOLOGY: the cast shifts after dark. Nocturnal things own the night;
-        // diurnal things own the day. Weighted — nothing vanishes entirely.
-        const tw = this.spawnWaveTarget(mdefs);
-        const wcands = mdefs.filter(m => (m.wave || 1) === tw);
-        const pool = wcands.length ? wcands : mdefs;
-        // WATER-SPAWN (Steve 2026-10-06): pickSpawnMonster gates 'in'-water
-        // monsters on actual water; placeSpawnMonster puts them on/near it.
-        const mdef = this.pickSpawnMonster(pool);
-        if (mdef) {
-          const spot = this.placeSpawnMonster(mdef);
-          this.spawnWorldMonster(mdef, px, py, { mx: spot.mx, my: spot.my });
+      // WHAT IS OUT THERE COMES (Steve 2026-12-17: "ver few things in this
+      // should be 'dice3 driven"; lead: "Encounters come from the monsters
+      // actually present on the map and their haunts"): a monster used to
+      // appear from nothing at a per-entry chance (8%, thickets 15%, night
+      // x1.5, pity +25% a miss) and a second coin let you slip it. Now a
+      // monster on the next ground over that hears you comes onto yours
+      // (party.js monsterComing: your group, how you move, the ground, the
+      // night, its senses); if you read the signs before it reads you, you
+      // give it room and it does not come. No coin.
+      scholar.spawnMisses = 0;
+      if (!this.monsterAt(px, py)) {
+        let coming = null;
+        try { coming = this.monsterComing ? this.monsterComing() : null; } catch (e) { console.warn('[encounter] coming', e); }
+        if (coming && coming.seen) {
+          this.say('Birds scatter in a sudden hush — something is moving out there. You give it a wide berth.');
+          try { this.noteSoftStepTile(true); } catch (e) { console.warn('[encounter] soft step', e); }
+        } else if (coming) {
+          const m = coming.m, ox = m.tx, oy = m.ty;
+          m.tx = px; m.ty = py;
+          // It comes in on the side it came from.
+          m.mx = coming.dx > 0 ? 0 : coming.dx < 0 ? 8 : 4; m.my = coming.dy > 0 ? 0 : coming.dy < 0 ? 8 : 4;
+          this.touchTileScene(ox, oy); this.touchTileScene(px, py);
+          this.syncMonsterAlias();
           // AMBIGUITY: you don't know what it is. The village name, or the descriptor — never the true name.
-          this.say(`Something moves out there — ${this.monsterDisplayName(mdef.id)}.`);
+          this.say(`Something moves out there — ${this.monsterDisplayName(m.id)}. It heard you.`);
           // PRACTICE DEEDS (longsim abilities r5 2026-10-12): soft_step — the
           // woods noticed you. Streak resets.
-          try { this.noteSoftStepTile(true); } catch (e) {}
+          try { this.noteSoftStepTile(true); } catch (e) { console.warn('[encounter] soft step', e); }
         } else {
-          scholar.spawnMisses = misses + 1; // rolled but nothing spawnable — pity keeps counting
-          try { this.noteSoftStepTile(false); } catch (e2) {} // nothing out there found you
+          try { this.noteSoftStepTile(false); } catch (e3) { console.warn('[encounter] soft step', e3); } // a quiet tile — the woods didn't notice
         }
-      } else if (!this.monsterAt(px, py)) {
-        scholar.spawnMisses = misses + 1;
-        try { this.noteSoftStepTile(false); } catch (e3) {} // a quiet tile — the woods didn't notice
       }
       // slice 1: the Bulldozer wanders from day 3 — visible, patrols, encounter on contact
       // WANDERER RECURRENCE (Steve 2026-10-06): one-shot per run meant the
@@ -28360,8 +28400,29 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.noteAbilityUse('mediator');
       }
     },
+    // The howls are a real pack, set down two places from Haven (review
+    // 2026-12-17: the line announced a new monster and nothing was there).
+    // The nearest free wild place two from Haven, farthest from you first,
+    // no roll; with no free place, no pack, and the line does not say one.
     evHushwolfPack(ev) {
-      this.say('\u{1F43A} HOWLS in the distance. Closer than before. The System chirps: "Oh! We made those! Are they... too many? We can make fewer?" (New monster: hushwolf pack.)');
+      let mon = null;
+      try {
+        const mdef = (this.data.monsters || []).find(m => m.id === 'hushwolf');
+        const v = this.state.village || {};
+        const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+        const cands = [];
+        for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+          const d = Math.abs(x - hx) + Math.abs(y - hy);
+          if (d < 2 || d > 3) continue;
+          if ((x === this.map.px && y === this.map.py) || this.isSafeTile(x, y) || this.monsterAt(x, y) || !this.tileAt(x, y)) continue;
+          cands.push({ x, y, d, far: Math.abs(x - this.map.px) + Math.abs(y - this.map.py) });
+        }
+        cands.sort((a, b) => a.d - b.d || b.far - a.far || a.y - b.y || a.x - b.x);
+        if (mdef && cands.length) mon = this.spawnWorldMonster(mdef, cands[0].x, cands[0].y, {});
+      } catch (e) { console.warn('[event] hushwolf pack', e); }
+      if (mon) this.say('\u{1F43A} HOWLS in the distance. Closer than before. The System chirps: "Oh! We made those! Are they... too many? We can make fewer?" (New monster: hushwolf pack.)');
+      else this.say('\u{1F43A} HOWLS, far off and moving away. The System chirps: "Oh! We made those! They seem to be... elsewhere. For now."');
+      return mon;
     },
     evSystemTask(ev) {
       // SYSTEM QUEST LINE (gap-integration 2026-10-10): the old version set
@@ -28981,7 +29042,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // ================= 6. STORM FRONT (drama, day 27) =======================
     // The sky to the west has gone the color of a bruise. Shelter by dusk and
-    // lose the dusk forage (400–800 kcal, un-walked). Get caught out and pay more.
+    // give up the rest of the day out there. Get caught out and pay more.
     evStormFront(ev) {
       const s = this.state.scholar;
       s.stormFront = { day: s.day || 1 };
@@ -28989,7 +29050,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.say('🌩️ The sky to the west has gone the color of a bruise. ' + elder + ' is already tying things down — rope, tarps, the chicken situation. "Sky like that," ' + elder + ' says, "you don\'t argue with it."');
       try { this.audioEvent('stormFront'); } catch (e) {}
       this.say('📺 SYSTEM: "We have filed a request for the sky to be less bruised. It is pending. The sky has not responded."');
-      this.say('A storm is coming, and it does not care about your plans. Be at Haven by dusk — sheltering costs the dusk foraging window (400–800 kcal you\'ll never see). Getting caught out costs more.');
+      this.say('A storm is coming, and it does not care about your plans. Be at Haven by dusk: the walk home ends your day out there. Getting caught out costs food, health and whatever the wind can take.');
     },
     // resolveStormFront: call at the dusk part transition. Branches on where
     // the player actually is — the choice they made all day, made real.
@@ -29009,7 +29070,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         let stormGot = 0;
         try { stormGot = this.addWater(3, 'clean', 'storm'); } catch (e) {}
         this.say(`You set out every pot and skin — the storm fills them. (+${stormGot} clean water${stormGot < 3 ? " — your pack couldn't hold it all" : ''}. The storm provides, the old-timers say, whether you ask or not.)`);
-        this.say('The dusk forage goes un-walked: 400–800 kcal you\'ll never see, out there getting rained on instead of gathered. ' + elder + ' nods at the bruised sky, satisfied: "Worth it."');
+        this.say('Whatever was out there to gather at dusk stays out there, getting rained on. ' + elder + ' nods at the bruised sky, satisfied: "Worth it."');
         // CAMP (survivalist loop 2026-10-08): the storm takes player camps —
         // "a shitty breakable version of a haven", wind included. You chose
         // Haven; the camp rode it out alone. Telegraphed at dawn, avoidable
@@ -29945,7 +30006,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!dz) return false;
       if (this.hasStatus && this.hasStatus('scholar', dz.id)) return false;
       const ch = it.foodState === 'cooked' ? dz.cookedChance : dz.rawChance;
-      if (Math.random() >= ch) return false;
+      // BODY LOAD (w5 2026-12-17): the flesh doses you; no roll.
+      if (!this.exposeBody('scholar', 'meat:' + dz.id, ch)) return false;
       this.applyStatus('scholar', dz.id, { source: 'the ' + it.name });
       this.say(dz.onset);
       try {
@@ -30028,7 +30090,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             try { this.noteTrialDeed('hunger_trial', 1); } catch (e2) {}
           } else {
             const pChance = this.modTarget('food.poison_chance', 0.2);
-            if (Math.random() < pChance) {
+            if (this.exposeBody('scholar', 'gut', pChance)) {
               scholar.health = Math.max(0, scholar.health - 5);
               this.say(`The ${it.name} was off. Your stomach knots. (-5 health)`);
             } else {
@@ -30039,7 +30101,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         // FOOD REALITY: state-based disease risk. Raw meat, must-cook plants.
         // Shown honestly before eating ("Risky: raw") — the gamble is informed.
-        if (it.diseaseRisk && !shellgut && Math.random() < it.diseaseRisk.p) {
+        if (it.diseaseRisk && !shellgut && this.exposeBody('scholar', 'gut', it.diseaseRisk.p)) {
           scholar.health = Math.max(0, (scholar.health || 100) - it.diseaseRisk.dmg);
           // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
           this.contractDisease('disease', { source: 'the ' + it.name });
@@ -30051,11 +30113,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // not-cooked — the worms survive a bad fire. Cooked-through meat has
         // parasiteRisk deleted at the fire (see cookFood), so this is the
         // undercooked/smoked-raw case.
-        if (it.parasiteRisk && !shellgut && (it.foodState !== 'cooked' || it.undercooked) && Math.random() < (it.parasiteRisk.p || 0.25)) {
+        if (it.parasiteRisk && !shellgut && (it.foodState !== 'cooked' || it.undercooked) && this.exposeBody('scholar', 'gut', it.parasiteRisk.p || 0.25)) {
           this.contractDisease(it.parasiteRisk.id || 'trichinosis', { source: 'the ' + it.name });
         }
         // POISON: belltoad throat sac, etc. Purify cures it.
-        if (it.poisonRisk && !shellgut && Math.random() < it.poisonRisk.p) {
+        if (it.poisonRisk && !shellgut && this.exposeBody('scholar', 'toxin', it.poisonRisk.p)) {
           scholar.health = Math.max(0, (scholar.health || 100) - 10);
           // POISON (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
           this.applyStatus('scholar', 'poison', { name: it.poisonRisk.note || 'toxin', source: 'the ' + it.name });
@@ -30266,7 +30328,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(`The ${it.name} is suspect — but your gut is settled. You push through. (Push Through)`);
         } else {
           const pChance = this.modTarget('food.poison_chance', 0.2);
-          if (Math.random() < pChance) {
+          if (this.exposeBody('scholar', 'gut', pChance)) {
             this.addHealth(-5);
             this.say(`The ${it.name} was off. Your stomach knots. (-5 health)`);
           }
@@ -30274,7 +30336,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // SHELLGUT (Steve 2026-10-08): armor gut — nothing ingested touches you.
       // (declared above, at the safety checks: the unsafe roll needs it early)
-      if (it.diseaseRisk && !shellgut1 && Math.random() < it.diseaseRisk.p) {
+      if (it.diseaseRisk && !shellgut1 && this.exposeBody('scholar', 'gut', it.diseaseRisk.p)) {
         this.addHealth(-it.diseaseRisk.dmg);
         // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
         this.contractDisease('disease', { source: 'the ' + it.name });
@@ -30282,10 +30344,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // TRICHINOSIS (disease rework 2026-10-09): bear/boar meat not cooked
       // through. Only a real cooking (foodState 'cooked') kills it.
-      if (it.parasiteRisk && !shellgut1 && (it.foodState !== 'cooked' || it.undercooked) && Math.random() < (it.parasiteRisk.p || 0.25)) {
+      if (it.parasiteRisk && !shellgut1 && (it.foodState !== 'cooked' || it.undercooked) && this.exposeBody('scholar', 'gut', it.parasiteRisk.p || 0.25)) {
         this.contractDisease(it.parasiteRisk.id || 'trichinosis', { source: 'the ' + it.name });
       }
-      if (it.poisonRisk && !shellgut1 && Math.random() < it.poisonRisk.p) {
+      if (it.poisonRisk && !shellgut1 && this.exposeBody('scholar', 'toxin', it.poisonRisk.p)) {
         this.addHealth(-10);
         // POISON (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
         this.applyStatus('scholar', 'poison', { name: it.poisonRisk.note || 'toxin', source: 'the ' + it.name });
@@ -32342,7 +32404,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         if (shellgut) continue;
         // POISON survives the fire (same as eating it yourself).
-        if (item.poisonRisk && Math.random() < (item.poisonRisk.p || 0.2)) {
+        if (item.poisonRisk && this.exposeBody('scholar', 'toxin', item.poisonRisk.p || 0.2)) {
           scholar.health = Math.max(0, (scholar.health || 100) - 10);
           try { this.applyStatus('scholar', 'poison', { name: (item.poisonRisk.note || 'toxin'), source: 'the communal ' + item.name }); } catch (e) {}
           this.say(`The communal ${item.name} was poisoned — ${item.poisonRisk.note || 'something toxic in the meal'}. Your veins burn. (-10 health, poisoned)`);
@@ -32351,7 +32413,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // needsCooking staples are cooked-safe (your own fire clears safe
         // the same way) — only genuinely suspect food rolls.
         const cookedSafe = cookedLike && (item.rawKcal || item.needsCooking);
-        if (item.safe === false && !cookedSafe && Math.random() < 0.2) {
+        if (item.safe === false && !cookedSafe && this.exposeBody('scholar', 'gut', 0.2)) {
           scholar.health = Math.max(0, (scholar.health || 100) - 5);
           this.say(`The communal ${item.name} was off. Your stomach knots. (-5 health)`);
         }
@@ -33590,13 +33652,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!person || person.dead) continue;
         const m = (vv.mentored[vid] = vv.mentored[vid] || { sinceDay: day, plants: 0, xp: 0 });
         // learn by watching: one of the player's plants per day, if any's new
+        // WHAT WAS SEEN (w5 2026-12-17, no roll): each day at your side adds
+        // 0.7 to their watching; when it adds up they have it, and what they
+        // have is the plant you came to know most recently (the one they
+        // saw you handle).
         if (known.length) {
           const taught = this.plantsKnownBy(vid, vv);
           const newOnes = known.filter(pid => !taught.includes(pid));
-          if (newOnes.length && Math.random() < 0.7) {
-            const pid = newOnes[Math.floor(Math.random() * newOnes.length)];
-            try { if (this.villagerLearnsPlant(vid, pid, 'mentored')) { m.plants++; } } catch (e) {}
-            if (this.playerAtHaven() && Math.random() < 0.3) {
+          if (newOnes.length && this.tallyCause('learn', vid + ':watch', 0.7, 0)) {
+            const pid = newOnes[newOnes.length - 1];
+            try { if (this.villagerLearnsPlant(vid, pid, 'mentored')) { m.plants++; } } catch (e) { console.warn('[mentor] learn', e); }
+            if (this.playerAtHaven() && m.plants % 3 === 1) {
               const first = String(person.name || 'Someone').split(' ')[0];
               this.say(`${first} watches how you handle ${pid} — files it away. Learning by watching.`);
             }
@@ -33614,11 +33680,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try {
           const theirAbils = ((this.state.village || {}).npcAbilities || {})[vid] || [];
           const teachable = theirAbils.filter(aid => this.codexAbilityLevel(aid) < 2 && this.codexAbilityDef(aid));
-          if (teachable.length && Math.random() < 0.25) {
-            const aid = teachable[Math.floor(Math.random() * teachable.length)];
+          // Time at their side (w5 2026-12-17, no roll): 0.25 a day; the
+          // first ability they hold that you have not seen.
+          if (teachable.length && this.tallyCause('learn', vid + ':show', 0.25, 0)) {
+            const aid = teachable[0];
             const first = String(person.name || 'Someone').split(' ')[0];
             const def = this.codexAbilityDef(aid);
-            if (this.playerAtHaven() || Math.random() < 0.5) {
+            {
               this.say(`${first} shows you ${def.name || aid} — not the power, just the shape of it. Watch and learn.`);
             }
             this.codexLearnAbility(aid, 2, 'mentor:' + vid);
@@ -35050,23 +35118,24 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           { plantId: 'meat_' + m.mid, foodState: m.cooked ? 'cooked' : 'raw', name: m.name })) return 1;
       }
       // RAW: the same gamble you take eating it yourself.
+      // BODY LOAD (w5 2026-12-17): the meal doses their gut; no roll.
       for (const r of (exposure.raw || [])) {
-        if (!armored && Math.random() < (r.p || 0.2) * gutResist)
+        if (!armored && this.exposeBody(vid, 'gut', (r.p || 0.2) * gutResist))
           return sicken('food poisoning (' + (r.note || 'raw') + ')', 3 + Math.floor(Math.random() * 4), 1,
             `🤢 ${nm} ate ${r.note || 'raw food'} — fever by nightfall.`, 'food poisoning from their meal');
       }
       // UNSAFE: the 20% you face on suspect food.
-      if (!armored && exposure.unsafe && Math.random() < 0.2 * gutResist)
+      if (!armored && exposure.unsafe && this.exposeBody(vid, 'gut', 0.2 * gutResist))
         return sicken('bad belly', 2 + Math.floor(Math.random() * 3), 1,
           `🤢 ${nm}'s stomach knots — something in their meal was off.`, 'bad belly from their meal');
       // POISON
       for (const r of (exposure.poison || [])) {
-        if (!armored && Math.random() < (r.p || 0.2) * gutResist)
+        if (!armored && this.exposeBody(vid, 'toxin', (r.p || 0.2) * gutResist))
           return sicken('poisoned (' + (r.note || 'toxin') + ')', 3 + Math.floor(Math.random() * 3), 2,
             `☠️ ${nm} was poisoned — ${r.note || 'something toxic in the meal'}.`, 'poisoned by their meal');
       }
       // SPOILED (desperation): the rot always collects.
-      if (exposure.spoiled && Math.random() < 0.5)
+      if (exposure.spoiled && this.exposeBody(vid, 'gut', 0.5))
         return sicken('spoiled gut', 3 + Math.floor(Math.random() * 3), 2,
           `🤢 ${nm} ate the spoiled stores. It was that or starve — now it's both.`, 'ate spoiled food, starving');
       return 0;
@@ -35090,7 +35159,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.hasStatus && this.hasStatus(person, dz.id)) return false;
       const ch = (chanceOverride != null) ? chanceOverride :
         (item.foodState === 'cooked' ? dz.cookedChance : dz.rawChance);
-      if (Math.random() >= ch) return false;
+      // BODY LOAD (w5 2026-12-17): the flesh doses them; no roll.
+      if (!this.exposeBody(vid, 'meat:' + dz.id, ch)) return false;
       // silent apply — the line below is the villager's own voice, not yours
       this.applyStatus(person, dz.id, { source: 'the ' + (item.name || 'strange meat'), silent: true });
       const first = String(person.name || 'Someone').split(' ')[0];
@@ -35113,6 +35183,89 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       return true;
     },
+    // BODY LOAD (w5 2026-12-17; Steve: "ver few things in this should be
+    // 'dice3 driven"). Sickness comes from what a body actually took in, not
+    // from a roll. Every exposure adds its dose to that person's load on one
+    // route; the body clears a little of some routes every day; when a load
+    // reaches 1 the illness comes and the load drops by 1. A new load starts
+    // half full, so over any stretch of exposure the count of illnesses is
+    // the old expected count rounded, not floored. The same exposures give
+    // the same outcome, so a player who learns the routes can see a sickness
+    // coming. Each dose is the old per-exposure chance; the clearances are
+    // set by simulation slow enough that the measured onsets hold (evidence/
+    // 2026-12-17/dice-conversions), since most people meet a route rarely.
+    // The player and a villager share one book: the key is the person
+    // (the bearer's villagerId), so a body keeps its load across a change of
+    // bearer.
+    //   gut     raw, unsafe, spoiled or risky food, and tested strangers
+    //   toxin   poisoned food (a toad's throat sac)
+    //   water   dirty or risky water
+    //   wound   an open wound left untended (cleared when it closes)
+    //   lockjaw a dirty open wound, slower
+    //   tick    days foraging the brush while ticks are out (villagers)
+    //   brush   steps through brush while ticks are out (a tick latches)
+    //   tickbite each day a latched tick stays on
+    //   bite    dusk in the wetlands (mosquitoes)
+    //   rot     handling or burying the dead
+    //   meat:<id> monster flesh that carries a weirdness
+    BODY_ROUTES: {
+      gut: { clear: 0.003 }, toxin: { clear: 0.01 }, water: { clear: 0.01 },
+      wound: { clear: 0 }, lockjaw: { clear: 0 }, tick: { clear: 0 }, brush: { clear: 0 },
+      tickbite: { clear: 0 }, bite: { clear: 0 }, rot: { clear: 0.005 }, meat: { clear: 0.003 },
+    },
+    bodyKey(who) {
+      return who === 'scholar' ? String(this.villagerId || 'scholar') : String(who);
+    },
+    bodyLoad(who, route) {
+      const B = this.state.bodyLoad || (this.state.bodyLoad = {});
+      const k = this.bodyKey(who);
+      const rec = B[k] || (B[k] = {});
+      const day = ((this.state.scholar || {}).day) || 0;
+      const r = rec[route] || (rec[route] = { load: 0.5, day });
+      const def = this.BODY_ROUTES[String(route).split(':')[0]] || { clear: 0 };
+      if (day > r.day) { r.load = Math.max(0, r.load - (def.clear || 0) * (day - r.day)); r.day = day; }
+      return r;
+    },
+    // exposeBody(who, route, dose): add the dose; true when the load reaches
+    // 1 (the illness has come), and the load drops by 1.
+    exposeBody(who, route, dose) {
+      if (!(dose > 0)) return false;
+      const r = this.bodyLoad(who, route);
+      r.load += dose;
+      if (r.load >= 1 - 1e-9) { r.load = Math.max(0, r.load - 1); return true; }
+      return false;
+    },
+    // clearBodyLoad: the cause is gone (a wound closed, a tick came off);
+    // the next exposure starts a new load.
+    clearBodyLoad(who, route) {
+      const B = this.state.bodyLoad;
+      const rec = B && B[this.bodyKey(who)];
+      if (rec && rec[route]) delete rec[route];
+    },
+    // CAUSE TALLY (w5 2026-12-17): the shared counter behind outcomes that
+    // used to be a chance per event. Each real event of one cause adds its
+    // weight under (scope, key); the outcome comes when the tally reaches 1,
+    // and the remainder carries. A new tally starts half full, so a cause
+    // worth half or more pays on its first event and the long-run share is
+    // the old chance; a one-time outcome (an urge, a claim) may start it at
+    // 0, so it comes when the old chance's average wait has passed. Same
+    // events, same outcome.
+    tallyCause(scope, key, add, start) {
+      if (!(add > 0)) return false;
+      if (!this.state) return add >= 1 - 1e-9;
+      const T = this.state.causeTally || (this.state.causeTally = {});
+      const S = T[scope] || (T[scope] = {});
+      S[key] = (S[key] == null ? (start == null ? 0.5 : start) : S[key]) + add;
+      if (S[key] >= 1 - 1e-9) { S[key] = Math.max(0, S[key] - 1); return true; }
+      return false;
+    },
+    // ticksActive(): ticks quest in the brush except in a cold or frozen season.
+    ticksActive(day) {
+      let t = null;
+      try { t = this.season(day).temp; } catch (e) { console.warn('[sickness] season', e); }
+      return !(t === 'cold' || t === 'frozen');
+    },
+
     // VILLAGER SICKNESS — parity (2026-10-08).
     // The player faces food-borne disease, dirty water, wound infection,
     // ticks. Villagers were immune BY OMISSION: zero code paths could make
@@ -35278,15 +35431,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const dayNow = (this.state.scholar || {}).day || 0;
           hygiene = !!(v.triageHygiene && v.triageHygiene.until >= dayNow);
         } catch (e) {}
-        // WOUNDS: open wounds infect (the player's wound vector)
-        if (hp < 40 && Math.random() < (hygiene ? 0.075 : 0.15)) { vector = 'wound fever'; severity = 2; }
-        // DIRTY WATER: the cistern's all they have (the player's raw-water vector)
-        else if (!hygiene && drinksDirty && Math.random() < 0.10) { vector = 'gut rot'; severity = 2; }
-        // TICKS: foragers in the brush (the player's tick vector)
-        else {
+        // BODY LOAD (w5 2026-12-17): each route doses what they actually did.
+        // WOUNDS: an open wound (under 40 hp) left untended gathers infection.
+        // A camp healer where they lie tends it; triage hygiene halves it; a
+        // wound that closes starts clean.
+        if (hp < 40) {
+          if (this.exposeBody(vid, 'wound', healerFor(vid) ? 0 : (hygiene ? 0.075 : 0.15))) { vector = 'wound fever'; severity = 2; }
+        } else this.clearBodyLoad(vid, 'wound');
+        // DIRTY WATER: each day the dirty side of the cistern is what they drink.
+        if (!vector && !hygiene && drinksDirty && this.exposeBody(vid, 'water', 0.10)) { vector = 'gut rot'; severity = 2; }
+        // TICKS: foragers and explorers in the brush, while ticks are out.
+        if (!vector) {
           let out = false;
-          try { const pr = this.npcRangeProfile(vid); out = (pr === 'forager' || pr === 'explorer'); } catch (e) {}
-          if (out && Math.random() < 0.03) { vector = 'tick fever'; severity = 1; }
+          try { const pr = this.npcRangeProfile(vid); out = (pr === 'forager' || pr === 'explorer'); } catch (e) { console.warn('[sickness] range profile', e); }
+          if (out && this.ticksActive() && this.exposeBody(vid, 'tick', 0.03)) { vector = 'tick fever'; severity = 1; }
         }
         // EVOLUTION (care__warden, 2026-10-11): warded villagers resist new infection.
         if (vector && (v.warded || {})[vid] > ((this.state.scholar || {}).day || 0)) { vector = null; }
@@ -36068,6 +36226,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try {
         if (typeof this.podIntrusionTick === 'function') this.podIntrusionTick();
         if (typeof this.titanDawnTick === 'function') this.titanDawnTick();
+        // The night's arrivals (raids, events) count against the roaming cap.
+        try { this.thinRoaming(); } catch (e) { console.warn('[roam] dawn thin', e); }
         const v = this.state.village || {};
         const promises = v.takenPromises || {};
         const hist = (typeof this.podHistory === 'function') ? this.podHistory() : [];
@@ -37916,7 +38076,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (_origin && _originIsFighter && (_origin.titan || _origin.lingering) && this.tbfight) this.tbfight.worldOrigin = _origin;
       const partyNames = fighters.filter(f => f.kind === 'villager').map(f => f.name);
       const dispName = this.monsterDisplayName(mdef.id);
-      this.say(`⚔ ${dispName.toUpperCase()}!${count > 1 ? ` (${count} of them!)` : ''} ${partyNames.length ? partyNames.join(', ') + (partyNames.length > 1 ? ' join' : ' joins') + ' you!' : (this._titanJoining ? '' : "You're on your own.")}`);
+      this.say(`⚔ ${dispName.toUpperCase()}!${count > 1 ? ` (${count} of them!)` : ''} ${partyNames.length ? partyNames.join(', ') + (partyNames.length > 1 ? ' join' : ' joins') + ' you!' : (this._titanJoining || (this.partyMembers && this.partyMembers().length) ? '' : "You're on your own.")}`);
       if (hasFear) this.say('Something about you is wrong. It hesitates. (fear_aura)');
       if (hasSand) this.say('You fling a handful of grit into its eyes. (pocket_sand: blinded)');
       this.say('Turn-based now. Tap a tile to move — speed is squares. Then act.');
@@ -49058,7 +49218,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // through the campaign prize path, not carcass loot ("The Network
       // drops nothing. The key is the prize."). Do not "fix" the zero.
       if (!loot || !(loot.chance > 0)) return null;
-      if (Math.random() >= loot.chance) return null;
+      // SEARCHED, NOT ROLLED (w5 2026-12-17): each carcass of a kind you
+      // open teaches where that kind keeps what it carries; the find comes
+      // when that practice adds up (loot.chance a carcass). A prize with
+      // no carcass (contest, event, trade) is the show paying its share
+      // of the wins it aired, counted per source. Which tier it is stays
+      // the variation below.
+      const lootKey = (mdef && mdef.id) || ('src:' + (loot.rewardSource || '?'));
+      if (!this.tallyCause('loot', lootKey, loot.chance)) return null;
       const wave = mdef.wave || 1;
       let maxTier = loot.tier || 1;
       const isVeteran = fighter && (fighter.veteranVariant || fighter.veteran);
@@ -49547,6 +49714,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 const _pre = (o.hp != null && isFinite(o.hp) && o.hp > 0) ? o.hp : (o.maxHp || 1);
                 o.hp = Math.max(1, _end > 0 ? Math.min(_pre, _end) : _pre);
               }
+              // A clean escape (you fled, or it broke and ran): it has
+              // lost you (monsterTurn) until you leave its place. A loss is
+              // no escape.
+              if ((result === 'fled' || result === 'routed') && !isLingerer) { o.lostYou = true; o.warned = false; o.warnTurns = 0; }
               this.worldMonsters().push(o);
               this.touchTileScene(o.tx, o.ty);
               this.syncMonsterAlias();
@@ -51880,9 +52051,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // broker beat). That's the drifter's job: the bridge, not a teleport.
         const present = this.playerAtHaven();
         if (present) {
-          const witnesses = (v.roster || []).filter(rid => rid !== this.villagerId);
-          if (witnesses.length && Math.random() < 0.5) {
-            const w = witnesses[Math.floor(Math.random() * witnesses.length)];
+          // WHO SAW (w5 2026-12-17, no roll): someone home who was
+          // watching: one travelling at your side first, else a curious one
+          // (curious or hungry to learn). Nobody like that home, nobody
+          // picked it up on the spot.
+          const homeNow = (v.roster || []).filter(rid => rid !== this.villagerId && !(v.away && v.away[rid]));
+          let side = [];
+          try { side = (this.travelingWith ? this.travelingWith() : []) || []; } catch (eS) { console.warn('[identify] party', eS); }
+          const curious = rid => { const pp = this.getPerson ? this.getPerson(rid) : null; const cc = pp && pp.personality && pp.personality.curiosity; return cc === 'curious' || cc === 'hungry-to-learn'; };
+          const witnesses = homeNow.filter(rid => side.includes(rid)).concat(homeNow.filter(rid => !side.includes(rid) && curious(rid)));
+          if (witnesses.length) {
+            const w = witnesses[0];
             if (this.villagerLearnsPlant(w, pid, 'observed')) {
               this.say(`${this.displayName(w)} was watching. Now they know ${p.name} too.`);
             }

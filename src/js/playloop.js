@@ -571,8 +571,8 @@
       const order = ({
         unaware: ['strike', 'close', 'cover', 'back'], lost: ['strike', 'low', 'close', 'back'],
         warning: ['back', 'cover', 'strike', 'close'], wary: ['back', 'strike', 'cover', 'close'],
-        watching: ['cover', 'back', 'strike', 'close'], coming: ['strike', 'cover', 'back', 'close'],
-      }[enc.aware] || ['strike']).concat(['cover', 'back', 'close', 'low']);
+        watching: ['talk', 'cover', 'back', 'strike', 'close'], coming: ['strike', 'talk', 'cover', 'back', 'close'],
+      }[enc.aware] || ['strike']).concat(['talk', 'cover', 'back', 'close', 'low']);
       for (const id of order) if (byId[id] && !encRows.includes(byId[id])) encRows.push(byId[id]);
     }
     // Another village sighted is news, not a clause in the arrival text.
@@ -626,7 +626,7 @@
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
-    const goRisky = go && (go.kind === 'caught' || go.kind === 'walk') ? ' risky' : '';
+    const goRisky = go && (go.kind === 'caught' || go.kind === 'walk' || go.kind === 'raise') ? ' risky' : '';
     const goDis = go && !go.ok && go.kind === 'blocked' ? ' disabled' : '';
     const goWhy = go && go.why ? `<small>${esc(go.why)}</small>` : '';
     const threat = enc ? `<div class="pl-threat${unseen || enc.aware === 'fearful' ? '' : ' hot'}" role="status"><b>${esc(cap(enc.name))}</b><span>${esc(enc.label)} · ${enc.dist} pace${enc.dist === 1 ? '' : 's'}</span></div>` : '';

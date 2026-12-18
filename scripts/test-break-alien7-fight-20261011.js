@@ -43,14 +43,17 @@ async function main() {
   ok(/stasis field/i.test(stasisTxt), 'F2 stasis message shown');
   ok(!/Rax/.test(stasisTxt), 'F2 stasis message does not name Rax pre-reveal');
 
-  // F3: force a beam through the real roll path
+  // F3: a beam through the real path. Round 6: Rax (sadistic) raises it
+  // whenever there is a clear line to you (no roll), and it fires on the
+  // next alien turn (apFireBeam). Stand beside Rax: nothing between.
   H.clearLog();
   f._beamCooldown = 0;
+  const pf0 = Game.tbFighter('p');
+  pf0.mx = foe.mx; pf0.my = foe.my + (foe.my < 8 ? 1 : -1);
   let beamFired = false, hpBefore = s.hp;
-  for (let i = 0; i < 300 && !beamFired; i++) {
-    try { beamFired = !!Game.apMaybeBeamAttack(foe); } catch (e) {}
-  }
+  try { beamFired = !!Game.apMaybeBeamAttack(foe); } catch (e) {}
   ok(beamFired, 'F3 beam fired via apMaybeBeamAttack');
+  try { Game.apFireBeam(foe); } catch (e) {}
   const beamTxt = H.allText();
   ok(/beam weapon/i.test(beamTxt) && !/Rax/.test(beamTxt), 'F3 beam announced without naming Rax pre-reveal');
   const t = Game.tbFighter ? Game.tbFighter('p') : null;
