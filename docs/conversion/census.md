@@ -57,7 +57,7 @@ Systems: 171. Reached from the play loop: 68. Classic screens only: 38. Engine o
 | fight-choices | `fightChoices.js` | play-loop | 3/9 | 0 |
 | finale-campaign | `finale-campaign.js` | engine | 0/10 | 0 |
 | finishLog | `finishLog.js` | engine | 0/4 | 0 |
-| food | `food.js` | play-loop | 10/25 | 2 |
+| food | `food.js` | play-loop | 10/26 | 2 |
 | foodPower | `foodPower.js` | engine | 0/10 | 0 |
 | foodStore | `foodStore.js` | play-loop | 2/18 | 0 |
 | forage-engine | `engine/forage.js` | play-loop | 1/3 | 0 |
@@ -223,21 +223,21 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | 5. TRIAL OF THE SYSTEM | 28915 | engine | 0 | 0 | 3 |
 | 6. STORM FRONT | 29058 | play-loop | 3 | 0 | 9 |
 | SYSTEM QUESTS | 29919 | classic | 0 | 5 | 18 |
-| ABILITY LANES | 31000 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 31265 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 31411 | play-loop | 1 | 4 | 58 |
-| THE FEAST BUNDLE | 34136 | play-loop | 2 | 1 | 30 |
-| TURN-BASED GRID COMBAT | 36529 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 38430 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 38488 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 38829 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 39435 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43886 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 44391 | classic | 0 | 6 | 21 |
-| BATCH 3 | 45311 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 45605 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 46872 | play-loop | 2 | 4 | 28 |
-| PHOENIX REWORK | 50583 | play-loop | 7 | 11 | 74 |
+| ABILITY LANES | 31003 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 31268 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 31414 | play-loop | 1 | 4 | 58 |
+| THE FEAST BUNDLE | 34142 | play-loop | 2 | 1 | 30 |
+| TURN-BASED GRID COMBAT | 36535 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 38436 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 38494 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 38835 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 39441 | play-loop | 4 | 17 | 72 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43892 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 44397 | classic | 0 | 6 | 21 |
+| BATCH 3 | 45317 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 45611 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 46878 | play-loop | 2 | 4 | 28 |
+| PHOENIX REWORK | 50589 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 

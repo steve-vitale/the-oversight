@@ -215,6 +215,25 @@ const plan = over => Object.assign(JSON.parse(JSON.stringify(BS.REFERENCE)), ove
     ok(what, packed === want, JSON.stringify({ packKg: G3.packWeight(), cap: G3.packCapacity(), flags: det.report().flags.map(f => f.kind + ':' + f.key) }));
   }
 
+  // A belly a fallen cap left above it keeps what it holds and burns it down
+  // (settleBodyCaps): draining over the cap is not flagged; rising over it is.
+  for (const [what, path2, want] of [
+    ['a belly over a fallen cap that burns down is not flagged', [12000, 9000, 7000], false],
+    ['control: a belly that rises while over its cap is flagged over_cap', [12000, 9000, 9500], true],
+  ]) {
+    const { Game: G4 } = await loadGame({ seed: seed + 3 });
+    await quietLog(() => setupGame(G4, 'Columbus, Ohio'));
+    const s = G4.state.scholar;
+    s.kcal = path2[0];
+    G4.kcalCap = () => 12000;
+    const det = XD.attach(G4);
+    det.onDaily();
+    G4.kcalCap = () => 2400;
+    for (const k of path2.slice(1)) { s.kcal = k; det.onDaily(); }
+    const over = det.report().flags.some(f => f.kind === 'over_cap' && f.key === 'kcal');
+    ok(what, over === want, JSON.stringify(det.report().flags.map(f => f.kind + ':' + f.key)));
+  }
+
   // ---- 6. The search's power score ----
   {
     const { power } = require(path.join(ROOT, 'scripts', 'buildseek-search.js'));

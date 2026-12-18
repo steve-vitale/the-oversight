@@ -5004,7 +5004,7 @@
       // BANK CAP (break-it food r3 2026-10-08): contest prizes are a kcal
       // source like any other — no bypassing the cap (same class as
       // blood_magic's fix). Negative deltas still floor at 0.
-      s.kcal = Math.min(this.kcalCap(), Math.max(0, (s.kcal || 0) + d.kcal));
+      s.kcal = this.bellyAfter(Math.max(0, (s.kcal || 0) + d.kcal));
       log.push(`${d.kcal > 0 ? '+' : ''}${d.kcal} kcal`);
     }
     if (d.trauma) {
@@ -6532,7 +6532,7 @@
           // BANK CAP (break-it food r3 2026-10-08): the payout is a kcal
           // grant — it respects the cap like every other source.
           const kcalBefore = s.kcal || 0;
-          s.kcal = Math.min(this.kcalCap(), kcalBefore + amt * 2);
+          s.kcal = this.bellyAfter(kcalBefore + amt * 2);
           // HONEST PAYOUT (break-it contests r15 2026-10-11): the old line
           // always said "+400 kcal" — but at/near the kcal cap the grant
           // clamps, so the real gain is smaller (at cap: you wagered 200

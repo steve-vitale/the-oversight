@@ -9,10 +9,13 @@
 // - letting Survivor go (+10 max health) through the real replace path holds
 //   health to the new maximum: it used to read 110 of 100. Control: while
 //   Survivor is held, 110 stands;
-// - letting Deep Reserves go (the belly's cap x5) holds the belly to its new
-//   cap and says what was lost: it used to read 12,000 kcal on a 2,400 cap.
-//   Control: while Deep Reserves is held, 12,000 stands; and gaining an
-//   ability (no cap lost) never trims a body already past its caps.
+// - letting Deep Reserves go (the belly's cap x5) keeps the food already in
+//   the belly (Steve: "go for realism without eing annoying"; the lead's call
+//   2026-12-18): nothing is burned away, the over-cap kcal are said aloud,
+//   metabolism burns them down, and no meal adds to a belly while it is over
+//   its cap (it used to read 12,000 kcal on a 2,400 cap and keep eating).
+//   Controls: under the cap a meal still adds; while Deep Reserves is held,
+//   12,000 stands; gaining an ability (no cap lost) never trims a body.
 // Usage: node scripts/test-food-body-caps.js [seed]
 'use strict';
 const path = require('path');
@@ -81,7 +84,7 @@ function workPatch(G, kcal) {
     R.ok('health is held to the new maximum (100)', s.health <= G.maxHealth() && G.maxHealth() === 100, s.health + '/' + G.maxHealth());
   }
 
-  R.section('the belly holds to the cap it has');
+  R.section('the belly keeps what it holds; no meal adds past the cap');
   {
     const G = await fresh(), s = G.state.scholar;
     K.giveAbility(G, 'deep_reserves', { force: true });
@@ -91,8 +94,33 @@ function workPatch(G, kcal) {
     R.ok('control: with Deep Reserves held, the belly keeps its banked 12,000', held >= 12000 && s.kcal === held, s.kcal + '/' + G.kcalCap());
     const says = K.captureSays(G);
     R.ok('Deep Reserves is let go through the real replace path', replace(G, 'deep_reserves'));
-    R.ok('the belly is held to the new cap', s.kcal <= G.kcalCap() && G.kcalCap() < held, s.kcal + '/' + G.kcalCap());
-    R.ok('and the loss is said aloud', says.some(m => /can't bank what it held/.test(m)));
+    R.ok('the cap fell and the food in the belly stays (nothing burned away)', G.kcalCap() < held && s.kcal === held, s.kcal + '/' + G.kcalCap());
+    R.ok('and the over-cap food is said aloud', says.some(m => /still holds [\d,]+ over that/.test(m)));
+    s.inventory.push({ id: 'caps-rations', name: 'Rations', units: 4, kcalEach: 500, spoilDay: 9999 });
+    const before = s.kcal;
+    G.eat();
+    const idx = s.inventory.findIndex(i => i.id === 'caps-rations');
+    if (idx >= 0) G.eatOne(idx);
+    R.ok('no meal adds to a belly over its cap, and none burns it down (eat and eat-one)', s.kcal === before, before + ' -> ' + s.kcal);
+    R.ok('...and the rations are still in the pack', idx >= 0 && s.inventory[idx].units === 4);
+    G.prepStash().push({ id: 'caps-cake', name: 'Seed cake', units: 1, kcalEach: 400, foodState: 'cooked', spoilDay: 9999 });
+    const preBite = s.kcal;
+    G.eatStashOne(G.prepStash().length - 1);
+    R.ok('a bite off the counter (no full-check of its own) adds nothing past the cap either', s.kcal === preBite, preBite + ' -> ' + s.kcal);
+    const pre = s.kcal;
+    await H.quietLog(() => G.endDay());
+    R.ok('metabolism burns the excess down', s.kcal < pre, pre + ' -> ' + s.kcal);
+  }
+  {
+    const G = await fresh(), s = G.state.scholar;
+    s.kcal = 1000;
+    s.inventory.push({ id: 'caps-rations', name: 'Rations', units: 4, kcalEach: 500, spoilDay: 9999 });
+    G.eat();
+    R.ok('control: under the cap a meal still adds, up to the cap', s.kcal > 1000 && s.kcal <= G.kcalCap(), '1000 -> ' + s.kcal + '/' + G.kcalCap());
+    s.kcal = 1000;
+    G.prepStash().push({ id: 'caps-cake', name: 'Seed cake', units: 1, kcalEach: 400, foodState: 'cooked', spoilDay: 9999 });
+    G.eatStashOne(G.prepStash().length - 1);
+    R.ok('control: under the cap a bite off the counter adds its 400', s.kcal === 1400, '1000 -> ' + s.kcal);
   }
   {
     // Only a cap that shrank holds the body down: taking an ability (no cap

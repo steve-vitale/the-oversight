@@ -9000,12 +9000,12 @@
    ]
   },
   {
-   "id": "body-belly-over-cap",
+   "id": "body-belly-burned-away",
    "area": "food",
-   "why": "the belly stays past the cap it now has",
+   "why": "a fallen belly cap burns the food already in the belly (Steve: realism; food banked in a body does not vanish)",
    "file": "src/js/game.js",
-   "find": "        const lost = Math.round(sch.kcal - cap);\n        sch.kcal = cap;",
-   "replace": "        const lost = Math.round(sch.kcal - cap);",
+   "find": "        const over = Math.round(sch.kcal - cap);",
+   "replace": "        const over = Math.round(sch.kcal - cap); sch.kcal = cap;",
    "checks": [
     {
      "cmd": "scripts/test-food-body-caps.js"
@@ -9013,12 +9013,51 @@
    ]
   },
   {
+   "id": "body-belly-intake-past-cap",
+   "area": "food",
+   "why": "an intake raises a belly that is already over its cap",
+   "file": "src/js/food.js",
+   "find": "      return Math.min(next, Math.max(this.kcalCap(), s.kcal || 0));",
+   "replace": "      return (s.kcal || 0) > this.kcalCap() ? next : Math.min(next, this.kcalCap());",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-belly-eat-snaps-to-cap",
+   "area": "food",
+   "why": "eating with a belly over a fallen cap snaps it down to the cap (burns it)",
+   "file": "src/js/game.js",
+   "find": "      if (scholar.kcal > cap) scholar.kcal = Math.max(cap, Math.min(scholar.kcal, eatKcalBefore));",
+   "replace": "      if (scholar.kcal > cap) scholar.kcal = cap;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "exploit-detector-belly-drain-flagged",
+   "area": "instruments",
+   "why": "the detector flags a belly burning down over a fallen cap",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "      if (prevKcal == null || (s.kcal || 0) > prevKcal) chk(",
+   "replace": "      if (true) chk(",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ]
+  },
+  {
    "id": "body-caps-trim-on-gain",
    "area": "food",
-   "why": "a body already past its caps is trimmed when an ability is gained and no cap shrank",
+   "why": "a body already past its max health is trimmed when an ability is gained and no cap fell",
    "file": "src/js/game.js",
-   "find": "      if (cap < seen.cap && (sch.kcal || 0) > cap) {",
-   "replace": "      if ((sch.kcal || 0) > cap) {",
+   "find": "      if (mh < seen.mh && (sch.health || 0) > mh) {",
+   "replace": "      if ((sch.health || 0) > mh) {",
    "checks": [
     {
      "cmd": "scripts/test-food-body-caps.js"

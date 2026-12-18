@@ -27643,7 +27643,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         s.bloodPriceWound = wound + cost;
         s.health = Math.min((s.health || 0) - cost, this.maxHealth());
         // HONESTY: eating clamps to the bank cap — blood kcal shouldn't bypass it.
-        s.kcal = Math.min(this.kcalCap(), (s.kcal || 0) + 500);
+        s.kcal = this.bellyAfter((s.kcal || 0) + 500);
         this.say(`BLOOD PRICE: -${cost} HP, +500 kcal. Your body eats itself. Efficient. Horrifying.${cost < 10 ? ' (Crimson Circuit: the circuit closes, the price drops.)' : ''}`);
       } else if (id === 'time_skip') {
         // TIME-SKIP GATE (Steve 2026-10-08, break-it food run): 1/day, never
@@ -30048,6 +30048,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     eat() {
       const scholar = this.state.scholar;
       if (this.over) return;
+      const eatKcalBefore = scholar.kcal || 0;
       const eaterId = this.villagerId;
       this._packFullStreak = 0;
       // POWER NEEDS FOOD: the bar's cap scales with metabolic mult AND bank
@@ -30180,7 +30181,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         } catch (e) {}
       }
       // THE BANK: the bar is the reserve. Past "fed", every bite is war chest.
-      if (scholar.kcal > cap) scholar.kcal = cap;
+      // A belly a fallen cap left above it ate nothing here (the loop needs
+      // room) and keeps what it holds (bellyAfter, food.js).
+      if (scholar.kcal > cap) scholar.kcal = Math.max(cap, Math.min(scholar.kcal, eatKcalBefore));
       // TRIGGER BUS: you ate.
       if (ate > 0) {
         try { this.trig('onEat', { actor: 'p', kcal: ate }); } catch (e) { console.warn('[triggers] onEat', e); }
@@ -30214,7 +30217,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const plant = this.data.plants.find(p => p.id === pid);
             this.say(`Deeper knowledge: ${plant.name}. ${plant.knowledgeLevels['3']} (+5 health when eaten). All uses known: ${this.plantUsesText(pid) || '—'}.`);
             // level 3 benefit: eating gives health
-            scholar.kcal = Math.min(scholar.kcal + 50, this.kcalCap ? this.kcalCap() : 3000); // nourished
+            scholar.kcal = this.bellyAfter(scholar.kcal + 50); // nourished
             // L3 BENEFIT (break-it food r4): the level-up bite itself grants
             // the promised +5 — eatOne() does this because its level>=3 check
             // runs after the transition in the same bite. Bulk aggregates, so
@@ -30379,7 +30382,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const dkMult1 = this.diseaseDebuffs ? this.diseaseDebuffs('scholar').kcalAbsorbMult : 1;
       if (dkMult1 < 1) kcal = Math.round(kcal * dkMult1);
       const nourishment = Math.max(0, Math.min(kcal, cap - scholar.kcal));
-      scholar.kcal = Math.min(cap, scholar.kcal + kcal);
+      scholar.kcal = this.bellyAfter(scholar.kcal + kcal);
       this.recordHarvestIntake(intakeEater, [{item:it,kcal:it.kcalEach,
         nourishment:this.villagerId===eaterId && scholar.health>0 ? nourishment : 0}], 'pack');
       if (this.blendKcalQuality) this.blendKcalQuality(kcal, this.mealQuality ? this.mealQuality(it) : 1);
@@ -30455,7 +30458,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const kl2 = (adef.knowledgeLevels || {})['2'];
             if (kl2 && curAnimalLvl < 2) this.say(`Deeper knowledge: ${adef.name}. ${kl2}`);
             this._noteAnimalDepth(meatAid, 2, { type: 'tasted' });
-            scholar.kcal = Math.min(scholar.kcal + 50, this.kcalCap ? this.kcalCap() : 3000); // nourished
+            scholar.kcal = this.bellyAfter(scholar.kcal + 50); // nourished
           }
           // L3 — USES (Steve 2026-10-06): six tastings and you know what the
           // animal is FOR, not just what it's made of. knowledgeLevels[3]
@@ -30465,7 +30468,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const kl3 = (adef.knowledgeLevels || {})['3'];
             if (kl3 && curAnimalLvl < 3) this.say(`Deeper knowledge: ${adef.name}. ${kl3}`);
             this._noteAnimalDepth(meatAid, 3, { type: 'tasted' });
-            scholar.kcal = Math.min(scholar.kcal + 50, this.kcalCap ? this.kcalCap() : 3000); // nourished
+            scholar.kcal = this.bellyAfter(scholar.kcal + 50); // nourished
           }
           // L4 — MASTERY (Steve 2026-10-06): ten tastings. You've eaten this
           // a dozen ways, in every season. knowledgeLevels[4]. The
@@ -30475,7 +30478,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const kl4 = (adef.knowledgeLevels || {})['4'];
             if (kl4 && curAnimalLvl < 4) this.say(`📚 MASTERY: ${adef.name}. ${kl4}`);
             this._noteAnimalDepth(meatAid, 4, { type: 'tasted' });
-            scholar.kcal = Math.min(scholar.kcal + 50, this.kcalCap ? this.kcalCap() : 3000); // nourished
+            scholar.kcal = this.bellyAfter(scholar.kcal + 50); // nourished
           }
           // MASTERY HONESTY (break-it food r4): the mastery copy promises "+5
           // health every time you eat it" — the deep-known +5 already delivers
@@ -30514,7 +30517,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               try { this.resolveWrongName(it.plantId, 'tasted'); } catch (err) {}
               const p3 = this.data.plants.find(x => x.id === it.plantId);
               this.say(`Deeper knowledge: ${p3.name}. ${p3.knowledgeLevels['3']} (+5 health when eaten). All uses known: ${this.plantUsesText(it.plantId) || '—'}.`);
-              scholar.kcal = Math.min(scholar.kcal + 50, this.kcalCap ? this.kcalCap() : 3000); // nourished
+              scholar.kcal = this.bellyAfter(scholar.kcal + 50); // nourished
             }
           }
           // L3 benefit, as announced: knowing a plant deeply means eating it
@@ -30612,7 +30615,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // (You're becoming a plant. The metabolic cost already took its cut.)
       // HONESTY: the bank cap applies — sunlight doesn't overfill the bar.
       if (this.hasAbility('photosynthesis') && this.dayPart < 3) {
-        this.state.scholar.kcal = Math.min(this.kcalCap(), this.state.scholar.kcal + 100);
+        this.state.scholar.kcal = this.bellyAfter(this.state.scholar.kcal + 100);
         this.say('Sunlight on your skin. You drink it. +100 kcal. (photosynthesis)');
       }
       // FUSION REACTOR (Steve 2026-10-12): fallback offer tick — if a pellet
@@ -31938,10 +31941,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // settleBodyCaps (w14 2026-12-18): letting an ability or a synergy go can
     // lower maxHealth (Survivor +10, Perfect Chrysalis +25) or the belly's
-    // cap (Deep Reserves x5, Extra Stomach, War Chest). The body keeps what it
-    // can hold and no more, said aloud: health 110 of 100 and a 12,000 kcal
-    // belly on a 2,400 kcal cap were ledgers past their own limits. Out of a
-    // fight only: in a fight the fighter's own hp and max are the truth.
+    // cap (Deep Reserves x5, Extra Stomach, War Chest). Health past a fallen
+    // maximum is capacity that is gone: it is held to the new maximum, said
+    // aloud (it read 110 of 100). Food already in the belly is real and does
+    // not vanish (Steve: "go for realism without eing annoying", the lead's
+    // call 2026-12-18): a belly a fallen cap leaves above it keeps what it
+    // holds, burns it down by ordinary metabolism, and no intake raises it
+    // while it is over (bellyAfter in food.js). Out of a fight only: in a
+    // fight the fighter's own hp and max are the truth.
     // Only a cap that shrank since the last settle holds the body down: a
     // gained ability, or a cap that did not move, leaves the body as it is
     // (the caps last seen are kept on Game in memory, never in the save; the
@@ -31959,9 +31966,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`Your body settles to what it can hold now: ${mh} health at most.`);
       }
       if (cap < seen.cap && (sch.kcal || 0) > cap) {
-        const lost = Math.round(sch.kcal - cap);
-        sch.kcal = cap;
-        this.say(`Your belly can't bank what it held: ${lost.toLocaleString()} kcal over its ${cap.toLocaleString()} kcal cap are burned away.`);
+        const over = Math.round(sch.kcal - cap);
+        this.say(`Your belly can't bank more than ${cap.toLocaleString()} kcal now. It still holds ${over.toLocaleString()} over that; you'll burn it down, and food won't add to it until you do.`);
       }
     },
 
@@ -32249,7 +32255,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // BANK CAP (break-it food r3 2026-10-08): the meal is a kcal source
         // like any other — kcalCap() is the one number, not a 3000 literal.
         const nourishment=Math.max(0,Math.min(meal,jvRoom));
-        scholar.kcal = Math.min((scholar.kcal || 0) + meal, this.kcalCap());
+        scholar.kcal = this.bellyAfter((scholar.kcal || 0) + meal);
         this.queueHarvestMeal(intakeEater,{taken:meal,items:[{item:{},units:1,effectiveKcal:meal}]},'guest-pantry',nourishment);
         this.say(`Village meal at ${jv.name}: +${Math.round(meal)} kcal.`);
         return;
@@ -32365,7 +32371,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal})))});
       }
       const nourishment=Math.max(0,Math.min(netBanked,room));
-      scholar.kcal = Math.min((scholar.kcal || 0) + netBanked, bankCap);
+      scholar.kcal = this.bellyAfter((scholar.kcal || 0) + netBanked);
       // Record the settled consumed portion, excluding CAPDRAW2's real return.
       const consumed=taken-excess;
       this.queueHarvestMeal(intakeEater,{taken:consumed,items:drawn.items.map(d=>({...d,
@@ -36043,7 +36049,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('A cold snap. Breath smokes. The woods go quiet.');
         if (this.hasAbility('cold_blooded')) {
           // HONESTY: the bank cap applies to refunds too.
-          scholar.kcal = Math.min(this.kcalCap(), scholar.kcal + 440); // 20% of the 2200 daily need, returned
+          scholar.kcal = this.bellyAfter(scholar.kcal + 440); // 20% of the 2200 daily need, returned
           this.say('Cold-blooded: your body budgets like an accountant. (-20% food need today)');
         }
       }
