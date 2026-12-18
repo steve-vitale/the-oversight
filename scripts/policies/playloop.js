@@ -185,17 +185,19 @@ function foodOrder(P, ctx) {
 // What the day is for, from what the bearer knows (no coin; Steve
 // 2026-12-17, "very few things in this should be 'dice' driven"):
 // - under three days in the pantry, food (foodOrder), else the map;
-// - three days or more: a spot found and not yet worked (explore's first
-//   plan names it) is gone to; otherwise food;
-// - six days or more: a known neighbour not visited for VISIT_GAP days is
-//   visited; the day after a day not spent exploring explores; else food.
+// - with three days or more, a day not spent on food follows only a day
+//   that was (the pantry is eaten from every day: a run of map days drained
+//   it, round 4's first measure lost 8 of 32 villages against 2);
+//   after a food day, a spot found and not yet worked (explore's first plan
+//   names it) is gone to; with six days or more, a known neighbour not
+//   visited for VISIT_GAP days is visited, else the map is explored.
 const VISIT_GAP = 7;
+const FOOD_KINDS = { forage: 1, hunt: 1 };
 function chooseKind(P, ctx, st) {
   const days = st.pantryDays == null ? 0 : st.pantryDays;
   const kinds = P.journeyKinds() || [];
   const has = id => { const k = kinds.find(x => x.id === id); return k && k.plans.length ? k : null; };
   const today = (P.st().scholar || {}).day || 0;
-  const lastDay = ctx.plKindDay || {};
   const forced = forcedOnce(P, ctx, 'PLAYLOOP_FORCE_KIND');
   if (forced) { const fk = has(forced); if (fk) return fk; ctx.forcedMissing = 1; }
   let order;
@@ -214,7 +216,8 @@ function chooseKind(P, ctx, st) {
   const food = foodOrder(P, ctx);
   const ek = has('explore');
   const spot = ek && ek.plans[0].target && ek.plans[0].target.landmark ? ek : null;
-  if (days < 3) order = food.concat(['explore']);
+  const fedLast = FOOD_KINDS[ctx.plDawnKind];
+  if (days < 3 || !fedLast) order = food.concat(['explore']);
   else if (spot) { bump(ctx, 'plKindSpot'); return spot; }
   else if (days < 6) order = food.concat(['explore']);
   else {
@@ -222,19 +225,19 @@ function chooseKind(P, ctx, st) {
     const seen = ctx.plVisitDay || {};
     const due = vk && vk.plans.find(p => p.target && p.target.village && !(today - (seen[p.target.village] ?? -99) < VISIT_GAP));
     if (due) { bump(ctx, 'plKindVisitDue'); return { id: 'visit', plans: [due] }; }
-    order = (lastDay.explore ?? -99) < today - 1 ? ['explore'].concat(food) : food.concat(['explore']);
+    order = ['explore'].concat(food);
   }
   for (const id of order) { const k = has(id); if (k) return k; }
   return null;
 }
 // The day's outing, kept for the next choice: its kind and place, read
 // back from the place's lore (outFed).
-function rememberOut(P, ctx, kind, target) {
+function rememberOut(P, ctx, kind, target, dusk) {
   const day = (P.st().scholar || {}).day || 0;
   const out = { day, kind, target: target || null };
   ctx.plOut = out;
+  if (!dusk) ctx.plDawnKind = kind;
   if (kind === 'forage' || kind === 'hunt') ctx.plFoodOut = out;
-  (ctx.plKindDay || (ctx.plKindDay = {}))[kind] = day;
   if (kind === 'visit' && target && target.village) (ctx.plVisitDay || (ctx.plVisitDay = {}))[target.village] = day;
 }
 // The dawn's plan: the game ranks the routes; the first is taken, unless it
@@ -728,7 +731,7 @@ function duskOut(P, ctx) {
   if (!k) return false;
   const plan = k.plans[0];
   bump(ctx, 'plDusk'); bump(ctx, 'plDuskKind_' + k.id);
-  rememberOut(P, ctx, k.id, plan.target);
+  rememberOut(P, ctx, k.id, plan.target, true);
   P.journeyStart(plan);
   ctx.plToday = { kind: k.id, target: plan.target, dusk: true, heldSign: readsHeldRisky(P, plan) };
   continueDay(P, ctx);

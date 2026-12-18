@@ -505,14 +505,18 @@ function monsterP(sd, o) {
     ok('kind: a carcass\'s weight counts as food brought in', kindOf({ days: 1, gains: { '3,3': [{ day: 19, kg: 40 }] } }, { plFoodOut: { day: 19, kind: 'hunt', target: { x: 3, y: 3 } } }).id === 'hunt');
     ok('kind: food on another day does not count for that day out', kindOf({ days: 1, gains: { '1,1': [{ day: 12, units: 3 }] } }, { plFoodOut: outF }).id === 'hunt');
     ok('kind: someone else\'s telling of the place is not the bearer\'s day', kindOf({ days: 1, gains: { '1,1': [{ day: 19, units: 3, who: 'v_2' }] } }, { plFoodOut: outF }).id === 'hunt');
-    ok('kind: three days in the pantry and a found spot: explore it', kindOf({ days: 4, spot: true }).id === 'explore');
+    const fedDawn = { plDawnKind: 'forage' };
+    ok('kind: three days in the pantry, a found spot, the last day out was for food: explore it', kindOf({ days: 4, spot: true }, Object.assign({}, fedDawn)).id === 'explore');
+    ok('kind: three days, a found spot, but the last day out was not for food: food first', kindOf({ days: 4, spot: true }, { plDawnKind: 'explore' }).id === 'forage');
     ok('kind: three days and no spot: food', kindOf({ days: 4 }).id === 'forage');
     ok('kind: short pantry and a found spot: food first', kindOf({ days: 1, spot: true }).id === 'forage');
-    ok('kind: deep pantry, a neighbour never visited: visit', kindOf({ days: 8 }).id === 'visit');
-    ok('kind: deep pantry, the neighbour visited five days ago: explore', kindOf({ days: 8 }, { plVisitDay: { v1: 15 } }).id === 'explore');
-    ok('kind: deep pantry, visited a week ago: visit again', kindOf({ days: 8 }, { plVisitDay: { v1: 13 } }).id === 'visit');
-    ok('kind: deep pantry, explored yesterday: food', kindOf({ days: 8 }, { plVisitDay: { v1: 15 }, plKindDay: { explore: 19 } }).id === 'forage');
-    ok('kind: deep pantry, explored two days ago: explore', kindOf({ days: 8 }, { plVisitDay: { v1: 15 }, plKindDay: { explore: 18 } }).id === 'explore');
+    ok('kind: deep pantry after a food day, a neighbour never visited: visit', kindOf({ days: 8 }, Object.assign({}, fedDawn)).id === 'visit');
+    ok('kind: deep pantry, but the last day out was a visit: food (the pantry is eaten from daily)', kindOf({ days: 8 }, { plDawnKind: 'visit' }).id === 'forage');
+    ok('kind: deep pantry, no day out yet: food first', kindOf({ days: 8 }).id === 'forage');
+    ok('kind: deep pantry after a food day, the neighbour visited five days ago: explore', kindOf({ days: 8 }, { plDawnKind: 'hunt', plVisitDay: { v1: 15 } }).id === 'explore');
+    ok('kind: deep pantry after a food day, visited a week ago: visit again', kindOf({ days: 8 }, { plDawnKind: 'forage', plVisitDay: { v1: 13 } }).id === 'visit');
+    ok('kind: deep pantry, explored on the last day out: food', kindOf({ days: 8 }, { plDawnKind: 'explore', plVisitDay: { v1: 15 } }).id === 'forage');
+    { const P = mkP({ days: 1 }); const c = { plDawnKind: 'forage' }; PLS.rememberOut(P, c, 'hunt', { x: 3, y: 3 }, true); const d1 = c.plDawnKind; PLS.rememberOut(P, c, 'visit', { x: 7, y: 7, village: 'v1' }); ok('kind: a dusk outing is not the day\'s own (the dawn kind stays); the dawn\'s is', d1 === 'forage' && c.plDawnKind === 'visit' && c.plVisitDay.v1 === 20, JSON.stringify(c)); }
     // The dawn's plan.
     const plan = (o, ctx) => { const P = mkP(o); const k = K(o)[0]; const t = noCoin(() => PLS.pickPlan(P, ctx, k)); return { at: t.r.target.x, used: t.used }; };
     const p1 = plan({ days: 1 }, { plFoodOut: outF });
