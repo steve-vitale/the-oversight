@@ -5,7 +5,7 @@
 //   - pressureDaily() -> {upkeep: 0, work, leanWarned, awayRaid}
 //   - seasonAbundance(day?) -> {food, water, season, region} for the landing region
 //   - seasonFoodFactor(day?), seasonWaterFactor(day?) -> the two multipliers
-//   - isLeanSeason(day?) -> food under pressure.leanBelow
+//   - isLeanSeason(day?) -> the land's own season food (region x season, landFood) at or under pressure.leanBelow
 //   - leanSeasonAhead(day?) -> {season, inDays, food, water} or null
 //   - awayRaidTick() -> the field-fight record of an away raid, or null
 // rules:
@@ -38,7 +38,7 @@
     // scarce side is scaled by the curve's seasonSeverity (gentle early);
     // plenty is never scaled down. -> {food, water, season, region}
     seasonAbundance(day) {
-      const out = { food: 1, water: 1, season: null, region: null };
+      const out = { food: 1, water: 1, season: null, region: null, landFood: 1 };
       try {
         const A = pcfg().abundance;
         const d = day != null ? day : today(this);
@@ -58,6 +58,7 @@
           const lean = (df.leanIds || []).indexOf(out.season) >= 0 || (df.leanTemps || []).indexOf(se.temp) >= 0;
           if (lean) { f = df.food != null ? df.food : 1; w = df.water != null ? df.water : 1; }
         }
+        out.landFood = Math.max(0.2, Math.min(1.6, f));
         const sev = this.curveAt ? this.curveAt(d).seasonSeverity : 0;
         const k = typeof sev === 'number' && isFinite(sev) ? Math.max(0, sev) : 0;
         const shape = (x) => x < 1 ? 1 - (1 - x) * k : x;
@@ -68,9 +69,17 @@
     },
     seasonFoodFactor(day) { return this.seasonAbundance(day).food; },
     seasonWaterFactor(day) { return this.seasonAbundance(day).water; },
-    // lean = the land gives clearly less than usual (food under leanBelow)
+    // lean = the land itself gives clearly less than usual: its own season
+    // (region x season, landFood), at or under leanBelow. The early-run
+    // seasonSeverity softens how hard a lean season bites (food), never
+    // whether winter is a lean season; judging the softened value with a
+    // strict < left every temperate winter just above the line (0 lean days
+    // in 576 fixed-landing runs, w5 evidence/2026-12-17/landing-endings).
     isLeanSeason(day) {
-      return this.seasonAbundance(day).food < (pcfg().leanBelow || 0.85);
+      const a = this.seasonAbundance(day);
+      if (!a.season) return false;
+      const land = a.landFood != null ? a.landFood : a.food;
+      return land <= (pcfg().leanBelow || 0.85) + 1e-9;
     },
     leanSeasonAhead(day) {
       const d = day != null ? day : today(this);

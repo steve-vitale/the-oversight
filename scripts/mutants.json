@@ -5,9 +5,9 @@
    "id": "garden-weeds-kill-in-six",
    "area": "gardens",
    "why": "the old chore: six untended days kill a crop",
-   "file": "src/js/game.js",
-   "find": "if (p.weeds >= care.untendedDeathDays) {",
-   "replace": "if (p.weeds >= 6) {",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if ((p.weeds || 0) >= care.untendedDeathDays) died.push",
+   "replace": "if ((p.weeds || 0) >= 6) died.push",
    "checks": [
     {
      "cmd": "scripts/test-garden-revamp.js"
@@ -149,8 +149,8 @@
    "area": "gardens",
    "why": "the sow choice gives a duration as if it were the day",
    "file": "src/js/gardenCultivation.js",
-   "find": "ripeDay: day() + p.maturityDays",
-   "replace": "ripeDay: p.maturityDays",
+   "find": "ripeDay: Number.isFinite(fc.days) ? day() + fc.days : null",
+   "replace": "ripeDay: Number.isFinite(fc.days) ? fc.days : null",
    "checks": [
     {
      "cmd": "scripts/test-garden-revamp.js"
@@ -688,10 +688,10 @@
   {
    "id": "brain-pulls-garden-keeper",
    "area": "brain",
-   "why": "DUTY pulls the standing garden keeper away from Haven",
+   "why": "DUTY pulls the standing garden keeper away from Haven on a day the beds have work",
    "file": "src/js/villager-brain.js",
-   "find": "if (gk && gk === vid) return out;",
-   "replace": "void gk;"
+   "find": "if (keeperHeld(self, vid)) return out;",
+   "replace": "void keeperHeld;"
   },
   {
    "id": "brain-dead-take-duty",
@@ -2357,8 +2357,8 @@
    "area": "abilities",
    "why": "the fish duty never lets a Water Breathing holder dive (no villager path, as before 2026-12-16)",
    "file": "src/js/game.js",
-   "find": "if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) takes = Math.max(0, takes - 1);",
-   "replace": "if (false) takes = Math.max(0, takes - 1);",
+   "find": "if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) fParts = Math.max(0, fParts - 1 / (Number(FC.takesPerPart) || 1.5));",
+   "replace": "if (false) fParts = Math.max(0, fParts - 1 / (Number(FC.takesPerPart) || 1.5));",
    "checks": [
     {
      "cmd": "scripts/test-villager-leech-dive.js"
@@ -3320,10 +3320,10 @@
   {
    "id": "garden-harvest-ignores-gardener",
    "area": "gardens",
-   "why": "a lean-season bed gives the same whoever works it",
-   "file": "src/js/game.js",
-   "find": "const delivered=Math.round(this.plotYieldKcal(p) * 0.8 * eff);",
-   "replace": "const delivered=Math.round(this.plotYieldKcal(p) * 0.8);",
+   "why": "a bed gives the same whoever sowed it: the gardener's spacing and seed do nothing",
+   "file": "src/js/gardenCultivation.js",
+   "find": "practices:{spacing:!!prac.spacing, seed:!!prac.seed, pests:false, water:false} });",
+   "replace": "practices:{spacing:false, seed:false, pests:false, water:false} });",
    "checks": [
     {
      "cmd": "scripts/test-garden-keeper-cover.js"
@@ -3478,8 +3478,8 @@
    "area": "food",
    "why": "a hungry keeper holding their own food walks to the hall for Haven's pantry",
    "file": "src/js/villager-objectives.js",
-   "find": "if ((n.hunger || 0) > 55 && pantry > 500 && !ownMeal) {",
-   "replace": "if ((n.hunger || 0) > 55 && pantry > 500) {",
+   "find": "if ((n.hunger || 0) > 55 && pantry > 500 && !ownMeal && !_ateOnce && _eatHour) {",
+   "replace": "if ((n.hunger || 0) > 55 && pantry > 500 && !_ateOnce && _eatHour) {",
    "checks": [
     {
      "cmd": "scripts/test-food-store.js"
@@ -7878,6 +7878,1085 @@
    "checks": [
     {
      "cmd": "scripts/test-capable-water-route-20261015.js"
+    }
+   ]
+  },
+  {
+   "id": "surplus-kept-default-off",
+   "area": "food",
+   "why": "refused surplus is destroyed again while the ledger credits the whole share (capdoor off by default)",
+   "file": "src/js/game.js",
+   "find": "try { capdoorOn = !(typeof process !== 'undefined' && process.env && process.env.CAPDOOR === '0'); } catch (e) { capdoorOn = true; }",
+   "replace": "capdoorOn = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-surplus-kept.js"
+    }
+   ]
+  },
+  {
+   "id": "surplus-kept-no-own-store",
+   "area": "food",
+   "why": "what the full pantry refuses is eaten whole, never kept in the villager's own store",
+   "file": "src/js/game.js",
+   "find": "try { refusedKept = Math.max(0, refused - this.ownStoreAdd(vid, refused, catchK)); kept += refusedKept; }",
+   "replace": "try { refusedKept = 0; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-surplus-kept.js"
+    }
+   ]
+  },
+  {
+   "id": "surplus-kept-ledger",
+   "area": "food",
+   "why": "the ledger credits the share offered, not what the pantry took",
+   "file": "src/js/game.js",
+   "find": "const gaveRec = (capdoorOn ? stored : gave) + potIn;",
+   "replace": "const gaveRec = gave + potIn;",
+   "checks": [
+    {
+     "cmd": "scripts/test-surplus-kept.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-flat",
+   "area": "food",
+   "why": "the flat day comes back: everyone produces whatever they did",
+   "file": "src/js/game.js",
+   "find": "const produced = _workFood ? 0 : this.villagerDayProduction(person, vid, v) * _curveProd * _hwf;",
+   "replace": "const produced = this.villagerDayProduction(person, vid, v) * _curveProd * _hwf;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-ledger",
+   "area": "food",
+   "why": "the pulling-weight ledger ignores the food their work brought",
+   "file": "src/js/game.js",
+   "find": "produced: Math.round(_workFood ? (this.foodBroughtToday ? this.foodBroughtToday(vid) : 0) : produced)",
+   "replace": "produced: Math.round(produced)",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-roll",
+   "area": "food",
+   "why": "a roll decides the catch instead of a small spread inside its causes",
+   "file": "src/js/foodStore.js",
+   "find": "const spreadMul = 1 + (Number(cfg.spread) || 0) * (2 * r - 1);",
+   "replace": "const spreadMul = 0.4 + 1.2 * r;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-no-person",
+   "area": "food",
+   "why": "who went makes no difference to what a trip brings",
+   "file": "src/js/foodStore.js",
+   "find": "const body = this.workerBody(vid);",
+   "replace": "const body = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-no-season",
+   "area": "food",
+   "why": "the season does not change what the land gives a trip",
+   "file": "src/js/foodStore.js",
+   "find": "try { if (this.seasonFoodFactor) season *= this.seasonFoodFactor(); } catch (e) { warn('trip season', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-no-strip",
+   "area": "food",
+   "why": "gathering never takes from the ground",
+   "file": "src/js/foodStore.js",
+   "find": "try { if (this.stripGround) this.stripGround(t, 1); } catch (e) { warn('trip strip', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-bare-ground",
+   "area": "food",
+   "why": "a stripped tile gives as much as a full one",
+   "file": "src/js/foodStore.js",
+   "find": "if ((t.stock || 0) <= 0) place *= 0.3;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-game-stays",
+   "area": "food",
+   "why": "game taken by a hunter never leaves the tile",
+   "file": "src/js/foodStore.js",
+   "find": "best.tt.wl[best.id]--;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-bare-deer",
+   "area": "food",
+   "why": "bare hands take deer",
+   "file": "src/js/foodStore.js",
+   "find": "if (a.difficulty === 'hard') return armed && tier >= 1.4;",
+   "replace": "if (a.difficulty === 'hard') return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-lean-job",
+   "area": "food",
+   "why": "the job they had does not shape the role they lean to",
+   "file": "src/js/foodStore.js",
+   "find": "for (const k of ['fish', 'hunt', 'cook']) if ((jl[k] || []).some(w => occ.includes(w))) { L[k] += 0.8; if (k !== 'cook') L.gather *= 0.5; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-lean-range",
+   "area": "food",
+   "why": "homebodies go out like anyone else instead of cooking",
+   "file": "src/js/foodStore.js",
+   "find": "if (prof === 'homebody') { L.cook += Number(cfg.homebodyCook) || 0; L.gather *= 0.5; L.hunt *= 0.5; L.fish *= 0.5; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-need-flat",
+   "area": "food",
+   "why": "Haven's need never changes who goes out for food",
+   "file": "src/js/foodStore.js",
+   "find": "return Math.max(0, Math.min(1, (target - days) / target));",
+   "replace": "return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-pick-unwired",
+   "area": "food",
+   "why": "the food trip is never offered at the dawn pick",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { wfPicks = this.foodWorkPick ? this.foodWorkPick(vid, pantry) : null; }",
+   "replace": "try { wfPicks = null; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-role-lost",
+   "area": "food",
+   "why": "the trip forgets its role on departure",
+   "file": "src/js/villager-objectives.js",
+   "find": "if ((obj.purpose === 'forage' || obj.purpose === 'guard') && obj.foodRole) v.away[vid].role = obj.foodRole;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-return-flat",
+   "area": "food",
+   "why": "the forage return pays the old haul, not the trip's catch",
+   "file": "src/js/game.js",
+   "find": "const _fCatch = _wfOn ? this.foodTripCatch(rid, away, Math.min(partsAway, away.duration || partsAway), _fRoll) : null;",
+   "replace": "const _fCatch = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-cook-twice",
+   "area": "food",
+   "why": "a home cook works the racks every part, not once a day",
+   "file": "src/js/foodStore.js",
+   "find": "if (v.homeCookDay[vid] === d) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-eat-loop",
+   "area": "food",
+   "why": "hunger sends them back to the hall every part instead of to work",
+   "file": "src/js/villager-objectives.js",
+   "find": "var _ateOnce = _wfEat && o.eatDay === _eatToday;",
+   "replace": "var _ateOnce = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-stash-free",
+   "area": "food",
+   "why": "the stash no longer shortens the work",
+   "file": "src/js/foodStore.js",
+   "find": "if (haveStash) parts = Math.ceil(parts / 2);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-no-pay",
+   "area": "food",
+   "why": "the build takes the stash discount without paying the stash",
+   "file": "src/js/foodStore.js",
+   "find": "for (const m of Object.keys(need)) st.materials[m] = Math.max(0, (st.materials[m] || 0) - need[m] * (o.tier + 1));",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-double",
+   "area": "food",
+   "why": "a second build opens over the first",
+   "file": "src/js/foodStore.js",
+   "find": "if (v.storageBuild && !v.storageBuild.doneDay) return { ok: false, why: 'The bins are already being built.', building: v.storageBuild };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-unpicked",
+   "area": "food",
+   "why": "nobody picks the build at home",
+   "file": "src/js/villager-objectives.js",
+   "find": "cands.push({ kind: 'HAVEN_CHORE', w: sbW, chore: 'build' });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-work-unwired",
+   "area": "food",
+   "why": "a part at the build does no work",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { if (this.storageBuildWork) this.storageBuildWork(rid); } catch (eBw)",
+   "replace": "try { } catch (eBw)",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-early",
+   "area": "food",
+   "why": "the build finishes a part early",
+   "file": "src/js/foodStore.js",
+   "find": "if (b.done >= b.need) {",
+   "replace": "if (b.done >= b.need - 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-no-cap",
+   "area": "food",
+   "why": "finishing the bins does not grow the pantry",
+   "file": "src/js/foodStore.js",
+   "find": "v.pantryCapKcal = Math.round((this.pantryCapKcal ? this.pantryCapKcal() : 120000) * 1.5);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "storage-build-no-door",
+   "area": "food",
+   "why": "the Haven screen door does not start the build",
+   "file": "src/js/havenLife.js",
+   "find": "if (k === 'storage') { const r = G.startStorageBuild(); return { ok: !!(r && r.ok), result: r }; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-storage-build.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-next-job",
+   "area": "food",
+   "why": "a villager home with the job done idles until dawn",
+   "file": "src/js/villager-objectives.js",
+   "find": "var _nextJob = !!(this.workFoodOn && this.workFoodOn()) && (this.dayPart || 0) < 3;",
+   "replace": "var _nextJob = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-crumb-floor",
+   "area": "food",
+   "why": "a villager short by most of a piece stops eating (the floor alone)",
+   "file": "src/js/game.js",
+   "find": "else if (effectiveKcal <= SLAB_KCAL && need * 2 >= effectiveKcal) units = 1;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-fish-any-size",
+   "area": "food",
+   "why": "a fisher lands any fish the water holds, whatever its size (the uniform pick)",
+   "file": "src/js/foodStore.js",
+   "find": "          if (a.difficulty === 'hard') return armed && tier >= 1.4;",
+   "replace": "          if (role === 'fish') return true;\n          if (a.difficulty === 'hard') return armed && tier >= 1.4;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-fish-no-carry",
+   "area": "food",
+   "why": "a day lands and carries any amount of fish",
+   "file": "src/js/foodStore.js",
+   "find": "if (a.calories * share > room) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-fish-stock-size",
+   "area": "food",
+   "why": "a water holds big fish as many as small ones",
+   "file": "src/js/game.js",
+   "find": "if (ref > 0 && cal > ref) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-take-stock-untouched",
+   "area": "food",
+   "why": "what is taken stays in the water and on the ground",
+   "file": "src/js/foodStore.js",
+   "find": "          best.tt.wl[best.id]--;\r\n",
+   "replace": "\r\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "lean-season-strict",
+   "area": "food",
+   "why": "a winter whose land food sits exactly on leanBelow is not lean (the strict < boundary w5 found)",
+   "file": "src/js/villagePressure.js",
+   "find": "return land <= (pcfg().leanBelow || 0.85) + 1e-9;",
+   "replace": "return land < (pcfg().leanBelow || 0.85);",
+   "checks": [
+    {
+     "cmd": "scripts/test-lean-season.js"
+    }
+   ]
+  },
+  {
+   "id": "lean-season-softened",
+   "area": "food",
+   "why": "lean is judged on the early-softened food value, so early temperate winters are never lean",
+   "file": "src/js/villagePressure.js",
+   "find": "const land = a.landFood != null ? a.landFood : a.food;",
+   "replace": "const land = a.food;",
+   "checks": [
+    {
+     "cmd": "scripts/test-lean-season.js"
+    }
+   ]
+  },
+  {
+   "id": "lean-season-always",
+   "area": "food",
+   "why": "every season is lean",
+   "file": "src/js/villagePressure.js",
+   "find": "      if (!a.season) return false;\n      const land",
+   "replace": "      if (!a.season) return false;\n      return true;\n      const land",
+   "checks": [
+    {
+     "cmd": "scripts/test-lean-season.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-walk-on",
+   "area": "food",
+   "why": "a forager scrapes a bare patch instead of walking on to food",
+   "file": "src/js/foodStore.js",
+   "find": "if (best) { gx = best.x; gy = best.y; t = best.t; work = Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)); }",
+   "replace": "if (best) { gx = x; gy = y; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-walk-free",
+   "area": "food",
+   "why": "walking on to the next patch costs no time",
+   "file": "src/js/foodStore.js",
+   "find": "work = Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)); }",
+   "replace": "work = n; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-memory-estimate",
+   "area": "food",
+   "why": "the forager remembers the ground by the estimate, not what it gave",
+   "file": "src/js/foodStore.js",
+   "find": "this.vbrainNotePlace(vid, gx, gy, { forage: Math.max(0, Math.round(400 * place)) }); } catch (e) { warn('trip remember', e); }",
+   "replace": "this.vbrainNotePlace(vid, gx, gy, { forage: 400 }); } catch (e) { warn('trip remember', e); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-memory-never-fades",
+   "area": "food",
+   "why": "memory of picked ground never fades as it grows back",
+   "file": "src/js/villager-brain.js",
+   "find": "memW = 0.75 * Math.max(0, 1 - Math.max(0, dayOf(self) - p.lastVisitDay) / MEM_REGROW_DAYS);",
+   "replace": "memW = 0.75;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-follow",
+   "area": "food",
+   "why": "foragers follow each other onto the same patch",
+   "file": "src/js/villager-brain.js",
+   "find": "if (nCrowd > 0) { value /= 1 + nCrowd;",
+   "replace": "if (nCrowd > 99) { value /= 1 + nCrowd;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-reach-thin",
+   "area": "food",
+   "why": "bare near ground does not send foragers farther",
+   "file": "src/js/foodStore.js",
+   "find": "if (this.nearGroundThin && this.nearGroundThin(hx, hy) >= 0.5) d += 1;",
+   "replace": "if (this.nearGroundThin && this.nearGroundThin(hx, hy) >= 2) d += 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-homebody-stays",
+   "area": "food",
+   "why": "a homebody stays home with the stores run low",
+   "file": "src/js/foodStore.js",
+   "find": "if (d < 1 && this.havenFoodNeed && this.havenFoodNeed() >= 0.5) d = 1;",
+   "replace": "if (d < 1 && this.havenFoodNeed && this.havenFoodNeed() >= 2) d = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-drawn-distance",
+   "area": "food",
+   "why": "the forage departure ignores the person's reach",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (_reach > 0) dist = _reach;",
+   "replace": "if (_reach > 0) dist = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-hunter-blind",
+   "area": "food",
+   "why": "a hunter looks for gathering ground, not game",
+   "file": "src/js/villager-objectives.js",
+   "find": "o.foodRole === 'hunt' && this.workFoodOn && this.workFoodOn()) ? 'hunt' : o.purpose",
+   "replace": "o.foodRole === 'hunt' && this.workFoodOn && this.workFoodOn()) ? 'forage' : o.purpose",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-returns-ignored",
+   "area": "food",
+   "why": "role choice ignores what the work has brought home",
+   "file": "src/js/foodStore.js",
+   "find": "if (L.hunt * ex.hunt > sc) { role = 'hunt'; lw = L.hunt; sc = L.hunt * ex.hunt; }",
+   "replace": "if (L.hunt * ex.gather > sc) { role = 'hunt'; lw = L.hunt; sc = L.hunt * ex.gather; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-cooks-always-put-by",
+   "area": "food",
+   "why": "cooks put by as hard in the hard season as before it",
+   "file": "src/js/foodStore.js",
+   "find": "if (hs && hs.inDays > 0 && this.winterPutByOpen && this.winterPutByOpen()) put = 1;",
+   "replace": "if (hs && hs.inDays >= 0 && this.winterPutByOpen && this.winterPutByOpen()) put = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-cooks-crowd",
+   "area": "food",
+   "why": "every cook pulls as hard whoever is already at the racks",
+   "file": "src/js/foodStore.js",
+   "find": "(Number(cfg.leanWeight) || 4) / (1 + cooks);",
+   "replace": "(Number(cfg.leanWeight) || 4) / (1 + 0 * cooks);",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-sweep-in-famine",
+   "area": "food",
+   "why": "side chores keep their weight while the bins are bare",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (_side) _hc.w = _hc.w * _keep;",
+   "replace": "if (_side) _hc.w = _hc.w * 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-guard-idle",
+   "area": "food",
+   "why": "who walks out with a forager only watches",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (!rallyOnly && obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) offerBase.foodRole = 'gather';",
+   "replace": "if (false) offerBase.foodRole = 'gather';",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-eat-by-day",
+   "area": "food",
+   "why": "the hall meal takes a daylight part again",
+   "file": "src/js/villager-objectives.js",
+   "find": "var _eatHour = !_wfEat || (this.dayPart || 0) >= 2;",
+   "replace": "var _eatHour = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "work-food-water-half-day",
+   "area": "food",
+   "why": "a water run takes a drawn half-day again",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (this.workFoodOn && this.workFoodOn()) o.partsLeft = Math.max(1, dist);",
+   "replace": "if (this.workFoodOn && this.workFoodOn()) o.partsLeft = Math.max(2, dist + 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-work-food.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-flat-projection",
+   "area": "food",
+   "why": "Haven is judged by the flat expectation, not what its people bring in",
+   "file": "src/js/membership.js",
+   "find": "if (lately != null) produced = lately;",
+   "replace": "if (lately != null && false) produced = lately;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-winter-blind",
+   "area": "food",
+   "why": "Haven takes in mouths its winter stores cannot carry",
+   "file": "src/js/membership.js",
+   "find": "if (stores < (living + (extra || 0)) * 2000 * reserve) ok = false;",
+   "replace": "if (stores < 0) ok = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-guard-brings-nothing",
+   "area": "food",
+   "why": "a guard who gathered comes home with nothing",
+   "file": "src/js/game.js",
+   "find": "const _guardGathers = away.purpose === 'guard' && away.role === 'gather' && !!(this.workFoodOn && this.workFoodOn());",
+   "replace": "const _guardGathers = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "food-people-rally-gathers",
+   "area": "food",
+   "why": "a rally guard who heard the raid wanders off gathering",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (!rallyOnly && obj.purpose === 'forage'",
+   "replace": "if (obj.purpose === 'forage'",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-labour.js"
+    }
+   ]
+  },
+  {
+   "id": "rolls-cause-regrowth-flip",
+   "area": "food",
+   "why": "wildlife regrowth is a 30% coin flip again",
+   "file": "src/js/game.js",
+   "find": "const _raw = n + growth + 0.3 + (_wg[sid] || 0);",
+   "replace": "const _raw = n + growth + (Math.random() < 0.3 ? 1 : 0) + (_wg[sid] || 0);",
+   "checks": [
+    {
+     "cmd": "scripts/test-rolls-to-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "rolls-cause-regrowth-forgets",
+   "area": "food",
+   "why": "part-grown young are not carried, so a lone animal never breeds",
+   "file": "src/js/game.js",
+   "find": "else { t.wildlife[sid] = _whole; _wg[sid] = Math.round((_raw - _whole) * 1000) / 1000; }",
+   "replace": "else { t.wildlife[sid] = _whole; _wg[sid] = 0; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-rolls-to-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "rolls-cause-wound-roll",
+   "area": "food",
+   "why": "a hunt wound is a roll again",
+   "file": "src/js/game.js",
+   "find": "      if (guard >= threat) return 0;",
+   "replace": "      if (Math.random() >= 0.15) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-rolls-to-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "rolls-cause-wound-small-game",
+   "area": "food",
+   "why": "small game wounds as a dangerous animal does",
+   "file": "src/js/game.js",
+   "find": "      if (threat <= 0) return 0;\n      const stance",
+   "replace": "      if (threat <= 0) threat = 0.5;\n      const stance",
+   "checks": [
+    {
+     "cmd": "scripts/test-rolls-to-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "rolls-cause-wound-stance",
+   "area": "food",
+   "why": "temperament does not change how close a hunter goes in",
+   "file": "src/js/game.js",
+   "find": "const stance = (cfg.stance || {})[temp] || 1;",
+   "replace": "const stance = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-rolls-to-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-beds-ignore-people",
+   "area": "gardens",
+   "why": "Haven's people open no beds: only its tier counts",
+   "file": "src/js/gardenCultivation.js",
+   "find": "] + this.gardenPeopleBeds();",
+   "replace": "];",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-beds-count-dead",
+   "area": "gardens",
+   "why": "the dead still open beds",
+   "file": "src/js/gardenCultivation.js",
+   "find": "const p = this.getPerson(id); return p && !p.dead;",
+   "replace": "return !!this.getPerson(id);",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-beds-no-cap",
+   "area": "gardens",
+   "why": "beds grow past maxBeds",
+   "file": "src/js/gardenCultivation.js",
+   "find": "Math.min((r.maxBeds || tierCap) - tierCap, ",
+   "replace": "Math.min(99, ",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-grows-in-winter",
+   "area": "gardens",
+   "why": "a crop grows the same in every season",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return temp && g[temp] != null ? g[temp] : 1;",
+   "replace": "return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-tender-survives-frost",
+   "area": "gardens",
+   "why": "a tender crop lives through the cold",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (!profile?.tender) return false;",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-forecast-ignores-winter",
+   "area": "gardens",
+   "why": "the sow choice says maturityDays from now as if no winter lay ahead",
+   "file": "src/js/gardenCultivation.js",
+   "find": "const fc = this.gardenForecast(p, p.maturityDays, day());",
+   "replace": "const fc = { days: p.maturityDays, frost: false };",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-weeds-before-grace",
+   "area": "gardens",
+   "why": "weeds grow on a bed weeded within the grace days",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (d - (p.lastTend || 0) > care.weedGraceDays) p.weeds",
+   "replace": "if (d - (p.lastTend || 0) > 1) p.weeds",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-pests-anyone",
+   "area": "gardens",
+   "why": "any hand's weeding brings pest care",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (prac.pests) plot.practices",
+   "replace": "if (true) plot.practices",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-dry-free",
+   "area": "gardens",
+   "why": "a dry spell nobody waters through costs nothing",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return f * (1 - (P.drySpellLoss || 0) * dryShare);",
+   "replace": "return f;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-water-nobody",
+   "area": "gardens",
+   "why": "nobody carries water through a dry spell",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (prac.water && this.gardenDryToday(d)",
+   "replace": "if (false && this.gardenDryToday(d)",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-harvests-teach-nothing",
+   "area": "gardens",
+   "why": "bringing in harvests teaches a plain hand nothing",
+   "file": "src/js/gardenCultivation.js",
+   "find": "for (const [k, need] of Object.entries(P.byHarvests || {})) if (n >= need) out[k] = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-free",
+   "area": "gardens",
+   "why": "sowing a bed takes a moment, not its share of the crop's work",
+   "file": "src/js/game.js",
+   "find": "this.tickAction(Math.max(16, Math.min(384, Math.round(sowWork * 384))));",
+   "replace": "this.tickAction(16);",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-every-day",
+   "area": "gardens",
+   "why": "the keeper spends a day in the rows whether or not the beds have work",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(!this.gardenWorkDue(vid))return;",
+   "replace": "if(false)return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-held-every-day",
+   "area": "gardens",
+   "why": "the keeper is held at Haven every dawn whether or not the beds have work",
+   "file": "src/js/villager-brain.js",
+   "find": "&& !standingAssignmentOf(this, vid) && (!this.gardenWorkDue || this.gardenWorkDue(vid))) {",
+   "replace": "&& !standingAssignmentOf(this, vid)) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-never-forages",
+   "area": "gardens",
+   "why": "the keeper gets no food-work ads even on a day the beds have no work",
+   "file": "src/js/villager-brain.js",
+   "find": "return typeof self.gardenWorkDue !== 'function' || !!self.gardenWorkDue(vid);",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-duty-dawn-candidates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-store-three-days",
+   "area": "gardens",
+   "why": "a stored crop spoils in three days whatever it is",
+   "file": "src/js/game.js",
+   "find": "spoilDay: day + (opts.keepDays > 0 ? Math.round(opts.keepDays) : 3) + _sgb,",
+   "replace": "spoilDay: day + 3 + _sgb,",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-ground-never-waits",
+   "area": "gardens",
+   "why": "a crop that keeps in the ground is lifted into a full store",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return !!(this.prodThrottleEngaged && this.prodThrottleEngaged());",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-ground-waits-forever",
+   "area": "gardens",
+   "why": "a crop waits in the ground past groundKeepDays",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (d - (plot.ripeOn || d) >= c.groundKeepDays) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-yield-not-area",
+   "area": "gardens",
+   "why": "a bed's food does not depend on its area",
+   "file": "src/js/gardenCultivation.js",
+   "find": "* (rules().plot?.m2 || 0) * rules().yieldScale",
+   "replace": "* 40 * rules().yieldScale",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-pack-takes-whole-bed",
+   "area": "gardens",
+   "why": "a bed bigger than the pack is carried whole, or nothing is",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return Math.max(0, all - (plot.pickedUnits || 0));",
+   "replace": "return Math.max(0, all);",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-no-cool-season",
+   "area": "gardens",
+   "why": "a cool-season green grows like a warm-season crop in the cool",
+   "file": "src/js/gardenCultivation.js",
+   "find": "const g = (profile && profile.coolSeason ? rules().growthCool : null) || rules().growth || {};",
+   "replace": "const g = rules().growth || {};",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
     }
    ]
   }

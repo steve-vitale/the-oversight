@@ -651,8 +651,13 @@ function clearScoutRingFog(Game, hx, hy) {
     v.taught[buddy] = [];
     const prevKeeper = v.gardenKeeper;
     v.gardenKeeper = vid;
+    // On a day the beds have work (gardenWorkDue; w9 2026-12-18, changed on
+    // purpose: the keeper was held every day).
+    const workDue = Game.gardenWorkDue;
+    Game.gardenWorkDue = () => true;
     check('gardenKeeper: no combat/social DUTY', (Game.dutyFeedCands(vid) || []).length === 0,
       JSON.stringify(dutyKinds(Game.dutyFeedCands(vid))));
+    Game.gardenWorkDue = workDue;
     v.gardenKeeper = prevKeeper || null;
     v.assignments[vid] = { task: 'forage', assignedDay: day, assignedPart: 0, via: 'test' };
     check('assigned: no competing DUTY ads', (Game.dutyFeedCands(vid) || []).length === 0,

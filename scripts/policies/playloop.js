@@ -1398,8 +1398,10 @@ function eveningAsks(P, ctx) {
       if (!c) continue;
     } else {
       // Someone asking to join: another mouth. Taken in when the pantry can
-      // carry them, turned away when it cannot.
-      if (a.kind === 'app') c = a.choices.find(x => x.id === (havenView(P).days >= AFFORD_DAYS ? 'accept' : 'refuse'));
+      // carry them, turned away when it cannot, or when the card itself says
+      // Haven can't feed another (its winter stores short with a hard season
+      // ahead: membership.js foodSupports).
+      if (a.kind === 'app') c = a.choices.find(x => x.id === (havenView(P).days >= AFFORD_DAYS && !/can't feed/.test(a.text || '') ? 'accept' : 'refuse'));
       else c = askChoice(P, a, ctx);
       if (c) bump(ctx, 'plAskJudged_' + a.kind);
     }
@@ -1609,6 +1611,10 @@ function gatherings(P, ctx, days) {
   if (g('feast') && days >= 8 && d - last >= 10) { if ((go(g('feast')) || {}).ok) ctx.plFeastDay = d; }
   const sh = g('shelter');
   if (sh) { const m = /(\d+)\/(\d+) housed/.exec(sh.sub || ''); if (m && +m[1] >= +m[2] && rnd() < 0.5) go(sh); }
+  // Bigger bins (2026-12-17): a player builds when the pantry sits near its
+  // cap; the card says how full it is and what the work costs.
+  const sb = g('storage');
+  if (sb) { const m = /Pantry ([\d,]+) \/ ([\d,]+) kcal/.exec(sb.sub || ''); if (m && +m[1].replace(/,/g, '') >= 0.8 * +m[2].replace(/,/g, '')) go(sb); }
   const grain = gs.find(y => /^grain:/.test(y.id) && y.ok !== false);
   if (grain && days >= 10 && rnd() < 0.3) go(grain);
   // The links, the neighbours, the ladder, the relay: what a player reaches

@@ -82,7 +82,11 @@ const MANDATORY = ['personality', 'trust', 'danger_belief', 'village_need'];
   T.section('a zero curve is a gate');
   reset(a);
   v.gardenKeeper = a;
+  // The keeper is held on a day the beds have work (gardenWorkDue; w9
+  // 2026-12-18, changed on purpose: the keeper was held every day).
+  const workDue = G.gardenWorkDue; G.gardenWorkDue = () => true;
   G.vbrainScorePick(a, base().concat([{ kind: 'DUTY', dutyTask: 'forage', w: 50, vbrainSrc: 'duty' }]), { rng: () => 0 });
+  G.gardenWorkDue = workDue;
   log = G.vbrainLastLog(a);
   T.ok('the standing garden keeper\'s DUTY ad scores zero and cannot win', scoreOf(log, 'DUTY') === 0 && log.pick !== 'DUTY', JSON.stringify({ duty: scoreOf(log, 'DUTY'), pick: log.pick }));
   v.gardenKeeper = null;

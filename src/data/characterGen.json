@@ -4566,6 +4566,41 @@
     "_hungerShare": "A hungry Haven (foodStore.js hungerShareTick). Agent decision 2026-12-16 at the coordinator's direction, not Steve's words; Steve 2026-12-15: \"To varying degree of selfishness depending on personality.\" When the pantry holds under lowDays of what Haven eats, keepers who keep under earlyBelowKeep bring out their store; under emptyDays, those under emptyBelowKeep do too; the rest only on the night one more empty night would scatter Haven, and then partShareAtLast of it. Each keeps reserveDaysPerKeep x keep x their own daily meal. A keeper at bondFirstKeep or more feeds hungry residents they are bonded to (pairAffinity >= bondMin, hunger >= friendHungerMin) before the pantry. With the shelves nearly bare, a keeper at slipKeepMin or more who is bonded to no one may leave with their store (slipChance a night, one a night).",
     "hungerShare": { "lowDays": 2, "emptyDays": 0.5, "earlyBelowKeep": 0.3, "emptyBelowKeep": 0.6, "reserveDaysPerKeep": 4, "partShareAtLast": 0.5, "bondFirstKeep": 0.5, "bondMin": 20, "friendHungerMin": 40, "slipKeepMin": 0.7, "slipChance": 0.25 }
   },
+  "workFood": {
+    "_doc": "Villager food comes from the work they actually did (foodStore.js, game.js villagerMealDay and the forage return; Steve 2026-12-17: \"tie to work, but villagers are pursuing different path with diffferent roles. some gaather wa more, others do moree hunting or looting, others stay home and ook or proess. but it should be tied to reality.\" and \"ver few things in this should be 'dice3 driven\"). There is no flat daily production: a villager who hauled water, kept the fire or walked away brought no food that day. A food trip brings home what the place held for this person: kcalPerPart for each part out working, times the ground (terrain, how picked over it is, its vigor, the plants this person knows there), the season, their body (job, age, health, how settled they are, what they learned at your side) and a small spread (spread, plus or minus) inside those causes. A hunter takes the game actually on the ground they walk, a fisher the fish in the water there, and both deplete it. Who goes is each person's lean: their path (pathLean), job (jobLean), temperament (temperLean) and range (homebodies cook), weighed against how short Haven is of targetDays of food for its people (leanWeight). Home cooks run the smoke racks. waterWork is the pulling-weight credit (kcal-equivalent) of one water run. waterCarryL is what one person carries back on a water run (a 20 L jerrycan), by their competence. walkOnParts is the part of a working day a forager loses walking on from a patch they find picked bare to the next that still holds food. kcalPerPart (1,300) and fish.landKcalPerPart (1,500) are set from real return rates, not by sim: a forager working three parts of a day brings home about 3,000-4,000 kcal on ordinary ground, inside the 3,000-6,000 kcal a day adult foragers produce (Kaplan, Hill, Lancaster and Hurtado 2000; evidence/2026-12-17/work-food). Agent decision 2026-12-17; the numbers are set by simulation on non-goal seeds (evidence/2026-12-17/food).",
+    "on": true,
+    "huntWound": {
+      "_doc": "A hunt duty wounds the hunter from what they closed with, never a roll (game.js huntDutyWound; w9 2026-12-17). Threat: a fleeDifficulty 'dangerous' animal (it turns on the hunter, kill or miss) is 'dangerous'; an animal of bigKcal or more cornered at the kill is 'big'; anything else none. Guard: competence x (1 + weapon bonus) x stance by temperament (bold closes in, cautious keeps its distance). Guard short of the threat wounds by how far short: minDmg..maxDmg health, the old duty's 10-30.",
+      "dangerous": 1,
+      "big": 0.5,
+      "bigKcal": 10000,
+      "stance": { "bold": 0.8, "steady": 1, "cautious": 1.25 },
+      "minDmg": 10,
+      "maxDmg": 30
+    },
+    "kcalPerPart": 1300,
+    "spread": 0.1,
+    "targetDays": 6,
+    "leanWeight": 16,
+    "hunt": { "takesPerPart": 0.5, "meatShare": 0.6 },
+    "fish": { "takesPerPart": 1.5, "landKcalPerPart": 1500, "carryKcal": 12000, "dutyParts": 3, "jobSkill": 1.5, "stockRefKcal": 500 },
+    "pathLean": { "forager": { "gather": 0.8 }, "survivalist": { "gather": 0.5, "hunt": 0.4 }, "hunter": { "hunt": 1.0 }, "explorer": { "gather": 0.3 }, "drifter": { "gather": 0.3 }, "brawler": { "hunt": 0.3 }, "caregiver": { "cook": 0.8 }, "socialite": { "cook": 0.4 }, "miser": { "cook": 0.5 } },
+    "jobLean": { "fish": ["fisherman", "fishing guide", "sailor", "fishmonger"], "hunt": ["hunting guide", "butcher", "rancher", "trapper", "hunter", "soldier"], "cook": ["chef", "cook", "baker", "butcher"] },
+    "temperLean": { "bold": { "gather": 0.2, "hunt": 0.3 }, "warm": { "gather": 0.1, "cook": 0.2 }, "steady": { "gather": 0.1 }, "cautious": { "gather": -0.2, "cook": 0.2 }, "anxious": { "gather": -0.3, "cook": 0.3 }, "fidgety": { "gather": -0.2 } },
+    "homebodyCook": 0.8,
+    "waterWork": 300,
+    "waterCarryL": 20,
+    "walkOnParts": 0.5
+  },
+  "storageBuild": {
+    "_doc": "Bigger bins built by Haven's people (foodStore.js startStorageBuild, play loop Haven: Build bigger bins). A build asks handParts day-parts of hands at Haven (handPartsPerTier more for each tier already built); a builder halves it, and stash materials (stash, per tier) halve it again. Residents take it up as their chore at home (buildWeight in the dawn pick), so those parts are not spent gathering food. Each part is workPerPart of pulling-weight work. A finished tier multiplies the pantry cap by 1.5 and adds 20 L to the cistern, as the classic Expand storage. Agent decision 2026-12-17 (sense review finding 4), numbers set by simulation on non-goal seeds.",
+    "handParts": 24,
+    "handPartsPerTier": 12,
+    "maxTier": 4,
+    "buildWeight": 2.5,
+    "workPerPart": 300,
+    "stash": { "stone": 6, "branch": 10, "fiber": 4 }
+  },
   "sharingStyles": [
     "generous",
     "fair",

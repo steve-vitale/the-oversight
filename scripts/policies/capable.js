@@ -1627,6 +1627,7 @@ const capable = Object.assign({}, BASE, {
     tableRoad(Game, ctx);
     finishLiveFight(Game, ctx);
     putByForWinter(Game, ctx);
+    buildBins(Game, ctx);
     feedIt(Game, ctx);
     // Before the night: the warnings again (the night burns what is left).
     try { heedWarnings(Game, ctx); } catch (e) { note(ctx, 'heed: ' + e.message); }
@@ -1643,6 +1644,21 @@ const capable = Object.assign({}, BASE, {
   },
   contest: capableContest,
 });
+
+// buildBins(Game, ctx) (2026-12-17): a capable player sets Haven to build
+// bigger bins when the pantry sits near its cap, the same door the Haven
+// screen shows (startStorageBuild): the people do the work and pay its cost.
+function buildBins(Game, ctx) {
+  try {
+    if (Game.over || typeof Game.storageBuildOffer !== 'function') return;
+    const o = Game.storageBuildOffer();
+    if (!o || !o.ok) return;
+    const pk = Game.pantryKcal ? Game.pantryKcal() : 0;
+    if (pk < 0.8 * (o.capNow || Infinity)) return;
+    const r = Game.startStorageBuild();
+    if (r && r.ok) ctx.binsBuilt = (ctx.binsBuilt || 0) + 1;
+  } catch (e) { note(ctx, 'buildBins: ' + e.message); }
+}
 
 // commonsRoad(Game, ctx): a village has said something about the shared
 // ground (a runner, the rumor of their foragers, a raid; commons-talk.js
@@ -1768,13 +1784,33 @@ function heldRoad(Game, ctx) {
 // duty is the game's own preserve action (smoking, drying).
 function putByForWinter(Game, ctx) {
   try {
-    if (Game.over || !Game.hardSeasonAhead || !Game.hardSeasonAhead()) return;
+    if (Game.over || !Game.hardSeasonAhead) return;
     const v = Game.state.village || {};
+    const hs = Game.hardSeasonAhead();
+    // (2026-12-17) Putting by is done BEFORE the hard season: once it is
+    // here (inDays 0) or past, the leader sends the winter cooks back to the
+    // day's work; the racks then take only what fresh comes in. Before this
+    // the cooks stayed on the racks for good, bringing no food in.
+    ctx.winterCooks = ctx.winterCooks || [];
+    if (!hs || !(hs.inDays > 0)) {
+      if (Game.playerAtHaven && !Game.playerAtHaven()) return;
+      ctx.winterCooks = ctx.winterCooks.filter(id => {
+        const a = (v.assignments || {})[id];
+        if (!a || a.task !== 'cook') return false;
+        Game.assignTask(id, 'rest');
+        bump(ctx, 'capWinterCooksReleased');
+        return !!((v.assignments || {})[id]);
+      });
+      return;
+    }
     const cooks = Object.values(v.assignments || {}).filter(a => a && a.task === 'cook').length;
     const want = ((v.roster || []).length >= 10) ? 2 : 1;
     for (let i = cooks; i < want; i++) {
-      if (C.assignAnother(Game, 'cook', ['chef', 'cook', 'butcher', 'fisherman', 'farmer'], ctx)) bump(ctx, 'capWinterCooks');
-      else break;
+      const before = new Set(Object.keys(v.assignments || {}).filter(id => (v.assignments[id] || {}).task === 'cook'));
+      if (C.assignAnother(Game, 'cook', ['chef', 'cook', 'butcher', 'fisherman', 'farmer'], ctx)) {
+        bump(ctx, 'capWinterCooks');
+        for (const id of Object.keys(v.assignments || {})) if ((v.assignments[id] || {}).task === 'cook' && !before.has(id)) ctx.winterCooks.push(id);
+      } else break;
     }
   } catch (e) { note(ctx, 'putByForWinter: ' + e.message); }
 }

@@ -101,7 +101,7 @@
     "monsterCapAdd"
   ],
   "pressure": {
-    "_comment": "villagePressure.js (Steve 2026-11-15, 'I want all those pressures'; 'Season and location should introduce different pressures'): upkeep = (living villagers - upkeepBase) x upkeepPer kcal a day from the stores (x leanUpkeepMult in a lean season: firewood). abundance: food and water the land gives, region base x season (1 = as before); below 1 the gap is scaled by the curve's seasonSeverity, above 1 is kept whole; applied to villager production, the player's forage yield and each water haul. A region with no row uses default (its leanIds/leanTemps get its food/water). A season is lean when food < leanBelow and is announced leanWarnDays ahead. An away raid finds a villager away from the Haven with chance awayRaidChance a day, using a living monster within awayReach tiles of them, else a fresh one from the top unlocked wave.",
+    "_comment": "villagePressure.js (Steve 2026-11-15, 'I want all those pressures'; 'Season and location should introduce different pressures'): upkeep = (living villagers - upkeepBase) x upkeepPer kcal a day from the stores (x leanUpkeepMult in a lean season: firewood). abundance: food and water the land gives, region base x season (1 = as before); below 1 the gap is scaled by the curve's seasonSeverity, above 1 is kept whole; applied to villager production, the player's forage yield and each water haul. A region with no row uses default (its leanIds/leanTemps get its food/water). A season is lean when the land's own food there (region base x season, before seasonSeverity softens it) is at or under leanBelow, and is announced leanWarnDays ahead. Temperate winters (eastern woodland, temperate Europe, east Asia) give food 0.7: they were 0.85, on the lean line, so no winter was ever lean (w5, evidence/2026-12-17/landing-endings); 0.7 set on non-goal seeds 71001-71024 against 0.85 (evidence/2026-12-17/work-food). An away raid finds a villager away from the Haven with chance awayRaidChance a day, using a living monster within awayReach tiles of them, else a fresh one from the top unlocked wave.",
     "upkeepBase": 6,
     "leanUpkeepMult": 1.5,
     "leanWarnDays": 10,
@@ -143,7 +143,7 @@
               "water": 1
             },
             "winter": {
-              "food": 0.85,
+              "food": 0.7,
               "water": 0.9
             }
           }
@@ -167,7 +167,7 @@
               "water": 1
             },
             "winter": {
-              "food": 0.85,
+              "food": 0.7,
               "water": 0.9
             }
           }
@@ -191,7 +191,7 @@
               "water": 1
             },
             "winter": {
-              "food": 0.85,
+              "food": 0.7,
               "water": 0.75
             }
           }

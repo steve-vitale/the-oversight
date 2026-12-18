@@ -74,11 +74,13 @@ const K = require('./lib'), T = K.reporter('village-pressure');
   T.ok('the Sahel has a lean season and a good one', leanDay > 0 && warmDay > 0, `lean ${leanDay} warm ${warmDay} season ${G.season(leanDay).id}`);
   const vid = G.npcIds()[0];
   const person = G.getPerson(vid);
-  const _prod = G.villagerDayProduction;
+  // WORK FOOD (2026-12-17, design change on purpose): with work food on there is no flat day production; this check is about the flat day path (WORKFOOD off), work food has its own proof in scripts/test-work-food.js.
+  const _prod = G.villagerDayProduction, _wf = G.data.characterGen.workFood.on;
+  G.data.characterGen.workFood.on = false;
   G.villagerDayProduction = () => 1000;
   const prodOn = (day) => { s.day = day; G.villagerMealDay(vid, person, v, {}); return (v.contribLog[vid] || {}).produced; };
   const pLean = prodOn(leanDay), pWarm = prodOn(warmDay);
-  G.villagerDayProduction = _prod;
+  G.villagerDayProduction = _prod; G.data.characterGen.workFood.on = _wf;
   T.ok('villagerMealDay produces by season', pLean < pWarm && pLean === Math.round(1000 * G.curveAt(leanDay).production * G.seasonFoodFactor(leanDay)), `lean ${pLean} warm ${pWarm}`);
   s.day = leanDay; const fLean = G.modTarget('forage.yield', 100);
   s.day = warmDay; const fWarm = G.modTarget('forage.yield', 100);
