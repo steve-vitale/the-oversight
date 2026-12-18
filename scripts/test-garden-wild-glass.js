@@ -17,6 +17,8 @@
 //    glazing, up to what Haven can roof; a keeper builds it only on a day the
 //    beds need nothing, and only when someone at Haven works garden magic;
 //    the player has it as a garden choice.
+// 5. Worth a day: a resident sows only a crop that pays its labour better
+//    than a forage day, unless someone at Haven works garden magic.
 // Each claim is broken by a mutant in scripts/mutants.json.
 // Usage: node scripts/test-garden-wild-glass.js [seed]
 'use strict';
@@ -162,6 +164,24 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     const t0 = s.dayTicks || 0, d0 = s.day;
     G.gardenDo('glaze');
     ok('the player\'s day on the light is a day\'s work', v.greenhouse.work === 1 && (s.day > d0 || (s.dayTicks || 0) > t0), JSON.stringify({ gh: v.greenhouse, d0, day: s.day }));
+  }
+
+  // 5. Worth a day: a resident sows only what pays better than foraging,
+  //    unless someone at Haven works garden magic.
+  {
+    s.day = warmDay; plots().length = 0; bed('dandelion', s.day, 0); plots()[0].pid = null;
+    const people = G.data.villagers.concat(G.data.background_survivors || []);
+    const sowable = id => (G.villagerKnowsPlants(id) || []).some(pid => { const p = G.data.plants.find(x => x.id === pid) || {}; return ['shoots', 'berries', 'roots'].includes(p.form) && ['safe', 'cook'].includes(p.edibility) && p.caloriesPerUnit > 0 && G.gardenSowValue(pid, p.form, id).perDay > 0; });
+    const farmer = (v.roster || []).find(id => id !== G.villagerId && G.getPerson(id) && !G.getPerson(id).dead && sowable(id));
+    for (const r of [people.find(x => x.id === farmer), G.getPerson(farmer)]) if (r) r.formerOccupation = 'Farmer';
+    v.npcAbilities = v.npcAbilities || {}; for (const id of v.roster || []) v.npcAbilities[id] = [];
+    s.abilities = (s.abilities || []).filter(a => !['green_thumb', 'green_whisper'].includes(a && (a.id || a)));
+    ok('a farmer who knows plants to work with', !!farmer, String((G.villagerKnowsPlants(farmer) || []).length));
+    ok('with no garden magic at Haven, the farmer sows nothing that pays less than a forage day', G.gardenSowChoice(farmer) === null, JSON.stringify(G.gardenSowChoice(farmer) && G.gardenSowChoice(farmer).val));
+    const caster = (v.roster || []).find(id => id !== farmer && id !== G.villagerId && G.getPerson(id) && !G.getPerson(id).dead);
+    v.npcAbilities[caster] = ['green_thumb'];
+    ok('with a green hand at Haven, the farmer sows', !!G.gardenSowChoice(farmer));
+    v.npcAbilities[caster] = [];
   }
 
   G.say = say;

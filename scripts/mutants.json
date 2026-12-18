@@ -9180,6 +9180,19 @@
      "cmd": "scripts/test-goals.js"
     }
    ]
+  },
+  {
+   "id": "garden-sow-what-never-pays",
+   "area": "gardens",
+   "why": "a resident spends days sowing a bed that pays less than foraging, with no garden magic at Haven",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (!magicHere && !(val.laborDays > 0 && val.kcalHarvest / val.laborDays >= forageDay)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
+    }
+   ]
   }
  ]
 }

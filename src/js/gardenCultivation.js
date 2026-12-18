@@ -61,6 +61,7 @@
 //   - gardenGlazeGate(vid) -> {ok, short, reason, mat}
 //   - gardenGlaze(vid)
 //   - gardenGlazeDue(vid)
+//   - gardenMagicAtHaven()
 // rules:
 //   - owned_magic: cultivation uses the actual player's or resident's own held abilities and food; per-bed daily limits survive replanting (code: gardenMagicPlan, gardenMagicGate, cultivateGarden)
 //   - care_not_chores: weeds cost yield, never a crop within days: a bed weeded within care.weedGraceDays loses nothing, each weedy growing day after takes care.weedLossPerDay of the harvest down to care.weedFloor, and only care.untendedDeathDays of neglect kills it; Steve: "Decisions, not chores" (code: gardenWeedFactor, gardenTickBeds)
@@ -78,6 +79,7 @@
 //   - wild_takes: each day a crop stands in an open bed the wild takes wild.takePerDay of it, so a crop that grows for weeks keeps little and one garden magic brings on in days keeps most; Steve: "Growing things without garden magic should be basically pointless." (code: gardenWildFactor, gardenTickBeds, gardenBedKcal, gardenSowValue)
 //   - winter_needs_glass: in a cold or frozen season garden magic takes only on a bed under a glazed light, and nothing grows there without magic; a bed under a light takes no frost; Steve: "Garden magic is the only way to cultivate in winter.", "Greenhouse needed to grow in winter." (code: gardenMagicTakes, gardenMagicGate, cultivateGarden, gardenTickBeds)
 //   - greenhouse_is_work: a light is built by days of a person's work and Haven's wood and glazing (rawhide, oiled cloth, or fiber woven on the spot), up to what Haven's size and people can roof; the keeper builds one only on a day the beds need nothing and someone at Haven works garden magic (code: gardenGlassCap, gardenGlazeGate, gardenGlaze, gardenGlazeDue, gardenWorkDue; game.js resolveOneAssignment garden, gardenChoices glaze)
+//   - worth_a_day: a resident sows only a crop whose harvest pays its labour better than a day of foraging (workFood.kcalPerPart x 3), unless someone at Haven works garden magic; otherwise they forage (code: gardenSowChoice, gardenMagicAtHaven)
 //   - saved_cycles: planted legacy crops retain their timing; new crop profiles and growth magic persist on the actual Haven plots (code: gardenCropProfile, gardenPlant, gardenHarvestTaken)
 // consumes:
 //   - state.village
@@ -338,6 +340,10 @@
     // garden magic (nothing grows in the cold without it).
     gardenGlazeDue(vid) {
       if (!this.gardenGlazeGate(vid).ok) return false;
+      return this.gardenMagicAtHaven();
+    },
+    // Someone at Haven (the bearer or a living resident) works garden magic.
+    gardenMagicAtHaven() {
       const v = this.state.village || {};
       if (this.gardenMagicPlan(this.villagerId)) return true;
       return (v.roster || []).some(id => { const p = this.getPerson(id); return p && !p.dead && this.gardenMagicPlan(id); });
@@ -498,6 +504,8 @@
       const occ = String(this.getPerson(vid)?.formerOccupation || '').toLowerCase();
       if (!['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w))) return null;
       const known = this.villagerKnowsPlants ? (this.villagerKnowsPlants(vid) || []) : [];
+      const magicHere = this.gardenMagicAtHaven();
+      const forageDay = (((this.data.characterGen || {}).workFood || {}).kcalPerPart || 0) * 3;
       let best = null;
       for (const pid of known) {
         const plant = (this.data.plants || []).find(p => p.id === pid);
@@ -505,6 +513,11 @@
         if (!['safe', 'cook'].includes(plant.edibility) || !(plant.caloriesPerUnit > 0)) continue;
         const val = this.gardenSowValue(pid, plant.form, vid);
         if (val.ripeDay == null || val.perDay <= 0) continue;
+        // Worth a day? Without garden magic at Haven a bed must bring more
+        // food for its labour than a day of foraging, or they forage instead
+        // (Steve: "Growing things without garden magic should be basically
+        // pointless."; a person does not spend days on what does not pay).
+        if (!magicHere && !(val.laborDays > 0 && val.kcalHarvest / val.laborDays >= forageDay)) continue;
         if (!best || val.perDay > best.val.perDay) best = { pid, plant, val };
       }
       return best;
