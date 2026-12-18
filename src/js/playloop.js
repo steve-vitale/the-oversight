@@ -566,7 +566,9 @@
     const encRows = [];
     if (enc) {
       const row = (id, label, why, risky) => `<button type="button" class="pl-choice${risky ? ' risky' : ''}" data-pl-sd="${id}"><span>${esc(label)}</span><small>${esc(why)}</small></button>`;
-      const byId = { strike: row('strike', unseen ? 'Strike first' : 'Fight', unseen ? 'It moves second' : enc.aware === 'fearful' ? 'Run it down' : 'It knows you are here', false) };
+      // A fight that cannot begin, a titan refusing a lone bearer
+      // (standoff.js fight), is not offered: every drawn choice does something.
+      const byId = (enc.fight && enc.fight.ok === false) ? {} : { strike: row('strike', unseen ? 'Strike first' : 'Fight', unseen ? 'It moves second' : enc.aware === 'fearful' ? 'Run it down' : 'It knows you are here', false) };
       for (const mv of enc.moves) byId[mv.id] = row(mv.id, mv.label, mv.why, mv.risky);
       const order = ({
         unaware: ['strike', 'close', 'cover', 'back'], lost: ['strike', 'low', 'close', 'back'],

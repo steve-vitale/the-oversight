@@ -4,6 +4,7 @@
 // provides:
 //   - finaleCampaignPlace(titanId)
 //   - titanEntryGate(titanId)
+//   - finaleFightRefusal(mid) -> null | {kind:'muster'|'floor'|'order', why}: would startCombat refuse this march node now (no side effects; the startCombat wrap decides by it, the place scene reads it)
 //   - finaleCampaign() / finaleReinforce() / finaleNodeReady()
 //   - finaleFloors() -> {start, node, heart}: the march's floors, sized to the army it started with
 //   - finaleCampaignRestore() -> respawns the current march node's world piece when it is missing (dawn)
@@ -283,6 +284,33 @@
     try { if (Game.recordMoment) Game.recordMoment('The heart: the finale proper begins.'); } catch (e) {}
   }
 
+  // finaleFightRefusal(mid): would startCombat refuse this march node now?
+  // Null when it can start; else {kind, why}. No side effects: the place
+  // scene reads it (standoff.js) and the wrap below decides by it.
+  function finaleFightRefusal(mid) {
+    if (mid === 'finale_crew') {
+      var c0 = finaleCampaign();
+      if (!c0.started) {
+        if (!Game.titanMusterReady('finale')) {
+          var def0 = Game.titanDef ? Game.titanDef('finale') : null;
+          var need0 = (typeof Game.titanNeed === 'function' ? Game.titanNeed('finale') : null) || (def0 && def0.minAllies) || 20;
+          var have0 = 0;
+          try { have0 = ((titanSt().musters || {}).finale || { allies: [] }).allies.length; } catch (e) { console.warn('finale have', e); }
+          return { kind: 'muster', need: need0, have: have0, why: 'Not alone: the march needs ' + need0 + ' allied blades (you have ' + have0 + ')' };
+        }
+        return null;
+      }
+      if (!finaleNodeReady()) return { kind: 'floor', why: 'The march cannot field a force: ' + survivors() + ' blades left, need ' + nodeFloor() };
+      return null;
+    }
+    if (mid === 'finale_opening') {
+      var c1 = finaleCampaign();
+      if (!c1.crew) return { kind: 'order', why: 'Not yet: the crew comes first (node 1 of 3)' };
+      if (!finaleNodeReady()) return { kind: 'floor', why: 'The march cannot field a force: ' + survivors() + ' blades left, need ' + nodeFloor() };
+    }
+    return null;
+  }
+
   function finaleWrapCombat() {
     if (!Game.startCombat || Game.startCombat.__finaleWrapped) return;
     var orig = Game.startCombat;
@@ -293,13 +321,13 @@
       // ---- pre-gates ----
       if (mid === 'finale_crew') {
         var c0 = finaleCampaign();
+        // One read decides it (finaleFightRefusal), the same read the place
+        // scene shows before you press anything (standoff.js).
+        var no0 = finaleFightRefusal(mid);
         if (!c0.started) {
           // first face: the full muster gate
-          if (!Game.titanMusterReady('finale')) {
-            var def0 = Game.titanDef ? Game.titanDef('finale') : null;
-            var need0 = (typeof Game.titanNeed === 'function' ? Game.titanNeed('finale') : null) || (def0 && def0.minAllies) || 20;
-            var have0 = 0;
-            try { have0 = ((titanSt().musters || {}).finale || { allies: [] }).allies.length; } catch (e) {}
+          if (no0 && no0.kind === 'muster') {
+            var need0 = no0.need, have0 = no0.have;
             // REFUSAL SPAM (journey-crisis r253 2026-11-19, r233 class):
             // the Herald titan gate says its refusal ONCE per titan per day
             // (titans.js) — this march gate said it on EVERY attempt, and
@@ -318,18 +346,18 @@
           c0.started = true;
           // The army it started with sets the march's floors.
           try { c0.startNeed = (typeof Game.titanNeed === 'function' ? Game.titanNeed('finale') : 0) || 20; } catch (e) { console.warn('finale start need stamp', e); }
-        } else if (!finaleNodeReady()) {
+        } else if (no0 && no0.kind === 'floor') {
           Game.say('⛔ The march cannot field a force — ' + survivors() + ' blades left, need ' + nodeFloor() + '. Sound the call again (finaleReinforce) if anyone still answers.');
           return null;
         }
       }
       if (mid === 'finale_opening') {
-        var c1 = finaleCampaign();
-        if (!c1.crew) {
+        var no1 = finaleFightRefusal(mid);
+        if (no1 && no1.kind === 'order') {
           Game.say('⛔ THE OPENING CREDITS will not roll until the crew is dead. Kill THE COMMERCIAL BREAK first — node 1 of 3.');
           return null;
         }
-        if (!finaleNodeReady()) {
+        if (no1 && no1.kind === 'floor') {
           Game.say('⛔ The march cannot field a force — ' + survivors() + ' blades left, need ' + nodeFloor() + '. Sound the call again (finaleReinforce) if anyone still answers.');
           return null;
         }
@@ -819,6 +847,7 @@
     finaleCampaignPlace: finaleCampaignPlace,
     finaleCampaignRestore: finaleCampaignRestore,
     titanEntryGate: titanEntryGate,
+    finaleFightRefusal: finaleFightRefusal,
     finaleCampaign: finaleCampaign,
     finaleReinforce: finaleReinforce,
     finaleNodeReady: finaleNodeReady,
