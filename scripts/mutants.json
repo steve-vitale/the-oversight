@@ -9321,6 +9321,71 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "instruments-competent-fish-release-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-18 (w13): the fish crew shrinks back when the pantry recovers",
+   "file": "scripts/policies/competent.js",
+   "find": "      if (fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-water-release-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-18 (w13): the water fetcher is released once the cistern is stocked",
+   "file": "scripts/policies/competent.js",
+   "find": "    if (stored >= mouths * WATER_RELEASE_PER_MOUTH) releaseAsks(Game, 'water', 0, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-water-release-early",
+   "area": "instruments",
+   "why": "lead 2026-12-18 (w13): the fetcher stays until the cistern is stocked, not at the ask line",
+   "file": "scripts/policies/competent.js",
+   "find": "const WATER_RELEASE_PER_MOUTH = 8, WOOD_RELEASE = 16;",
+   "replace": "const WATER_RELEASE_PER_MOUTH = 4, WOOD_RELEASE = 8;",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-deadfall-release-unwired",
+   "area": "instruments",
+   "why": "lead 2026-12-18 (w13): the deadfall crew is released once the stick pile is stocked",
+   "file": "scripts/policies/competent.js",
+   "find": "    if (sticks >= DEADFALL_PILE_WANT) { if (have) releaseAsks(Game, 'deadfall', 0, ctx); return 0; }",
+   "replace": "    if (sticks >= DEADFALL_PILE_WANT) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-release-unconditional",
+   "area": "instruments",
+   "why": "lead 2026-12-18 (w13): nobody is sent to rest while the need holds",
+   "file": "scripts/policies/competent.js",
+   "find": "  if (on.length <= keep) return 0;",
+   "replace": "  if (!on.length) return 0; keep = Math.max(0, keep - 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
   }
  ]
 }
