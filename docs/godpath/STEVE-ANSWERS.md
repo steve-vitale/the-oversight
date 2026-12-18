@@ -1293,3 +1293,23 @@ option text he selected, verbatim:
 The rough calendar asked about: wave 2 around days 10-15, wave 3 around day 30,
 wave 4 around day 60, wave 5 around day 90, then "truly ridiculous". The exact
 days are set by simulation inside that shape.
+
+### The round's recommendations accepted (2026-12-18)
+
+Steve, verbatim, chat 2026-12-18, after the merge report: "I mean I accept
+fixes to all as reccomended."
+
+What that accepted (the recommendations put to him that round; the wording below
+is the lead's, the acceptance is Steve's):
+
+- Gods stay earned: only magic-with-magic synergies count toward ascension, even
+  though player gods fell (playloop 6/8 to 0/8) and runs end sooner. The
+  wins-through-a-god count before and after is still to be reported.
+- Gardens-worth-it reads "unknown" when fewer than 8 runs invested in garden
+  magic; no threshold moves.
+- The forage stay gets a second card, "known greens only" (phone pass first).
+- A trial room turns raw only from real events (a killing or exile in the last
+  2 days); no wider window.
+- No bisect of the old skills-make-or-break slip; the merged tip meets the goal.
+- The sortie party's choice by fight skill and HP waits until the calendar
+  waves settle.
