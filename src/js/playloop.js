@@ -1185,7 +1185,10 @@
     if (!row || !row.parentElement) return null;
     const wrap = document.createElement('div');
     wrap.className = 'pl-run';
-    wrap.innerHTML = ok.map(([dx, dy, w]) => `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. It may follow.</small></button>`).join('');
+    // At Haven, say what leaving costs before the tap (Game.havenLeaveNote).
+    let haven = '';
+    try { haven = g.havenLeaveNote ? g.havenLeaveNote(f) : ''; } catch (e) { console.warn('[playloop] haven note', e); }
+    wrap.innerHTML = ok.map(([dx, dy, w]) => `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. It may follow.${haven ? ' ' + haven : ''}</small></button>`).join('');
     wrap.querySelectorAll('button').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();

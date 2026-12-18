@@ -6452,6 +6452,45 @@
     }
    ],
    "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-not-sealed.js"
+    }
+   ],
+   "id": "haven-fight-sealed",
+   "why": "a fight at or beside Haven is sealed for the choice engine again while the grid lets a player run",
+   "file": "src/js/fightChoices.js",
+   "find": "    try { return !!(f.noFlee || (G.state && G.state.arenaContest)); } catch (e) { warn('sealed', e); return true; }",
+   "replace": "    try { return !!(f.noFlee || (G.state && G.state.arenaContest) || (G.playerAtHaven && G.playerAtHaven())); } catch (e) { warn('sealed', e); return true; }"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-not-sealed.js"
+    }
+   ],
+   "id": "haven-leave-free",
+   "why": "leaving a Haven fight costs nothing: what you left vanishes instead of going on to the door",
+   "file": "src/js/game.js",
+   "find": "      try { if (result === 'fled' && f.leftHaven) this.havenLeftBehind(f); } catch (e) { console.warn('[haven] left behind', e); }",
+   "replace": "      try { if (false && result === 'fled' && f.leftHaven) this.havenLeftBehind(f); } catch (e) { console.warn('[haven] left behind', e); }"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-not-sealed.js"
+    }
+   ],
+   "id": "haven-door-ignores-ground",
+   "why": "a monster that keeps its own ground beside Haven is sent to the door anyway",
+   "file": "src/js/game.js",
+   "find": "      return st !== 'territorial' && st !== 'grazing';",
+   "replace": "      return true;"
   }
  ]
 }
