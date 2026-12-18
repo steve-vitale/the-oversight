@@ -714,10 +714,10 @@
    "why": "The shared engine: the play loop runs on it unchanged."
   },
   "gardenCultivation": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C14",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The play loop reaches only its keeper check: Haven's hands at the counter (journeys counterHandsTurn, 2026-12-17) ask gardenKeeperReady who is free this part. Its decisions (what to sow, beds, keeper) are still reached only through the classic view; port them into the play loop. Its content and rules stay."
   },
   "godhood": {
    "status": "partial",
@@ -1329,10 +1329,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "villager-objectives": {
-   "status": "engine",
+   "status": "partial",
    "work": "C6",
    "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "why": "Its rules run every day whatever the screen. The play loop now sets one objective itself: a resident who cleans, cooks or smokes at Haven's counter spends their part on it as a cook chore (journeys counterHandsTurn, 2026-12-17). The rest the player meets only through message lines; where they meet it is its work item."
   },
   "villager-roster": {
    "status": "partial",
