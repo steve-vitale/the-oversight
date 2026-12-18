@@ -6621,6 +6621,45 @@
      "cmd": "scripts/test-gorgedrive-20261014.js green-fled"
     }
    ]
+  },
+  {
+   "id": "bill-untagged",
+   "area": "abilities",
+   "why": "the food bill is not tied to the action it paid for: a journal note between them takes the message box",
+   "file": "src/js/foodPower.js",
+   "find": "try { billFor(this, _before); } catch (e) { console.warn('[foodPower] bill line', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-wording.js"
+    }
+   ]
+  },
+  {
+   "id": "message-bill-ignores-tag",
+   "area": "abilities",
+   "why": "the message box ignores the bill's own action and shows the journal note with the kcal line",
+   "file": "src/js/app.js",
+   "find": "if (bill.test(String(t).trim()) && e && e.billFor) return e.billFor + ' ' + t;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-wording.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-news-off-receipt",
+   "area": "combat",
+   "why": "the escape receipt you land on says nothing of the people you left at Haven's door; only Messages does",
+   "file": "src/js/game.js",
+   "find": "...(f.havenNews||[]),",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-haven-not-sealed.js"
+    }
+   ]
   }
  ]
 }

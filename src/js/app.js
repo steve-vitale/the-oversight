@@ -14067,7 +14067,11 @@
       const s = (e && typeof e === 'object') ? (e.surface || 'narration') : 'narration';
       if (s !== 'narration' && s !== 'feedback') continue;
       const t = (e && typeof e === 'object') ? (e.text || '') : String(e);
-      if (!beats.length) { beats.push(t); if (!bill.test(String(t).trim())) break; }
+      if (!beats.length) {
+        // foodPower tags a bill with the action's own first line (billFor).
+        if (bill.test(String(t).trim()) && e && e.billFor) return e.billFor + ' ' + t;
+        beats.push(t); if (!bill.test(String(t).trim())) break;
+      }
       else if (!bill.test(String(t).trim())) beats.push(t);
     }
     return beats.length === 2 ? beats[1] + ' ' + beats[0] : (beats[0] || '');

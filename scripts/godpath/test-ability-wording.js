@@ -53,6 +53,21 @@ const K = require('./lib'), T = K.reporter('ability-wording');
   const bill = '(−156 kcal — food becomes fear aura.)';
   T.ok('a food bill said last shows with the action it paid for', beat([did, bill]) === did + ' ' + bill, beat([did, bill]));
   T.ok('history and toasts do not take its place; a plain beat stands alone', beat([did, {text:'ping',surface:'toast'}, bill]) === did + ' ' + bill && beat([bill, did]) === did && beat([bill]) === bill);
+  // A journal note or "that costs your action" can come between the action
+  // and its bill (browser pilot 2026-12-18 showed the journal line with the
+  // bill). foodPower tags the bill with the action's own first line.
+  const tagged = Object.assign(new String(bill), {text: bill, surface: 'narration', billFor: did});
+  T.ok('a tagged bill shows with its own action, not the note between', beat([did, '📓 Journal: you UNDERSTAND Dread.', tagged]) === did + ' ' + bill, beat([did, '📓 Journal: x', tagged]));
+  {
+    // The harness silences say; the game's own say is emit(msg, 'narration').
+    const quiet = G.say; G.say = function (m) { return G.emit(m, 'narration'); };
+    s.kcal = Math.max(s.kcal || 0, 2400);
+    const r = G.useAbility('fear_aura', 'loom');
+    const shown = beat(G.log || []);
+    const last = (G.log || [])[(G.log || []).length - 1];
+    G.say = quiet;
+    T.ok('after a real Loom the message box shows what Loom did with its bill', r !== false && /^You stand still\./.test(shown) && /\(−\d+ kcal — food becomes fear aura\.\)$/.test(shown) && !!(last && last.billFor), shown);
+  }
   T.ok('feast status contains readable text rather than escaped markup', !/<[^>]*>/.test(G.feastedLine()) && /damage ×/.test(G.feastedLine()), G.feastedLine());
   K.newRun(G);
   G.state.scholar.abilities=[];G.state.codex.skills={};G.state.scholar.kcal=2400;

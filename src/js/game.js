@@ -49616,6 +49616,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let noun = 'it';
       try { noun = this.articlePhrase(this.monsterNoun(o.id)); } catch (e) { console.warn('[haven] noun', e); }
       const door = this.havenDoorBound(o);
+      // What happened at home rides on the escape's receipt too (tbEnd), so
+      // the screen you land on says it, not only Messages (pilot 2026-12-18).
+      const news = f.havenNews = [];
+      const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
       if (wms.indexOf(o) < 0) {
         const pre = (o.hp != null && isFinite(o.hp) && o.hp > 0) ? o.hp : (o.maxHp || 1);
         o.hp = Math.max(1, Math.min(pre, Math.round((standing[0] && standing[0].hp) || pre)));
@@ -49624,7 +49628,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           wms.push(o);
           this.touchTileScene(o.tx, o.ty);
           this.syncMonsterAlias();
-          this.say(`You got clear. ${noun.charAt(0).toUpperCase() + noun.slice(1)} keeps to its own ground beside Haven.`);
+          this.say(`You got clear. ${Noun} keeps to its own ground beside Haven.`);
+          news.push(`${Noun} keeps to its own ground beside Haven.`);
           try { this.tele('haven_left_behind', { id: o.id, door: false }); } catch (e) { console.warn('[haven] tele', e); }
           return { door: false };
         }
@@ -49635,7 +49640,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.syncMonsterAlias();
       }
       if (!door) return { door: false };
-      this.say(`You got clear, but it didn't leave. ${noun.charAt(0).toUpperCase() + noun.slice(1)} goes on to Haven's door.`);
+      this.say(`You got clear, but it didn't leave. ${Noun} goes on to Haven's door.`);
+      news.push(`It didn't leave: ${noun} goes on to Haven's door.`);
       const defenders = (v.roster || []).filter(id =>
         id !== this.villagerId &&
         !(v.away && v.away[id]) &&
@@ -49651,18 +49657,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let ref = 'Someone';
       try { if (who) ref = this.firstRef ? this.firstRef(who) : this.displayName(who); } catch (e) { console.warn('[haven] name', e); }
       const out = rec && rec.outcome;
-      if (!who) this.say('Nobody at home is fit to meet it.');
-      else if (out === 'vKill') this.say(`${ref} meets it at the door and puts it down.`);
-      else if (out === 'mFlee') this.say(`${ref} meets it at the door and stands it down. It runs.`);
-      else if (out === 'vFlee') this.say(`${ref} meets it at the door and barely gets away.`);
-      else if (out === 'vDie') this.say(`${ref} meets it at the door and dies there.`);
-      else if (out) this.say(`${ref} meets it at the door.`);
+      let met = null;
+      if (!who) met = 'Nobody at home is fit to meet it.';
+      else if (out === 'vKill') met = `${ref} meets it at the door and puts it down.`;
+      else if (out === 'mFlee') met = `${ref} meets it at the door and stands it down. It runs.`;
+      else if (out === 'vFlee') met = `${ref} meets it at the door and barely gets away.`;
+      else if (out === 'vDie') met = `${ref} meets it at the door and dies there.`;
+      else if (out) met = `${ref} meets it at the door.`;
+      if (met) { this.say(met); news.push(met.charAt(0).toUpperCase() + met.slice(1)); }
       const still = this.worldMonsters().indexOf(o) >= 0 && (o.hp || 0) > 0 && o.tx === hx && o.ty === hy;
       if (still) {
         if (!o.lingering) { o.lingerSince = (this.state.scholar || {}).day || 0; }
         o.lingering = true;
         try { if (this.lingerKeyFor) this.lingerKeyFor(o); } catch (e) { console.warn('[haven] linger key', e); }
         this.say('It holds the treeline. It will eat from the stores every night until it is driven off.');
+        news.push('It holds the treeline and will eat from the stores every night until it is driven off.');
       }
       try { this.tele('haven_left_behind', { id: o.id, door: true, met: !!who, outcome: out || null, lingering: still }); } catch (e) { console.warn('[haven] tele', e); }
       return { door: true, who, outcome: out || null, lingering: still };
@@ -50161,7 +50170,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // a death/succession must keep its own handoff. No reward, save or RNG.
       if(this.state===outcomeState && this.state.scholar===outcomeActor && this.villagerId===_fightBearer){
         const title={won:'You won the fight.',routed:'The enemy withdrew.',fled:'You escaped.',calmed:'The encounter ended peacefully.',lost:'You were defeated.'}[result] || 'The fight ended.';
-        this.feedback([title,...(f.lostItems||[]).map(name=>`Lost: ${name}.`),'Full encounter report in Messages.'].join('\n'));
+        this.feedback([title,...(f.lostItems||[]).map(name=>`Lost: ${name}.`),...(f.havenNews||[]),'Full encounter report in Messages.'].join('\n'));
       }
     },
 
