@@ -117,9 +117,10 @@ So the deaths without near misses are mostly bot behaviour (not eating, not drin
 
 ### Checks
 - node scripts/check.js --quick on 502b6a814: 486 passed, 3 failed. The three are the expected stale proofs: test-measurement-proof-update, test-measurement-workflow and test-phone-frame-proof (not refreshed, as instructed). No test timed out. The first quick after the merge had 11 failures; each was fixed by cause in 502b6a814 and da1566d35 (listed in section 3).
+- node scripts/check.js --quick on 63e81a8c6 (the docs-only merge of garden-revamp-goals 2d83aa69b; source unchanged): 485 passed, 4 failed. The same 3 stale proofs, plus test-living-garden-deed-attainment, which timed out at 120 s while goals-eval ran on two workers. Run alone, it passed 8/8 in 107 s.
 - Mutants: 22 existing mutants guarded by the edited tests, plus the 14 new ones, all killed.
 
-- goals-eval (playloop, capable): GOALS_PENDING
+- goals-eval started on 502b6a814 (the commits after it are docs and evidence only), playloop and capable, screen on 16 goal seeds then confirm on 64, against the stored scripts/goals-baseline.json and goals-confirm-baseline.json: **no confirmed slip**. Three goals missed on the screen that the baseline met. None confirmed: food-solution-power (playloop) missed on the 64 as the confirmation baseline also does; skills-make-or-break (playloop) was met on the 64; abilities-make-or-break (capable) missed on the 64 as the confirmation baseline also does. Fully met on the screen: builds-gained, gardens-worth-it, info-both-ways and run-length. No goal thresholds were touched. Report: D:/owtmp/w7/r6/goals (scratch; 15468 s of confirmation).
 
 ### Browser pilot (evidence/2026-12-17/fights-monsters-w7/browser-stranger.js)
 Edge through Playwright, trusted touch, 390x736 and 390x844, 0 page errors, 9 touches. Receipt and five screenshots in browser/. The failed and diagnostic pilots are kept on the scratch drive (D:/owtmp/w7/r6/browser-pilot1-failed, -pilot2, -pilot3); pilot 1 read the wrong UI for scene B.
