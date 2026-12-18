@@ -61,4 +61,4 @@ What the landing does to the reference game:
 
 Varied runs are judged against varied baselines only, so a goal the reference itself misses under varied landing can never be a confirmed slip.
 
-Runs by start region (`reference-screen-log.txt`): the Sahel savanna in its dry season is the hard landing. 4 of 5 capable Havens were lost there by a mean day of 59, and all 4 playloop Havens by day 29.
+Runs by start region (`reference-screen-log.txt`): the Sahel savanna is the hard landing. 4 of 5 capable Havens were lost there by a mean day of 59, and all 4 playloop Havens by day 29.
