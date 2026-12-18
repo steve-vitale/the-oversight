@@ -2963,7 +2963,7 @@
       const gain = 400 + Math.round(R() * 600);
       // BANK CAP (break-it food r3 2026-10-08): kcalCap() is the one number.
       const room=Math.max(0,(this.kcalCap ? this.kcalCap() : 3000)-(s.kcal || 0));
-      s.kcal = Math.min((s.kcal || 0) + gain, this.kcalCap ? this.kcalCap() : 3000);
+      s.kcal = this.bellyAfter((s.kcal || 0) + gain);
       // Mixed roots, grubs and game are an actual meal with no plant-only origin.
       this.recordHarvestIntake(this.captureIntakeEater(this.villagerId),[{kcal:gain,nourishment:Math.min(gain,room)}],'drifting');
       this.say(`Drifting: a lucky stretch — roots, grubs, a bird too slow. +${gain} kcal. The wild provides, today.`);
@@ -6114,7 +6114,7 @@
           ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - meal);
           // BANK CAP (break-it food r3 2026-10-08): kcalCap() is the one number.
           const nourishment=Math.max(0,Math.min(meal,_cap-(s.kcal || 0)));
-          s.kcal = Math.min((s.kcal || 0) + meal, _cap);
+          s.kcal = this.bellyAfter((s.kcal || 0) + meal);
           this.queueHarvestMeal(this.captureIntakeEater(this.villagerId),{taken:meal,
             items:[{item:{},units:1,effectiveKcal:meal}]},'guest-pantry',nourishment);
           this.say(`Village meal at ${ov.name}: +${meal} kcal. ` +

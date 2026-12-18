@@ -886,6 +886,12 @@
     // Felt, never named (Steve 2026-12-14): no tracks, numbers or paths.
     let felt = [];
     try { felt = (g.nightIntuitions && g.nightIntuitions()) || []; } catch (e) { console.warn('[playloop] intuitions', e); }
+    // Supper at the hall fire (journeys.js fireEvening, game.js hallCup):
+    // said only when it changed something.
+    try {
+      const cup = g.state.scholar.supperCup;
+      if (cup && cup.day === st.day && cup.litres > 0) felt = [{ kind: 'meal', text: `You drink ${cup.litres}L from the cistern.` }].concat(felt);
+    } catch (e) { console.warn('[playloop] supper cup', e); }
     const learned = [];
     try {
       const places = g.state.places || {};
