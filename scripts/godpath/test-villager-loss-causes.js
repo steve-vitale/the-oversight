@@ -1,0 +1,157 @@
+'use strict';
+// LOSSES FROM WHO, WHAT IS UNGUARDED AND WHO SAW, NOT DICE (w5 2026-12-17;
+// Steve: "ver few things in this should be 'dice3 driven"). Proved through
+// the real paths, each with Math.random pinned at 0 and near 1:
+//   - first-come loot (lootDaily -> _lootTaker): another haven's search of a
+//     spot adds up by the walk and takes it on a known day; of Haven's own,
+//     the one whose errand is nearest takes it;
+//   - a buried cache (dailyCacheCheck): the one of ours whose errand ends
+//     there digs it up if they have a motive, a generous one leaves it, you
+//     beside it guard it; another of ours out near it is the witness, and
+//     with nobody out there no one saw;
+//   - a malicious psycho (psychoViolenceTick): the urge adds up (the old
+//     chance a day) to the theft; the watch sees it or nobody does; the
+//     threat goes to the weakest, and the attack to the one threatened.
+// Usage: node scripts/godpath/test-villager-loss-causes.js
+const K = require('./lib'), T = K.reporter('villager-loss-causes');
+
+// K.load seeds Math.random as it loads, so the pin goes on after the load.
+let PIN = null;
+async function fresh() {
+  const G = await K.load({ seed: 72103 });
+  K.newRun(G);
+  if (PIN != null) { const r = PIN; Math.random = () => r; }
+  return G;
+}
+async function both(fn) {
+  const out = [];
+  for (const r of [0, 0.999999]) {
+    const real = Math.random;
+    PIN = r;
+    try { out.push(await fn()); } finally { PIN = null; Math.random = real; }
+  }
+  return out;
+}
+const same = (a) => JSON.stringify(a[0]) === JSON.stringify(a[1]);
+const npcs = (G) => (G.state.village.roster || []).filter(id => id !== G.villagerId);
+function wild(G, from, minD) {
+  for (let y = 0; y < G.map.tiles.length; y++) for (let x = 0; x < G.map.tiles[y].length; x++) {
+    const t = G.map.tiles[y][x];
+    if (t && !/haven|ruin|building|street|plaza/.test(t.type) && Math.abs(x - from.x) + Math.abs(y - from.y) >= minD) return { x, y };
+  }
+  return null;
+}
+
+(async () => {
+  try {
+    T.section('first come: whose search adds up');
+    const loot = await both(async () => {
+      const G = await fresh();
+      const home = { x: G.state.village.px ?? 4, y: G.state.village.py ?? 4 };
+      const spot = Object.assign({ id: 'lm_test' }, wild(G, home, 3));
+      const ov = (G.state.otherVillages || [])[0];
+      for (const o of G.state.otherVillages) { o.x = 999; o.y = 999; }
+      ov.x = spot.x; ov.y = spot.y + 2;
+      G.state.village.away = {};
+      let day = 0;
+      for (let d = 1; d <= 40 && !day; d++) if (G._lootTaker(spot, 0.05)) day = d;
+      // Haven's own: two out, the nearer errand takes it.
+      for (const o of G.state.otherVillages) { o.x = 999; o.y = 999; }
+      const [a, b] = npcs(G);
+      G.state.village.away = { [a]: { purpose: 'forage', nx: spot.x + 3, ny: spot.y }, [b]: { purpose: 'forage', nx: spot.x, ny: spot.y } };
+      const spot2 = Object.assign({}, spot, { id: 'lm_test2' });
+      let ours = null;
+      for (let d = 1; d <= 40 && !ours; d++) ours = G._lootTaker(spot2, 0.9);
+      G.state.village.away = {};
+      G.state.otherVillages = [];
+      let nobody = null;
+      for (let d = 1; d <= 40 && !nobody; d++) nobody = G._lootTaker(Object.assign({}, spot, { id: 'lm_test3' }), 0.9);
+      return { day, rate: 0.05 * Math.max(0.1, 1 - 2 / 8), oursWho: ours && ours.who, b, nobody: !!nobody };
+    });
+    const expect = Math.ceil(0.5 / loot[0].rate - 1e-9);
+    T.ok('a haven 2 tiles off takes the spot on the day its search adds up (day ' + expect + ')', loot[0].day === expect, JSON.stringify(loot[0]));
+    T.ok('of Haven\'s own, the one whose errand is at the spot takes it', loot[0].oursWho === loot[0].b, JSON.stringify(loot[0]));
+    T.ok('with nobody out and no other haven, nobody takes it', loot[0].nobody === false, JSON.stringify(loot[0]));
+    T.ok('the same day and the same taker whatever Math.random returns', same(loot), JSON.stringify(loot));
+
+    T.section('a buried cache: who, what is unguarded, who saw');
+    const cache = await both(async () => {
+      const G = await fresh();
+      const v = G.state.village;
+      const home = { x: v.px ?? 4, y: v.py ?? 4 };
+      const at = wild(G, home, 2);
+      const caches = G.playerCaches();
+      const mk = (id) => { caches.length = 0; const c = { id, node: { x: at.x, y: at.y }, desc: id, label: id, items: [{ name: 'wood', material: 'wood', units: 1 }], found: false, day: 0 }; caches.push(c); return c; };
+      for (const o of (G.state.otherVillages || [])) { o.x = 999; o.y = 999; }
+      G.state.pastVillages = [];
+      const [a, b] = npcs(G);
+      const per = id => (G.vpOf(id).personality = G.vpOf(id).personality || {});
+      for (const id of npcs(G)) { per(id).sharing = 'generous'; v.trust[id] = 50; }
+      G.map.px = home.x; G.map.py = home.y;
+      v.away = { [a]: { purpose: 'forage', nx: at.x, ny: at.y } };
+      let c = mk('gen');
+      G.dailyCacheCheck();
+      const generousLeaves = !c.found;
+      per(a).sharing = 'selfish';
+      G.map.px = at.x; G.map.py = at.y;
+      G.dailyCacheCheck();
+      const guarded = !c.found;
+      G.map.px = home.x; G.map.py = home.y;
+      const doubts0 = (G.state.codex.doubts || []).length;
+      G.dailyCacheCheck();
+      const robbedBy = c.found ? c.robbedBy : null;
+      const unseen = (G.state.codex.doubts || []).length === doubts0;
+      c = mk('seen');
+      v.away = { [a]: { purpose: 'forage', nx: at.x, ny: at.y }, [b]: { purpose: 'water', nx: at.x + 1, ny: at.y } };
+      G.dailyCacheCheck();
+      const d = (G.state.codex.doubts || []).find(x => x.theft && x.theft.cacheId === 'seen');
+      return { generousLeaves, guarded, robbedBy, a, unseen, seenBy: d && d.theft.witness, b, onRobber: d && d.vid };
+    });
+    T.ok('a generous villager whose errand ends at the cache leaves it', cache[0].generousLeaves, JSON.stringify(cache[0]));
+    T.ok('you standing at it guard it', cache[0].guarded, JSON.stringify(cache[0]));
+    T.ok('a selfish one whose errand ends there digs it up', cache[0].robbedBy === cache[0].a, JSON.stringify(cache[0]));
+    T.ok('with nobody else out there, nobody saw (no doubt planted)', cache[0].unseen, JSON.stringify(cache[0]));
+    T.ok('one of ours out beside it saw, and the doubt lands on the true robber', cache[0].seenBy === cache[0].b && cache[0].onRobber === cache[0].a, JSON.stringify(cache[0]));
+    T.ok('the cache outcomes are the same whatever Math.random returns', same(cache), JSON.stringify(cache));
+
+    T.section('a malicious psycho: the urge, the watch, the weakest');
+    const psy = await both(async () => {
+      const G = await fresh();
+      const v = G.state.village;
+      const [p, w, x] = npcs(G);
+      G.npcDark = (id) => (id === p ? { kind: 'malicious' } : null);
+      const crimes = [];
+      G.recordCrime = (type, o) => crimes.push({ type, villain: o.villain, victim: o.victim || null, seen: !!o.witnessed });
+      G.fieldFight = () => ({ outcome: 'victory' });
+      G.playerAtHaven = () => false;
+      v.hungryDays = 0; v.corruption = {}; v.assignments = {};
+      v.health = v.health || {}; for (const id of npcs(G)) v.health[id] = 90;
+      v.health[x] = 20;
+      const s = G.state.scholar;
+      s.part = 0;
+      let theftDay = 0, threatDay = 0, attackDay = 0;
+      for (let d = 1; d <= 100; d++) {
+        s.day = d;
+        if (d === 45) v.assignments[w] = { task: 'patrol' };
+        G.psychoViolenceTick();
+        if (!theftDay && crimes.some(c => c.type === 'theft')) theftDay = d;
+        if (!threatDay && crimes.some(c => c.type === 'threat')) threatDay = d;
+        if (!attackDay && crimes.some(c => c.type === 'assault')) attackDay = d;
+      }
+      return { theftDay, threatDay, attackDay, crimes, x, w };
+    });
+    const P = psy[0];
+    const theft = P.crimes.find(c => c.type === 'theft'), threat = P.crimes.find(c => c.type === 'threat'), attack = P.crimes.find(c => c.type === 'assault');
+    T.ok('the theft comes when the urge adds up (0.02 a day: day 50)', P.theftDay === 50, JSON.stringify(P));
+    T.ok('a watch was posted (day 45): the theft was seen', theft && theft.seen === true, JSON.stringify(theft));
+    T.ok('the threat comes 7 cooldown days and 10 urge days later (day 66)', P.threatDay === 66, JSON.stringify(P));
+    T.ok('the threat goes to the weakest', threat && threat.victim === P.x, JSON.stringify(threat));
+    T.ok('the attack comes 7 + 20 urge days later (0.05 a day: day 92)', P.attackDay === 92, JSON.stringify(P));
+    T.ok('the attack goes to the one they threatened', attack && attack.victim === P.x, JSON.stringify(attack));
+    T.ok('the psycho\'s acts are the same whatever Math.random returns', same(psy), JSON.stringify(psy));
+  } catch (e) {
+    console.error(e);
+    T.ok('test ran without throwing', false, String(e && e.stack || e));
+  }
+  T.done();
+})();

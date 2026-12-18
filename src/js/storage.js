@@ -39,6 +39,8 @@
 //   - cachesHtml()
 //   - cacheTheftChance()
 //   - pickCacheRobber(village?)
+//   - cacheAppetite(id, village?): how much a person wants what is not theirs (>1 is a motive; w5 2026-12-17)
+//   - cacheOutNear(c, r): Haven's people whose errand today ends within r tiles of a cache (w5 2026-12-17)
 //   - plantCacheTheftSuspicion(vid, c, village?)
 //   - villageTrustLevel()
 // rules:
@@ -880,10 +882,50 @@
             if (d < nearest) { nearest = d; nearV = s.v || null; }
           }
           if (!isFinite(nearest)) nearest = 5;
-          const p = this.cacheTheftChance(nearest);
-          if (Math.random() < p) this.resolveCacheRobbery(c, nearV);
+          // WHO, WHAT IS UNGUARDED, WHO SAW (w5 2026-12-17; Steve: "ver few
+          // things in this should be 'dice3 driven"). No roll:
+          // GUARDED: you are at the cache or beside it; nobody digs.
+          if (this.map && Math.abs((this.map.px || 0) - (cn.x || 0)) + Math.abs((this.map.py || 0) - (cn.y || 0)) <= 1) continue;
+          // ONE OF OURS WALKS OVER IT: an errand that ends at the cache or
+          // beside it finds the turned earth, and the one there with a
+          // motive digs (cacheAppetite > 1; the strongest first).
+          const hv = this.state.village;
+          const there = this.cacheOutNear(c, 1).map(o => o.id)
+            .filter(id => this.cacheAppetite(id, hv) > 1)
+            .sort((a, b) => this.cacheAppetite(b, hv) - this.cacheAppetite(a, hv) || (a < b ? -1 : a > b ? 1 : 0));
+          if (there.length) { this.resolveCacheRobbery(c, hv, there[0]); continue; }
+          // ANOTHER FIRE'S PEOPLE: an old haven's or a neighbour's ranging
+          // over the ground adds up by the walk (the old chance a day); the
+          // cache is theirs when it reaches 1. Haven's own count only by
+          // the errands above.
+          if (!nearV || nearV === hv) {
+            let n2 = Infinity; nearV = null;
+            for (const s of spots) {
+              if (s.v === hv) continue;
+              const d = Math.abs((s.x || 0) - (cn.x || 0)) + Math.abs((s.y || 0) - (cn.y || 0));
+              if (d < n2) { n2 = d; nearV = s.v || null; }
+            }
+            nearest = n2;
+          }
+          if (!nearV || !isFinite(nearest)) continue;
+          if (this.tallyCause('cacheTheft', String(c.id) + '|' + String(nearV.id || nearV.name || 'old'), this.cacheTheftChance(nearest))) this.resolveCacheRobbery(c, nearV);
         }
-      } catch (e) {}
+      } catch (e) { console.warn('[cache] daily check', e); }
+    },
+    // cacheOutNear(c, r): Haven's people whose errand today ends within r
+    // tiles of the cache, nearest first ({id, d}).
+    cacheOutNear(c, r) {
+      const v = this.state.village || {};
+      const cn = (c && c.node) || {};
+      const out = [];
+      for (const id of Object.keys(v.away || {})) {
+        if (id === this.villagerId) continue;
+        const a = v.away[id] || {};
+        if (a.nx == null || a.ny == null) continue;
+        const d = Math.abs(a.nx - (cn.x || 0)) + Math.abs(a.ny - (cn.y || 0));
+        if (d <= r) out.push({ id, d });
+      }
+      return out.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     },
     // buryCache(kind, key, qty): kind 'material' (key = mat id) or 'food' (key = inventory idx).
     buryCache(kind, key, qty) {
@@ -1157,36 +1199,44 @@
     // villager whose goal is survival is hungrier than most. Never the
     // player. Optional village override: after a fork/join, a cache near an
     // OLD village is robbed by one of ITS people, not the new haven's.
+    // WHO THE PERSON IS (w5 2026-12-17, no roll): the one with the
+    // strongest appetite (cacheAppetite), the least trusting next, then
+    // roster order.
     pickCacheRobber(village) {
       const v = village || this.state.village || {};
       const roster = (v.roster || []).filter(id => id !== this.state.scholar.villagerId);
       if (!roster.length) return null;
-      const weights = roster.map(id => {
-        let wt = 1;
-        try {
-          const vp = (this.vpOf && this.vpOf(id)) || {};
-          const pers = vp.personality || {};
-          if (pers.sharing === 'selfish') wt += 2;
-          else if (pers.sharing === 'pragmatic' || pers.sharing === 'hoarder') wt += 1;
-          else if (pers.sharing === 'generous') wt = Math.max(0.2, wt - 0.7);
-          const trust = ((v.trust || {})[id]) || 15;
-          if (trust < 10) wt += 1;
-          if (this.npcGoal && this.npcGoal(id) === 'survive') wt += 0.5;
-        } catch (e) {}
-        return wt;
-      });
-      let r = Math.random() * weights.reduce((a, b) => a + b, 0), i = 0;
-      while (i < roster.length - 1 && (r -= weights[i]) > 0) i++;
-      return roster[i];
+      const trust = id => ((v.trust || {})[id]) || 15;
+      return roster.map((id, i) => ({ id, i, w: this.cacheAppetite(id, v) }))
+        .sort((a, b) => b.w - a.w || trust(a.id) - trust(b.id) || a.i - b.i)[0].id;
+    },
+    // cacheAppetite(id, village): how much a person wants what is not
+    // theirs. Over 1 is a motive.
+    cacheAppetite(id, village) {
+      const v = village || this.state.village || {};
+      let wt = 1;
+      try {
+        const vp = (this.vpOf && this.vpOf(id)) || {};
+        const pers = vp.personality || {};
+        if (pers.sharing === 'selfish') wt += 2;
+        else if (pers.sharing === 'pragmatic' || pers.sharing === 'hoarder') wt += 1;
+        else if (pers.sharing === 'generous') wt = Math.max(0.2, wt - 0.7);
+        const trust = ((v.trust || {})[id]) || 15;
+        if (trust < 10) wt += 1;
+        if (this.npcGoal && this.npcGoal(id) === 'survive') wt += 0.5;
+      } catch (e) { console.warn('[cache] appetite', e); }
+      return wt;
     },
     // plantCacheTheftSuspicion: a witness saw the robber out by the cache.
     // Plants an 'observation' doubt on the TRUE robber with a theft marker —
     // the detective loop (confrontDoubt) can work it from there.
-    plantCacheTheftSuspicion(vid, c, village) {
+    plantCacheTheftSuspicion(vid, c, village, seenBy) {
       const v = village || this.state.village || {};
       const others = (v.roster || []).filter(id => id !== vid && id !== this.state.scholar.villagerId);
-      if (!others.length) return null;
-      const witness = others[Math.floor(Math.random() * others.length)];
+      // The witness is whoever was out there (resolveCacheRobbery names
+      // them); a direct caller without one gets the first other villager.
+      const witness = seenBy || others[0];
+      if (!witness) return null;
       const cn = c.node || {};
       let place = 'the wilds';
       try { place = this.nodeEpithet(cn.x, cn.y) || place; } catch (e) {}
@@ -1458,14 +1508,15 @@
   // village: the nearest village to the cache (dailyCacheCheck) — after a
   // fork/join that's an archived village, and the robber comes from ITS
   // roster. Defaults to the current village for direct callers.
-  Game.resolveCacheRobbery = function (c, village) {
+  Game.resolveCacheRobbery = function (c, village, who) {
     c.found = true;
     c.items = [];
     // THE ROBBER IS REAL: someone in the village did this. Selfish
     // mouths and low-trust villagers are likelier; anyone can be hungry.
     // (Steve: theft allowed, socially punished — the punishment needs a
-    // name to land on, so the crime keeps its culprit.)
-    const robber = this.pickCacheRobber(village);
+    // name to land on, so the crime keeps its culprit.) `who`: the one of
+    // ours whose errand found it (dailyCacheCheck).
+    const robber = who || this.pickCacheRobber(village);
     if (robber) c.robbedBy = robber;
     // DISCOVERY, NOT ANNOUNCEMENT (Steve 2026-10-06): the player learns at
     // the hole (digUpCache) or through gossip (the trace below plants a real
@@ -1476,8 +1527,12 @@
     // mentions seeing the robber out there — a real sighting of the real
     // culprit, delivered as gossip, which is how information travels.
     // Not always: sometimes nobody saw anything and the earth keeps it.
-    if (robber && Math.random() < 0.5) {
-      try { this.plantCacheTheftSuspicion(robber, c, village); } catch (e) {}
+    // WHO SAW (w5 2026-12-17, no roll): one of ours whose errand that day
+    // ended within 2 tiles of the cache, the nearest; nobody out there,
+    // no trace.
+    const seen = robber ? (this.cacheOutNear ? this.cacheOutNear(c, 2) : []).map(o => o.id).filter(id => id !== robber) : [];
+    if (robber && seen.length) {
+      try { this.plantCacheTheftSuspicion(robber, c, village, seen[0]); } catch (e) { console.warn('[cache] witness', e); }
     }
   };
 

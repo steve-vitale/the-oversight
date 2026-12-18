@@ -5271,6 +5271,118 @@
     }
    ],
    "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-cache-motive-ignored",
+   "area": "brain",
+   "why": "anyone whose errand ends at a cache digs it up, motive or not; test-villager-loss-causes.js must see a generous villager leave it",
+   "file": "src/js/storage.js",
+   "find": ".filter(id => this.cacheAppetite(id, hv) > 1)",
+   "replace": ".filter(id => true)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-cache-unguarded",
+   "area": "brain",
+   "why": "you standing at your cache no longer guards it; test-villager-loss-causes.js must see nobody dig while you are there",
+   "file": "src/js/storage.js",
+   "find": "if (this.map && Math.abs((this.map.px || 0) - (cn.x || 0)) + Math.abs((this.map.py || 0) - (cn.y || 0)) <= 1) continue;",
+   "replace": "if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-cache-witness-rolls",
+   "area": "brain",
+   "why": "the cache-theft witness goes back to a coin; test-villager-loss-causes.js must see no doubt planted when nobody was out there, with Math.random at 0",
+   "file": "src/js/storage.js",
+   "find": "if (robber && seen.length) {",
+   "replace": "if (robber && Math.random() < 0.5) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-loot-taker-rolls",
+   "area": "brain",
+   "why": "first-come loot goes back to a roll a day; test-villager-loss-causes.js must see the spot taken on the day the search adds up, whatever Math.random returns",
+   "file": "src/js/lootClaims.js",
+   "find": "if (this.tallyCause('lootTake', sk + '|' + c.key, p)) {",
+   "replace": "if (Math.random() < p) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-loot-taker-farthest",
+   "area": "brain",
+   "why": "of Haven's own, the one whose errand is farthest takes the loot; test-villager-loss-causes.js must see the one at the spot take it",
+   "file": "src/js/lootClaims.js",
+   "find": "if (!best || d < best.d) best =",
+   "replace": "if (!best || d > best.d) best =",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-psycho-theft-rolls",
+   "area": "brain",
+   "why": "a psycho's theft goes back to a roll a day; test-villager-loss-causes.js must see it on day 50 whatever Math.random returns",
+   "file": "src/js/corruption.js",
+   "find": "if (this.tallyCause('psycho', psychoId + ':theft', theftChance, 0)) {",
+   "replace": "if (Math.random() < theftChance) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-psycho-witness-rolls",
+   "area": "brain",
+   "why": "the night theft's witness goes back to a 60% coin; test-villager-loss-causes.js must see the watch see it with Math.random near 1",
+   "file": "src/js/corruption.js",
+   "find": "witnessed: watchers.length > 0 })",
+   "replace": "witnessed: Math.random() < 0.6 })",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-psycho-victim-any",
+   "area": "brain",
+   "why": "the psycho threatens whoever is first, not the weakest; test-villager-loss-causes.js must see the weakest threatened",
+   "file": "src/js/corruption.js",
+   "find": "var victim = weakest(candidates);",
+   "replace": "var victim = candidates[0];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
   }
  ]
 }
