@@ -33,6 +33,14 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const potStyle = cfg.pot[0];
   const selfishStyle = (G.data.characterGen.sharingStyles || []).find(s => !cfg.pot.includes(s));
   const DAY = 2600; // a good day's catch, above anyone's need
+  // WORK FOOD (Steve 2026-12-17: "tie to work ... it should be tied to
+  // reality."; 6b19aaf43, merged with agent/w9 at 8ce002014): with work food
+  // on there is no flat day's catch in villagerMealDay (what the work found
+  // came home as items on the trip). Claims 1-4 are about carrying a day's
+  // catch to the pot, which is the flat-day path (WORKFOOD off), as in
+  // test-food-store.js; claims 5-6 run with work food as the game has it.
+  const workFoodWas = G.data.characterGen.workFood.on;
+  G.data.characterGen.workFood.on = false;
   const realProduction = G.villagerDayProduction;
   G.villagerDayProduction = () => DAY;
   v.away = {}; v.health = v.health || {}; v.health[vid] = 100;
@@ -71,6 +79,8 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   // only a crumb under one unit (it waits in the surplus remainder) can be
   // drawn; the refused catch itself fed them
   ok('the refused catch fed them; at most a crumb was drawn', (r.drawn || 0) <= 600 && p0 - p1 <= 600, JSON.stringify({ p0, p1, r }));
+
+  G.data.characterGen.workFood.on = workFoodWas;
 
   // 5. Fresh days read what Haven eats, not the net.
   fill(10000);

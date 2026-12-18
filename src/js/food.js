@@ -27,6 +27,7 @@
 //   - isPrepMaterial(it) / takePrepMaterial(idx, units) (actual counter stock into the pack)
 //   - takePrepFood(idx, units) (finished personal counter food into the pack)
 //   - experimentWith()    (nibble: calorie/sickness knowledge without ID; bridges testCautiously)
+//   - bellyAfter(next)    (belly after an intake or cost: held to the cap; a belly a fallen cap left above it keeps what it holds and no intake raises it)
 // rules:
 //   - raw_penalty: true (code: food.js)
 //   - processing_required: true (code: food.js)
@@ -2083,7 +2084,7 @@
         }
         const cap=this.kcalCap ? this.kcalCap() : 3000;
         const nourishment=Math.max(0,Math.min(kcal,cap-(s.kcal || 0)));
-        s.kcal = Math.min(cap, (s.kcal || 0) + kcal);
+        s.kcal = this.bellyAfter((s.kcal || 0) + kcal);
         this.recordHarvestIntake(intakeEater,[{item:e,kcal,nourishment:this.villagerId===intakeEater?.who && s.health>0?nourishment:0}],'experiment');
       }
       entry.experiments = n + 1;
@@ -2402,6 +2403,16 @@
       const s = this.state.scholar || {};
       const mult = this.metabolicMult((s.abilities || []).concat(s.backgroundAbilities || []));
       return Math.round(2400 * mult * this.bankMult());
+    },
+
+    // bellyAfter(next): the belly after an intake or a cost that would leave
+    // it at `next`, held to the cap. A belly a fallen cap left above it
+    // (settleBodyCaps) keeps what it holds: a cost lowers it as ever, an
+    // intake cannot raise it while it is over (w14 2026-12-18; Steve: "go for
+    // realism without eing annoying"). Call it before writing s.kcal.
+    bellyAfter(next) {
+      const s = this.state.scholar || {};
+      return Math.min(next, Math.max(this.kcalCap(), s.kcal || 0));
     },
 
     // fullLine: "fed". kcal banked above this line is the war chest.
@@ -2930,7 +2941,7 @@
       const kcal = it.kcalEach;
       if (this.blendKcalQuality) this.blendKcalQuality(kcal, this.mealQuality ? this.mealQuality(it) : 1);
       const nourishment = Math.max(0, Math.min(kcal, this.kcalCap() - (s.kcal || 0)));
-      s.kcal = Math.min(this.kcalCap(), (s.kcal || 0) + kcal);
+      s.kcal = this.bellyAfter((s.kcal || 0) + kcal);
       this.recordHarvestIntake(intakeEater, [{item:it,kcal,
         nourishment:this.villagerId===eaterId && s.health>0 ? nourishment : 0}], 'counter');
       // L3 BENEFIT (break-it food r5): the level-up copy promises "+5 health

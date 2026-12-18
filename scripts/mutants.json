@@ -7304,11 +7304,11 @@
   {
    "id": "hw-sheltered-walk-out",
    "area": "brain",
-   "why": "under a muster the sheltered only mend and build inside; here they are sent out to cut wood",
+   "why": "under a muster the sheltered cut wood only while the monster is beyond the yard's reach (the lead's rule 2026-12-18); here they are sent out with it in the yard",
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "(indoor || !inside(h))",
+     "find": "(indoor || yardOpen || !inside(h))",
      "replace": "(indoor || true)"
     }
    ],
@@ -7342,8 +7342,8 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "const duty = (v.assignments || {})[id] ? 1 : 0;",
-     "replace": "if ((v.assignments || {})[id]) continue; const duty = 0;"
+     "find": "const duty = ((v.assignments || {})[id] || mw) ? 1 : 0;",
+     "replace": "if ((v.assignments || {})[id] || mw) continue; const duty = 0;"
     }
    ],
    "checks": [
@@ -9559,6 +9559,23 @@
    ]
   },
   {
+   "id": "hw-muster-no-wood",
+   "area": "brain",
+   "why": "under a muster only work within the monster's reach stops (the lead's rule 2026-12-18); here the sheltered never cut wood, so a long muster sits cold with the monster far off",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "(indoor || yardOpen || !inside(h))",
+     "replace": "(indoor || !inside(h))"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
    "id": "triage-anyone-tends",
    "area": "food",
    "why": "anyone at Haven runs the tents, skill or not, so triage works with no tender",
@@ -9568,6 +9585,87 @@
    "checks": [
     {
      "cmd": "scripts/test-survival-triage.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-muster-wood-in-reach",
+   "area": "brain",
+   "why": "the woodlot is Haven's yard: with the monster within its reach nobody cuts wood; here the woodlot is always open",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "      if (!v.shelterMustered) return true;\n",
+     "replace": "      return true;\n"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-muster-no-layin",
+   "area": "brain",
+   "why": "a mustered Haven lays in wood for a siege while the yard is open; here it keeps only the ordinary few days",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "(f.musterKeepDays || f.keepDays || 3)",
+     "replace": "(f.keepDays || 3)"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-full-cistern-says-takes0",
+   "area": "brain",
+   "why": "back from the creek to a full cistern, nothing is poured and the line says where the water went; here it says the cistern takes 0L",
+   "edits": [
+    {
+     "file": "src/js/villager-objectives.js",
+     "find": "          : n <= 0 ? `💧 ${nm} is back from the creek with ${carry}L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.`\n",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-supper-dry",
+   "area": "brain",
+   "why": "supper at Haven's fire waters the bearer from the cistern and the night screen says so; here nobody drinks at supper",
+   "edits": [
+    {
+     "file": "src/js/journeys.js",
+     "find": "          const cup = G.hallCup();\n",
+     "replace": "          const cup = { litres: 0 };\n"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "body-forage-below-empty",
+   "area": "food",
+   "why": "the forage sweep's kcal cost runs the belly below empty (the -17 after fieldDo:patch)",
+   "file": "src/js/game.js",
+   "find": "scholar.kcal = Math.max(0, (scholar.kcal || 0) - S.calories.ACTION_COSTS.forage);",
+   "replace": "scholar.kcal -= S.calories.ACTION_COSTS.forage;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
     }
    ]
   },
@@ -9585,6 +9683,19 @@
    ]
   },
   {
+   "id": "body-caps-unsettled",
+   "area": "food",
+   "why": "letting an ability go leaves health and belly past the caps it no longer gives (110 of 100, 12,000 on 2,400)",
+   "file": "src/js/game.js",
+   "find": "      sch.activeSynergies = active;\n      // The ability set just changed: a body whose caps shrank holds no more\n      // than its caps (settleBodyCaps).\n      this.settleBodyCaps();",
+   "replace": "      sch.activeSynergies = active;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
    "id": "triage-no-tender-still-pays",
    "area": "food",
    "why": "with no tender the tents still go up and spend the pantry",
@@ -9594,6 +9705,19 @@
    "checks": [
     {
      "cmd": "scripts/test-survival-triage.js"
+    }
+   ]
+  },
+  {
+   "id": "body-health-over-max",
+   "area": "food",
+   "why": "health stays past the maximum the body now has",
+   "file": "src/js/game.js",
+   "find": "      if (mh < seen.mh && (sch.health || 0) > mh) {\n        sch.health = mh;",
+   "replace": "      if (mh < seen.mh && (sch.health || 0) > mh) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
     }
    ]
   },
@@ -9611,6 +9735,19 @@
    ]
   },
   {
+   "id": "body-belly-burned-away",
+   "area": "food",
+   "why": "a fallen belly cap burns the food already in the belly (Steve: realism; food banked in a body does not vanish)",
+   "file": "src/js/game.js",
+   "find": "        const over = Math.round(sch.kcal - cap);",
+   "replace": "        const over = Math.round(sch.kcal - cap); sch.kcal = cap;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
    "id": "triage-severe-any-hands",
    "area": "food",
    "why": "a natural's tents step the severe back from the brink, the healer's work",
@@ -9620,6 +9757,136 @@
    "checks": [
     {
      "cmd": "scripts/test-survival-triage.js"
+    }
+   ]
+  },
+  {
+   "id": "body-belly-intake-past-cap",
+   "area": "food",
+   "why": "an intake raises a belly that is already over its cap",
+   "file": "src/js/food.js",
+   "find": "      return Math.min(next, Math.max(this.kcalCap(), s.kcal || 0));",
+   "replace": "      return (s.kcal || 0) > this.kcalCap() ? next : Math.min(next, this.kcalCap());",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-belly-eat-snaps-to-cap",
+   "area": "food",
+   "why": "eating with a belly over a fallen cap snaps it down to the cap (burns it)",
+   "file": "src/js/game.js",
+   "find": "      if (scholar.kcal > cap) scholar.kcal = Math.max(cap, Math.min(scholar.kcal, eatKcalBefore));",
+   "replace": "      if (scholar.kcal > cap) scholar.kcal = cap;",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "exploit-detector-belly-drain-flagged",
+   "area": "instruments",
+   "why": "the detector flags a belly burning down over a fallen cap",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "      if (prevKcal == null || (s.kcal || 0) > prevKcal) chk(",
+   "replace": "      if (true) chk(",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ]
+  },
+  {
+   "id": "body-caps-trim-on-gain",
+   "area": "food",
+   "why": "a body already past its max health is trimmed when an ability is gained and no cap fell",
+   "file": "src/js/game.js",
+   "find": "      if (mh < seen.mh && (sch.health || 0) > mh) {",
+   "replace": "      if ((sch.health || 0) > mh) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-molt-heals-to-relic-max",
+   "area": "food",
+   "why": "Molt by hand heals to the maximum the shed relic gave (110 of 100)",
+   "file": "src/js/abilityActions.js",
+   "find": "      var had = s.equipped && Object.keys(s.equipped).length;\n      s.equipped = {};\n      // Whole in the new skin, which wears nothing: full is the maximum\n      // without the gear left behind (a bonded relic's +10 stays in the old\n      // skin; w14 2026-12-18, it read 110 of 100).\n      s.health = game.maxHealth();",
+   "replace": "      s.health = game.maxHealth();\n      var had = s.equipped && Object.keys(s.equipped).length;\n      s.equipped = {};",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-death-molt-heals-to-relic-max",
+   "area": "food",
+   "why": "Molt cheating death heals to the maximum the shed relic gave (110 of 100)",
+   "file": "src/js/game.js",
+   "find": "        const eq = s.equipped || {};\n        s.equipped = {};\n        // Whole in the new skin, which wears nothing: full is the maximum\n        // without the gear left behind (a bonded relic's +10 stays in the\n        // old skin; w14 2026-12-18, it read 110 of 100).\n        s.health = this.maxHealth();",
+   "replace": "        s.health = this.maxHealth();\n        const eq = s.equipped || {};\n        s.equipped = {};",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-caps-not-settled-between-actions",
+   "area": "food",
+   "why": "a cap that fell outside the ability set (a relic gone) is never settled",
+   "file": "src/js/game.js",
+   "find": "      // ability let go (settleBodyCaps: only a fallen cap trims health).\n      this.settleBodyCaps();",
+   "replace": "      // ability let go (settleBodyCaps: only a fallen cap trims health).",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-relic-pack-loses-bonus",
+   "area": "food",
+   "why": "a bonded relic in the pack no longer counts, so unequipping it drops max health under the body",
+   "file": "src/js/engine/modifiers.js",
+   "find": "    const relicHolders = (scholar.inventory || []).concat(Object.values(scholar.equipped || {}));",
+   "replace": "    const relicHolders = Object.values(scholar.equipped || {});",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "body-feast-raises-belly-cap",
+   "area": "food",
+   "why": "a feast surge raises the belly cap, so its expiry would leave the belly over",
+   "file": "src/js/food.js",
+   "find": "      return Math.round(2400 * mult * this.bankMult());",
+   "replace": "      return Math.round(2400 * mult * this.bankMult() * (this.feastedActive && this.feastedActive() ? 1.5 : 1));",
+   "checks": [
+    {
+     "cmd": "scripts/test-food-body-caps.js"
+    }
+   ]
+  },
+  {
+   "id": "exploit-detector-carcass-haul",
+   "area": "instruments",
+   "why": "the detector flags a hauled carcass, the designed soft overload, as a pack past its cap",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "chk('pack', st.packKg - carcassKg(s), st.packCap, 0.5);",
+   "replace": "chk('pack', st.packKg, st.packCap, 0.5);",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
     }
    ]
   }
