@@ -55,6 +55,7 @@ function setFlags(leg) {
   delete process.env.VETASK; delete process.env.SEEKCONTACT;
   delete process.env.SIGNWEIGHT; delete process.env.SEEKDECAY;
   process.env.LAUNCHCENSUS = leg === 'equiv' ? '0' : '1';
+  process.env.ASKSWEEP = leg === 'treatment' ? '1' : '0';
   process.env.DOORCHOICE = '1';
   process.env.DOORPERSON = '1'; delete process.env.DOORTIE;
   for (const k of ['SITVERB','CORPSEGEAR','GRANTVOICE','BROADCASTGRANT','PRIZEORDER','TRUSTVOICE','DOORVOICE','DOORREACT',
@@ -617,6 +618,8 @@ async function oneRun(seed) {
       throw new Error(k + ' shipped-absent assertion failed');
   if (process.env.LAUNCHCENSUS !== (LEG === 'equiv' ? '0' : '1'))
     throw new Error('LAUNCHCENSUS leg assertion failed');
+  if (process.env.ASKSWEEP !== (LEG === 'treatment' ? '1' : '0'))
+    throw new Error('ASKSWEEP leg assertion failed');
   if (process.env.SOLESHORT !== '0')
     throw new Error('SOLESHORT=0 assertion failed');
   if (!sitVerbOn()) throw new Error('SITVERB default ON assertion failed');
@@ -998,7 +1001,7 @@ async function oneRun(seed) {
   const deaths = (((result || {}).samples || {}).deaths || []).map(d => ({ day: d.day, kind: d.kind || null, who: d.who || null, cause: d.cause || null, player: !!d.player }));
   return {
     seed, arm: 'launchsupply', leg: LEG, scholarId: Game.villagerId || null, anchorCommit: ANCHOR,
-    flags: { launchcensus: process.env.LAUNCHCENSUS || null, seekdecay: process.env.SEEKDECAY || null, signweight: process.env.SIGNWEIGHT || null, seekcontact: process.env.SEEKCONTACT || null, vetask: process.env.VETASK || null, vetpair: process.env.VETPAIR || null, soleshort: process.env.SOLESHORT || null, askvoice: process.env.ASKVOICE || null, compwide: process.env.COMPWIDE || null, vetseek: process.env.VETSEEK || null, vettrick: process.env.VETTRICK || null, vetreengage: process.env.VETREENGAGE || null, w5seek: process.env.W5SEEK || null, deedparty: process.env.DEEDPARTY || null, meetsupply: process.env.MEETSUPPLY || null, signscholar: process.env.SIGNSCHOLAR || null, signlaunch: process.env.SIGNLAUNCH || null, holdersucc: process.env.HOLDERSUCC || null, initstamp: process.env.INITSTAMP || null, firstcontact: process.env.FIRSTCONTACT || null, holderbypass: process.env.HOLDERBYPASS || null, rangerstamp: process.env.RANGERSTAMP || null, fragilesweep: process.env.FRAGILESWEEP || null, windowrestraint: process.env.WINDOWRESTRAINT || null, capspend: process.env.CAPSPEND || null, fragilefloor: process.env.FRAGILEFLOOR || null, chartercourt: process.env.CHARTERCOURT || null, tradepeer: process.env.TRADEPEER || null, capvoice: process.env.CAPVOICE || null, capvoicetruth: process.env.CAPVOICETRUTH || null, talk: '1', partystart: '1', tierstrike: '1', counterAnswer: '1', raiserSeat: null, answermail: null, courtAnswer: '1', courtShape: 'host', sitverb: null, corpsegear: null, grantvoice: null, broadcastgrant: null, prizeorder: null, trustvoice: null, waitfull: null, capfirst: null, retend: null, retend2: null, fleestay: null, doorchoice: '1', doortie: null, doorperson: '1', doorvoice: null, doorreact: null },
+    flags: { asksweep: process.env.ASKSWEEP || null, launchcensus: process.env.LAUNCHCENSUS || null, seekdecay: process.env.SEEKDECAY || null, signweight: process.env.SIGNWEIGHT || null, seekcontact: process.env.SEEKCONTACT || null, vetask: process.env.VETASK || null, vetpair: process.env.VETPAIR || null, soleshort: process.env.SOLESHORT || null, askvoice: process.env.ASKVOICE || null, compwide: process.env.COMPWIDE || null, vetseek: process.env.VETSEEK || null, vettrick: process.env.VETTRICK || null, vetreengage: process.env.VETREENGAGE || null, w5seek: process.env.W5SEEK || null, deedparty: process.env.DEEDPARTY || null, meetsupply: process.env.MEETSUPPLY || null, signscholar: process.env.SIGNSCHOLAR || null, signlaunch: process.env.SIGNLAUNCH || null, holdersucc: process.env.HOLDERSUCC || null, initstamp: process.env.INITSTAMP || null, firstcontact: process.env.FIRSTCONTACT || null, holderbypass: process.env.HOLDERBYPASS || null, rangerstamp: process.env.RANGERSTAMP || null, fragilesweep: process.env.FRAGILESWEEP || null, windowrestraint: process.env.WINDOWRESTRAINT || null, capspend: process.env.CAPSPEND || null, fragilefloor: process.env.FRAGILEFLOOR || null, chartercourt: process.env.CHARTERCOURT || null, tradepeer: process.env.TRADEPEER || null, capvoice: process.env.CAPVOICE || null, capvoicetruth: process.env.CAPVOICETRUTH || null, talk: '1', partystart: '1', tierstrike: '1', counterAnswer: '1', raiserSeat: null, answermail: null, courtAnswer: '1', courtShape: 'host', sitverb: null, corpsegear: null, grantvoice: null, broadcastgrant: null, prizeorder: null, trustvoice: null, waitfull: null, capfirst: null, retend: null, retend2: null, fleestay: null, doorchoice: '1', doortie: null, doorperson: '1', doorvoice: null, doorreact: null },
     ctx: ctxRef ? Object.fromEntries(Object.entries(ctxRef).filter(([, v]) =>
       typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean')) : null,
     days: result.days, gameDays: gday(Game), endReason: result.endReason,

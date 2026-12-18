@@ -1232,6 +1232,60 @@
     return out;
   }
 
+  // ASKSWEEP (sim-launchsupply-a): ask-seat supply.
+  // Census 267101-116: binding dawns 352, deepest gate
+  // no-initiator 210/345 blocked (61%) — the ask only
+  // evaluates on a ranger's Haven tick (agency profile
+  // gate), and rangers are usually out; plan-holders
+  // at Haven on 73 of those dawns never got the tick.
+  // Sweep seat: winPlanBondsTick runs every agency
+  // tick; plan-holders home at Haven (bonds actor
+  // idiom, perception-clean) attempt the dawn ask,
+  // mirroring agency night/indoor/danger gates.
+  // Opt-in ASKSWEEP=1 only; unset/=0/browser exact
+  // old (no sweep, hunt stage still blocks).
+  function asksweepOn() {
+    try { return typeof process !== 'undefined' && process.env && process.env.ASKSWEEP === '1'; } catch (e) { return false; }
+  }
+  function askSweepTick(self, hx, hy) {
+    try {
+      if (!asksweepOn() || !vetaskOn()) return false;
+      var v = self.state && self.state.village;
+      if (!v || !v.winPlan) return false;
+      if (vetseekBinding(self) == null) return false;
+      try { if (self.isNight && self.isNight()) return false; } catch (e) {}
+      var actors = planActorsAtHaven(self, hx, hy);
+      for (var i = 0; i < actors.length; i++) {
+        var vid = actors[i];
+        var plan = v.winPlan[vid];
+        if (!plan || plan.w5seek) continue;
+        try {
+          if (self.objOf) {
+            var oo = self.objOf(vid);
+            if (oo && oo.indoor && oo.state === 'indoor') {
+              var brainExped = false;
+              try {
+                if (typeof self.vbrainCommit === 'function') {
+                  var bc = self.vbrainCommit(vid);
+                  brainExped = !!(bc && bc.kind === 'EXPEDITION' &&
+                    bc.day === ((self.state.scholar || {}).day || 0));
+                }
+              } catch (e2) {}
+              if (!brainExped) continue;
+            }
+          }
+          if (self.npcTrigger && self.npcTrigger(vid, 'expedition_launch')) continue;
+        } catch (e) {}
+        bump(self, 'askSweepTries');
+        if (vetaskDawnAsk(self, v, vid, hx, hy, plan)) {
+          bump(self, 'askSweepLaunches');
+          return true;
+        }
+      }
+      return false;
+    } catch (e) { return false; }
+  }
+
   // Dawn ask + launch. Initiator vid is at Haven on the
   // agency tick (upstream ranger/commit/Haven/night/danger
   // gates reused, not bypassed). Candidate-initiated
@@ -1296,8 +1350,18 @@
       var vidKiller = hasKillWaveAtLeast(self, vid, 4);
       var cand = null, part = null;
       if (!vidKiller) {
-        if (plan.stage === 'table' || plan.stage === 'standing' ||
-            plan.stage === 'hunt') {
+        // ASKSWEEP (sim-launchsupply-a): a lesser hunt
+        // (needWave<4, target wave<4 or none) does not
+        // veto the ask while veterans bind — census:
+        // stage-blocked hunt plans were mostly targetless
+        // pair hunts. Table/standing and wave-4+ hunts
+        // still block. Opt-in only; off exact old.
+        var lesserHunt = plan.stage === 'hunt' && asksweepOn() &&
+          (plan.needWave | 0) < 4 &&
+          (!plan.target || (monsterWaveOf(self, plan.target) | 0) < 4);
+        if (!lesserHunt &&
+            (plan.stage === 'table' || plan.stage === 'standing' ||
+            plan.stage === 'hunt')) {
           launchCensusNote(v, day, vid, 'stage-blocked', { vets: vets, stage: plan.stage });
           return false;
         }
@@ -4439,6 +4503,7 @@
     winPlanBondsTick(hx, hy) {
     try { holderSuccTick(this, hx, hy); } catch (e) {}
     try { initStampTick(this, hx, hy); } catch (e) {}
+    try { askSweepTick(this, hx, hy); } catch (e) {}
     try {
       var st = this.state || {};
       if (st.nationalLive || st.pendingNational) return null;

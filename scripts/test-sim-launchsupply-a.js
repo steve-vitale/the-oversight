@@ -35,7 +35,8 @@ function fixture(opts) {
         trust: { cand: 50, vet: 50, third: 50, fourth: 50 },
         away: {}, sick: {}, health: {},
         agency: { know: {}, exped: {} },
-        winPlan: { cand: { stage: 'party', target: null, node: null,
+        winPlan: { cand: { stage: opts.stage || 'party', target: null, node: null,
+          needWave: opts.needWave != null ? opts.needWave : null,
           party: [], sinceDay: 0, holdSinceDay: -1 } },
         winPlanStats: {} } },
     npcNode: id => nodes[id] || null,
@@ -193,5 +194,37 @@ ok('analyzer lever bars: heavy-contact-lost verbatim NO-GO', () => {
     // W.pooled shape mismatch = proof gap, fail loudly
     throw e;
   }
+});
+ok('ASKSWEEP: lesser-hunt plan-holder at Haven launches via BondsTick', () => {
+  const { Game } = fixture({ stage: 'hunt' });
+  Game.isNight = () => false;
+  loadWP(Game, { ASKSWEEP: '1', LAUNCHCENSUS: '1' });
+  Game.winPlanBondsTick(4, 4);
+  const st = Game.state.village.winPlanStats;
+  assert.strictEqual(st.vetaskLaunches, 1);
+  assert.strictEqual(st.askSweepLaunches, 1);
+});
+ok('ASKSWEEP off: lesser-hunt holder does not launch (exact old)', () => {
+  const { Game } = fixture({ stage: 'hunt' });
+  Game.isNight = () => false;
+  loadWP(Game, { ASKSWEEP: '0' });
+  Game.winPlanBondsTick(4, 4);
+  Game.winPlanHavenTick('cand', 4, 4);
+  assert.ok(!Game.state.village.winPlanStats.vetaskLaunches);
+  assert.ok(!Game.state.village.winPlanStats.askSweepTries);
+});
+ok('ASKSWEEP broken control: wave-4 hunt still blocks', () => {
+  const { Game } = fixture({ stage: 'hunt', needWave: 4 });
+  Game.isNight = () => false;
+  loadWP(Game, { ASKSWEEP: '1' });
+  Game.winPlanBondsTick(4, 4);
+  assert.ok(!Game.state.village.winPlanStats.vetaskLaunches);
+});
+ok('ASKSWEEP broken control: night blocks sweep', () => {
+  const { Game } = fixture({ stage: 'party' });
+  Game.isNight = () => true;
+  loadWP(Game, { ASKSWEEP: '1' });
+  Game.winPlanBondsTick(4, 4);
+  assert.ok(!Game.state.village.winPlanStats.vetaskLaunches);
 });
 console.log(pass + '/' + pass + ' launchsupply proof green');

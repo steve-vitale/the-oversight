@@ -85,6 +85,7 @@ function flagsExact(rows, leg) {
   return rows.every(r => {
     const f = r.flags; if (!f) return false;
     return f.launchcensus === (leg === 'equiv' ? '0' : '1') &&
+      (leg === 'treatment' ? f.asksweep === '1' : f.asksweep == null || f.asksweep === '0') &&
       ['vetask','seekcontact','signweight','seekdecay']
         .every(k => f[k] == null) &&
       f.capvoice == null && f.capvoicetruth == null &&
