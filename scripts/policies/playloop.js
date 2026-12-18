@@ -101,8 +101,9 @@ function surface(Game) {
   // Where the log stands before a press (the screen's markLog).
   P.logMark = () => { const log = Game.log || []; return { at: log.length ? log[log.length - 1] : null }; };
   // The Table screen's read, as a player reads the price at the door and
-  // the prompt: capable's own judgment and scoring (table-judgment.js).
-  P.tableJudge = () => tablePriceReady(Game);
+  // the prompt: capable's own judgment and scoring (table-judgment.js),
+  // without its day-125 sit (a player sits on the price, not the calendar).
+  P.tableJudge = () => tablePriceReady(Game, { lateSit: false });
   // Capable's scoring without its coin (review 2026-12-17: the door was a
   // near tie broken by a 0-2 jitter; Steve 2026-12-17, "very few things in
   // this should be 'dice' driven"): the door that fits what this run earned
@@ -1192,28 +1193,28 @@ function askChoice(P, a, ctx) {
     default: return open[0]; // kin, relayscene, stage: authored choices with no stake on the card
   }
 }
-// The Table as a last chance (C13). The shared judgment (table-judgment.js)
-// waits for a strong door or day 125; a play-loop Haven usually falls well
-// before either, so the seat it waited for is never taken. A player who sees
-// Haven going under takes the seat while it is still there: on the last
-// empty night before the scattering (the clock the game announces, "N more
-// empty nights and people leave"; Havens fell that way with 38 people and
-// none lost the week before), when the pantry is under two days and Haven has
-// fewer people than a week ago, or when it is down to five. Sitting at the
-// first empty bins was tried and lost Tables a waiting bot went on to win
-// (evidence/2026-12-16/haven-life-coverage). PL_TABLE_STRICT=1 keeps the
-// shared judgment alone (for an A/B).
+// The Table as a last chance (C13). The bot sits when the price at the door
+// is ready (table-judgment.js), never on a calendar: the shared judgment's
+// day-125 sit is off for the play loop (w5, evidence/2026-12-17/landing-
+// endings: with it on, runs that would live to day 150 ended in a downgraded
+// seat on days 124-128). A player who sees Haven going under takes the seat
+// while it is still there, but only on the dangers the game itself shows:
+// the last empty night before the scattering (the clock the game announces,
+// "N more empty nights and people leave"; Havens fell that way with 38
+// people and none lost the week before), or Haven down to five, a few lives
+// from the last bearer (the village dies with them). The old third read (a
+// pantry under two days and fewer people than a week ago) was a guess at
+// danger, not the game's clock; it is gone. Sitting at the first empty bins
+// was tried and lost Tables a waiting bot went on to win (evidence/2026-12-16
+// /haven-life-coverage). PL_TABLE_STRICT=1 keeps the shared judgment alone.
 function tableLastChance(P, ctx) {
   if (process.env.PL_TABLE_STRICT === '1') return false;
   const st = P.status() || {};
-  const d = (P.st().scholar || {}).day || 0;
   const n = st.rosterCount || 0;
-  const weekAgo = (ctx.plRosterHist || {})[d - 7];
-  const days = st.pantryDays == null ? 0 : st.pantryDays;
   if (n <= 0) return false;
   const rs = P.reserve() || {};
   const lastNight = !!rs.warning && (rs.kcal || 0) <= 0 && rs.remaining <= 1;
-  return n <= 5 || lastNight || (days < 2 && weekAgo != null && n < weekAgo);
+  return n <= 5 || lastNight;
 }
 function eveningAsks(P, ctx) {
   const seen = {};

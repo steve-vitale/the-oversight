@@ -5425,6 +5425,34 @@
     }
    ],
    "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-table-late-sit",
+   "area": "instruments",
+   "why": "the play loop takes the shared judgment's day-125 sit, so runs that would live to day 150 end in a downgraded seat on days 124-128 (w5, evidence/2026-12-17/landing-endings); test-playloop-sense.js must see no sit on day 130 at a weak price",
+   "file": "scripts/policies/playloop.js",
+   "find": "  P.tableJudge = () => tablePriceReady(Game, { lateSit: false });",
+   "replace": "  P.tableJudge = () => tablePriceReady(Game);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"the table prices the run, never gates on godhood; reachable by competent non-god play\""
+  },
+  {
+   "id": "instruments-playloop-table-guessed-danger",
+   "area": "instruments",
+   "why": "the last-chance sit fires on a guess at danger (a short pantry) rather than the dangers the game shows (the scattering clock, five people left), turning runs that recover into Table endings; test-table-last-chance.js must see a short pantry with people lost this week wait",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return n <= 5 || lastNight;",
+   "replace": "  return n <= 5 || lastNight || (st.pantryDays != null && st.pantryDays < 2);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-last-chance.js"
+    }
+   ],
+   "mustKill": "Steve: \"If you don't know, it doesn't show.\""
   }
  ]
 }

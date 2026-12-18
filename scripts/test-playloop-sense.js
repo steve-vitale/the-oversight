@@ -273,6 +273,15 @@ function monsterP(sd, o) {
     const cx = {};
     S.tableScreen(P, cx);
     ok('the Table: the best-scored door, a tie to the first on the screen', chose[0] === 'path:feared' && cx.plTablePath === 'feared', JSON.stringify(chose));
+    // (a, w5 2026-12-17) The seat is taken on the price, not the calendar: on
+    // day 130 with no door at its price the shared judgment's late sit says
+    // go; the play loop's own read waits. A strong door is still taken.
+    const fakeTable = (day, open) => ({ state: { scholar: { day } }, data: { tableBeats: { price: { barAdd: 10 } } },
+      tableEarnedPaths: () => [{ id: 'beloved', earned: true }], tablePrice: () => ({ open }) });
+    const TJ = require(path.join(ROOT, 'scripts', 'policies', 'table-judgment.js'));
+    const late = fakeTable(130, 2), strong = fakeTable(40, 12);
+    ok('the Table: no sit on day 130 at a weak price (the late sit is the shared judgment\'s, not the play loop\'s)', TJ.priceReady(late) === true && PL.field.surface(late).tableJudge() === false);
+    ok('the Table: a door at its price is taken on day 40', PL.field.surface(strong).tableJudge() === true);
   }
 
   // Real engine: gear (5) and the Table's score (11).
