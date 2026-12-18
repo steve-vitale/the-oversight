@@ -7385,9 +7385,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           v.cisternOverflowHauls = (v.cisternOverflowHauls || 0) + 1;
           v.cisternOverflowL = (v.cisternOverflowL || 0) + (liters - added);
         }
+        // A full cistern pours nothing in: the water goes to the cook pot
+        // and the wash tubs, and the line says so (2026-12-18).
         this.say(added >= liters
           ? `💧 ${first} returns with ${liters}L of creek water. Risky until the hearth boils it.`
-          : `💧 ${first} returns with ${liters}L, but the cistern only holds ${added}L more.`);
+          : added <= 0
+            ? `💧 ${first} returns with ${liters}L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.`
+            : `💧 ${first} returns with ${liters}L, but the cistern only holds ${added}L more; the rest goes to the cook pot and the wash tubs.`);
         this.bumpTrust(vid, 1, 'fetched creek water');
       } else if (a.task === 'garden') {
         // GARDEN (depletion 2026-10-10): the farming build, worked by

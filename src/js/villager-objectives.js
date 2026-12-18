@@ -2508,7 +2508,11 @@
         var n = Math.min(carry, room);
         v.water = v.water || { clean: 0, dirty: 0 };
         v.water.dirty = (v.water.dirty || 0) + n;
-        if (playerAtHaven) this.say(n < carry ? `💧 ${nm} is back from the creek with ${carry}L; the cistern takes ${n}L more.` : `💧 ${nm} is back from the creek with ${n}L for the hearth to boil.`);
+        // A full cistern pours nothing in: the water goes to the cook pot
+        // and the wash tubs, and the line says so (2026-12-18).
+        if (playerAtHaven) this.say(n >= carry ? `💧 ${nm} is back from the creek with ${n}L for the hearth to boil.`
+          : n <= 0 ? `💧 ${nm} is back from the creek with ${carry}L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.`
+          : `💧 ${nm} is back from the creek with ${carry}L; the cistern takes ${n}L, and the rest goes to the cook pot and the wash tubs.`);
         try { this.bumpTrust(vid, 1, 'hauled creek water home'); } catch (e) {}
         // WORK FOOD: a water run is real work for Haven (pulling weight), so
         // the one who gathers water is never read as idle for bringing no food.
