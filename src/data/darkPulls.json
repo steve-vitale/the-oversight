@@ -39,12 +39,13 @@
     "fearHeld": 0.4
   },
   "light": {
-    "_why": "bond: their bond to the one it would hurt (-100..100; only warmth holds them back): kinship and friendship are the strongest brake. trust: their trust in Haven's lead, as a share: a trusted lead keeps people in the light. hall: Haven is fed (hunger level 0): the shared meal holds people together. watched: a share of the people who would see it (the night's wakers for a night act, the bonded at home for a day act), up to watchedCap people: a watched village rarely produces one.",
+    "_why": "bond: their bond to the one it would hurt (-100..100; only warmth holds them back): kinship and friendship are the strongest brake. trust: their trust in Haven's lead, as a share: a trusted lead keeps people in the light. hall: Haven is fed (hunger level 0): the shared meal holds people together. watched: a share of the people who would see it (the night's wakers for a night act, the bonded at home for a day act), up to watchedCap people: a watched village rarely produces one. afraid: their fear of the one it would hurt, as a share: nobody leans on someone they dread.",
     "bond": 0.6,
     "trust": 0.3,
     "hall": 0.25,
     "watched": 0.15,
-    "watchedCap": 3
+    "watchedCap": 3,
+    "afraid": 1.0
   },
   "kinds": {
     "loot": {
@@ -73,20 +74,21 @@
       "silentFear": 60
     },
     "mouths": {
-      "_why": "A hungry Haven's quiet arithmetic: someone argues that the one who eats most for what they bring should go. minLevel: only at Haven hunger 2 (nearly bare) or worse. base: a standing cost (it is a terrible thing to say). act: the urge at which they say it to the lead (an evening ask). actNight: if Haven keeps feeding everyone and the hunger holds, the urge at which they drive that person out in the night themselves.",
+      "_why": "A hungry Haven's quiet arithmetic: someone argues that the one who eats most for what they bring should go. minLevel: only at Haven hunger 2 (nearly bare) or worse. base: a standing cost (it is a terrible thing to say). act: the urge at which they say it to the lead (an evening ask). actNight: if Haven keeps feeding everyone and the hunger holds, the urge at which they drive that person out in the night themselves. The question belongs to the famine: asked once, it stands (fed, or the person sent away) until Haven is fed again (hunger level 0); a day or two of food between empty shelves is the same famine.",
       "base": -0.2,
       "minLevel": 2,
       "act": 1.5,
       "actNight": 5
     },
     "status": {
-      "_why": "A Haven task lead held by someone else, wanted by a person whose own road is to lead or to prove themselves. base: a standing cost. reward: the place itself. merit: a coveter at least meritBy times as able at the work as the holder has a fair road: it pulls on the light side by meritLight. act: the urge at which they push the holder out of the place. deniedUrge: the urge a refused merit claim adds (being passed over feeds the dark).",
+      "_why": "A Haven task lead held by someone else, wanted by a person whose own road is to lead or to prove themselves. base: a standing cost. reward: the place itself. merit: a coveter at least meritBy times as able at the work as the holder has a fair road: it pulls on the light side by meritLight. act: the urge at which they push the holder out of the place. deniedUrge: the urge a refused merit claim adds (being passed over feeds the dark). hungerMult: hunger (their own and Haven's) drives a grab for a place only a quarter as hard as it drives a grab for food: a place is ambition, not dinner.",
       "base": -0.2,
       "reward": 0.35,
       "meritBy": 1.15,
       "meritLight": 0.35,
       "act": 4,
-      "deniedUrge": 0.75
+      "deniedUrge": 0.75,
+      "hungerMult": 0.25
     }
   },
   "standUp": {
@@ -114,7 +116,7 @@
     }
   },
   "price": {
-    "_why": "The price in canon (proposal C): corruption on the doer always (it is what the act does to them); for everyone who knows, trust drag (bond with the doer) and fear of the doer; a witnessed act is a crime: in a healthy village (cannibalNorm exile) it opens a case the moot tries (betrayal.js openCase; the moot can exile), each knower counting caseBelief against the accused. A starving or corrupted village does not try it (the line moved). charge: the case's charge.",
+    "_why": "The price in canon (proposal C): corruption on the doer always (it is what the act does to them); for everyone who knows, trust drag (bond with the doer) and fear of the doer; a witnessed act is a crime: in a healthy village (cannibalNorm exile) it opens a case the moot tries (betrayal.js openCase; the moot can exile), each knower counting caseBelief against the accused. A starving or corrupted village does not try it (the line moved). charge: the case's charge. A place taken by force is a show of force: the status price carries the largest fear of the four.",
     "loot": {
       "corruption": 6,
       "drag": 12,
@@ -139,7 +141,7 @@
     "status": {
       "corruption": 5,
       "drag": 15,
-      "fear": 8,
+      "fear": 25,
       "charge": null,
       "caseBelief": 0
     },

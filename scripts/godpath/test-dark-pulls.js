@@ -94,6 +94,9 @@ const K = require('./lib'), T = K.reporter('dark-pulls');
   T.ok('a bond to the one it would hurt holds them back', G.darkPull(a, 'loot', b, {}).light > p0.light);
   calm();
   T.ok('people who would see it hold them back', G.darkPull(a, 'loot', b, { watchers: [c, d] }).light > p0.light);
+  G.addFear(a, b, 60);
+  T.ok('fear of the one it would hurt holds them back', G.darkPull(a, 'loot', b, {}).light > p0.light && G.darkPull(a, 'loot', b, {}).why.some(x => x.k === 'afraid'));
+  v.dread = {};
   v.trust[a] = 95;
   T.ok('trust in the lead holds them back', G.darkPull(a, 'loot', b, {}).light > p0.light);
 
@@ -223,6 +226,9 @@ const K = require('./lib'), T = K.reporter('dark-pulls');
   T.ok('the evening asks, and "Haven feeds everyone" says its cost', feed && /Haven feeds everyone/.test(feed.label) && /kcal a day/.test(feed.sub) && send && /trust you less/.test(send.sub), JSON.stringify(ask && ask.choices));
   G.havenAnswer('mouths', 'feed');
   T.ok('feeding everyone is a real answer: they stay and eat', v.roster.includes(e) && v.dark.mouthsFed && v.dark.light.some(l => l.kind === 'fed'));
+  const asks0 = v.dark.acts.filter(x => x.kind === 'mouths_ask').length;
+  low(); dawn(); famine(); dawn();
+  T.ok('a day of food between empty shelves is the same famine: the answer stands, no new ask', !!v.dark.mouthsFed && !G.darkPendingMouths() && v.dark.acts.filter(x => x.kind === 'mouths_ask').length === asks0);
   // the hunger holds; someone up who loves them stands in the door
   v.assignments[c] = { task: 'patrol' }; setTemper(c, 'bold'); G.bondAdd(c, e, 6, 't'); v.bonds[G.bondKey(c, e)].v = 80;
   for (let i = 0; i < 12 && v.roster.includes(e) && !v.dark.light.some(l => l.kind === 'standup' && l.victim === e); i++) { dawn(); famine(); }

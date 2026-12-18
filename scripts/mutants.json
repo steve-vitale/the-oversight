@@ -12544,7 +12544,7 @@
    "area": "brain",
    "why": "w12 2026-12-18 dark pulls: a starving Haven pulls hard",
    "file": "src/js/darkPulls.js",
-   "find": "      dark += add('havenHunger', n((Dk.havenHunger || [])[clamp(level, 0, 3)]));",
+   "find": "      dark += add('havenHunger', hm * n((Dk.havenHunger || [])[clamp(level, 0, 3)]));",
    "replace": "      void Dk;",
    "checks": [
     {
@@ -12663,6 +12663,32 @@
    "file": "src/js/darkPulls.js",
    "find": "        for (const f of friends) { try { this.bumpTrust(f, -n(P.trustDrag), 'sent their friend away'); } catch (e) { warn('lead drag', e); } }",
    "replace": "        void friends;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-afraid-ignored",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: fear of the one an act would hurt holds the person back (nobody leans on someone they dread)",
+   "file": "src/js/darkPulls.js",
+   "find": "      if (target && target !== vid && this.fearOf) { try { light += sub('afraid',",
+   "replace": "      if (false) { try { light += sub('afraid',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-mouths-reasked",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: the fewer-mouths question belongs to the famine; only a fed Haven ends it (no evening ask every day a famine flickers)",
+   "file": "src/js/darkPulls.js",
+   "find": "        if (level === 0) { d.pendingMouths = null; d.mouthsFed = null; }",
+   "replace": "        d.pendingMouths = null; d.mouthsFed = null;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-dark-pulls.js"

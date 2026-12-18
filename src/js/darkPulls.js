@@ -124,10 +124,12 @@
       let t = 'steady';
       try { t = this.npcTemper ? (this.npcTemper(vid) || 'steady') : 'steady'; } catch (e) { warn('temper', e); }
       dark += add('temper:' + t, n((C.temper || {})[t]));
-      try { dark += add('hunger', n(Dk.hunger) * clamp(n((this.npcNeeds ? this.npcNeeds(vid) : {}).hunger), 0, 100) / 100); } catch (e) { warn('hunger', e); }
+      // how much hunger drives this kind of act (food acts fully; a place, little)
+      const hm = K.hungerMult == null ? 1 : n(K.hungerMult);
+      try { dark += add('hunger', hm * n(Dk.hunger) * clamp(n((this.npcNeeds ? this.npcNeeds(vid) : {}).hunger), 0, 100) / 100); } catch (e) { warn('hunger', e); }
       let level = 0;
       try { level = this.havenHungerLevel ? n(this.havenHungerLevel()) : 0; } catch (e) { warn('level', e); }
-      dark += add('havenHunger', n((Dk.havenHunger || [])[clamp(level, 0, 3)]));
+      dark += add('havenHunger', hm * n((Dk.havenHunger || [])[clamp(level, 0, 3)]));
       if (target && target !== vid) {
         try { dark += add('grudge', n(Dk.grudge) * clamp(n(this.grievanceBetween ? this.grievanceBetween(vid, target) : 0), 0, 100) / 100); } catch (e) { warn('grudge', e); }
       }
@@ -147,6 +149,8 @@
       const w = Math.min(n(L.watchedCap == null ? 3 : L.watchedCap), (ctx.watchers || []).filter(x => x !== vid && x !== target).length);
       if (w) light += sub('watched', n(L.watched) * w);
       if (ctx.extraLight) light += sub('merit', n(ctx.extraLight));
+      // fear of the one it would hurt holds them back
+      if (target && target !== vid && this.fearOf) { try { light += sub('afraid', n(L.afraid) * clamp(n(this.fearOf(vid, target)), 0, 100) / 100); } catch (e) { warn('afraid', e); } }
       return { dark, light, net: dark - light, why, kind, vid, target: target || null };
     },
     // urgeStep: the urge builds by the net pull and drains when it fails.
@@ -459,8 +463,9 @@
       const home = residents(this);
       if (level < n(K.minLevel == null ? 2 : K.minLevel) || home.length < 3) {
         for (const k of Object.keys(d.urge)) if (/>mouths$/.test(k)) this._darkUrge(k, -1);
-        // the hunger passed: the next famine is a new question
-        if (level < n(K.minLevel == null ? 2 : K.minLevel)) { d.pendingMouths = null; d.mouthsFed = null; }
+        // only a fed Haven ends the famine's question (a day or two of food
+        // between empty shelves is the same famine): the next one is new
+        if (level === 0) { d.pendingMouths = null; d.mouthsFed = null; }
         return out;
       }
       // an ask left unanswered two days: Haven is still feeding everyone
