@@ -10,11 +10,20 @@ the `body-*` mutants.
 | Lever | Read in | Before | Now |
 |---|---|---|---|
 | A field cost on an empty belly | game.js doAction('forage') sweep, cupboard and stash pry, cellInteract thorns and shifting rubble | the cost ran the bar negative (-50 from 10 kcal; -17 seen after fieldDo:patch), deepening the night's starvation deficit | spends what the belly holds and stops at 0, like every other paid action; hunger past empty is the night's starvation |
-| Letting an ability go that raised a cap | game.js recomputeActiveSynergies -> settleBodyCaps | Survivor let go left 110 of 100 health; Deep Reserves let go left 12,000 kcal on a 2,400 cap | only when a cap fell (a gained ability never trims a body already past a cap): health is held to the new maximum; the belly to its new cap, and the kcal over it are said aloud as burned away [needs-eyes: losing banked food when the bank shrinks is a design call] |
+| Letting an ability go that raised a cap | game.js recomputeActiveSynergies -> settleBodyCaps | Survivor let go left 110 of 100 health; Deep Reserves let go left 12,000 kcal on a 2,400 cap | only when a cap fell (a gained ability never trims a body already past a cap): health is held to the new maximum (lost capacity). The belly keeps the food already in it (the lead's call from canon, 2026-12-18; Steve: "go for realism without eing annoying"): the kcal over the new cap are said aloud, burn down by ordinary metabolism, and no intake raises a belly while it is over its cap (food.js bellyAfter, used by every intake that clamped to the cap; eat()'s own clamp no longer snaps it down). The detector flags a belly over its cap only when it rose |
 | A carcass past the pack's capacity | exploit-detector pack check | flagged over_cap (a 30 kg pirarucu on a 24 kg pack) | not a defect: a kill is never refused and its haul is paid by the burden tier (engine/calories.js burdenTier, 'straining' from 95%, Steve 2026-10-06 "weight is a calorie tax"); the detector leaves carcass weight out and still flags any other overload |
 
-Not covered: a relic's `health.max_add` lost on unequip, or a buff that
-raised a cap expiring, do not pass through recomputeActiveSynergies.
+Caps that fall outside the ability set (2026-12-18, agent/w14-r3): a bonded
+Come Home relic (+10 max health, relicEnhancements.json) unequipped rides in
+the pack and keeps its +10, so it cannot overflow. Molt, by hand or cheating
+death, healed to the maximum the shed relic gave (110 of 100); it now heals to
+the maximum of the skin that wears nothing. A relic gone by any other road is
+settled at the next action (tickAction calls settleBodyCaps; the Market God's
+Audit already recomputes). No status in statusEffects.json and no feast surge
+moves max health or the belly's cap, so no buff's expiry can leave the body
+over one. Proved in test-food-body-caps.js with controls and the body-molt-*,
+body-caps-not-settled-between-actions, body-relic-pack-loses-bonus and
+body-feast-raises-belly-cap mutants.
 
 ## Water and upkeep are people's work (2026-12-17, agent/w11)
 
