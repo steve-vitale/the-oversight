@@ -251,7 +251,19 @@ const BASELINE = {
   // HUNT 12 fails; the stage pacing gives the numbers here. Measured twice,
   // identical. Only the failing kinds move; tolerance stays ±25%; no
   // assertion loosened.
-  kinds: { LEAVE: 1, WATER: 223, EAT: 29, VISIT: 6, FORAGE: 3, SEEK: 12, HUNT: 13 },
+  // Re-pinned 2026-12-17 (agent/w10, dice census #8, on purpose: the
+  // social coin flips became people; betrayal intent, the sweep, strike,
+  // temptation, plot brooding, leadership friction, naming, obedience, moot
+  // attendance and theft confrontation decide from the person instead of
+  // Math.random). FORAGE 3 -> 8 and EAT 29 -> 21 leave the bar; WATER 220,
+  // HUNT 11, SEEK 14, LEAVE 1 stay inside; entries 87, maxTrust 85,
+  // trustedOpen 8. Bisected by file, each alone on 987f2eb3d: game.js gives
+  // the previous pin exactly; party.js alone (FORAGE 4, HUNT 5), betrayal.js
+  // alone (FORAGE 7) and corruption.js alone (EAT 23, HUNT 9) each move it:
+  // every removed draw reshuffles the shared RNG stream. Measured twice,
+  // identical. Only the failing kinds move; tolerance stays ±25%; no
+  // assertion loosened.
+  kinds: { LEAVE: 1, WATER: 223, EAT: 21, VISIT: 6, FORAGE: 8, SEEK: 12, HUNT: 13 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];

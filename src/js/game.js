@@ -161,6 +161,14 @@
   // The same six reserved cells serve plot interactions and door placement.
   const havenGardenIndex = (x, y) => x < 3 || x > 5 || y < 0 || y > 2 ? -1 : y === 0 ? 6 + x - 3 : (y - 1) * 3 + x - 3;
   const DAY_PARTS = ['dawn', 'midday', 'dusk', 'night'];
+  // OBEY_REFUSE: obedienceReluctance at which a resident turns down a favour
+  // (dice census #8, 2026-12-17). 15 = a neutral temperament at trust 25, a
+  // prickly one at trust 33, a warm one at trust 17 (below the trust-20 gate).
+  const OBEY_REFUSE = 15;
+  // THEFT_SPEAK: theftNerve a witness needs to call your take out loud
+  // (dice census #8). 0 = a neutral temperament at trust 10 speaks; a
+  // cautious one speaks only if hungry; trust 50 quiets a steady one.
+  const THEFT_SPEAK = 0;
   const DAY_PART_HINT = {
     dawn: 'The world wakes. Animals are active.',
     midday: 'Honest work hours. Heat builds.',
@@ -6648,11 +6656,34 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         ];
         return { ok: false, reason: lines[Math.floor(Math.random() * lines.length)] };
       }
-      // the reluctant roll is for asking favors; food work is an offer, not an ask.
-      if (!isFoodWork && trust < 40 && Math.random() < 0.4) {
+      // the reluctant answer is for asking favors; food work is an offer, not an ask.
+      if (!isFoodWork && trust < 40 && this.obedienceReluctance(vid, trust, taskId) >= OBEY_REFUSE) {
         return { ok: false, reason: `${first} hesitates, then backs off. "Not today. Sorry." (Low trust — reluctant.)` };
       }
       return { ok: true, trust };
+    },
+    // obedienceReluctance(vid, trust, taskId): NO COIN (dice census #8,
+    // 2026-12-17; was a 40% refusal under trust 40). How much this person
+    // does not want to do your favour today: the trust you have not earned
+    // (40 - trust), their temperament, what they hold against you
+    // (grievanceBetween: grievances, feuds, crimes), an empty belly, fear
+    // when the work is dangerous, and how many favours you already asked of
+    // them today. checkObedience refuses at OBEY_REFUSE.
+    obedienceReluctance(vid, trust, taskId) {
+      const t = this.npcTemper(vid);
+      let r = Math.max(0, 40 - trust);
+      if (t === 'prickly' || t === 'restless' || t === 'intense' || t === 'withdrawn' || t === 'sardonic') r += 8;
+      if (t === 'warm' || t === 'earnest' || t === 'gentle' || t === 'steady') r -= 8;
+      try { r += Math.min(20, (this.grievanceBetween ? this.grievanceBetween(vid, this.villagerId) : 0) / 2); } catch (e) { console.warn('[obey] grievance', e); }
+      const n = (this.npcNeeds && this.npcNeeds(vid)) || {};
+      if ((n.hunger || 0) > 70) r += 5;
+      if ((n.fear || 0) > 70 && (taskId === 'patrol' || taskId === 'hunt' || taskId === 'scout')) r += 8;
+      const v = this.state.village;
+      const day = (this.state.scholar || {}).day || 0;
+      v.asksToday = (v.asksToday && v.asksToday.day === day) ? v.asksToday : { day, n: {} };
+      r += 5 * (v.asksToday.n[vid] || 0);
+      v.asksToday.n[vid] = (v.asksToday.n[vid] || 0) + 1;
+      return r;
     },
 
     trustTaskMult(vid) {
@@ -17225,16 +17256,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       v[dayKey] = v[dayKey] || {};
       if (v[dayKey][vid]) return;
       v[dayKey][vid] = true;
-      // who confronts? boldest witness, or the one who trusts you least
+      // who confronts? the witness with the most nerve to say it. NO COIN
+      // (dice census #8, 2026-12-17; the pick had a 0-20 coin and 35% of the
+      // time they let it slide): theftNerve weighs who they are, how hungry
+      // they are, what they hold against you, how much they trust you and
+      // whether they are afraid of you. If no witness has the nerve, they
+      // let it slide. This time.
       let confronter = null, best = -999;
       for (const id of present) {
-        const temp = this.npcTemper(id);
-        const trust = ((v.trust || {})[id]) || 10;
-        let score = (temp === 'bold' ? 30 : temp === 'prickly' ? 20 : 0) - trust;
-        score += Math.random() * 20;
+        const score = this.theftNerve(id, singleFire && totalKcal >= 2 * Math.min(4000, pantryKcal / 2));
         if (score > best) { best = score; confronter = id; }
       }
-      if (!confronter || Math.random() < 0.35) return; // they let it slide. this time.
+      if (!confronter || best < THEFT_SPEAK) return; // they let it slide. this time.
       const first = this.displayName(confronter);
       // the fiction matches the bar: one big grab reads as a grab; a week of
       // heavy takes reads as a pattern someone finally names aloud.
@@ -17253,6 +17286,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the whole village hears about this one
       try { this.observe('hoard', {}); } catch (e) {}
       try { this.remember(confronter, 'confronted_theft', 'called you out for taking too much'); } catch (e) {}
+    },
+
+    // theftNerve(id, blatant): how ready a witness is to call your take out
+    // loud. Temperament first (the bold and the prickly speak; the careful
+    // and the gentle swallow it), then hunger (food is on their mind),
+    // grievance against you, the trust that gives you the benefit of the
+    // doubt, fear of you, and a take too big to look away from.
+    theftNerve(id, blatant) {
+      const v = this.state.village || {};
+      const t = this.npcTemper(id);
+      const trust = ((v.trust || {})[id]) || 10;
+      let n = t === 'bold' ? 30 : t === 'prickly' ? 20 : (t === 'intense' || t === 'sardonic') ? 10 : (t === 'steady' || t === 'earnest') ? 5
+        : (t === 'cautious' || t === 'anxious' || t === 'withdrawn' || t === 'gentle') ? -10 : 0;
+      const nd = (this.npcNeeds && this.npcNeeds(id)) || {};
+      if ((nd.hunger || 0) > 60) n += 15;
+      if ((nd.fear || 0) > 70) n -= 15;
+      try { n += (this.grievanceBetween ? this.grievanceBetween(id, this.villagerId) : 0) / 2; } catch (e) { console.warn('[theft] grievance', e); }
+      n -= (trust - 10) / 4;
+      if (blatant) n += 10;
+      return n;
     },
 
     // pantryDaysEstimate: how long the pantry lasts at the MEASURED burn rate
@@ -19546,28 +19599,44 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       v.heat = v.heat || {};
       const contenders = (v.roster || []).filter(id =>
         id !== this.villagerId && id !== vid && this.npcGoal(id) === 'lead');
+      // WHAT THEY SAW (dice census #8, 2026-12-17; was a 40% coin per order):
+      // a contender bristles at every order they see you give (within
+      // sight of you, or both of you home at Haven, where the day's orders
+      // are given out in front of everyone): each one they watch adds to
+      // the heat. They say it, and it costs your standing with them, once
+      // a day; the rest of the day's orders sting in silence.
+      let seen = [];
+      try { seen = (this.witnesses && this.witnesses(6)) || []; } catch (e) { console.warn('[lead] friction witnesses', e); }
+      let atHome = false;
+      try { atHome = !!(this.mootAttends && this.mootAttends(this.villagerId)); } catch (e) { console.warn('[lead] friction home', e); }
+      const sawIt = (cid) => seen.includes(cid) || (atHome && this.mootAttends(cid));
+      const day = (this.state.scholar || {}).day || 0;
+      v.frictionDay = v.frictionDay || {};
       for (const cid of contenders) {
         const temp = this.npcTemper(cid);
         // TRUST r5 (escalation arc): a contender who grudgingly respects you
         // set the rivalry down — no more friction from them.
         try { if ((v.contendArc || {})[cid] && v.contendArc[cid].state === 'respect') continue; } catch (e) {}
-        if ((temp === 'bold' || temp === 'prickly' || temp === 'intense') && Math.random() < 0.4) {
+        if ((temp === 'bold' || temp === 'prickly' || temp === 'intense') && sawIt(cid)) {
           v.heat[cid] = (v.heat[cid] || 0) + 1;
           const d = this.displayName(cid);
-          const lines = [
-            `${d} watches you give the order. "Interesting. Nobody asked me."`,
-            `"Why are YOU giving orders?" ${d} doesn't raise their voice. That's worse.`,
-            `${d} folds their arms. "Sure. Your call. For now."`,
-            `${d} doesn't say a word. They just stand there, arms crossed, until you finish giving the order. The silence does the talking.`,
-            `"Got it," ${d} says flatly. "Orders are orders. Whoever gives them."`,
-            `${d} mutters something under their breath. You catch only the last word: "again."`,
-          ];
-          this.say(this.leadLine('friction', cid, lines));
-          // BREAK-IT (social r10 2026-10-10): (t[cid] || 10) resurrected a
-          // real-0 trust to 8 — watching you give orders made a hater like
-          // you. A penalty that pays. bumpTrust keeps a real 0 at 0 (same
-          // class as the standGround/declineInvite fixes this run).
-          this.bumpTrust(cid, -2, 'gave orders over a contender');
+          if (v.frictionDay[cid] !== day) {
+            v.frictionDay[cid] = day;
+            const lines = [
+              `${d} watches you give the order. "Interesting. Nobody asked me."`,
+              `"Why are YOU giving orders?" ${d} doesn't raise their voice. That's worse.`,
+              `${d} folds their arms. "Sure. Your call. For now."`,
+              `${d} doesn't say a word. They just stand there, arms crossed, until you finish giving the order. The silence does the talking.`,
+              `"Got it," ${d} says flatly. "Orders are orders. Whoever gives them."`,
+              `${d} mutters something under their breath. You catch only the last word: "again."`,
+            ];
+            this.say(this.leadLine('friction', cid, lines));
+            // BREAK-IT (social r10 2026-10-10): (t[cid] || 10) resurrected a
+            // real-0 trust to 8 — watching you give orders made a hater like
+            // you. A penalty that pays. bumpTrust keeps a real 0 at 0 (same
+            // class as the standGround/declineInvite fixes this run).
+            this.bumpTrust(cid, -2, 'gave orders over a contender');
+          }
           if (v.heat[cid] >= 3 && !v.challenge) {
             v.challenge = { cid, task, age: 0 };
             // TRUST r5: the challenge raise is a pool now — in-character for
@@ -25276,6 +25345,40 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.monsterNamingCheck(mid);
     },
     // monsterNamingCheck: majority of the roster agrees -> the name sticks.
+    // namingConverge(e, roster): the plurality name travels around the fire
+    // (CAMPAIGNING below). Called by endDay for each unnamed beast.
+    namingConverge(e, roster) {
+      const me = ((this.state.scholar || {}).villagerId || 'player');
+      const wtally = {};
+      for (const [pvid, pname] of Object.entries(e.proposals || {})) {
+        wtally[pname] = (wtally[pname] || 0) + ((pvid === me || pvid === 'player') ? 2 : 1);
+      }
+      const top = Object.entries(wtally).sort((a, b) => b[1] - a[1])[0];
+      if (top && top[0]) {
+        // NO COIN (dice census #8, 2026-12-17; was 8/22/32% a day by
+        // temperament): each holdout gives way after as many days of
+        // argument as their temperament holds out (the old coins' mean
+        // waits: bold 12, cautious 4, the rest 3), and in half that
+        // when someone they are close to (pairAffinity 25+, a group
+        // mate or a bond) already backs the leading name.
+        const dayN = (this.state.scholar || {}).day || 0;
+        if (e.argueSince == null) e.argueSince = dayN;
+        const argued = dayN - e.argueSince;
+        const backers = Object.keys(e.proposals).filter(p => e.proposals[p] === top[0]);
+        for (const vid of roster) {
+          const cur = e.proposals[vid];
+          if (!cur || cur === top[0]) continue;
+          let temp = 'steady';
+          try { temp = this.npcTemper ? this.npcTemper(vid) : 'steady'; } catch (e3) { console.warn('[naming] temper', e3); }
+          // bold hold their ground; the persuadable come around
+          let hold = temp === 'bold' ? 12 : temp === 'cautious' ? 4 : 3;
+          let friend = false;
+          try { friend = !!this.pairAffinity && backers.some(b => b !== vid && (b === me || b === 'player' ? ((this.state.village.trust || {})[vid] || 10) >= 50 : this.pairAffinity(vid, b) >= 25)); } catch (e3) { console.warn('[naming] friend', e3); }
+          if (friend) hold = Math.ceil(hold / 2);
+          if (argued >= hold) e.proposals[vid] = top[0];
+        }
+      }
+    },
     monsterNamingCheck(mid) {
       const e = (this.state.codex.monsters || {})[mid];
       if (!e || e.villageName) return;
@@ -35466,25 +35569,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // villagers switch: gossip does the work the design always claimed.
           // Bold villagers hold out longer; the player's backed name attracts
           // (it already counts double in the tally — here too).
-          try {
-            const me = ((this.state.scholar || {}).villagerId || 'player');
-            const wtally = {};
-            for (const [pvid, pname] of Object.entries(e.proposals || {})) {
-              wtally[pname] = (wtally[pname] || 0) + ((pvid === me || pvid === 'player') ? 2 : 1);
-            }
-            const top = Object.entries(wtally).sort((a, b) => b[1] - a[1])[0];
-            if (top && top[0]) {
-              for (const vid of roster) {
-                const cur = e.proposals[vid];
-                if (!cur || cur === top[0]) continue;
-                let temp = 'steady';
-                try { temp = this.npcTemper ? this.npcTemper(vid) : 'steady'; } catch (e3) {}
-                // bold hold their ground; the persuadable come around
-                const sw = temp === 'bold' ? 0.08 : temp === 'cautious' ? 0.22 : 0.32;
-                if (Math.random() < sw) e.proposals[vid] = top[0];
-              }
-            }
-          } catch (e3) {}
+          try { this.namingConverge(e, roster); } catch (e3) { console.warn('[naming] converge', e3); }
           this.monsterNamingCheck(mid);
         }
       } catch (e2) {}

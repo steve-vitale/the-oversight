@@ -791,7 +791,7 @@
     // earned). Villager-vs-villager scheming is the village's background
     // life — it can be pettier. NPC-targeted plots arm at motive >= 35, so a
     // hot feud (tension 55+ -> grievance 44+ -> motive 35+) or an ambitious
-    // NPC with a real grievance can move. The 40% daily roll, 2-accomplice
+    // NPC with a real grievance can move. Brooding (below), the 2-accomplice
     // requirement, 4-day expiry, and 45% spring still throttle it.
     let best = null;
     const candidates = [...roster, this.villagerId];
@@ -816,12 +816,30 @@
       if (this.isPlayer(best.b)) {
         const avg = roster.reduce((s, id) => s + (((this.state.village.trust || {})[id]) || 10), 0) / roster.length;
         const heat = this.justiceHeat();
-        if (avg > 55 && heat < 20 && R() < 0.9) return;
+        // Beloved and calm: they do not plot against you (no 10% leak).
+        if (avg > 55 && heat < 20) return;
       }
-    } catch (e) {}
-    if (R() > 0.4) return; // not every day
+    } catch (e) { console.warn('[betrayal] beloved gate', e); }
+    // BROODING (dice census #8, 2026-12-17; was a 40% coin a day): a
+    // grievance has to sit before it becomes a plan. The ringleader arms it
+    // once the same motive against the same target has held for as many
+    // days as their temperament needs: the hot-headed (bold, intense,
+    // prickly) the first day, the careful (cautious, anxious, warm, gentle,
+    // withdrawn) on the third, everyone else on the second. The old coin's
+    // mean wait was 2.5 days.
+    {
+      const key = best.a + '>' + best.b;
+      const br = bs.brooding;
+      if (!br || br.key !== key || br.last < day - 1) bs.brooding = { key, since: day, last: day };
+      else br.last = day;
+      const t = this.npcTemper ? this.npcTemper(best.a) : 'steady';
+      const need = (t === 'bold' || t === 'intense' || t === 'prickly') ? 1
+        : (t === 'cautious' || t === 'anxious' || t === 'warm' || t === 'gentle' || t === 'withdrawn') ? 3 : 2;
+      if (day - bs.brooding.since + 1 < need) return;
+    }
     const acc = this.recruitAccomplices(best.a, best.b);
     if (acc.length < 2) return;
+    bs.brooding = null; // the grievance became a plan; the next one broods afresh
     this.armPlot(best.a, acc, best.b, best.m);
   },
   recruitAccomplices(leader, target) {
@@ -1956,6 +1974,26 @@
     const present = (t.present || []).length + accusedPresent + playerPresent;
     return { living, present, quorum: living > 0 && present > living / 2 };
   },
+  // mootAttends(id): is this person at the fire for the moot? Home and on
+  // their feet. For the player: inside Haven or standing on its tile.
+  mootAttends(id) {
+    try {
+      const v = this.state.village || {};
+      if (this.isPlayer(id)) {
+        const s = this.state.scholar || {};
+        if (s.insideHaven) return true;
+        const t = this.playerTile ? this.playerTile() : null;
+        return !!(t && (t.type === 'haven' || t.isHaven));
+      }
+      if (v.away && v.away[id]) return false;
+      const p = this.getPerson ? this.getPerson(id) : null;
+      if (p && p.dead) return false;
+      const nd = this.npcNode ? this.npcNode(id) : null;
+      if (nd && !(nd.nx === 4 && nd.ny === 4)) return false;
+      const hp = (v.health && v.health[id] !== undefined) ? v.health[id] : 100;
+      return hp >= 25;
+    } catch (e) { console.warn('[moot] attends', e); return false; }
+  },
   tallyVotes(c, wildDay, rng) {
     const R = rng || Math.random;
     const v = this.state.village;
@@ -1967,8 +2005,11 @@
       const _sw = this.switchboard && this.switchboard();
       if (_sw && _sw.holderId) voters = voters.filter(id => id !== _sw.holderId);
     } catch (e) {}
-    // attendance varies
-    const present = voters.filter(() => R() < 0.88);
+    // WHO IS AT THE FIRE (dice census #8, 2026-12-17; was an 88% coin per
+    // voter, and it decided trials through the quorum): a voter comes when
+    // they are home (not away on a trip, at Haven's node) and on their feet
+    // (health 25+). mootAttends says which.
+    const present = voters.filter(id => this.mootAttends(id));
     const mood = this.villageMood();
     const trialSwing = (wildDay ? (R() * 140 - 70) : (R() * 24 - 12)) + mood * 0.5;
     // SWITCHBOARD COST (comms 2026-10-10): appointing the village's best
@@ -1982,7 +2023,7 @@
     // PLAYER-CONVENED moots (Steve 2026-10-08): you called it, you're there —
     // the vote is unconditional. Otherwise attendance is 90%.
     // EXILE (break-it social r9 2026-10-09): the exiled aren't at the fire.
-    const playerVoter = !this.state.scholar.exiled && !c.accused.includes(this.villagerId) && (c.playerConvened ? true : R() < 0.9);
+    const playerVoter = !this.state.scholar.exiled && !c.accused.includes(this.villagerId) && (c.playerConvened ? true : this.mootAttends(this.villagerId));
     for (const vid of present) {
       if (vid === this.villagerId) continue; // player votes via choice below
       // belief is capped in its pull: evidence matters enormously, but the

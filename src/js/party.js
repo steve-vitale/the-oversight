@@ -41,6 +41,17 @@
 
 (function () {
   const Game = (globalThis.Scattering || {}).Game;
+  // BETRAYAL WITHOUT COINS (dice census #8, 2026-12-17). BETRAY_RESOLVE: the
+  // betrayalIntent score (temperament, goal, hunger, fear, a dark nature)
+  // at which a traveller plans it. The old coin planned it with chance
+  // score/100; 40 is where the same people, on the same played days, plan
+  // it as often as the coin did (playloop 9103-9104, 2,039 resident-days
+  // sampled: the coin expects 119 plans, score 40+ gives 120, 50+ only 17;
+  // evidence 2026-12-17/social-causes). BETRAY_STRIKE: opportunity
+  // plus nerve needed to strike; the old coin struck half the time past 70,
+  // so a steady person now waits for 85 (alone with you, you hurt, a full
+  // pack) and the bold or starving strike at 75.
+  const BETRAY_RESOLVE = 40, BETRAY_STRIKE = 85;
   if (!Game) return;
 
   // PARTY PANEL (Steve 2026-10-09): the 👥 HUD chip toggles a compact
@@ -473,20 +484,30 @@
       if (dark && dark.kind === 'malicious') score += 45;
       // NOTE: trust is deliberately NOT a factor. High trust doesn't protect you.
       // The System finds this hilarious.
-      const roll = Math.random() * 100;
-      bs.intent = roll < score;
+      // NO COIN (dice census #8, 2026-12-17; Steve: "very few things in this
+      // should be dice driven"): the score IS the person. Someone whose
+      // temperament, goal, hunger and fear reach BETRAY_RESOLVE plans it;
+      // below that they do not. A starving prickly survivor plans it; a warm
+      // one who wants to belong never does.
+      bs.score = score;
+      bs.intent = score >= BETRAY_RESOLVE;
       return bs.intent;
     },
 
     reevaluateBetrayal() {
-      // Desperation changes people. Re-check when the village is starving.
+      // Desperation changes people. Re-check when the village is starving:
+      // once a day each, while the pantry is low, they do the math again with
+      // today's hunger and fear (betrayalIntent). No coin: the day's state
+      // decides (dice census #8).
       const v = this.state.village;
       const pantryLow = (v.pantryKcal || 99999) < 2000;
+      if (!pantryLow) return;
+      const day = (this.state.scholar || {}).day || 0;
       for (const vid of this.travelingWith()) {
         const bs = this.partyBetrayalState(vid);
-        if (!bs.intent && pantryLow && Math.random() < 0.15) {
-          this.betrayalIntent(vid, true);
-        }
+        if (bs.intent || bs.reevalDay === day) continue;
+        bs.reevalDay = day;
+        this.betrayalIntent(vid, true);
       }
     },
 
@@ -862,6 +883,22 @@
 
     betrayalSweep() {
       if (this.tbfight) return; // never interrupt an active fight
+      // WHAT THEY SAW (dice census #8): the sweep used to run on 30% of batch
+      // turns, a coin. Now it runs when the scene changed: a new day, a new
+      // node, your health or your pack crossing a line they would weigh, or
+      // the number of eyes around you. Nothing new to see, nothing to decide.
+      try {
+        const s = this.state.scholar || {};
+        const hp = s.health || 100;
+        const inv = s.inventory || [];
+        const food = inv.filter(i => i && i.kcal > 0).reduce((a, i) => a + (i.units || 1), 0);
+        let eyes = 0;
+        try { eyes = ((this.witnesses && this.witnesses(6)) || []).length; } catch (e) { eyes = 0; }
+        const sig = [s.day || 0, (this.map || {}).px, (this.map || {}).py, hp < 30 ? 2 : hp < 60 ? 1 : 0, food >= 5 ? 1 : 0, Math.min(2, eyes)].join('|');
+        const pv = this.partyState();
+        if (pv.sweepSig === sig) return;
+        pv.sweepSig = sig;
+      } catch (e) { console.warn('[party] sweep scene', e); }
       this.reevaluateBetrayal();
       this.betrayalCueCheck();
       this.lureCheck();
@@ -870,11 +907,28 @@
         const bs = this.partyBetrayalState(vid);
         if (!bs.intent) continue;
         const opp = this.betrayalOpportunity(vid);
-        if (opp >= 70 && Math.random() < 0.5) {
+        // NERVE (dice census #8; was a 50% coin past opportunity 70): the
+        // moment has to be good enough for who they are. The bold and the
+        // starving move on a worse moment; the careful wait for a better one.
+        if (opp >= 70 && opp + this.betrayalNerve(vid) >= BETRAY_STRIKE) {
           this.npcBetrays(vid);
           return; // one betrayal at a time. obviously.
         }
       }
+    },
+
+    // betrayalNerve(vid): how much worse a moment this person will take.
+    betrayalNerve(vid) {
+      const temp = this.npcTemper(vid);
+      const needs = this.npcNeeds(vid) || {};
+      let n = 0;
+      if (temp === 'bold' || temp === 'intense' || temp === 'prickly') n += 10;
+      if (temp === 'cautious' || temp === 'anxious' || temp === 'warm' || temp === 'gentle') n -= 10;
+      if ((needs.hunger || 0) > 80) n += 10;
+      if ((needs.fear || 0) > 85) n -= 5;
+      const dark = this.npcDark ? this.npcDark(vid) : null;
+      if (dark && dark.kind === 'malicious') n += 10;
+      return n;
     },
 
     // ---------- UI HELPERS ----------
@@ -1214,8 +1268,9 @@
     try {
       // Pre-System: followers volunteer.
       this.followerCheck();
-      // Betrayal math ticks in the background.
-      if (Math.random() < 0.3) this.betrayalSweep();
+      // Betrayal math ticks in the background, when the scene has changed
+      // (betrayalSweep reads what they saw; no coin, dice census #8).
+      this.betrayalSweep();
       // Party members stay near you on batch turns — they travel WITH you,
       // not wander off. (Engagement already pins them; this is the leash.)
       const vpos = (this.state.village.positions || {});

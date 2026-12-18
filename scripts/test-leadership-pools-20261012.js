@@ -207,8 +207,14 @@ async function findFieryContender(baseSeed) {
       const { Game, cid } = found;
       const v = Game.state.village;
       const roster = v.roster.filter(id => id !== Game.villagerId && id !== cid);
+      // Design change (dice census #8, 2026-12-17): friction is no longer a 40%
+      // coin per order. A contender bristles when they SEE the order (within
+      // witnesses(6)), once a day. So the contender watches, and each
+      // provocation falls on a new day.
+      Game.witnesses = () => [cid];
       const distinct = new Set();
       for (let i = 0; i < 30; i++) {
+        Game.state.scholar.day += 1;
         const before = Game._said.length;
         try { Game.leadershipFriction(roster[i % roster.length], 'wood'); } catch (e) {}
         for (let j = before; j < Game._said.length; j++) {
@@ -229,8 +235,10 @@ async function findFieryContender(baseSeed) {
       const { Game, cid } = found;
       const v = Game.state.village;
       const roster = v.roster.filter(id => id !== Game.villagerId && id !== cid);
+      Game.witnesses = () => [cid]; // the contender sees the order (dice census #8)
       const raises = [];
       for (let i = 0; i < 40 && raises.length < 4; i++) {
+        Game.state.scholar.day += 1;
         v.heat = v.heat || {};
         v.heat[cid] = 3; v.challenge = null;
         const before = Game._said.length;

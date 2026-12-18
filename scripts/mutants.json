@@ -5638,6 +5638,344 @@
      "cmd": "scripts/test-goals.js"
     }
    ]
+  },
+  {
+   "id": "social-betray-resolve-ignored",
+   "area": "brain",
+   "why": "a traveller plans betrayal only when their reasons add up (dice census #8)",
+   "file": "src/js/party.js",
+   "find": "bs.intent = score >= BETRAY_RESOLVE;",
+   "replace": "bs.intent = score >= 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-reeval-every-call",
+   "area": "brain",
+   "why": "a low pantry re-asks each traveller once a day, not every batch turn",
+   "file": "src/js/party.js",
+   "find": "if (bs.intent || bs.reevalDay === day) continue;",
+   "replace": "if (bs.intent) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-reeval-full-pantry",
+   "area": "brain",
+   "why": "only a low pantry makes travellers reconsider",
+   "file": "src/js/party.js",
+   "find": "if (!pantryLow) return;",
+   "replace": "if (false) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-sweep-every-turn",
+   "area": "brain",
+   "why": "the betrayal sweep weighs a scene once, not every batch turn",
+   "file": "src/js/party.js",
+   "find": "if (pv.sweepSig === sig) return;",
+   "replace": "if (false) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-strike-nerve-ignored",
+   "area": "brain",
+   "why": "who strikes at a given opportunity depends on their nerve",
+   "file": "src/js/party.js",
+   "find": "opp + this.betrayalNerve(vid) >= BETRAY_STRIKE",
+   "replace": "opp >= BETRAY_STRIKE",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-strike-coin",
+   "area": "brain",
+   "why": "the strike is decided by the person, not a 30% coin",
+   "file": "src/js/party.js",
+   "find": "opp + this.betrayalNerve(vid) >= BETRAY_STRIKE",
+   "replace": "opp + this.betrayalNerve(vid) >= BETRAY_STRIKE && Math.random() < 0.3",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-tempt-unseen",
+   "area": "conversation",
+   "why": "only a corrupt neighbour who sees you hungry tempts you",
+   "file": "src/js/corruption.js",
+   "find": "if (id === this.villagerId || !near.includes(id)) return false;",
+   "replace": "if (id === this.villagerId) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-tempt-every-tick",
+   "area": "conversation",
+   "why": "one offer per hunger, not every tick",
+   "file": "src/js/corruption.js",
+   "find": "if (belly >= 0.25 || s._temptedHunger) return;",
+   "replace": "if (belly >= 0.25) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-brood-skipped",
+   "area": "brain",
+   "why": "a grievance broods by temperament before a plot arms",
+   "file": "src/js/betrayal.js",
+   "find": "if (day - bs.brooding.since + 1 < need) return;",
+   "replace": "if (false) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-brood-coin",
+   "area": "brain",
+   "why": "plots arm by brooding, not a 40% daily coin",
+   "file": "src/js/betrayal.js",
+   "find": "if (day - bs.brooding.since + 1 < need) return;",
+   "replace": "if (Math.random() > 0.4) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-beloved-gate-gone",
+   "area": "brain",
+   "why": "a beloved, calm player is not plotted against",
+   "file": "src/js/betrayal.js",
+   "find": "if (avg > 55 && heat < 20) return;",
+   "replace": "if (avg > 999 && heat < 20) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-friction-unseen",
+   "area": "brain",
+   "why": "a contender bristles only at orders they see",
+   "file": "src/js/game.js",
+   "find": "&& sawIt(cid)) {",
+   "replace": ") {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-friction-nags",
+   "area": "brain",
+   "why": "a contender says it once a day; the other orders sting in silence",
+   "file": "src/js/game.js",
+   "find": "if (v.frictionDay[cid] !== day) {",
+   "replace": "if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-naming-no-hold",
+   "area": "conversation",
+   "why": "a holdout keeps their name for as long as their temperament holds",
+   "file": "src/js/game.js",
+   "find": "if (argued >= hold) e.proposals[vid] = top[0];",
+   "replace": "e.proposals[vid] = top[0];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-naming-no-friend",
+   "area": "conversation",
+   "why": "a friend backing the name brings a holdout round sooner",
+   "file": "src/js/game.js",
+   "find": "if (friend) hold = Math.ceil(hold / 2);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-obey-coin",
+   "area": "brain",
+   "why": "refusal comes from the person, not a 40% coin",
+   "file": "src/js/game.js",
+   "find": "this.obedienceReluctance(vid, trust, taskId) >= OBEY_REFUSE",
+   "replace": "Math.random() < 0.4",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-obey-temper-ignored",
+   "area": "brain",
+   "why": "temperament shapes who refuses an order",
+   "file": "src/js/game.js",
+   "find": "if (t === 'prickly' || t === 'restless' || t === 'intense' || t === 'withdrawn' || t === 'sardonic') r += 8;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-obey-grievance-ignored",
+   "area": "brain",
+   "why": "a grievance against you makes refusal likelier",
+   "file": "src/js/game.js",
+   "find": "try { r += Math.min(20, (this.grievanceBetween ? this.grievanceBetween(vid, this.villagerId) : 0) / 2); }",
+   "replace": "try { r += 0; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-obey-asks-ignored",
+   "area": "brain",
+   "why": "asking the same person again and again wears thin",
+   "file": "src/js/game.js",
+   "find": "r += 5 * (v.asksToday.n[vid] || 0);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-moot-away-attends",
+   "area": "brain",
+   "why": "someone away on a trip is not at the moot",
+   "file": "src/js/betrayal.js",
+   "find": "if (v.away && v.away[id]) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-moot-hurt-attends",
+   "area": "brain",
+   "why": "someone badly hurt is not at the moot",
+   "file": "src/js/betrayal.js",
+   "find": "return hp >= 25;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-moot-coin",
+   "area": "brain",
+   "why": "attendance is who is home and well, not an 88% coin",
+   "file": "src/js/betrayal.js",
+   "find": "voters.filter(id => this.mootAttends(id))",
+   "replace": "voters.filter(() => R() < 0.88)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-theft-coin",
+   "area": "conversation",
+   "why": "a witness lets a take slide by their nerve, not a 35% coin",
+   "file": "src/js/game.js",
+   "find": "if (!confronter || best < THEFT_SPEAK) return;",
+   "replace": "if (!confronter || Math.random() < 0.35) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-theft-first-witness",
+   "area": "conversation",
+   "why": "the witness with the most nerve is the one who speaks",
+   "file": "src/js/game.js",
+   "find": "        if (score > best) { best = score; confronter = id; }",
+   "replace": "        if (best === -999) { best = score; confronter = id; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-friction-home-unseen",
+   "area": "brain",
+   "why": "orders given at Haven are seen by a contender who is home",
+   "file": "src/js/game.js",
+   "find": "const sawIt = (cid) => seen.includes(cid) || (atHome && this.mootAttends(cid));",
+   "replace": "const sawIt = (cid) => seen.includes(cid);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "social-friction-once-a-day-heat",
+   "area": "brain",
+   "why": "every order a contender watches adds to the heat, not only the first of the day",
+   "file": "src/js/game.js",
+   "find": "v.heat[cid] = (v.heat[cid] || 0) + 1;",
+   "replace": "v.heat[cid] = (v.heat[cid] || 0) + (v.frictionDay[cid] !== day ? 1 : 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-social-causes.js"
+    }
+   ]
   }
  ]
 }
