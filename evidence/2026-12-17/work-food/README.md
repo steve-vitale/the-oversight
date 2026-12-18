@@ -504,3 +504,90 @@ Screen misses that were met in the baseline, and what the confirm (64 seeds) fou
 No goal confirmed a slip.
 
 Quick on 177db5874 (`node scripts/check.js --quick --jobs 3`): 501 passed, 3 failed. The 3 failures are the proof-freshness tests that also fail on the base: test-measurement-proof-update, test-measurement-workflow and test-phone-frame-proof. No proof was refreshed.
+
+### 10. Seasons: garden magic, the greenhouse, hunt duty, pantry bins (w9 round, 2026-12-18)
+
+Steve, verbatim: "Sims should vary. Garden magic is the only way to cultivate in winter. The game isn't supposed to take crazy long. Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter."
+
+**What changed (agent/w9-seasons):**
+- **Wild take.** A standing crop loses a tenth a day to birds, rodents and deer (gardening.json wild.takePerDay; gardenWildFactor). Garden magic's daily care covers the bed, so no wild take applies on those days. The take resets at sowing and harvest. The sow note forecasts it, so it stays honest.
+- **Winter needs magic and glass.** In a cold or frozen season nothing grows without magic. Magic takes only on a bed under a glazed light (gardenMagicTakes, gardenUnderGlass). A light also keeps frost off the bed.
+- **Greenhouse** (gardening.json greenhouse, new Haven content). It is built one light at a time. Each light covers one bed and takes:
+  - 2 person-days, 6 wood and 2 rawhide;
+  - or 4 oiled cloth instead of the rawhide;
+  - or 12 fiber woven on the spot, which costs a day more.
+
+  Haven roofs 1, 2, 3 or 4 beds by tier, plus one bed per 8 living residents. The garden keeper glazes on a garden day with nothing else due, and only when someone at Haven works garden magic. The player can glaze from the garden choices.
+- **Sowing.** A resident sows only a crop that pays more per labour-day than a forage day (3,900 kcal), unless someone at Haven works garden magic.
+- **Hunt duty from causes.** The animal is the commonest on the nearest prey tile. The old chance became stalk progress, carried from day to day, and a kill happens when the stalk is complete. There is no new roll.
+- **The 0.8 efficiency comment** was stale; it now says what the code does.
+- **fishing_line** has no craft path in the play loop, although the recipe exists (2 fiber + 1 stone). It is handed to w10 (fieldChoices.js) and w6 (the bot rule).
+- **Pantry bins** (w14's finding). storageBuildWork (foodStore.js) and expandStorage (food.js) multiplied a cap that already held the Longhouse x1.25, so each tier compounded at x1.875. Each tier now multiplies Haven's stored cap once. Caps by bins tier with the Longhouse, seed 9401:
+
+| Bins tier | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| before | 150,000 | 281,250 | 527,344 | 988,770 | 1,853,944 |
+| after | 150,000 | 225,000 | 337,500 | 506,250 | 759,375 |
+
+Saves that already stored an inflated cap are not repaired. Hoarder's Interest stays as a broken build.
+
+**One bed, by season.** These numbers are kcal per person-day of the bed's own labour, against a forage day of 3,900. Each figure is the mean over 6 regions of the best crop for each sowing month; the minimum is in brackets. `plain` is no practices and no magic. `trade` is every practice learned. `magic1` and `magic3` are garden magic at levels 1 and 3.
+
+The 30-day window shows what a bed returns inside the season it was sown in:
+
+| Mode | cold | mild | hot | cool | warm |
+|---|---|---|---|---|---|
+| plain | 0 | 0 | 0 | 0 | 0 |
+| trade | 0 | 0 | 0 | 0 | 0 |
+| magic1, no glass | 285 (0) | 11,244 | 10,128 | 10,626 | 8,371 |
+| magic1, under glass | 8,794 (7,970) | 11,244 | 10,128 | 11,168 | 8,371 |
+| magic3, under glass | 43,198 | 42,423 | 39,477 | 43,198 | 34,649 |
+
+The one cold figure without glass above 0 is a late-winter sowing that reaches spring.
+
+Over a 120-day window, a bed sown in a season grows on into the next:
+
+| Mode | cold | mild | hot | cool | warm | max |
+|---|---|---|---|---|---|---|
+| plain | 649 | 1,353 | 1,302 | 365 | 934 | 1,515 |
+| trade | 1,164 | 2,081 | 1,977 | 656 | 558 | 2,718 |
+| magic1, no glass | 12,648 | 12,716 | 12,706 | 11,609 | 8,224 | 15,791 |
+
+By landing region over 120 days:
+
+| Region | plain | trade | magic1 |
+|---|---|---|---|
+| sa_amazon | 1,515 | 2,718 | 14,055 |
+| south_asia | 1,323 | 1,571 | 11,503 |
+| africa_sahel_savanna | 1,012 | 575 | 8,410 |
+| eastern woodlands, eu temperate, east asia | 872 each | 1,564 each | 12,933 each |
+
+Without magic a bed never reaches 3,900 in any season or region (at best 0.70 of a forage day, with every practice learned). With magic it makes 2-11x a forage day in season. In winter, magic makes almost nothing without glass, and about 2.3x a forage day under glass.
+
+**goals-eval** was run on f558ea4d4 (game cd496d703e8e1860): varied landing, screen 16 (2,678 s), then confirm 64 of the four screen slips (8,247 s), against w5's varied baselines with gardens-worth-it re-measured:
+
+| Goal | Screen | Confirm (64 seeds) | Verdict |
+|---|---|---|---|
+| food-limits (capable) | hungryShare 0.201 | met in 97.1% of resamples | not confirmed |
+| food-limits (playloop) | 0.124 | met in 97.1% | not confirmed |
+| food-solution-power (playloop) | spearman -0.421 | -0.285; confirmation baseline not met either | not confirmed |
+| run-length (capable) | meanEndDay 135.9 (8 runs) | 102.4 (64 runs), met | not confirmed |
+
+There is no confirmed slip.
+
+**Run length.** The base is w5's 3a01be35e, the same game source as this branch's base, on the same 64 confirmation seeds and long panel. Its mean last day is 113.4. This branch's is 102.4. The reference is 90.9. These changes shorten runs; they do not lengthen them.
+
+**gardens-worth-it.** It is judged only on runs where garden magic was cast. It reads unknown below 8 such runs (the plan's minimum count). plainRatio is report-only.
+
+| Panel | capable | playloop |
+|---|---|---|
+| screen 16 | unknown: 6 of 16 invested, ratio 1.179 | met: 12 of 16 invested, ratio 2.248 |
+| the 64 confirmation seeds (the none-arm runs above, report only) | met: 25 of 64 invested, ratio 1.826 | met: 51 of 64 invested, ratio 3.313 |
+
+In both panels, plainRatio is 0 for both policies. On the confirmation seeds, runs that land in winter and invest read ratio 3.19 (capable, 5 runs) and 4.38 (playloop, 11 runs).
+
+The re-measured baseline entries, from each baseline's own reference runs:
+- screen: capable unknown (6 of 16); playloop met, 2.087;
+- confirm: capable met, 2.57 (24 of 64); playloop met, 1.897 (43 of 64).
+
+**Files.** `seasons-r15.json.gz` holds the per-bed tables (every region and month) and both goals reports.
