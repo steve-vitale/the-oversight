@@ -5261,6 +5261,40 @@
      "cmd": "scripts/godpath/test-haven-work.js"
     }
    ]
+  },
+  {
+   "id": "hw-hall-cup-dry",
+   "area": "brain",
+   "why": "the hall meal waters the bearer from the cistern so drinking at home is no separate press; here the cup is poured and nobody drinks it, so the bearer is back to pressing Drink at home",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "      s.hydration = Math.min(100, h0 + 50 * litres);\n",
+     "replace": "\n"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
+  },
+  {
+   "id": "hw-hall-cup-free",
+   "area": "brain",
+   "why": "the hall's cup is real water out of the cistern; here the bearer drinks without the store going down",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "      vw.clean -= litres;\n      s.hydration",
+     "replace": "      s.hydration"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-work.js"
+    }
+   ]
   }
  ]
 }

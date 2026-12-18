@@ -12,7 +12,10 @@
 //     at most half the hands; the worker makes no food that day;
 //  5. each job matters: a cold night without wood hurts, unmended wear slows
 //     work, the cistern and carriers get built;
-//  6. zero early: no wear and no extra burn on day 1.
+//  6. zero early: no wear and no extra burn on day 1;
+//  7. the hall's cup (2026-12-17): at the hall meal the bearer drinks clean
+//     cistern water, so drinking at home is no separate press; bottles are
+//     for the road.
 const K = require('./lib'), T = K.reporter('haven-work');
 
 (async () => {
@@ -176,6 +179,58 @@ const K = require('./lib'), T = K.reporter('haven-work');
   s.day = 1; v.havenWork = { wear: 0 }; v.wood = 0;
   const o1 = G.havenUpkeepDay();
   T.ok('day 1: no wear, no extra fire to feed', (v.havenWork.wear || 0) === 0 && o1.burned === 0 && G.havenFireBurn(1) === 0);
+
+  T.section("7. the hall's cup");
+  // The bearer at the hall meal (villageMeal through every wrap), with food
+  // in the pantry and no bottles.
+  const meal = (h, clean) => {
+    s.hydration = h; s.water = []; s.kcal = 0;
+    v.pantry = [{ name: 'beans', kcalEach: 100, units: 60, spoilDay: 999 }];
+    v.water = { clean, dirty: 0 };
+    G.villageMeal();
+    return { h: s.hydration, clean: v.water.clean, bottles: (s.water || []).length };
+  };
+  T.ok('the bearer eats at the hall here', G.pantryInReach());
+  const m1 = meal(30, 10);
+  T.ok('thirsty: drinks 2L of clean cistern water at the meal, to full', m1.h === 100 && m1.clean === 8, JSON.stringify(m1));
+  T.ok('no bottle is handed over at home', m1.bottles === 0, JSON.stringify(m1));
+  s.hydration = 30; v.water = { clean: 10, dirty: 0 };
+  const [cupR, cupDrew] = noDice(() => G.hallCup());
+  T.ok('no roll in the cup', cupDrew === 0 && cupR.litres === 2, JSON.stringify(cupR));
+  const m2 = meal(96, 10);
+  T.ok('not thirsty: the cistern keeps its water', m2.h === 96 && m2.clean === 10, JSON.stringify(m2));
+  const m3 = meal(10, 1);
+  T.ok('only what the cistern holds: 1L, +50', m3.h === 60 && m3.clean === 0, JSON.stringify(m3));
+  const m4 = meal(40, 0);
+  T.ok('a dry cistern gives nothing and invents no water', m4.h === 40 && m4.bottles === 0, JSON.stringify(m4));
+  v.water = { clean: 0, dirty: 30 }; s.hydration = 40; s.water = [];
+  G.villageMeal();
+  T.ok('creek water waits for the hearth; the table pours only clean', s.hydration === 40 && v.water.dirty === 30, JSON.stringify(v.water));
+  const pir = G.pantryInReach;
+  G.pantryInReach = () => false;
+  const m5 = meal(30, 10);
+  G.pantryInReach = pir;
+  T.ok('away from the hall: no cup, the cistern is untouched', m5.h === 30 && m5.clean === 10, JSON.stringify(m5));
+  // Whole nights at home through endDay, with no drink press at all: the
+  // bearer wakes watered every day. Control: the same nights with no cup
+  // run dry.
+  const nights = (cup) => {
+    const hc = G.hallCup, dw = G.drinkWater; let presses = 0;
+    G.drinkWater = function () { presses++; return dw.apply(this, arguments); };
+    if (!cup) G.hallCup = () => ({ litres: 0, line: '' });
+    s.hydration = 100; s.water = []; s.health = 100; let low = 100;
+    try {
+      for (let d = 0; d < 4; d++) {
+        v.pantry = [{ name: 'beans', kcalEach: 100, units: 200, spoilDay: 999 }];
+        v.water = { clean: 400, dirty: 0 }; s.kcal = 2000;
+        G.endDay(); low = Math.min(low, s.hydration);
+      }
+    } finally { G.hallCup = hc; G.drinkWater = dw; }
+    return { low, presses };
+  };
+  const withCup = nights(true), noCup = nights(false);
+  T.ok('four nights at home: watered every morning with no drink press', withCup.low >= 95 && withCup.presses === 0, JSON.stringify(withCup));
+  T.ok('control: without the cup the same nights run dry', noCup.low < 50, JSON.stringify(noCup));
 
   T.done();
 })().catch(e => { console.error('HARNESS ERROR:', e); process.exit(2); });

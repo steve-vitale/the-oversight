@@ -32123,7 +32123,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const bankCap = this.kcalCap();
       const room = Math.max(0, bankCap - (scholar.kcal || 0));
       const want = Math.min(share, room);
-      if (want <= 0) { this.say('You\'re full. The pantry keeps its food.'); v.lastPlayerMeal = 0; return; }
+      // THE HALL'S CUP (2026-12-17; Steve: "We want the player making
+      // decisions, not just grinding out resources constantly."): at the hall
+      // meal you drink from Haven's cistern like everyone at the table, so
+      // drinking at home is no separate press. Real water out of the store:
+      // clean only, a litre for each 50 the body is short (a bottle's worth),
+      // none when you're not thirsty, and only what the cistern holds. No
+      // bottle is handed over: bottles are for the road (fillWater).
+      const cup = this.hallCup();
+      if (want <= 0) { this.say('You\'re full. The pantry keeps its food.' + cup.line); v.lastPlayerMeal = 0; return; }
       // take from pantry: BEST-FIT (Steve 2026-10-08). Smallest pieces first —
       // a 2000-kcal need takes four 500s, never a 30000-kcal slab. Sources
       // now drop granular pieces, but legacy/donated slabs still exist: they
@@ -32188,25 +32196,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         v.takes[this.villagerId] = (v.takes[this.villagerId] || 0) + Math.round(capdraw2 ? netBanked : taken);
       }
       v.lastPlayerMeal = capdraw2 ? netBanked : taken;
-      // WATER with the meal (from village storage).
-      // HONEST (survivalist loop 2026-10-07): the old message said "+1L water"
-      // whenever vw.clean >= 0 — which is true even when the cistern is dry
-      // and no bottle was given. Track the gift with a boolean instead.
-      const vw = v.water || { clean: 0 };
-      let gotWater = false;
-      if (vw.clean >= 1) {
-        vw.clean -= 1;
-        scholar.water = scholar.water || [];
-        scholar.water.push({ liters: 1, quality: 'clean', source: 'Village meal' });
-        gotWater = true;
-      }
+      // WATER with the meal: drunk from the cistern at the table (hallCup
+      // above). HONEST (survivalist loop 2026-10-07): the beat names water
+      // only when water was really drunk; a dry cistern says so.
       if (taken > 0) {
         // CAPDRAW2: the beat reports the NET banked and names the return —
         // pristine's "+{taken} kcal" claimed kcal the body never banked.
         // Gate OFF: excess is 0 and the string is the pristine one.
-        this.say(`Village meal: +${Math.round(netBanked)} kcal${gotWater ? ', +1L water' : ''} from the communal pantry.${halfRation ? ' (Half ration — they don\'t trust you yet.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
+        this.say(`Village meal: +${Math.round(netBanked)} kcal from the communal pantry.${cup.line}${halfRation ? ' (Half ration — they don\'t trust you yet.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
       } else {
-        this.say(`No food in the pantry. The village is hungry.${gotWater ? ' You still get your 1L water.' : ''}`);
+        this.say(`No food in the pantry. The village is hungry.${cup.line}`);
       }
       // THE SCHOLAR LINGERS TOO (2026-10-13): the player eats outside
       // villageEats' collective loop (parity — the draw is recorded, not
@@ -32227,6 +32226,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
     },
 
+    // THE HALL'S CUP (2026-12-17): drinking at home is part of the meal, not
+    // a separate press. Each litre is a bottle's worth (+50, drinkWater) and
+    // comes out of the cistern's clean side; no tick, no roll.
+    hallCup() {
+      const s = this.state.scholar || {};
+      const v = this.state.village || {};
+      const vw = v.water = v.water || { clean: 0, dirty: 0 };
+      const h0 = s.hydration || 0;
+      if (h0 >= 95) return { litres: 0, line: '' };
+      const want = Math.ceil((100 - h0) / 50);
+      const litres = Math.min(want, Math.floor(vw.clean || 0));
+      if (litres <= 0) return { litres: 0, line: ' The cistern has no clean water for the table; drink from your bottles.' };
+      vw.clean -= litres;
+      s.hydration = Math.min(100, h0 + 50 * litres);
+      return { litres, line: ` You drink ${litres}L from the cistern with it.` };
+    },
     // playerMealConsequences(items): the player's body faces what the
     // communal draw exposed it to — the same contract as eating the same
     // food yourself at a perfect village cook. Parasites and raw-food
