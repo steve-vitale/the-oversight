@@ -12610,6 +12610,48 @@
     }
    ],
    "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "shelter-row-only-when-needed",
+   "area": "brain",
+   "why": "the shelter row stands every evening with beds to spare and nobody waiting",
+   "file": "src/js/havenLife.js",
+   "find": "      else return null;\n      let pack = 0;",
+   "replace": "      else who = 'beds to spare';\n      let pack = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-shelter-row.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Audit item 7: \"A one-option Haven ask every evening, Build shelter (+2, 10 wood) | 0.38/day | A nag with a single answer.\""
+  },
+  {
+   "id": "shelter-row-wood",
+   "area": "brain",
+   "why": "the shelter row is open without the wood and the press fails silently",
+   "file": "src/js/havenLife.js",
+   "find": "const pile = home ? Math.max(0, v.wood || 0) : 0, ok = pile + pack >= 10;",
+   "replace": "const pile = home ? Math.max(0, v.wood || 0) : 0, ok = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-shelter-row.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Audit item 7: \"A one-option Haven ask every evening, Build shelter (+2, 10 wood) | 0.38/day | A nag with a single answer.\""
+  },
+  {
+   "id": "shelter-row-names",
+   "area": "brain",
+   "why": "the shelter row does not say who needs the bed",
+   "file": "src/js/havenLife.js",
+   "find": "      const more = (list, verb) => `${name(list[0])}${list.length > 1 ? ` and ${list.length - 1} more` : ''} ${verb}`;",
+   "replace": "      const more = (list, verb) => `someone ${verb}`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-shelter-row.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Audit item 7: \"A one-option Haven ask every evening, Build shelter (+2, 10 wood) | 0.38/day | A nag with a single answer.\""
   }
  ]
 }
