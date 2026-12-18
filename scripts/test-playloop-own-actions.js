@@ -11,7 +11,8 @@
 //   exactly the classic bar's explore/field/camp entries (and old hardcoded
 //   ones with no context) that need no picked target; never a social one
 //   (whoever bears: if the first person dies, the next is held to it too);
-// - it is the person's own: a hunting guide is offered their trade's reads,
+// - it is the person's own: a hunting guide is offered their trade's reads
+//   (when there is something to read),
 //   a nurse is not;
 // - a press runs the bar's call (activateAbility) and the skill reaches play
 //   (noteAbilityUse) for whoever pressed; an id not offered is refused
@@ -38,7 +39,7 @@ async function child(spec) {
   const { playloop, playloopSummary } = require(path.join(ROOT, 'scripts', 'policies', 'playloop.js'));
   const { Game: G } = await loadGame({ seed: spec.seed });
   const sel = await quietLog(() => setupGame(G, spec.origin, undefined, { occupation: spec.occ }));
-  const out = { status: sel && sel.status, start: [], checks: 0, mismatches: [], social: 0, untargetedMissing: 0 };
+  const out = { status: sel && sel.status, start: [], seen: [], checks: 0, mismatches: [], social: 0, untargetedMissing: 0 };
   if (!sel || sel.status !== 'played') return out; // not an offered card: the status check fails, nothing runs
   const bearer = G.villagerId;
   const expect = () => (G.activatableAbilities() || []).filter(a => (a.context == null || CONTEXTS[a.context]) && (!a.target || a.target === 'none' || a.target === 'self')).map(a => a.id).sort();
@@ -53,11 +54,22 @@ async function child(spec) {
     const want = expect();
     if (JSON.stringify(ids) !== JSON.stringify(want) && out.mismatches.length < 5) out.mismatches.push({ day: G.state.scholar.day, got: ids, want });
     for (const a of got) if (a.context === 'social') out.social++;
+    for (const a of got) if (!out.seen.includes(a.id)) out.seen.push(a.id);
     const bar = G.activatableAbilities() || [];
     if (bar.some(a => a.context === 'social')) out.barSocial = (out.barSocial || 0) + 1;
     for (const a of got) { const b = bar.find(x => x.id === a.id); if (!b || !!b.available !== a.available) out.untargetedMissing++; }
   };
   out.start = G.placeSkillActions().map(a => a.id);
+  // An animal here (a deer grazing two squares off, unread): there is
+  // something to read, so the reads show (651bfe69a). Restored after.
+  {
+    const sc = G.state.scholar, an0 = sc.animal, cs0 = sc.cleanShotReady;
+    let cfg = {}; try { cfg = G.encPreyCfg('white_tailed_deer') || {}; } catch (e) { console.warn('[own-actions] prey cfg', e); }
+    sc.cleanShotReady = false;
+    sc.animal = { id: 'white_tailed_deer', mx: (sc.mx || 4) + 2, my: sc.my || 4, aware: 0, hunger: 20, stamina: cfg.stamina, pstate: 'graze', edgeTurns: 0, wild: true };
+    out.withAnimal = G.placeSkillActions().map(a => a.id);
+    sc.animal = an0; sc.cleanShotReady = cs0;
+  }
   // Refusal: an id that is not offered runs nothing.
   let activations = 0;
   const aa = G.activateAbility;
@@ -105,8 +117,14 @@ if (process.argv[2] === '--child') {
     ok('the same for the police officer', o.checks >= 10 && !o.mismatches.length, JSON.stringify(o.mismatches).slice(0, 800));
     ok('a mediator\'s conversation action is in their classic bar but never on a place', (o.barSocial || 0) > 0 && o.social === 0 && g.social === 0 && n.social === 0, JSON.stringify({ barSocial: o.barSocial, os: o.social, gs: g.social, ns: n.social }));
     ok('availability is the bar\'s own', g.untargetedMissing === 0 && n.untargetedMissing === 0 && o.untargetedMissing === 0, JSON.stringify({ g: g.untargetedMissing, n: n.untargetedMissing, o: o.untargetedMissing }));
-    ok('a hunting guide is offered their trade\'s reads from the start', g.start.includes('game_sense.read_sign') && g.start.includes('patient_aim.clean_shot'), g.start.join(', '));
-    ok('a nurse is not', !n.start.includes('game_sense.read_sign') && !n.start.includes('patient_aim.clean_shot'), n.start.join(', '));
+    // Design change (651bfe69a, sense review 2026-12-17 #14, "If you don't
+    // know, it doesn't show."): a read shows only when there is something
+    // to read (an animal here, not read yet), so it is not on offer at the
+    // start with nothing in sight. Was: both reads offered from the start.
+    // The claim is unchanged: the guide is offered their trade's reads, a
+    // nurse never is, now with an animal in sight.
+    ok('a hunting guide is offered their trade\'s reads when there is something to read', g.withAnimal.includes('game_sense.read_sign') && g.withAnimal.includes('patient_aim.clean_shot'), g.withAnimal.join(', '));
+    ok('a nurse is not', !n.withAnimal.includes('game_sense.read_sign') && !n.withAnimal.includes('patient_aim.clean_shot') && !n.seen.includes('game_sense.read_sign') && !n.seen.includes('patient_aim.clean_shot'), n.withAnimal.join(', '));
     ok('an id that is not offered is refused and runs nothing', g.refusedNotOffered && n.refusedNotOffered);
     ok('the bot presses the guide\'s own actions when the screen shows a reason', g.plSkill >= 3 && g.bearerOk >= 3, JSON.stringify({ plSkill: g.plSkill, bearerOk: g.bearerOk, doOk: g.doOk, doCalls: g.doCalls }));
     ok('each press runs the bar\'s call and the skill reaches play', g.actInDo === g.doOk && g.usesInDo >= g.doOk, JSON.stringify({ doOk: g.doOk, act: g.actInDo, uses: g.usesInDo }));
