@@ -1221,8 +1221,32 @@
       try {
         if (!this.convoWouldBlock(vid, specific)) return specific;
       } catch (e) {}
-      try { return this.fillTalkLine('"Huh. Okay."', this.vpOf(vid)); }
-      catch (e) { return '"Huh. Okay."'; }
+      // ACK POOL (journey-social r373 2026-12-18): the single generic
+      // fallback was returned UNCHECKED — when "Huh. Okay." itself sat in
+      // the run ledger, sayLine dry-replaced it ("...Sorry, lost my train
+      // of thought." right after the player answered a personal question,
+      // seed 270103 d29). Ordered pool, original first, first variant
+      // convoWouldBlock would NOT refuse wins (r192 deflect pattern); all
+      // blocked falls to an honest silence, never amnesia. No RNG — the
+      // common path (specific unblocked) is trajectory-neutral.
+      const pool = [
+        '"Huh. Okay."',
+        '"Yeah. I hear you."',
+        '"Okay. Thank you for telling me."',
+        '"Mm. That makes sense."',
+        '"Right. I get that."',
+        '"Huh. Thank you — for saying it plain."',
+        '"Okay. I\'ll remember that."',
+        '"Yeah. That lands."',
+      ];
+      for (const line of pool) {
+        let filled = line;
+        try { filled = this.fillTalkLine(line, this.vpOf(vid)); } catch (e) {}
+        try {
+          if (!this.convoWouldBlock(vid, filled)) return filled;
+        } catch (e) { return filled; }
+      }
+      return '"..."';
     },
     // convoDeflectQLine (journey-crisis r192 2026-11-13): the dodge answer
     // for deflect_q ("(change the subject)"). The handler used to speak ONE
@@ -7518,6 +7542,40 @@
           const goonExempt = !!(goonOpts.structural || goonOpts.inviteBeat || goonOpts.stageDirection);
           if (!goonExempt && typeof this.convoWouldBlock === 'function' &&
               this.convoWouldBlock(vid, goonText)) {
+            // BLIND ASK (journey-social r373 2026-12-18): a held ask beat
+            // hangs pendingQ above, before this block check. When the
+            // question text was ledger-blocked, the substitution below
+            // spoke a stub/alt while the menu offered answers to a
+            // question never spoken (seed 270103 d29: stub, then q_hope
+            // answers, then a dry react). Speak the question under a
+            // fresh framing — first unblocked wins, answers match a
+            // question actually heard. Every framing blocked: un-hang
+            // pendingQ and let the stub stand; the question was never
+            // asked, so the fiction stays coherent (held-ask-dodge
+            // precedent). No RNG.
+            let framed = null;
+            if (hb.ask) {
+              const framings = [
+                '"Can I ask you something?" ',
+                '"Something I\'ve been wondering — " ',
+                '"Let me ask you this — " ',
+                '"I\'ve been meaning to ask — " ',
+                '"Question for you — " ',
+              ];
+              for (const f of framings) {
+                const cand = f + goonText;
+                if (!this.convoWouldBlock(vid, cand)) { framed = cand; break; }
+              }
+              if (!framed) {
+                c.pendingQ = null;
+                if ((c.qCount || 0) > 0) c.qCount--;
+                c.askedQs = (c.askedQs || []).filter(id => id !== hb.ask.id);
+              }
+            }
+            if (framed) {
+              goonText = framed;
+              goonOpts = {};
+            } else {
             let alt = null;
             try { alt = (typeof this.convoThreadBeat === 'function') ? this.convoThreadBeat(vid) : null; }
             catch (e) { alt = null; }
@@ -7543,6 +7601,7 @@
                 ? this.convoUnfinishedEngageLine(vid)
                 : '"Still on that. Right — where was I."';
               goonOpts = { structural: true, fallback: goonText };
+            }
             }
           }
           const goonSaid = this.sayLine(vid, goonText, goonOpts);
@@ -9101,12 +9160,22 @@
           const moodNow = this.npcMood(vid);
           const askedAny = this.villageAskedQs();
           const qok = (q) => this.convoQuestionOk(q, trust, moodNow, vid);
+          // LEDGER-AWARE PICK (journey-social r373 2026-12-18): a question
+          // whose line sits in the run ledger would be substituted at the
+          // goon reveal (blind-ask shape, seed 270103 d29). Skip blocked
+          // questions at queue time, same as convoPickUnaskedQuestion
+          // (r224); the goon framing/un-hang guard covers blocks that
+          // land between queue and reveal.
+          const qblocked = (q) => {
+            try { return this.convoWouldBlock ? this.convoWouldBlock(vid, q.q) : false; }
+            catch (e) { return false; }
+          };
           // prefer questions nobody has asked the player yet (unique-person
           // law) — fall back to per-villager-unasked when the pool runs dry.
           let cands = (cg.questions || []).filter(q =>
-            c.askedQs.indexOf(q.id) === -1 && askedAny.indexOf(q.id) === -1 && qok(q));
+            c.askedQs.indexOf(q.id) === -1 && askedAny.indexOf(q.id) === -1 && qok(q) && !qblocked(q));
           if (!cands.length) cands = (cg.questions || []).filter(q =>
-            c.askedQs.indexOf(q.id) === -1 && qok(q));
+            c.askedQs.indexOf(q.id) === -1 && qok(q) && !qblocked(q));
           if (cands.length) {
             const qd = cands[Math.floor(Math.random() * cands.length)];
             // BRIDGE: pivoting off a live thread without a breath reads as
