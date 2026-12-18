@@ -238,7 +238,15 @@ const BASELINE = {
   // gives the pin above exactly (FORAGE 10, HUNT 15, entries 82, maxTrust
   // 67). Measured twice, identical. Only the failing kinds move; tolerance
   // stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 7, SEEK: 12, HUNT: 8 },
+  // Re-pinned 2026-12-17 (wildlife regrowth from births, not a coin flip,
+  // on purpose: Steve "ver few things in this should be 'dice3 driven",
+  // game.js simEcology, agent/w9): the tile counts and the shared RNG move,
+  // so HUNT 8 -> 12 leaves the bar; WATER 219, EAT 19, FORAGE 7, SEEK 10,
+  // LEAVE 2 stay inside; entries 69, maxTrust 79, trustedOpen 6. Bisected:
+  // the same tree with only the old 30% regrowth flip restored passes the
+  // previous pin (HUNT 9). Measured twice, identical. Only the failing kind
+  // moves; tolerance stays ±25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 7, SEEK: 12, HUNT: 12 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
