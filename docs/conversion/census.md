@@ -284,7 +284,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | place-lore.json | placeLore | play-loop | game.js, heldPlaces.js, placeLore.js |
 | plants.json | plants | classic | app.js, betrayal.js, contests.js, conversation.js, convo-wants.js, examine.js, fieldChoices.js, food.js, game.js, gardenCultivation.js, heldPlaces.js, journal.js, nomad-wild.js, perceive.js, sprites.js, table.js, villager-agency.js, villager-build.js |
 | presentation.json | presentation | classic | app.js, game.js, presentation.js |
-| recipes.json | recipes | play-loop | app.js, fieldStores.js, game.js, journeys.js, skill-teaching.js, villager-build.js, villager-objectives.js |
+| recipes.json | recipes | play-loop | app.js, fieldChoices.js, fieldStores.js, game.js, journeys.js, skill-teaching.js, villager-build.js, villager-objectives.js |
 | regions.json | regions | engine | game.js, lifeseed.js, nomad-drive.js, whereAreWe.js, world.js |
 | relicEnhancements.json | relicEnhancements | engine | game.js, keepsakes.js |
 | reward-economy.json | rewardEconomy | engine | betrayal.js, contests.js, game.js |
