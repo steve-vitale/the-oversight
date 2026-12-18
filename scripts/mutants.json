@@ -5312,6 +5312,45 @@
      "cmd": "scripts/test-work-food.js"
     }
    ]
+  },
+  {
+   "id": "lean-season-strict",
+   "area": "food",
+   "why": "a winter whose land food sits exactly on leanBelow is not lean (the strict < boundary w5 found)",
+   "file": "src/js/villagePressure.js",
+   "find": "return land <= (pcfg().leanBelow || 0.85) + 1e-9;",
+   "replace": "return land < (pcfg().leanBelow || 0.85);",
+   "checks": [
+    {
+     "cmd": "scripts/test-lean-season.js"
+    }
+   ]
+  },
+  {
+   "id": "lean-season-softened",
+   "area": "food",
+   "why": "lean is judged on the early-softened food value, so early temperate winters are never lean",
+   "file": "src/js/villagePressure.js",
+   "find": "const land = a.landFood != null ? a.landFood : a.food;",
+   "replace": "const land = a.food;",
+   "checks": [
+    {
+     "cmd": "scripts/test-lean-season.js"
+    }
+   ]
+  },
+  {
+   "id": "lean-season-always",
+   "area": "food",
+   "why": "every season is lean",
+   "file": "src/js/villagePressure.js",
+   "find": "      if (!a.season) return false;\n      const land",
+   "replace": "      if (!a.season) return false;\n      return true;\n      const land",
+   "checks": [
+    {
+     "cmd": "scripts/test-lean-season.js"
+    }
+   ]
   }
  ]
 }

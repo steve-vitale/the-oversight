@@ -162,6 +162,12 @@ function livePick(Game, vid, hx, hy) {
     process.exit(2);
   }
 
+  // LEAN WINTER (2026-12-17, design change on purpose): temperate winters
+  // are now lean (villagePressure.js isLeanSeason), and a lean winter turns
+  // Haven to food work, so the gear hold rarely wins a winter dawn. This
+  // fixture proves the brain acts out its commitment, not the season: it
+  // runs outside a lean season.
+  Game.isLeanSeason = () => false;
   const prep = prepConflict(Game);
   if (!prep) { out({ skip: 'no living villagers' }); process.exit(2); }
   const { hx, hy, vid } = prep;

@@ -1,5 +1,30 @@
 # Survival levers and investigation register
 
+## Food from work, refused food kept, bigger bins, fish by cause (2026-12-17, agent decisions)
+
+Steve 2026-12-17: "tie to work, but villagers are pursuing different path
+with diffferent roles. some gaather wa more, others do moree hunting or
+looting, others stay home and ook or proess. but it should be tied to
+reality." and "ver few things in this should be 'dice3 driven". Agent
+decisions, not Steve's words; numbers set on non-goal seeds. Evidence:
+[evidence/2026-12-17/work-food](../evidence/2026-12-17/work-food/README.md).
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Villager day production | villagerMealDay, foodStore.js foodTripCatch, homeCookDay (characterGen.json workFood) | a flat kcal a day per villager (villagerDayProduction), whatever they did | only what the day's work brought home: kcalPerPart (5,000) per part out, times ground, season and the person's body, a +/-10% spread inside those causes; water, fire, guard and building bring no food; WORKFOOD=0 restores the flat day |
+| Who works food | foodStore.js foodWorkPick, villager-objectives.js | the flat day made roles moot | path, job and temperament leans (pathLean, jobLean, temperLean, homebodies cook) weighed against how short Haven is of targetDays (6) of food (leanWeight 16) |
+| Next job | villager-objectives.js objTick | a villager picked about one objective a day | a villager whose objective is done picks again before dusk (work-food only) |
+| Nearest piece | game.js pantryDraw floor1 | stopped at the first piece above need, so a fed villager ate about 1,000 of 1,400 kcal and read as starving (blocking healing) | takes the nearest piece when it is within twice the need (Steve 2026-10-14, no fractionating) |
+| Thin ground | villager-objectives.js FORAGE distance, foodStore.js nearGroundThin | 1-2 tiles out | 2-3 tiles when half or more of the home ground is picked thin (same single draw) |
+| Fish duty | game.js fish duty, foodStore.js takeGameNear | the species picked uniformly from the region list (w14 broken-builds item 1) | the nearest water that holds fish; what is landed follows the fisher's arms and skill (hard fish need arms and tier 1.4; a fisher by trade lands 1.5x), bounded by landKcalPerPart per part and carryKcal; the catch comes out of that water's stock |
+| Fish stock by size | game.js simEcology | every fish species 24 a tile, regrowth 0.35 | species above stockRefKcal (500 kcal) hold 24 x ref/kcal and regrow at 0.35 x sqrt(ref/kcal): a big fish is scarce and slow to come back |
+| Refused surplus (CAPDOOR) | villagerMealDay | the share a full pantry refused vanished while the ledger recorded it given | on by default: it goes into the villager's own store, what that cannot hold is eaten at the fire; the ledger records only what the pantry took (CAPDOOR=0 restores the old leak) |
+| Bigger bins | havenLife.js 'storage', foodStore.js startStorageBuild (characterGen.json storageBuild) | the play loop had no door to storage | Build bigger bins: 24 day-parts of hands (+12 a tier; a builder halves, stash halves again), done by residents as their home chore; a tier is pantry cap x1.5 and +20 L cistern |
+| Preserved food and the cap | havenFoodNeed | | decided no: preserved food stays inside the fresh cap (capLost 0 in every work-food arm with bins and CAPDOOR) |
+| Lean season | villagePressure.js isLeanSeason (read by the lean warning, lean upkeep, hardSeasonAhead: winter put-by and winter-first) | softened food < leanBelow 0.85; temperate winters 0.85, so 0 lean days in 576 fixed runs (w5) | the land's own season food (before seasonSeverity softens it) at or under 0.85; eastern-woodland, temperate-Europe and east-Asian winter food 0.85 -> 0.7. Fixed landing: 0 -> 60 lean days in 100; villages lost playloop 6 -> 6, capable 7 -> 16; varied: playloop 9 -> 7, capable 9 -> 9 (71001-71024) |
+
+Measured (non-goal seeds 71001-71024, 100 days, base 302942de7 against the final tree; evidence README): villages lost fixed playloop 7 -> 6, fixed capable 19 -> 7, varied playloop 4 -> 9, varied capable 13 -> 9; wins 6 -> 6, 0 -> 1, 8 -> 3, 0 -> 1; capLost per run 258k/89k/202k/22k -> 0 in all four. The varied play loop is worse and is open. goals-eval (12db63acb): gardens-worth-it **slipped, confirmed** for both bots: a forage-day now brings 11.5k-18.8k kcal against a garden work-day 1.8k-3.3k (baseline forage 0.8k); not resolved, the threshold is unchanged.
+
 ## Food kept back, Feed it and the winter put-by (2026-12-16, agent decisions on Q25-Q34)
 
 Agent decisions on the parked questions (docs/OPEN-QUESTIONS.md, recorded as
