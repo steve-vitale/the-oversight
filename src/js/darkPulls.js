@@ -5,8 +5,8 @@
 //   - darkCfg() -> src/data/darkPulls.json
 //   - darkPull(vid, kind, target?, ctx?) -> {dark, light, net, why[]}: how hard a pull draws this person, and why (no roll)
 //   - darkSeenN(vid) -> dark acts this person knows of in the last seenDays (only acts Haven could know of)
-//   - darkKills(vid) -> people this person has killed (registerDeath killerId; the one function to swap for w10's villagerKills)
-//   - darkKit(vid) -> true when this person holds a dark kit (w10's hook; false until it lands)
+//   - darkKills(vid) -> people this person has killed (w10's villagerKills(vid).people when present, else registerDeath's killerId counted here)
+//   - darkKit(vid) -> true when this person holds a dark kit (w10's villagerKills(vid).darkKit; false without it)
 //   - darkStrength(vid) -> body for a fight: health, age, fighting
 //   - darkKnow(rec) -> records what Haven came to know ({kind, vid|null, how, by[]}); the only source of darkSeen
 //   - darkPrice(vid, kind, target, knowers, why) -> the case opened, if any: corruption, trust drag, fear, the witness rule
@@ -17,7 +17,7 @@
 //   - darkPendingMouths() / darkAnswerMouths('feed'|'send'); darkPendingMerit() / darkAnswerMerit('give'|'keep')
 //   - darkPersonLine(vid) -> 'Each day: ...' when Haven knows of a hold on this person, else ''
 //   - darkPersonKnown(vid) -> {payer?, taker?} the tribute Haven knows of
-//   - darkSummary() -> {wentDark[], acts{}, light{}, known, cases, byWhy{}} (goal F: the dark side is real)
+//   - darkSummary() -> {pulledDark[], acts{}, light{}, known, cases, byWhy{}, playerSent, holds} (goal F: who acted on these pulls; w10's wentDark() is who killed)
 // rules:
 //   - no_roll: every pull is a sum of the person's causes; an urge builds from a pull that holds and drains when it fails; nothing is drawn (code: darkPull, urgeStep)
 //   - one_scale: the player's people and every villager weigh by the same data (code: darkPull)
@@ -71,12 +71,12 @@
     // killer of at registerDeath.
     darkKills(vid) {
       try {
-        if (typeof this.villagerKills === 'function') return n(this.villagerKills(vid));
+        if (typeof this.villagerKills === 'function') { const k = this.villagerKills(vid); return n(k && typeof k === 'object' ? k.people : k); }
         return n((D(this).kills || {})[vid]);
       } catch (e) { warn('kills', e); return 0; }
     },
     darkKit(vid) {
-      try { return typeof this.villagerDarkKit === 'function' ? !!this.villagerDarkKit(vid) : false; } catch (e) { warn('kit', e); return false; }
+      try { if (typeof this.villagerKills !== 'function') return false; const k = this.villagerKills(vid); return !!(k && typeof k === 'object' && k.darkKit); } catch (e) { warn('kit', e); return false; }
     },
     darkStrength(vid) {
       try {
@@ -664,7 +664,8 @@
       }
       const light = { standup: 0, merit: 0, fed: 0 };
       for (const l of d.light) light[l.kind] = (light[l.kind] || 0) + 1;
-      return { wentDark: Array.from(went), acts, light, known, cases: n(d.cases), byWhy, playerSent: n(d.playerActs), holds: Object.keys(d.tribute).length };
+      // pulledDark: who acted on one of these four pulls; w10's wentDark() is who killed a person (both are goal F's)
+      return { pulledDark: Array.from(went), acts, light, known, cases: n(d.cases), byWhy, playerSent: n(d.playerActs), holds: Object.keys(d.tribute).length };
     },
   };
 

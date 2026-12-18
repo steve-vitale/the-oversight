@@ -97,6 +97,17 @@ const K = require('./lib'), T = K.reporter('dark-pulls');
   v.trust[a] = 95;
   T.ok('trust in the lead holds them back', G.darkPull(a, 'loot', b, {}).light > p0.light);
 
+  // kills and a dark kit: w10's villagerKills(vid) -> {people, darkKit}; without it, registerDeath's killerId
+  calm();
+  const k0 = G.darkKills(a);
+  G.registerDeath({ kind: 'villager', villagerId: 'nobody_' + a, name: 'a stranger', cause: 'test', killerId: a, witnesses: [] });
+  T.ok('without w10\'s hook a kill is counted from registerDeath\'s killerId', G.villagerKills || G.darkKills(a) === k0 + 1, `${k0} -> ${G.darkKills(a)}`);
+  const vk0 = G.villagerKills;
+  G.villagerKills = id => (id === a ? { people: 2, darkKit: true, harvested: 0, chosen: 2 } : { people: 0, darkKit: false });
+  const pK = G.darkPull(a, 'loot', b, {});
+  T.ok('w10\'s hook: kills and a dark kit are read from its {people, darkKit}', G.darkKills(a) === 2 && G.darkKit(a) === true && pK.why.some(x => x.k === 'blooded') && pK.why.some(x => x.k === 'kit'), JSON.stringify(pK.why));
+  G.villagerKills = vk0; if (!vk0) delete G.villagerKills;
+
   T.section('2. darkSeen is only what Haven could know');
   calm();
   const seen0 = G.darkSeenN(a);
@@ -263,6 +274,6 @@ const K = require('./lib'), T = K.reporter('dark-pulls');
 
   T.section('7. the summary goal F reads');
   const sm = G.darkSummary();
-  T.ok('darkSummary names who went dark, the acts, the light road and why', Array.isArray(sm.wentDark) && sm.wentDark.includes(g) && sm.acts.status >= 1 && ['standup', 'merit', 'fed'].every(k => typeof sm.light[k] === 'number') && sm.byWhy.havenHunger > 0, JSON.stringify(sm));
+  T.ok('darkSummary names who went dark, the acts, the light road and why', Array.isArray(sm.pulledDark) && sm.pulledDark.includes(g) && sm.acts.status >= 1 && ['standup', 'merit', 'fed'].every(k => typeof sm.light[k] === 'number') && sm.byWhy.havenHunger > 0, JSON.stringify(sm));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
