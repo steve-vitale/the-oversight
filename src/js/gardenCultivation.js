@@ -1,8 +1,26 @@
 // @ontology
 // system: gardenCultivation
-// description: Haven-sized beds, crop profiles, saved crop cycles and food-powered cultivation shared by player and NPC gardeners.
+// description: Household-plot beds by Haven size and people, crops grown at real per-area yields and real seasons, gardeners' practices as causes, real labour, saved crop cycles and food-powered cultivation shared by player and NPC gardeners.
 // provides:
 //   - gardenCapacity()
+//   - gardenPeopleBeds()
+//   - gardenGrowRate(day)
+//   - gardenFrostKills(profile, day)
+//   - gardenForecast(profile, need, fromDay) -> {days, frost}
+//   - gardenPractices(vid) -> {spacing, seed, pests, water}
+//   - gardenNoteHarvest(vid)
+//   - gardenLabour(plotOrPid, kind)
+//   - gardenGrowthBetween(a, b)
+//   - gardenGrowthNeed(plot, day)
+//   - gardenCareFactor(plot)
+//   - gardenBedKcal(plot)
+//   - gardenKeepDays(plot)
+//   - gardenWaitsInGround(plot, day)
+//   - gardenNeedsWeeding(plot, day)
+//   - gardenDryToday(day)
+//   - gardenSowChoice(vid)
+//   - gardenWorkDue(vid)
+//   - gardenTickBeds()
 //   - gardenCapacityHint()
 //   - gardenHarvestOrigin(plot)
 //   - gardenProfile(pid, form)
@@ -26,7 +44,7 @@
 //   - gardenKeeperTurn()
 //   - gardenWeedFactor(plot)
 //   - gardenExpectedUnits(pid)
-//   - gardenSowValue(pid, form) -> {units, kcalHarvest, ripeDay, perDay, again, longWait}
+//   - gardenSowValue(pid, form, vid) -> {units, kcalHarvest, ripeDay, ripeIn, frost, perDay, again, longWait, laborDays}
 //   - gardenMagicCasters()
 //   - gardenMagicTurn()
 //   - gardenHands()
@@ -35,8 +53,13 @@
 //   - gardenRipeWaiting()
 // rules:
 //   - owned_magic: cultivation uses the actual player's or resident's own held abilities and food; per-bed daily limits survive replanting (code: gardenMagicPlan, gardenMagicGate, cultivateGarden)
-//   - care_not_chores: weeds cost yield, never a crop within days: each untended day takes care.weedLossPerDay of the harvest down to care.weedFloor, and only care.untendedDeathDays of neglect kills it; Steve: "Decisions, not chores" (code: gardenWeedFactor, gardenTick)
-//   - yield_by_simulation: new crop harvests are profile units x yieldScale, set by scripts/garden-calibrate.js so a tended bed beats the same work spent foraging; Steve 2026-12-15: "Gardens need to be worth it" (code: gardenHarvestUnits)
+//   - care_not_chores: weeds cost yield, never a crop within days: a bed weeded within care.weedGraceDays loses nothing, each weedy growing day after takes care.weedLossPerDay of the harvest down to care.weedFloor, and only care.untendedDeathDays of neglect kills it; Steve: "Decisions, not chores" (code: gardenWeedFactor, gardenTickBeds)
+//   - real_rates: a harvest is the crop's real fresh yield per m2 x kcal per 100 g x the bed's household-plot m2 (gardening.json, sources in evidence/2026-12-17/work-food/README.md), never a number set by simulation; Steve: "Gardens are only a little effective without a character who has invested in gardening abilities" (code: gardenBedKcal, gardenHarvestUnits)
+//   - real_seasons: a crop grows only by its season's warmth and a tender crop dies in the cold; ripe days are forecast through the seasons ahead; Steve: "IRL things take too long to grow so we need to account for that reality" (code: gardenGrowRate, gardenFrostKills, gardenForecast, gardenTickBeds)
+//   - practices_are_causes: a gardener's trade or harvests bring spacing, seed, pest care and watering, each its own measured cause; a plain hand gets the low-input yield (code: gardenPractices, gardenCareFactor, gardenPlant, gardenMaintain)
+//   - real_labour: sowing, weeding and harvest cost their share of the crop's person-days per m2, the player's in time and a keeper's from one day; a keeper spends a day in the rows only when the beds have work, so the garden competes with forage for hands (code: gardenLabour, gardenWorkDue, gardenKeeperTurn, villager-brain garden_keeper)
+//   - stored_harvest: a lifted crop keeps keepDays in the store; a crop that keeps in the ground waits there while the store is full (code: gardenKeepDays, gardenWaitsInGround, stockPantry keepDays)
+//   - people_beds: Haven's tier and its living people set the beds, up to maxBeds; Steve: "garden rows/number should upgrade with haven size" (code: gardenCapacity, gardenPeopleBeds)
 //   - every_green_hand: each resident at Haven who holds Green Thumb or Green Whisper casts on the beds once a day when their own belly allows, strongest first, not only the caretaker (code: gardenMagicCasters, gardenMagicTurn)
 //   - volunteers: with beds and no caretaker named or refused, a resident at Haven takes the garden as their own work: green magic first, then green hands, then plant knowledge; selfish sharing styles volunteer only for their own magic (code: gardenVolunteer)
 //   - keeper_cover: a keeper who died or left keeps no beds (a volunteer takes them up); a keeper away, hurt, sheltering or leading other work that day leaves beds that need a hand to the first free hand, same order and sharing rule, for the day only (gardening.json volunteer.standIn, shipped off by the holdout) (code: gardenKeeperTurn, gardenStandIn, gardenHands)
@@ -54,36 +77,133 @@
   const day = () => G.state.scholar.day || 0;
   const rules = () => G.data.gardening;
   let paidPlayerDispatch = false;
+  // Growth by day for the landing's calendar, remembered (the calendar is
+  // fixed for a landing; the key carries region and start).
+  const rateMemo = new Map();
   const methods = {
     gardenCapacity() {
-      return rules().capacityByTier[Math.max(0, Math.min(3, this.havenTier()))];
+      return rules().capacityByTier[Math.max(0, Math.min(3, this.havenTier()))] + this.gardenPeopleBeds();
+    },
+    // More people at Haven, more hands and more mouths: one more bed for each
+    // residentsPerBed living residents, up to maxBeds in all (Steve: "garden
+    // rows/number should upgrade with haven size").
+    gardenPeopleBeds() {
+      const r = rules(), tierCap = r.capacityByTier[Math.max(0, Math.min(3, this.havenTier()))];
+      if (!r.residentsPerBed) return 0;
+      const v = this.state.village || {};
+      const living = (v.roster || []).filter(id => { const p = this.getPerson(id); return p && !p.dead; }).length;
+      return Math.max(0, Math.min((r.maxBeds || tierCap) - tierCap, Math.floor(living / r.residentsPerBed)));
     },
     gardenCapacityHint() {
-      const cap = this.gardenCapacity(), tier = this.havenTier();
-      return tier < 3 ? `${cap} beds available; the next Haven upgrade unlocks ${rules().capacityByTier[tier + 1]}.`
-        : `${cap} beds available at the granary. Existing beds are kept if Haven changes.`;
+      const cap = this.gardenCapacity(), tier = this.havenTier(), r = rules();
+      const people = r.residentsPerBed ? ` Every ${r.residentsPerBed} people living at Haven open one more, up to ${r.maxBeds}.` : '';
+      return tier < 3 ? `${cap} beds available; the next Haven upgrade unlocks more.${people}`
+        : `${cap} beds available at the granary.${people} Existing beds are kept if Haven changes.`;
     },
+    // A crop's numbers: its form's profile with the plant's own on top.
     gardenProfile(pid, form) {
       const plant = this.data.plants.find(p => p.id === pid);
       const woody = plant?.form !== 'roots' && (plant?.taxon || []).some(t => ['tree','shrub','vine','palm'].includes(t));
-      return rules().plants[pid] || rules().profiles[woody ? 'woody' : (plant?.form || form)] || rules().profiles.shoots;
+      const base = rules().profiles[woody ? 'woody' : (plant?.form || form)] || rules().profiles.shoots;
+      return { ...base, ...(rules().plants[pid] || {}) };
     },
     gardenCropProfile(plot) {
-      if (plot.cultivation?.version === 1) return plot.cultivation;
+      if (plot.cultivation?.version === 1 || plot.cultivation?.version === 2) return plot.cultivation;
       // Preserve planted old-save crops and their earned maturity. New sowing
       // always adopts an authored profile; no save is silently replanted.
       const plant = this.data.plants.find(p => p.id === plot.pid);
       return { legacy:true, maturityDays:({shoots:7,berries:12,roots:14}[plant?.form] || 10), regrowDays:3, singleHarvest:false };
     },
-    gardenPlant(plot, pid, plantedDay) {
+    // How much a crop grows today: by the season's warmth (growth). A day
+    // with no season data grows a full day.
+    gardenGrowRate(d = day()) {
+      const temp = this.season ? this.season(d).temp : null;
+      const g = rules().growth || {};
+      return temp && g[temp] != null ? g[temp] : 1;
+    },
+    // Growing-days a bed has had from day a up to (not including) day b: the
+    // sum of each day's season warmth. Derived from the calendar, so a crop
+    // sown on day a has the same growth however the days were lived.
+    gardenGrowthBetween(a, b) {
+      const cs = this.state.calendarStart || {}, region = this.activeRegion ? (this.activeRegion() || {}).id : null;
+      const sig = `${region}|${cs.region}|${cs.doy}|${JSON.stringify(rules().growth || {})}`;
+      if (rateMemo.sig !== sig) { rateMemo.clear(); rateMemo.sig = sig; }
+      let acc = 0;
+      for (let d = a; d < b; d++) {
+        let r = rateMemo.get(d);
+        if (r === undefined) { r = this.gardenGrowRate(d); rateMemo.set(d, r); }
+        acc += r;
+      }
+      return acc;
+    },
+    // A tender crop (cassava, sweet potato, taro, yam) dies in the cold.
+    gardenFrostKills(profile, d = day()) {
+      if (!profile?.tender) return false;
+      const temp = this.season ? this.season(d).temp : null;
+      return temp === 'cold' || temp === 'frozen';
+    },
+    // Walk the seasons from fromDay until `need` growing-days have passed:
+    // {days, frost}. days is Infinity past about eight years; frost when a tender
+    // crop meets the cold first.
+    gardenForecast(profile, need, fromDay = day()) {
+      let acc = 0;
+      if (need <= 0) return { days: 0, frost: false };
+      for (let i = 0; i < 3000; i++) {
+        const d = fromDay + i;
+        if (this.gardenFrostKills(profile, d)) return { days: Infinity, frost: true };
+        acc += this.gardenGrowthBetween(d, d + 1);
+        if (acc >= need - 1e-9) return { days: i + 1, frost: false };
+      }
+      return { days: Infinity, frost: false };
+    },
+    // The practices a person brings to a bed: from their trade, or from the
+    // harvests they have brought in (practices.occupations, byHarvests).
+    gardenPractices(vid = this.villagerId) {
+      const P = rules().practices || {}, out = {};
+      const occ = String(this.getPerson?.(vid)?.formerOccupation || '').toLowerCase();
+      for (const [w, list] of Object.entries(P.occupations || {})) if (occ.includes(w)) for (const k of list) out[k] = true;
+      const v = this.state.village || {};
+      const n = vid === this.villagerId ? (this.state.scholar.gardenHarvests || 0) : ((v.gardenHarvests || {})[vid] || 0);
+      for (const [k, need] of Object.entries(P.byHarvests || {})) if (n >= need) out[k] = true;
+      return out;
+    },
+    gardenNoteHarvest(vid = this.villagerId) {
+      if (vid === this.villagerId) { this.state.scholar.gardenHarvests = (this.state.scholar.gardenHarvests || 0) + 1; return; }
+      const v = this.state.village; v.gardenHarvests = v.gardenHarvests || {};
+      v.gardenHarvests[vid] = (v.gardenHarvests[vid] || 0) + 1;
+    },
+    // Person-days a bed asks for this cycle: sow, weed or harvest share of
+    // laborDaysM2 x the bed's m2 (labour).
+    gardenLabour(plotOrPid, kind) {
+      const pid = typeof plotOrPid === 'string' ? plotOrPid : plotOrPid?.pid;
+      const prof = typeof plotOrPid === 'object' && plotOrPid?.cultivation?.version === 2 ? plotOrPid.cultivation : this.gardenProfile(pid);
+      return (rules().labour?.[kind] || 0) * (prof.laborDaysM2 || 0) * (rules().plot?.m2 || 0);
+    },
+    gardenPlant(plot, pid, plantedDay, vid = this.villagerId) {
+      const prac = this.gardenPractices(vid);
       Object.assign(plot, { pid, plantedDay, lastTend:plantedDay, lastHarvest:0, weeds:0, dead:false,
-        cultivation:{version:1,...this.gardenProfile(pid)}, magicGrowth:0, magicYield:1 });
+        cultivation:{version:2,...this.gardenProfile(pid)}, magicGrowth:0, magicYield:1,
+        growDays:0, dryDays:0, weedOwed:0, pickedUnits:0, ripeOn:0, sownBy:vid,
+        practices:{spacing:!!prac.spacing, seed:!!prac.seed, pests:false, water:false} });
       // magicDay deliberately survives harvest/replant/reclamation: one bed
       // cannot take multiple casts today by changing its crop or caretaker.
     },
+    // Growing-days still needed (version 2), or calendar days (older crops).
+    gardenGrowthNeed(plot, atDay = day()) {
+      const profile = this.gardenCropProfile(plot);
+      const needed = plot.lastHarvest ? profile.regrowDays : profile.maturityDays;
+      const grown = this.gardenGrowthBetween(plot.lastHarvest || plot.plantedDay || 0, atDay);
+      return Math.max(0, needed - grown - (plot.magicGrowth || 0));
+    },
+    // Days until ripe. Version 2 crops grow by the season, so this walks the
+    // calendar ahead (Infinity when frost kills a tender crop first).
     gardenGrowthLeft(plot, atDay = day()) {
       if (!plot?.pid || plot.dead) return Infinity;
       const profile = this.gardenCropProfile(plot);
+      if (profile.version === 2) {
+        const need = this.gardenGrowthNeed(plot, atDay);
+        return need <= 0 ? 0 : this.gardenForecast(profile, need, atDay).days;
+      }
       const anchor = plot.lastHarvest || plot.plantedDay || 0;
       const needed = plot.lastHarvest ? profile.regrowDays : profile.maturityDays;
       return Math.max(0, needed - (atDay - anchor) - (plot.magicGrowth || 0));
@@ -95,38 +215,96 @@
       const c = rules().care;
       return Math.max(c.weedFloor, 1 - c.weedLossPerDay * w);
     },
+    // What the bed's care and its gardeners' practices did to the harvest:
+    // spacing and seed from the sower, pest care from whoever weeded, and a
+    // dry spell nobody watered it through.
+    gardenCareFactor(plot) {
+      const P = rules().practices || {}, pr = plot?.practices || {};
+      let f = 1;
+      for (const k of ['spacing', 'seed', 'pests']) if (pr[k]) f *= P[k] || 1;
+      const dryShare = (plot?.growDays || 0) > 0 ? Math.min(1, (plot.dryDays || 0) / plot.growDays) : 0;
+      return f * (1 - (P.drySpellLoss || 0) * dryShare);
+    },
+    // A version 2 harvest in kcal: real per-area yield x the bed's area x care.
+    gardenBedKcal(plot) {
+      const c = this.gardenCropProfile(plot);
+      return (c.kgM2 || 0) * 10 * (c.kcal100g || 0) * (rules().plot?.m2 || 0) * rules().yieldScale
+        * this.gardenWeedFactor(plot) * this.gardenCareFactor(plot) * (plot.magicYield || 1);
+    },
     gardenHarvestUnits(plot) {
       if (!plot?.pid || plot.dead) return 0;
       const plant = this.data.plants.find(p => p.id === plot.pid), profile = this.gardenCropProfile(plot);
+      if (profile.version === 2) {
+        const each = Math.max(0, plant?.caloriesPerUnit || 0);
+        const all = each > 0 ? Math.round(this.gardenBedKcal(plot) / each) : Math.round((profile.kgM2 || 0) * (rules().plot?.m2 || 0));
+        return Math.max(0, all - (plot.pickedUnits || 0));
+      }
       const level = Math.max(1, this.state.codex?.plants?.[plot.pid]?.level || 1);
       const base = profile.legacy ? (plant?.caloriesPerUnit > 0 ? 5000 / plant.caloriesPerUnit : this.gardenProfile(plot.pid).units) : profile.units * rules().yieldScale;
       return Math.max(0, Math.round(base * (1 + .25 * (level - 1)) * this.gardenWeedFactor(plot) * (plot.magicYield || 1)));
     },
-    // What a well-tended bed of this crop gives a harvest, at your knowledge.
-    gardenExpectedUnits(pid) {
-      const level = Math.max(1, this.state.codex?.plants?.[pid]?.level || 1);
-      return Math.max(0, Math.round(this.gardenProfile(pid).units * rules().yieldScale * (1 + .25 * (level - 1))));
+    // What a well-tended bed of this crop gives a harvest, in this person's
+    // hands (their spacing and seed; pest care if they weed it themselves).
+    gardenExpectedUnits(pid, vid = this.villagerId) {
+      const prac = this.gardenPractices(vid);
+      const plot = { pid, cultivation:{version:2,...this.gardenProfile(pid)}, weeds:0, magicYield:1,
+        practices:{spacing:!!prac.spacing, seed:!!prac.seed, pests:!!prac.pests} };
+      return this.gardenHarvestUnits(plot);
     },
-    // The sow choice's honest numbers: the day it ripens, a harvest's food
-    // (known plants only; the caller hides it otherwise) and its food per
-    // bed-day over the next sowHorizonDays, which orders the seeds.
-    gardenSowValue(pid, form) {
+    // The sow choice's honest numbers: the day it ripens by the seasons
+    // ahead (null when frost kills it first), a harvest's food (known plants
+    // only; the caller hides it otherwise) and its food per bed-day.
+    gardenSowValue(pid, form, vid = this.villagerId) {
       const p = this.gardenProfile(pid, form), plant = this.data.plants.find(x => x.id === pid) || {};
-      const units = this.gardenExpectedUnits(pid), kcalHarvest = units * Math.max(0, plant.caloriesPerUnit || 0);
-      const H = rules().sowHorizonDays;
-      const n = p.maturityDays > H ? 0 : 1 + (p.singleHarvest || !p.regrowDays ? 0 : Math.floor((H - p.maturityDays) / p.regrowDays));
-      return { units, kcalHarvest, ripeDay: day() + p.maturityDays, perDay: Math.round(n * kcalHarvest / H), again: p.singleHarvest ? 0 : p.regrowDays, longWait: p.maturityDays > H };
+      const units = this.gardenExpectedUnits(pid, vid), kcalHarvest = units * Math.max(0, plant.caloriesPerUnit || 0);
+      const fc = this.gardenForecast(p, p.maturityDays, day());
+      const H = Math.max(rules().sowHorizonDays, Number.isFinite(fc.days) ? fc.days : 0);
+      const n = !Number.isFinite(fc.days) ? 0 : 1 + (p.singleHarvest || !p.regrowDays ? 0 : Math.floor((H - fc.days) / p.regrowDays));
+      return { units, kcalHarvest, ripeDay: Number.isFinite(fc.days) ? day() + fc.days : null, ripeIn: fc.days, frost: fc.frost,
+        perDay: Number.isFinite(fc.days) ? Math.round(n * kcalHarvest / H) : 0, again: p.singleHarvest ? 0 : p.regrowDays,
+        longWait: !Number.isFinite(fc.days) || fc.days > rules().sowHorizonDays, laborDays: Math.round(100 * (p.laborDaysM2 || 0) * (rules().plot?.m2 || 0)) / 100 };
     },
     gardenHarvestOrigin(plot) {
       if (!plot?.pid || plot.dead) return {};
       const assisted=(plot.magicGrowth || 0)>0 || (plot.magicYield || 1)>1;
-      return {[plot.cultivation?.version===1 ? (assisted?'assisted':'ordinary') : (assisted?'legacyAssisted':'legacy')]:1};
+      return {[plot.cultivation?.version>=1 ? (assisted?'assisted':'ordinary') : (assisted?'legacyAssisted':'legacy')]:1};
     },
     gardenHarvestTaken(plot, harvestedDay) {
       const profile = this.gardenCropProfile(plot);
       plot.lastHarvest = harvestedDay;
       plot.magicGrowth = 0; plot.magicYield = 1;
+      if (profile.version === 2) { plot.pickedUnits = 0; plot.growDays = 0; plot.dryDays = 0; plot.ripeOn = 0; plot.weeds = 0; plot.lastTend = harvestedDay; plot.weedOwed = 0; }
       if (profile.singleHarvest) { plot.pid = null; plot.cultivation = null; }
+    },
+    // How long a harvest of this bed keeps once lifted: a stored crop's
+    // keepDays, never less than the plant's own shelf life.
+    gardenKeepDays(plot) {
+      const c = plot ? this.gardenCropProfile(plot) : null;
+      const own = (this.data.plants.find(p => p.id === plot?.pid) || {}).spoilageDays || 2;
+      return c && c.version === 2 ? Math.max(own, c.keepDays || 0) : 3;
+    },
+    // A ripe crop that keeps in the ground (cassava, sunchoke) waits there
+    // while Haven's store is full, up to groundKeepDays after it ripened.
+    gardenWaitsInGround(plot, d = day()) {
+      const c = plot ? this.gardenCropProfile(plot) : null;
+      if (!c || c.version !== 2 || !c.groundKeepDays) return false;
+      if (d - (plot.ripeOn || d) >= c.groundKeepDays) return false;
+      return !!(this.prodThrottleEngaged && this.prodThrottleEngaged());
+    },
+    // A bed's weeds are due: a version 2 bed in a growing season whose last
+    // weeding is near care.weedGraceDays old, or that is already weedy.
+    gardenNeedsWeeding(plot, d = day()) {
+      if (!plot?.pid || plot.dead) return false;
+      if (this.gardenCropProfile(plot).version !== 2) return d - (plot.lastTend || 0) >= 1 || (plot.weeds || 0) > 0;
+      if ((plot.weeds || 0) > 0) return true;
+      return this.gardenGrowRate(d) > 0 && d - (plot.lastTend || 0) >= Math.max(1, rules().care.weedGraceDays - 2);
+    },
+    // A dry day (the season's water under practices.dryBelow) on a bed
+    // nobody watered yesterday or today.
+    gardenDryToday(d = day()) {
+      const P = rules().practices || {};
+      const w = this.seasonWaterFactor ? this.seasonWaterFactor(d) : 1;
+      return Number.isFinite(w) && w < (P.dryBelow || 0);
     },
     // THE GARDEN IS AT HOME (w8 2026-12-16): the beds lie behind the
     // hall of the village the bearer lives in. Every bed read and gate
@@ -165,18 +343,113 @@
       if (this.state.scholar.kcal < 120) return {ok:false,short:'120 kcal',reason:'Breaking ground needs 120 kcal.'};
       return {ok:true};
     },
+    // Weed the beds that need it and water the dry ones, as this person
+    // knows how. A pest-wise hand keeps the pests down for the cycle; a
+    // water-wise hand carries water through a dry spell. Returns the beds
+    // worked; gardenLastWork holds the person-days it took.
     gardenMaintain(vid) {
+      this.gardenLastWork = 0;
       if(vid!=null&&vid!==this.villagerId&&(!(this.state.village.roster||[]).includes(vid)||!this.getPerson(vid)||this.getPerson(vid).dead))return 0;
+      const d = day(), P = rules().practices || {}, prac = this.gardenPractices(vid ?? this.villagerId), m2 = rules().plot?.m2 || 0;
       const live = this.gardenPlots().filter(p => p.pid && !p.dead);
-      const changed = live.filter(p => p.lastTend !== day() || p.weeds > 0).length;
-      for (const plot of live) { plot.lastTend = day(); plot.weeds = 0; }
+      let changed = 0, work = 0;
+      for (const plot of live) {
+        if (this.gardenCropProfile(plot).version !== 2) {
+          if (plot.lastTend !== d || plot.weeds > 0) changed++;
+          plot.lastTend = d; plot.weeds = 0; continue;
+        }
+        let did = false;
+        if (this.gardenNeedsWeeding(plot, d)) {
+          work += Math.max(plot.weedOwed || 0, 0.02);
+          plot.lastTend = d; plot.weeds = 0; plot.weedOwed = 0; did = true;
+          if (prac.pests) plot.practices = { ...(plot.practices || {}), pests: true };
+        }
+        if (prac.water && this.gardenDryToday(d) && this.gardenGrowRate(d) > 0 && (plot.lastWater || 0) < d) {
+          plot.lastWater = d; work += (P.waterDaysM2 || 0) * m2; did = true;
+          plot.practices = { ...(plot.practices || {}), water: true };
+        }
+        if (did) changed++;
+      }
+      this.gardenLastWork = work;
       return changed;
     },
     // A ripe, edible bed waiting to be picked. The full-pantry rule leaves
     // the wild standing because the wild keeps; a ripe crop does not.
     gardenRipeWaiting() {
       const d=day();
-      return this.gardenPlots().some(p=>p.pid&&!p.dead&&this.plotRipe(p,d)&&(this.data.plants||[]).find(x=>x.id===p.pid)?.edibility==='safe');
+      return this.gardenPlots().some(p=>p.pid&&!p.dead&&this.plotRipe(p,d)&&['safe','cook'].includes((this.data.plants||[]).find(x=>x.id===p.pid)?.edibility)&&!this.gardenWaitsInGround(p,d));
+    },
+    // The crop this resident would sow in an empty bed: one they know, safe
+    // to eat, that the seasons ahead let ripen, best food per bed-day. Only
+    // green hands sow (a trade that works plants); others weed and harvest.
+    gardenSowChoice(vid) {
+      const occ = String(this.getPerson(vid)?.formerOccupation || '').toLowerCase();
+      if (!['farmer', 'gardener', 'botanist', 'herbalist', 'forager'].some(w => occ.includes(w))) return null;
+      const known = this.villagerKnowsPlants ? (this.villagerKnowsPlants(vid) || []) : [];
+      let best = null;
+      for (const pid of known) {
+        const plant = (this.data.plants || []).find(p => p.id === pid);
+        if (!plant || !['shoots', 'berries', 'roots'].includes(plant.form)) continue;
+        if (!['safe', 'cook'].includes(plant.edibility) || !(plant.caloriesPerUnit > 0)) continue;
+        const val = this.gardenSowValue(pid, plant.form, vid);
+        if (val.ripeDay == null || val.perDay <= 0) continue;
+        if (!best || val.perDay > best.val.perDay) best = { pid, plant, val };
+      }
+      return best;
+    },
+    // Is there garden work for this person today? A ripe bed (not one that
+    // keeps in the ground while the store is full), an empty bed they can
+    // sow, a dead bed, weeds due, a dry spell they know to water through,
+    // or their own green magic. No work, no day in the rows.
+    gardenWorkDue(vid) {
+      const plots = this.gardenPlots();
+      if (!plots.length) return false;
+      const d = day(), prac = this.gardenPractices(vid);
+      for (const p of plots) {
+        if (p.dead) return true;
+        if (!p.pid) { if (this.gardenSowChoice(vid)) return true; continue; }
+        if (this.plotRipe(p, d) && ['safe', 'cook'].includes((this.data.plants || []).find(x => x.id === p.pid)?.edibility) && !this.gardenWaitsInGround(p, d)) return true;
+        if (this.gardenNeedsWeeding(p, d)) return true;
+        if (prac.water && this.gardenCropProfile(p).version === 2 && this.gardenDryToday(d) && this.gardenGrowRate(d) > 0 && (p.lastWater || 0) < d - 1) return true;
+      }
+      return !!(this.gardenMagicPlan(vid) && this.gardenMagicGate(vid).ok);
+    },
+    // The end of the day for every bed: it grows by the season (growth), a
+    // tender crop dies in the cold, weeds come back past care.weedGraceDays
+    // and cost the harvest, and dry days count against an unwatered bed.
+    // Only months of neglect kill it. Older crops keep their old daily weeds.
+    gardenTickBeds() {
+      const d = day(), care = rules().care, L = rules().labour || {};
+      const rate = this.gardenGrowRate(d), dry = this.gardenDryToday(d);
+      const died = [];
+      for (const p of this.gardenPlots()) {
+        if (!p.pid || p.dead) continue;
+        const c = this.gardenCropProfile(p);
+        if (c.version !== 2) {
+          if (d - (p.lastTend || 0) > 1) p.weeds = (p.weeds || 0) + 1;
+        } else {
+          if (this.gardenFrostKills(c, d)) { died.push({ p, why: 'frost' }); continue; }
+          if (rate > 0) {
+            p.growDays = (p.growDays || 0) + 1;
+            p.weedOwed = (p.weedOwed || 0) + (L.weed || 0) * (c.laborDaysM2 || 0) * (rules().plot?.m2 || 0) / Math.max(1, c.maturityDays) * rate;
+            if (dry && (p.lastWater || 0) < d - 1) p.dryDays = (p.dryDays || 0) + 1;
+            if (d - (p.lastTend || 0) > care.weedGraceDays) p.weeds = (p.weeds || 0) + 1;
+          }
+          if (!p.ripeOn && this.gardenGrowthNeed(p, d + 1) <= 0) p.ripeOn = d + 1;
+        }
+        if ((p.weeds || 0) >= care.untendedDeathDays) died.push({ p, why: 'weeds' });
+        else if (p.weeds === care.warnAtWeeds && this.playerAtHaven && this.playerAtHaven()) {
+          const name = this.plantCalledName ? this.plantCalledName(p.pid) : p.pid;
+          this.say(`The garden is going weedy. Your ${name || 'crop'} gives less each day it waits for a hand.`);
+        }
+      }
+      for (const { p, why } of died) {
+        const name = this.plantCalledName ? this.plantCalledName(p.pid) : p.pid;
+        p.dead = true; p.pid = null;
+        this.say(why === 'frost' ? `The garden: the cold killed your ${name || 'crop'}. It is a warm-country crop and cannot stand a frost.`
+          : `The garden: your untended ${name || 'crop'} drowned in weeds and died. (${care.untendedDeathDays} days without a hand on it.)`);
+      }
+      return died.length;
     },
     gardenKeeperReady(vid) {
       const v=this.state.village,person=this.getPerson(vid);
@@ -213,6 +486,9 @@
         vid=this.gardenStandIn();
         if(!vid)return;
       }
+      // Only a day with garden work in it is a garden day: the rest of the
+      // time the keeper's hands go to the other food work (gardenWorkDue).
+      if(!this.gardenWorkDue(vid))return;
       v.gardenKeeperDay=day();
       // One real assignment, not a second free harvest. Explicit garden
       // orders are consumed here so the normal resolver cannot double work.
@@ -240,7 +516,7 @@
       const v=this.state.village;
       if(!rules().volunteer.standIn)return null;
       const d=day();
-      const need=this.gardenPlots().some(p=>p.pid&&!p.dead&&((p.weeds||0)>0||d-(p.lastTend||0)>=2||this.plotRipe(p,d)));
+      const need=this.gardenPlots().some(p=>p.pid&&!p.dead&&(this.gardenNeedsWeeding(p,d)||this.plotRipe(p,d)));
       if(!need)return null;
       return this.gardenHands().find(id=>id!==v.gardenKeeper)||null;
     },

@@ -38,7 +38,7 @@
 //   - vbrain_bond_candidates: PROPOSE_BOND / RAISE_LINK from bondFeedCands enter the dawn extras list so the initiator's scorer weighs them; warmth gate and npcInviteDecision stay in bond-initiation (code: vbrainFeedExtras, VILLAGER-BRAIN Phase 4)
 //   - vbrain_duty_candidates: unassigned villagers get DUTY ads from believed village needs (objResourceBelief → forage/cook/water) and combat/social/explore opportunity (heard danger → patrol, known prey/pantry → hunt, teachable knowledge → teach, unmapped haven ring → scout); player/convo assignTask stays a binding commitment — assigned people get no competing duty ads (code: dutyFeedCands, vbrainFeedExtras, VILLAGER-BRAIN Phase 6)
 //   - vbrain_duty_pick: when a DUTY extra is top-scoring vs the core lottery pick, it becomes the dawn commitment (duty_top_score); align maps forage/water/cook/hunt/patrol/teach/scout to real objectives — never calls assignTask (code: vbrainScorePick, vbrainAlignObjective, VILLAGER-BRAIN Phase 6)
-//   - vbrain_duty_respects_garden_keeper: standing village.gardenKeeper gets no DUTY ads and cannot duty_top_score override — caretaker order stays at Haven (code: dutyFeedCands, vbrainScorePick)
+//   - vbrain_duty_respects_garden_keeper: standing village.gardenKeeper gets no DUTY ads and cannot duty_top_score override on a day the beds have work (gardenWorkDue) — caretaker order stays at Haven; on other days the keeper's hands go to food work like anyone's (w9 2026-12-18, gardens from real rates) (code: dutyFeedCands, vbrainScorePick, keeperHeld)
 //   - vbrain_duty_combat_social: hunt/patrol/teach/scout DUTY ads honor vbrainDisableCombatSocialDuty failing control; same duty_top_score / gardenKeeper / assign_standing seams as survival DUTY (code: dutyFeedCands, VILLAGER-BRAIN Phase 6)
 //   - vbrain_assign_standing: obeyed standing assignTask / conversation orders feed as ASSIGN extras and win the dawn commitment (assign_standing); scorer honors the order — not a parallel decider; obedience gate unchanged (code: assignFeedCand, vbrainScorePick, vbrainAlignObjective, VILLAGER-BRAIN Phase 6)
 //   - vbrain_commitment: the dawn pick writes a commitment record the same day so midday agency honors it instead of rolling again (code: vbrainScorePick, vbrainCommit)
@@ -443,11 +443,11 @@
         ? ((self.state.village.assignments || {})[vid] || null) : null;
       if (asg && asg.task && asg.task !== 'rest') return out;
     } catch (e) {}
-    // Standing garden caretaker — keep them at Haven; DUTY must not pull them.
+    // Standing garden caretaker — keep them at Haven on a day the beds have
+    // work; DUTY must not pull them then (keeperHeld).
     try {
-      var gk = ((self.state || {}).village || {}).gardenKeeper;
-      if (gk && gk === vid) return out;
-    } catch (e) {}
+      if (keeperHeld(self, vid)) return out;
+    } catch (e) { brainWarn('duty keeper', e); }
     try {
       var vpDead = self.vpOf ? self.vpOf(vid) : null;
       if (vpDead && vpDead.dead) return out;
@@ -659,10 +659,16 @@
     b.origin = originTierOf(self, vid);
     b.grow = growthBelief(self, vid);
     try {
-      var gk = ((self.state || {}).village || {}).gardenKeeper;
-      b.gardenKeeper = !!(gk && gk === vid);
+      b.gardenKeeper = keeperHeld(self, vid);
     } catch (e) { b.gardenKeeper = false; }
     return b;
+  }
+  // The standing garden keeper is held at Haven only on a day the beds have
+  // work in them (gardenWorkDue; w9 2026-12-18 gardens from real rates).
+  function keeperHeld(self, vid) {
+    var gk = ((self.state || {}).village || {}).gardenKeeper;
+    if (!(gk && gk === vid)) return false;
+    return typeof self.gardenWorkDue !== 'function' || !!self.gardenWorkDue(vid);
   }
   // GROWTH (2026-11-14, the named-class regression): a villager knows their
   // own track XP — the System shows everyone their sheet — and wants the
@@ -1576,7 +1582,9 @@
       // emergency (a dry cistern) outscores it.
       try {
         var gkv = ((this.state || {}).village || {}).gardenKeeper;
-        if (gkv && gkv === vid && !standingAssignmentOf(this, vid)) {
+        // Only on a day the beds have work in them (gardenWorkDue): the rest of
+        // the time the keeper's hands go to the other food work (w9 2026-12-18).
+        if (gkv && gkv === vid && !standingAssignmentOf(this, vid) && (!this.gardenWorkDue || this.gardenWorkDue(vid))) {
           cands.push({
             kind: 'HAVEN_CHORE', chore: 'garden', w: 8, vbrainSrc: 'garden_keeper',
             considerations: [{ id: 'standing_order', raw: 1, note: 'garden keeper' }],

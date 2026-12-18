@@ -183,17 +183,15 @@ about 18.8k kcal, several times what real foragers bring home.
 | workFood.waterCarryL | (the duty's ~12 L) | 20 | One person carries one 20 L container per water run. |
 | workFood.walkOnParts | (none) | 0.5 | Walking on from a picked patch to the next costs half a part. |
 
-Sources. These are approximate, quoted from memory, and the page numbers are not checked:
-- Kaplan, Hill, Lancaster and Hurtado 2000, "A theory of human life history evolution", *Evolutionary Anthropology* 9:156-185.
-  - Adult forager production peaks at about 3,000-7,000 kcal a day.
-  - Most food comes from adults aged 20-50.
-- Marlowe 2010, *The Hadza*. Adults spend about 4-6 hours a day getting food.
-- Kelly 2013, *The Lifeways of Hunter-Gatherers*, chapter 3. Kelly covers:
-  - return rates by resource;
-  - temperate-winter plant returns near zero;
-  - large game as lumpy and unreliable.
-- Binford 2001, *Constructing Frames of Reference*. Cold seasons are carried on stored food.
-- A 20 L container is the standard water carry.
+Sources. These were first quoted from memory. They were checked on 2026-12-18. Marks: [V] verified in the source; [V2] verified at second hand (another paper quoting it); [U] not verified.
+- Kaplan, Hill, Lancaster and Hurtado 2000, "A theory of human life history evolution", *Evolutionary Anthropology* 9(4):156-185, Table 2 p.162 [V].
+  - Adult men produce 2,412-8,089 kcal a day across the forager groups, and women 916-4,397. This corrects the 3,000-7,000 quoted from memory.
+  - Most food comes from adults aged 20-50 [U]: the paper's argument, but this figure was not checked.
+- Marlowe 2010, *The Hadza*, p.120 [V2, via Kraft et al. 2021]: Hadza women forage about 4.1 hours a day and men about 6.1.
+- Kelly 2013, *The Lifeways of Hunter-Gatherers*: Table 3-4 (p.54) lists return rates by resource [V that the table exists]. Its values are [U]. The return rates used instead are Simms 1985 (Great Basin) [V]: deer 17,971-31,450 kcal an hour, cattail root 128-267.
+  - Temperate-winter plant returns near zero, and large game as lumpy and unreliable, are [U] as Kelly's words.
+- Binford 2001, *Constructing Frames of Reference*: cited by others for stored food carrying cold seasons [V2]. The book was not read [U].
+- A 20 L container is the standard water carry [U: a common jerrycan size, not from a source].
 
 ### 2. Why villages starved at real returns, and the people fixes
 
@@ -390,3 +388,78 @@ The fix belongs to the garden lane, and the coordinator ruled out moving the thr
 - beds the size of a real household plot;
 - tending as part of a day.
 Both are design calls on bed size against keeper labour. Nothing in the garden was tuned here, and no goal seed was used to set a number.
+
+### 8. Gardens from real rates (lead's follow-up, 2026-12-18)
+
+The lead would not merge with gardens-worth-it slipped. The cause was in the garden data. Like forage, it was unrealistic. Steve's words, which the revamp follows:
+- "Revamp garden entirely."
+- "It seems like garden rows/number should upgrade with haven size."
+- "IRL things take too long to grow so we need to account for that reality."
+- "Gardens are only a little effective without a character who has invested in gardening abilities etc."
+- "Gardens need to be worth it if they're going to take that long and require so much care."
+
+What changed (src/data/gardening.json schema 2, gardenCultivation.js, the game.js garden actions and keeper duty, villager-brain.js keeper candidate):
+
+| Part | Before | Now |
+|---|---|---|
+| A bed | an abstract plot; 2/4/6/9 by Haven tier | a 40 m2 household plot. Beds are the tier's, plus one for every 4 living residents, up to 12. |
+| Yield | profile units x yieldScale (set by sim), x codex level; the keeper took 0.8 x competence x trust | kgM2 (real low-input fresh yield) x kcal per 100 g x 10 x 40 m2, then weeds, practices, dry spell and magic |
+| Growth | calendar days, winter or not | growing-days by the season's warmth: hot/warm/mild 1, cool 0.5, cold/frozen 0. Tender crops die in the cold. The sow choice forecasts the ripe day through the seasons ahead. |
+| Skill | none (the 0.8 x competence haircut) | practices, each its own cause: spacing x1.15 and seed x1.3 from whoever sowed; pest care x1.2 from whoever weeded; an unwatered dry spell costs up to half. They come from a farmer's or gardener's trade, or from 1/3/5/8 harvests brought in. A plain hand gets the plain low-input yield. |
+| Labour | sow, tend and harvest 16 ticks each; tend every day; the keeper held at Haven every day | sow/weed/harvest are 42/22/36% of the crop's person-days per m2 (the player pays in time). Weeds come due 12-14 days after the last weeding. The keeper spends a day in the rows only when the beds have work; on other days they get food-work ads like anyone. |
+| Storage | every garden harvest spoiled in 3 days in the store | a stored crop keeps keepDays (sweet potato 120, yam 180, temperate roots 30, taro 21), never less than the plant's own shelf life. Cassava and sunchoke wait in the ground while the store is full. A bed bigger than the pack: the player carries what fits, and the rest stays ripe for the next trip or the keeper. |
+| Magic | Green Thumb/Whisper growth days and yield multipliers | unchanged (an alien ability; "Keep the whole game") |
+
+What a bed gives (40 m2, weeded, from the data):
+
+| Crop | Growing-days | kg/m2 | kcal/100 g | Plain bed kcal | Labour (person-days) | kcal per labour-day | Gardener's bed (spacing, seed, pests) | Keeps |
+|---|---|---|---|---|---|---|---|---|
+| Dandelion (shoots) | 35, again 21 | 0.25 | 35 | 3,500 | 0.40 | 8,750 | 6,279 | its own 2 days |
+| Burdock | 105 | 1.0 | 72 | 28,800 | 1.20 | 24,000 | 51,667 | 30 days |
+| Sunchoke | 150 | 1.0 | 73 | 29,200 | 1.20 | 24,333 | 52,385 | 30, or in the ground 120 |
+| Groundnut | 365 | 0.6 | 90 | 21,600 | 1.20 | 18,000 | 38,750 | 30 days |
+| Sweet potato (tender) | 120 | 0.7 | 86 | 24,080 | 1.70 | 14,165 | 43,200 | 120 days cured |
+| Cassava (tender) | 270 | 0.82 | 160 | 52,480 | 0.68 | 77,176 | 94,149 | 3 days lifted, 365 in the ground |
+| Taro (tender) | 240 | 0.69 | 112 | 30,912 | 1.40 | 22,080 | 55,456 | 21 days |
+| Cushcush yam (tender) | 240 | 0.84 | 118 | 39,648 | 1.40 | 28,320 | 71,129 | 180 days |
+
+A labour-day in a bed pays far more than a forage day (about 3,000-5,000 kcal). This is real: cultivation's hourly return beats foraging (Kraft 2021; Bowles 2011, below). Two limits keep gardens "only a little effective" without investment:
+- Area. 5 plain burdock beds give about 144,000 kcal a season. A Haven of 14 eats about 28,000 kcal a day, so that is about 5 days of food.
+- Time. Nothing ripens for months, and nothing grows in winter. A gardener's trade, harvests and green magic are what move it.
+
+The labour figure counts only the bed's crop work. It leaves out land clearing (the 64-tick break-ground is separate), travel and processing, which Kraft's figures include.
+
+Sources, with check status: [V] verified in the source; [V2] verified at second hand; [S] a secondary or extension source; [U] not verified.
+- Plot size [V2]: home gardens average 61 m2 in Bangladesh and 20 m2 for promoted gardens in Chile (Marsh, FAO *Food, Nutrition and Agriculture* 22). Hanunoo swiddens are about 0.5 ha a family. 40 m2 is our choice inside that range.
+- Yields:
+  - FAOSTAT via Our World in Data [V]: sweet potato 12.6 t/ha (world) and 7.0 (Africa); cassava 8.2 (Africa); taro about 6.9; yam 8.4. We use these low-input figures.
+  - Sunchoke 10-20 t/ha on poor soil, and burdock about 10 t/ha: extension sources [S].
+  - Groundnut (Apios) 0.6 kg/m2: our estimate [U].
+  - Greens 0.25 kg/m2 a cut: our estimate below amaranth's 11-28 t/ha over several cuts [S].
+- Energy per 100 g, USDA SR [V]:
+  - sweet potato 86, cassava 160, taro 112, yam 118, sunchoke 73, burdock 72;
+  - strawberry 32, muscadine 57, lambsquarters 43, amaranth leaves 23.
+- Maturity [V]: sweet potato about 4 months; cassava 6-18 months; taro 8-12 months. Burdock 90-120 days [S].
+- Storage:
+  - [V]: sweet potato cured up to a year (3-4 months in the tropics); cassava spoils within about 3 days once lifted and keeps up to 24 months in the ground; taro keeps 2-4 weeks at 20 C; yam keeps up to 6 months in a barn; sunchoke is left in the field over winter.
+  - Temperate roots 30 days in a cool store: our estimate [U].
+- Labour:
+  - cassava 173-222 person-days/ha (Nweke, COSCA) [V2];
+  - sweet potato 2,550 person-hours/ha (Nakano 2012) [V2];
+  - yam 300-400 person-days/ha [U];
+  - taro not found (we use 350, [U]);
+  - burdock, sunchoke and groundnut 300 person-days/ha: our estimate [U].
+  - The sow/weed/harvest shares come from cassava without land clearing: seedbed 41 + planting 32, weeding 38, harvest 62 person-days/ha (Nweke, *The Cassava Transformation*, Table 4) [V2].
+- Weeds [V2]: season-long weeds cost sweet potato 65-88% and cassava about 70% (Cooper et al. 2024; Ekeleme et al. 2021). Our floor is 30% of the harvest, after 58 weedy growing-days. The 14-day grace is our estimate [U].
+- Practices [V2]:
+  - spacing +16% (cassava, Nwokoro 2021) and +10-20% (sweet potato, Liang 2023);
+  - pest and disease losses of 12-82% (cassava mosaic) and up to 80-100% (sweet potato weevil);
+  - clean planting material: 15.0 vs 2.7 t/ha for sweet potato (Namanda 2019);
+  - drought costs cassava 59% (Orek 2020) and sweet potato 49% (Solis 2014).
+  - Our factors are set below these ranges because the losses overlap.
+  - Watering takes 0.0018 person-days per m2 per dry day. That is our estimate of carrying about 25 mm a week [U].
+- Season growth rates (cool 0.5, cold 0): our estimate [U]. Most crops do not grow below about 5-10 C.
+- Cultivation against foraging:
+  - Kraft et al. 2021, *Science* 374:eabf0130 [V]: horticulture gave about 1.5-2x the daily and hourly returns; 2,162 vs 729 kcal an hour; 7,520 vs 3,061 kcal a day; 4.1 vs 4.5 hours a day.
+  - Bowles 2011, *PNAS* 108(12):4760 [V]: early cultivation 1,041 kcal an hour against foraging 1,662.
+  - The two disagree on whether early farming paid more an hour. Ours sits on Kraft's side for the bed's own labour, with all the waiting.

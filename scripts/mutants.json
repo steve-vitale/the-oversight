@@ -5,9 +5,9 @@
    "id": "garden-weeds-kill-in-six",
    "area": "gardens",
    "why": "the old chore: six untended days kill a crop",
-   "file": "src/js/game.js",
-   "find": "if (p.weeds >= care.untendedDeathDays) {",
-   "replace": "if (p.weeds >= 6) {",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if ((p.weeds || 0) >= care.untendedDeathDays) died.push",
+   "replace": "if ((p.weeds || 0) >= 6) died.push",
    "checks": [
     {
      "cmd": "scripts/test-garden-revamp.js"
@@ -149,8 +149,8 @@
    "area": "gardens",
    "why": "the sow choice gives a duration as if it were the day",
    "file": "src/js/gardenCultivation.js",
-   "find": "ripeDay: day() + p.maturityDays",
-   "replace": "ripeDay: p.maturityDays",
+   "find": "ripeDay: Number.isFinite(fc.days) ? day() + fc.days : null",
+   "replace": "ripeDay: Number.isFinite(fc.days) ? fc.days : null",
    "checks": [
     {
      "cmd": "scripts/test-garden-revamp.js"
@@ -688,10 +688,10 @@
   {
    "id": "brain-pulls-garden-keeper",
    "area": "brain",
-   "why": "DUTY pulls the standing garden keeper away from Haven",
+   "why": "DUTY pulls the standing garden keeper away from Haven on a day the beds have work",
    "file": "src/js/villager-brain.js",
-   "find": "if (gk && gk === vid) return out;",
-   "replace": "void gk;"
+   "find": "if (keeperHeld(self, vid)) return out;",
+   "replace": "void keeperHeld;"
   },
   {
    "id": "brain-dead-take-duty",
@@ -3320,10 +3320,10 @@
   {
    "id": "garden-harvest-ignores-gardener",
    "area": "gardens",
-   "why": "a lean-season bed gives the same whoever works it",
-   "file": "src/js/game.js",
-   "find": "const delivered=Math.round(this.plotYieldKcal(p) * 0.8 * eff);",
-   "replace": "const delivered=Math.round(this.plotYieldKcal(p) * 0.8);",
+   "why": "a bed gives the same whoever sowed it: the gardener's spacing and seed do nothing",
+   "file": "src/js/gardenCultivation.js",
+   "find": "practices:{spacing:!!prac.spacing, seed:!!prac.seed, pests:false, water:false} });",
+   "replace": "practices:{spacing:false, seed:false, pests:false, water:false} });",
    "checks": [
     {
      "cmd": "scripts/test-garden-keeper-cover.js"
@@ -6156,6 +6156,266 @@
    "checks": [
     {
      "cmd": "scripts/test-rolls-to-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-beds-ignore-people",
+   "area": "gardens",
+   "why": "Haven's people open no beds: only its tier counts",
+   "file": "src/js/gardenCultivation.js",
+   "find": "] + this.gardenPeopleBeds();",
+   "replace": "];",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-beds-count-dead",
+   "area": "gardens",
+   "why": "the dead still open beds",
+   "file": "src/js/gardenCultivation.js",
+   "find": "const p = this.getPerson(id); return p && !p.dead;",
+   "replace": "return !!this.getPerson(id);",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-beds-no-cap",
+   "area": "gardens",
+   "why": "beds grow past maxBeds",
+   "file": "src/js/gardenCultivation.js",
+   "find": "Math.min((r.maxBeds || tierCap) - tierCap, ",
+   "replace": "Math.min(99, ",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-grows-in-winter",
+   "area": "gardens",
+   "why": "a crop grows the same in every season",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return temp && g[temp] != null ? g[temp] : 1;",
+   "replace": "return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-tender-survives-frost",
+   "area": "gardens",
+   "why": "a tender crop lives through the cold",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (!profile?.tender) return false;",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-forecast-ignores-winter",
+   "area": "gardens",
+   "why": "the sow choice says maturityDays from now as if no winter lay ahead",
+   "file": "src/js/gardenCultivation.js",
+   "find": "const fc = this.gardenForecast(p, p.maturityDays, day());",
+   "replace": "const fc = { days: p.maturityDays, frost: false };",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-weeds-before-grace",
+   "area": "gardens",
+   "why": "weeds grow on a bed weeded within the grace days",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (d - (p.lastTend || 0) > care.weedGraceDays) p.weeds",
+   "replace": "if (d - (p.lastTend || 0) > 1) p.weeds",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-pests-anyone",
+   "area": "gardens",
+   "why": "any hand's weeding brings pest care",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (prac.pests) plot.practices",
+   "replace": "if (true) plot.practices",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-dry-free",
+   "area": "gardens",
+   "why": "a dry spell nobody waters through costs nothing",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return f * (1 - (P.drySpellLoss || 0) * dryShare);",
+   "replace": "return f;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-water-nobody",
+   "area": "gardens",
+   "why": "nobody carries water through a dry spell",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (prac.water && this.gardenDryToday(d)",
+   "replace": "if (false && this.gardenDryToday(d)",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-harvests-teach-nothing",
+   "area": "gardens",
+   "why": "bringing in harvests teaches a plain hand nothing",
+   "file": "src/js/gardenCultivation.js",
+   "find": "for (const [k, need] of Object.entries(P.byHarvests || {})) if (n >= need) out[k] = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-sow-free",
+   "area": "gardens",
+   "why": "sowing a bed takes a moment, not its share of the crop's work",
+   "file": "src/js/game.js",
+   "find": "this.tickAction(Math.max(16, Math.min(384, Math.round(sowWork * 384))));",
+   "replace": "this.tickAction(16);",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-every-day",
+   "area": "gardens",
+   "why": "the keeper spends a day in the rows whether or not the beds have work",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if(!this.gardenWorkDue(vid))return;",
+   "replace": "if(false)return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-held-every-day",
+   "area": "gardens",
+   "why": "the keeper is held at Haven every dawn whether or not the beds have work",
+   "file": "src/js/villager-brain.js",
+   "find": "&& !standingAssignmentOf(this, vid) && (!this.gardenWorkDue || this.gardenWorkDue(vid))) {",
+   "replace": "&& !standingAssignmentOf(this, vid)) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-never-forages",
+   "area": "gardens",
+   "why": "the keeper gets no food-work ads even on a day the beds have no work",
+   "file": "src/js/villager-brain.js",
+   "find": "return typeof self.gardenWorkDue !== 'function' || !!self.gardenWorkDue(vid);",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-duty-dawn-candidates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-store-three-days",
+   "area": "gardens",
+   "why": "a stored crop spoils in three days whatever it is",
+   "file": "src/js/game.js",
+   "find": "spoilDay: day + (opts.keepDays > 0 ? Math.round(opts.keepDays) : 3) + _sgb,",
+   "replace": "spoilDay: day + 3 + _sgb,",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-ground-never-waits",
+   "area": "gardens",
+   "why": "a crop that keeps in the ground is lifted into a full store",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return !!(this.prodThrottleEngaged && this.prodThrottleEngaged());",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-ground-waits-forever",
+   "area": "gardens",
+   "why": "a crop waits in the ground past groundKeepDays",
+   "file": "src/js/gardenCultivation.js",
+   "find": "if (d - (plot.ripeOn || d) >= c.groundKeepDays) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-yield-not-area",
+   "area": "gardens",
+   "why": "a bed's food does not depend on its area",
+   "file": "src/js/gardenCultivation.js",
+   "find": "* (rules().plot?.m2 || 0) * rules().yieldScale",
+   "replace": "* 40 * rules().yieldScale",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-pack-takes-whole-bed",
+   "area": "gardens",
+   "why": "a bed bigger than the pack is carried whole, or nothing is",
+   "file": "src/js/gardenCultivation.js",
+   "find": "return Math.max(0, all - (plot.pickedUnits || 0));",
+   "replace": "return Math.max(0, all);",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-real-rates.js"
     }
    ]
   }

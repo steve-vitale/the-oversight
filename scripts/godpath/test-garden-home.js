@@ -62,6 +62,9 @@ const T = K.reporter('test-garden-home');
   const bed = G.gardenPlots()[0];
   G.gardenPlant(bed, plant.id, 1);
   const d = G.state.scholar.day;
+  // Sown long enough ago to have had its growing-days through the seasons
+  // (real seasons, w9 2026-12-18; day 1 was enough when crops grew in winter).
+  for (let k = 1; k < 800; k++) { bed.plantedDay = d - k; if (G.gardenGrowthNeed(bed) <= 0) break; }
   T.ok('the sown bed ripens at the new fire', G.plotRipe(bed, d), JSON.stringify({ plant: plant.id, day: d }));
   const packBefore = (G.state.scholar.inventory || []).length;
   const pantryBefore = G.pantryKcalLive(G.state.village);

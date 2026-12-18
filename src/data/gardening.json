@@ -1,26 +1,42 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "_doc": "Gardens from real rates (w9 2026-12-18; Steve: \"Revamp garden entirely.\", \"Gardens need to be worth it if they're going to take that long and require so much care.\", \"IRL things take too long to grow so we need to account for that reality. Gardens are only a little effective without a character who has invested in gardening abilities etc.\", \"It seems like garden rows/number should upgrade with haven size.\"). A bed is a household plot of plot.m2. A harvest is kgM2 (fresh, low-input smallholder yield) x kcal100g x 10 x m2, times the care it got (weeds), the practices of whoever sowed and tended it (practices), a dry spell it was not watered through, and its magic. A crop grows only on days whose season it grows in (growth, by season temp); a tender crop dies at the first cold day. Work is real: a bed's labour per cycle is laborDaysM2 x m2 person-days, split sow / weed / harvest (labour). A stored crop (roots, cured sweet potato, yam) keeps keepDays in Haven's store, never less than the plant's own shelf life (plants.json spoilageDays), which is all greens and fruit keep; a crop that keeps in the ground (groundKeepDays) is lifted when Haven needs it. Sources and their check status: evidence/2026-12-17/work-food/README.md, Gardens from real rates. yieldScale stays 1: yields are not set by simulation. Planted crops from older saves keep their own numbers (cultivation version 1).",
   "capacityByTier": [2, 4, 6, 9],
+  "residentsPerBed": 4,
+  "maxBeds": 12,
+  "plot": {"m2": 40, "_doc": "One bed is a household plot: Bangladesh home gardens average 61 m2, promoted gardens in Chile 20 m2 (Marsh, FAO Food, Nutrition and Agriculture 22)."},
   "yieldScale": 1,
-  "care": {"weedLossPerDay": 0.1, "weedFloor": 0.4, "untendedDeathDays": 21, "warnAtWeeds": 3},
+  "labour": {"sow": 0.42, "weed": 0.22, "harvest": 0.36, "_doc": "Shares of a cycle's labour, from cassava labour without land clearing (Nweke, The Cassava Transformation in Africa, FAO, Table 4: seedbed 41 + planting 32, weeding 38, harvest 62 person-days/ha). A work-day is three of the day's four parts."},
+  "care": {"weedGraceDays": 14, "weedLossPerDay": 0.012, "weedFloor": 0.3, "untendedDeathDays": 90, "warnAtWeeds": 7, "_doc": "A bed weeded within weedGraceDays loses nothing; each weedy day after takes weedLossPerDay of the harvest down to weedFloor (season-long weeds cost sweet potato 65-88% and cassava about 70%: Cooper et al. 2024 Weed Sci. 72:267; Ekeleme et al. 2021 Crop Prot. 150:105810)."},
+  "practices": {
+    "spacing": 1.15, "pests": 1.2, "seed": 1.3,
+    "drySpellLoss": 0.5, "dryBelow": 0.85, "waterDaysM2": 0.0018,
+    "occupations": {"farmer": ["spacing", "seed", "pests", "water"], "gardener": ["spacing", "seed", "pests", "water"], "botanist": ["seed", "pests"], "herbalist": ["seed", "pests"]},
+    "byHarvests": {"spacing": 1, "water": 3, "pests": 5, "seed": 8},
+    "_doc": "What a gardener does that a plain hand does not, each its own cause: spacing (cassava +16%, sweet potato +10-20%: Nwokoro et al. 2021; Liang et al. 2023), pest care (cassava mosaic -12 to -82%, sweet potato weevil up to 80-100%), selected clean planting material (virus-tested sweet potato vines 15.0 vs farmer-saved 2.7 t/ha: Namanda et al. 2019) and watering through a dry spell (drought cost cassava -59%, sweet potato -49%: Orek et al. 2020, Solis et al. 2014). A dry day is one whose season water is under dryBelow; watering a bed that day takes waterDaysM2 person-days per m2 (an estimate: about 25 mm a week carried from water near Haven, unverified). The factors are conservative and below the measured ranges, since the losses overlap. A plain hand gets the low-input yield. Practices come from a person's trade (occupations) or from the harvests they have brought in (byHarvests)."
+  },
+  "growth": {"hot": 1, "warm": 1, "mild": 1, "cool": 0.5, "cold": 0, "frozen": 0},
   "volunteer": {"skipSharing": ["selfish", "hoarder", "stingy", "grudging", "secretive"], "standIn": false},
   "sowHorizonDays": 120,
   "profiles": {
-    "shoots": {"maturityDays": 30, "regrowDays": 28, "units": 24, "singleHarvest": false},
-    "roots": {"maturityDays": 90, "regrowDays": 0, "units": 30, "singleHarvest": true},
-    "berries": {"maturityDays": 180, "regrowDays": 45, "units": 40, "singleHarvest": false},
-    "woody": {"maturityDays": 730, "regrowDays": 60, "units": 40, "singleHarvest": false}
+    "shoots": {"maturityDays": 35, "regrowDays": 21, "units": 24, "singleHarvest": false, "kgM2": 0.25, "kcal100g": 35, "laborDaysM2": 0.01, "tender": false},
+    "roots": {"maturityDays": 120, "regrowDays": 0, "units": 30, "singleHarvest": true, "kgM2": 0.7, "kcal100g": 80, "laborDaysM2": 0.035, "keepDays": 30, "tender": false},
+    "berries": {"maturityDays": 365, "regrowDays": 365, "units": 40, "singleHarvest": false, "kgM2": 0.3, "kcal100g": 40, "laborDaysM2": 0.02, "tender": false},
+    "woody": {"maturityDays": 730, "regrowDays": 365, "units": 40, "singleHarvest": false, "kgM2": 0.5, "kcal100g": 57, "laborDaysM2": 0.02, "tender": false}
   },
   "plants": {
-    "muscadine": {"maturityDays": 365, "regrowDays": 45, "units": 40, "singleHarvest": false},
-    "cattail": {"maturityDays": 90, "regrowDays": 30, "units": 24, "singleHarvest": false},
-    "wild_strawberry": {"maturityDays": 120, "regrowDays": 30, "units": 32, "singleHarvest": false},
-    "woodland_strawberry": {"maturityDays": 120, "regrowDays": 30, "units": 32, "singleHarvest": false},
-    "sweet_cassava": {"maturityDays": 270, "regrowDays": 0, "units": 20, "singleHarvest": true},
-    "bitter_cassava": {"maturityDays": 270, "regrowDays": 0, "units": 20, "singleHarvest": true},
-    "sweet_potato": {"maturityDays": 100, "regrowDays": 0, "units": 30, "singleHarvest": true},
-    "taro": {"maturityDays": 180, "regrowDays": 0, "units": 24, "singleHarvest": true},
-    "cushcush_yam": {"maturityDays": 240, "regrowDays": 0, "units": 24, "singleHarvest": true}
+    "muscadine": {"maturityDays": 730, "regrowDays": 365, "units": 40, "singleHarvest": false, "kgM2": 0.8, "kcal100g": 57},
+    "cattail": {"maturityDays": 90, "regrowDays": 365, "units": 24, "singleHarvest": false, "kgM2": 0.3, "kcal100g": 25},
+    "wild_strawberry": {"maturityDays": 365, "regrowDays": 365, "units": 32, "singleHarvest": false, "kgM2": 0.2, "kcal100g": 32},
+    "woodland_strawberry": {"maturityDays": 365, "regrowDays": 365, "units": 32, "singleHarvest": false, "kgM2": 0.2, "kcal100g": 32},
+    "sweet_cassava": {"maturityDays": 270, "regrowDays": 0, "units": 20, "singleHarvest": true, "kgM2": 0.82, "kcal100g": 160, "laborDaysM2": 0.017, "keepDays": 0, "groundKeepDays": 365, "tender": true},
+    "bitter_cassava": {"maturityDays": 270, "regrowDays": 0, "units": 20, "singleHarvest": true, "kgM2": 0.82, "kcal100g": 160, "laborDaysM2": 0.017, "keepDays": 0, "groundKeepDays": 365, "tender": true},
+    "sweet_potato": {"maturityDays": 120, "regrowDays": 0, "units": 30, "singleHarvest": true, "kgM2": 0.7, "kcal100g": 86, "laborDaysM2": 0.0425, "keepDays": 120, "tender": true},
+    "taro": {"maturityDays": 240, "regrowDays": 0, "units": 24, "singleHarvest": true, "kgM2": 0.69, "kcal100g": 112, "laborDaysM2": 0.035, "keepDays": 21, "tender": true},
+    "cushcush_yam": {"maturityDays": 240, "regrowDays": 0, "units": 24, "singleHarvest": true, "kgM2": 0.84, "kcal100g": 118, "laborDaysM2": 0.035, "keepDays": 180, "tender": true},
+    "sunchoke": {"maturityDays": 150, "regrowDays": 0, "units": 30, "singleHarvest": true, "kgM2": 1.0, "kcal100g": 73, "laborDaysM2": 0.03, "keepDays": 30, "groundKeepDays": 120},
+    "burdock": {"maturityDays": 105, "regrowDays": 0, "units": 30, "singleHarvest": true, "kgM2": 1.0, "kcal100g": 72, "laborDaysM2": 0.03, "keepDays": 30},
+    "groundnut": {"maturityDays": 365, "regrowDays": 0, "units": 30, "singleHarvest": true, "kgM2": 0.6, "kcal100g": 90, "laborDaysM2": 0.03, "keepDays": 30}
   },
   "magic": {
     "growthByLevel": [0, 4, 8, 12],
