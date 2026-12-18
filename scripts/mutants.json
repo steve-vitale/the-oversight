@@ -12652,6 +12652,20 @@
     }
    ],
    "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Audit item 7: \"A one-option Haven ask every evening, Build shelter (+2, 10 wood) | 0.38/day | A nag with a single answer.\""
+  },
+  {
+   "id": "standing-patrol-is-the-watch",
+   "area": "brain",
+   "why": "a standing patrol ask sends the patroller on an explore trip of their own, so they miss the patrol and the night watch",
+   "file": "src/js/villager-brain.js",
+   "find": "        } else if (c.kind === 'ASSIGN' && dutyTask === 'patrol') {\n",
+   "replace": "        } else if (false) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-patrol-watch.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" A standing ask is the person's work each day until the player changes it (w13 round 2, agreed with w9); coordinator 2026-12-18: \"A patroller's night part is the watch; it is not a trip.\""
   }
  ]
 }
