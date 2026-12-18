@@ -5280,8 +5280,8 @@
    "area": "instruments",
    "why": "the probe counts a one-option menu as a decision, so chores read as choices (\"Decisions, not chores\")",
    "file": "scripts/fun-probe.js",
-   "find": "    if (uniq.length < 2) return;",
-   "replace": "    if (uniq.length < 1) return;",
+   "find": "    if (uniq.length < 2) return 'single';",
+   "replace": "    if (uniq.length < 1) return 'single';",
    "checks": [
     {
      "cmd": "scripts/test-fun-laws.js"
