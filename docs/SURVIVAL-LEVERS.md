@@ -10,11 +10,20 @@ the `body-*` mutants.
 | Lever | Read in | Before | Now |
 |---|---|---|---|
 | A field cost on an empty belly | game.js doAction('forage') sweep, cupboard and stash pry, cellInteract thorns and shifting rubble | the cost ran the bar negative (-50 from 10 kcal; -17 seen after fieldDo:patch), deepening the night's starvation deficit | spends what the belly holds and stops at 0, like every other paid action; hunger past empty is the night's starvation |
-| Letting an ability go that raised a cap | game.js recomputeActiveSynergies -> settleBodyCaps | Survivor let go left 110 of 100 health; Deep Reserves let go left 12,000 kcal on a 2,400 cap | only when a cap fell (a gained ability never trims a body already past a cap): health is held to the new maximum; the belly to its new cap, and the kcal over it are said aloud as burned away [needs-eyes: losing banked food when the bank shrinks is a design call] |
+| Letting an ability go that raised a cap | game.js recomputeActiveSynergies -> settleBodyCaps | Survivor let go left 110 of 100 health; Deep Reserves let go left 12,000 kcal on a 2,400 cap | only when a cap fell (a gained ability never trims a body already past a cap): health is held to the new maximum (lost capacity). The belly keeps the food already in it (the lead's call from canon, 2026-12-18; Steve: "go for realism without eing annoying"): the kcal over the new cap are said aloud, burn down by ordinary metabolism, and no intake raises a belly while it is over its cap (food.js bellyAfter, used by every intake that clamped to the cap; eat()'s own clamp no longer snaps it down). The detector flags a belly over its cap only when it rose |
 | A carcass past the pack's capacity | exploit-detector pack check | flagged over_cap (a 30 kg pirarucu on a 24 kg pack) | not a defect: a kill is never refused and its haul is paid by the burden tier (engine/calories.js burdenTier, 'straining' from 95%, Steve 2026-10-06 "weight is a calorie tax"); the detector leaves carcass weight out and still flags any other overload |
 
-Not covered: a relic's `health.max_add` lost on unequip, or a buff that
-raised a cap expiring, do not pass through recomputeActiveSynergies.
+Caps that fall outside the ability set (2026-12-18, agent/w14-r3): a bonded
+Come Home relic (+10 max health, relicEnhancements.json) unequipped rides in
+the pack and keeps its +10, so it cannot overflow. Molt, by hand or cheating
+death, healed to the maximum the shed relic gave (110 of 100); it now heals to
+the maximum of the skin that wears nothing. A relic gone by any other road is
+settled at the next action (tickAction calls settleBodyCaps; the Market God's
+Audit already recomputes). No status in statusEffects.json and no feast surge
+moves max health or the belly's cap, so no buff's expiry can leave the body
+over one. Proved in test-food-body-caps.js with controls and the body-molt-*,
+body-caps-not-settled-between-actions, body-relic-pack-loses-bonus and
+body-feast-raises-belly-cap mutants.
 
 ## Water and upkeep are people's work (2026-12-17, agent/w11)
 
@@ -38,7 +47,7 @@ this should be 'dice3 driven". Review items 5 and 18
 | Unmended wear | havenWork.js toolsFactor, villagerMealDay | none | wear is spread over everyone's kit: past 1 unit of unmended wear a head, every villager's work slows 10% a unit, at most 30%; a day's mending is worked once a worker-day's wear (14) has built up, or sooner once it slows hands |
 | An empty woodpile | havenUpkeepDay | none | a cold night: each resident at Haven loses 3 HP |
 | Hunger | havenUpkeepDay | none | while the pantry is under 2 days, the cistern and carriers wait; wood and mending go on |
-| Muster | havenUpkeepDay | none | the sheltered only mend and build inside; nobody is sent out for wood |
+| Muster | havenUpkeepDay, havenWoodlotOpen | none | (2026-12-18, the lead's call; the same rule as w12's partial muster) only work within the monster's reach stops. While no wave-4+ monster is within muster.yardReach (1) of Haven, wood is still cut: people lay in fire.musterKeepDays (6) days of burn, and at least muster.crewMin (2) go out. While one is in reach, nobody goes for wood and the hall burns the pile. There is no flat floor. The sheltered mend and build inside |
 | The bearer's water at home | game.js villageMeal, hallCup | the hall meal handed over a 1L bottle; drinking was a separate press | at the hall meal the bearer drinks clean cistern water, 1 L (+50) for each 50 short, none at 95+, never more than the cistern holds; no bottle, no tick, no roll. Drinking at Haven fell from about 1 press a game day to 0.02-0.12 (w13's press ledger, seeds 33001-33008). Steve 2026-12-17: "We want the player making decisions, not just grinding out resources constantly." |
 
 Set on tuning seeds 7201-7204 (play loop 100 days, capable 90 days; neither
@@ -62,9 +71,12 @@ reviewers' panel in the evidence, not here.
 
 On the reviewers' panel (evidence README) villages lost, pooled, went play
 loop 14/40 to 11/40 and capable 14/28 to 15/28; the villagers capable panel
-alone 4/16 to 8/16. Open: under the capable bot's long musters nobody is sent
-for wood, so a barred Haven can sit some 40 cold nights (vill/capable 7112,
-days 49-91). Not tuned yet; a taste call and a re-measure.
+alone 4/16 to 8/16. The open item here (no wood under long musters,
+vill/capable 7112) was answered on 2026-12-18 by the muster row above. Capable
+villages lost went from 14/28 to 13/28, and 7112 is now kept to the end. The 41
+cold nights left on 7112 all fall while a monster sits within one square of
+Haven (days 31-92). The 6-day lay-in is untuned; boiling burns most of it.
+Evidence: [evidence/2026-12-18/haven-muster](../evidence/2026-12-18/haven-muster/README.md).
 ## Food from work, refused food kept, bigger bins, fish by cause (2026-12-17, agent decisions)
 
 Steve 2026-12-17: "tie to work, but villagers are pursuing different path
