@@ -91,6 +91,21 @@ const T = K.reporter('test-world-causes');
   T.ok('a held place\'s holder beside them keeps its own ground: no crisis', !heldCrisis, String(cv.inner.crisisPress));
   G.removeWorldMonster(holder);
   fed(cv);
+  // A den beside them (a head on claimed ground and its brood) keeps its own
+  // ground too; one of it out on a raid, off its ground, is at their door.
+  const denCrisis = (away) => {
+    fed(cv);
+    const head = G.spawnWorldMonster(w2, cv.x, cv.y, {}); head.tx = cv.x; head.ty = cv.y; head.claimsGround = { x: cv.x, y: cv.y, day: day(), key: 'denT' };
+    const pup = G.spawnWorldMonster(w2, cv.x, cv.y, {}); pup.tx = cv.x; pup.ty = cv.y; pup.broodOf = 'denT';
+    pup.raidHome = away ? { x: cv.x + 5, y: cv.y + 5, key: 'denT' } : { x: cv.x, y: cv.y, key: 'denT' };
+    let c = false;
+    for (let i = 0; i < 20; i++) { nextDay(); G.foreignCrisisTick(); if (cv.crisis) c = true; }
+    G.removeWorldMonster(head); G.removeWorldMonster(pup);
+    return c;
+  };
+  const denHome = denCrisis(false), denAway = denCrisis(true);
+  T.ok('a den on its own ground beside them, back from its raid, is no crisis; one of it off its ground at their door is', !denHome && denAway, denHome + ' / ' + denAway);
+  fed(cv);
 
   // ---------------------------------------------------------------- 2
   T.section('2. a leader dies of something that happened to them');
@@ -151,6 +166,15 @@ const T = K.reporter('test-world-causes');
   v.visitors = []; v.strangerWord = 1;
   const next = G.considerStrangers();
   T.ok('a village whose people just came sends nobody yet; another fire\'s people come', !!next && next.fromVillage && next.fromVillage !== fv.id, next && next.fromVillage);
+  {
+    // Even when it is the only fire that knows Haven, and still starving.
+    const knowsAll = G.villageKnowsVillage;
+    G.villageKnowsVillage = (a, b) => b === 'haven' && a === fv.id;
+    v.visitors = []; v.strangerWord = 1;
+    const only = G.considerStrangers();
+    G.villageKnowsVillage = knowsAll;
+    T.ok('the only fire that knows Haven, its people just come, sends nobody else yet', !only || only.fromVillage !== fv.id, only && JSON.stringify({ f: only.fromVillage, road: only.road }));
+  }
   fv.famine = null;
   const hostileOf = (op) => {
     for (const o of ovs) { o.opinion = 0; o.lastVisitDay = 999; }
@@ -168,6 +192,47 @@ const T = K.reporter('test-world-causes');
   const hot = hostileOf(-60), warm0 = hostileOf(0);
   T.ok('a hard temper from a village that hates Haven comes hostile', !!hot && hot.hostile === true && hot.fromVillage === fv.id, hot && JSON.stringify({ h: hot.hostile, f: hot.fromVillage }));
   T.ok('CONTROL: the same people, from a village that does not, do not', !!warm0 && warm0.hostile === false);
+  // Villages take turns: the one whose people have not come in longest sends
+  // next, for its own reason, even while another is hungrier.
+  {
+    const quiet = ovs.find(o => o !== fv && o.roster.filter(p => p && p.alive !== false && (p.age | 0) >= 18).length >= 2);
+    for (const o of ovs) { o.opinion = 0; o.lastVisitDay = 999; o.famine = null; o.crisis = null; }
+    fv.famine = { since: day(), severity: 1 }; fv.lastVisitDay = day() - 30;
+    quiet.lastVisitDay = day() - 60;
+    for (const p of quiet.roster) delete p.visitedHaven;
+    v.visitors = []; v.strangerWord = 1;
+    const turn = G.considerStrangers();
+    T.ok('the village longest without sending anyone sends next, for its own reason, before a hungrier one', !!turn && turn.fromVillage === quiet.id && turn.type !== 'fleeing', turn && JSON.stringify({ f: turn.fromVillage, t: turn.type }));
+    quiet.lastVisitDay = day() - 10;
+    v.visitors = []; v.strangerWord = 1;
+    const turn2 = G.considerStrangers();
+    T.ok('CONTROL: once it has sent someone more lately, the hungry village\'s people come, fleeing', !!turn2 && turn2.fromVillage === fv.id && turn2.type === 'fleeing', turn2 && JSON.stringify({ f: turn2.fromVillage, t: turn2.type }));
+    fv.famine = null;
+  }
+  // With nothing pressing, the one who has not come yet comes, as who they
+  // are: a dealing temperament to trade while Haven has stores, anyone
+  // else curious.
+  {
+    const tv = ovs.find(o => o.roster.filter(p => p && p.alive !== false && (p.age | 0) >= 18).length >= 3);
+    for (const o of ovs) { o.opinion = 0; o.lastVisitDay = 999; o.famine = null; o.crisis = null; }
+    tv.lastVisitDay = null;
+    const leaderT = String(((G.ensureFaces(tv) || {}).leader || {}).name || '').split(' ')[0];
+    const ad = tv.roster.filter(p => p && p.alive !== false && (p.age | 0) >= 18 && String(p.name || '').split(' ')[0] !== leaderT);
+    const keepT = ad.map(p => p.temperament);
+    const realPantry = v.pantryKcal, realLive = G.pantryKcalLive;
+    G.pantryKcalLive = () => 999999;
+    ad.forEach((p, i) => { p.temperament = 'warm'; p.visitedHaven = 10 + i; });
+    ad[ad.length - 1].visitedHaven = null; ad[ad.length - 1].temperament = 'anxious';
+    v.visitors = []; v.strangerWord = 1;
+    const c1 = G.considerStrangers();
+    T.ok('the one who has not come yet comes; not a dealer, they come curious, though their village has dealers', !!c1 && c1.faceId === ad[ad.length - 1].id && c1.type === 'curious', c1 && JSON.stringify({ t: c1.type, who: c1.faceId === ad[ad.length - 1].id }));
+    tv.lastVisitDay = null;
+    v.visitors = []; v.strangerWord = 1;
+    const c2 = G.considerStrangers();
+    T.ok('next, the one who came longest ago, a dealer, comes to trade', !!c2 && c2.faceId === ad[0].id && c2.type === 'trader', c2 && JSON.stringify({ t: c2.type, who: c2.faceId === ad[0].id }));
+    ad.forEach((p, i) => { p.temperament = keepT[i]; });
+    G.pantryKcalLive = realLive; v.pantryKcal = realPantry;
+  }
 
   // ---------------------------------------------------------------- 5
   T.section('5. a hostile visitor acts only while Haven is thin at home');
@@ -246,24 +311,33 @@ const T = K.reporter('test-world-causes');
   G._havenStrain = realStrain; G.removeVillager = realRemove; G.familyArrivalTick = realFam; G.collapseMergeTick = realMerge; G.villageGrowthTick = realGrow; G.havenPointerTick = realPointer; G.foldOfferTick = realFold;
 
   // ---------------------------------------------------------------- 9
-  T.section('9. kin find Haven sooner when it is talked about');
-  const kinDays = (loud) => {
+  T.section('9. kin walk to Haven: from nearer, and to a Haven talked about, sooner');
+  const realRegion = G.state.region;
+  G.state.region = 'na_eastern_woodlands';
+  const kinDays = (loud, region, room) => {
     G.state.world = G.state.world || {};
     const owner = v.roster.find(id => id !== G.villagerId);
-    G.state.world.kin = [{ owner, name: 'Ada Kin', relation: 'sister', fate: 'scattered' }];
+    G.state.world.kin = [{ owner, name: 'Ada Kin', relation: 'sister', fate: 'scattered', region }];
     G.villageNotability = () => loud;
     const realGS = G.growthStatus;
-    G.growthStatus = () => ({ room: 3 });
-    const F = G.data.migration.family, dc = F.dailyChance;
-    F.dailyChance = 0.1;
-    let n = null;
-    for (let i = 1; i <= 30 && n == null; i++) { const r = G.familyArrivalTick(); if (r) n = i; }
-    F.dailyChance = dc; G.growthStatus = realGS;
+    let rm = room;
+    G.growthStatus = () => ({ room: typeof rm === 'function' ? rm() : rm });
+    const F = G.data.migration.family, hd = F.hopDays;
+    F.hopDays = 2;
+    let n = null, i = 0;
+    for (i = 1; i <= 60 && n == null; i++) { const r = G.familyArrivalTick(); if (r) n = i; }
+    F.hopDays = hd; G.growthStatus = realGS;
     v.roster = v.roster.filter(id => !/^kin_/.test(id));
     return n;
   };
-  const quietKin = kinDays(0), loudKin = kinDays(100);
+  const quietKin = kinDays(0, 'sa_amazon', 3), loudKin = kinDays(100, 'sa_amazon', 3);
   T.ok('a relative finds a Haven that is talked about sooner, and none on the first day', loudKin != null && quietKin != null && loudKin < quietKin && loudKin > 1, quietKin + ' vs ' + loudKin);
+  const nearKin = kinDays(0, 'na_plains', 3), farKin = kinDays(0, 'africa_sahel_savanna', 3);
+  T.ok('one scattered to the next region over comes before one from across the world', nearKin != null && farKin != null && nearKin < quietKin && quietKin < farKin, nearKin + ' < ' + quietKin + ' < ' + farKin);
+  let day0 = 0;
+  const waited = kinDays(0, 'na_plains', () => (++day0 > 20 ? 1 : 0));
+  T.ok('with no room they keep walking and wait at the edge: in on the first day there is room', waited === 21 && nearKin < 21, waited + ' (near alone ' + nearKin + ')');
+  G.state.region = realRegion;
 
   // ---------------------------------------------------------------- 10
   T.section('10. a fold offer waits for the word; the humble ask to merge first');

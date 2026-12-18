@@ -1445,21 +1445,47 @@
     // A scattered relative of a living Haven villager (state.world.kin) finds
     // their own way to Haven: "If they're out there, they're looking for me
     // too." They join; the kin entry is found. Never the Taken. No roll
-    // (Steve 2026-12-17): each day their search gets dailyChance x how loudly
-    // Haven is talked about on the roads (1 + villageNotability / 100) nearer,
-    // and at 1 they find it (while Haven has room: they wait for it).
+    // (Steve 2026-12-17): they walk. Each day a relative comes
+    // (1 + villageNotability / 100) / (hops x family.hopDays) of the way,
+    // where hops is how many regions lie between where they were scattered
+    // and Haven's (regions.json neighbors): one from the next region over
+    // comes first, one from across the world last, and all sooner when Haven
+    // is talked about on the roads. At 1 they find it, and wait for room.
+    _kinHops(from, to) {
+      var F = this._migRules().family || {};
+      var far = F.farHops || 6;
+      if (!from || !to) return far;
+      if (from === to) return 1;
+      var seen = {}; seen[from] = 0;
+      var q = [from];
+      while (q.length) {
+        var id = q.shift();
+        var r = this.regionDef ? this.regionDef(id) : null;
+        var ns = (r && r.neighbors) || [];
+        for (var j = 0; j < ns.length; j++) {
+          if (seen[ns[j]] != null) continue;
+          seen[ns[j]] = seen[id] + 1;
+          if (ns[j] === to) return Math.min(far, seen[ns[j]]);
+          q.push(ns[j]);
+        }
+      }
+      return far;
+    },
     familyArrivalTick() {
       var F = this._migRules().family || {};
       var w = this.state.world;
       var v = this.state.village || {};
-      if (!w || !Array.isArray(w.kin) || !(F.dailyChance > 0)) return null;
+      if (!w || !Array.isArray(w.kin) || !(F.hopDays > 0)) return null;
+      var roster = v.roster || [];
+      var loud = 0;
+      try { loud = this.villageNotability ? this.villageNotability() : 0; } catch (e) { console.warn('[membership] kin word', e && e.message); }
+      var home = this.state.region || null;
       // Kin wait for room like every newcomer (the draw rule): a family-seeker
       // walking into a Haven already sleeping people rough overcrowded it and
       // broke the village on seeded runs (2026-11-18, person-trust panel).
+      // They keep walking while there is none; they wait at the edge.
       var kinRoom = 0;
       try { kinRoom = this.growthStatus().room; } catch (e) { console.warn('[membership] kin room', e && e.message); }
-      if (kinRoom <= 0) return null;
-      var roster = v.roster || [];
       for (var i = 0; i < w.kin.length; i++) {
         var k = w.kin[i];
         if (!k || k.found || k.fate !== 'scattered' || roster.indexOf(k.owner) < 0) continue;
@@ -1467,10 +1493,9 @@
         var dead = false;
         try { dead = this.deadMarked ? !!this.deadMarked(k.owner) : false; } catch (e) { console.warn('[membership] kin owner', e && e.message); }
         if (dead) continue;
-        var loud = 0;
-        try { loud = this.villageNotability ? this.villageNotability() : 0; } catch (e) { console.warn('[membership] kin word', e && e.message); }
-        k.search = (k.search || 0) + F.dailyChance * (1 + loud / 100);
-        if (k.search < 1) continue;
+        var hops = this._kinHops(k.region, home);
+        if ((k.search || 0) < 1) k.search = (k.search || 0) + (1 + Math.max(0, loud) / 100) / (Math.max(1, hops) * F.hopDays);
+        if (k.search < 1 || kinRoom <= 0) continue;
         var day = (this.state.scholar || {}).day || 0;
         var nid = 'kin_' + String(k.owner) + '_' + i;
         if (roster.indexOf(nid) >= 0) continue;

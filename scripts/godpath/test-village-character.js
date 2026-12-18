@@ -105,16 +105,16 @@ const K = require('./lib'), T = K.reporter('village-character');
     const owner = G.state.village.roster.find(id => id !== G.villagerId);
     w.kin = [{ owner, name: 'Rosa Alvarez', relation: 'sister', region: 'elsewhere', fate: 'scattered', found: false },
              { owner, name: 'Ben Alvarez', relation: 'son', region: null, fate: 'taken', found: false }];
-    R.family.dailyChance = 1;
+    R.family.hopDays = 0.1; // a day's walk even from farthest (w8 2026-12-17: kin walk, no roll)
     const h0 = G.state.village.roster.length;
     const nid = G.familyArrivalTick();
     T.ok('a scattered sister walks in and joins Haven', !!nid && G.state.village.roster.length === h0 + 1 && w.kin[0].found === true, String(nid));
     T.ok('the reunion is said aloud, naming both', said.some(l => l.includes('Rosa Alvarez') && l.includes('sister')));
     T.ok('the Taken never walk in', G.familyArrivalTick() === null && w.kin[1].found === false);
     w.kin[0].found = false; G.state.village.roster.splice(G.state.village.roster.indexOf(nid), 1);
-    R.family.dailyChance = 0;
-    T.ok('CONTROL: at chance 0 no one comes', G.familyArrivalTick() === null);
-    R.family.dailyChance = 1;
+    R.family.hopDays = 0;
+    T.ok('CONTROL: with no walking (hopDays 0) no one comes', G.familyArrivalTick() === null);
+    R.family.hopDays = 0.1; // a day's walk even from farthest (w8 2026-12-17: kin walk, no roll)
     w.kin = [{ owner: G.villagerId, name: 'Lena Moss', relation: 'mother', region: 'elsewhere', fate: 'scattered', found: false }];
     T.ok("the bearer's own kin never walk in (the Long Way Home seeks them)", G.familyArrivalTick() === null && w.kin[0].found === false);
     // Kin wait for room like every newcomer (2026-11-18): a full Haven sleeps
@@ -127,7 +127,7 @@ const K = require('./lib'), T = K.reporter('village-character');
     const nid2 = G.familyArrivalTick();
     T.ok('CONTROL: with room she walks in', !!nid2 && w.kin[0].found === true, String(nid2));
     if (nid2) G.state.village.roster.splice(G.state.village.roster.indexOf(nid2), 1);
-    R.family.dailyChance = 0;
+    R.family.hopDays = 0;
   }
 
   T.section('a village about to collapse combines with Haven');

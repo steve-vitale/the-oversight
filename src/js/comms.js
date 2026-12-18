@@ -878,8 +878,14 @@
         var defs = ((this.data || {}).monsters) || [];
         for (var k = 0; k < ms.length; k++) {
           var m = ms[k];
-          // A holder keeps its own place and comes to nobody's door.
+          // A holder keeps its own place and comes to nobody's door; so does
+          // a den's head and brood on the ground it claimed (raidSources):
+          // they raid Haven, not the fire beside them (one out on a raid,
+          // off its own ground, still counts). Counting them kept a
+          // village next to a den in crisis for good (68% of village-days on
+          // 63001-63008, w8 2026-12-17; the old roll gave a few per cent).
           if (!m || (m.hp | 0) <= 0 || m.tx == null || m.holds) continue;
+          if ((m.claimsGround || m.broodOf) && (!m.raidHome || (m.raidHome.x === m.tx && m.raidHome.y === m.ty))) continue;
           if (Math.max(Math.abs(m.tx - ov.x), Math.abs(m.ty - ov.y)) > (C.reach != null ? C.reach : 1)) continue;
           var d = null;
           for (var q = 0; q < defs.length; q++) if (defs[q].id === m.id) { d = defs[q]; break; }

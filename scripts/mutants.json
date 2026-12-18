@@ -1280,8 +1280,8 @@
    "area": "conversation",
    "why": "a deal does not stop raids",
    "file": "src/js/game.js",
-   "find": "if (!c.deal && c.tension >= 70 && (ov.trust || 0) < 15 && Math.random() < 0.08) {",
-   "replace": "if (c.tension >= 70 && (ov.trust || 0) < 15 && Math.random() < 0.08) {",
+   "find": "        if (c.deal || c.tension < 70 || (ov.trust || 0) >= 15) { c.raidMind = 0; c.torchSeen = false; }",
+   "replace": "        if (c.tension < 70 || (ov.trust || 0) >= 15) { c.raidMind = 0; c.torchSeen = false; }",
    "checks": [
     {
      "cmd": "scripts/test-commons-deal.js 7 engine"
@@ -5194,8 +5194,8 @@
    "area": "brain",
    "why": "a village in famine sends nobody fleeing",
    "file": "src/js/betrayal.js",
-   "find": "      if (ov.famine || ov.crisis) types.push('fleeing');",
-   "replace": "      if (false) types.push('fleeing');",
+   "find": "      if (ov.famine || ov.crisis) type = 'fleeing';",
+   "replace": "      if (ov.crisis) type = 'fleeing';",
    "checks": [
     {
      "cmd": "scripts/godpath/test-world-causes.js"
@@ -5274,8 +5274,8 @@
    "area": "brain",
    "why": "kin find Haven no sooner when it is talked about",
    "file": "src/js/membership.js",
-   "find": "        k.search = (k.search || 0) + F.dailyChance * (1 + loud / 100);",
-   "replace": "        k.search = (k.search || 0) + F.dailyChance * (1 + 0 / 100);",
+   "find": "        if ((k.search || 0) < 1) k.search = (k.search || 0) + (1 + Math.max(0, loud) / 100) / (Math.max(1, hops) * F.hopDays);",
+   "replace": "        if ((k.search || 0) < 1) k.search = (k.search || 0) + (1 + Math.max(0, 0) / 100) / (Math.max(1, hops) * F.hopDays);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-world-causes.js"
@@ -5397,6 +5397,97 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-kin-hops-blind",
+   "area": "brain",
+   "why": "a relative scattered across the world finds Haven as soon as one from the next region over",
+   "file": "src/js/membership.js",
+   "find": "        var hops = this._kinHops(k.region, home);",
+   "replace": "        var hops = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-kin-stops-walking",
+   "area": "brain",
+   "why": "a relative stops walking while Haven has no room, instead of waiting at the edge",
+   "file": "src/js/membership.js",
+   "find": "        if ((k.search || 0) < 1) k.search = (k.search || 0) +",
+   "replace": "        if (kinRoom > 0 && (k.search || 0) < 1) k.search = (k.search || 0) +",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-stranger-rank-first",
+   "area": "brain",
+   "why": "one hungry village sends nearly every visitor; the others never get a turn",
+   "file": "src/js/betrayal.js",
+   "find": "      if (!best || last < best.last || (last === best.last && RANK[type] > RANK[best.type])) best = { type, ov, face, last };",
+   "replace": "      if (!best || RANK[type] > RANK[best.type] || (RANK[type] === RANK[best.type] && last < best.last)) best = { type, ov, face, last };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-crisis-den-at-door",
+   "area": "brain",
+   "why": "a den resting on its own ground beside a village keeps that village in crisis for good",
+   "file": "src/js/comms.js",
+   "find": "          if ((m.claimsGround || m.broodOf) && (!m.raidHome || (m.raidHome.x === m.tx && m.raidHome.y === m.ty))) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-crisis-den-raid-unseen",
+   "area": "brain",
+   "why": "a den member out on a raid, off its own ground, is not at the door of the village it stands beside",
+   "file": "src/js/comms.js",
+   "find": "          if ((m.claimsGround || m.broodOf) && (!m.raidHome || (m.raidHome.x === m.tx && m.raidHome.y === m.ty))) continue;",
+   "replace": "          if (m.claimsGround || m.broodOf) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-stranger-any-dealer-trades",
+   "area": "brain",
+   "why": "a village with one dealer sends only traders, whoever comes",
+   "file": "src/js/betrayal.js",
+   "find": "        type = haven >= (SC.traderPantry || 0) && (SC.entrepreneurial || []).indexOf(face.temperament) >= 0 ? 'trader' : 'curious';",
+   "replace": "        type = haven >= (SC.traderPantry || 0) && adults.some(p => (SC.entrepreneurial || []).indexOf(p.temperament) >= 0) ? 'trader' : 'curious';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-stranger-same-face",
+   "area": "brain",
+   "why": "the same person of a village comes every time; the others never do",
+   "file": "src/js/betrayal.js",
+   "find": "        face = adults.slice().sort((a, b) => came(a) - came(b))[0];",
+   "replace": "        face = adults[0];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
     }
    ]
   }

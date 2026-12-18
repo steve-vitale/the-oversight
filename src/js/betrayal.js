@@ -3741,12 +3741,17 @@
   // village that knows Haven has its most pressing reason: fleeing (its own
   // famine or crisis), scout (it is building toward a raid on Haven: its
   // first warning or later, raidSources), trader (Haven's stores are over
-  // strangers.traderPantry and it has someone of a dealing temperament), or
-  // curious (it has heard). The most pressing reason across villages wins;
-  // among equals, the village whose people came longest ago; a village whose
-  // people came within villageRestDays sends nobody yet. From it, the
-  // grown person whose temperament fits the errand best (strangers.tempers),
-  // who has not come before, never its leader. With no village that knows
+  // strangers.traderPantry and the one coming is of a dealing temperament),
+  // or curious (it has heard; anyone else). The village whose people came
+  // longest ago (or never) sends next, for its own reason; among equals, the
+  // most pressing reason; a village whose people came within villageRestDays
+  // sends nobody yet. (Ranking every village by the most pressing reason
+  // first let one hungry village send nearly every visitor: 34 of 37 a run
+  // fleeing on 610001-610005, w8 2026-12-17; and any village with one dealer
+  // sent only traders.) For a pressing errand, the grown person whose
+  // temperament fits it best (strangers.tempers) who has not come before;
+  // otherwise the one who has not come yet, as who they are. Never its
+  // leader. With no village that knows
   // Haven, a road person comes while the road has people
   // (migration.json roads). Returns {type, ov, face} or null.
   strangerFrom() {
@@ -3771,17 +3776,25 @@
       if (!adults.length) continue;
       let stage = 0;
       try { stage = this.raidState ? ((this.raidState().villages[ov.id] || {}).stage | 0) : 0; } catch (e) { console.warn('[strangers] stage', e && e.message); }
-      const types = [];
-      if (ov.famine || ov.crisis) types.push('fleeing');
-      if (stage >= 1) types.push('scout');
-      if (haven >= (SC.traderPantry || 0) && adults.some(p => (SC.entrepreneurial || []).indexOf(p.temperament) >= 0)) types.push('trader');
-      types.push('curious');
-      const type = types.sort((a, b) => RANK[b] - RANK[a])[0];
-      const fit = TEMP[type] || [];
-      const score = p => (fit.indexOf(p.temperament) >= 0 ? 2 * (fit.length - fit.indexOf(p.temperament)) : 0) - (p.visitedHaven != null ? 100 : 0);
-      const face = adults.slice().sort((a, b) => score(b) - score(a))[0];
+      // What presses on the whole village (fleeing, scouting) picks its
+      // errand and the person who fits it. With nothing pressing, the next
+      // of its people to come is the one who has not come yet (or came
+      // longest ago), and they come as who they are: a dealing temperament
+      // to trade while Haven has stores worth it, anyone else curious.
+      let type = null, face = null;
+      if (ov.famine || ov.crisis) type = 'fleeing';
+      else if (stage >= 1) type = 'scout';
+      if (type) {
+        const fit = TEMP[type] || [];
+        const score = p => (fit.indexOf(p.temperament) >= 0 ? 2 * (fit.length - fit.indexOf(p.temperament)) : 0) - (p.visitedHaven != null ? 100 : 0);
+        face = adults.slice().sort((a, b) => score(b) - score(a))[0];
+      } else {
+        const came = p => (p.visitedHaven != null ? p.visitedHaven : -1);
+        face = adults.slice().sort((a, b) => came(a) - came(b))[0];
+        type = haven >= (SC.traderPantry || 0) && (SC.entrepreneurial || []).indexOf(face.temperament) >= 0 ? 'trader' : 'curious';
+      }
       const last = ov.lastVisitDay != null ? ov.lastVisitDay : -1;
-      if (!best || RANK[type] > RANK[best.type] || (RANK[type] === RANK[best.type] && last < best.last)) best = { type, ov, face, last };
+      if (!best || last < best.last || (last === best.last && RANK[type] > RANK[best.type])) best = { type, ov, face, last };
     }
     if (best) return { type: best.type, ov: best.ov, face: best.face };
     let road = 0;

@@ -126,6 +126,12 @@ const K = require('./lib'), T = K.reporter('finite-people');
   G.state.scholar.day += R.leave.graceDays + 1;
   const t = G.state.village.trust;
   for (const id of G.state.village.roster) if (id !== cap) t[id] = 80;
+  // DESIGN CHANGE ON PURPOSE (w8 2026-12-17, world causes): scattered kin
+  // now walk toward Haven while it has no room and wait at the edge, so the
+  // day the captive's place frees, a waiting relative walks in from another
+  // region. This section is about the captive's own leaving and the
+  // region's head-count, so it runs with no kin on the roads.
+  if (G.state.world) G.state.world.kin = [];
   const tp0 = tgt.population, g2 = region();
   let left = false;
   for (let d = 0; d < 400 && !left; d++) { G.migrationDaily(); left = !G.state.village.roster.includes(cap); }
