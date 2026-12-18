@@ -167,3 +167,226 @@ The lean panels' summaries are in `panels-summary.json.gz`
 
 Raw panels and logs stayed on D:/owtmp/w9 (arc/out, wf). Only the gzipped
 summaries are here (`panels-summary.json.gz`).
+
+## Real returns, and why villages starved at them (coordinator follow-up, 2026-12-17)
+
+The coordinator's call on the gardens-worth-it slip: the threshold stays and
+the garden goal stays; fix the cause. kcalPerPart 5,000 made a forage-day
+about 18.8k kcal, several times what real foragers bring home.
+
+### 1. Returns set from real rates, not by sim
+
+| Data | Before | Now | Why |
+|---|---|---|---|
+| workFood.kcalPerPart | 5,000 | 1,300 | A forager works three parts of a day. On ordinary ground that is about 3,000-4,000 kcal brought home (measured: 2.6 parts, 2.3k-3.2k a gather trip). |
+| workFood.fish.landKcalPerPart | 2,500 | 1,500 | The same ceiling for a day at the water. |
+| workFood.waterCarryL | (the duty's ~12 L) | 20 | One person carries one 20 L container per water run. |
+| workFood.walkOnParts | (none) | 0.5 | Walking on from a picked patch to the next costs half a part. |
+
+Sources. These are approximate, quoted from memory, and the page numbers are not checked:
+- Kaplan, Hill, Lancaster and Hurtado 2000, "A theory of human life history evolution", *Evolutionary Anthropology* 9:156-185.
+  - Adult forager production peaks at about 3,000-7,000 kcal a day.
+  - Most food comes from adults aged 20-50.
+- Marlowe 2010, *The Hadza*. Adults spend about 4-6 hours a day getting food.
+- Kelly 2013, *The Lifeways of Hunter-Gatherers*, chapter 3. Kelly covers:
+  - return rates by resource;
+  - temperate-winter plant returns near zero;
+  - large game as lumpy and unreliable.
+- Binford 2001, *Constructing Frames of Reference*. Cold seasons are carried on stored food.
+- A 20 L container is the standard water carry.
+
+### 2. Why villages starved at real returns, and the people fixes
+
+Diagnostics ran on seeds 72001-72006, fixed landing, 100 days, with the capable and playloop bots. Allocation was sampled each day-part.
+
+Causes found:
+- **Cooks on the racks all winter.**
+  - The capable bot never released its winter cooks.
+  - foodWorkPick kept put-by at full weight through the whole lean season.
+  - Cooks were 17-33% of all villager-parts in the lean season, and they bring no food in.
+  - This is the verified cause of capable fixed-landing losses going 7 -> 16 with the lean winter.
+- **Water hauling.**
+  - A water run was a drawn half-day or more, carrying the duty's ~12 L.
+  - It took 10-17% of daylight.
+- **The hall meal took a daylight part.** EAT took one or two daylight parts.
+- **Guards brought nothing.** A guard walking out with a forager only watched (8-23% of parts brought no food).
+- **Unarmed hunters.** They kept hunting at 100-600 kcal a part.
+- **Picked-bare patches.** 40-62% of gather trips landed on bare ground (x0.3), while the ground two and three tiles out held 250-300 stock untouched. Three causes:
+  - Foragers followed each other onto the same patch (115-178 trips shared a tile-day, out of 202-280).
+  - Their memory of a patch was the pre-trip estimate, never what it actually gave.
+  - The forage distance was a drawn 1-2 tiles. Forager-profile people were capped at 1, and the "thin ground" farther draw was clamped away by that cap.
+- **Homebodies stayed home.** They were excluded from food trips even when the stores ran out.
+
+The fixes are all people, with no new rolls:
+
+| Fix | Where |
+|---|---|
+| Cooks put food by only while a hard season is still AHEAD. Each cook already at the racks halves the pull. The capable bot releases its winter cooks once the season arrives. | foodStore.js foodWorkPick; scripts/policies/capable.js putByForWinter |
+| A water run takes one part per tile out and carries waterCarryL. | villager-objectives.js objPick WATER; objReturnEffect |
+| The hall meal is one sitting at dusk or night; by daylight people work. | objPick EAT |
+| A forager is out for the rest of the day. | objPick FORAGE partsLeft |
+| As Haven runs short, side chores, visits, seeking, exploring and hauling give way (weight x max(0.15, 1 - need)). | objPick |
+| Who guards a forager gathers alongside them, and brings their own catch home. A rally guard who heard a raid only guards. | objAskCompanion, objCommitGuardOffer; game.js npcNodeTravel |
+| A person weighs each food role by what it has brought home per part (their own trips, else Haven's). | foodStore.js noteFoodReturn, foodReturnExpect, foodWorkPick |
+| Walk on: a forager who finds a patch picked bare remembers it and walks on to a neighbouring patch that holds food. Only with none near do they scrape. | foodStore.js foodTripCatch |
+| A forager remembers ground by what it actually gave, and that memory fades over six days as picked ground grows back. | foodTripCatch; villager-brain.js spatialScores |
+| A forager does not follow fellows onto the patch they went to this morning. | spatialScores |
+| Reach: a person walks for food as far as their own range, one tile more when the near ground is bare. A homebody goes out once Haven is half short. The departure distance is that reach (the old drawn distance is gone under work food). A hunter heads for ground where they saw game. | foodStore.js foodReach; objPick |
+
+Tests: `scripts/test-food-labour.js` (26 claims) and `scripts/test-work-food.js` (40). Mutants killed: food-people-*, work-food-eat-by-day and work-food-water-half-day.
+
+### Diagnostic arms (seeds 72001-72006, fixed, 100 days)
+
+| Arm (each adds to the one above) | Capable: mean end day, villages lost of 6 | Playloop: mean end day, villages lost of 6 | Hunger streaks started, recovered (capable / playloop) |
+|---|---|---|---|
+| kcalPerPart 5,000 (the round's tip, for reference) | 83, 4 | 93, 2 | not measured |
+| real returns only (kcalPerPart 1,300) | 36, 6 | 61, 5 | not measured |
+| + returns learned, cooks only ahead of the season, a forager's day | 52, 6 | 55, 6 | 17, 0 / 25, 12 |
+| + the evening meal, a hungry Haven drops side chores | 51, 6 | 59, 6 | 17, 5 / 16, 7 |
+| + the water errand | 67, 4 | 66, 6 | 13, 2 / 21, 12 |
+| + guards gather | 62, 5 | 57, 6 | 11, 3 / 16, 8 |
+| + reach, honest ground memory | 81, 6 | 67, 6 | 11, 3 / 13, 2 |
+| + spreading out, walking on | **102, 0** | **102, 1** | 6, 0 / 13, 9 |
+
+The end day reads past 100 when the bot sleeps through its last day. Playloop runs that end at the Table are not counted as lost. Bare-patch gather trips fell from 40-62% to 14-26% (seeds 72001 and 72005, 40 days), and every one of the remaining bare-patch trips walked on.
+
+### Hunger streaks (w13's measure)
+
+A streak starts on a day the pantry holds under one day of food. It counts as recovered when the pantry reaches two days within 21 days.
+
+On seeds 72001-72006 the final people fixes leave capable at 6 streaks, none recovered. Each streak is the 60-day lean winter itself: Havens live hand to mouth through it at 0.5-0.7 of need, and nobody dies of it. The play loop has 13 streaks, 9 of them recovered. These streaks come back when spring returns, which is past the 21-day window for a winter streak. Living through a lean winter on what the day brings is what real cold-season foragers without stores do (Binford 2001). The gap is the fall surplus. At real returns, fall production runs 1.1-1.2 times need, so the put-by reaches only 6-8 days before winter.
+
+### 3. The garden, read the same way
+
+Run: `garden-calibrate.js --scales 1,4,8`, with the ordinary garden (nobody casts). It used screening seeds only, 90 days, on the tree with real returns and the people fixes (the r7 snapshot).
+
+| yieldScale | Capable: garden kcal per work-day / forage kcal per forage-day (ratio) | Playloop: same | Beds alive (mean) |
+|---|---|---|---|
+| 1 | 28 / 4,982 (0.006) | 66 / 3,885 (0.017) | 8.4 / 9.3 |
+| 4 | 82 / 5,007 (0.016) | 226 / 3,889 (0.058) | 7.8 / 6.4 |
+| 8 | 229 / 4,981 (0.046) | 422 / 3,894 (0.108) | 8.5 / 8.0 |
+
+A forage-day now sits inside the real 3-6k range. Villages survive, and their beds stay alive: 8-9 per run, against 0.5-3 before the people fixes. Even so, a garden work-day returns 1-2% of a forage-day.
+
+What real gardens return:
+- **Kraft et al. 2021** ("The energetics of uniquely human subsistence strategies", *Science* 374, doi 10.1126/science.abf0130): horticulturalists get higher energy returns per hour than hunter-gatherers, for about the same time spent.
+- **Bowles 2011** (*PNAS* 108:4760): early cereal cultivation was no more productive per hour than foraging.
+
+So a tended plot returns roughly one to a few times foraging per hour of work over its cycle. On top of that, it stores: roots keep for months, and cassava keeps in the ground. The goal's 1.0 is the low end of that range.
+
+Why the game falls short is in its data:
+- A bed holds a few plants. A sweet-potato bed is 30 units x 130 kcal = 3,900 kcal per 100 days, which is 3-5 real plants or about 1.5 m². A cassava bed is 20 x 350 = 7,000 kcal per 270 days, which is one or two plants.
+- A keeper's whole day is counted against 2-9 such beds.
+- A real 100 m² plot of sweet potato gives about 200k kcal a season (2-3 kg/m², about 860 kcal/kg). That is roughly 50 times the game's bed. Berries are nearer 10 times (about 0.5 kg/m²).
+
+Two realistic ways to close the gap. Both are garden-lane design calls (bed size against keeper labour), so neither was made here:
+- **Beds the size of a real household plot.** That means a yieldScale of about 50 for roots and about 10 for berries. A per-profile scale would fit better than one number.
+- **Tending a few beds takes part of a day.** The keeper would bring food or water the rest of the day. The goal's work-day count would then need a decision on how to count a part-day keeper.
+
+yieldScale is unchanged at 1.
+
+### 4. Seeds 71001-71024, 100 days: villages lost (famine + raid), and won
+
+Losses are split as follows:
+- **Raid:** three or more villagers killed by monsters, or more than 50k kcal pillaged, in the last 3 days before the loss.
+- **Famine:** any other scattering.
+
+The tool is `arc/lossy.js`, on the merged panels.
+
+| Tree | Fixed playloop | Fixed capable | Varied playloop | Varied capable |
+|---|---|---|---|---|
+| flat day (302942de7) | 7 (5+2), won 6 | 19 (19+0), won 0 | 4 (2+2), won 8 | 13 (12+0, 1 other), won 0 |
+| kcalPerPart 5,000 + lean winter (56875edfe) | 6 (4+2), won 7 | 16 (10+6), won 0 | 7 (5+2), won 5 | 9 (6+3), won 1 |
+| real returns + people fixes (cfeccd4af, r8 snapshot) | 12 (10+2), won 1 | **4 (2+2)**, won 0 | 11 (8+3), won 5 | 9 (9+0), won 0 |
+| + Haven judged by food brought (r9, playloop only) | 10 (8+2), won 2 | | | |
+
+Production over need, mean pantry and residents alive, by game-day window (r8):
+
+| Panel | 1-20 | 21-40 | 41-60 | 61-80 | 81-100 |
+|---|---|---|---|---|---|
+| fixed playloop | 1.20/90k/11 | 1.11/163k/13.2 | 0.70/264k/20 | 0.51/184k/19.7 | 0.41/122k/17 |
+| fixed capable | 1.23/84k/10.9 | 1.17/133k/10.9 | 0.73/101k/10.4 | 0.60/26k/9.7 | 0.50/12k/9.5 |
+| varied playloop | 1.27/104k/11.3 | 0.90/175k/14.6 | 0.68/232k/19.1 | 0.53/250k/20 | 0.55/262k/18.8 |
+| varied capable | 1.31/100k/11 | 0.90/145k/10.9 | 0.89/90k/10 | 0.90/54k/9.6 | 0.71/51k/9.1 |
+
+What this shows:
+- **Capable.** Real returns with the people fixes lose the fewest capable Havens of any tree: 4 of 24 on fixed landing, against 16 with the lean winter at the inflated returns. Varied capable holds at 9.
+- **The play loop is worse at real returns.** Its Havens took in 8-16 newcomers between days 33 and 49, on the eve of the 60-day lean winter. They went from 11-14 people to 20-30, then starved through the winter at 0.4-0.7 of need.
+  - Newcomers are accepted from a card. The card judged the food by the flat expectation, so it always said "The pantry can carry one more."
+  - At 6149eae0c the card reads the food actually brought and the winter stores, and the play-loop bot reads the card. On seeds 71003, 71013 and 71014 the population now holds at 10-16 instead of 25-30. Those three Havens are still lost in the winter, later (days 91-94).
+  - The full panel was not re-run on 6149eae0c: the lead capped sims at 3 at a time, and goals-eval came first.
+- **Open.** The play loop still makes only about half of what capable makes per resident in winter. Capable assigns duties; the play loop leaves villagers to their own picks. The fall put-by (6-8 days) is far short of a 60-day lean winter.
+
+### 5. The two results the coordinator asked to explain
+
+**Capable fixed-landing losses went 7 -> 16 with the lean winter.** The rack-cooks cause is verified:
+- In the lean season, cooks on the smoke racks took 17-33% of all capable villager-parts.
+- The bot's putByForWinter assigned cooks and never released them.
+- foodWorkPick kept put-by at full weight through the whole 60-day season, not just ahead of it.
+- Cooks bring no food in, so a Haven living hand to mouth lost a fifth to a third of its hands.
+- The loss split confirms it: 10 famine and 6 raid, against 5 and 1.
+- With the fix (and the other people fixes), fixed capable loses 4.
+
+**Varied play loop got worse: 4 -> 9 lost, 8 -> 3 won (flat day vs kcalPerPart 5,000).** The losses split 2+2 -> 6+3 (famine+raid). There are two causes:
+- **Famine rose from 2 to 6.**
+  - The flat day fed every resident whatever the land held. Under it, varied play-loop Havens grew to 30-53 people.
+  - Under food from work, the same Havens stopped at 21-33, then ran hand to mouth until they scattered.
+  - Mostly this happened with no lean season at all. It was the labour causes in section 2, which grow with the population: more foragers piling onto the same few near patches, cooks and water.
+- **Two of the raid losses hit Havens holding 690-704k kcal** (seeds 71006 and 71012). Haven raids grow with pantry wealth (havenGrowth.js raid rule). With CAPDOOR and the bins, stores no longer leak, so a rich Haven drew raids that overran it.
+- Wins fell with the famines.
+- At real returns with the people fixes (r8), varied play loop is 11 lost (8+3) and 5 won.
+
+### 6. Leftover rolls turned into causes (8b58d82eb)
+
+| Roll | Before | Now |
+|---|---|---|
+| Hunt-duty injury (game.js resolveOneAssignment 'hunt') | `Math.random() < max(0.03, 0.08-0.22 by temperament / competence)`, 10-30 health, whatever was hunted | `huntDutyWound` (characterGen.json workFood.huntWound). Only what the hunter closed with wounds: a dangerous animal (kill or miss), a big one of 10,000+ kcal cornered at the kill, never small game. Guard = competence x (1 + weapon) x stance (bold 0.8, cautious 1.25). Short of the threat, 10-30 health by how far short. |
+| Wildlife regrowth (game.js simEcology) | a 30% coin flip for +1 per tile, species and day | three tenths of a young animal a day, carried on the tile (t.wildGrow) until a whole one shows. The mean is the same, and a lone animal can now grow. |
+
+Proof: `scripts/test-rolls-to-causes.js` (15 claims, on the green list as quick). Mutants rolls-cause-* (5) were killed.
+
+Not converted this round:
+- The player's trap catch (game.js checkTraps, `trapChance` 0.4 x modifiers).
+- The NPC snare line (villager-objectives.js, `R() < 0.4`) and the pit line (`R() < 0.18`).
+- simEcology's natural-death (5%) and migration (10%) draws.
+
+The reason: about 20 green-list tests pin the trap and snare behaviour (test-trapline-*, test-snare*, test-hunter-traps, test-structural-traps-proof, test-trap-balance and others). They need their own pass with the hunter lane. The forage distance draw and the forage trip length are already gone under work food (section 2).
+
+A related people fix: the guard who walks out with a forager keeps the guard's purpose and carries the gather role, and brings their own catch home. A rally volunteer who heard a raid only guards.
+
+### 7. Results on the final tip
+
+**Tip.** The final tip is 34124d5cc on agent/w9. It merges garden-revamp-goals 2d83aa69b and holds every change above.
+
+**Quick check** (`node scripts/check.js --quick --jobs 3`): 483 passed, 3 failed.
+- The three failures also fail on garden-revamp-goals 2d83aa69b. All three are retained proofs whose inputs moved:
+  - test-measurement-workflow;
+  - test-measurement-proof-update;
+  - test-phone-frame-proof.
+- They need proof refreshes, which this round was not allowed to make.
+- On the way to green:
+  - mutants whose code moved were rewritten at the real call sites;
+  - four fixtures were updated for work food or the regrowth change, each on purpose and with a comment in the test (dawn-materialize-honesty, retarget-gossip, person-trust re-pin, main67 seed-inherit);
+  - mixed line endings in three source files were normalized.
+
+**goals-eval** (screen 16, confirm 64, `--par 3`, 7,455 s):
+
+| Goal | Screen | Confirm (64 seeds) | Verdict |
+|---|---|---|---|
+| gardens-worth-it (capable) | ratio 0.252 | 0.228 (garden 1,184 kcal per work-day; forage 5,200 per forage-day) | **SLIPPED (confirmed)** |
+| gardens-worth-it (playloop) | 0.372 | 0.49 (garden 2,425; forage 4,951) | **SLIPPED (confirmed)** |
+| food-limits (capable) | missed | met in 47.7% of resamples | not confirmed |
+| food-solution-power (playloop) | missed | confirmation baseline not met either | not confirmed |
+| abilities-make-or-break (capable) | missed | confirmation baseline not met either | not confirmed |
+| run-length (capable) | missed | confirmation baseline not met either | not confirmed |
+
+All other goals were met on the screen, or missed as they did in the baseline. The report is in `goals-r13-report.json.gz`.
+
+**Why gardens-worth-it slips.** The forage side moved; the garden did not. In the confirmation baseline, gardens met the goal because a forage-day brought home only 823-876 kcal. That is a fifth of the low end of real adult forager returns. The garden then delivered 1,807-4,604 kcal per work-day.
+
+At real return rates (section 1), a forage-day is 4,951-5,200 kcal. The garden delivers 1,184-2,425 kcal per work-day, about what it did before. The garden reached 1.0 only against a forage rate that was not realistic.
+
+The fix belongs to the garden lane, and the coordinator ruled out moving the threshold or the goal. Section 3 gives two realistic ways:
+- beds the size of a real household plot;
+- tending as part of a day.
+Both are design calls on bed size against keeper labour. Nothing in the garden was tuned here, and no goal seed was used to set a number.
