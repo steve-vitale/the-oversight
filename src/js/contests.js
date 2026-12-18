@@ -46,7 +46,7 @@
 //   - _cxNameList(ids, capPlayer) -> "Mara" / "Mara and Tove" / "Mara, Tove and Sef"
 //   - _cxTakenLine(ids) -> taken announcement (single or multi)
 //   - _cxPluralBeats(text, name) -> verb-agreement fix for multi-take watch beats
-//   - _cxKillContestant(pid) -> real roster removal for contest deaths (removeVillager wrapper is a no-op); ALSO the blood-on-air crisis choke point — every contest death fires it reactively (code: _cxKillContestant, Gap 4 2026-10-10)
+//   - _cxKillContestant(pid, contestId?, killerId?) -> real roster removal (killerId: the duel opponent who struck, passed to registerDeath, justified) for contest deaths (removeVillager wrapper is a no-op); ALSO the blood-on-air crisis choke point — every contest death fires it reactively (code: _cxKillContestant, Gap 4 2026-10-10)
 //   - _cxGossip(how, pid, contestName) -> seeds contest-outcome gossip so the village talks about wins/deaths (Steve 2026-10-08)
 //   - _contestWatchBeat(contest, pname) -> [setup, turn, ending] contest-specific watch beats (Steve 2026-10-06)
 //   - _cxCoaching(contest)
@@ -6005,7 +6005,7 @@
       }
       // _cxKillContestant: removeVillager alone is a no-op wrapper — the
       // dead must actually leave the roster.
-      this._cxKillContestant(ac.participant, ac.contestId);
+      this._cxKillContestant(ac.participant, ac.contestId, ac._killedBy || null);
       try { this.say(`☠ ${pname} is gone. The village will say the name for a long time.`); } catch (e) {}
       try { this.leadShift('fracture', 2); } catch (e) {}
       const s = this.state.scholar;
@@ -6500,6 +6500,8 @@
         if (r.log) r.log.forEach(t => this.sysSay('📺 ' + t));
         // (break-it 2026-10-08: no lifeline conversion here — see above.)
         if (r.outcome === 'died') {
+          // the duel opponent who struck it, named at the kill (_cxKillContestant)
+          ac._killedBy = r.killedBy || null;
           this._contestDie(ac, r.detail || 'The verdict came down hard.');
           outcome = 'died';
         } else {
@@ -6591,7 +6593,7 @@
   // the roster, eligible to be taken AGAIN (the pre-existing watch-death
   // branch had the same hole). Belt and suspenders: call it for any module
   // hooks, then filter the roster directly so death is real.
-  G._cxKillContestant = function(pid, contestId) {
+  G._cxKillContestant = function(pid, contestId, killerId) {
     try { if (this.removeVillager) this.removeVillager(pid, 'killed'); } catch (e) {}
     try {
       const v = this.state.village;
@@ -6634,7 +6636,10 @@
       if (pid && pid !== 'player' && this.registerDeath) {
         let _nm = pid;
         try { _nm = this.displayName(pid); } catch (eN) {}
-        const _corpse = this.registerDeath({ kind: 'villager', villagerId: pid, name: _nm, cause: 'contest', killerId: null });
+        // KILLER NAMED (Lead 2026-12-18): a duel death names the opponent who
+        // struck it (contestEngine duel path); a System-made fight is
+        // justified, killed to live. Ordeals and the watch path name no one.
+        const _corpse = this.registerDeath({ kind: 'villager', villagerId: pid, name: _nm, cause: 'contest', killerId: (killerId && killerId !== pid) ? killerId : null, justified: true });
         if (_corpse) {
           try {
             const _list = this.corpses ? this.corpses() : [];
@@ -6757,7 +6762,7 @@
         this.sysSay('📺 ' + this._contestDeathLine(contest, r.detail || '', pname));
         // GOSSIP (Steve 2026-10-08): their arena, their fate, the village's news.
         this._cxGossip('died', pid, contest.name);
-        this._cxKillContestant(pid, (contest || {}).id);
+        this._cxKillContestant(pid, (contest || {}).id, r.killedBy || null);
         try { this.say(`☠ ${pname} is gone. The village will say the name for a long time.`); } catch (e) {}
         try { this.leadShift('fracture', 1); } catch (e) {}
         s.trauma = Math.min(100, (s.trauma || 0) + 8);

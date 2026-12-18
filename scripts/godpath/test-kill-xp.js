@@ -41,6 +41,32 @@ const T = K.reporter('Kill XP: the System harvests a person for whoever kills th
   const heard = [];
   G.onKillHarvest(e => heard.push(e));
 
+  // 0. THE RUN'S ROAD (Lead 2026-12-18, goal dark-side-tempts): light until
+  // a bearer chooses to kill or carries the corruption where the hunger has
+  // a voice; a villager's road by their own killings and corruption.
+  const RR = R.road;
+  T.ok('the road rule is data (killHarvest.road)', !!RR && RR.bearerKills >= 1 && RR.corruptionAt > 0, JSON.stringify(RR));
+  T.ok('a run with no killing and no corruption walks the light road', G.runRoad() === 'light' && G.roadOf(G.villagerId) === 'light');
+  {
+    const sch = G.state.scholar, c0r = sch.corruption || 0;
+    sch.corruption = RR.corruptionAt - 1;
+    const below = G.runRoad();
+    sch.corruption = RR.corruptionAt;
+    const at = G.runRoad();
+    const snapR = JSON.stringify([G.state.killHarvest || null, sch.corruption]);
+    G.runRoad(); G.roadOf(ids[0]);
+    T.ok('the bearer\'s corruption darkens the road at corruptionAt, not below', below === 'light' && at === 'dark', JSON.stringify([below, at]));
+    T.ok('the road reads change nothing', JSON.stringify([G.state.killHarvest || null, sch.corruption]) === snapR);
+    sch.corruption = c0r;
+    const vc = ids[ids.length - 1];
+    v.corruption = v.corruption || {};
+    const vc0 = v.corruption[vc] || 0;
+    v.corruption[vc] = RR.corruptionAt;
+    T.ok('a villager at corruptionAt walks dark; the run stays light', G.roadOf(vc) === 'dark' && G.runRoad() === 'light');
+    v.corruption[vc] = vc0;
+    T.ok('back below it, light', G.roadOf(vc) === 'light');
+  }
+
   // 1. The player kills a person in a fight.
   const [victim, w1, w2, k2, vic2, w3, w4, k3] = ids;
   seedXP(victim, 20);
@@ -113,9 +139,9 @@ const T = K.reporter('Kill XP: the System harvests a person for whoever kills th
     T.ok('an unseen killing opens no case, but corrupts (and more: the slope)', (G.betrayalState().cases || []).length === n0 && G.corruptionOf(killer) - ck2 === R.corruption.chosen + R.corruption.perPrior);
     T.ok('villagerKills counts their people', G.villagerKills(killer).people === 2 && G.villagerKills(killer).chosen === 2);
     T.ok('wentDark names the villager, not the bearer', G.wentDark().indexOf(killer) >= 0 && G.wentDark().indexOf(G.villagerId) < 0, JSON.stringify(G.wentDark()));
-    const snap = JSON.stringify(v.killHarvest);
+    const snap = JSON.stringify(G.state.killHarvest);
     G.villagerKills(killer); G.wentDark(); G.villagerKills('nobody');
-    T.ok('the reads change nothing', JSON.stringify(v.killHarvest) === snap);
+    T.ok('the reads change nothing', !!G.state.killHarvest && JSON.stringify(G.state.killHarvest) === snap);
     T.ok('darkKit: false until they hold a dark ability', G.villagerKills(killer).darkKit === false);
     v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[killer] = (v.npcAbilities[killer] || []).concat(['cannibal_frenzy']);
     T.ok('darkKit: true with Red Hunger', G.villagerKills(killer).darkKit === true);
@@ -233,6 +259,109 @@ const T = K.reporter('Kill XP: the System harvests a person for whoever kills th
     const ow0 = (G.draftWeights(who, 'combat').find(e => e.id === 'rage') || {}).w;
     T.ok('an ability that is not dark is not leaned', ow === ow0);
     void S;
+  }
+
+  // 11. The record outlives the village (Lead Q4 (a), 2026-12-18: "A gap
+  // that resets on adoption lets a killer launder their record."). The
+  // first bearer killed (section 1) and a villager went dark (section 4);
+  // the bearer is voted into another fire and that fire becomes
+  // state.village. The killings, the slope and the dark road stay.
+  {
+    const firstBearer = heard[0].killerId;
+    const dark = G.wentDark()[0];
+    const before = G.villagerKills(firstBearer);
+    const darkBefore = G.villagerKills(dark);
+    const ov = (G.state.otherVillages || []).find(x => x && x.id);
+    T.ok('a neighbour to be adopted into', !!ov);
+    const s = G.state.scholar;
+    s.joinedVillage = ov.id; s.probation = null;
+    const oldV = G.state.village;
+    G.adoptJoinedVillage();
+    T.ok('the bearer now lives at another fire', G.state.village !== oldV && G.state.village.adoptedFrom && G.state.village.adoptedFrom.id === ov.id);
+    const after = G.villagerKills(firstBearer);
+    const darkAfter = G.villagerKills(dark);
+    T.ok('the killings came along', before.people > 0 && after.people === before.people && after.chosen === before.chosen && after.harvested === before.harvested && darkBefore.people > 0 && darkAfter.people === darkBefore.people, JSON.stringify({ before, after, darkBefore, darkAfter }));
+    T.ok('so did the run\'s road and who went dark', G.runRoad() === 'dark' && G.wentDark().indexOf(dark) >= 0);
+    // the slope remembers: the dark villager's next killing (here, at the new
+    // fire's record) costs the earlier ones too
+    const nv = G.state.village;
+    const vic = (nv.roster || []).find(id => id !== G.villagerId && id !== dark);
+    const c0 = G.corruptionOf(dark);
+    G.registerDeath({ kind: 'person', villagerId: vic, name: 'r', cause: 'combat', killerId: dark, witnesses: [] });
+    const wantC = R.corruption.chosen + Math.min(R.corruption.cap, R.corruption.perPrior * darkAfter.people);
+    T.ok('the slope counts the killings done at the old fire', G.villagerKills(dark).people === darkAfter.people + 1 && G.corruptionOf(dark) === Math.min(100, c0 + wantC), JSON.stringify([G.corruptionOf(dark) - c0, wantC, c0]));
+  }
+
+  // 12. A bleed that finishes a villager names whoever applied it.
+  {
+    const nv = G.state.village;
+    const live2 = (nv.roster || []).filter(id => id !== G.villagerId && !(G.isDead && G.isDead(id)));
+    const [bk, bv] = live2;
+    nv.npcXp = nv.npcXp || {};
+    seedXP(bv, 6);
+    const n0 = heard.length;
+    G.tbfight = { fighters: [
+      { key: 'h_' + bk, kind: 'hostile', villagerId: bk, alive: true, hp: 30, maxHp: 30, name: bk, mx: 0, my: 0 },
+      { key: 'v_' + bv, kind: 'villager', villagerId: bv, alive: true, hp: 1, maxHp: 30, name: bv, mx: 1, my: 0 },
+    ], round: 1 };
+    const tgt = G.tbfight.fighters[1];
+    G.applyStatus(tgt, 'bleed', { by: 'h_' + bk, source: 'a test blade', silent: true });
+    G.tickStatuses(tgt, 'combat');
+    const last = heard[heard.length - 1] || {};
+    T.ok('the bleed killed them', tgt.alive === false);
+    T.ok('the one who opened the wound takes the harvest', heard.length === n0 + 1 && last.killerId === bk && last.victimId === bv && last.xp > 0, JSON.stringify(last));
+    G.tbfight = null;
+  }
+
+  // 13. A duel death names the opponent; a System-made fight is killed to live.
+  {
+    const nv = G.state.village;
+    const live3 = (nv.roster || []).filter(id => id !== G.villagerId && !(G.isDead && G.isDead(id)));
+    const [dk, dv] = live3;
+    seedXP(dv, 6);
+    const n0 = heard.length, c0 = G.corruptionOf(dk);
+    G._cxKillContestant(dv, 'test_duel', dk);
+    const last = heard[heard.length - 1] || {};
+    T.ok('the opponent takes the harvest', heard.length === n0 + 1 && last.killerId === dk && last.victimId === dv && last.chosen === false, JSON.stringify(last));
+    T.ok('at the justified price', G.corruptionOf(dk) - c0 === R.corruption.justified + Math.min(R.corruption.cap, R.corruption.perPrior * (G.villagerKills(dk).people - 1)));
+    const [, , ov2] = live3;
+    const n1 = heard.length;
+    G._cxKillContestant(ov2, 'test_ordeal');
+    T.ok('an ordeal death names no one and pays no one', heard.length === n1);
+    // the duel resolvers say who struck
+    const S2 = G.duelFight;
+    G.duelFight = () => ({ outcome: 'aDied', aTaken: 0, bTaken: 0, rounds: 1, log: [] });
+    const [pa, pb] = (nv.roster || []).filter(id => id !== G.villagerId && !(G.isDead && G.isDead(id)));
+    const gr = G.contestResolveGroup([pa, pb], { id: 'duel', category: 'blood', name: 'Duel' }, {});
+    const one = G._cxDuelSingle(pa, { id: 'duel', category: 'blood', name: 'Duel' }, {});
+    G.duelFight = S2;
+    T.ok('a single duel names the System-cast partner who struck', one && one.outcome === 'died' && !!one.killedBy && one.killedBy !== pa, JSON.stringify(one && { o: one.outcome, k: one.killedBy }));
+    T.ok('a group duel names the one who struck', gr && gr[pa] && gr[pa].outcome === 'died' && gr[pa].killedBy === pb, JSON.stringify(gr && gr[pa]));
+  }
+
+  // 14. THE TABLE WALK LOG (Lead 2026-12-18): every walk that ends, with its
+  // road. A death mid-walk is a lost walk; a settled walk logs its result.
+  {
+    const TS = G.tableState();
+    T.ok('no walks yet', G.tableWalkLog().length === 0);
+    TS.path = 'reference'; TS.phase = 'challenge'; TS.walkLogged = false; TS.seatTaker = null; TS.seat = 'lesser';
+    const bearer0 = G.villagerId;
+    G.playerDeath('a test blade at the Table');
+    const w1 = G.tableWalkLog();
+    T.ok('a bearer who dies mid-walk lost it, on the dark road they took', w1.length === 1 && w1[0].outcome === 'died' && w1[0].road === 'dark' && w1[0].who === bearer0 && w1[0].path === 'reference', JSON.stringify(w1));
+    // a light villager sits for the next walk and fails every door
+    const nv = G.state.village;
+    const sitter = (nv.roster || []).find(id => id !== G.villagerId && G.roadOf(id) === 'light' && !(G.isDead && G.isDead(id)));
+    TS.path = 'reference'; TS.phase = 'downgrade'; TS.walkLogged = false; TS.failedDoors = ['reference'];
+    TS.seatTaker = { id: sitter, name: sitter, self: false };
+    const snapW = JSON.stringify(G.tableWalkLog());
+    G.tableWalkLog(); G.tableWalkLog();
+    T.ok('the log read changes nothing', JSON.stringify(G.tableWalkLog()) === snapW);
+    try { G.tableSettle(TS); } catch (e) { T.ok('tableSettle ran', false, e.message); }
+    const w2 = G.tableWalkLog();
+    T.ok('a settled walk logs its result once, with the sitter\'s road', w2.length === 2 && w2[1].outcome === 'downgraded' && w2[1].road === 'light' && w2[1].who === sitter, JSON.stringify(w2));
+    try { G.tableWalkEnded('again'); } catch (e) { void e; }
+    T.ok('and only once a sitting', G.tableWalkLog().length === 2);
   }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

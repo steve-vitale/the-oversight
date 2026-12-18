@@ -109,6 +109,8 @@
     "corruption": { "chosen": 12, "justified": 4, "perPrior": 3, "cap": 30 },
     "fear": { "seen": 25 },
     "bondDrag": { "seen": 12 },
+    "_road": "THE RUN'S ROAD (Lead 2026-12-18, for the goal dark-side-tempts): Game.runRoad() is 'dark' when any bearer of this run chose to kill a person (bearerKills chosen killings or more, read from the kill record, which outlives a village) or the current bearer carries corruptionAt or more (60: where docs/CORRUPTION.md gives the hunger a voice); otherwise 'light'. A villager's road (roadOf) is dark on villagerKills chosen killings or the same corruption. Justified killings (they came at you) do not darken a road. By cause, read only.",
+    "road": { "bearerKills": 1, "villagerKills": 1, "corruptionAt": 60 },
     "temptation": {
       "gainScale": 60,
       "temper": { "bold": 1.3, "intense": 1.3, "prickly": 1.2, "restless": 1.2, "sardonic": 1.1, "mischievous": 1.1, "cautious": 0.6, "anxious": 0.7, "withdrawn": 0.8, "warm": 0.4, "gentle": 0.4 },

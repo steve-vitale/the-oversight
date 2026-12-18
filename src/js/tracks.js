@@ -32,7 +32,10 @@
 //   - killHarvestRule() -> tracks.json killHarvest
 //   - harvestPersonId(id) -> canonical person id ('player'/'p' -> the bearer; ap_*/m_* -> null)
 //   - harvestTrackXP(vid) -> {track: xp} what a person has grown (read only)
-//   - harvestState() -> state.village.killHarvest {log, byKiller}
+//   - harvestState() -> state.killHarvest {log, byKiller}: the run's kill record, keyed by person, outside any one village so a scatter or an adoption cannot launder it (an older save's state.village.killHarvest moves here on first touch)
+//   - harvestRecord() -> the kill record as it stands, read only
+//   - runRoad() -> 'light'|'dark': the road the bearer's run took, by cause (tracks.json killHarvest.road: a chosen killing by any bearer of the run, or the current bearer's corruption at corruptionAt). Side-effect free
+//   - roadOf(who) -> 'light'|'dark': the same rule for one person (the bearer reads runRoad; a villager their own chosen killings and corruption). Side-effect free
 //   - villagerKills(vid) -> {people, darkKit, harvested, chosen}: people this person killed (every registerDeath naming them the killer), whether they hold a dark kit (abilities.json dark), XP taken, killings chosen. Side-effect free
 //   - holdsDarkKit(vid) -> holds an ability tagged dark
 //   - onKillHarvest(fn) -> registers fn({killerId, victimId, xp, byTrack, seenBy, chosen, cause, day}), called after each harvest (Game-level, not saved)
@@ -348,12 +351,26 @@
       } catch (e) { warn('harvestTrackXP', e); }
       return out;
     },
+    // THE KILL RECORD lives on the run, keyed by person, not on the village:
+    // a Haven that scatters or a bearer adopted into another fire takes a
+    // new state.village, and a record kept there forgot every earlier
+    // killing (the slope, villagerKills, wentDark). Lead Q4 (a), 2026-12-18:
+    // "A gap that resets on adoption lets a killer launder their record."
     harvestState() {
-      const v = this.state.village || (this.state.village = {});
-      v.killHarvest = v.killHarvest || { log: [], byKiller: {} };
-      v.killHarvest.byKiller = v.killHarvest.byKiller || {};
-      v.killHarvest.log = v.killHarvest.log || [];
-      return v.killHarvest;
+      const st = this.state;
+      if (!st.killHarvest) {
+        const old = (st.village || {}).killHarvest;
+        st.killHarvest = (old && typeof old === 'object') ? old : { log: [], byKiller: {} };
+        if (old && st.village) delete st.village.killHarvest;
+      }
+      const hs = st.killHarvest;
+      hs.byKiller = hs.byKiller || {};
+      hs.log = hs.log || [];
+      return hs;
+    },
+    // the record as it stands, read only (an older save may still hold it on the village)
+    harvestRecord() {
+      return (this.state && (this.state.killHarvest || ((this.state.village || {}).killHarvest))) || {};
     },
     // villagerKills(vid) -> {people, darkKit, harvested, chosen}: how many people
     // this person killed (every registerDeath with them as killer), whether
@@ -364,7 +381,7 @@
       const out = { people: 0, darkKit: false, harvested: 0, chosen: 0 };
       if (!id) return out;
       try {
-        const rec = ((((this.state.village || {}).killHarvest) || {}).byKiller || {})[id];
+        const rec = (this.harvestRecord().byKiller || {})[id];
         if (rec) { out.people = rec.people || 0; out.harvested = rec.xp || 0; out.chosen = rec.chosen || 0; }
         out.darkKit = this.holdsDarkKit(id);
       } catch (e) { warn('villagerKills', e); }
@@ -387,13 +404,44 @@
       (Game._killHarvestListeners = Game._killHarvestListeners || []).push(fn);
       return true;
     },
+    // THE RUN'S ROAD (Lead 2026-12-18, the goal dark-side-tempts): by cause,
+    // from the kill record (which outlives any one village) and corruption.
+    // Justified killings do not darken a road. Read only.
+    roadRule() {
+      const R = this.killHarvestRule();
+      return Object.assign({ bearerKills: 1, villagerKills: 1, corruptionAt: 60 }, (R && R.road) || {});
+    },
+    runRoad() {
+      try {
+        const rule = this.roadRule();
+        const by = this.harvestRecord().byKiller || {};
+        let bk = 0;
+        for (const id of Object.keys(by)) bk += (by[id].bearerKills || 0);
+        if (rule.bearerKills > 0 && bk >= rule.bearerKills) return 'dark';
+        const c = this.corruptionOf ? (this.corruptionOf('player') || 0) : 0;
+        if (rule.corruptionAt > 0 && c >= rule.corruptionAt) return 'dark';
+      } catch (e) { warn('runRoad', e); }
+      return 'light';
+    },
+    roadOf(who) {
+      try {
+        const id = this.harvestPersonId(who);
+        if (!id || id === this.villagerId) return this.runRoad();
+        const rule = this.roadRule();
+        const rec = (this.harvestRecord().byKiller || {})[id] || {};
+        if (rule.villagerKills > 0 && ((rec.chosen || 0) - (rec.bearerKills || 0)) >= rule.villagerKills) return 'dark';
+        const c = this.corruptionOf ? (this.corruptionOf(id) || 0) : 0;
+        if (rule.corruptionAt > 0 && c >= rule.corruptionAt) return 'dark';
+      } catch (e) { warn('roadOf', e); }
+      return 'light';
+    },
     // wentDark() -> the villagers (never the bearer) who chose to kill a
     // person: the measurement field for "a villager who went dark" (proposal
     // section F). Read only.
     wentDark() {
       const out = [];
       try {
-        const by = ((((this.state.village || {}).killHarvest) || {}).byKiller) || {};
+        const by = this.harvestRecord().byKiller || {};
         for (const id of Object.keys(by)) {
           // killings chosen while they were a villager, not while bearing the mantle
           if (((by[id].chosen || 0) - (by[id].bearerKills || 0)) > 0) out.push(id);

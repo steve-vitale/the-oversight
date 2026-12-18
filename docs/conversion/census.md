@@ -142,7 +142,7 @@ Systems: 171. Reached from the play loop: 70. Classic screens only: 37. Engine o
 | standoff | `standoff.js` | play-loop | 6/10 | 0 |
 | statusEffects | `statusEffects.js` | classic | 0/24 | 4 |
 | systemFeed | `systemFeed.js` | play-loop | 4/8 | 0 |
-| table | `table.js` | play-loop | 4/49 | 0 |
+| table | `table.js` | play-loop | 4/51 | 0 |
 | table-assimilated | `table-assimilated.js` | unwired | 0/0 | 0 |
 | table-beloved | `table-beloved.js` | unwired | 0/0 | 0 |
 | table-defiant | `table-defiant.js` | unwired | 0/0 | 0 |
@@ -158,7 +158,7 @@ Systems: 171. Reached from the play loop: 70. Classic screens only: 37. Engine o
 | timeSettlement | `timeSettlement.js` | classic | 0/3 | 1 |
 | titans | `titans.js` | play-loop | 3/22 | 0 |
 | tools-stashes | `storage.js` | play-loop | 7/41 | 12 |
-| tracks | `tracks.js` | play-loop | 3/36 | 6 |
+| tracks | `tracks.js` | play-loop | 3/39 | 6 |
 | trial-deeds | `trial-deeds.js` | engine | 0/4 | 0 |
 | triggers | `engine/triggers.js` | play-loop | 1/6 | 1 |
 | truth | `truth.js` | engine | 0/13 | 0 |

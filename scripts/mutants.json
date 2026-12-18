@@ -12876,6 +12876,188 @@
      "cmd": "scripts/godpath/test-forage-work.js"
     }
    ]
+  },
+  {
+   "id": "killxp-record-on-village",
+   "area": "brain",
+   "why": "the kill record outlives the village: a scatter or adoption cannot launder a killer's record",
+   "file": "src/js/tracks.js",
+   "find": "      const st = this.state;\n      if (!st.killHarvest) {",
+   "replace": "      const st = this.state.village || (this.state.village = {});\n      if (!st.killHarvest) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-bleed-killer-dropped",
+   "area": "combat",
+   "why": "a bleed that finishes a villager names whoever applied it",
+   "file": "src/js/statusEffects.js",
+   "find": "cause: 'combat', killerId: byPerson, witnesses:",
+   "replace": "cause: 'combat', killerId: null, witnesses:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-duel-killer-dropped",
+   "area": "contests",
+   "why": "a contest death names the duel opponent who struck it",
+   "file": "src/js/contests.js",
+   "find": "killerId: (killerId && killerId !== pid) ? killerId : null, justified: true",
+   "replace": "killerId: null, justified: true",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-duel-not-justified",
+   "area": "contests",
+   "why": "a System-made duel is killed to live: the justified price, not murder",
+   "file": "src/js/contests.js",
+   "find": "killerId: (killerId && killerId !== pid) ? killerId : null, justified: true",
+   "replace": "killerId: (killerId && killerId !== pid) ? killerId : null, justified: false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-group-duel-killedby",
+   "area": "contests",
+   "why": "a group duel result names the one who struck",
+   "file": "src/js/contestEngine.js",
+   "find": "log: rec.log, killedBy: pids[1] }",
+   "replace": "log: rec.log }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-single-duel-killedby",
+   "area": "contests",
+   "why": "a single duel result names the System-cast partner who struck",
+   "file": "src/js/contestEngine.js",
+   "find": "killedBy: rec.outcome === 'aDied' ? partner : null",
+   "replace": "killedBy: null",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "road-ignores-corruption",
+   "area": "godpath",
+   "why": "the bearer's corruption at corruptionAt darkens the run's road",
+   "file": "src/js/tracks.js",
+   "find": "const c = this.corruptionOf ? (this.corruptionOf('player') || 0) : 0;",
+   "replace": "const c = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "road-ignores-bearer-kills",
+   "area": "godpath",
+   "why": "a chosen killing by a bearer of the run darkens its road",
+   "file": "src/js/tracks.js",
+   "find": "if (rule.bearerKills > 0 && bk >= rule.bearerKills) return 'dark';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "road-villager-corruption-ignored",
+   "area": "godpath",
+   "why": "a villager's road reads their own corruption",
+   "file": "src/js/tracks.js",
+   "find": "const c = this.corruptionOf ? (this.corruptionOf(id) || 0) : 0;",
+   "replace": "const c = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "walklog-settle-unhooked",
+   "area": "table",
+   "why": "a settled walk to the Table is logged",
+   "file": "src/js/table.js",
+   "find": "      try { this.tableWalkEnded(T.result); } catch (e) { console.warn('table walk log', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "walklog-death-unhooked",
+   "area": "table",
+   "why": "a bearer who dies mid-walk lost the walk, and it is logged",
+   "file": "src/js/ledger.js",
+   "find": "if (T0 && T0.path && T0.phase && T0.phase !== 'done' && this.tableWalkEnded) this.tableWalkEnded('died');",
+   "replace": "void T0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "walklog-twice",
+   "area": "table",
+   "why": "one walk, one log entry",
+   "file": "src/js/table.js",
+   "find": "if (!T || !T.path || T.walkLogged) return null;",
+   "replace": "if (!T || !T.path) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "walklog-road-fixed",
+   "area": "table",
+   "why": "the log carries the road the walker took, by cause",
+   "file": "src/js/table.js",
+   "find": "road: this.roadOf ? this.roadOf(who) : 'light'",
+   "replace": "road: 'dark'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "walklog-sitter-ignored",
+   "area": "table",
+   "why": "a seat taker's walk is logged as theirs",
+   "file": "src/js/table.js",
+   "find": "const who = (T.seatTaker && T.seatTaker.id) || this.villagerId || null;",
+   "replace": "const who = this.villagerId || null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
   }
  ]
 }

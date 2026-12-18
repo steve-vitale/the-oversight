@@ -772,6 +772,11 @@
       // stopping. The choke point for every player death (combat, contest,
       // expedition, pit trap, hunt), so non-combat deaths are no longer silent.
       try { this.audioEvent('playerDeathSting'); } catch (e) {}
+      // A death mid-walk ends the walk to the Table: logged lost (died).
+      try {
+        const T0 = this.tableState ? this.tableState() : null;
+        if (T0 && T0.path && T0.phase && T0.phase !== 'done' && this.tableWalkEnded) this.tableWalkEnded('died');
+      } catch (e) { console.warn('[loss] table walk', e); }
       // THE JOINED VILLAGE IS THE STORY (Steve 2026-11-15): a bearer who was
       // voted in at another fire belongs to it. Saves from before adoption
       // existed can still hold a voted-in join on the old village object;
