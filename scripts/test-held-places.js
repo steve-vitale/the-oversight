@@ -470,7 +470,12 @@ function stepOff(G, p) {
     ok('and can clear it', Hp.cleared && Hp.cleared.how === 'haven', JSON.stringify(Hp.cleared));
     const ru = (G.state.scholar.rumors || []).find(r => r && r.heldId === Hp.id);
     ok('the word comes as a rumour', !!ru);
-    for (let i = 0; i < 4 && (G.heldKnown(Hp.x, Hp.y) || {}).how !== 'neighbour'; i++) hush(() => G.endDay());
+    // The wait is about the word, not the body: the bearer is kept fed and
+    // watered, and Haven's store stocked, through it (on the merged w9 +
+    // garden-revamp-goals tree the word took longer to arrive, and the empty
+    // Haven scattered in the wait; prepared scene, no claim changed).
+    const feed = () => { const sc = G.state.scholar; sc.kcal = Math.max(sc.kcal || 0, 2000); sc.hydration = Math.max(sc.hydration || 0, 80); sc.health = Math.max(sc.health || 0, 80); sc.energy = Math.max(sc.energy || 0, 70); if (G.pantryKcal() < 20000) G.stockPantry(20000, 'Prepared stores'); };
+    for (let i = 0; i < 4 && (G.heldKnown(Hp.x, Hp.y) || {}).how !== 'neighbour'; i++) { feed(); hush(() => G.endDay()); }
     const kh = G.heldKnown(Hp.x, Hp.y);
     ok('a delivered rumour is known (neighbour)', kh && kh.how === 'neighbour' && kh.state === 'clear', JSON.stringify(kh));
   } else if (!Hp) ok('a held place left for the haven test', false);

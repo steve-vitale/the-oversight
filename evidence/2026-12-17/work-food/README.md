@@ -463,3 +463,18 @@ Sources, with check status: [V] verified in the source; [V2] verified at second 
   - Kraft et al. 2021, *Science* 374:eabf0130 [V]: horticulture gave about 1.5-2x the daily and hourly returns; 2,162 vs 729 kcal an hour; 7,520 vs 3,061 kcal a day; 4.1 vs 4.5 hours a day.
   - Bowles 2011, *PNAS* 108(12):4760 [V]: early cultivation 1,041 kcal an hour against foraging 1,662.
   - The two disagree on whether early farming paid more an hour. Ours sits on Kraft's side for the bed's own labour, with all the waiting.
+
+Diagnostic runs (goals-probe, non-goal seeds 71001-71003, 90 days, after the cool-season commit a7af2bb7a; the goal's own measure: garden kcal per garden work-day against forage kcal per forage-day):
+
+| Landing, bot | Garden kcal | Work-days | Garden kcal/day | Forage kcal/day | Ratio | Harvests |
+|---|---|---|---|---|---|---|
+| fixed, capable | 0 | 3.7 | 0 | 5,020 | none | 0 |
+| fixed, play loop | 176,009 | 11.5 | 15,291 | 4,719 | 3.24 | 21 |
+| varied, capable | 7,000 | 3.5 | 2,000 | 4,616 | 0.43 | 2 |
+| varied, play loop | 386,100 | 19.5 | 19,808 | 4,656 | 4.25 | 25 |
+
+What this shows:
+- The fixed landing is Ohio in mid-October: 40 cool days, then winter, and the runs end near day 90-125.
+  - The capable bot breaks ground and sows late (days 77-91, in winter), so nothing ripens in the window. Its keeper never has work, so it has no keeper days.
+  - Under real seasons that is the honest result: a garden sown in an Ohio October gives its food next spring.
+- The play loop's harvests come from the player's Green Thumb casts. Magic growth days count in any season. The magic is unchanged, and it is the "invested" path Steve named.
