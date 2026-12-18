@@ -9141,6 +9141,71 @@
      "cmd": "scripts/test-buildseek.js"
     }
    ]
+  },
+  {
+   "id": "titan-pin-cuts-off-again",
+   "area": "combat",
+   "why": "a titan whose fight a lone bearer cannot start cuts them off at the edge again (the pin w6 found: 99 streaks in 16 runs)",
+   "file": "src/js/standoff.js",
+   "find": "    if (d <= reachOf(mdef) && fightRefusedHere(m)) return { ok: true, kind: 'edge', why: 'It does not stop one person. Slip out at the edge' };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-pin.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-pin-fight-offered",
+   "area": "combat",
+   "why": "the place scene offers a fight the titan gate will refuse, a drawn choice that does nothing",
+   "file": "src/js/standoff.js",
+   "find": "fight: (() => { const no = fightRefusedHere(m); return no ? { ok: false, why: no } : { ok: true, why: '' }; })(),",
+   "replace": "fight: { ok: true, why: '' },",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-pin.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-pin-no-fallback",
+   "area": "combat",
+   "why": "a caught leave whose fight was refused anyway leaves the bearer pinned (no fight, no way out)",
+   "file": "src/js/standoff.js",
+   "find": "if (!L.m.stranger && fought == null && !(this.inCombat && this.inCombat()) && !this.over) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-pin.js"
+    }
+   ]
+  },
+  {
+   "id": "titan-solo-gate-open",
+   "area": "combat",
+   "why": "the no_solo_titans gate stops refusing: a lone bearer starts a titan fight without a muster",
+   "file": "src/js/titans.js",
+   "find": "    if (!gateAns && !titanMusterReady(mid)) {\n      var def = titanDefs()[mid];",
+   "replace": "    if (false) {\n      var def = titanDefs()[mid];",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-pin.js"
+    }
+   ]
+  },
+  {
+   "id": "finale-crew-gate-open",
+   "area": "combat",
+   "why": "the finale march gate stops refusing the crew to a lone bearer, so its read and its fight disagree",
+   "file": "src/js/finale-campaign.js",
+   "find": "        if (!Game.titanMusterReady('finale')) {\n          var def0",
+   "replace": "        if (false) {\n          var def0",
+   "checks": [
+    {
+     "cmd": "scripts/test-titan-pin.js"
+    }
+   ]
   }
  ]
 }

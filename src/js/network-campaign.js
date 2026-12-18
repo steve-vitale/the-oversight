@@ -8,6 +8,7 @@
 //   - networkCurrentNode() -> the node the march faces next
 //   - networkNodeTile(node) -> {x,y} inside the node's map sector
 //   - networkStatus() -> short Haven line for app.js
+//   - networkFightRefusal(mid) -> null | {msg, why}: would startCombat refuse this piece now (no side effects; the startCombat wrap decides by it, the place scene reads it)
 //   - networkRestorePieces() -> respawns any summoned, uncleared piece missing from the world (wanderWorldMonsters wrap)
 //   - _networkTest (test hooks)
 // rules:
@@ -209,34 +210,45 @@
   }
 
   // ---------- wraps ----------
+  // networkFightRefusal(mid): would startCombat refuse this Network piece
+  // now? Null when it can start; else {msg, why}. No side effects: the
+  // place scene reads it (standoff.js) and the wrap below decides by it.
+  function networkFightRefusal(mid) {
+    if (!mid || !pieceIds()[mid]) return null;
+    const c = camp();
+    if (!c.summoned || c.lost || c.done) return { msg: '⛔ The piece is static now — nothing to fight.', why: 'Static now: nothing to fight' };
+    const cur = current();
+    let here = null;
+    try { const pm = Game.playerMonster ? Game.playerMonster() : null; if (pm && pm.networkNode) here = nodeById(pm.networkNode); } catch (e) { console.warn('network here', e); }
+    const node = here || cur;
+    if (!cur || node.id !== cur.id) {
+      const t = cur ? c.tiles[cur.id] : null;
+      return { msg: `⛔ ${node.title} will not engage yet. The march goes in order: next is ${cur ? cur.title : '?'}${t ? ` (tile ${t.x},${t.y})` : ''}.`, why: 'It will not engage yet: the march goes in order' };
+    }
+    const d = def() || {};
+    if (!c.started) {
+      if (!Game.titanMusterReady(NET)) {
+        const m = Game.titanMusterState ? Game.titanMusterState(NET) : null;
+        const have = m ? (m.allies || []).length + (m.haven || []).length : 0;
+        return { msg: `⛔ THE NETWORK notices you the way a broadcast notices one viewer. The march needs ${d.minAllies || 20} blades (you have ${have}). Sound the call.`, why: `Not alone: the march needs ${d.minAllies || 20} blades (you have ${have})` };
+      }
+    } else {
+      const need = cur.piece === 'heart' ? (campCfg().heartMinSurvivors || 10) : (campCfg().floor || 5);
+      const n = survivors();
+      if (n < need) return { msg: `⛔ ${cur.title} needs ${need} surviving blades — the march has ${n}.`, why: `It needs ${need} surviving blades (the march has ${n})` };
+    }
+    return null;
+  }
+  Game.networkFightRefusal = networkFightRefusal;
   if (Game.startCombat && !Game.startCombat.__networkWrapped) {
     const orig = Game.startCombat;
     const w = function (monsterId) {
       const mid = monsterId || this.pendingMonsterId;
       if (!mid || !pieceIds()[mid]) return orig.apply(this, arguments);
       const c = camp();
-      const refuse = (msg) => { this.say(msg); return null; };
-      if (!c.summoned || c.lost || c.done) return refuse('⛔ The piece is static now — nothing to fight.');
+      const no = networkFightRefusal(mid);
+      if (no) { this.say(no.msg); return null; }
       const cur = current();
-      let here = null;
-      try { const pm = this.playerMonster ? this.playerMonster() : null; if (pm && pm.networkNode) here = nodeById(pm.networkNode); } catch (e) { console.warn('network here', e); }
-      const node = here || cur;
-      if (!cur || node.id !== cur.id) {
-        const t = cur ? c.tiles[cur.id] : null;
-        return refuse(`⛔ ${node.title} will not engage yet. The march goes in order: next is ${cur ? cur.title : '?'}${t ? ` (tile ${t.x},${t.y})` : ''}.`);
-      }
-      const d = def() || {};
-      if (!c.started) {
-        if (!this.titanMusterReady(NET)) {
-          const m = this.titanMusterState ? this.titanMusterState(NET) : null;
-          const have = m ? (m.allies || []).length + (m.haven || []).length : 0;
-          return refuse(`⛔ THE NETWORK notices you the way a broadcast notices one viewer. The march needs ${d.minAllies || 20} blades (you have ${have}). Sound the call.`);
-        }
-      } else {
-        const need = cur.piece === 'heart' ? (campCfg().heartMinSurvivors || 10) : (campCfg().floor || 5);
-        const n = survivors();
-        if (n < need) return refuse(`⛔ ${cur.title} needs ${need} surviving blades — the march has ${n}.`);
-      }
       const r = orig.apply(this, arguments);
       if (r === null || r === undefined) return r;
       c.started = true;

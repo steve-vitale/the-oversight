@@ -16,6 +16,7 @@
 //     council, call, and commit buttons in the camp self bar (app.js)
 //   - titanOutfit(villageId, itemIds[]) -> real gear transfer; real effectiveness
 //   - titanMusterState(titanId) / titanMusterReady(titanId)
+//   - titanFightRefusal(mid) -> null | {gate:'campaign'|'muster', why}: would startCombat refuse this titan now (no side effects; the startCombat wrap decides by it, the place scene reads it)
 //   - titanCallReadiness(titanId) -> the faithful sum-readiness
 //     projection: who the call would bring if sounded now
 //     (refusal-respecting, on-demand only, momentary — see below)
@@ -1864,6 +1865,29 @@
 
   // ---------- combat integration ----------
 
+  // The finale march's own gate, when it answers (finale-campaign.js).
+  function titanGateAnswer(titanId) {
+    try { return (typeof Game.titanEntryGate === 'function') ? Game.titanEntryGate(titanId) : null; }
+    catch (e) { console.warn('[titans] entry gate', e && e.message); return null; }
+  }
+  // titanFightRefusal(mid): would startCombat refuse this titan now? Null
+  // when the fight can start; else {gate:'campaign'|'muster', why, gateAns}.
+  // No side effects: the place scene reads it before anything is pressed,
+  // and the startCombat wrap below decides by it.
+  function titanFightRefusal(mid) {
+    if (!mid || !titanDefs()[mid]) return null;
+    var gateAns = titanGateAnswer(mid);
+    if (gateAns && !gateAns.ok) return { gate: 'campaign', why: gateAns.reason, gateAns: gateAns };
+    if (!gateAns && !titanMusterReady(mid)) {
+      var def = titanDefs()[mid];
+      var need = (typeof Game.titanNeed === 'function' ? Game.titanNeed(mid) : null) || def.minAllies;
+      var have = 0;
+      try { have = titanMusterBladeCount(mid); } catch (e) { console.warn('[titans] blade count', e && e.message); }
+      return { gate: 'muster', why: 'Not alone: sound the call and muster ' + need + ' blades (you have ' + have + ')', need: need, have: have, gateAns: gateAns };
+    }
+    return null;
+  }
+
   function titanWrapCombat() {
     if (!Game.startCombat || Game.startCombat.__titanWrapped) return;
     var orig = Game.startCombat;
@@ -1887,15 +1911,17 @@
         // three-node march has its own gate (campaign progression + surviving
         // muster). When the override answers, it replaces the flat minAllies
         // gate below — never both.
-        var gateAns = null;
-        try { gateAns = (typeof Game.titanEntryGate === 'function') ? Game.titanEntryGate(titanId) : null; } catch (e) {}
-        if (gateAns && !gateAns.ok) {
+        // One read decides it (titanFightRefusal), the same read the place
+        // scene shows before you press anything (standoff.js).
+        var refusal = titanFightRefusal(titanId);
+        var gateAns = refusal ? refusal.gateAns : titanGateAnswer(titanId);
+        if (refusal && refusal.gate === 'campaign') {
           Game.say(gateAns.reason);
           titanRecordOutcome(titanId, 'refused', { gate: 'campaign', reason: gateAns.reason });
           return null;
         }
         // HARD GATE: no solo titans. Not a likely death — a refusal.
-        if (!gateAns && !titanMusterReady(titanId)) {
+        if (refusal && refusal.gate === 'muster') {
           var def = titanDefs()[titanId];
           // F2 (journey-deepening r243): the spoken count is the GATE
           // count — unique living allies + committed Haven blades. The
@@ -2530,6 +2556,7 @@
     titanOutfit: titanOutfit,
     titanTemptation: titanTemptation,
     titanMusterReady: titanMusterReady,
+    titanFightRefusal: titanFightRefusal,
     titanCallReadiness: titanCallReadiness,
     titanMusterGrowth: titanMusterGrowth,
     titanMusterGrowthLine: titanMusterGrowthLine,
