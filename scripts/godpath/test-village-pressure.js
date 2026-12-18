@@ -2,8 +2,8 @@
 // PRESSURE ON BIG, RICH VILLAGES (Steve 2026-11-15: "I want all those
 // pressures" — population upkeep, winter storage, raids on away workers).
 // Proven here through the live runtime: each pressure is zero on day 1 and
-// bites late; upkeep scales with size and is paid from the real pantry by
-// the daily tick; the lean season cuts villager production in
+// bites late; upkeep is people's work run by the daily tick, never a draw on
+// the pantry (havenWork.js, 2026-12-17); the lean season cuts villager production in
 // villagerMealDay and is announced ahead; an away raid is a real fieldFight
 // that changes the villager's health. Failing controls: with the curve file
 // gone every pressure is neutral, and nobody away means no raid.
@@ -25,18 +25,13 @@ const K = require('./lib'), T = K.reporter('village-pressure');
   const days = [1, 21, 45, 70, 90, 120].map(d => G.curveAt(d));
   T.ok('pressure never eases later in the run', days.every((c, i) => i === 0 || (c.upkeepPer >= days[i - 1].upkeepPer && c.seasonSeverity >= days[i - 1].seasonSeverity && c.awayRaidChance >= days[i - 1].awayRaidChance)));
 
-  T.section('population upkeep');
-  const base = shipped.pressure.upkeepBase;
+  T.section('population upkeep: work, never a draw on the stores');
+  // Design changed on purpose (Steve 2026-12-17: "upkeep shouldn't be
+  // numbers but a reflection of villagers simply doing real work"): the old
+  // assertions that the tick draws (living - base) x upkeepPer kcal from the
+  // pantry are replaced; havenWork.js and scripts/godpath/test-haven-work.js
+  // prove the work itself.
   s.day = 90;
-  const lean90 = G.isLeanSeason(90);
-  const due = G.villageUpkeepDue(90);
-  const expect = Math.round(Math.max(0, living - base) * c90.upkeepPer * (lean90 ? shipped.pressure.leanUpkeepMult : 1));
-  T.ok('upkeep is (living - base) x per-villager rate', due === expect, `due ${due} expect ${expect}`);
-  const smallG = Object.assign(Object.create(G), { npcIds: () => ['a', 'b', 'c'] });
-  T.ok('a small village pays nothing', G.villageUpkeepDue.call(smallG, 90) === 0);
-  const bigG = Object.assign(Object.create(G), { npcIds: () => Array.from({ length: 16 }, (_, i) => 'x' + i) });
-  T.ok('a big village pays more than a mid one', G.villageUpkeepDue.call(bigG, 90) > due);
-  // the daily tick pays it from the real pantry
   v.pantry = v.pantry || [];
   v.pantry.push({ id: 'test_grain', name: 'grain', kcalEach: 500, units: 40 });
   const before = G.pantryKcalLive(v);
@@ -44,11 +39,12 @@ const K = require('./lib'), T = K.reporter('village-pressure');
   const out = G.pressureDaily();
   G.awayRaidTick = _raid;
   const after = G.pantryKcalLive(v);
-  if (due > 0) T.ok('the daily tick draws upkeep from the pantry', out.upkeep === due && Math.round(before - after) === due, `paid ${out.upkeep} drop ${Math.round(before - after)}`);
-  else T.ok('this village is small enough to pay no upkeep', out.upkeep === 0);
-  const callsBefore = (v.upkeepPaid || 0);
+  T.ok('the daily tick takes no kcal from the pantry for upkeep', !out.upkeep && Math.round(before - after) === 0, `drop ${Math.round(before - after)}`);
+  T.ok('the daily tick runs Haven\'s upkeep work', out.work && Array.isArray(out.work.workers));
+  const workedBefore = ((v.upkeepWork || {}).workerDays || 0) + ((v.upkeepWork || {}).burned || 0);
   s.day = 91; G.progDaily();
-  T.ok('progDaily (endDay) runs the pressure tick', (v.upkeepPaid || 0) > callsBefore || due === 0);
+  T.ok('progDaily (endDay) runs the pressure tick', (v.havenWork || {}).day === 91, JSON.stringify(v.havenWork && v.havenWork.day));
+  void workedBefore;
 
   T.section('season and place');
   const region0 = G.state.region;
@@ -78,11 +74,13 @@ const K = require('./lib'), T = K.reporter('village-pressure');
   T.ok('the Sahel has a lean season and a good one', leanDay > 0 && warmDay > 0, `lean ${leanDay} warm ${warmDay} season ${G.season(leanDay).id}`);
   const vid = G.npcIds()[0];
   const person = G.getPerson(vid);
-  const _prod = G.villagerDayProduction;
+  // WORK FOOD (2026-12-17, design change on purpose): with work food on there is no flat day production; this check is about the flat day path (WORKFOOD off), work food has its own proof in scripts/test-work-food.js.
+  const _prod = G.villagerDayProduction, _wf = G.data.characterGen.workFood.on;
+  G.data.characterGen.workFood.on = false;
   G.villagerDayProduction = () => 1000;
   const prodOn = (day) => { s.day = day; G.villagerMealDay(vid, person, v, {}); return (v.contribLog[vid] || {}).produced; };
   const pLean = prodOn(leanDay), pWarm = prodOn(warmDay);
-  G.villagerDayProduction = _prod;
+  G.villagerDayProduction = _prod; G.data.characterGen.workFood.on = _wf;
   T.ok('villagerMealDay produces by season', pLean < pWarm && pLean === Math.round(1000 * G.curveAt(leanDay).production * G.seasonFoodFactor(leanDay)), `lean ${pLean} warm ${pWarm}`);
   s.day = leanDay; const fLean = G.modTarget('forage.yield', 100);
   s.day = warmDay; const fWarm = G.modTarget('forage.yield', 100);
@@ -148,7 +146,7 @@ const K = require('./lib'), T = K.reporter('village-pressure');
   G.data.difficultyCurve = null;
   const n = G.curveAt(90);
   T.ok('every pressure is neutral without the curve', n.upkeepPer === 0 && n.seasonSeverity === 0 && n.awayRaidChance === 0);
-  T.ok('control: no upkeep, no season effect', G.villageUpkeepDue(90) === 0 && G.seasonFoodFactor(leanDay) === 1 && G.seasonWaterFactor(leanDay) === 1);
+  T.ok('control: no upkeep, no season effect', G.upkeepScale(90) === 0 && G.seasonFoodFactor(leanDay) === 1 && G.seasonWaterFactor(leanDay) === 1);
   // The away raid is the den's, not the curve's (2026-12-17): with no curve
   // file, a den not yet hungry still hunts no one on its ground.
   G.raidState().dens[den.key].stage = 0;

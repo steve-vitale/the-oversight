@@ -105,7 +105,7 @@
       var c = finaleCampaign();
       c.started = false; c.crew = false; c.opening = false; delete c.startNeed;
       var mon = Game.spawnWorldMonster({ id: 'finale_crew' }, tx, ty, { titan: true });
-      Game.say('📺 Scouts found the broadcast tower — tile ' + tx + ',' + ty + '. THE FINALE does not arrive alone: first, its crew. THE COMMERCIAL BREAK (node 1 of 3). Kill the production staff and the finale airs without a safety net — no one left to call "cut." The march needs ' + ((typeof Game.titanNeed === 'function' ? Game.titanNeed('finale') : null) || 20) + ' allied blades, and ' + Game.finaleFloors().heart + ' of them must still stand at the heart. Sound the call.');
+      Game.say('📺 Scouts found the broadcast tower — ' + (Game.titanSiteWords ? Game.titanSiteWords(tx, ty) : 'out in the wild') + '. THE FINALE does not arrive alone: first, its crew. THE COMMERCIAL BREAK (node 1 of 3). Kill the production staff and the finale airs without a safety net — no one left to call "cut." The march needs ' + ((typeof Game.titanNeed === 'function' ? Game.titanNeed('finale') : null) || 20) + ' allied blades, and ' + Game.finaleFloors().heart + ' of them must still stand at the heart. Sound the call.');
       try { if (Game.recordMoment) Game.recordMoment('The finale campaign begins: the commercial break located.'); } catch (e) {}
       return mon;
     } catch (e) { return null; }
@@ -429,7 +429,7 @@
       if (!site) { console.warn('finale next node: no free map tile', mid); return null; }
       var tx = site.x, ty = site.y;
       var mon = Game.spawnWorldMonster({ id: mid }, tx, ty, { titan: true });
-      Game.say(label + ' — tile ' + tx + ',' + ty + '.');
+      Game.say(label + ' — ' + (Game.titanSiteWords ? Game.titanSiteWords(tx, ty) : 'out in the wild') + '.');
       try { if (Game.recordMoment) Game.recordMoment(label + ' located.'); } catch (e) {}
       return mon;
     } catch (e) { return null; }

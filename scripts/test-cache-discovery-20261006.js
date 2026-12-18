@@ -55,7 +55,10 @@ const codexRobbed = () => (Game.state.codex.places || []).some(p => /Cache robbe
   const c = buryAt(far, 'venison');
   Game.map.px = haven.x; Game.map.py = haven.y; // player sits in the hall
   const codexBefore = (Game.state.codex.places || []).length;
-  Math.random = () => 0.9; // trace roll misses: nobody saw anything
+  // nobody of ours was out near it (w5 2026-12-17: the witness is whoever
+  // was out there, no roll), so nobody saw anything
+  Game.state.village.away = {};
+  Math.random = () => 0.1;
   Game.resolveCacheRobbery(c);
   Math.random = origRand;
   said = [];
@@ -77,7 +80,13 @@ const codexRobbed = () => (Game.state.codex.places || []).some(p => /Cache robbe
   const c2 = buryAt(far, 'venison');
   Game.map.px = haven.x; Game.map.py = haven.y;
   said = [];
-  Math.random = () => 0.1; // trace fires
+  // two of ours were out at the cache that day: the one who is not the
+  // robber saw (w5 2026-12-17, no roll); Math.random high would have been
+  // the old "nobody saw"
+  const outThere = (Game.state.village.roster || []).filter(id => id !== Game.state.scholar.villagerId).slice(0, 2);
+  Game.state.village.away = {};
+  for (const id of outThere) Game.state.village.away[id] = { purpose: 'forage', nx: far.x, ny: far.y };
+  Math.random = () => 0.9;
   Game.resolveCacheRobbery(c2);
   Math.random = origRand;
   ok('B1 still no "you check your cache"', !said.some(t => /check your cache/i.test(t)));

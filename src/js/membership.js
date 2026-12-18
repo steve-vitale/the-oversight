@@ -38,6 +38,7 @@
 //   - loaned_return_names_are_honest: the return line names the loaned via _repName — a stranger descriptor ("A person, maybe 40s") is used whole, never its first word ("A walks back in" read broken). (code: membership.js, travel lever r4 2026-10-12)
 //   - guest_meal_wastes_nothing: a full player is not served — the ally's pantry is never charged for zero gain. (code: membership.js)
 //   - people_are_finite: every person lives in one village. A newcomer left another village by choice (only while Haven has room and food and looks better than home: famine there, or lower standing) or was carried off; that village is not asked, can be emptied, and resents each loss (migration.json lossOpinion), which feeds its raids (grudge raids). Haven's people leave the same ways (low trust walks out, more readily while Haven is crowded or hungry; an overrunning raid carries off) and whoever leaves Haven alive lands in a real village. No automatic top-up, no thin-village arrival floor (Steve 2026-11-17: "People are finite. They must come from another village." / "It's not necessarily cooperative."). (code: membership.js migration section, removeVillager wrap; betrayal.js invite; hierarchy.js answerRaid; villageAgency.js answerRaidDefense)
+//   - food_judged_by_work: with work food on, whether Haven can feed one more (arrivals) or is hungry (leaving) reads each person's food brought home lately (foodStore.js foodLately, a week known), not the flat expectation; with a hard season ahead or here, one more is fed only if the stores hold leanReserveDays for everyone, the newcomer too (code: foodSupports)
 // consumes:
 //   - village.members
 /* VILLAGE MEMBERSHIP — src/js/membership.js
@@ -297,6 +298,15 @@
         // VILLAGER GRIT (Steve 2026-10-09): projection from identity, not flat %.
         var produced = 0;
         try { produced = this.villagerExpectedDaily ? this.villagerExpectedDaily(person, roster[i], v) : ((person.providesPerDay || 0)); } catch (e) { produced = (person.providesPerDay || 0); }
+        // WORK FOOD (2026-12-17): with food from work, Haven is judged by what
+        // this person's work has actually been bringing home lately (a week
+        // known), in this season, on this ground; not a flat expectation.
+        try {
+          if (this.workFoodOn && this.workFoodOn() && this.foodLately) {
+            var lately = this.foodLately(roster[i]);
+            if (lately != null) produced = lately;
+          }
+        } catch (eWL) { console.warn('[membership] food lately', eWL && eWL.message); }
         var health = (v.health && v.health[roster[i]] !== undefined) ? v.health[roster[i]] : 100;
         var hf = health / 100;
         var needed = (person.kcalPerDay || 2000) * (0.7 + 0.3 * hf);
@@ -312,6 +322,19 @@
       } catch (e) {}
       var extraNeed = (extra || 0) * 2000;
       var ok = (net + extraNeed) <= Math.max(give * 0.5 + 4000, 2000);
+      // A HARD SEASON AHEAD (work food, 2026-12-17): with a lean season here or
+      // coming, Haven's people know the land will not carry more mouths
+      // through it; one more is fed only if the stores already hold the
+      // winter put-by (leanReserveDays) for everyone, the newcomer too.
+      try {
+        if (ok && this.workFoodOn && this.workFoodOn() && this.hardSeasonAhead && this.hardSeasonAhead()) {
+          var living = 0;
+          for (var li = 0; li < roster.length; li++) { var lp = null; try { lp = this.getPerson(roster[li]); } catch (eLp) { lp = null; } if (lp && !lp.dead) living++; }
+          var reserve = Number(((((this.data || {}).tracks || {}).feed) || {}).leanReserveDays) || 20;
+          var stores = this.pantryKcal ? this.pantryKcal() : 0;
+          if (stores < (living + (extra || 0)) * 2000 * reserve) ok = false;
+        }
+      } catch (eHS) { console.warn('[membership] hard season', eHS && eHS.message); }
       return { ok: ok, shortfall: Math.round(net), pantryDays: Math.round(pantryDays), extraNeed: extraNeed };
     },
 

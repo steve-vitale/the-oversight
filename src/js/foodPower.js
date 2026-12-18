@@ -193,6 +193,20 @@
   // useAbility: the hunger gate, then the tier-cost injection (via _fpCtx),
   // then the burn narrated on real success. Data-declared burns narrate too —
   // no silent drains.
+  // billFor(G, before): tag the bill just said with the first narration the
+  // action said after `before` (off-save: log lines rebuild from text on
+  // load, and then the message box falls back to the line before the bill).
+  function billFor(G, before) {
+    const log = G.log || [];
+    const bill = log[log.length - 1];
+    if (!bill || !/food becomes/.test(String(bill))) return;
+    let i = 0;
+    if (before) { i = log.lastIndexOf(before) + 1; if (i === 0) return; }
+    for (; i < log.length - 1; i++) {
+      const e = log[i], s = (e && e.surface) || 'narration';
+      if (s === 'narration' || s === 'feedback') { bill.billFor = String(e); return; }
+    }
+  }
   const _useAbility = Game.useAbility;
   Game.useAbility = function (abilityId, actionId, target) {
     try {
@@ -205,6 +219,11 @@
         declared = (def && def.action && def.action.cost && def.action.cost.kcal) || 0;
       } catch (e) {}
       this._fpCtx = { abilityId: abilityId, actionId: actionId, injectedKcal: 0 };
+      // The last line before the action: the bill names the first line the
+      // action itself said (billFor), so the message box can show what the
+      // food paid for even when a journal note or "that costs your action"
+      // came between them (browser pilot 2026-12-18).
+      const _before = (this.log && this.log.length) ? this.log[this.log.length - 1] : null;
       let result;
       try { result = _useAbility.call(this, abilityId, actionId, target); }
       finally {
@@ -213,6 +232,7 @@
         const burned = (ctx && ctx.injectedKcal) || declared;
         if (result !== false && burned > 0) {
           try { this.say(`(−${burned} kcal — food becomes ${String(abilityId).replace(/_/g, ' ')}.)`); } catch (e) {}
+          try { billFor(this, _before); } catch (e) { console.warn('[foodPower] bill line', e); }
           // PULLING WEIGHT (Steve 2026-11-15: "most activities should count
           // towards pulling weight"): food burned into an ability in a fight
           // is the bearer's labour for the village, not a second dinner; the

@@ -86,10 +86,19 @@ const K = require("./lib"),
     v.roster = roster.slice();
   }
   // One explicit successful rumor settlement, not repeated chance rolls.
+  // Word of mouth adds up (w5 2026-12-17): each learner at home takes in
+  // 1/(learners) of a plant a part, so it lands within as many parts as
+  // there are learners. Spread until someone has it (at most that many).
   function spreadOnce() {
     const random = Math.random;
-    try { Math.random = () => 0.01; G.spreadPlantKnowledge(); }
-    finally { Math.random = random; }
+    try {
+      Math.random = () => 0.01;
+      for (let i = 0; i < Math.max(1, v.roster.length); i++) {
+        const before = JSON.stringify(v.taught || {});
+        G.spreadPlantKnowledge();
+        if (JSON.stringify(v.taught || {}) !== before) break;
+      }
+    } finally { Math.random = random; }
   }
   function teach(id = npc) {
     G.startConvo(id);

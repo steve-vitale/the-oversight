@@ -75,16 +75,25 @@ const K = require('./lib'), T = K.reporter('roads');
     T.ok('a feud inside one realm breaks it', r.brokePolity === true && fps.length === 0 && G.roadsState().brokenPolities === 1);
     T.ok('gifts and lies cost real food', G.state.village.pantry[0].units === 20 - 3, String(G.state.village.pantry[0].units));
     C.feud.baseChance = base; C.feud.trustedBonus = bonus;
-    const wr = C.feud.weeklyRaidChance; C.feud.weeklyRaidChance = 1;
+    // Design change 2026-12-17 (dice census): a feud's raid comes from the
+    // hungrier larder per head, not a weekly coin; equal larders, no raid.
+    const pk0 = [B.pantryKcal, Cv.pantryKcal];
+    B.pantryKcal = 200 * Math.max(1, B.population | 0); Cv.pantryKcal = 2000 * Math.max(1, Cv.population | 0);
     const k0 = B.pantryKcal + Cv.pantryKcal;
-    // DESIGN CHANGE ON PURPOSE (w8 2026-12-17, world causes): no weekly
-    // roll. Each side's resolve grows by its share of the bold each week
-    // (weeklyRaidChance between them), and a side raids when its resolve is
-    // made up: at one raid a week between them, within two weeks.
+    // DESIGN CHANGE ON PURPOSE (w8 2026-12-17, world causes, merged with the
+    // larder rule): no weekly coin. The hungrier side's resolve grows each
+    // week by weeklyRaidChance x twice its boldness, and it raids when made
+    // up: at one raid a week, within two weeks.
+    const wr = C.feud.weeklyRaidChance; C.feud.weeklyRaidChance = 1;
     let feudRaids = 0, feudWeeks = 0;
     for (let w = 0; w < 3 && feudRaids === 0; w++) { G.roadsState()._feudWeek = -1; feudRaids = G.feudTick(); feudWeeks++; }
-    T.ok('feuding villages raid each other', feudRaids === 1 && feudWeeks <= 2 && B.pantryKcal + Cv.pantryKcal < k0, feudRaids + ' raid(s) by week ' + feudWeeks);
+    T.ok('feuding villages raid each other (the hungrier larder raids the fuller)', feudRaids === 1 && feudWeeks <= 2 && B.pantryKcal + Cv.pantryKcal < k0 && Cv.pantryKcal < 2000 * Math.max(1, Cv.population | 0), feudRaids + ' raid(s) by week ' + feudWeeks);
+    B.pantryKcal = 1000 * Math.max(1, B.population | 0); Cv.pantryKcal = 1000 * Math.max(1, Cv.population | 0);
+    let evenRaids = 0;
+    for (let w = 0; w < 4; w++) { G.roadsState()._feudWeek = -1; evenRaids += G.feudTick(); }
+    T.ok('CONTROL: equal larders per head, no raid', evenRaids === 0);
     C.feud.weeklyRaidChance = wr;
+    B.pantryKcal = pk0[0]; Cv.pantryKcal = pk0[1];
     T.ok('a feuding village does not bind into a realm', G.villageInDisorder(B.id));
     // Raids come from known sources now (Steve 2026-12-17, raid-sources):
     // the grudge roll is gone, and a feuding village's drive toward Haven is

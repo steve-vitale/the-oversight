@@ -394,25 +394,40 @@ const T = K.reporter('test-world-causes');
   G.pantryDraw = realDraw;
 
   // ---------------------------------------------------------------- 12
-  T.section('12. a feud\'s bolder side raids more; a defender dies only when outnumbered');
+  T.section('12. a feud: the hungrier side raids, the bolder sooner; a defender dies only when outnumbered');
+  // Merged with the larder rule (garden-revamp-goals 70ed63687): the side
+  // with less food a head has the reason to raid; how soon its resolve is
+  // made up is who its people and leader are.
   const fa = ovs[0], fb = ovs[1];
   const rs = G.roadsState();
   const setTemper = (o, t) => { o.roster.forEach(p => { p.temperament = t; }); if (o.inner) delete o.inner.mind; o.faces = null; };
-  setTemper(fa, 'bold'); setTemper(fb, 'gentle');
-  fa.extinct = false; fb.extinct = false; fa.famine = null; fb.famine = null;
-  fa.population = 50; fb.population = 50; fa.pantryKcal = 1e6; fb.pantryKcal = 1e6;
-  rs.feuds = [{ a: fa.id, b: fb.id, day: day(), until: day() + 400, raids: 0 }];
-  const popA0 = fa.population, popB0 = fb.population;
-  const raidsBy = { a: 0, b: 0 };
-  for (let w = 0; w < 30; w++) {
-    G.state.scholar.day = day() + 7;
-    const ra = fa.raidedDay, rb = fb.raidedDay;
-    G.feudTick();
-    if (fb.raidedDay !== rb) raidsBy.a++;
-    if (fa.raidedDay !== ra) raidsBy.b++;
-  }
-  T.ok('the bolder side raids more often', raidsBy.a > raidsBy.b && raidsBy.a > 0, JSON.stringify(raidsBy));
-  T.ok('the gentle side stood more spears than came at it: the bold lost no one to the raids on them, the gentle did', fa.population === popA0 && fb.population < popB0, [popA0, fa.population, popB0, fb.population].join(','));
+  // Each run starts from the same people (a defender who fell in one run
+  // stands again in the next).
+  const keepA = fa.roster.slice(), keepB = fb.roster.slice();
+  const aliveA = keepA.map(p => p.alive), aliveB = keepB.map(p => p.alive);
+  const runFeud = (ta, tb) => {
+    fa.roster = keepA.slice(); fb.roster = keepB.slice();
+    keepA.forEach((p, i) => { p.alive = aliveA[i]; }); keepB.forEach((p, i) => { p.alive = aliveB[i]; });
+    setTemper(fa, ta); setTemper(fb, tb);
+    fa.extinct = false; fb.extinct = false; fa.famine = null; fb.famine = null;
+    fa.population = 50; fb.population = 50;
+    rs.feuds = [{ a: fa.id, b: fb.id, day: day(), until: day() + 400, raids: 0 }];
+    const out = { a: 0, b: 0 };
+    for (let w = 0; w < 30; w++) {
+      G.state.scholar.day = day() + 7;
+      fa.pantryKcal = 500 * fa.population; fb.pantryKcal = 4000 * fb.population;
+      const ra = fa.raidedDay, rb = fb.raidedDay;
+      G.feudTick();
+      if (fb.raidedDay !== rb) out.a++;
+      if (fa.raidedDay !== ra) out.b++;
+    }
+    out.popA = fa.population; out.popB = fb.population;
+    return out;
+  };
+  const boldHungry = runFeud('bold', 'gentle'), gentleHungry = runFeud('gentle', 'bold');
+  T.ok('only the hungrier side raids the fuller', boldHungry.a > 0 && boldHungry.b === 0 && gentleHungry.b === 0, JSON.stringify([boldHungry, gentleHungry]));
+  T.ok('a bold hungry village raids sooner and more often than a gentle hungry one', boldHungry.a > gentleHungry.a && gentleHungry.a > 0, boldHungry.a + ' vs ' + gentleHungry.a);
+  T.ok('the gentle defenders stood fewer spears than came and lost people; the bold stood more than came and lost no one', boldHungry.popB < 50 && gentleHungry.popB === 50, boldHungry.popB + ' / ' + gentleHungry.popB);
 
   G.say = _say;
   T.done();

@@ -55,6 +55,7 @@
 //   - switchboard_resentment: timed mood modifiers (village.moodMods) model appointment resentment — e.g. honoring the weakest forager (code: betrayal.js — villageMood)
 //   - switchboard_holder_absent: the relay holder runs the relay, not the moot — excluded from moot voters (code: betrayal.js — tallyVotes)
 //   - visitors_belong_somewhere: an invited visitor stays only by leaving another village (takeMigrant), which resents it. No thin-village visitor floor (Steve 2026-11-17). (code: betrayal.js visitorInteract invite)
+//   - (ambush_causes) an ambush between residents resolves from their bodies and gear over up to three rounds (the attackers strike first; the faster target breaks away; the leader breaks off at 25 taken; death only when health runs out); in your own ambush you get away when you saw it coming or stalled twice, a swipe catches you unless you are faster than all of them, too many hands or bad wounds knock you out, the one who trusts you most wavers, and a plot comes apart after three talks unless a hard leader has others to perform for; no coin (dice census 2026-12-17) (code: npcAmbushResolve, simNpcAmbush, ambushExchange)
 // consumes:
 //   - village.trust
 //   - village.bonds
@@ -986,8 +987,16 @@
       // talk-stalling earlier bought distance
       p += (plot.stalled || 0) * 0.08;
       p = clamp(p, 0.05, 0.97);
-      if (R() < p) {
-        const nicked = R() < 0.3;
+      // NO COIN (Steve 2026-12-17: "ver few things in this should be 'dice3
+      // driven"): you get away when you saw it coming, or you have talked
+      // yourself enough distance (p past even: aware, or two stalls). A
+      // swipe catches you on the way out unless you are faster than every
+      // one of them (playerSpeed against villagerSpeed).
+      const _att = [plot.leader].concat((plot.accomplices || []).filter(a => a && a !== plot.leader));
+      let _faster = true;
+      try { const ps = this.playerSpeed ? this.playerSpeed() : 3; _faster = _att.every(a => ps > (this.villagerSpeed ? (this.villagerSpeed(a) || 3) : 3)); } catch (e) { console.warn('[ambush] speed', e); }
+      if (p >= 0.5) {
+        const nicked = !_faster;
         if (nicked) {
           const hpBefore = s.health == null ? 100 : s.health;
           this.addHealth(-(3 + Math.floor(R() * 5)), { rng: R, scene: 'ambush', minHealth: 1 });
@@ -1000,8 +1009,9 @@
         try { this.addTrauma(12); } catch (e) {}
         return this.ambushAftermath(plot, 'escaped');
       }
-      // caught: shaky attack
-      if (R() < 0.3) {
+      // caught: shaky attack (one of them freezes: the one who already
+      // doubts this, if any did)
+      if ((plot.accomplices || []).length && (plot.stalled || 0) > 0) {
         const others = (plot.accomplices || []).length;
         this.say(`You bolt — and one of them just... freezes. Hands up, shaking. They can't do it.${others ? ' The others can.' : ' But the leader can.'}`);
       }
@@ -1011,8 +1021,9 @@
       plot.woundsTaken = (plot.woundsTaken || 0) + d;
       try { this.addTrauma(6); } catch (e) {}
       this.say(d > 0 ? `They catch your arm, wild and clumsy. It hurts (${d}) — desperate, not skilled. You're still on your feet.` : 'They reach for your arm and grasp empty air. You are still on your feet.');
-      // sometimes a failed run ends badly: overwhelmed, not killed
-      if (R() < 0.30) {
+      // a failed run ends badly when they are too many for you, or you are
+      // already badly hurt: overwhelmed, not killed
+      if (_att.length >= 3 || (s.health == null ? 100 : s.health) <= 30) {
         this.say(`Too many hands. Something hits the side of your head and the world tilts sideways.`);
         return this.ambushAftermath(plot, 'knocked_out');
       }
@@ -1033,8 +1044,10 @@
       plot.talksLeft--;
       plot.stalled = (plot.stalled || 0) + 1;
       // the waver: an accomplice with cold feet — or the leader, if they came alone
+      // The one who trusts you most is the one who wavers.
+      const _tr = ((this.state.village || {}).trust) || {};
       const waver = (plot.accomplices || []).length
-        ? plot.accomplices[Math.floor(R() * plot.accomplices.length)]
+        ? plot.accomplices.slice().sort((a, b) => (_tr[b] || 0) - (_tr[a] || 0))[0]
         : plot.leader;
       const wtag = this.whoTag(waver);
       const Wtag = this.capFirst(wtag);
@@ -1062,8 +1075,11 @@
       // apart. Talk becomes a real path: likely, not certain. On failure they
       // snap back and the confrontation continues (run/fight only).
       if (n >= 3) {
-        const p = alone ? 0.6 : 0.7;
-        if (R() < p) {
+        // It comes apart unless the leader is hard (bold or intense) and
+        // has others to perform for: who they are, not a draw.
+        const _lt = String((this.npcTemper && this.npcTemper(plot.leader)) || 'steady').toLowerCase();
+        const _hard = (_lt === 'bold' || _lt === 'intense');
+        if (alone || !_hard) {
           const leaderTag = this.whoTag(plot.leader);
           this.say(alone
             ? `${Wtag} puts their hands down. "I can't—" A breath. "I can't do this." They back off a step, then another. The walk home is going to be the longest of their life.`
@@ -1076,7 +1092,8 @@
     }
     // fight
     const accs = plot.accomplices || [];
-    const target = accs.length && R() < 0.5 ? plot.leader : (accs.length ? pick(accs) : plot.leader);
+    // You go for the one who spoke: the leader.
+    const target = plot.leader;
     const dmg = 8 + Math.floor(R() * 10);
     plot.dealt = plot.dealt || {};
     plot.dealt[target] = (plot.dealt[target] || 0) + dmg;
@@ -1110,13 +1127,55 @@
       ]),
     };
   },
+  // An ambush between residents, from who they are: up to three rounds.
+  // Round one is theirs (an ambush lands first). Each round every attacker
+  // strikes for the middle of the field formula (6 + their weapon bonus,
+  // less the target's armor, at least 1) and the target strikes the leader
+  // the same way. The target breaks away at the end of a round if they are
+  // faster than every attacker (villagerSpeed: age, wounds, temperament);
+  // the attackers break off once the leader has taken 25 (the player
+  // path's first-blood rule) or after three rounds. The target dies only
+  // if their health runs out. Outcome: killed; hurt (took 10 or more);
+  // escaped. No draw.
+  npcAmbushResolve(plot) {
+    const S = globalThis.Scattering || {};
+    const items = (this.data && this.data.items) || [];
+    const person = (id) => ((this.data.villagers || []).find(x => x.id === id) || (this.data.background_survivors || []).find(x => x.id === id) || (this.getPerson ? this.getPerson(id) : null) || {});
+    const wbOf = (id) => {
+      try { const p = person(id); if (S.equipment && S.equipment.weaponBonusOf) return Math.round(((S.equipment.weaponBonusOf(p, items, 'melee') || 0) + (S.equipment.weaponBonusOf(p, items, 'ranged') || 0)) / 2); } catch (e) { console.warn('[ambush] weapon', e); }
+      return 0;
+    };
+    const armorOf = (id) => {
+      try { const p = person(id); if (S.equipment && S.equipment.armorOf) return Number(S.equipment.armorOf(p, items)) || 0; } catch (e) { console.warn('[ambush] armor', e); }
+      return 0;
+    };
+    const speedOf = (id) => { try { return this.villagerSpeed ? (this.villagerSpeed(id) || 3) : 3; } catch (e) { console.warn('[ambush] speed', e); return 3; } };
+    const hpOf = (id) => { const h = ((this.state.village || {}).health || {})[id]; return h === undefined ? 100 : Number(h) || 0; };
+    const attackers = [plot.leader].concat((plot.accomplices || []).filter(a => a && a !== plot.leader));
+    const tArmor = armorOf(plot.target), tSpeed = speedOf(plot.target);
+    const per = attackers.reduce((t, a) => t + Math.max(1, 6 + wbOf(a) - tArmor), 0);
+    const back = Math.max(1, 6 + wbOf(plot.target) - armorOf(plot.leader));
+    const faster = attackers.every(a => tSpeed > speedOf(a));
+    let hp = hpOf(plot.target), taken = 0, dealt = 0, rounds = 0, why = 'three rounds';
+    for (rounds = 1; rounds <= 3; rounds++) {
+      hp -= per; taken += per;
+      if (hp <= 0) return { outcome: 'killed', rounds, taken, dealt, attackers: attackers.length, why: 'their health ran out' };
+      dealt += back;
+      if (dealt >= 25) { why = 'the leader broke off'; break; }
+      if (faster) { why = 'faster than all of them'; break; }
+    }
+    return { outcome: taken >= 10 ? 'hurt' : 'escaped', rounds: Math.min(rounds, 3), taken, dealt, attackers: attackers.length, why };
+  },
   // NPC-NPC ambush: resolved in the sim. The player hears about it later.
+  // WHO THEY ARE, NOT ONE ROLL (Steve 2026-12-17: "ver few things in this
+  // should be 'dice3 driven"): the target against the ones who came for
+  // them, from their own bodies and gear (npcAmbushResolve). It used to be
+  // escaped 55 / hurt 25 / killed 20 on one draw, whoever they were.
   simNpcAmbush(plot) {
-    const r = R();
-    let outcome, line;
-    if (r < 0.55) outcome = 'escaped';
-    else if (r < 0.8) outcome = 'hurt';
-    else outcome = 'killed';
+    const res = this.npcAmbushResolve(plot);
+    const outcome = res.outcome;
+    let line;
+    plot.resolution = res;
     plot.sprung = true; plot.active = false; plot.resolved = true; // sim-resolved: the plot is over
     if (outcome === 'killed') {
       // corpse hook (corpses.js) — feature-checked. registerDeath also

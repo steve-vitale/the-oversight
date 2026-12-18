@@ -5,9 +5,9 @@
 //
 // (a) 20 blades to start (minAllies 20, largest army in the game)
 // (b) campaign placement: the commercial break spawns first (not the heart)
-// (c) crew gate: refused without 20; trio injected with 20 (9x9 skirmish)
+// (c) crew gate: refused one short of titanNeed; trio injected with 20
 // (d) opening gate: refused before crew cleared; 12x12 after
-// (e) heart gate: order enforced, 10-survivor floor, reinforce path
+// (e) heart gate: order enforced, survivor floor (half the start, at most 10), reinforce path
 // (f) node resolve: crew win -> opening spawns, dead leave muster, camp heals
 // (g) heart: spoils granted; part two at bloodied (sky zones, credits, growth, encore)
 // (h) spoils work: red pen / leaked script / bad note; encore takes items only
@@ -16,7 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
-const SEED = parseInt(process.env.SEED || '20261012', 10);
+const SEED = parseInt(process.env.SEED || process.argv[2] || '20261012', 10);
 
 let pass = 0, fail = 0;
 function check(name, cond, extra) {
@@ -71,11 +71,15 @@ function endFight() { try { Game.tbfight.over = true; } catch (e) {} Game.tbfigh
 
   // (c) crew gate + trio
   console.log('(c) the commercial break');
-  G.state.titans.musters.finale = mkMuster(19);
+  // The march's need is region-scaled (titanNeed, Steve 2026-11-19 "Yes do
+  // 1, 2, and 3"): minAllies 20 is the ceiling, not the fixed count. Read it.
+  const need = G.titanNeed('finale');
+  check('march need is a real count no larger than minAllies', need > 0 && need <= 20, 'need ' + need);
+  G.state.titans.musters.finale = mkMuster(need - 1);
   said.length = 0;
   let r = G.startCombat('finale_crew');
-  check('crew refused at 19 blades', r === null);
-  check('refusal names the 20', said.some(t => /20 allied blades/i.test(t)), said.join('|').slice(0, 200));
+  check('crew refused one blade short of the need', r === null && !G.tbfight, 'need ' + need);
+  check('refusal names the need', said.some(t => new RegExp('\\b' + need + ' allied blades', 'i').test(t)), said.join('|').slice(0, 200));
   G.state.titans.musters.finale = mkMuster(20);
   G.state.scholar.health = 9000;
   G.state.scholar.mx = 4; G.state.scholar.my = 4;
@@ -132,12 +136,16 @@ function endFight() { try { Game.tbfight.over = true; } catch (e) {} Game.tbfigh
   g = gate('finale');
   check('heart refused before opening', g && g.ok === false);
   G.state.titans.campaigns.finale = { started: true, crew: true, opening: true };
-  G.state.titans.musters.finale = mkMuster(9);
+  // The heart asks half the starting army, never more than 10 (heartFloor);
+  // the starting army is the region-scaled need, so read the floor.
+  const floors = G.finaleFloors();
+  check('heart floor is half the start need, at most 10', floors.heart === Math.max(2, Math.min(10, Math.ceil(floors.start / 2))), JSON.stringify(floors));
+  G.state.titans.musters.finale = mkMuster(floors.heart - 1);
   g = gate('finale');
-  check('heart refused at 9 survivors (floor 10)', g && g.ok === false && /10 surviving/i.test(g.reason), JSON.stringify(g));
-  G.state.titans.musters.finale = mkMuster(10);
+  check('heart refused one survivor short of its floor', g && g.ok === false && new RegExp('\\b' + floors.heart + ' surviving').test(g.reason), JSON.stringify(g));
+  G.state.titans.musters.finale = mkMuster(floors.heart);
   g = gate('finale');
-  check('heart opens at 10 survivors', g && g.ok === true);
+  check('heart opens at its floor', g && g.ok === true);
   check('no campaign: default gate (null)', (() => { G.state.titans.campaigns.finale = { started: false, crew: false, opening: false }; return gate('finale') === null; })());
 
   // (f) opening win -> heart spawns

@@ -13,7 +13,10 @@
 //   5. Top-scoring DUTY forage → commit DUTY + align FORAGE (materialize
 //      stays core; OVE-36 honesty). No assignTask write.
 //   6. Failing control: vbrainDisableDutyPick → DUTY scores but never commits.
-//   7. Standing gardenKeeper: no DUTY ads; duty_top_score cannot override.
+//   7. Standing gardenKeeper on a day the beds have work: no DUTY ads;
+//      duty_top_score cannot override. On a day with no garden work the
+//      keeper's hands go to food work like anyone's (changed on purpose,
+//      w9 2026-12-18 gardens from real rates: the keeper was held every day).
 //
 // Usage: node scripts/test-duty-dawn-candidates.js
 // Exit 0 = pass, 1 = fail, 2 = setup skip. No repo writes.
@@ -325,6 +328,11 @@ function dutyKinds(cands) {
     delete (v.assignments || {})[vid];
     const prevKeeper = v.gardenKeeper;
     v.gardenKeeper = vid;
+    const workDue = Game.gardenWorkDue;
+    Game.gardenWorkDue = () => false;
+    const feedIdle = Game.dutyFeedCands(vid) || [];
+    check('gardenKeeper with no garden work today: DUTY ads return', dutyKinds(feedIdle).indexOf('forage') >= 0, JSON.stringify(dutyKinds(feedIdle)));
+    Game.gardenWorkDue = () => true;
     const feed = Game.dutyFeedCands(vid) || [];
     check('gardenKeeper: no DUTY ads', feed.length === 0, JSON.stringify(dutyKinds(feed)));
     const dutyLoose = {
@@ -362,6 +370,7 @@ function dutyKinds(cands) {
       commit2 && commit2.kind === 'DUTY' && commit2.dutyTask === 'forage',
       JSON.stringify(commit2));
     v.gardenKeeper = prevKeeper || null;
+    Game.gardenWorkDue = workDue;
   }
 
   console.log('== summary ==');

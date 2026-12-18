@@ -41,13 +41,13 @@
 //   - known_counter: once a monster's trick is known (found, or its carcass read: codex 'slain'), the choice that performs it says so ("What you know works on it: ..."); unknown, nothing is marked
 //   - sig_signs: the signature's pinned lines (the grid's sig-strip: ratings, a trial's charge, what is pointed at) are on the card as scene.signs
 //   - health_earned: a foe's health bar shows once its attack has been survived (known); before that the scene says how it looks in words (unhurt, hurt, badly hurt, staggering, nearly down), never a number
-//   - priced_escape: running is priced by what you carry: laden speed against its speed (only a faster chaser runs you down; one as fast tires, as the grid's chase does), a free blow from anything within reach, cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten
+//   - priced_escape: running is priced by what you carry: laden speed against its speed (only a faster chaser runs you down; one as fast tires, as the grid's chase does), a free blow from anything within reach, cover breaks off a sight hunter and water a scent hunter (mdef.scentHunter), dropping the pack clears you but loses what it held; a fled fight is met (wavesFaced), not beaten; only the arena and noFlee are sealed: a fight at or beside Haven can be left, the promise says what stays (Game.havenLeaveNote), and the village meets it (Game.havenLeftBehind)
 // consumes:
 //   - Game.tbfight, tbFighter, tbIsPlayerTurn, tbPlayerMove, tbPlayerStrike, tbPlayerWait, tbAfterPlayerAction, tbSwapWeapon, weaponChoices, equippedWeapon, ammoCount, tbShotCover
 //   - Game.findPath, tbTerrainCost, fighterDistTo, fighterTiles, tbPatternCells, tbLungePath, tbMothArcCells, tbBeamCells, canSee, encConfig, encTelegraphKnown, encAttackName, encSubject, tbMonsterReach
 //   - Game.activatableAbilities, combatBarAbilityActions, abilityTargetChoices, useAbility, sig*CombatButtons, sigCombatAct
 //   - Game.playerSpeed, packWeight, packCapacity, tbDamage, tbEnd, tileAt, monsterDisplayName
-//   - Game.counterIsLead, urIs, isTitan, playerAtHaven, state.monsterCounters, state.codex.monsters (what you know of it)
+//   - Game.counterIsLead, urIs, isTitan, playerAtHaven, havenFightOpen, havenLeaveNote, markLeftHaven, state.monsterCounters, state.codex.monsters (what you know of it)
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -75,6 +75,9 @@
     } catch (e) { warn('name', e); return m.name || 'it'; }
   }
   function known(m) {
+    // A raised weapon is seen, not learned: the stranger's beam points down
+    // its lane at you (alienPlayers.js apMaybeBeamAttack, telegraph.seen).
+    if (m && m.telegraph && m.telegraph.seen) return true;
     try { return !!(G.encTelegraphKnown && G.encTelegraphKnown(m)); } catch (e) { warn('known', e); return false; }
   }
   function weapon() {
@@ -451,8 +454,12 @@
   }
 
   // ---------- the priced escape ----------
+  // Sealed: the arena and noFlee fights only. A fight at or beside Haven
+  // can be left, as on the phone grid (tbBarrierExit); leaving it has its
+  // price (Game.havenLeftBehind), stated in the promise (Game.havenLeaveNote).
+  // One rule for bots and players (2026-12-17).
   function sealed(f) {
-    try { return !!(f.noFlee || (G.state && G.state.arenaContest) || (G.playerAtHaven && G.playerAtHaven())); } catch (e) { warn('sealed', e); return true; }
+    try { return !!(f.noFlee || (G.state && G.state.arenaContest)); } catch (e) { warn('sealed', e); return true; }
   }
   function blowReach(m) {
     const pat = (((m.mdef || {}).attack) || {}).pattern || {};
@@ -550,8 +557,11 @@
       else bits.push(`It catches you: ${e.caught[0].why}.`);
       if (mode === 'drop') bits.push(`You leave the pack: ${e.take.n} thing${e.take.n === 1 ? '' : 's'}, ${e.take.kg} kg.`);
       else if (e.laden < 3) bits.push(`The load slows you to ${e.laden}.`);
+      let haven = '';
+      try { haven = G.havenLeaveNote ? G.havenLeaveNote(R.f) : ''; } catch (err) { warn('haven note', err); }
+      if (haven) bits.push(haven);
       out.push({ id: 'escape:' + mode, group: 'escape', label: mode === 'drop' ? 'Drop the pack and run' : 'Run with what you carry', promise: bits.join(' '),
-        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key) } });
+        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), leavesHaven: !!haven } });
     }
     return out;
   }
@@ -580,6 +590,8 @@
     if (e.clear) {
       p.fled = true;
       if (f.betrayal) f.playerFled = true;
+      // Leaving a fight at Haven: it stays, and the village meets it.
+      try { if (G.havenFightOpen && G.havenFightOpen(f)) G.markLeftHaven(f, true); } catch (err) { warn('haven leave', err); }
       G.say('You get clear. It is behind you now.');
       G.tbEnd('fled');
       return { ok: true, clear: true };

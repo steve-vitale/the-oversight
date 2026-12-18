@@ -250,7 +250,12 @@ async function main() {
   ok(Game.rollWeather(0.2, 200) === 'clear' && Game.rollWeather(0.7, 200) === 'heat', 'dry-season table: clear .5 / heat .5');
   ok(Game.rollWeather(0.99, 1) === 'rain', 'wet-season table: rain');
   // endDay uses it: run a few real days
+  // WORK FOOD (2026-12-17, design change on purpose): endDay alone skips the
+  // day's parts, so nobody goes out to work and the village would starve
+  // and scatter by day 4; these days are about the weather, so the flat day
+  // (WORKFOOD off) feeds them. Work food has its own proof (test-work-food.js).
   const weathers = new Set();
+  const _wf = Game.data.characterGen.workFood.on; Game.data.characterGen.workFood.on = false;
   await quietLog(async () => {
     try { Game.depart(); } catch (e) { console.warn('depart: ' + e.message); }
     for (let d = 0; d < 6; d++) {
@@ -258,6 +263,7 @@ async function main() {
       if (Game.state && Game.state.weather) weathers.add(Game.state.weather);
     }
   });
+  Game.data.characterGen.workFood.on = _wf;
   ok(weathers.size > 0 && subset([...weathers], ['clear', 'heat', 'rain']), 'endDay weather comes from the region season table', [...weathers].join(','));
   ok(!weathers.has('cold'), 'no eastern-woodland cold snap in the fixture');
 

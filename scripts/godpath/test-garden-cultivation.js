@@ -7,6 +7,11 @@ const K=require('./lib'),T=K.reporter('Garden cultivation');
  const crop='lambs_quarters';
  function planted(pid=crop){const plot={pid:null,dead:false};G.gardenPlant(plot,pid,s.day);G.map.tiles[4][4].plots=[plot];return plot;}
  fresh();
+ // Gardens from real rates (w9 2026-12-18, changed on purpose): Haven's
+ // people also open beds (residentsPerBed; proven in
+ // scripts/test-garden-real-rates.js). The tier rule is isolated here with
+ // the people rule off, and restored after the tier claims.
+ const RPB=G.data.gardening.residentsPerBed;G.data.gardening.residentsPerBed=0;
  T.ok('capacity follows all four real Haven tiers', [0,1,2,3].map(t=>(v.havenTier=t,G.gardenCapacity())).join(',')==='2,4,6,9');v.havenTier=0;
  G.makePlot();G.makePlot();const count=G.gardenPlots().length,food=s.kcal,ticks=s.dayTicks;
  G.makePlot();T.ok('new ground stops honestly at this Haven capacity without cost',count===2&&G.gardenPlots().length===2&&s.kcal===food&&s.dayTicks===ticks);
@@ -18,13 +23,20 @@ const K=require('./lib'),T=K.reporter('Garden cultivation');
  v.havenTier=1;G.makePlot();T.ok('a larger Haven really permits another paid bed',G.gardenPlots().length===3);
  v.havenTier=0;T.ok('older beds survive a lower capacity',G.gardenPlots().length===3&&G.gardenCellAt(5,1).plot===G.gardenPlots()[2]);
  T.ok('newest row has stable indices after the old six cells',G.gardenCellAt(3,0).index===6&&G.gardenCellAt(5,0).index===8);
- T.ok('ordinary crops use long authored profiles, including grape form mismatch',G.gardenGrowthDays('shoots',crop)===30&&G.gardenGrowthDays('shoots','muscadine')===365&&G.gardenGrowthDays('roots','sweet_cassava')===270);
+ G.data.gardening.residentsPerBed=RPB;
+ // Real crop times (gardening.json, sources in evidence/2026-12-17/work-food):
+ // shoots 35 growing-days, muscadine 730, cassava 270; a growing-day is a
+ // day of the season's warmth, so the calendar wait walks the seasons.
+ T.ok('ordinary crops use long authored profiles, including grape form mismatch',G.gardenProfile(crop,'shoots').maturityDays===35&&G.gardenProfile('muscadine','shoots').maturityDays===730&&G.gardenProfile('sweet_cassava','roots').maturityDays===270);
  fresh();const plot=planted();s.day+=7;
- T.ok('an ordinary bed is not a free seven-day crop',!G.plotRipe(plot,s.day)&&G.gardenGrowthLeft(plot,s.day)===23);
- s.day+=23;T.ok('ordinary crop really matures after its full profile',G.plotRipe(plot,s.day));
+ const left=G.gardenGrowthLeft(plot,s.day);
+ T.ok('an ordinary bed is not a free seven-day crop',!G.plotRipe(plot,s.day)&&left>=G.gardenProfile(crop).maturityDays-7&&Number.isFinite(left));
+ s.day+=left-1;const early=G.plotRipe(plot,s.day);s.day+=1;T.ok('ordinary crop really matures after its full profile',!early&&G.plotRipe(plot,s.day));
  const expected=G.gardenHarvestUnits(plot);G.harvestGarden();
- T.ok('a mature crop delivers real species food and starts its regrowth clock',s.inventory.some(i=>i.plantId===crop&&i.units===expected)&&!G.plotRipe(plot,s.day)&&G.gardenGrowthLeft(plot,s.day)===28);
- fresh();const root=planted('burdock');s.day+=90;G.harvestGarden();
+ T.ok('a mature crop delivers real species food and starts its regrowth clock',s.inventory.some(i=>i.plantId===crop&&i.units===expected)&&!G.plotRipe(plot,s.day)&&G.gardenGrowthLeft(plot,s.day)===G.gardenForecast(G.gardenCropProfile(plot),G.gardenCropProfile(plot).regrowDays,s.day).days);
+ // A real bed of roots is about 29 kg: more than a pack, so it goes to the
+ // store, which takes only food you know (w9 2026-12-18 real rates).
+ fresh();G.state.codex.plants.burdock={level:1};const root=planted('burdock');s.day+=G.gardenGrowthLeft(root,s.day);G.harvestGarden();
  T.ok('root harvest empties the bed instead of conjuring roots every three days',root.pid===null&&!root.dead&&!G.plotRipe(root,s.day+3));
  const poisoned=planted('aconite');T.ok('a zero-calorie plant cannot turn into generic garden food',G.plotYieldKcal(poisoned)===0);
  fresh();const magic=planted();const noMagic=s.kcal;
@@ -45,14 +57,14 @@ const K=require('./lib'),T=K.reporter('Garden cultivation');
  fresh();const dead=planted();dead.dead=true;dead.pid=null;const beforeReclaim=s.kcal;
  G.reclaimGarden();T.ok('dead beds have a paid recovery route without consuming new capacity',!dead.dead&&dead.pid===null&&G.gardenPlots().length===1&&s.kcal===beforeReclaim-40);
  s.inventory.push({plantId:crop,units:2,kcalEach:50});G.state.codex.plants[crop]={level:1};G.sowPlot(crop);
- T.ok('the cleared bed can actually be replanted with real seed',dead.pid===crop&&dead.cultivation.version===1&&!s.inventory.some(i=>i.plantId===crop));
+ T.ok('the cleared bed can actually be replanted with real seed',dead.pid===crop&&dead.cultivation.version===2&&!s.inventory.some(i=>i.plantId===crop));
  fresh();planted().pid=null;G.state.codex.plants[crop]={level:1};s.inventory=[{plantId:crop,units:0},{plantId:crop,units:1}];
  const seedFood=s.kcal,seedTime=s.dayTicks;G.sowPlot(crop);
  T.ok('zero-unit stacks cannot provide a missing second seed or spend time',!G.gardenPlots()[0].pid&&s.kcal===seedFood&&s.dayTicks===seedTime);
  fresh();planted().pid=null;const farmer=v.roster.find(id=>id!==G.villagerId),person=G.getPerson(farmer),occupation=person.formerOccupation,knowledge=G.villagerKnowsPlants;
  person.formerOccupation='farmer';G.villagerKnowsPlants=id=>id===farmer?['dandelion']:knowledge.call(G,id);
  const sowed=G.villagerSowPlot(farmer);person.formerOccupation=occupation;G.villagerKnowsPlants=knowledge;
- T.ok('a real known farmer selects and sows an authored crop without an exception',!!sowed&&G.gardenPlots()[0].pid==='dandelion'&&G.gardenPlots()[0].cultivation.maturityDays===30);
+ T.ok('a real known farmer selects and sows an authored crop without an exception',!!sowed&&G.gardenPlots()[0].pid==='dandelion'&&G.gardenPlots()[0].cultivation.maturityDays===35);
  fresh();const npc=v.roster.find(id=>id!==G.villagerId),npcPlot=planted();s.abilities=[];v.npcAbilities={[npc]:[{id:'green_whisper',level:2,xp:0}]};G.npcNeeds(npc).hunger=10;
  const playerFood=s.kcal;G.cultivateGarden(npc);
  T.ok('NPC cultivation uses its own held magic and own hunger, never player food',npcPlot.magicGrowth===8&&G.npcNeeds(npc).hunger===18&&s.kcal===playerFood);
@@ -66,7 +78,8 @@ const K=require('./lib'),T=K.reporter('Garden cultivation');
  T.ok('a named standing caretaker can be appointed through real orders',G.setGardenKeeper(keeper)===true&&v.gardenKeeper===keeper);
  let dutyCount=0;const resolve=G.resolveOneAssignment;
  G.resolveOneAssignment=function(id,a){if(id===keeper&&a.task==='garden')dutyCount++;return resolve.apply(this,arguments);};
- v.gardenKeeperDay=null;G.gardenPlots()[0].lastTend=s.day-2;G.gardenKeeperTurn();G.gardenKeeperTurn();G.resolveOneAssignment=resolve;
+ // Weeds come due at care.weedGraceDays (real rates, w9 2026-12-18; was 2 days).
+ v.gardenKeeperDay=null;G.gardenPlots()[0].lastTend=s.day-G.data.gardening.care.weedGraceDays;G.gardenKeeperTurn();G.gardenKeeperTurn();G.resolveOneAssignment=resolve;
  T.ok('standing care consumes one actual daily assignment and tends the crop',dutyCount===1&&v.gardenKeeperDay===s.day&&G.gardenPlots()[0].lastTend===s.day);
  G.state.village.health=G.state.village.health||{};G.state.village.health[keeper]=0;T.ok('an incapacitated caretaker does not promise working garden care',!G.gardenKeeperReady(keeper));
  G.state.village.health[keeper]=100;const companions=G.waterFavorCompanions;G.waterFavorCompanions=()=>[keeper];
@@ -79,7 +92,7 @@ const K=require('./lib'),T=K.reporter('Garden cultivation');
  T.ok('the matching player casts deepen the player at that same threshold',s.abilities.find(a=>a.id==='green_whisper').level===2);
  // Isolate ordinary standing care: a dry cistern legitimately takes priority.
  fresh();v.water={clean:100,dirty:0};G.enterBuilding();const {workGarden}=require('../policies/competent');const gardenContext={notes:[]};workGarden(G,gardenContext);
- T.ok('the real controller prepares allowed ground and returns to the hall',G.gardenPlots().length===2&&s.insideHaven===true&&!!v.gardenKeeper);
+ T.ok('the real controller prepares allowed ground and returns to the hall',G.gardenPlots().length===Math.min(4,G.gardenCapacity())&&s.insideHaven===true&&!!v.gardenKeeper);
  const standing=v.gardenKeeper;T.ok('the controller reserves its caretaker rather than promising an absent person',G.gardenKeeperReady(standing)&&G.getPerson(standing)&&!G.getPerson(standing).dead);
  T.done();
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

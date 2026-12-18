@@ -34,6 +34,9 @@ const extract=name=>{const m=src.match(new RegExp('  function '+name+'\\([^\\n]*
  const lost=run(()=>{for(const p of tile.plots){p.dead=true;p.pid=null;}G.endDay();});
  assert(lost.includes('Garden: 2 crop beds died.')&&lost.indexOf('Garden:')<lost.indexOf('Now:'),'physical loss must precede ordinary resource detail');
  const sch=G.state.scholar;sch.insideHaven=false;sch.dayTicks=110;G.dayPart=0;sch.kcal=2000;
+ // Nobody else keeps the beds here: since 2026-12-18 (gardens from real rates) a keeper
+ // whose day comes up in the same part clears every dead bed they have time for.
+ G.state.village.gardenKeeper=null;G.state.village.gardenKeeperDeclined=true;
  const reclaim=run(()=>{G.reclaimGarden();for(let i=0;i<8;i++)G.say('Prepared ambient chatter '+i);});
  assert.equal(sch.kcal,1960,'real dead-bed recovery must cost40');assert.equal(tile.plots.filter(p=>p.dead).length,1,'one real bed is cleared');
  assert(reclaim.includes('You clear a dead bed.')&&reclaim.includes('Other village updates are in Messages.')&&!reclaim.includes('Prepared ambient chatter'),'paid garden result must stay concise while preserving other updates');

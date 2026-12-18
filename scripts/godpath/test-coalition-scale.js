@@ -36,7 +36,10 @@ const fs=require('fs'),path=require('path'),K=require('./lib'),T=K.reporter('coa
  T.ok('the huge attacker can see an enemy next to its far edge',C.nearestEnemy([m,p],m).d===1);
  const source=fs.readFileSync(process.env.SCALE_APP_SOURCE||path.join(K.ROOT,'src/js/app.js'),'utf8').replace(/\r\n/g,'\n');
  const body=source.match(/  function combatActionsHTML\([^\n]*\) \{[\s\S]*?\n  \}\n/);
- const actions=new Function('Game','esc','monsterSpriteHtml',body[0]+';return combatActionsHTML;')(G,String,()=> '');
+ // combatActionsHTML calls the module-level combatBarHTML (2026-12-18: the
+ // ability actions are listed once, on the combat bar); extract both.
+ const barBody=source.match(/  function combatBarHTML\(\) \{[\s\S]*?\n  \}\n/);
+ const actions=new Function('Game','esc','monsterSpriteHtml',(barBody?barBody[0]:'')+body[0]+';return combatActionsHTML;')(G,String,()=> '');
  T.ok('actual action renderer enables Strike beside the huge body far from its anchor',!actions({}).match(/id="c-strike"[^>]*disabled/));
  T.ok('the real Strike caller accepts that body-edge target',G.tbPlayerStrike(m.key)===true&&p.acted);
  const stepBody=source.match(/  function moveStepHook\([^\n]*\) \{[\s\S]*?\n  \}\n/);

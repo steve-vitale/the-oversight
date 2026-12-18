@@ -11,8 +11,12 @@
 //    (gardenHands order), for the day; the keeper stays.
 // 3. No stand-in when no bed needs a hand, when the data switch is off, or
 //    when every free hand is a selfish style.
-// 4. The gardener's skill and temperament decide what a ripe bed gives in
-//    the lean season (villagerCompetence: occupation, practice, cautious).
+// 4. The gardener's trade decides what a bed they sowed gives in the lean
+//    season, through their practices (spacing, seed: gardening.json
+//    practices). Changed on purpose (w9 2026-12-18, gardens from real
+//    rates): it was a flat 0.8 x villagerCompetence x trust on the harvest,
+//    so temperament and trust shrank a crop that had already grown.
+// Beds need weeding at care.weedGraceDays (it was any day untended).
 // Each claim is broken by a mutant in scripts/mutants.json.
 // Usage: node scripts/test-garden-keeper-cover.js [seed]
 'use strict';
@@ -48,7 +52,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
 
   // 1. A keeper who left.
   reset();
-  let bed = fresh(); bed.lastTend = today() - 3;
+  let bed = fresh(); bed.lastTend = today() - R.care.weedGraceDays;
   v.gardenKeeper = a;
   const roster0 = v.roster.slice();
   v.roster = v.roster.filter(id => id !== a);
@@ -59,7 +63,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
 
   // 2. A keeper away for the day.
   reset();
-  bed = fresh(); bed.lastTend = today() - 3;
+  bed = fresh(); bed.lastTend = today() - R.care.weedGraceDays;
   v.gardenKeeper = b; G.npcSetNode(b, 0, 0);
   ok('the keeper away cannot work the beds', !G.gardenKeeperReady(b));
   const standIn = G.gardenStandIn();
@@ -69,7 +73,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('and the keeper stays the keeper', v.gardenKeeper === b, JSON.stringify({ keeper: v.gardenKeeper }));
   // Leading other work is the same as away.
   reset();
-  bed = fresh(); bed.lastTend = today() - 3;
+  bed = fresh(); bed.lastTend = today() - R.care.weedGraceDays;
   v.gardenKeeper = b; v.taskLeads = { fish: b };
   await quietLog(() => G.gardenKeeperTurn());
   ok('a keeper leading other work today: a stand-in tends the beds', bed.lastTend === today() && v.gardenKeeper === b, JSON.stringify(bed));
@@ -82,7 +86,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   await quietLog(() => G.gardenKeeperTurn());
   ok('and nobody works it', v.gardenKeeperDay === -1 && bed.lastTend === today() - 1, JSON.stringify(bed));
   reset();
-  bed = fresh(); bed.lastTend = today() - 3;
+  bed = fresh(); bed.lastTend = today() - R.care.weedGraceDays;
   v.gardenKeeper = b; G.npcSetNode(b, 0, 0);
   R.volunteer.standIn = false;
   ok('with the stand-in rule off (gardening.json volunteer.standIn), nobody covers', G.gardenStandIn() == null);
@@ -104,15 +108,16 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   setUp(c, 'farmer', 'steady'); setUp(d, 'accountant', 'cautious');
   (v.trust = v.trust || {}); const tr = G.trustTaskMult(c); v.trust[d] = v.trust[c];
   const give = async id => {
-    const bd = fresh(); bd.plantedDay = today() - G.gardenProfile(plant.id).maturityDays - 1; bd.lastTend = today();
-    const want = Math.round(G.plotYieldKcal(bd) * 0.8 * G.villagerCompetence(id, 'garden') * G.trustTaskMult(id));
+    const bd = fresh(); G.gardenPlant(bd, plant.id, today(), id); for (let k = 1; k < 800; k++) { bd.plantedDay = today() - k; if (G.gardenGrowthNeed(bd) <= 0) break; } bd.lastTend = today();
+    const want = Math.round(G.plotYieldKcal(bd));
     const p0 = G.pantryKcal();
     await quietLog(() => G.resolveOneAssignment(id, { task: 'garden' }));
     return { got: G.pantryKcal() - p0, want, picked: bd.lastHarvest === today() };
   };
   const farmer = await give(c), clerk = await give(d);
-  ok('a farmer brings in the lean-season harvest at their skill', farmer.picked && Math.abs(farmer.got - farmer.want) <= 2 && G.villagerCompetence(c, 'garden') === 1.4, JSON.stringify({ farmer, tr }));
-  ok('a cautious hand with no green past brings in less from the same bed', clerk.picked && Math.abs(clerk.got - clerk.want) <= 2 && clerk.got < farmer.got && G.villagerCompetence(d, 'garden') < 1, JSON.stringify({ clerk, farmer }));
+  const P = R.practices;
+  ok('a farmer brings in the lean-season harvest of a bed they sowed, spaced and seeded', farmer.picked && Math.abs(farmer.got - farmer.want) <= 2 && G.gardenPractices(c).spacing && G.gardenPractices(c).seed, JSON.stringify({ farmer, tr, prac: G.gardenPractices(c) }));
+  ok('a hand with no green past brings in the plain yield from the same crop', clerk.picked && Math.abs(clerk.got - clerk.want) <= 2 && Math.abs(farmer.got / clerk.got - P.spacing * P.seed) < 0.02, JSON.stringify({ clerk, farmer, ratio: farmer.got / clerk.got }));
   s.day = day0;
 
   console.log(`\n${pass} passed, ${fail} failed`);

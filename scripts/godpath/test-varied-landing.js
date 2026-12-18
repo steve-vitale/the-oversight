@@ -26,7 +26,9 @@ function probe(seed, landing) {
 
 const seeds = [190423, 190424, 190425, 190426, 190427, 190428, 190429, 190430, 190431, 190432, 190433, 190434];
 const fixed = seeds.slice(0, 3).map(s => probe(s, 'fixed'));
-T.ok('fixed (default) lands every seed in the same place and season', fixed.every(f => f.region === fixed[0].region && f.season === fixed[0].season && !f.landing), JSON.stringify(fixed));
+// The fixed manifest names its landing too (2026-12-17, w5), so a varied run is never
+// read as a fixed one: mode 'fixed', no region picked, the one fixed start.
+T.ok('fixed (default) lands every seed in the same place and season', fixed.every(f => f.region === fixed[0].region && f.season === fixed[0].season && f.landing && f.landing.mode === 'fixed' && f.landing.region === null && f.landing.startMs === fixed[0].landing.startMs), JSON.stringify(fixed));
 const varied = seeds.map(s => probe(s, 'varied'));
 const regions = new Set(varied.map(v => v.region)), seasons = new Set(varied.map(v => v.region + ':' + v.season));
 T.ok('varied spreads 12 seeds over at least 4 regions', regions.size >= 4, [...regions].join(','));

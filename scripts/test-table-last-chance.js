@@ -2,11 +2,14 @@
 'use strict';
 // The play-loop bot takes the Table seat as a last chance (C13,
 // scripts/policies/playloop.js tableLastChance). The shared judgment
-// (table-judgment.js) waits for a strong door or day 125; a play-loop Haven
-// usually falls first, so the seat it waited for was never taken. The bot
-// now sits while the seat is still there when Haven is down to five people,
-// on the last empty night before the scattering, or when the pantry is under
-// two days and Haven has fewer people than a week ago. The evening ask is driven through the bot's own eveningAsks with a
+// (table-judgment.js) waits for a strong door (the play loop does not take its
+// day-125 sit); a play-loop Haven usually falls first, so the seat it waited
+// for was never taken. The bot now sits while the seat is still there when
+// Haven is down to five people or on the last empty night before the
+// scattering: the dangers the game shows. (2026-12-17: the old third read, a
+// pantry under two days and fewer people than a week ago, was dropped on
+// purpose, a guess at danger and not the game's clock; its case now waits.)
+// The evening ask is driven through the bot's own eveningAsks with a
 // stand-in for the game's surface, so each case reads what the bot pressed.
 const { table } = require('./policies/playloop.js');
 
@@ -41,7 +44,7 @@ ok(r.pressed.join() === 'table:seat', 'five people is the line: taken');
 r = evening({ roster: 6, pantry: 10 });
 ok(!r.pressed.length, 'six people and a pantry: waits');
 r = evening({ roster: 9, pantry: 1, day: 40, hist: { 33: 12 } });
-ok(r.pressed.join() === 'table:seat', 'pantry under two days and fewer people than a week ago: taken');
+ok(!r.pressed.length, 'pantry under two days and fewer people than a week ago: waits (not the game\'s clock)');
 r = evening({ roster: 9, pantry: 3, day: 40, hist: { 33: 12 } });
 ok(!r.pressed.length, 'losing people with three days of food: waits');
 r = evening({ roster: 12, pantry: 1, day: 40, hist: { 33: 12 } });
