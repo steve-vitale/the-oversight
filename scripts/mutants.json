@@ -8959,6 +8959,34 @@
      "cmd": "scripts/test-garden-real-rates.js"
     }
    ]
+  },
+  {
+   "id": "playloop-quiet-woods-offered",
+   "area": "playloop",
+   "why": "the quiet woods asks the bearer to spend a day-part tracking the pack or bar the door; with no choice in areaActions the play loop (screen and bot) cannot answer it",
+   "file": "src/js/journeys.js",
+   "find": "        if (pack.length) out.push({ label: 'Investigate the quiet woods',",
+   "replace": "        if (false) out.push({ label: 'Investigate the quiet woods',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-quiet-woods-choice.js"
+    }
+   ],
+   "mustKill": "w6 2026-12-18 (via the lead): the quiet woods came 23 times and the play loop had no button for it; Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "playloop-quiet-woods-pack-gone",
+   "area": "playloop",
+   "why": "with the pack gone there is nothing to track: a standing button would be a nag, not a decision",
+   "file": "src/js/journeys.js",
+   "find": "        if (pack.length) out.push({ label: 'Investigate the quiet woods',",
+   "replace": "        if (true) out.push({ label: 'Investigate the quiet woods',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-quiet-woods-choice.js"
+    }
+   ],
+   "mustKill": "w6 2026-12-18 (via the lead): the quiet woods came 23 times and the play loop had no button for it; Steve: \"Decisions, not chores.\""
   }
  ]
 }

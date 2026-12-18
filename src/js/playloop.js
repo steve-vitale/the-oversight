@@ -482,11 +482,12 @@
   }
 
   // ---------- a place ----------
-  const ACTION_ORDER = ['Fight', 'Hunt', 'Stalk', 'Forage', 'Search', 'Drink', 'Fill water (1L)', 'Fish', 'Gather fallen', 'Use', 'Examine', 'Prune branches', 'Cut down (big job)', 'Clear brush (a while)', 'Start a fire (big job)', 'Pitch tent', 'Set up camp', 'Rest (a while)', 'Rest', 'Investigate the quiet woods'];
+  // The quiet woods asks now (evQuietWoods): it leads the place's actions.
+  const ACTION_ORDER = ['Investigate the quiet woods', 'Fight', 'Hunt', 'Stalk', 'Forage', 'Search', 'Drink', 'Fill water (1L)', 'Fish', 'Gather fallen', 'Use', 'Examine', 'Prune branches', 'Cut down (big job)', 'Clear brush (a while)', 'Start a fire (big job)', 'Pitch tent', 'Set up camp', 'Rest (a while)', 'Rest'];
   const ACTION_META = {
     Forage: 'Gather what grows', Drink: 'A few minutes', 'Fill water (1L)': 'A few minutes', Fish: 'An hour, line in', 'Gather fallen': 'Firewood',
     Search: 'Go through it', Examine: 'Look closely', Use: '', Hunt: 'Go after it', Stalk: 'Quietly', 'Rest (a while)': 'A while', Rest: 'A while',
-    'Start a fire (big job)': 'Big job', 'Pitch tent': 'Shelter', 'Set up camp': 'A camp out here', 'Cut down (big job)': 'Big job', 'Prune branches': 'Wood', 'Clear brush (a while)': 'A while',
+    'Investigate the quiet woods': 'A day-part, tracking them', 'Start a fire (big job)': 'Big job', 'Pitch tent': 'Shelter', 'Set up camp': 'A camp out here', 'Cut down (big job)': 'Big job', 'Prune branches': 'Wood', 'Clear brush (a while)': 'A while',
   };
   const LORE_ACT = { forage: 'forage', hunt: 'hunting', fish: 'fishing', salvage: 'salvage' };
   function actionLabel(a) {
