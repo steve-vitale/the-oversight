@@ -6171,6 +6171,84 @@
      "cmd": "scripts/godpath/test-social-causes.js"
     }
    ]
+  },
+  {
+   "id": "forage-work-no-time-stop",
+   "area": "food",
+   "why": "working the ground stops when the day part turns (time sets the yield)",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (G.dayPart !== part0 || s.day !== day0) { stop = 'time'; break; }",
+   "replace": "if (false) { stop = 'time'; break; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "forage-work-takes-avoid",
+   "area": "food",
+   "why": "working the ground leaves ground you know to avoid alone",
+   "file": "src/js/fieldChoices.js",
+   "find": "const q = patches().find(p => !Object.keys(p.avoid).length);",
+   "replace": "const q = patches()[0];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "forage-work-one-sweep",
+   "area": "food",
+   "why": "one press works patch after patch, not one patch",
+   "file": "src/js/fieldChoices.js",
+   "find": "for (let i = 0; i < 12; i++) {\n      if (busy()) { stop = 'interrupted'; break; }",
+   "replace": "for (let i = 0; i < 1; i++) {\n      if (busy()) { stop = 'interrupted'; break; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "forage-work-offered-single",
+   "area": "food",
+   "why": "no work choice for a single safe patch",
+   "file": "src/js/fieldChoices.js",
+   "find": "if (safe.length >= 2) {",
+   "replace": "if (safe.length >= 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "forage-work-promise-wrong",
+   "area": "food",
+   "why": "the promise says how many patches the time allows",
+   "file": "src/js/fieldChoices.js",
+   "find": "return { sweeps: Math.floor((per - dt) / SWEEP_TICKS),",
+   "replace": "return { sweeps: Math.floor(per / SWEEP_TICKS),",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "forage-work-ignores-encounter",
+   "area": "food",
+   "why": "working the ground refuses while an encounter holds you",
+   "file": "src/js/fieldChoices.js",
+   "find": "      if (busy()) { stop = 'interrupted'; break; }\n      if (G.dayPart",
+   "replace": "      if (false) { stop = 'interrupted'; break; }\n      if (G.dayPart",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
   }
  ]
 }

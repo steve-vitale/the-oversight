@@ -398,11 +398,22 @@ function fieldHunt(P, ctx, turn) {
   if (packKg(s) > kg0) bump(ctx, 'plHuntGot_p' + P.part());
   return acted;
 }
-// Forage: the patch the place's choices put first (named plants you know
-// before unfamiliar green), until it gives nothing or the day turns.
+// Forage: stay and work the ground when the place offers it (one choice:
+// the sweeps run until the day part turns or the safe green is gone,
+// decisions-not-grind 2026-12-17); otherwise the patch the place's choices
+// put first (named plants you know before unfamiliar green), until it gives
+// nothing or the day turns.
 function fieldForage(P, ctx, turn) {
   const s = P.st().scholar;
   let acted = 0;
+  if (!(P.over() || P.inCombat() || P.part() >= turn || P.standoffRead())) {
+    const w = (P.fieldChoices() || []).find(c => c.id === 'work');
+    if (w) {
+      const r = P.fieldDo('work');
+      bump(ctx, 'plField_work');
+      if (r && r.ok) { acted++; bump(ctx, 'plActions'); bump(ctx, 'plAct_Forage'); bump(ctx, 'plWorkSweeps', r.sweeps || 0); }
+    }
+  }
   for (let t = 0; t < MAX_TRIES; t++) {
     if (P.over() || P.inCombat() || P.part() >= turn || P.standoffRead()) break;
     const pc = (P.fieldChoices() || []).find(c => c.group === 'forage' && /^patch:/.test(c.id) && !c.risky)

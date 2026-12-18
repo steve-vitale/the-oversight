@@ -21,8 +21,10 @@
 //   - fieldWind() -> {from, to:[dx,dy], word}: today's wind (deterministic per day, no RNG drawn)
 //   - encWindRate(a, px, py) -> number: how the wind changes how fast an animal notices you (animalTurn reads it)
 //   - fieldHoldStill() -> true: stay still one beat; the world (monsters, the animal, villagers) takes its turn
+//   - fieldDo('work') -> {ok, sweeps, stop}: stay and work the ground: the best safe patch, sweep after sweep, until the day part turns, the safe green is gone, the pack is full or something interrupts
 // rules:
 //   - real_engine: each choice is one engine call (or a path of microMove steps) the grid already made; nothing here rolls an outcome of its own
+//   - one_decision_not_presses: working a place's green is one choice (how long to stay); its yield is the real sweeps the time and the ground allow, not repeated presses (decisions-not-grind 2026-12-17)
 //   - promise_first: a choice says what it does before it is pressed (distance kept or closed, what the patch holds as far as you know, what the line is for), and a test holds each promise
 //   - doesnt_show: an unknown animal's habits, an unknown plant's name and the wind's meaning to prey are not named until learned (Steve: "If you don't know, it doesn't show.")
 //   - no_free_steps: moving inside a place with an animal on it walks real microMove steps it answers (journeys.js areaPrepare, ledger C1 field-depth)
@@ -466,6 +468,36 @@
     if (av.length) s += (s ? '. ' : '') + cap(av.join(' and ')) + ' among it';
     return s;
   }
+  // How long staying lasts: the ticks left in this day part, a sweep's 16
+  // ticks plus the tap's one (doAction forage, cellInteract).
+  const SWEEP_TICKS = 17;
+  function workRead() {
+    const parts = S.DAY_PARTS || ['dawn', 'midday', 'dusk', 'night'];
+    const per = (G.TIME && G.TIME.TICKS_PER_PART) || 128;
+    const dt = (G.state.scholar.dayTicks || 0) % per;
+    const part = G.dayPart || 0;
+    return { sweeps: Math.floor((per - dt) / SWEEP_TICKS), now: parts[part] || 'day part', until: parts[(part + 1) % parts.length] || 'the next part' };
+  }
+  // workGround: sweep the best safe patch, again and again, until the day
+  // part turns, the ground holds no safe green, the pack is full, or the
+  // world interrupts (a fight, an encounter, a monster seen). Each sweep is
+  // the engine's own forage (cellInteract -> doAction('forage')).
+  function workGround() {
+    const s = G.state.scholar;
+    const part0 = G.dayPart, day0 = s.day;
+    let n = 0, stop = 'clean';
+    for (let i = 0; i < 12; i++) {
+      if (busy()) { stop = 'interrupted'; break; }
+      if (G.dayPart !== part0 || s.day !== day0) { stop = 'time'; break; }
+      const q = patches().find(p => !Object.keys(p.avoid).length);
+      if (!q) { stop = 'clean'; break; }
+      if (!G.areaPrepare(q.cx, q.cy) || G.inCombat()) { stop = 'interrupted'; break; }
+      if (G.cellInteract(q.cx, q.cy) == null) { stop = 'nothing'; break; }
+      n++;
+    }
+    if (n && stop === 'clean') G.say('The safe green here is worked. It comes back in a few days.');
+    return { ok: n > 0, ran: 'cellInteract', sweeps: n, stop };
+  }
   function forageChoices() {
     const out = [];
     const ps = patches();
@@ -474,6 +506,23 @@
       const label = named.length ? 'Gather ' + named.slice(0, 2).join(' and ') : i === 0 ? 'Forage the green' : 'Forage the other patch';
       out.push({ id: 'patch:' + q.cx + ',' + q.cy, group: 'forage', label, promise: cap(patchWords(q)), risky: Object.keys(q.avoid).length > 0, cost: 'A short job', info: q });
     });
+    // WORK THE GROUND (decisions-not-grind 2026-12-17, w13's audit: away,
+    // the same place's patches were pressed one after another until the
+    // place was empty, about 0.85 presses a day. Steve: "We want the player
+    // making decisions, not just grinding out resources constantly.").
+    // One decision: how long to stay. Stay until the day part turns and the
+    // sweeps run, best safe patch first, for as long as the time lasts and
+    // the ground holds; ground with something to avoid is left alone. The
+    // yield is the real sweeps (each a forage of 16 ticks on the real
+    // cells), so time spent and the place's real stock set it. The patch
+    // rows above stay: which green to take is the other decision.
+    const safe = ps.filter(q => !Object.keys(q.avoid).length);
+    if (safe.length >= 2) {
+      const w = workRead();
+      if (w.sweeps >= 2) {
+        out.push({ id: 'work', group: 'forage', label: 'Work the ground until ' + w.until, promise: cap('Best patch first, ' + patchWords(safe[0]) + '; time for about ' + w.sweeps + ' patches, or until it is picked clean. Ground to avoid is left alone'), risky: false, cost: 'The rest of the ' + w.now, info: { sweeps: w.sweeps, until: w.until } });
+      }
+    }
     // A close look at a green you do not know (the grid's Examine).
     const t = G.playerTile();
     const d = detail();
@@ -590,6 +639,7 @@
         case 'patch':
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the patch' };
           return { ok: G.cellInteract(xy[0], xy[1]) != null, ran: 'cellInteract' };
+        case 'work': return workGround();
         case 'look':
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach it' };
           G.examineCell(xy[0], xy[1]);
