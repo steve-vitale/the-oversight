@@ -4846,6 +4846,488 @@
    "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (a fight a player chose or was caught into, not one the harness waited into)"
   },
   {
+   "id": "table-downgraded-unrecorded",
+   "area": "table",
+   "why": "a downgraded Table ending records no runEnd, so the commonest ending is filed as an unnamed game over (2026-12-17 review)",
+   "file": "src/js/table.js",
+   "find": "          this.state.runEnd = lost\n",
+   "replace": "          if (!lost) this.state.runEnd = lost\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loss-model.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-table-late-sit-unswitchable",
+   "area": "instruments",
+   "why": "TABLE_LATE_SIT=0 is ignored: the bots still sit on day 125, so run length cannot be measured without the bot constant",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if (process.env.TABLE_LATE_SIT !== '0' && day(Game) >= LATE_DAY) return true;",
+   "replace": "  if (day(Game) >= LATE_DAY) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-variants-mixed",
+   "area": "instruments",
+   "why": "varied-landing and arm runs read as the fixed policy, so fixed and varied (or sits on and off) are mixed in every read",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "const variantOf = (r) => [((r.start || {}).mode && r.start.mode !== 'fixed') ? r.start.mode : null, r.arm || null].filter(Boolean).join('/') || 'fixed';",
+   "replace": "const variantOf = (r) => 'fixed';",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-length-counts-alive",
+   "area": "instruments",
+   "why": "run length counts runs still alive at the cap as ended, so the cap pulls the length up",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "  const len = ended.map(endDayOf).filter(Number.isFinite).sort((a, b) => a - b);",
+   "replace": "  const len = rs.map(endDayOf).filter(Number.isFinite).sort((a, b) => a - b);",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-lean-unread",
+   "area": "instruments",
+   "why": "lean days are never counted, so no run looks lean whatever its season",
+   "file": "scripts/sim-value-probe.js",
+   "find": "    lean: { days: Object.values(A.lean || {}).filter(x => x === 1).length, seen: Object.keys(A.lean || {}).length },",
+   "replace": "    lean: { days: 0, seen: Object.keys(A.lean || {}).length },",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-goals-varied-gated",
+   "area": "instruments",
+   "why": "varied-landing runs are screened against the fixed-landing baseline, so an added report becomes a gate Steve has not ruled on",
+   "file": "scripts/goals-eval.js",
+   "find": "  if (landing === 'fixed' && !writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {",
+   "replace": "  if (!writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-goals-varied-reads-fixed",
+   "area": "instruments",
+   "why": "saved fixed-landing runs are reused as varied ones, so the varied report shows the one woodland-fall landing",
+   "file": "scripts/goals-eval.js",
+   "find": " && r.days === j.days && landingMode(r) === (j.landing || 'fixed'));",
+   "replace": " && r.days === j.days);",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "buildseek-offer-priority",
+   "area": "instruments",
+   "why": "the build plan never reaches the offer card, so every plan drafts like the plain bot and the search compares one build with itself; test-buildseek.js must see setup hand the plan's order over and the plan's payoff taken from a sheet",
+   "file": "scripts/policies/buildseek.js",
+   "find": "ctx.capOfferPriority = BS.priority(plan);\n    if (plan.held",
+   "replace": "ctx.capOfferPriority = [];\n    if (plan.held",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
+  },
+  {
+   "id": "buildseek-first-strike",
+   "area": "instruments",
+   "why": "a plan that strikes first never strikes (the play-loop bot's own strength check never passes); test-buildseek.js must see a striking plan strike an unaware monster",
+   "file": "scripts/policies/buildseek.js",
+   "find": "dec[key] = unseen && hp >= plan.strike.hp && rnd() < plan.strike.p;",
+   "replace": "dec[key] = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
+  },
+  {
+   "id": "buildseek-day-focus",
+   "area": "instruments",
+   "why": "the plan's day lean is ignored; test-buildseek.js must see a focus day show only the build's kind",
+   "file": "scripts/policies/buildseek.js",
+   "find": "      return [k];",
+   "replace": "      return kinds;",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
+  },
+  {
+   "id": "buildseek-feed-build",
+   "area": "instruments",
+   "why": "feed \"build\" deepens whatever is cheapest instead of the plan's own abilities; test-buildseek.js must see only the plan's abilities offered",
+   "file": "scripts/policies/buildseek.js",
+   "find": "if (plan.feed === 'build') {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
+  },
+  {
+   "id": "buildseek-eat-line",
+   "area": "instruments",
+   "why": "the plan's meal line is ignored, so \"skip dinner\" builds eat like everyone else; test-buildseek.js must see a meal refused above the line",
+   "file": "scripts/policies/buildseek.js",
+   "find": "if (st.kcal != null && st.kcalCap && st.kcal >= st.kcalCap * plan.eatAt) { bump(ctx, 'bsMealsSkipped'); return false; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve: \"does this let you skip dinner?\""
+  },
+  {
+   "id": "buildseek-view-write-leak",
+   "area": "instruments",
+   "why": "a layer over the policy's view writes onto the real Game (askThroughCard's assignTask replaced the engine's and looped the staffing asks 34,000 times in three days); test-buildseek.js must see the write stay on the layer",
+   "file": "scripts/policies/buildseek.js",
+   "find": "if (rcv !== proxy) return Reflect.defineProperty(",
+   "replace": "if (false) return Reflect.defineProperty(",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
+  },
+  {
+   "id": "exploit-detector-zero-cost",
+   "area": "instruments",
+   "why": "a free repeatable action goes unflagged; test-buildseek.js must see the planted one flagged zero_cost_repeat",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "if (e.perDay[d] >= 3) flag('zero_cost_repeat'",
+   "replace": "if (e.perDay[d] >= 999) flag('zero_cost_repeat'",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
+  },
+  {
+   "id": "exploit-detector-honest-control",
+   "area": "instruments",
+   "why": "every action counts as free, so honest work is flagged with the exploits; test-buildseek.js must see the honest costly action unflagged",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "const free = dt === 0 && dBelly >= 0 && dFood >= 0;",
+   "replace": "const free = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
+  },
+  {
+   "id": "exploit-detector-creation",
+   "area": "instruments",
+   "why": "food made from nothing goes unflagged; test-buildseek.js must see the planted action flagged resource_creation",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "perCall >= 200 && ratio >= 4 && e.ok >= 2",
+   "replace": "perCall >= 200 && ratio >= 4000 && e.ok >= 2",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
+  },
+  {
+   "id": "exploit-detector-caps",
+   "area": "instruments",
+   "why": "a stat past its cap goes unflagged; test-buildseek.js must see health past maxHealth flagged",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "if (val > cap * (1 + (slack || 0)) + 0.5)",
+   "replace": "if (val > cap * 10 + 0.5)",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
+  },
+  {
+   "id": "exploit-detector-loop",
+   "area": "instruments",
+   "why": "a same-tick press loop goes unflagged; test-buildseek.js must see 160 presses on one tick flagged",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "if (D.sameTick.n === 150)",
+   "replace": "if (D.sameTick.n === 15000)",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
+  },
+  {
+   "id": "exploit-detector-fights-irrelevant",
+   "area": "instruments",
+   "why": "fights that never cost HP go unflagged; test-buildseek.js must see five clean fights flagged",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "if (D.fights >= 5 && D.hpLostInFights === 0)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "exploit-detector-food-irrelevant",
+   "area": "instruments",
+   "why": "a belly that never runs low goes unflagged; test-buildseek.js must see thirty fed days flagged",
+   "file": "scripts/lib/exploit-detector.js",
+   "find": "D.lowBellyDays === 0 && D.meals",
+   "replace": "D.lowBellyDays === -1 && D.meals",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve: \"does this let you skip dinner?\""
+  },
+  {
+   "id": "buildseek-search-power-win",
+   "area": "instruments",
+   "why": "the search's power score no longer rewards a win; test-buildseek.js must see a won run rank far above a lost one",
+   "file": "scripts/buildseek-search.js",
+   "find": "const score = 40 * win",
+   "replace": "const score = -40 * win",
+   "checks": [
+    {
+     "cmd": "scripts/test-buildseek.js"
+    }
+   ],
+   "mustKill": "Steve: \"Paint a path towards functional godhood.\""
+  },
+  {
+   "id": "instruments-funlaws-choice-noise",
+   "area": "instruments",
+   "why": "meaningful choice counts options that differ by less than the noise floor as a choice that matters, so dice noise reads as a real decision",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "      if (hi - lo > tol) {",
+   "replace": "      if (hi - lo >= 0) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-agency-skill",
+   "area": "instruments",
+   "why": "agency compares the first-run play against the capable play the wrong way round, so skill reads as hurting",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "const ds = Object.keys(A).filter(s => B[s]).map(s => survived(A[s]) - survived(B[s]));",
+   "replace": "const ds = Object.keys(A).filter(s => B[s]).map(s => survived(B[s]) - survived(A[s]));",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-dice-within",
+   "area": "instruments",
+   "why": "the dice share measures streams against the policy mean, so the world's seed-to-seed spread is blamed on the dice",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "for (const y of ys) ssDice += (y - sm) ** 2;",
+   "replace": "for (const y of ys) ssDice += (y - pm) ** 2;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-ladder-pairs",
+   "area": "instruments",
+   "why": "the competence ladder pairs each step backwards, so better play reads as worse",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "const ds = b.filter(r => A[key(r)]).map(r => survived(r) - survived(A[key(r)]));",
+   "replace": "const ds = b.filter(r => A[key(r)]).map(r => survived(A[key(r)]) - survived(r));",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-doom-trailing",
+   "area": "instruments",
+   "why": "the doom tail counts every crisis day in a lost run, not the unbroken stretch at its end, so a run that recovered once reads as dragging doom",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "function trailing(ts, pred) { let n = 0; for (let i = ts.length - 1; i >= 0 && pred(ts[i]); i--) n += span(ts[i]); return n; }",
+   "replace": "function trailing(ts, pred) { let n = 0; for (let i = ts.length - 1; i >= 0; i--) if (pred(ts[i])) n += span(ts[i]); return n; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-dead-novelty",
+   "area": "instruments",
+   "why": "dead time ignores what is new on a day, so a day of discovery reads as a chore",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "const eventful = (t) => eventDecision(t) || ((t.nov || {}).content || 0) > 0;",
+   "replace": "const eventful = (t) => eventDecision(t);",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-readable-signs",
+   "area": "instruments",
+   "why": "readable failure counts any death the trace saw as warned, so deaths out of the blue vanish (\"If you don't know, it doesn't show\")",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "if (w.signs.length) { readableD++; k.warned++; }",
+   "replace": "if (w.seen) { readableD++; k.warned++; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-variety-jaccard",
+   "area": "instruments",
+   "why": "variety reads overlap as distance, so runs that see the same content read as different",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "return uni ? 1 - inter / uni : 0;",
+   "replace": "return uni ? inter / uni : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-builds-successful",
+   "area": "instruments",
+   "why": "build diversity counts losing runs as winners, so a dominant losing build hides the winners' spread",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "const win = panel.filter(success);",
+   "replace": "const win = panel.slice();",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-recovery-stable",
+   "area": "instruments",
+   "why": "a run that merely goes on after a bad turn counts as a comeback, without its people fed and its bearer standing",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "const back = after.some(stable);",
+   "replace": "const back = after.length > 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-pacing-band",
+   "area": "instruments",
+   "why": "pacing counts runs longer than 120 days as inside Steve's 80-120 days",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "d.filter(x => x >= 80 && x <= 120)",
+   "replace": "d.filter(x => x >= 80)",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funprobe-one-option",
+   "area": "instruments",
+   "why": "the probe counts a one-option menu as a decision, so chores read as choices (\"Decisions, not chores\")",
+   "file": "scripts/fun-probe.js",
+   "find": "    if (uniq.length < 2) return;",
+   "replace": "    if (uniq.length < 1) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funprobe-observer-writes",
+   "area": "instruments",
+   "why": "the fun observer writes into the saved state, so the run it measures is not the run a player would have",
+   "file": "scripts/fun-probe.js",
+   "find": "  const quietly = (fn) => { F.quiet++; try { return fn(); } finally { F.quiet--; } };",
+   "replace": "  const quietly = (fn) => { F.quiet++; try { G.state.funProbeSeen = (G.state.funProbeSeen || 0) + 1; return fn(); } finally { F.quiet--; } };",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-dead-fight",
+   "area": "instruments",
+   "why": "dead time ignores fights, so a day spent fighting reads as a chore day",
+   "file": "scripts/lib/fun-laws.js",
+   "find": " || (t.open || {})[k]) || t.fights > 0 || t.deaths > 0;",
+   "replace": " || (t.open || {})[k]) || t.deaths > 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-funlaws-ladder-surface",
+   "area": "instruments",
+   "why": "the competence ladder reads a step between the play loop and the classic surface as a competence step, so a bot gap reads as a learning curve",
+   "file": "scripts/lib/fun-laws.js",
+   "find": "crossSurface: (surfaces[present[i - 1]] || '?') !== (surfaces[present[i]] || '?'),",
+   "replace": "crossSurface: false,",
+   "checks": [
+    {
+     "cmd": "scripts/test-fun-laws.js"
+    }
+   ]
+  },
+  {
    "id": "leaver-never-lands",
    "area": "brain",
    "why": "a walk-out ends a day past the watch, off the roster (sense review #6)",
@@ -5184,202 +5666,6 @@
    ]
   },
   {
-   "id": "buildseek-offer-priority",
-   "area": "instruments",
-   "why": "the build plan never reaches the offer card, so every plan drafts like the plain bot and the search compares one build with itself; test-buildseek.js must see setup hand the plan's order over and the plan's payoff taken from a sheet",
-   "file": "scripts/policies/buildseek.js",
-   "find": "ctx.capOfferPriority = BS.priority(plan);\n    if (plan.held",
-   "replace": "ctx.capOfferPriority = [];\n    if (plan.held",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
-  },
-  {
-   "id": "buildseek-first-strike",
-   "area": "instruments",
-   "why": "a plan that strikes first never strikes (the play-loop bot's own strength check never passes); test-buildseek.js must see a striking plan strike an unaware monster",
-   "file": "scripts/policies/buildseek.js",
-   "find": "dec[key] = unseen && hp >= plan.strike.hp && rnd() < plan.strike.p;",
-   "replace": "dec[key] = false;",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
-  },
-  {
-   "id": "buildseek-day-focus",
-   "area": "instruments",
-   "why": "the plan's day lean is ignored; test-buildseek.js must see a focus day show only the build's kind",
-   "file": "scripts/policies/buildseek.js",
-   "find": "      return [k];",
-   "replace": "      return kinds;",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
-  },
-  {
-   "id": "buildseek-feed-build",
-   "area": "instruments",
-   "why": "feed \"build\" deepens whatever is cheapest instead of the plan's own abilities; test-buildseek.js must see only the plan's abilities offered",
-   "file": "scripts/policies/buildseek.js",
-   "find": "if (plan.feed === 'build') {",
-   "replace": "if (false) {",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
-  },
-  {
-   "id": "buildseek-eat-line",
-   "area": "instruments",
-   "why": "the plan's meal line is ignored, so \"skip dinner\" builds eat like everyone else; test-buildseek.js must see a meal refused above the line",
-   "file": "scripts/policies/buildseek.js",
-   "find": "if (st.kcal != null && st.kcalCap && st.kcal >= st.kcalCap * plan.eatAt) { bump(ctx, 'bsMealsSkipped'); return false; }",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve: \"does this let you skip dinner?\""
-  },
-  {
-   "id": "buildseek-view-write-leak",
-   "area": "instruments",
-   "why": "a layer over the policy's view writes onto the real Game (askThroughCard's assignTask replaced the engine's and looped the staffing asks 34,000 times in three days); test-buildseek.js must see the write stay on the layer",
-   "file": "scripts/policies/buildseek.js",
-   "find": "if (rcv !== proxy) return Reflect.defineProperty(",
-   "replace": "if (false) return Reflect.defineProperty(",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
-  },
-  {
-   "id": "exploit-detector-zero-cost",
-   "area": "instruments",
-   "why": "a free repeatable action goes unflagged; test-buildseek.js must see the planted one flagged zero_cost_repeat",
-   "file": "scripts/lib/exploit-detector.js",
-   "find": "if (e.perDay[d] >= 3) flag('zero_cost_repeat'",
-   "replace": "if (e.perDay[d] >= 999) flag('zero_cost_repeat'",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
-  },
-  {
-   "id": "exploit-detector-honest-control",
-   "area": "instruments",
-   "why": "every action counts as free, so honest work is flagged with the exploits; test-buildseek.js must see the honest costly action unflagged",
-   "file": "scripts/lib/exploit-detector.js",
-   "find": "const free = dt === 0 && dBelly >= 0 && dFood >= 0;",
-   "replace": "const free = true;",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
-  },
-  {
-   "id": "exploit-detector-creation",
-   "area": "instruments",
-   "why": "food made from nothing goes unflagged; test-buildseek.js must see the planted action flagged resource_creation",
-   "file": "scripts/lib/exploit-detector.js",
-   "find": "perCall >= 200 && ratio >= 4 && e.ok >= 2",
-   "replace": "perCall >= 200 && ratio >= 4000 && e.ok >= 2",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
-  },
-  {
-   "id": "exploit-detector-caps",
-   "area": "instruments",
-   "why": "a stat past its cap goes unflagged; test-buildseek.js must see health past maxHealth flagged",
-   "file": "scripts/lib/exploit-detector.js",
-   "find": "if (val > cap * (1 + (slack || 0)) + 0.5)",
-   "replace": "if (val > cap * 10 + 0.5)",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
-  },
-  {
-   "id": "exploit-detector-loop",
-   "area": "instruments",
-   "why": "a same-tick press loop goes unflagged; test-buildseek.js must see 160 presses on one tick flagged",
-   "file": "scripts/lib/exploit-detector.js",
-   "find": "if (D.sameTick.n === 150)",
-   "replace": "if (D.sameTick.n === 15000)",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve 2026-12-17: \"i want to hear aout all the cool builds that break game in ways i never onssidered.\""
-  },
-  {
-   "id": "exploit-detector-fights-irrelevant",
-   "area": "instruments",
-   "why": "fights that never cost HP go unflagged; test-buildseek.js must see five clean fights flagged",
-   "file": "scripts/lib/exploit-detector.js",
-   "find": "if (D.fights >= 5 && D.hpLostInFights === 0)",
-   "replace": "if (false)",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve: \"It should be a fight. A hard one.\""
-  },
-  {
-   "id": "exploit-detector-food-irrelevant",
-   "area": "instruments",
-   "why": "a belly that never runs low goes unflagged; test-buildseek.js must see thirty fed days flagged",
-   "file": "scripts/lib/exploit-detector.js",
-   "find": "D.lowBellyDays === 0 && D.meals",
-   "replace": "D.lowBellyDays === -1 && D.meals",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve: \"does this let you skip dinner?\""
-  },
-  {
-   "id": "buildseek-search-power-win",
-   "area": "instruments",
-   "why": "the search's power score no longer rewards a win; test-buildseek.js must see a won run rank far above a lost one",
-   "file": "scripts/buildseek-search.js",
-   "find": "const score = 40 * win",
-   "replace": "const score = -40 * win",
-   "checks": [
-    {
-     "cmd": "scripts/test-buildseek.js"
-    }
-   ],
-   "mustKill": "Steve: \"Paint a path towards functional godhood.\""
-  },
-  {
    "id": "long-table-feeds-away",
    "area": "food",
    "why": "away villagers are not fed by the Long Table (broken-build #3)",
@@ -5545,97 +5831,6 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-god-keeps-kit.js"
-    }
-   ]
-  },
-  {
-   "id": "table-downgraded-unrecorded",
-   "area": "table",
-   "why": "a downgraded Table ending records no runEnd, so the commonest ending is filed as an unnamed game over (2026-12-17 review)",
-   "file": "src/js/table.js",
-   "find": "          this.state.runEnd = lost\n",
-   "replace": "          if (!lost) this.state.runEnd = lost\n",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-loss-model.js"
-    }
-   ]
-  },
-  {
-   "id": "instruments-table-late-sit-unswitchable",
-   "area": "instruments",
-   "why": "TABLE_LATE_SIT=0 is ignored: the bots still sit on day 125, so run length cannot be measured without the bot constant",
-   "file": "scripts/policies/table-judgment.js",
-   "find": "  if (process.env.TABLE_LATE_SIT !== '0' && day(Game) >= LATE_DAY) return true;",
-   "replace": "  if (day(Game) >= LATE_DAY) return true;",
-   "checks": [
-    {
-     "cmd": "scripts/test-table-judgment.js"
-    }
-   ]
-  },
-  {
-   "id": "instruments-simvalue-variants-mixed",
-   "area": "instruments",
-   "why": "varied-landing and arm runs read as the fixed policy, so fixed and varied (or sits on and off) are mixed in every read",
-   "file": "scripts/lib/sim-value-lib.js",
-   "find": "const variantOf = (r) => [((r.start || {}).mode && r.start.mode !== 'fixed') ? r.start.mode : null, r.arm || null].filter(Boolean).join('/') || 'fixed';",
-   "replace": "const variantOf = (r) => 'fixed';",
-   "checks": [
-    {
-     "cmd": "scripts/test-sim-value.js"
-    }
-   ]
-  },
-  {
-   "id": "instruments-simvalue-length-counts-alive",
-   "area": "instruments",
-   "why": "run length counts runs still alive at the cap as ended, so the cap pulls the length up",
-   "file": "scripts/lib/sim-value-lib.js",
-   "find": "  const len = ended.map(endDayOf).filter(Number.isFinite).sort((a, b) => a - b);",
-   "replace": "  const len = rs.map(endDayOf).filter(Number.isFinite).sort((a, b) => a - b);",
-   "checks": [
-    {
-     "cmd": "scripts/test-sim-value.js"
-    }
-   ]
-  },
-  {
-   "id": "instruments-simvalue-lean-unread",
-   "area": "instruments",
-   "why": "lean days are never counted, so no run looks lean whatever its season",
-   "file": "scripts/sim-value-probe.js",
-   "find": "    lean: { days: Object.values(A.lean || {}).filter(x => x === 1).length, seen: Object.keys(A.lean || {}).length },",
-   "replace": "    lean: { days: 0, seen: Object.keys(A.lean || {}).length },",
-   "checks": [
-    {
-     "cmd": "scripts/test-sim-value.js"
-    }
-   ]
-  },
-  {
-   "id": "instruments-goals-varied-gated",
-   "area": "instruments",
-   "why": "varied-landing runs are screened against the fixed-landing baseline, so an added report becomes a gate Steve has not ruled on",
-   "file": "scripts/goals-eval.js",
-   "find": "  if (landing === 'fixed' && !writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {",
-   "replace": "  if (!writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {",
-   "checks": [
-    {
-     "cmd": "scripts/test-goals.js"
-    }
-   ]
-  },
-  {
-   "id": "instruments-goals-varied-reads-fixed",
-   "area": "instruments",
-   "why": "saved fixed-landing runs are reused as varied ones, so the varied report shows the one woodland-fall landing",
-   "file": "scripts/goals-eval.js",
-   "find": " && r.days === j.days && landingMode(r) === (j.landing || 'fixed'));",
-   "replace": " && r.days === j.days);",
-   "checks": [
-    {
-     "cmd": "scripts/test-goals.js"
     }
    ]
   },
