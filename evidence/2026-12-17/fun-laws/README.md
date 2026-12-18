@@ -12,7 +12,7 @@ This is the first reading of the eleven laws in [docs/FUN-LAWS.md](../../../docs
 | dice | 48 | the same three policies, seeds 33001-33008, fixed landing, 2 more dice streams each (`DICE_BURN` 1009 and 2018 draws after setup) |
 | branch | 180 | playloop and capable, seeds 33001-33006, decisions on days 10 and 35, every option forced once, read 10 days later against a dice-only control (`DICE_BURN` 997 on the decision day) |
 
-- **Identity.** The runs came from a frozen worktree at commit `780966240`. `scripts/fun-probe.js`, `scripts/fun-eval.js`, `scripts/policies/` and `src/` are byte-identical there and at the analysis tip. The summary was analysed with `scripts/lib/fun-laws.js` at the tip this README is committed on.
+- **Identity.** The runs came from a frozen worktree at commit `780966240` (base `b9f1193e8`). The summary was analysed with `scripts/lib/fun-laws.js` at `7a6e78365`, where the probe, the eval, `scripts/policies/` and `src/` were byte-identical to the run commit. Later merges of the base changed `src/js/table.js`, `scripts/sim-value-probe.js`, the harness and the policies, so a rerun on a later tip is a new reading, not this one.
 - **Rerun.** `node scripts/fun-eval.js` (OUT=<dir>), then `node scripts/fun-eval.js --analyze <dir>`.
 - **Seeds.** No goal seeds (5001-5016) or confirmation seeds (50101-50164) were used. One run per process, at most 3 at a time. All 324 cases completed, with no timeouts.
 - **Files.** Raw per-run JSON is kept outside the repo (D:/owtmp/w13/fun1/raw). In this folder:
