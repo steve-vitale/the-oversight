@@ -65,6 +65,18 @@ Arm: playloop on seeds 33001-33008, the dawn never offering a forage or hunt day
   - With no room for any finished batch, the counter says the pantry is full instead of showing a button that does nothing. The batch keeps its real choices (pack it for the road).
   - Test: `scripts/godpath/test-counter-pantry-room.js`. Mutant: `food-counter-putaway-room`, killed.
   - For a real player this only removes a dead button. For the bot it removes the loop once w6's bot stops on a counter with no pick.
+  - **After** (`D:/owtmp/w13/chores1`, the same 24 runs as before: seeds 33001-33008, fixed landing, 150 days, tree `cebb3cc8a`). Every outcome line in the report is unchanged: deaths, Havens lost, waves, content, warnings. The presses that went were ones that moved nothing.
+
+    | playloop, per game day | Before | After |
+    |---|---|---|
+    | Presses | 40.12 | 30.38 |
+    | Chores (day budget) | 17.41 | 12.07 |
+    | Decisions (day budget) | 22.70 | 18.31 |
+    | Counter presses at home (whole panel) | 9,115 | 1,990 |
+
+  - The "decisions" fall too, because the day budget's rule called Into the pantry a decision on the runs where the bot's pick of it varied. A button that moves nothing is not a decision, so the measure over-counted before.
+  - The chores law (menus only) moves the wrong way, 61% to 72%, for the same reason: the dead presses had been scored as menu decisions. The press counts above are the honest reading.
+  - naive and capable: unchanged (naive 18.2 to 18.19 presses a day; capable does not use the counter card).
 - **B, proposed: standing asks.** An ask stands until the player changes it, the person refuses, or they cannot do it (hurt, away, sheltering, dead). The decision (who does what) stays; the daily re-ask goes. Files: havenLife's ask (w12) and `resolveAssignments` (shared).
 - **C, proposed: Haven's hands take the counter's obvious work.** Residents at Haven shell, clean and shelve, and cook or smoke by one standing choice ("cook it for now" / "put it by"). It is real work that takes their evening, at their own skill's yield; if nobody is free it waits for the player. The player keeps every decision about unknown food (sort, test, nibble, watch, ask), monster meat, eating raw, packing for the road, and the standing choice. Files: journeys.js and food.js (mine), coordinated with w9's villager time.
 - **D-G:** routed to their owners as listed in the table.
