@@ -8962,7 +8962,7 @@
   },
   {
    "id": "playloop-quiet-woods-offered",
-   "area": "playloop",
+   "area": "combat",
    "why": "the quiet woods asks the bearer to spend a day-part tracking the pack or bar the door; with no choice in areaActions the play loop (screen and bot) cannot answer it",
    "file": "src/js/journeys.js",
    "find": "        if (pack.length) out.push({ label: 'Investigate the quiet woods',",
@@ -8976,7 +8976,7 @@
   },
   {
    "id": "playloop-quiet-woods-pack-gone",
-   "area": "playloop",
+   "area": "combat",
    "why": "with the pack gone there is nothing to track: a standing button would be a nag, not a decision",
    "file": "src/js/journeys.js",
    "find": "        if (pack.length) out.push({ label: 'Investigate the quiet woods',",
@@ -8987,6 +8987,76 @@
     }
    ],
    "mustKill": "w6 2026-12-18 (via the lead): the quiet woods came 23 times and the play loop had no button for it; Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "assign-standing-once-a-day",
+   "area": "brain",
+   "why": "a standing ask worked every part is four days of work a day (w9: it would also make a hunter's stalk 4x too fast)",
+   "file": "src/js/game.js",
+   "find": "        if (!lastTurn) continue;",
+   "replace": "        ;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "assign-standing-skip-own-work",
+   "area": "brain",
+   "why": "on a day the person did the task as their own objective, the ask must not be paid a second time (w9 asked for this mutant: the doubled output must kill it)",
+   "file": "src/js/game.js",
+   "find": "        if (wt && wt.day === today && wt.task === a.task) { a.lastDay = today; workedN++; continue; }",
+   "replace": "        if (false) { a.lastDay = today; workedN++; continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "assign-standing-kept",
+   "area": "brain",
+   "why": "the ask stands: ending it after one day brings back the daily re-ask",
+   "file": "src/js/game.js",
+   "find": "        a.lastDay = today;",
+   "replace": "        a.lastDay = today; asg[vid] = undefined;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "assign-standing-refuses-by-trust",
+   "area": "brain",
+   "why": "the person refuses by cause: trust under the task gate ends the ask",
+   "file": "src/js/game.js",
+   "find": "        if (trustNow < ((a.task === 'fish' || a.task === 'garden') ? 10 : 20)) {",
+   "replace": "        if (false && trustNow < 20) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "assign-standing-same-ask-again",
+   "area": "brain",
+   "why": "asking again for what they already do is not a new ask (no second obedience roll)",
+   "file": "src/js/game.js",
+   "find": "      if (task !== 'rest' && ((v.assignments || {})[vid] || {}).task === task) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
   }
  ]
 }

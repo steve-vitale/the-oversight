@@ -6668,6 +6668,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (vid === this.villagerId) { this.say("You're the leader. Lead."); return null; }
       const tasks = this.delegateTasks();
       if (!tasks[task]) return null;
+      // STANDING ASKS (w13 2026-12-18, lead: "an ask stands until the player
+      // changes it, the person refuses, or they can't"): asking again for
+      // what they already do is not a new ask (no second obedience check, no
+      // second order seen by the village).
+      if (task !== 'rest' && ((v.assignments || {})[vid] || {}).task === task) {
+        this.say(`${this.displayName(vid)} is already on it: ${tasks[task].name.toLowerCase()}, each day, until you say otherwise.`);
+        return { ok: true, standing: true };
+      }
       const vp = (this.data.villagers || []).find(x => x.id === vid)
         /* unified: getPerson */ || {};
       const first = this.displayName(vid);
@@ -6720,14 +6728,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           }
         }
       } catch (e) {}
-      v.assignments[vid] = { task, assignedDay: this.state.scholar.day, assignedPart: this.dayPart, via, buddy: (opts && opts.buddy) || null };
+      // A garden ask is the garden's keeping (w9 2026-12-18): the keeper works
+      // the beds once a day on days with garden work (gardenKeeperTurn), and
+      // their other food work otherwise, so it is not a second garden system.
+      if (task === 'garden') {
+        delete v.assignments[vid];
+        v.gardenKeeper = vid; v.gardenKeeperDeclined = false;
+        this.notePlaystyle('leader');
+        this.say(`📋 ${first} — 🌱 keeps the garden behind the hall: the beds once a day when they need it, until you say otherwise.`);
+        this.observe('order', { target: vid, task });
+        this.leadershipFriction(vid, task);
+        this.save();
+        this.socialTick(vid);
+        return { ok: true, keeper: true };
+      }
+      v.assignments[vid] = { task, assignedDay: this.state.scholar.day, assignedPart: this.dayPart, via, buddy: (opts && opts.buddy) || null, standing: true };
       // THE GAME NOTICES: leadership is a playstyle axis.
       this.notePlaystyle('leader');
       this.notePlaystyle('social');
       const comp = this.villagerCompetence(vid, task);
       const compNote = comp >= 1.3 ? ' (a natural — good pick)' : comp <= 0.8 ? ' (not their strength...) ' : '';
       const eager = (ob.trust >= 70) ? ` ${first} nods eagerly.` : '';
-      this.say(`📋 ${first} — ${tasks[task].icon} ${tasks[task].name}.${compNote}${eager} They'll report back by next part.`);
+      this.say(`📋 ${first} — ${tasks[task].icon} ${tasks[task].name}.${compNote}${eager} Each day, until you say otherwise.`);
       // THE VILLAGE WATCHES: ordering people around is observed, and
       // contenders push back. Nothing you do is neutral.
       this.observe('order', { target: vid, task });
@@ -6795,8 +6817,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // are deleted from assignments as they resolve).
       try {
         const asg0 = v.assignments || {};
+        // Standing asks are worked once a day (below): the crew is out together
+        // on the turn their asks are worked, not every part.
+        const d0 = this.state.scholar.day || 0, last0 = this.dayPart >= 2;
         this._outdoorCrew = Object.keys(asg0).filter(rid =>
-          ['patrol', 'scout', 'hunt', 'forage'].includes((asg0[rid] || {}).task));
+          ['patrol', 'scout', 'hunt', 'forage'].includes((asg0[rid] || {}).task) && last0 && (asg0[rid] || {}).lastDay !== d0);
       } catch (e) { this._outdoorCrew = []; }
       // TASK LEADS: domains you yielded run themselves. The lead works their
       // domain every part — building their own power base, on your behalf.
@@ -6816,10 +6841,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // +1 per pair per part on the same outdoor task — this is how
       // newcomers earn their place beside veterans, not in front of them.
       try { if (this.noteCrewTogether) this.noteCrewTogether(this._outdoorCrew || []); } catch (e) {}
+      // STANDING ASKS (w13 2026-12-18, agreed with w9): an ask is the
+      // person's work each day until the player changes it (assignTask), the
+      // person refuses (their trust under the task's gate, a cause, never a
+      // roll) or they can't (gone, or too hurt for outdoor work). It is
+      // worked once a day, never once a part: on a day the person did the
+      // task as their own objective (v.workedToday, stamped when they commit
+      // to it), that was the day's work; otherwise one part stands in for it
+      // at the turn into night, after the day's own work is in.
+      const today = this.state.scholar.day || 0;
+      const lastTurn = this.dayPart >= 2;
+      let workedN = 0;
       for (const vid of ids) {
         const a = asg[vid];
         // must be alive and still in roster
         if (!(v.roster || []).includes(vid)) { delete asg[vid]; continue; }
+        if (a.lastDay === today) continue;
         // SHELTER (2026-10-16): mustered villagers are inside, not working.
         // The assignment is KEPT (not deleted) — they resume it on release.
         // This is the verb's honest cost: shelter trades production for lives.
@@ -6832,13 +6869,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (_outdoor2.indexOf(a.task) >= 0) {
             var _hp2 = ((v.health || {})[vid] !== undefined) ? v.health[vid] : 100;
             if (_hp2 < 40) {
-              this.say(`${this.displayName(vid)} is in no shape for the treeline (${Math.max(0, Math.round(_hp2))} HP) — they rest at Haven instead.`);
+              this.say(`${this.displayName(vid)} is in no shape for the treeline (${Math.max(0, Math.round(_hp2))} HP) — they rest at Haven instead, and stop the ${((this.delegateTasks()[a.task] || {}).name || a.task).toLowerCase()} until you ask again.`);
               delete asg[vid]; continue;
             }
           }
-        } catch (e2) {}
-        try { this.resolveOneAssignment(vid, a); } catch (e) { delete asg[vid]; }
-        delete asg[vid]; // one part per assignment — reassign to continue
+        } catch (e2) { console.warn('[assign] fitness', e2); }
+        // They refuse: trust fell under what the task asks (checkObedience's
+        // gate: food work 10, the rest 20).
+        const trustNow = ((v.trust || {})[vid]) || 10;
+        if (trustNow < ((a.task === 'fish' || a.task === 'garden') ? 10 : 20)) {
+          this.say(`${this.displayName(vid)} stops the ${((this.delegateTasks()[a.task] || {}).name || a.task).toLowerCase()}: "I'm not doing that for you any more." (Trust too low.)`);
+          delete asg[vid]; continue;
+        }
+        const wt = (v.workedToday || {})[vid];
+        if (wt && wt.day === today && wt.task === a.task) { a.lastDay = today; workedN++; continue; }
+        if (!lastTurn) continue;
+        if ((v.away || {})[vid]) continue; // out on a trip of their own: the ask waits
+        // A copy: the resolver may redirect the day's work (prodThrottle),
+        // which must not rewrite the standing ask.
+        try { this.resolveOneAssignment(vid, Object.assign({}, a)); } catch (e) { console.warn('[assign] resolve', e); delete asg[vid]; continue; }
+        a.lastDay = today;
+        workedN++;
+        if (a.task === 'cook') (v.homeCookDay = v.homeCookDay || {})[vid] = today;
       }
       // CHALLENGES AGE: ignore a contender's confrontation and they stop
       // asking. After ~2 days they just TAKE the domain. Agendas don't wait.
@@ -6866,7 +6918,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.spreadPlantKnowledge(); } catch (e) {}
       // PROMISES: doing the work counts. If you promised to help someone's
       // goal and tasks got done, that's keeping your word.
-      if (ids.length) try { this.checkPromises('task'); } catch (e) {}
+      if (workedN) try { this.checkPromises('task'); } catch (e) {}
     },
 
     // GRANT-RATE DIAL (establishment r128 2026-11-10): the first rung at

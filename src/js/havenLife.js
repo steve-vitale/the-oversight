@@ -374,7 +374,12 @@
         const tasks = G.delegateTasks ? G.delegateTasks() : {};
         const phr = { forage: 'Could you go forage?', hunt: 'Could you hunt for us?', wood: 'Could you gather wood?', water: 'Could you fetch water?', scout: 'Could you scout around?', patrol: 'Could you patrol for threats?', rest: 'You should rest.' };
         const trust = ((G.state.village || {}).trust || {})[vid] || 10;
-        out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : '', ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (Need 20+ trust.)' : '',
+        // A standing ask (game.js assignTask) is named on the row: what they
+        // do each day until you change it ("You should rest." ends it).
+        const standing = ((G.state.village || {}).assignments || {})[vid];
+        const keeps = (G.state.village || {}).gardenKeeper === vid;
+        const now = standing && tasks[standing.task] ? 'Each day: ' + tasks[standing.task].name.toLowerCase() : keeps ? 'Keeps the garden' : '';
+        out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (Need 20+ trust.)' : '',
           opts: Object.entries(tasks).map(([tid, t]) => ({ id: tid, label: `"${phr[tid] || t.name}"`, sub: (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : ''; } catch (e) { return ''; } })() })) });
       } catch (e) { console.warn('[havenLife] ask', e && e.message); }
       if (comm.level !== 'none' && free) {

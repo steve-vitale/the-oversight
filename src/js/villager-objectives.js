@@ -1761,6 +1761,14 @@
       };
       // WORK FOOD: a food trip's role (gather, hunt, fish) comes home with it.
       if ((obj.purpose === 'forage' || obj.purpose === 'guard') && obj.foodRole) v.away[vid].role = obj.foodRole;
+      // STANDING ASKS (w13 2026-12-18, agreed with w9): the day's work is
+      // stamped when the person commits to it, so a trip of several days
+      // still counts and resolveAssignments does not pay a standing ask for
+      // the same task a second time that day.
+      try {
+        var _wt = ({ gather: 'forage', hunt: 'hunt', fish: 'fish' })[v.away[vid].role] || obj.purpose;
+        (v.workedToday = v.workedToday || {})[vid] = { day: s.day, task: _wt };
+      } catch (eW) { console.warn('[objectives] worked today', eW); }
       obj.state = 'out';
       var nm = 'Someone';
       try { nm = this.displayName(vid); } catch (e) {}
