@@ -8809,7 +8809,7 @@
    "area": "food",
    "why": "finishing the bins does not grow the pantry",
    "file": "src/js/foodStore.js",
-   "find": "v.pantryCapKcal = Math.round((this.pantryCapKcal ? this.pantryCapKcal() : 120000) * 1.5);",
+   "find": "v.pantryCapKcal = Math.round((v.pantryCapKcal || 120000) * 1.5);",
    "replace": "",
    "checks": [
     {
