@@ -238,7 +238,14 @@ const BASELINE = {
   // gives the pin above exactly (FORAGE 10, HUNT 15, entries 82, maxTrust
   // 67). Measured twice, identical. Only the failing kinds move; tolerance
   // stays ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 7, SEEK: 12, HUNT: 8 },
+  // agent/w7 2026-12-17 (dice census, on purpose: monsters come from the
+  // map, not from nowhere; expeditions meet what is on their ground; field
+  // evade, ally share and ambushes resolve from causes): FORAGE 7 -> 5
+  // leaves the bar; WATER 244, EAT 17, SEEK 14, LEAVE 1, HUNT 7 stay inside;
+  // entries 85, maxTrust 92, trustedOpen 8. The same test passes on a clean
+  // garden-revamp-goals 44b592bf9 (FORAGE 7). Measured twice, identical.
+  // Only the failing kind moves; tolerance stays ±25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 223, EAT: 19, VISIT: 6, FORAGE: 5, SEEK: 12, HUNT: 8 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];

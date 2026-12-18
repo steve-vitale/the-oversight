@@ -96,7 +96,11 @@ const path=require('path'),K=require(path.join(process.env.COMPANY_ROOT||path.re
   G.state.fires=[{tx:G.map.px,ty:G.map.py,cx:c.fire.mx,cy:c.fire.my,till:dawn-1,burn0:128,lastTax:G._absTick()}];
   T.ok('a player fire that cannot cover the night requires actual feeding',!G.convoFavorAction(c.vid,c.favor).ready&&/feed/i.test(G.convoFavorAction(c.vid,c.favor).reason));
   G.state.fires[0].till=dawn;G.convoPerformFavor(c.vid,c.favor);const proximity=G.checkVillageProximity;G.checkVillageProximity=function(){this.sweepDeadFires();return proximity.apply(this,arguments);};
-  G.convoPerformFavor(c.vid,c.favor);G.checkVillageProximity=proximity;
+  // A dry night (prepared): the weather is still a draw on the random
+  // stream, and rain would halve this outdoor fire; the claim is the dawn
+  // sweep, not the rain.
+  const rollW=G.rollWeather;G.rollWeather=function(){return 'clear';};G.state.weather='clear';
+  try{G.convoPerformFavor(c.vid,c.favor);}finally{G.rollWeather=rollW;}G.checkVillageProximity=proximity;
   T.ok('a fire burning exactly until dawn counts even when the real sweep clears it at dawn',c.v.promises[c.vid].kept===true,JSON.stringify({company:c.favor.company,p:c.v.promises[c.vid]}));
  }
  {
