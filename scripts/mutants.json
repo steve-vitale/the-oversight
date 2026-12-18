@@ -5481,6 +5481,20 @@
     }
    ],
    "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "loss-psycho-line-claims-seen",
+   "area": "brain",
+   "why": "the night theft line says the psycho was seen near the stores when nobody was on watch; test-villager-loss-causes.js must see an unseen theft name nobody",
+   "file": "src/js/corruption.js",
+   "find": "else this.say('🌙 Something went missing from the pantry in the night. Nobody was on watch, and nobody saw who.');",
+   "replace": "else this.say('🌙 Something went missing from the pantry in the night. ' + psychoName + ' was seen near the stores, but no one can prove anything.');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"If you don't know, it doesn't show.\""
   }
  ]
 }

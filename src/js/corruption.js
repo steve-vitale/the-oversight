@@ -626,7 +626,10 @@
               // Steal from pantry, in the night: seen only by a watch.
               try {
                 if (this.recordCrime) this.recordCrime('theft', { villain: psychoId, witnessed: watchers.length > 0 });
-                this.say('🌙 Something went missing from the pantry in the night. ' + psychoName + ' was seen near the stores, but no one can prove anything.');
+                // Say only what was seen: a watch saw them by the stores; with
+                // no one on watch, nobody knows who.
+                if (watchers.length) this.say('🌙 Something went missing from the pantry in the night. ' + (this.displayName ? this.displayName(watchers[0]) : 'The watch') + ', on watch, saw ' + psychoName + ' near the stores, but no one can prove anything.');
+                else this.say('🌙 Something went missing from the pantry in the night. Nobody was on watch, and nobody saw who.');
                 ps.stage = 1;
                 ps.lastActDay = day;
                 v._psychoState[psychoId] = ps;

@@ -115,7 +115,7 @@ function wild(G, from, minD) {
     T.ok('the cache outcomes are the same whatever Math.random returns', same(cache), JSON.stringify(cache));
 
     T.section('a malicious psycho: the urge, the watch, the weakest');
-    const psy = await both(async () => {
+    const psyRun = async (watch) => {
       const G = await fresh();
       const v = G.state.village;
       const [p, w, x] = npcs(G);
@@ -124,6 +124,9 @@ function wild(G, from, minD) {
       G.recordCrime = (type, o) => crimes.push({ type, villain: o.villain, victim: o.victim || null, seen: !!o.witnessed });
       G.fieldFight = () => ({ outcome: 'victory' });
       G.playerAtHaven = () => false;
+      const lines = [];
+      const say0 = G.say;
+      G.say = function (m) { if (/pantry/.test(String(m))) lines.push(String(m)); return say0.apply(this, arguments); };
       v.hungryDays = 0; v.corruption = {}; v.assignments = {};
       v.health = v.health || {}; for (const id of npcs(G)) v.health[id] = 90;
       v.health[x] = 20;
@@ -132,18 +135,23 @@ function wild(G, from, minD) {
       let theftDay = 0, threatDay = 0, attackDay = 0;
       for (let d = 1; d <= 100; d++) {
         s.day = d;
-        if (d === 45) v.assignments[w] = { task: 'patrol' };
+        if (d === 45 && watch) v.assignments[w] = { task: 'patrol' };
         G.psychoViolenceTick();
         if (!theftDay && crimes.some(c => c.type === 'theft')) theftDay = d;
         if (!threatDay && crimes.some(c => c.type === 'threat')) threatDay = d;
         if (!attackDay && crimes.some(c => c.type === 'assault')) attackDay = d;
       }
-      return { theftDay, threatDay, attackDay, crimes, x, w };
-    });
+      return { theftDay, threatDay, attackDay, crimes, x, w, line: lines[0] || '', wName: G.displayName(w), pName: G.displayName(p) };
+    };
+    const psy = await both(() => psyRun(true));
+    const blind = await psyRun(false);
     const P = psy[0];
     const theft = P.crimes.find(c => c.type === 'theft'), threat = P.crimes.find(c => c.type === 'threat'), attack = P.crimes.find(c => c.type === 'assault');
     T.ok('the theft comes when the urge adds up (0.02 a day: day 50)', P.theftDay === 50, JSON.stringify(P));
     T.ok('a watch was posted (day 45): the theft was seen', theft && theft.seen === true, JSON.stringify(theft));
+    T.ok('the night line names the one on watch and who they saw', P.line.includes(P.wName + ', on watch, saw ' + P.pName), P.line);
+    const bt = blind.crimes.find(c => c.type === 'theft');
+    T.ok('no watch posted: the theft is unseen and the line names nobody', bt && bt.seen === false && /nobody saw who/.test(blind.line) && !blind.line.includes(blind.pName), JSON.stringify({ bt, line: blind.line }));
     T.ok('the threat comes 7 cooldown days and 10 urge days later (day 66)', P.threatDay === 66, JSON.stringify(P));
     T.ok('the threat goes to the weakest', threat && threat.victim === P.x, JSON.stringify(threat));
     T.ok('the attack comes 7 + 20 urge days later (0.05 a day: day 92)', P.attackDay === 92, JSON.stringify(P));
