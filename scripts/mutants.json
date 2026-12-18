@@ -5094,6 +5094,272 @@
      "cmd": "scripts/godpath/test-raid-sources.js"
     }
    ]
+  },
+  {
+   "id": "agency-crisis-door-blind",
+   "area": "brain",
+   "why": "a beast standing at a neighbour's door brings it no crisis",
+   "file": "src/js/comms.js",
+   "find": "          parts.door += (C.door || 0) * ((d && d.wave) || 1);",
+   "replace": "          parts.door += 0 * ((d && d.wave) || 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ],
+   "mustKill": "coordinator 2026-12-17: \"A village's crisis comes from its real state\""
+  },
+  {
+   "id": "agency-crisis-never-eases",
+   "area": "brain",
+   "why": "a neighbour stays in crisis after what pressed on it is gone",
+   "file": "src/js/comms.js",
+   "find": "          if (x < (C.clearAt || 0)) {",
+   "replace": "          if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-leader-starves-at-once",
+   "area": "brain",
+   "why": "a neighbour's leader dies the first hungry day of a famine",
+   "file": "src/js/villageAgency.js",
+   "find": "      if (v.famine && (inner.leaderHungry | 0) >= (LD.starveDays || 999)) return 'famine';",
+   "replace": "      if (v.famine) return 'famine';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ],
+   "mustKill": "coordinator 2026-12-17: \"A leader dies of something that happened to them\""
+  },
+  {
+   "id": "agency-leader-quarrel-blind",
+   "area": "brain",
+   "why": "a festering quarrel never costs a leader",
+   "file": "src/js/villageAgency.js",
+   "find": "      if ((inner.tenseDays | 0) >= (LD.coupDays || 999)) return 'quarrel';",
+   "replace": "      if (false) return 'quarrel';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-haven-try-alone",
+   "area": "brain",
+   "why": "a haven with nobody who would go still goes after a held place",
+   "file": "src/js/heldPlaces.js",
+   "find": "    if (party < 2) return 0;",
+   "replace": "    if (party < 0) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-haven-try-temper-blind",
+   "area": "brain",
+   "why": "a haven's boldness does not move when it goes after a held place",
+   "file": "src/js/heldPlaces.js",
+   "find": "    return (C.havenTry || 0) * (bold + lb) * need;",
+   "replace": "    return (C.havenTry || 0) * need;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "agency-stranger-without-word",
+   "area": "brain",
+   "why": "a visitor comes before the word of Haven has built",
+   "file": "src/js/betrayal.js",
+   "find": "    if (v.strangerWord < 1) return;",
+   "replace": "    if (v.strangerWord < 0) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-stranger-famine-unfled",
+   "area": "brain",
+   "why": "a village in famine sends nobody fleeing",
+   "file": "src/js/betrayal.js",
+   "find": "      if (ov.famine || ov.crisis) types.push('fleeing');",
+   "replace": "      if (false) types.push('fleeing');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ],
+   "mustKill": "coordinator 2026-12-17: \"Arrivals come from real people with real reasons\""
+  },
+  {
+   "id": "agency-stranger-hostile-anyone",
+   "area": "brain",
+   "why": "a hard temper comes hostile from a village that does not hate Haven",
+   "file": "src/js/betrayal.js",
+   "find": "    visitor.hostile = (has(SC.hostileTempers) && op <= (SC.hostileOpinion != null ? SC.hostileOpinion : -999)) || (type === 'scout' && stage >= 2);",
+   "replace": "    visitor.hostile = has(SC.hostileTempers) || (type === 'scout' && stage >= 2);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-hostile-acts-when-manned",
+   "area": "brain",
+   "why": "a hostile visitor acts while Haven is well manned",
+   "file": "src/js/betrayal.js",
+   "find": "        if (watched || (seen.able | 0) > (SC.guardAt | 0)) continue;",
+   "replace": "        if (watched) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-follower-temper-blind",
+   "area": "brain",
+   "why": "who a person is does not move when they volunteer to follow",
+   "file": "src/js/party.js",
+   "find": "        const tf = (FC.temper || {})[temper] != null ? FC.temper[temper] : 1;",
+   "replace": "        const tf = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-invite-roll",
+   "area": "brain",
+   "why": "an invitation is answered by a roll against the chance, not the person's reasons",
+   "file": "src/js/betrayal.js",
+   "find": "      return { chance, accept: roll != null ? roll * 100 < chance : chance >= 50, roll, veto: null, inputs, reasons };",
+   "replace": "      return { chance, accept: (roll != null ? roll : Math.random()) * 100 < chance, roll, veto: null, inputs, reasons };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "agency-leave-trust-blind",
+   "area": "brain",
+   "why": "how little a villager trusts Haven does not hurry their leaving",
+   "file": "src/js/membership.js",
+   "find": "        v.leaveMind[id] = (v.leaveMind[id] || 0) + (L.dailyChance || 0) * (1 + Math.max(0, bar - tr) / Math.max(1, bar));",
+   "replace": "        v.leaveMind[id] = (v.leaveMind[id] || 0) + (L.dailyChance || 0) * 2;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-kin-unheard",
+   "area": "brain",
+   "why": "kin find Haven no sooner when it is talked about",
+   "file": "src/js/membership.js",
+   "find": "        k.search = (k.search || 0) + F.dailyChance * (1 + loud / 100);",
+   "replace": "        k.search = (k.search || 0) + F.dailyChance * (1 + 0 / 100);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-fold-at-once",
+   "area": "brain",
+   "why": "a neighbour offers to fold Haven in the first day it hears of the trouble",
+   "file": "src/js/membership.js",
+   "find": "      if (st.foldWord < 1) return null;",
+   "replace": "      if (st.foldWord < 0) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-merge-pride-blind",
+   "area": "brain",
+   "why": "a dying village's pride does not delay its asking",
+   "file": "src/js/membership.js",
+   "find": "        ov.mergeMind = (ov.mergeMind || 0) + (M.dailyChance || 0) * 2 * (1 - ((ch && ch.proud != null) ? ch.proud : 0.5));",
+   "replace": "        ov.mergeMind = (ov.mergeMind || 0) + (M.dailyChance || 0) * 2 * 0.5;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-commons-unwarned",
+   "area": "brain",
+   "why": "a commons raid comes with no torches seen first",
+   "file": "src/js/game.js",
+   "find": "          if (c.raidMind >= 0.5 && !c.torchSeen && c.raidMind < 1) {",
+   "replace": "          if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ],
+   "mustKill": "Steve chose: the player sees a raid building days ahead and can check it"
+  },
+  {
+   "id": "food-commons-hungry-tramples",
+   "area": "food",
+   "why": "a hungry village tramples beds instead of taking the food it needs",
+   "file": "src/js/game.js",
+   "find": "      if (livePlots.length >= 2 && theirDays >= 1) {",
+   "replace": "      if (livePlots.length >= 2) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-feud-dead-regardless",
+   "area": "combat",
+   "why": "a feud raid kills a defender even when the defenders outnumber the raiders",
+   "file": "src/js/roads.js",
+   "find": "        if ((dv.population | 0) > 1 && (F.raidDeadMax | 0) > 0 && came.length > stood.length) {",
+   "replace": "        if ((dv.population | 0) > 1 && (F.raidDeadMax | 0) > 0) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-feud-temper-blind",
+   "area": "brain",
+   "why": "who a feuding village is does not move how often it raids",
+   "file": "src/js/roads.js",
+   "find": "        var ba = boldOf(va), bb = boldOf(vb);",
+   "replace": "        var ba = 1, bb = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
   }
  ]
 }

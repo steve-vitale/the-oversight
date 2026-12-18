@@ -1,0 +1,334 @@
+// test-world-causes.js — other villages' fates and arrivals follow causes,
+// not rolls (Steve 2026-12-17: "ver few things in this should be 'dice3
+// driven"; coordinator 2026-12-17, w5's dice census items 5 and 6: "A
+// village's crisis comes from its real state: food, winter, the people it's
+// lost, raids it suffered. A leader dies of something that happened to them."
+// "Arrivals come from real people with real reasons").
+//
+// Proves, on the shared kit (scripts/godpath/lib.js):
+//   1. a neighbour's crisis: a quiet, fed village never has one; a beast at
+//      its door brings one (a wave-1 animal alone does not) and it eases
+//      when the beast is gone; a raid with the dead brings one
+//   2. a leader dies of a cause: a fed, calm village keeps its leader; a long
+//      famine starves them, a festering quarrel kills them
+//   3. a haven goes after a held place when it has made up its mind: never
+//      without two who would go, sooner when bolder
+//   4. visitors are real people with reasons: word builds before anyone
+//      comes; a village in famine sends someone fleeing, one of its own (not
+//      its leader); invited, that very person leaves that village; hostile
+//      only from a hard temper in a village that hates Haven
+//   5. a hostile visitor acts only while Haven is thin at home, and the
+//      desperate steal
+//   6. a follower makes up their mind: the bold sooner than the anxious,
+//      never under the trust line
+//   7. an invitation is answered by the person's reasons: the same reasons,
+//      the same answer
+//   8. a Haven villager under the trust bar walks out when their mind is
+//      made: the lower the trust, the sooner
+//   9. kin find Haven sooner when it is talked about
+//  10. a fold offer waits for the word to build; a humble dying village asks
+//      to merge before a proud one
+//  11. a commons raid is warned by torches first; a hungry village takes
+//      food, a fed one tramples
+//  12. a feud's bolder side raids more; a defender dies only when outnumbered
+//
+// Run: node scripts/godpath/test-world-causes.js
+'use strict';
+const K = require('./lib');
+const T = K.reporter('test-world-causes');
+
+(async () => {
+  const G = await K.load({ seed: 64217 });
+  K.newRun(G);
+  const v = G.state.village;
+  const day = () => (G.state.scholar || {}).day || 0;
+  const nextDay = () => { G.state.scholar.day = day() + 1; };
+  const ovs = (G.state.otherVillages || []).filter(o => o && !o.extinct);
+  for (const o of ovs) if (!Array.isArray(o.roster) || !o.roster.length) G.genVillageRoster(o);
+  const mons = G.data.monsters || [];
+  const waveDef = w => mons.find(d => (d.wave | 0) === w && !d.titan);
+  const clearAround = (x, y) => { for (const m of G.worldMonsters().slice()) if (m && Math.max(Math.abs(m.tx - x), Math.abs(m.ty - y)) <= 2) G.removeWorldMonster(m); };
+  const said = [];
+  const _say = G.say;
+  G.say = function (t) { said.push(String(t)); return _say.apply(this, arguments); };
+  const news = [];
+  G.sayHavenNews = (t) => { news.push(String(t)); };
+
+  // ---------------------------------------------------------------- 1
+  T.section('1. a neighbour\'s crisis comes from its state');
+  const cv = ovs.find(o => o.x != null && o.y != null);
+  G.knowsVillage = () => true;
+  const fed = (o) => { o.famine = null; o.population = Math.max(5, o.population | 0); o.pantryKcal = o.population * 2000 * 6; o.raidedDay = null; o.crisis = null; o.inner = o.inner || {}; o.inner.crisisPress = 0; o.inner.popSeen = o.population; };
+  fed(cv);
+  clearAround(cv.x, cv.y);
+  let quiet = false;
+  for (let i = 0; i < 60; i++) { nextDay(); cv.pantryKcal = cv.population * 2000 * 6; G.foreignCrisisTick(); if (cv.crisis) quiet = true; }
+  T.ok('a fed, quiet village has no crisis in sixty days', !quiet);
+  const w1 = waveDef(1), w2 = waveDef(2) || waveDef(3);
+  const small = G.spawnWorldMonster(w1, cv.x, cv.y, {}); small.tx = cv.x; small.ty = cv.y;
+  let smallCrisis = false;
+  for (let i = 0; i < 20; i++) { nextDay(); G.foreignCrisisTick(); if (cv.crisis) smallCrisis = true; }
+  T.ok('CONTROL: a wave-1 animal alone at their door brings no crisis', !smallCrisis, String(cv.inner.crisisPress));
+  G.removeWorldMonster(small);
+  const beast = G.spawnWorldMonster(w2, cv.x, cv.y, {}); beast.tx = cv.x; beast.ty = cv.y;
+  let doorDay = null;
+  for (let i = 0; i < 10 && doorDay == null; i++) { nextDay(); G.foreignCrisisTick(); if (cv.crisis) doorDay = i + 1; }
+  T.ok('a beast standing at their door brings a crisis within days, named for it', doorDay != null && doorDay >= 2 && cv.crisis.kind === 'monster', doorDay + ' ' + JSON.stringify(cv.crisis));
+  G.removeWorldMonster(beast);
+  let eased = null;
+  for (let i = 0; i < 20 && eased == null; i++) { nextDay(); G.foreignCrisisTick(); if (!cv.crisis) eased = i + 1; }
+  T.ok('when it is gone the crisis eases', eased != null, String(eased));
+  fed(cv);
+  nextDay(); G.foreignCrisisTick();
+  cv.raidedDay = day() + 1; cv.population -= 3;
+  let raidCrisis = null;
+  for (let i = 0; i < 6 && !raidCrisis; i++) { nextDay(); G.foreignCrisisTick(); raidCrisis = cv.crisis; }
+  T.ok('a raid that killed three of theirs brings a crisis', !!raidCrisis && (raidCrisis.kind === 'raid' || raidCrisis.kind === 'grief'), JSON.stringify(raidCrisis));
+  fed(cv);
+
+  // ---------------------------------------------------------------- 2
+  T.section('2. a leader dies of something that happened to them');
+  const lv = ovs.find(o => o !== cv && !o.generated) || ovs.find(o => o !== cv);
+  const inner = G._vaInner(lv);
+  inner.crisis = null; lv.famine = null; lv.crisis = null;
+  let died = false;
+  for (let i = 0; i < 60; i++) { nextDay(); lv.pantryKcal = 1e6; inner.tension = 20; G._vaSimInner(lv); if (inner.crisis) died = true; }
+  T.ok('a fed, calm village keeps its leader for sixty days', !died);
+  let famineDay = null;
+  for (let i = 0; i < 40 && famineDay == null; i++) { nextDay(); lv.pantryKcal = 0; inner.tension = 20; G._vaSimInner(lv); if (inner.crisis) famineDay = i + 1; }
+  const LD = G.data.migration.leaderDeath;
+  T.ok('a famine long enough starves the leader, and not before', famineDay != null && famineDay >= LD.starveDays && inner.crisis.cause === 'famine', famineDay + ' ' + (inner.crisis && inner.crisis.cause));
+  inner.crisis = null; lv.famine = null; inner.famineDays = 0; inner.leaderHungry = 0;
+  let quarrelDay = null;
+  for (let i = 0; i < 20 && quarrelDay == null; i++) { nextDay(); lv.pantryKcal = 1e6; inner.tension = 95; G._vaSimInner(lv); if (inner.crisis) quarrelDay = i + 1; }
+  T.ok('a quarrel that festers kills the leader after coupDays', quarrelDay === LD.coupDays && inner.crisis.cause === 'quarrel', String(quarrelDay));
+  T.ok('the succession lasts two days a claimant', inner.crisis && inner.crisis.resolveIn === 2 + 2 * inner.crisis.claimants.length);
+  inner.crisis = null; inner.tension = 20;
+
+  // ---------------------------------------------------------------- 3
+  T.section('3. a haven goes after a held place when it has made up its mind');
+  const hv = ovs.find(o => o.generated && Array.isArray(o.roster) && o.roster.length >= 3) || ovs[0];
+  hv.pantryKcal = 1e6; hv.famine = null;
+  const party0 = G.villageRaidParty(hv).length;
+  const saveRoster = hv.roster.slice();
+  hv.roster = hv.roster.slice(0, 1);
+  const lone = G.heldHavenTryPush(hv);
+  hv.roster = saveRoster;
+  T.ok('a haven without two who would go never tries', lone === 0 && party0 >= 2, party0 + ' ' + lone);
+  const pushAs = (temper) => { const keep = hv.roster.map(p => p.temperament); hv.roster.forEach(p => { p.temperament = temper; }); delete hv.inner.mind; hv.faces = null; const r = G.heldHavenTryPush(hv); hv.roster.forEach((p, i) => { p.temperament = keep[i]; }); delete hv.inner.mind; hv.faces = null; return r; };
+  const pb = pushAs('bold'), pc = pushAs('cautious');
+  T.ok('a bold haven makes up its mind sooner than a cautious one', pb > pc && pc > 0, pb + ' > ' + pc);
+
+  // ---------------------------------------------------------------- 4
+  T.section('4. visitors are real people with reasons');
+  v.visitors = [];
+  G.villageNotability = () => 60; // sp 0.25: a visit's worth of word every 4 days
+  G.villageKnowsVillage = (a, b) => b === 'haven';
+  for (const o of ovs) { o.famine = null; o.crisis = null; o.opinion = 0; o.lastVisitDay = null; for (const p of o.roster) delete p.visitedHaven; }
+  v.strangerWord = 0;
+  const fv = ovs.find(o => o.roster.filter(p => p && p.alive !== false && (p.age | 0) >= 18).length >= 3);
+  fv.famine = { since: day(), severity: 1 };
+  const arrivals = [];
+  for (let i = 0; i < 4; i++) { v.visitors = []; const r = G.considerStrangers(); arrivals.push(!!r); }
+  T.ok('word builds before anyone comes: one visitor on the fourth day, none before', arrivals.join() === 'false,false,false,true', arrivals.join());
+  const vis = v.visitors[0];
+  const leader0 = String(((G.ensureFaces(fv) || {}).leader || {}).name || '').split(' ')[0];
+  const face = vis && fv.roster.find(p => p && p.id === vis.faceId);
+  T.ok('the village in famine sends someone fleeing, one of its own, not its leader', !!vis && vis.type === 'fleeing' && vis.fromVillage === fv.id && !!face && face.name === vis.name && String(face.name).split(' ')[0] !== leader0, vis && JSON.stringify({ t: vis.type, f: vis.fromVillage, n: vis.name }));
+  T.ok('they are desperate because their village is hungry', !!vis && vis.desperate === true);
+  const before = fv.roster.filter(p => p && p.alive !== false).map(p => p.id);
+  G.visitorInteract(vis.id, 'invite');
+  const after = fv.roster.filter(p => p && p.alive !== false).map(p => p.id);
+  T.ok('invited to stay, that very person leaves that village', before.length - after.length === 1 && after.indexOf(face.id) < 0, before.length + ' -> ' + after.length);
+  fv.famine = null;
+  const hostileOf = (op) => {
+    for (const o of ovs) { o.opinion = 0; o.lastVisitDay = 999; }
+    fv.opinion = op; fv.lastVisitDay = null;
+    const keep = fv.roster.map(p => p.temperament);
+    fv.roster.forEach(p => { p.temperament = 'hotheaded'; delete p.visitedHaven; });
+    v.visitors = []; v.strangerWord = 1;
+    const realKnows = G.villageKnowsVillage;
+    G.villageKnowsVillage = (a, b) => b === 'haven' && a === fv.id;
+    const r = G.considerStrangers();
+    G.villageKnowsVillage = realKnows;
+    fv.roster.forEach((p, i) => { p.temperament = keep[i]; });
+    return r;
+  };
+  const hot = hostileOf(-60), warm0 = hostileOf(0);
+  T.ok('a hard temper from a village that hates Haven comes hostile', !!hot && hot.hostile === true && hot.fromVillage === fv.id, hot && JSON.stringify({ h: hot.hostile, f: hot.fromVillage }));
+  T.ok('CONTROL: the same people, from a village that does not, do not', !!warm0 && warm0.hostile === false);
+
+  // ---------------------------------------------------------------- 5
+  T.section('5. a hostile visitor acts only while Haven is thin at home');
+  const crimes = [];
+  G.recordCrime = (k, o) => { crimes.push(k); };
+  const hostileVis = { id: 'vis_h', type: 'curious', name: 'a stranger', hostile: true, shady: true, desperate: true, temperament: 'hotheaded', day: day(), leavesDay: day() + 1 };
+  v.visitors = [hostileVis];
+  const realSeen = G.havenAsSeen.bind(G);
+  G.havenAsSeen = () => Object.assign(realSeen(), { able: 6 });
+  for (let i = 0; i < 5; i++) G.hostileVisitorTick();
+  T.ok('with Haven well manned they only lurk', !hostileVis._hostileActed && crimes.length === 0);
+  G.havenAsSeen = () => Object.assign(realSeen(), { able: 1 });
+  G.hostileVisitorTick();
+  T.ok('with Haven thin at home they act, and the desperate steal', hostileVis._hostileActed === true && crimes[0] === 'theft', crimes.join());
+  G.havenAsSeen = realSeen;
+  v.visitors = [];
+
+  // ---------------------------------------------------------------- 6
+  T.section('6. a follower makes up their mind');
+  const ps = G.partyState();
+  const wasArrived = G.state.systemArrived;
+  G.state.systemArrived = false;
+  const ids = (v.roster || []).filter(id => id !== G.villagerId).slice(0, 3);
+  const [ba, an, lo] = ids;
+  ps.followers = []; ps.followMind = {};
+  v.trust = v.trust || {};
+  v.trust[ba] = 50; v.trust[an] = 50; v.trust[lo] = 49;
+  for (const id of (v.roster || [])) if (ids.indexOf(id) < 0 && id !== G.villagerId) v.trust[id] = 0;
+  const realTemper = G.npcTemper, realGoal = G.npcGoal, realInParty = G.inParty;
+  G.npcTemper = (id) => id === ba ? 'bold' : id === an ? 'anxious' : 'steady';
+  G.npcGoal = () => 'belong';
+  G.inParty = () => false;
+  const joined = {};
+  for (let d = 1; d <= 30; d++) { G.followerCheck(); for (const id of ps.followers) if (joined[id] == null) joined[id] = d; }
+  T.ok('nobody volunteers on the first day', !(Object.values(joined).indexOf(1) >= 0));
+  T.ok('the bold one comes along before the anxious one', joined[ba] != null && joined[an] != null && joined[ba] < joined[an], JSON.stringify(joined));
+  T.ok('CONTROL: one under the trust line never does', joined[lo] == null);
+  G.npcTemper = realTemper; G.npcGoal = realGoal; G.inParty = realInParty; G.state.systemArrived = wasArrived;
+  ps.followers = [];
+
+  // ---------------------------------------------------------------- 7
+  T.section('7. an invitation is answered by the person\'s reasons');
+  const iv = ids[0];
+  G.npcTemper = () => 'prickly'; G.npcGoal = () => null;
+  v.trust[iv] = 10;
+  const no = []; for (let i = 0; i < 20; i++) no.push(G.npcInviteDecision(iv, G.villagerId, { kind: 'party' }));
+  T.ok('more reasons no than yes: they decline, every time', no.every(d => !d.accept && d.chance < 50), no[0].chance + ' ' + no.filter(d => d.accept).length);
+  G.npcTemper = () => 'warm'; G.npcGoal = () => 'belong';
+  v.trust[iv] = 80;
+  const yes = []; for (let i = 0; i < 20; i++) yes.push(G.npcInviteDecision(iv, G.villagerId, { kind: 'party' }));
+  T.ok('when their trust and temper say yes, they come, every time', yes.every(d => d.accept && d.chance >= 50), yes[0].chance + ' ' + yes.filter(d => d.accept).length);
+  G.npcTemper = realTemper; G.npcGoal = realGoal;
+
+  // ---------------------------------------------------------------- 8
+  T.section('8. a Haven villager walks out when their mind is made up');
+  const L = G.data.migration.leave;
+  const leavers = (v.roster || []).filter(id => id !== G.villagerId).slice(0, 3);
+  const [hi, zero, ok15] = leavers;
+  v.arrivedDay = v.arrivedDay || {};
+  for (const id of v.roster) { v.arrivedDay[id] = -100; v.trust[id] = 60; }
+  v.trust[hi] = L.trustBelow - 1; v.trust[zero] = 0; v.trust[ok15] = L.trustBelow + 3;
+  v.away = {}; v.leaveMind = {};
+  // the nearly-trusting one stands first in the roster: with trust read, the
+  // one at nothing still goes first
+  v.roster = [hi].concat(v.roster.filter(id => id !== hi));
+  const realStrain = G._havenStrain, realRemove = G.removeVillager, realFam = G.familyArrivalTick, realMerge = G.collapseMergeTick, realGrow = G.villageGrowthTick, realPointer = G.havenPointerTick, realFold = G.foldOfferTick;
+  G._havenStrain = () => ({ crowded: false, hungry: false });
+  const left = [];
+  G.removeVillager = (id) => { left.push([id, day()]); v.roster = v.roster.filter(x => x !== id); return true; };
+  G.familyArrivalTick = () => null; G.collapseMergeTick = () => null; G.villageGrowthTick = () => null; G.havenPointerTick = () => null; G.foldOfferTick = () => null;
+  const d0 = day();
+  for (let i = 0; i < 40; i++) { nextDay(); G.migrationDaily(); }
+  const firstLeft = left[0];
+  T.ok('the one Haven never earned at all goes first, not on the first day', !!firstLeft && firstLeft[0] === zero && firstLeft[1] - d0 >= Math.floor(1 / (2 * L.dailyChance)), JSON.stringify(left.map(x => [x[0] === zero ? 'zero' : x[0] === hi ? 'hi' : 'other', x[1] - d0])));
+  T.ok('CONTROL: one above the bar stays', !left.some(x => x[0] === ok15));
+  G._havenStrain = realStrain; G.removeVillager = realRemove; G.familyArrivalTick = realFam; G.collapseMergeTick = realMerge; G.villageGrowthTick = realGrow; G.havenPointerTick = realPointer; G.foldOfferTick = realFold;
+
+  // ---------------------------------------------------------------- 9
+  T.section('9. kin find Haven sooner when it is talked about');
+  const kinDays = (loud) => {
+    G.state.world = G.state.world || {};
+    const owner = v.roster.find(id => id !== G.villagerId);
+    G.state.world.kin = [{ owner, name: 'Ada Kin', relation: 'sister', fate: 'scattered' }];
+    G.villageNotability = () => loud;
+    const realGS = G.growthStatus;
+    G.growthStatus = () => ({ room: 3 });
+    const F = G.data.migration.family, dc = F.dailyChance;
+    F.dailyChance = 0.1;
+    let n = null;
+    for (let i = 1; i <= 30 && n == null; i++) { const r = G.familyArrivalTick(); if (r) n = i; }
+    F.dailyChance = dc; G.growthStatus = realGS;
+    v.roster = v.roster.filter(id => !/^kin_/.test(id));
+    return n;
+  };
+  const quietKin = kinDays(0), loudKin = kinDays(100);
+  T.ok('a relative finds a Haven that is talked about sooner, and none on the first day', loudKin != null && quietKin != null && loudKin < quietKin && loudKin > 1, quietKin + ' vs ' + loudKin);
+
+  // ---------------------------------------------------------------- 10
+  T.section('10. a fold offer waits for the word; the humble ask to merge first');
+  const realFailing = G.havenFailing;
+  G.havenFailing = () => true;
+  G.state.pendingFold = null; G.state.foldWord = 0; G.state.foldDeclinedUntil = 0;
+  const host = ovs.find(o => o.roster.length >= 4) || ovs[0];
+  for (const o of ovs) { o.opinion = -50; }
+  host.opinion = 40; host.population = Math.max(6, host.population | 0); host.extinct = false;
+  host.inner = host.inner || {}; host.inner.mind = { bold: 0.3, giving: 0.6, proud: 0.3, from: 'test' };
+  const offerDays = [];
+  for (let i = 1; i <= 6 && !G.state.pendingFold; i++) { G.foldOfferTick(); if (G.state.pendingFold) offerDays.push(i); }
+  T.ok('no offer on the first day the trouble is heard; it comes once the word has built', offerDays.length === 1 && offerDays[0] >= 2 && G.state.pendingFold.villageId === host.id, JSON.stringify(offerDays));
+  G.state.pendingFold = null;
+  G.havenFailing = realFailing;
+  const m1 = ovs[0], m2 = ovs[1];
+  const realPet = G.openPetition;
+  const asked = [];
+  G.openPetition = (pet) => { asked.push(pet.originVillage); };
+  for (const o of ovs) { o.mergeAsked = true; }
+  for (const [o, proud] of [[m1, 0.65], [m2, 0.1]]) { o.mergeAsked = null; o.mergeMind = 0; o.population = 3; o.extinct = false; o.opinion = 0; o.inner = o.inner || {}; o.inner.mind = { bold: 0.3, giving: 0.6, proud, from: 'test' }; }
+  G.state.pendingPetition = null;
+  for (let i = 0; i < 30 && asked.length < 2; i++) G.collapseMergeTick();
+  T.ok('a dying village asks to merge; the humble one before the proud one', asked[0] === m2.id && asked[1] === m1.id, JSON.stringify(asked));
+  G.openPetition = realPet;
+
+  // ---------------------------------------------------------------- 11
+  T.section('11. a commons raid is warned first and takes what they need');
+  const co = ovs.find(o => o.x != null) || ovs[0];
+  for (const o of ovs) if (o !== co) o.commons = null;
+  co.commons = { tension: 85, rumorStage: 3, strainUs: 50, strainThem: 0, complained: true, deal: null };
+  co.trust = 0;
+  const realRaid = G.commonsRaid;
+  let raidAt = null, torchAt = null;
+  news.length = 0;
+  G.commonsRaid = () => { raidAt = raidAt == null ? day() : raidAt; };
+  G.state.village.raidWatchUntil = 0;
+  for (let i = 0; i < 60 && raidAt == null; i++) { nextDay(); G.commonsTick(); if (torchAt == null && news.some(t => /Torches gather/.test(t))) torchAt = day(); }
+  T.ok('torches are seen at the treeline before they come', torchAt != null && raidAt != null && torchAt < raidAt, torchAt + ' < ' + raidAt);
+  G.commonsRaid = realRaid;
+  const plots = G.gardenPlots(); plots.length = 0;
+  const plant = G.data.plants.find(p => p.id === 'dandelion');
+  for (let i = 0; i < 2; i++) { plots.push({ pid: null, plantedDay: 0, lastTend: 0, lastHarvest: 0, weeds: 0, dead: false }); G.gardenPlant(plots[i], plant.id, day() - 10); plots[i].plantedDay = day() - 10; }
+  const realDraw = G.pantryDraw;
+  let drew = 0;
+  G.pantryDraw = (vv, k) => { drew = k; return { taken: k }; };
+  const hungry = { name: 'Hungry', x: 0, y: 0, trust: 5, population: 4, pantryKcal: 0, commons: { tension: 80 } };
+  G.commonsRaid(hungry);
+  T.ok('a hungry village carries off food, its shortfall', drew === 1500 && plots.every(p => !p.trampledDay), String(drew));
+  drew = 0;
+  const fedV = { name: 'Fed', x: 0, y: 0, trust: 5, population: 4, pantryKcal: 4 * 2000 * 10, commons: { tension: 80 } };
+  G.commonsRaid(fedV);
+  T.ok('a fed village tramples the beds instead', drew === 0 && plots.every(p => p.trampledDay === day()), String(drew));
+  G.pantryDraw = realDraw;
+
+  // ---------------------------------------------------------------- 12
+  T.section('12. a feud\'s bolder side raids more; a defender dies only when outnumbered');
+  const fa = ovs[0], fb = ovs[1];
+  const rs = G.roadsState();
+  const setTemper = (o, t) => { o.roster.forEach(p => { p.temperament = t; }); if (o.inner) delete o.inner.mind; o.faces = null; };
+  setTemper(fa, 'bold'); setTemper(fb, 'gentle');
+  fa.extinct = false; fb.extinct = false; fa.famine = null; fb.famine = null;
+  fa.population = 50; fb.population = 50; fa.pantryKcal = 1e6; fb.pantryKcal = 1e6;
+  rs.feuds = [{ a: fa.id, b: fb.id, day: day(), until: day() + 400, raids: 0 }];
+  const popA0 = fa.population, popB0 = fb.population;
+  const raidsBy = { a: 0, b: 0 };
+  for (let w = 0; w < 30; w++) {
+    G.state.scholar.day = day() + 7;
+    const ra = fa.raidedDay, rb = fb.raidedDay;
+    G.feudTick();
+    if (fb.raidedDay !== rb) raidsBy.a++;
+    if (fa.raidedDay !== ra) raidsBy.b++;
+  }
+  T.ok('the bolder side raids more often', raidsBy.a > raidsBy.b && raidsBy.a > 0, JSON.stringify(raidsBy));
+  T.ok('the gentle side stood more spears than came at it: the bold lost no one to the raids on them, the gentle did', fa.population === popA0 && fb.population < popB0, [popA0, fa.population, popB0, fb.population].join(','));
+
+  G.say = _say;
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });

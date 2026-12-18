@@ -122,10 +122,11 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const pl = G.gardenPlots(); pl.length = 0;
   const day = G.state.scholar.day || 0;
   for (let i = 0; i < 2; i++) { pl.push({ pid: null, plantedDay: 0, lastTend: 0, lastHarvest: 0, weeds: 0, dead: false }); G.gardenPlant(pl[i], plant.id, day - 10); pl[i].plantedDay = day - 10; }
-  const ov = { name: 'The others', x: 0, y: 0, trust: 40, commons: { tension: 20 } };
-  const realRandom = Math.random;
-  Math.random = () => 0.1;
-  try { await quietLog(() => G.commonsRaid(ov)); } finally { Math.random = realRandom; }
+  // (2026-12-17, design changed on purpose: no roll decides trample or
+  // pantry; a fed village tramples to make its point, a hungry one takes
+  // food. This one is fed: five people, 50 days of food.)
+  const ov = { name: 'The others', x: 0, y: 0, trust: 40, population: 5, pantryKcal: 500000, commons: { tension: 20 } };
+  await quietLog(() => G.commonsRaid(ov));
   ok('a trampled bed lives', pl.every(p => !p.dead && p.pid === plant.id), JSON.stringify(pl));
   ok('but its growing starts over', pl.every(p => p.plantedDay === day && p.trampledDay === day), JSON.stringify(pl));
 

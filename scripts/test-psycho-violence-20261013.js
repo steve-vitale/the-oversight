@@ -112,14 +112,18 @@ test('betrayalDaily calls hostileVisitorTick', () => {
   assert(bdSection.includes('hostileVisitorTick'), 'betrayalDaily does not call hostileVisitorTick');
 });
 
-test('hostile visitor violence is rare (low probabilities)', () => {
+// Design changed on purpose (Steve 2026-12-17: "ver few things in this should
+// be 'dice3 driven"): a hostile visitor is who they are (strangers.hostileTempers
+// from a village that hates Haven, or a raid's scout), not a 3% roll, and acts
+// only while Haven is thin at home (strangers.guardAt), not on a 30% roll.
+// The behaviour is proved in scripts/godpath/test-world-causes.js.
+test('hostile visitor violence is rare (only when Haven is thin at home)', () => {
   const s = src('betrayal.js');
   const hvStart = s.indexOf('hostileVisitorTick()');
   const hvSection = s.slice(hvStart, hvStart + 4000);
-  // Hostile flag: 3% of visitors
-  assert(hvSection.includes('0.03') || s.includes('R() < 0.03'), 'hostile rate not ~3%');
-  // Only 30% of hostile visitors act
-  assert(hvSection.includes('0.30'), 'act rate not ~30%');
+  assert(hvSection.includes('guardAt'), 'act not gated on how many stand at home');
+  assert(!/Math\.random\(\)\s*>\s*0\.30/.test(hvSection), 'still a 30% act roll');
+  assert(s.includes('hostileTempers'), 'hostile not read from who they are');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
