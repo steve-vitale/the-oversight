@@ -141,7 +141,22 @@ Reachable / fun / winnable for landing, plain words. No
 convergence claim from this leg.
 
 ## Metric review (filled after the run)
-- Pending corpus.
+- Full verdicts: evidence/2026-12-18/journey-landing-r371.md.
+- M-PR1 0, M-PR2 0 scoped.
+- Q1 NOT GO on zero-DMG watch (refused 2, one edge-tile
+  fight) + Q5. Scholar deaths 1 ≤ 2 PASS.
+- Q2 binding 0.0% (0/7) PASS; r348 identical,
+  endMootExcluded 0 — adopted denominator unneeded.
+- Q3 supply 2/124, menu/outcome bars PASS tested.
+- Q4 literal bars PASS 0/5, speak_back leak 0;
+  interpreter 2/2 present.
+- Q5 double-goodbye 3/13 + buried 3/13 FAIL, ninth
+  band; smiling-on-grief 0 clear.
+- Q6: silent departures 2 (Hazel/Omar 265110, apparent
+  unvoiced exile; analyzer unexplained missed it);
+  grief mourned 4/8; away remedy 0/4; case picks 0/7;
+  over-claim 55/124; R66 NOT-HUNGRY. Telemetry quiet,
+  baseline not rolled. No src change.
 
 ## Tooling
 Driver: scripts/journey-landing-r371-20261218.js (r366
