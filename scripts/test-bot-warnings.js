@@ -57,6 +57,28 @@ function cardPress(o, st) {
     ok('card: after the step, the same turn does not close back in', second === 'end:done', String(second));
   }
   ok('card: "Out of" is still taken first when the card offers it', cardPress({ beam: true, choices: ['move:clear', 'move:side:left', 'act:strike:m_0'] }) === 'move:clear');
+  // The card at Haven (check.leavesHaven): a slow losing race is fought
+  // down, not handed to the people at home; a fast one is a run.
+  {
+    const race = (leaves, hps, env) => withEnv('FB_HAVEN_ANYWHERE', env, () => {
+      const st = FB.state({});
+      let last = null;
+      hps.forEach((hp, i) => {
+        const v = { mine: true, round: i + 1, moveLeft: 3, acted: false,
+          choices: [{ id: 'escape:haul', group: 'escape', label: 'Run', promise: '', check: { kind: 'escape', clear: true, blows: [], leavesHaven: leaves } },
+            { id: 'act:strike:m_0', group: 'act', label: 'Strike', promise: '' }, { id: 'end:done', group: 'end', label: 'Done', promise: '' }],
+          scene: { you: { hp, maxHp: 100, kcal: 2000 }, foes: [{ key: 'm_0', id: 'wild_boar', hp: 1 - 0.05 * i, dist: 1, dx: 1, dy: 0 }], allies: [], signs: [] } };
+        const pressed = [];
+        FB.turn({ fightChoices: () => v, fightChoose: (id) => { pressed.push(id); return { ok: true }; } }, st);
+        last = pressed[0] || null;
+      });
+      return last;
+    });
+    ok('card: a slow lost race away from Haven is run from', race(false, [90, 80, 70]) === 'escape:haul');
+    ok('card: the same race at Haven, the home would meet it: struck on', race(true, [90, 80, 70]) === 'act:strike:m_0');
+    ok('card: at Haven a race lost within three turns is run from', race(true, [90, 65, 40]) === 'escape:haul');
+    ok('card: FB_HAVEN_ANYWHERE=1 runs the slow race at Haven', race(true, [90, 80, 70], '1') === 'escape:haul');
+  }
 
   const Game = await K.load({ seed: 61901 });
   await K.H.quietLog(async () => {
@@ -133,6 +155,48 @@ function cardPress(o, st) {
       }
       ok('Haven, wired: a flee decided on the Haven tile runs, not holds', !w.skip && w.r === true && w.from === 1 && !w.held, JSON.stringify(w));
       if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+    }
+
+    // ---- H2: the people at home meet what you leave ----
+    {
+      const NOTE = 'It stays at Haven: the people at home meet it without you.';
+      const stub = (note) => ({ state: {}, data: { monsters: [] }, havenLeaveNote: () => note });
+      const flee1 = (note, hp, env) => withEnv('CAP_HAVEN_ANYWHERE', env, () => {
+        const ctx = {}, st = { turn: 1, hpHist: [], fleeing: false };
+        const r = CAP.shouldFlee(stub(note), ctx, st, { fighters: [] }, { hp, maxHp: 100 }, [{ hp: 300, maxHp: 300 }]);
+        return { r, why: st.why || null, held: ctx.capHavenStayForHome || 0 };
+      });
+      const a = flee1('', 90), b = flee1(NOTE, 90), c = flee1(NOTE, 90, '1'), d = flee1(NOTE, 30);
+      ok('H2: a fight it outmatches, nothing at the door: run on the first look', a.r === true && a.why === 'outmatched', JSON.stringify(a));
+      ok('H2: the same fight at Haven, the people at home would meet it: fight it down', b.r === false && b.held === 1, JSON.stringify(b));
+      ok('H2: CAP_HAVEN_ANYWHERE=1 runs at Haven as anywhere', c.r === true && c.why === 'outmatched', JSON.stringify(c));
+      ok('H2: under the floor at Haven: run (a death leaves it at the door just the same)', d.r === true && d.why === 'low-hp', JSON.stringify(d));
+      // Wired: a fresh boar it outmatches on the Haven tile (the real
+      // engine's note), capable's fight turn holds for the home.
+      const H = C.DIR_FLEE_HAVEN;
+      K.newRun(Game);
+      const s = Game.state.scholar;
+      if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+      Game.tbfight = null;
+      Game.map.px = H.x; Game.map.py = H.y; Game.state.journey = null;
+      for (const m of Game.worldMonsters().filter(m => m.tx === H.x && m.ty === H.y)) Game.removeWorldMonster(m);
+      s.monster = null; s.health = 100;
+      const md = (Game.data.monsters || []).find(m => m.id === 'dustboar');
+      const wm = Game.spawnWorldMonster(md, H.x, H.y, { mx: 6, my: 4 });
+      Game.startCombat(wm.id);
+      const f0 = Game.tbfight;
+      let g = 0; while (f0 && Game.tbfight === f0 && !f0.over && !Game.tbIsPlayerTurn() && g++ < 40) Game.tbAdvance();
+      let w = { skip: true };
+      if (f0 && Game.tbfight === f0 && !f0.over && Game.tbIsPlayerTurn()) {
+        for (const x of f0.fighters) if (x.kind === 'monster') { x.maxHp = x.hp = 400; }
+        const note = Game.havenLeaveNote(f0);
+        const run = (env) => withEnv('CAP_HAVEN_ANYWHERE', env, () => { const ctx = { notes: [] }; const st = CAP.fightState(Game, ctx, f0); const p = Game.tbFighter('p'); st.turn = 1; return { flee: CAP.shouldFlee(Game, ctx, st, f0, p, f0.fighters.filter(x => x.kind === 'monster' && x.alive !== false)), held: ctx.capHavenStayForHome || 0 }; });
+        w = { note: !!note, home: run(undefined), anywhere: run('1') };
+      }
+      ok('H2, wired: the engine says the home meets it, and capable stays to fight it down', !w.skip && w.note && w.home.flee === false && w.home.held === 1, JSON.stringify(w));
+      ok('H2, wired: CAP_HAVEN_ANYWHERE=1 runs from the same fight', !w.skip && w.anywhere.flee === true, JSON.stringify(w));
+      if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+      Game.tbfight = null;
     }
 
     // ---- C: the blow a player has seen ----

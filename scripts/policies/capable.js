@@ -184,7 +184,7 @@ function shouldFlee(Game, ctx, st, f, p, mons) {
     let totalMhp = 0, maxWave = 1;
     for (const m of mons) { totalMhp += m.maxHp || m.hp || 0; maxWave = Math.max(maxWave, monWave(Game, m)); }
     const huntCommitted = !!(ctx._huntCommit && maxWave === 3 && hp >= 0.5);
-    if (!huntCommitted && !(ctx._capNoOutmatchFlee && ctx._capNoOutmatchFlee === f) && (totalMhp > 2.5 * pmax || (maxWave >= 2 && hp < 0.7) || hp < 0.5)) { st.why = 'outmatched'; return true; }
+    if (!huntCommitted && !(ctx._capNoOutmatchFlee && ctx._capNoOutmatchFlee === f) && (totalMhp > 2.5 * pmax || (maxWave >= 2 && hp < 0.7) || hp < 0.5) && !homeMeetsIt(Game, ctx, st, f)) { st.why = 'outmatched'; return true; }
   }
   const lowFloor = (ctx._capLowHpFlee != null && ctx._capLowHpFleeFight === f) ? ctx._capLowHpFlee : (ctx._huntCommit ? 0.12 : 0.35);
   if (hp < lowFloor) { st.why = 'low-hp'; return true; }
@@ -278,6 +278,24 @@ function recordTurnEnd(Game, ctx, f0, hp0) {
 function forgetBlows(Game, ctx) {
   const seen = ctx._capLogSeen || (ctx._capLogSeen = new WeakSet());
   for (const e of (Game.log || [])) if (e && typeof e === 'object') seen.add(e);
+}
+// The people at home meet what you leave (lead 2026-12-18; w7 4f2027f77:
+// a fight at or beside Haven can be left, and the monster goes on to the
+// door, where the first fit villager at home meets it in a real fight).
+// The Run button says so (Game.havenLeaveNote). A player who reads it does
+// not hand a fresh monster to the people at home on a first look (the
+// turn-1 outmatched read); they fight it down and go when staying would
+// cost their own life (under the floor, one more of the biggest blow seen,
+// a losing race), since their death leaves it at the door just the same.
+// Where nothing follows to the door (the note is empty), Haven is judged as
+// anywhere. CAP_HAVEN_ANYWHERE=1 is the A/B arm.
+function homeMeetsIt(Game, ctx, st, f) {
+  if (process.env.CAP_HAVEN_ANYWHERE === '1') return false;
+  let told = '';
+  try { told = Game.havenLeaveNote ? Game.havenLeaveNote(f) : ''; } catch (e) { note(ctx, 'havenLeaveNote: ' + e.message); }
+  if (!told) return false;
+  if (!st.homeHeld) { st.homeHeld = true; bump(ctx, 'capHavenStayForHome'); }
+  return true;
 }
 // One flee turn. Returns true when the turn is consumed.
 function realFlee(Game, ctx, st, f, p) {
@@ -1842,4 +1860,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, homeMeetsIt, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

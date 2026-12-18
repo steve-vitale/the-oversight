@@ -8959,6 +8959,45 @@
      "cmd": "scripts/test-garden-real-rates.js"
     }
    ]
+  },
+  {
+   "id": "instruments-capable-haven-home-unweighed",
+   "area": "instruments",
+   "why": "capable at a Haven fight the people at home would meet (Game.havenLeaveNote, w7 4f2027f77): a fresh monster is fought down, not handed to them on the turn-1 outmatched read (lead 2026-12-18)",
+   "file": "scripts/policies/capable.js",
+   "find": " && !homeMeetsIt(Game, ctx, st, f)) { st.why = 'outmatched'; return true; }",
+   "replace": ") { st.why = 'outmatched'; return true; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-haven-home-unread",
+   "area": "instruments",
+   "why": "capable holds for the home only where the engine says the monster goes on to the door; with no note Haven is judged as anywhere",
+   "file": "scripts/policies/capable.js",
+   "find": "if (!told) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-choicebot-leaves-haven-unweighed",
+   "area": "instruments",
+   "why": "the card player at Haven (check.leavesHaven): a slow lost race is fought down, not handed to the people at home (lead 2026-12-18)",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "const horizon = homeBound ? 3 : 10;",
+   "replace": "const horizon = 10;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bot-warnings.js"
+    }
+   ]
   }
  ]
 }
