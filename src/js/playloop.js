@@ -834,7 +834,12 @@
     // An opened list (the counter's, the garden's seeds or caretakers) is a
     // management list: the line was already read.
     const listOpen = (ui.counterMore && /pl-counter/.test(counter)) || ((ui.gardenSow || ui.gardenKeep || ui.gardenMore) && /pl-garden/.test(counter));
-    const line = fallen || listOpen ? '' : (ui.msg || lastLine());
+    // Haven's people opened by the player (the list, a person, a talk), or an
+    // ask's "More choices", is a management list too: the line was already read, and the card needs its
+    // room to keep "Go to the fire" on one phone screen (w13, 2026-12-18: a
+    // person's card ran the page to 782-809 px at 736).
+    const plhOpen = !pre && !!(PLH() && PLH().ui && (PLH().ui.open || PLH().ui.more)) && !!plh;
+    const line = fallen || listOpen || plhOpen ? '' : (ui.msg || lastLine());
     // A villager's word on their own road takes the third row's room, so the
     // evening stays one phone screen (rows are already cut to the top three).
     const voice = pending || counter || listOpen ? '' : roadsLine();
