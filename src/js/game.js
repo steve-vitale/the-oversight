@@ -26184,117 +26184,45 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.say(`🌙 ${castLine}${tentLine}${dodgeLine} Haven's walls end every argument.`);
     },
     checkEncounter() {
-      // RNG, not staged. Monsters spawn in the wild.
-      // Villages are safe. Everywhere else? Roll the dice.
+      // Villages are safe. In the wild, what is out there may come.
       // WORLD MONSTERS (Steve 2026-10-06): the living world ticks first —
-      // population, wandering, villagers — then your own encounter roll.
+      // population, wandering, villagers — then what hears you arriving.
       this.worldTick();
       const scholar = this.state.scholar;
       const px = this.map.px, py = this.map.py;
-      // Safe in villages. Don't even roll.
+      // Safe in villages.
       if (this.isSafeTile(px, py)) return;
-      // LEVER (not grounded): spawn chance per tile entry.
-      // Thickets feel dangerous, meadows feel safe. Tune with playtest.
-      // TODO: replace with monster population system (N monsters / 49 tiles).
-      const tile = this.playerTile();
-      let chance = 0.08;
-      if (tile.type === 'thicket') chance = 0.15;
-      else if (tile.type === 'meadow') chance = 0.05;
-      else if (tile.type === 'ruin') chance = 0.12;
-      // NIGHT (Steve 2026-10-06): the night belongs to nocturnal things. The
-      // cast already shifts after dark (creatureWeight), but at the same flat
-      // rate night legs felt identical to day legs in playtests (3 days, 9+
-      // night entries, 0 night encounters — the night cast never appeared).
-      // Night travel is tangibly riskier now; night_eyes / nocturnal_patterns
-      // still dodge it, so the counter-play is already in the game.
-      // KNOWLEDGE (2026-11-14): there is no "lost" roll in this game — the
-      // night's price is this surcharge (blundering into things). Star
-      // Navigation L1 (unlock navigate_night): you hold a bearing, x1.35.
-      // travel.lost (L3: -0.5) takes half of its value off again (x1.10).
-      // Owl's Ledger (nocturnal_patterns + night_eyes): no surcharge at all.
-      if (this.isNight()) {
-        let nightMult = 1.5;
-        if (this.techniqueActive('owls_ledger')) nightMult = 1;
-        else {
-          if (this.hasKnowledgeUnlock('navigate_night')) nightMult = 1.35;
-          nightMult = Math.max(1, nightMult + 0.5 * Math.min(0, this.modTarget('travel.lost', 0)));
-        }
-        chance *= nightMult;
-      }
-      // RELIC — ghost_weave: harder to detect, by animals and otherwise.
-      chance *= S.modifiers.resolve(1, 'travel.encounter', S.modifiers.collectModifiers(scholar, this.data.abilities, this.data.synergies), {});
-      // soft_step: you move quiet. Fewer encounters find you.
-      chance = this.modTarget('travel.encounter_chance', chance);
-      // loud_chewer: they heard you eating. More encounters while noisy.
-      if (scholar.noisyUntil && scholar.noisyUntil >= scholar.day) chance *= 2;
-      // SKUNK SPRAY (Steve 2026-10-06): you smell. Monsters have noses —
-      // more encounters find you while the scent lasts.
-      if (scholar.skunkScent > 0) chance *= 1.5;
-      // bird_whisperer / third_eye: the birds see everything. On a successful
-      // detect you slip away first — no spawn, just a warning.
-      const detect = this.modTarget('monster.detect_chance', 0);
-      // NIGHT EYES (ability): at night you spot trouble before it spots you.
-      // NOCTURNAL PATTERNS (knowledge L2+): you read the night's signs.
-      let nightRead = 0;
-      if (this.isNight()) {
-        if (this.hasAbility('night_eyes')) nightRead += 0.3;
-        // KNOWLEDGE (2026-11-14): data-driven — night_spot in knowledge.json
-        // (L2 0.15, L3 0.30) through monster.night_detect.
-        nightRead += this.modTarget('monster.night_detect', 0);
-      }
-      // KNOWLEDGE (2026-11-14): combat.ambush_avoid (Animal Behavior L3,
-      // Small-Unit Tactics L3: 0.3 each) — you read the ground and are not
-      // where the ambush is. Day or night; same slip-away roll.
-      const ambushAvoid = this.modTarget('combat.ambush_avoid', 0);
-      if (detect + nightRead + ambushAvoid > 0 && Math.random() < detect + nightRead + ambushAvoid && !this.monsterAt(px, py)) {
-        this.say('Birds scatter in a sudden hush — something is moving out there. You give it a wide berth.');
-        scholar.spawnMisses = 0; // a dodge is still a beat — the pity clock resets
-        return;
-      }
-      // PITY (Steve 2026-10-06): anti-clustering. Raw chance per entry is
-      // Poisson — 3 days of playtests showed whole quiet days (P(0 encounters
-      // in 8 entries) ~51% at base 8%) then ambush clusters, so "thickets feel
-      // dangerous" never landed per-crossing. Each miss raises the next roll;
-      // a spawn (or a monster already present) resets it. Measured effective
-      // rates with pity (seed 42, 5760 entries): thicket ~26%, base ~16%,
-      // meadow ~12%, ruin ~22% — the designed gradient holds (thicket >= 2x
-      // meadow), droughts roughly halve. The face chances below stay the design's.
-      const misses = this.monsterAt(px, py) ? 0 : (scholar.spawnMisses || 0);
-      const effChance = Math.min(chance * (1 + 0.25 * misses), 0.6);
-      if (Math.random() < effChance && !this.monsterAt(px, py)) {
-        scholar.spawnMisses = 0;
-        // MONSTER WAVES: the System escalates on the kill-gated schedule —
-        // wave 2 joins at day 8 + 5 wave-1 ledger points (kills only) (see monsterWavePool, which
-        // follows unlockedWave). Earlier waves never leave the pool.
-        const mdefs = this.monsterWavePool();
-        // WAVE RATIO (Steve 2026-10-06): tile-entry spawns use the same wave
-        // ratios as castMonster (60% newest unlocked wave / 40% older) — the
-        // System's escalation reads the same whichever path spawns the beast.
-        // (Before: uniform over the pool — 55/45 at day 10, and the two spawn
-        // paths disagreed with each other.)
-        // NIGHT ECOLOGY: the cast shifts after dark. Nocturnal things own the night;
-        // diurnal things own the day. Weighted — nothing vanishes entirely.
-        const tw = this.spawnWaveTarget(mdefs);
-        const wcands = mdefs.filter(m => (m.wave || 1) === tw);
-        const pool = wcands.length ? wcands : mdefs;
-        // WATER-SPAWN (Steve 2026-10-06): pickSpawnMonster gates 'in'-water
-        // monsters on actual water; placeSpawnMonster puts them on/near it.
-        const mdef = this.pickSpawnMonster(pool);
-        if (mdef) {
-          const spot = this.placeSpawnMonster(mdef);
-          this.spawnWorldMonster(mdef, px, py, { mx: spot.mx, my: spot.my });
+      // WHAT IS OUT THERE COMES (Steve 2026-12-17: "ver few things in this
+      // should be 'dice3 driven"; lead: "Encounters come from the monsters
+      // actually present on the map and their haunts"): a monster used to
+      // appear from nothing at a per-entry chance (8%, thickets 15%, night
+      // x1.5, pity +25% a miss) and a second coin let you slip it. Now a
+      // monster on the next ground over that hears you comes onto yours
+      // (party.js monsterComing: your group, how you move, the ground, the
+      // night, its senses); if you read the signs before it reads you, you
+      // give it room and it does not come. No coin.
+      scholar.spawnMisses = 0;
+      if (!this.monsterAt(px, py)) {
+        let coming = null;
+        try { coming = this.monsterComing ? this.monsterComing() : null; } catch (e) { console.warn('[encounter] coming', e); }
+        if (coming && coming.seen) {
+          this.say('Birds scatter in a sudden hush — something is moving out there. You give it a wide berth.');
+          try { this.noteSoftStepTile(true); } catch (e) { console.warn('[encounter] soft step', e); }
+        } else if (coming) {
+          const m = coming.m, ox = m.tx, oy = m.ty;
+          m.tx = px; m.ty = py;
+          // It comes in on the side it came from.
+          m.mx = coming.dx > 0 ? 0 : coming.dx < 0 ? 8 : 4; m.my = coming.dy > 0 ? 0 : coming.dy < 0 ? 8 : 4;
+          this.touchTileScene(ox, oy); this.touchTileScene(px, py);
+          this.syncMonsterAlias();
           // AMBIGUITY: you don't know what it is. The village name, or the descriptor — never the true name.
-          this.say(`Something moves out there — ${this.monsterDisplayName(mdef.id)}.`);
+          this.say(`Something moves out there — ${this.monsterDisplayName(m.id)}. It heard you.`);
           // PRACTICE DEEDS (longsim abilities r5 2026-10-12): soft_step — the
           // woods noticed you. Streak resets.
-          try { this.noteSoftStepTile(true); } catch (e) {}
+          try { this.noteSoftStepTile(true); } catch (e) { console.warn('[encounter] soft step', e); }
         } else {
-          scholar.spawnMisses = misses + 1; // rolled but nothing spawnable — pity keeps counting
-          try { this.noteSoftStepTile(false); } catch (e2) {} // nothing out there found you
+          try { this.noteSoftStepTile(false); } catch (e3) { console.warn('[encounter] soft step', e3); } // a quiet tile — the woods didn't notice
         }
-      } else if (!this.monsterAt(px, py)) {
-        scholar.spawnMisses = misses + 1;
-        try { this.noteSoftStepTile(false); } catch (e3) {} // a quiet tile — the woods didn't notice
       }
       // slice 1: the Bulldozer wanders from day 3 — visible, patrols, encounter on contact
       // WANDERER RECURRENCE (Steve 2026-10-06): one-shot per run meant the

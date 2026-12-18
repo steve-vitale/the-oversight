@@ -24,6 +24,7 @@
 //   - smoke_draws_company: the signal fire's attention arrives as real pack members (opts.packBonus) — blow by blow, never a modifier. (code: fieldFight, comms 2026-10-10)
 //   - foreign_ally_fall: a fallen foreign ally lands on the inter-village link via aidAllyDown (trust, gossip, debt forgiven in blood) — not on a villager record. (code: fieldFight, comms 2026-10-10)
 //   - field_medicine: once per fight, when hurt (<60% of max), the villager binds the wound instead of striking — +20 HP, the strike is spent, narrated. The player's "Heal 20 HP, once per day part", honestly translated off-screen (a field fight is the unit of a day's violence). (code: fieldFight, structural-combat 2026-10-10)
+//   - (field_causes) whether a villager sees the monster first is their attention against its stealth (the modelled evade score, built up as wariness meeting by meeting: it fills by that edge each meeting and they read the monster first when it fills, a new villager starting half-wary), and where its blows fall between them and their allies is its attention share spent blow by blow (a hunter goes for the ally with least left, anything else the strongest standing); no coin (dice census 2026-12-17) (code: fieldFight)
 // consumes:
 //   - Scattering.combat.roll
 //   - village health, agency xp, equipment, monsters data
@@ -874,7 +875,7 @@
           abBraced = false, abDebtSettled = false, abStun = 0, abRoundTaken = 0,
           abLastRoundTaken = 0, abHaymakerRound = false, abMedicated = false,
           abDrewFire = false, abBodyguarded = false, abRallied = false,
-          leadShieldTold = false;
+          leadShieldTold = false, ffBlows = 0;
       // ABILITY TRANSLATION, WAVE 2 (lootabilities Arm 4, 2026-10-31): the
       // combat cards the field engine never read — freeze_tag, tripwire,
       // shoulder_check, hogtie, come_get_some, leech, brawler_instinct,
@@ -1109,7 +1110,25 @@
         // read here the way they read for the player: seen first, given room.
         if (gpF) { try { evade = GPf.fieldEvade(gpF, evade); } catch (e) { console.warn('[godpath] fieldEvade', e); } }
         evade = clamp(evade, 0.05, 0.90);
-        if (RR() < evade) {
+        // WHO SEES WHOM FIRST (Steve 2026-12-17: "ver few things in this
+        // should be 'dice3 driven"): the villager's attention against the
+        // monster's stealth, both modelled above, is the share of meetings
+        // they read first. It builds as wariness: every meeting adds their
+        // edge (being walked up on makes you watch harder), and when it
+        // fills they see the thing first and give it room, spending it. A
+        // new villager starts half-wary, so an edge of even or better reads
+        // the first meeting. No coin.
+        var _seenFirst = evade >= 0.5;
+        try {
+          var _ag = this.agencyOf(vid);
+          if (_ag) {
+            if (!_ag.wary) _ag.wary = {};
+            var _w = (_ag.wary[vid] == null ? 0.5 : Number(_ag.wary[vid]) || 0) + evade;
+            _seenFirst = _w >= 1;
+            _ag.wary[vid] = _seenFirst ? _w - 1 : _w;
+          }
+        } catch (e) { console.warn('[field] wariness', e); }
+        if (_seenFirst) {
           rec.outcome = 'evade';
           rec.vHpLeft = vHp; rec.mHpLeft = members[0].hp;
           try { GPf?.finishFieldEscape(this, vid, huntOpening, rec, !!opts.noFlee); } catch (e) { console.warn('[godpath] field evasion', e); }
@@ -2185,20 +2204,33 @@
               // entirely (share 0), the draw_fire mirror: attention moved,
               // no damage changed.
               if (abGoadN > 0 && _liveAllies.length) _allyShare = 0;
-              var _allyRoll = _liveAllies.length ? RR() : 1;
-              var hittingAlly = _liveAllies.length > 0 && _allyRoll < _allyShare;
+              // WHERE THE BLOW FALLS (no coin, 2026-12-17): its attention
+              // share, modelled above (draw_fire, goad, the god-path share),
+              // is spent blow by blow in order: over a fight the allies take
+              // that share of its blows, and you can count which ones.
+              ffBlows++;
+              var hittingAlly = _liveAllies.length > 0 && Math.floor(ffBlows * _allyShare) > Math.floor((ffBlows - 1) * _allyShare);
               // The blow's target, resolved only when it lands on an ally.
               // Index _liveAllies (never hardcode slot numbers): with a
               // third slot the live pair can be (1,3) or (2,3), and a
               // hardcoded 1/2 pick can land on a downed ally (#2634).
               var _hitAllyIdx = 0;
-              if (hittingAlly) _hitAllyIdx = _liveAllies.length >= 2 ? _liveAllies[Math.floor(RR() * _liveAllies.length)] : _liveAllies[0];
+              // Which ally: a hunter (pack, ambush, swarm, snake) goes for the
+              // one with least left; anything else turns on the one still
+              // standing strongest. Who they are, not a pick.
+              if (hittingAlly) {
+                if (_liveAllies.length >= 2) {
+                  var _hunts = ['pack', 'ambush', 'swarm', 'snake'].indexOf(mdef.behavior || 'territorial') >= 0;
+                  var _hpOf = function (i) { return i === 3 ? ally3Hp : (i === 2 ? ally2Hp : allyHp); };
+                  _hitAllyIdx = _liveAllies.slice().sort(function (a, b) { return _hunts ? (_hpOf(a) - _hpOf(b)) : (_hpOf(b) - _hpOf(a)); })[0];
+                } else _hitAllyIdx = _liveAllies[0];
+              }
               var _hIdx = _hitAllyIdx || 1;
               var _hVid = _hIdx === 3 ? ally3Vid : (_hIdx === 2 ? ally2Vid : allyVid);
               var _hName = _hIdx === 3 ? ally3Name : (_hIdx === 2 ? ally2Name : allyName);
               var _hArmor = _hIdx === 3 ? ally3Armor : (_hIdx === 2 ? ally2Armor : allyArmor);
               var _hHp = _hIdx === 3 ? ally3Hp : (_hIdx === 2 ? ally2Hp : allyHp);
-              if (_wardAegis && _allyShare === 0 && _allyRoll < 0.4) {
+              if (_wardAegis && _allyShare === 0 && Math.floor(ffBlows * 0.4) > Math.floor((ffBlows - 1) * 0.4)) {
                 _wardVia = 'aegis_link';
                 if (_liveAllies.length) _wardAllyVid = _liveAllies[0] === 3 ? ally3Vid : (_liveAllies[0] === 2 ? ally2Vid : allyVid);
               }

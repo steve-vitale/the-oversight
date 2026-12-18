@@ -9,7 +9,7 @@ Systems: 170. Reached from the play loop: 65. Classic screens only: 39. Engine o
 | System | File | Reach | Functions the play loop calls | Functions only the classic screens call |
 |---|---|---|---|---|
 | abilityActions | `abilityActions.js` | play-loop | 1/5 | 1 |
-| alienPlayers | `alienPlayers.js` | play-loop | 4/89 | 0 |
+| alienPlayers | `alienPlayers.js` | play-loop | 5/91 | 0 |
 | audio-registry | `audio-registry.js` | classic | 0/6 | 1 |
 | betrayal | `betrayal.js` | classic | 0/45 | 4 |
 | bond-initiation | `bond-initiation.js` | engine | 0/23 | 0 |
@@ -99,7 +99,7 @@ Systems: 170. Reached from the play loop: 65. Classic screens only: 39. Engine o
 | npc-triggers | `npc-triggers.js` | engine | 0/1 | 0 |
 | overtime | `overtime.js` | engine | 0/9 | 0 |
 | pantheon | `pantheon.js` | engine | 0/11 | 0 |
-| party | `party.js` | play-loop | 1/24 | 4 |
+| party | `party.js` | play-loop | 1/25 | 4 |
 | party-bond | `party-bond.js` | engine | 0/15 | 0 |
 | party-formal | `party-formal.js` | unwired | 0/0 | 0 |
 | party-tactics | `partyTactics.js` | engine | 0/16 | 0 |
@@ -214,39 +214,39 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | MONSTER KNOWLEDGE: progressive disclosure | 24583 | play-loop | 3 | 1 | 26 |
 | VILLAGE NAMING | 25241 | play-loop | 2 | 3 | 13 |
 | STANCE MACHINE: monsters are animals | 25706 | play-loop | 4 | 5 | 26 |
-| RELIC BOND | 27041 | play-loop | 2 | 8 | 49 |
-| 1. FAN CARE PACKAGE | 28553 | classic | 0 | 1 | 2 |
-| 2. THE QUIET WOODS | 28604 | play-loop | 1 | 0 | 2 |
-| 3. SYSTEM COOKING LESSON | 28675 | unwired | 0 | 0 | 1 |
-| 4. RIVER TRADER | 28736 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 28857 | engine | 0 | 0 | 3 |
-| 6. STORM FRONT | 29000 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 29859 | classic | 0 | 5 | 18 |
-| ABILITY LANES | 30939 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 31204 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 31350 | play-loop | 1 | 4 | 56 |
-| THE FEAST BUNDLE | 33979 | play-loop | 2 | 1 | 24 |
-| TURN-BASED GRID COMBAT | 36274 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 38170 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 38228 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 38569 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 39175 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43612 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 44117 | classic | 0 | 6 | 21 |
-| BATCH 3 | 45037 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 45331 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 46598 | play-loop | 1 | 4 | 22 |
-| PHOENIX REWORK | 50166 | play-loop | 7 | 11 | 74 |
+| RELIC BOND | 26970 | play-loop | 2 | 8 | 49 |
+| 1. FAN CARE PACKAGE | 28482 | classic | 0 | 1 | 2 |
+| 2. THE QUIET WOODS | 28533 | play-loop | 1 | 0 | 2 |
+| 3. SYSTEM COOKING LESSON | 28604 | unwired | 0 | 0 | 1 |
+| 4. RIVER TRADER | 28665 | play-loop | 3 | 0 | 4 |
+| 5. TRIAL OF THE SYSTEM | 28786 | engine | 0 | 0 | 3 |
+| 6. STORM FRONT | 28929 | play-loop | 3 | 0 | 9 |
+| SYSTEM QUESTS | 29788 | classic | 0 | 5 | 18 |
+| ABILITY LANES | 30868 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 31133 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 31279 | play-loop | 1 | 4 | 56 |
+| THE FEAST BUNDLE | 33908 | play-loop | 2 | 1 | 24 |
+| TURN-BASED GRID COMBAT | 36203 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 38099 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 38157 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 38498 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 39104 | play-loop | 4 | 17 | 72 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 43541 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 44046 | classic | 0 | 6 | 21 |
+| BATCH 3 | 44966 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 45260 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 46527 | play-loop | 1 | 4 | 22 |
+| PHOENIX REWORK | 50095 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 
 | File | Loads into | Reach | Read by |
 |---|---|---|---|
-| abilities.json | abilities | classic | abilityActions.js, app.js, buildarounds.js, challengeOptions.js, comms.js, contests.js, encounters.js, fieldFights.js, foodPower.js, game.js, godhood.js, godpath.js, heldPlaces.js, party-bond.js, practice-deeds.js, progression.js, safetynets.js, sigW3c.js, skill-teaching.js, spawn-knack.js, tracks.js, trial-deeds.js, villager-build.js, villager-roster.js |
+| abilities.json | abilities | classic | abilityActions.js, app.js, buildarounds.js, challengeOptions.js, comms.js, contests.js, encounters.js, fieldFights.js, foodPower.js, game.js, godhood.js, godpath.js, heldPlaces.js, party-bond.js, party.js, practice-deeds.js, progression.js, safetynets.js, sigW3c.js, skill-teaching.js, spawn-knack.js, tracks.js, trial-deeds.js, villager-build.js, villager-roster.js |
 | alienPlayers.json | alienPlayers | engine | alienPlayers.js, game.js |
 | animals.json | animals | play-loop | abilityActions.js, app.js, debug-scenarios.js, encounters.js, fieldStores.js, food.js, game.js, heldPlaces.js, journeys.js, perceive.js, placeLore.js, playloop.js, villager-mapmem.js, villager-objectives.js |
 | arrivalText.json | arrivalText | engine | game.js |
-| background_survivors.json | background_survivors | classic | app.js, betrayal.js, corpses.js, fieldFights.js, food.js, game.js, ledger.js, membership.js, wayfarers.js |
+| background_survivors.json | background_survivors | classic | alienPlayers.js, app.js, betrayal.js, corpses.js, fieldFights.js, food.js, game.js, ledger.js, membership.js, wayfarers.js |
 | biomes.json | biomes | engine | game.js |
 | books.json | books | engine | game.js |
 | build-notes.json | buildNotes | classic | app.js, game.js |
@@ -275,7 +275,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | locations.json | locations | classic | app.js, game.js |
 | migration.json | migration | engine | game.js, havenGrowth.js, membership.js, scatter.js, villageAgency.js |
 | monsterBehaviors.json | monsterBehaviors | engine | game.js |
-| monsters.json | monsters | play-loop | app.js, contestEngine.js, contests.js, corpses.js, debug-scenarios.js, feel.js, finale-campaign.js, food.js, game.js, godpath.js, havenGrowth.js, heldPlaces.js, landmarks.js, overtime.js, pantheon.js, party-formal.js, party.js, playloop.js, progression.js, records.js, shelter.js, standing.js, standoff.js, table.js, titans.js, villagePressure.js, villager-agency.js, villager-mapmem.js, waveLedger.js, win-plan.js |
+| monsters.json | monsters | play-loop | app.js, contestEngine.js, contests.js, corpses.js, debug-scenarios.js, feel.js, finale-campaign.js, food.js, game.js, godpath.js, havenGrowth.js, heldPlaces.js, landmarks.js, overtime.js, pantheon.js, party-formal.js, party.js, playloop.js, progression.js, records.js, roads.js, shelter.js, standing.js, standoff.js, table.js, titans.js, villagePressure.js, villager-agency.js, villager-mapmem.js, waveLedger.js, win-plan.js |
 | nameCultures.json | nameCultures | engine | game.js |
 | originPicker.json | originPicker | classic | app.js, game.js |
 | pellet-boost.json | pelletBoost | engine | feastBuff.js, game.js |
@@ -290,10 +290,10 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | schemas.json | (by name) | unread |  |
 | stage-beats.json | stageBeats | engine | game.js, stageBeats.js |
 | statusEffects.json | statusEffects | engine | game.js, minds.js |
-| synergies.json | synergies | classic | app.js, contests.js, encounters.js, game.js, godhood.js, godpath.js, progression.js, skill-teaching.js, villager-build.js |
+| synergies.json | synergies | classic | app.js, contests.js, encounters.js, game.js, godhood.js, godpath.js, party.js, progression.js, skill-teaching.js, villager-build.js |
 | table-beats.json | tableBeats | engine | endingKey.js, game.js |
 | table-endings.json | tableEndings | engine | endingKey.js, game.js |
 | titans.json | titans | engine | game.js, overtime.js, titans.js |
 | tracks.json | tracks | engine | endingKey.js, foodStore.js, game.js, ladder.js, skill-teaching.js, tracks.js, villager-build.js |
-| villagers.json | villagers | classic | app.js, betrayal.js, carexplore.js, codex-people.js, contestEngine.js, conversation.js, convo-wants.js, corpses.js, encounters.js, endingKey.js, fallen-memorial.js, fieldChoices.js, fieldFights.js, food.js, game.js, journal.js, ledger.js, lifeseed.js, membership.js, memdepth.js, naming-rite.js, nomad-drive.js, nomad-scenes.js, nomad.js, pods.js, progression.js, records.js, relay-ext.js, table-beloved.js, table-witness.js, table.js, villageAgency.js, villager-agency.js, villager-roster.js, wayfarers.js |
+| villagers.json | villagers | classic | alienPlayers.js, app.js, betrayal.js, carexplore.js, codex-people.js, contestEngine.js, conversation.js, convo-wants.js, corpses.js, encounters.js, endingKey.js, fallen-memorial.js, fieldChoices.js, fieldFights.js, food.js, game.js, journal.js, ledger.js, lifeseed.js, membership.js, memdepth.js, naming-rite.js, nomad-drive.js, nomad-scenes.js, nomad.js, pods.js, progression.js, records.js, relay-ext.js, table-beloved.js, table-witness.js, table.js, villageAgency.js, villager-agency.js, villager-roster.js, wayfarers.js |
 | wave-ledger.json | waveLedger | engine | game.js, waveLedger.js |

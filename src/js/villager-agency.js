@@ -14,6 +14,7 @@
 //   - applyFighterState(f, foeId)
 // rules:
 //   - (none documented)
+//   - (expedition_meets_what_is_there) an expedition leg meets the world monster standing on its ground that hears the walkers (party.js villagersHeard), not a per-leg coin and a pick from the wave pool; killed it leaves the map, got away from it has lost them for the day (dice census 2026-12-17) (code: expeditionLeg, expeditionMonsterHere, expeditionMonster)
 // consumes:
 //   - village.villagers
 /* VILLAGER AGENCY — src/js/villager-agency.js
@@ -800,10 +801,18 @@
           } catch (e) {}
         }
       } catch (e) {}
-      if (roll < mChance) { this.expeditionMonster(vid, dist, playerAtHaven); return; }
-      if (roll < mChance + 0.14) { this.expeditionCache(vid, dist); return; }
-      if (roll < mChance + 0.14 + 0.22) { this.expeditionSign(vid, dist); return; }
-      if (roll < mChance + 0.14 + 0.22 + 0.07) { this.expeditionStranger(vid, dist); return; }
+      // WHAT THEY MEET IS WHAT IS THERE (Steve 2026-12-17: "ver few
+      // things in this should be 'dice3 driven"): a monster on the ground
+      // they stand on that hears them (party.js villagersHeard: the
+      // walkers, the ground's cover, its senses; got-away-today kept), not
+      // a per-leg coin and a pick from the wave pool. mChance stays as the
+      // record of how risky the leg's distance was (SIGNWEIGHT counts it).
+      void mChance;
+      var _met = this.expeditionMonsterHere ? this.expeditionMonsterHere(vid, nx, ny) : null;
+      if (_met) { this.expeditionMonster(vid, dist, playerAtHaven, _met); return; }
+      if (roll < 0.14) { this.expeditionCache(vid, dist); return; }
+      if (roll < 0.14 + 0.22) { this.expeditionSign(vid, dist); return; }
+      if (roll < 0.14 + 0.22 + 0.07) { this.expeditionStranger(vid, dist); return; }
       // tier check: sustained ranging changes people
       this.agencyTierCheck(vid, playerAtHaven);
     },
@@ -812,7 +821,26 @@
     // The old flat death/hurt/evade/kill rolls are gone. The pre-fight
     // awareness check ("saw it, gave it room") stays — it decides contact,
     // not outcome. Once steel is crossed, the fight decides.
-    expeditionMonster(vid, dist, playerAtHaven) {
+    // The world monster on this ground that hears the walkers, or null.
+    // Titans and network nodes are faced by a coalition, never a ranger;
+    // a monster standing on your own tile is your fight.
+    expeditionMonsterHere(vid, nx, ny) {
+      var list = [];
+      try { list = this.worldMonsters ? this.worldMonsters() : []; } catch (e) { console.warn('[agency] world monsters', e); return null; }
+      var ids = [vid];
+      try { ids = [vid].concat((this.npcsOnNode ? this.npcsOnNode(nx, ny) : []).filter(function (x) { return x !== vid; })); } catch (e) { console.warn('[agency] on node', e); }
+      for (var i = 0; i < list.length; i++) {
+        var wm = list[i];
+        if (!wm || wm.tx !== nx || wm.ty !== ny || wm.titan || wm.networkNode) continue;
+        if (this.map && wm.tx === this.map.px && wm.ty === this.map.py) continue;
+        var mdef = (this.data.monsters || []).find(function (d) { return d.id === wm.id; }) || {};
+        var h = null;
+        try { h = this.villagersHeard ? this.villagersHeard(wm, mdef, ids) : { heard: true, vid: vid }; } catch (e) { console.warn('[agency] heard', e); h = null; }
+        if (h && h.heard && h.vid === vid) return wm;
+      }
+      return null;
+    },
+    expeditionMonster(vid, dist, playerAtHaven, world) {
       // POST-FLEE REST (sim-postflee-a 2026-10-25): a critically wounded
       // fleer fights nothing for the rest of the day. The entry check
       // precedes all agency reads, so it holds even when agency state is
@@ -837,8 +865,10 @@
       // Producer with probability 0.50 (uniform among wave-5
       // in the pool — any Producer, never ledger-targeted),
       // else the old uniform pick. One extra draw only here.
+      // A monster on the map (expeditionMonsterHere): that one, no pick.
       var m = null;
-      try {
+      if (world) m = (this.data.monsters || []).find(function (d) { return d.id === world.id; }) || null;
+      if (!m) try {
         var _msOn = !(typeof process !== 'undefined' && process.env && (process.env.MEETSUPPLY === '0' || process.env.W5SEEK === '0')); // default ON (sim-stackflip-a), browser-safe
         var _ex0 = st.exped && st.exped[vid];
         var _ms = _msOn && _ex0 && _ex0.meetSign;
@@ -1311,6 +1341,15 @@
       // expedition fights and every other origin stays inert.
       var rec = this.fieldFight(vid, m, null, { awareness: !_wpSeek, allies: allyVids.length, allyVids: allyVids, allyFromStart: (_pinDoor || _partyStart), expedition: true });
       try { if (this.winPlanNoteFight) this.winPlanNoteFight(vid, allyVids); } catch (e) {}
+      // The monster on the map (expeditionMonsterHere) answers for the
+      // fight: killed, it is gone from the map; got away from, it has lost
+      // them for today (party.js villagersHeard reads lostVids).
+      if (world) {
+        try {
+          if (rec.outcome === 'vKill') { if (this.removeWorldMonster) this.removeWorldMonster(world); }
+          else if (rec.outcome === 'vFlee' || rec.outcome === 'evade') { world.lostVids = world.lostVids || {}; world.lostVids[vid] = (this.state.scholar || {}).day || 0; }
+        } catch (e) { console.warn('[agency] world monster after fight', e); }
+      }
       // The village hears about a rescue — gossip fodder, honestly sourced.
       // "Mara ran into the treeline when she heard James scream."
       if (rec.calledHelp && rec.allyVid) {

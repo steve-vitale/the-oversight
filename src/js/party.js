@@ -26,6 +26,7 @@
 //   - trailClock(), trailLay(tx, ty, n), trailScentOf(e, now), trailScent(tx, ty) -> a group's trail and how fresh it is
 //   - trailPull(m) -> the neighbouring place a monster follows the trail to, or null
 //   - villagersHeard(m, mdef, ids) -> {heard, vid}: whether a monster hears villagers on its ground and who it goes for
+//   - monsterComing() -> {m, mdef, dx, dy, seen} | null: the monster on the next ground over that hears you (checkEncounter)
 // rules:
 //   - one_bearer_body: formal and traveling companions exclude the current bearer by canonical ID and deduplicate real members, including after succession (code: partyMembers, travelingWith)
 //   - party_panel_truth: member status via displayName (knowledge-gated); HP from v.health (persistent, default/cap 100) or the live fighter in combat; conditions from real tracked state only (v.sick; hp-derived hurt/critical<=20) (code: partyMemberStatus, partyPanelHTML, Steve 2026-10-09)
@@ -33,6 +34,7 @@
 //   - party_noise: a group is noticed from farther (every two people past the first add a square, thick ground takes one back, a sharp hunter hears a crowd one further); no roll (code: groupNoiseReach, noiseReachOf, Steve 2026-12-17)
 //   - party_trail: a group of two or more leaves a trail where it went, scent 2 per person past the first, fading one per world tick; a monster that hunts by ear or nose follows it when scent plus senses reach 4, instead of drifting (code: trailLay, trailPull, wanderWorldMonsters, Steve 2026-12-17)
 //   - heard_not_rolled: villagers on a monster's ground are heard by its own ground (territorial) or by people plus senses beating the ground's cover; a hunter goes for the weakest; one who got away today is lost to it (code: villagersHeard, villagerMonsterTick, review 2026-12-17)
+//   - (monster_coming) nothing appears from nowhere on entering a place: a monster on the next ground over comes onto yours when your noise (people with you, eating loud, thicket or rubble, the dark without a bearing; quiet movement takes one off) and its senses reach 3, one more in thick ground; the keenest comes, in from its side (a territorial monster or the grazing deer keeps its own ground); eyes at least as sharp as its stealth read it first and it does not come; no coin (dice census 2026-12-17) (code: monsterComing, game.js checkEncounter)
 // consumes:
 //   - state.party
 //   - state.trail, state.trailClock
@@ -1228,6 +1230,63 @@
         if (this.monsterAt && this.monsterAt(x, y)) continue;
         if (!best || sc > best.scent) best = { x, y, scent: sc, dx, dy };
       }
+      return best;
+    },
+
+    // A monster on the next ground over that hears you come
+    // (checkEncounter, review 2026-12-17: encounters come from the monsters
+    // on the map, not from a per-entry coin). How loud you are: the people
+    // with you; eating loud (loud_chewer's noisyUntil); crashing through a
+    // thicket or rubble, or slipping over open meadow; blundering in the
+    // dark (a bearing, navigate_night or Owl's Ledger, takes that away);
+    // moving quiet (Soft Step's travel.encounter_chance, the ghost weave's
+    // travel.encounter) takes one off each. It hears you when that and its
+    // senses (plus your skunk scent, to a nose) reach 3, plus one in thick
+    // ground. The keenest of those comes. If your eyes (bird_whisperer and
+    // third_eye's monster.detect_chance, night_eyes and night_spot after
+    // dark, combat.ambush_avoid) are at least as sharp as it is stealthy
+    // (how it hunts), you read it first: seen, it does not come.
+    // Returns {m, mdef, dx, dy, seen} or null.
+    monsterComing() {
+      const sc = this.state.scholar || {};
+      const px = this.map.px, py = this.map.py;
+      const tile = (this.playerTile && this.playerTile()) || {};
+      const night = !!(this.isNight && this.isNight());
+      let noise = this.groupWithYou();
+      if (sc.noisyUntil && sc.noisyUntil >= sc.day) noise += 2;
+      if (tile.type === 'thicket' || tile.type === 'ruin') noise += 1;
+      else if (tile.type === 'meadow') noise -= 1;
+      try {
+        if (night && !(this.techniqueActive && this.techniqueActive('owls_ledger')) && !(this.hasKnowledgeUnlock && this.hasKnowledgeUnlock('navigate_night'))) noise += 1;
+        if (this.modTarget('travel.encounter_chance', 1) < 1) noise -= 1;
+        const S = globalThis.Scattering;
+        if (S && S.modifiers && S.modifiers.resolve(1, 'travel.encounter', S.modifiers.collectModifiers(sc, this.data.abilities, this.data.synergies), {}) < 1) noise -= 1;
+      } catch (e) { console.warn('[party] coming noise', e); }
+      const need = 3 + this.placeCover(px, py);
+      let best = null;
+      for (const m of (this.worldMonsters ? this.worldMonsters() : [])) {
+        if (!m || m.lairOf || m.titan || m.lingering || m.networkNode || m.heldPlace || m.held || m.holds || m.lostYou || m.raidBorn || m.headliner || m.campaign) continue;
+        const dx = px - m.tx, dy = py - m.ty;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1) continue;
+        const mdef = (this.data.monsters || []).find(d => d.id === m.id);
+        if (!mdef) continue;
+        // A territorial monster (or the grazing deer) keeps its own ground:
+        // it answers you on it, not next door.
+        const mst = m.stance || (this.stanceFor ? this.stanceFor(mdef) : '');
+        if (mst === 'territorial' || mst === 'grazing') continue;
+        const score = noise + this.monsterSenses(mdef) + (sc.skunkScent > 0 && mdef.scentHunter ? 2 : 0);
+        if (score < need) continue;
+        if (!best || score > best.score) best = { m, mdef, dx: Math.sign(dx), dy: Math.sign(dy), score };
+      }
+      if (!best) return null;
+      let sight = 0;
+      try {
+        sight = this.modTarget('monster.detect_chance', 0) + this.modTarget('combat.ambush_avoid', 0);
+        if (night) sight += (this.hasAbility && this.hasAbility('night_eyes') ? 0.3 : 0) + this.modTarget('monster.night_detect', 0);
+      } catch (e) { console.warn('[party] coming sight', e); }
+      const STEALTH = { ambush: 0.35, pack: 0.3, swarm: 0.25, snake: 0.25, territorial: 0.15, curious: 0.15, drifter: 0.1 };
+      const st = STEALTH[String(best.mdef.behavior || '')];
+      best.seen = sight > 0 && sight >= (st == null ? 0.2 : st);
       return best;
     },
 

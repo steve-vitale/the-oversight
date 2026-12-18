@@ -79,6 +79,10 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     ok('leaving its place ends it', !m.lostYou);
     G.map.px = at.x; G.map.py = at.y; s.mx = 3; s.my = 4; m.mx = 5; m.my = 4;
     if (G.worldMonsters().indexOf(m) < 0) G.worldMonsters().push(m);
+    // Prepared: it is on its ground when you come back (its own wander may
+    // have taken it a step off while you were away; that depends on the
+    // random stream, not on the rule under test).
+    m.tx = at.x; m.ty = at.y;
     const again = turns(10);
     ok('back on its ground, it warns and charges again', again, String(again));
     if (G.tbfight && !G.tbfight.over) hush(() => G.tbEnd('fled'));

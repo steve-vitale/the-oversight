@@ -24,6 +24,7 @@
 //   - strangerSight(pid) -> a stranger seen coming on this place (state.strangerNear), met through standoff.js
 //   - strangerHere() -> {m, mdef} | null: the stranger on this place in the standoff's shape
 //   - strangerTurn() -> their turn after each of yours (wraps monsterTurn)
+//   - apPlaygroundPrey(pid, roster) -> the resident a stranger can take off-screen, or null
 //   - strangerRaise() -> the hunter raises their beam at you, seen (fires on their next turn if they still see you)
 //   - strangerFight(opts) -> starts the fight from where they and you stand; a raised beam still on you fires as it opens
 //   - strangerTalk() -> {ok, turned}: talk turns away anyone not cruel you have never beaten
@@ -31,6 +32,7 @@
 //   - (stranger_beam) the beam is raised one alien turn (pointed down a lane at the bearer) and fires the next; out of the lane or behind beam-blocking ground it finds no one; raised only with a line to the bearer and by who they are (enraged, sadistic/raging, or hurt/long fight/one of theirs fallen); a beam that finds the bearer at 90%+ leaves BEAM_FLOOR of health (review 2026-12-17; Steve: "It should be a fight. A hard one.") (code: apMaybeBeamAttack, apBeamWhy, apFireBeam, apBeamHit, tbAlienTurn)
 //   - (stranger_haunts) strangers keep their own haunts (wild places fixed for the run, more of them later on the difficulty curve) and go out on their own rhythm (sadistic and raging every second day, the rest every third); you meet one on a haunt on their day, a tracker anywhere on theirs, and a group of three or more from next door; tracker first, then the keenest; a team of rivals is two or three of those; no roll (review 2026-12-17) (code: apStrangersHere, apRollEncounter, apRollGroupEncounter)
 //   - (stranger_standoff) a stranger is seen coming on the place (checkEncounter calls strangerSight), never straight into a fight: hunters close on what they see and start the fight beside you, lose you out of sight in 4 turns; watchers keep 3-4 paces and make up their mind after STRANGER_WATCH turns; talk, cover, back off, go on and a first strike from cover all answer them (review 2026-12-17) (code: strangerSight, strangerTurn, standoff.js)
+//   - (stranger_prey) a stranger's off-screen kill takes only a resident alone on one of that stranger's haunts on a day they are out, carrying no weapon; no one like that, no kill (dice census 2026-12-17) (code: apPlaygroundPrey, apPlaygroundKill)
 //   - (stranger_raise_at_leaver) a hunter who carries a beam and sees you pull away (you gained a pace on them, or you stand at the edge to slip out) stops and raises it, seen; on their next turn, if they still see you, it fires and the fight opens from where you both stand; out of their sight they lower it; leaving while it is raised is turning down their line; their pace is the same as yours (every stranger moves at 4), so the line, not speed, decides the escape (lead 2026-12-17) (code: strangerTurn, strangerFight, standoff.js leaveOf)
 //   - apCombatIntro(pid)
 //   - apCombatLine(pid, situation)
@@ -2458,6 +2460,36 @@
       return (pid === 'pip_quindle') ? 'rookie' : 'veteran';
     },
 
+    // Who a stranger can take off-screen: a resident (roster order) who is
+    // out on one of the stranger's haunts on a day they are out
+    // (apHaunts, apOutToday), alone there (no other resident on that
+    // ground), and carrying no weapon (equipment.weaponBonusOf melee and
+    // ranged both 0). Null when no one is.
+    apPlaygroundPrey: function (pid, roster) {
+      var day = (this.state.scholar || {}).day || 1;
+      if (!this.apOutToday(pid, day)) return null;
+      var haunts = this.apHaunts(pid) || [];
+      var Sx = globalThis.Scattering || {}, items = (this.data && this.data.items) || [];
+      for (var i = 0; i < roster.length; i++) {
+        var rid = roster[i], node = null;
+        try { node = this.npcNode ? this.npcNode(rid) : null; } catch (e) { console.warn('[alien] prey node', e); }
+        if (!node || node.nx == null) continue;
+        var onHaunt = haunts.some(function (h) { return h[0] === node.nx && h[1] === node.ny; });
+        if (!onHaunt) continue;
+        var others = [];
+        try { others = (this.npcsOnNode ? this.npcsOnNode(node.nx, node.ny) : []).filter(function (x) { return x !== rid && roster.indexOf(x) >= 0; }); } catch (e) { console.warn('[alien] prey company', e); }
+        if (others.length) continue;
+        var armed = false;
+        try {
+          var p = (this.data.villagers || []).find(function (x) { return x.id === rid; }) || (this.data.background_survivors || []).find(function (x) { return x.id === rid; }) || this.vpOf(rid) || {};
+          if (Sx.equipment && Sx.equipment.weaponBonusOf) armed = (Sx.equipment.weaponBonusOf(p, items, 'melee') || 0) + (Sx.equipment.weaponBonusOf(p, items, 'ranged') || 0) > 0;
+        } catch (e) { console.warn('[alien] prey armed', e); }
+        if (armed) continue;
+        return rid;
+      }
+      return null;
+    },
+
     // KILL: an active alien kills something off-screen.
     apPlaygroundKill: function (pid, target) {
       var per = this.apPersona(pid);
@@ -2477,7 +2509,13 @@
         // "per alien" but the engine has always used one shared key).
         if (day - (ap.lastVillagerKillDay || -999) < 5) return false;
 
-        var victim = roster[Math.floor(Math.random() * roster.length)];
+        // WHO IS OUT THERE (Steve 2026-12-17: "ver few things in this
+        // should be 'dice3 driven"): the victim used to be any resident, by
+        // a pick. Now it is someone alone on one of this stranger's haunts on
+        // their day, with no weapon to hold them off (apPlaygroundPrey). No
+        // one like that, no kill.
+        var victim = this.apPlaygroundPrey(pid, roster);
+        if (!victim) return false;
         var vp = this.vpOf(victim) || {};
         var vname = this.displayName ? this.displayName(victim) : (vp.name || 'a villager');
 

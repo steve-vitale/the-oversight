@@ -5697,6 +5697,175 @@
      "cmd": "scripts/test-goals.js"
     }
    ]
+  },
+  {
+   "area": "contests",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "field-evade-coin",
+   "why": "who sees whom first is a coin again",
+   "file": "src/js/fieldFights.js",
+   "find": "            _seenFirst = _w >= 1;",
+   "replace": "            _seenFirst = RR() < evade;"
+  },
+  {
+   "area": "contests",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "field-ally-share-coin",
+   "why": "where a blow falls between villager and ally is a coin again",
+   "file": "src/js/fieldFights.js",
+   "find": "              var hittingAlly = _liveAllies.length > 0 && Math.floor(ffBlows * _allyShare) > Math.floor((ffBlows - 1) * _allyShare);",
+   "replace": "              var hittingAlly = _liveAllies.length > 0 && RR() < _allyShare;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "coming-territorial-leaves-ground",
+   "why": "a territorial monster leaves its ground for noise next door",
+   "file": "src/js/party.js",
+   "find": "        if (mst === 'territorial' || mst === 'grazing') continue;",
+   "replace": "        if (mst === 'grazing') continue;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "encounter-deaf-monsters",
+   "why": "a monster next door comes whether or not it could hear you",
+   "file": "src/js/party.js",
+   "find": "        if (score < need) continue;\n",
+   "replace": "\n"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "encounter-eyes-never-read",
+   "why": "sharp eyes never read a coming monster first",
+   "file": "src/js/party.js",
+   "find": "      best.seen = sight > 0 && sight >= (st == null ? 0.2 : st);",
+   "replace": "      best.seen = false;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "expedition-meets-what-it-cannot-hear",
+   "why": "an expedition meets a monster that has lost them",
+   "file": "src/js/villager-agency.js",
+   "find": "        if (h && h.heard && h.vid === vid) return wm;",
+   "replace": "        return wm;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "npc-ambush-speed-ignored",
+   "why": "a faster target cannot break away from an ambush",
+   "file": "src/js/betrayal.js",
+   "find": "      if (faster) { why = 'faster than all of them'; break; }\n",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "npc-ambush-blows-weightless",
+   "why": "the attackers' blows do not count against the target's health",
+   "file": "src/js/betrayal.js",
+   "find": "      hp -= per; taken += per;",
+   "replace": "      taken += per;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "stranger-prey-ignores-company",
+   "why": "a stranger takes a resident who is not alone",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (others.length) continue;\n",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "stranger-prey-ignores-arms",
+   "why": "a stranger takes an armed resident as easily",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (armed) continue;\n",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "feud-raids-equal-larders",
+   "why": "feuding villages raid even with nothing to gain",
+   "file": "src/js/roads.js",
+   "find": "        if (perHead(va) === perHead(vb)) continue;\n",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "titan-lurer-always-lives",
+   "why": "the lurer survives whatever their speed",
+   "file": "src/js/roads.js",
+   "find": "      if (_lSpeed <= _tSpeed) {",
+   "replace": "      if (false) {"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "ambush-run-coin",
+   "why": "getting away from your own ambush is a coin again",
+   "file": "src/js/betrayal.js",
+   "find": "      if (p >= 0.5) {\n        const nicked = !_faster;",
+   "replace": "      if (R() < p) {\n        const nicked = !_faster;"
   }
  ]
 }
