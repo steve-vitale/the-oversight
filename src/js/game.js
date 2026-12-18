@@ -32444,7 +32444,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
 
     // freshExposure(): a clean meal-exposure ledger.
-    freshExposure() { return { raw: [], unsafe: 0, poison: [], monster: [], spoiled: 0 }; },
+    freshExposure() { return { raw: [], unsafe: 0, poison: [], monster: [], spoiled: 0, spoiledFlesh: 0 }; },
 
     // mealRhythm(vid): how this person eats — stable, from temperament.
     // dawn-dusk: two squares a day. grazer: small and often. gorge: one big
@@ -32608,6 +32608,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const u = Math.min(item.units || 1, Math.ceil(need / ke));
         got += u * ke; need -= u * ke;
         exposure.spoiled += u;
+        // Rotten flesh (meat, fish) is the worst of it: counted apart so the
+        // dose can follow what was eaten (villagerFoodPoisoning).
+        if (item.foodKind === 'meat' || item.foodKind === 'fish' || /^meat_|^fish_/.test(String(item.plantId || ''))) exposure.spoiledFlesh = (exposure.spoiledFlesh || 0) + u;
         item.units -= u;
         if (item.units <= 0) v.pantry.splice(i, 1); else i++;
       }
@@ -32677,6 +32680,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (const r of (p.risks.poison || [])) exposure.poison.push(r);
         for (const r of (p.risks.monster || [])) exposure.monster.push(r);
         exposure.spoiled += p.risks.spoiled || 0;
+        exposure.spoiledFlesh = (exposure.spoiledFlesh || 0) + (p.risks.spoiledFlesh || 0);
       }
       this.awayHungerVoice(vid, want, take, pool);
       return take;
@@ -34989,8 +34993,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           return sicken('poisoned (' + (r.note || 'toxin') + ')', 3 + Math.floor(Math.random() * 3), 2,
             `☠️ ${nm} was poisoned — ${r.note || 'something toxic in the meal'}.`, 'poisoned by their meal');
       }
-      // SPOILED (desperation): the rot always collects.
-      if (exposure.spoiled && this.exposeBody(vid, 'gut', 0.5))
+      // SPOILED (desperation): the rot always collects. THE DOSE FOLLOWS THE
+      // MEAL (w5 2026-12-17, Lead from canon: 'one bad meal of spoiled meat
+      // can sicken a person'): rotten meat or fish is a full dose (1.0), so
+      // one such meal sickens even a body that has cleared everything;
+      // other spoiled food (grain, roots, greens gone off) is half that (0.5),
+      // sickening a fresh body or one already strained. Raw wild meat is
+      // RISK.rawMeat (0.35 a meal, food.js), raw needs-cooking food 0.25,
+      // raw acorn 0.10; the village cook's fire clears those, which is why
+      // a village that cooks rarely sickens. Real-world sense, not a count.
+      if (exposure.spoiled && this.exposeBody(vid, 'gut', (exposure.spoiledFlesh || 0) > 0 ? 1.0 : 0.5))
         return sicken('spoiled gut', 3 + Math.floor(Math.random() * 3), 2,
           `🤢 ${nm} ate the spoiled stores. It was that or starve — now it's both.`, 'ate spoiled food, starving');
       return 0;
