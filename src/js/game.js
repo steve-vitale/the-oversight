@@ -6880,6 +6880,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // standingAskDue(a): is this standing ask worked this part turn? Each
     // part, once (a part key); hunt, cook and garden once a day, at the turn
     // into night.
+    // watchPosted(): who will stand watch this part (w5 2026-12-18): a
+    // posted patrol or the patrol lead, at home (not out on a trip of their
+    // own), not sheltered, fit for the treeline (40 HP, the fitness gate) and
+    // trusting enough to do it (20, the obedience gate). The nightfall line
+    // reads it; resolveAssignments drops the rest from the work the same way.
+    watchPosted() {
+      const v = this.state.village || {}, asg = v.assignments || {}, roster = v.roster || [];
+      const ids = Object.keys(asg).filter(id => (asg[id] || {}).task === 'patrol');
+      const lead = (v.taskLeads || {}).patrol;
+      if (lead && !asg[lead] && !ids.includes(lead)) ids.push(lead);
+      return ids.filter(id => id !== this.villagerId && roster.includes(id) && !(v.away || {})[id]
+        && !((this.vpOf && this.vpOf(id)) || {}).dead
+        && !(this.isSheltered && this.isSheltered(id))
+        && ((v.health || {})[id] == null ? 100 : v.health[id]) >= 40
+        && (((v.trust || {})[id]) || 10) >= 20);
+    },
     standingAskDue(a) {
       if (!a) return false;
       const today = (this.state.scholar || {}).day || 0;
@@ -6920,19 +6936,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[shelter] muster plan', e && e.message); }
       const shelteredIdle = (id) => !!(this.isSheltered && this.isSheltered(id)) && !(musterWork && musterWork.has(id));
       // THE NIGHT WATCH (w5 2026-12-18; Lead from canon: "a posted watch sees
-      // most"): the night part's patrol resolves here and its assignment is
-      // deleted, before the dawn that judges the night's thefts (corruption.js
-      // psychoViolenceTick, nightWakers). Who stood the night watch is kept:
-      // the patrols posted for this night part and the patrol lead, if any.
-      try {
-        if ((this.dayPart || 0) === 3) {
-          const asgW = v.assignments || {};
-          const ids = Object.keys(asgW).filter(rid => (asgW[rid] || {}).task === 'patrol');
-          const lead = (v.taskLeads || {}).patrol;
-          if (lead && lead !== this.villagerId && (v.roster || []).includes(lead) && !ids.includes(lead) && !(this.isSheltered && this.isSheltered(lead))) ids.push(lead);
-          v.nightWatch = { day: (this.state.scholar || {}).day || 1, ids };
-        }
-      } catch (eW) { console.warn('[watch] night watch', eW); }
+      // most"): the night part resolves here, before the dawn that judges the
+      // night's thefts and threats (corruption.js psychoViolenceTick,
+      // onWatchIds). Who stood the night watch is kept: whoever actually
+      // walked the night's patrol (resolveOneAssignment, a posted patrol or
+      // the patrol lead). One posted but out on a trip of their own, too
+      // hurt, refusing or sheltered did not stand it.
+      this._nightPatrol = (this.dayPart || 0) === 3 ? [] : null;
       // TASK LEADS: domains you yielded run themselves. The lead works their
       // domain every part — building their own power base, on your behalf.
       // That's the trade you made.
@@ -7010,6 +7020,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         a.lastDay = today; a.lastPart = partKey;
         workedN++;
         if (a.task === 'cook') (v.homeCookDay = v.homeCookDay || {})[vid] = today;
+      }
+      if (this._nightPatrol) {
+        v.nightWatch = { day: (this.state.scholar || {}).day || 1, ids: this._nightPatrol.slice() };
+        this._nightPatrol = null;
       }
       // CHALLENGES AGE: ignore a contender's confrontation and they stop
       // asking. After ~2 days they just TAKE the domain. Agendas don't wait.
@@ -8080,6 +8094,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (revealed > 0) { try { this.creditDeed && this.creditDeed(vid, 'discovery'); } catch (eT) { console.warn('[tracks] scout deed', eT); } }
         this.bumpTrust(vid, 2, 'scouted and mapped new land');
       } else if (a.task === 'patrol') {
+        if (this._nightPatrol && !this._nightPatrol.includes(vid)) this._nightPatrol.push(vid);
         this.resolvePatrol(vid, first);
       }
       // PRACTICE (sim-drive-practice-a): the work just done teaches them.
@@ -30956,7 +30971,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.dayPart === 3) {
         try {
           const v = this.state.village;
-          const onWatch = Object.keys(v.assignments || {}).filter(id => v.assignments[id].task === 'patrol');
+          const onWatch = this.watchPosted();
           for (const rid of (v.roster || [])) {
             if (rid === this.villagerId) continue;
             try {

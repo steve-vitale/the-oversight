@@ -7,6 +7,7 @@
 //   - corpseButcher(cid), eatCannibal(idx), humanMeatItem()
 //   - fearOf(vid, target), addFear(vid, target, n), avgFearOf(target), fearWeakness(target)
 //   - psychoIntro(char), mantleWatch()
+//   - onWatchIds(exclude) -> ids on watch at home now (a posted patrol, or who stood the night watch)
 //   - nightWakers(exclude) -> [{id, why}] who is up near the stores at night
 //   - corruptionTick() (per-part: cravings, fear decay, NPC drift, events)
 //   - npcCannibalTick(), temptTick(), darkShowBeat(kind)
@@ -571,6 +572,22 @@
           Math.max(Math.abs(c.mx - (s.mx ?? 4)), Math.abs(c.my - (s.my ?? 4))) <= 1) || null;
       } catch (e) { return null; }
     },
+    // onWatchIds(exclude): who is on watch at home now, in roster order (w5
+    // 2026-12-18): a patrol posted now, or whoever stood this night's watch
+    // (v.nightWatch, kept by game.js resolveAssignments from those who
+    // walked the night patrol). At dawn the night just ended is yesterday's.
+    // Not the player, not exclude, not the dead, not those away from home.
+    onWatchIds(exclude) {
+      var v = this.state.village || {};
+      var self = this;
+      var today = (this.state.scholar || {}).day || 1, nw = v.nightWatch || null;
+      var stood = nw && (nw.day === today || (nw.day === today - 1 && (this.dayPart || 0) === 0)) ? (nw.ids || []) : [];
+      return (v.roster || []).filter(function (id) {
+        if (id === exclude || id === self.villagerId || (v.away && v.away[id]) || ((self.vpOf && self.vpOf(id)) || {}).dead) return false;
+        var a = v.assignments && v.assignments[id];
+        return (a && a.task === 'patrol') || stood.indexOf(id) >= 0;
+      });
+    },
     // nightWakers(exclude): who is actually awake near the stores at night
     // (Lead from canon, 2026-12-17: 'anyone actually awake near the stores
     // at night sees'). Home, living, not away, not the excluded one; in the
@@ -587,13 +604,7 @@
       var out = [], seen = {};
       var add = function (id, why) { if (id && home.indexOf(id) >= 0 && !seen[id]) { seen[id] = 1; out.push({ id: id, why: why }); } };
       var task = function (id) { return (v.assignments && v.assignments[id] && v.assignments[id].task) || null; };
-      // The watch: a patrol posted now, or the one that stood this night
-      // (v.nightWatch, kept when the night part's patrol resolved and its
-      // assignment was deleted: game.js resolveAssignments). At dawn the
-      // night just ended is yesterday's.
-      var today = (this.state.scholar || {}).day || 1, nw = v.nightWatch || null;
-      var stood = nw && (nw.day === today || (nw.day === today - 1 && (this.dayPart || 0) === 0)) ? (nw.ids || []) : [];
-      home.forEach(function (id) { if (task(id) === 'patrol' || stood.indexOf(id) >= 0) add(id, 'watch'); });
+      this.onWatchIds(exclude).forEach(function (id) { add(id, 'watch'); });
       home.forEach(function (id) { if (task(id) === 'tend') add(id, 'fire'); });
       var sickHome = home.filter(function (id) { return v.sick && v.sick[id]; });
       sickHome.forEach(function (id) { add(id, 'sick'); });
@@ -659,9 +670,7 @@
           // hunger and corruption still drive it); the act comes when the
           // urge reaches 1. Who saw: whoever is on watch (a patrol
           // assignment), or you at the fire for a daytime act.
-          var watchers = Object.keys(v.assignments || {}).filter(function (id) {
-            return id !== psychoId && v.assignments[id] && v.assignments[id].task === 'patrol' && roster.indexOf(id) >= 0;
-          });
+          var watchers = this.onWatchIds ? this.onWatchIds(psychoId) : [];
           var youHome = !!(this.playerAtHaven && this.playerAtHaven());
           // The one they go for: the weakest (lowest health), then roster order.
           var weakest = function (ids) {
