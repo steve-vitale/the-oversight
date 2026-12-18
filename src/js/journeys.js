@@ -723,6 +723,17 @@
         }
       }
       for (const v of seen.values()) out.push(v);
+      // The quiet woods (evQuietWoods) asks a real question: spend a
+      // day-part tracking the pack (with flame you learn them; without, they
+      // rush you) or bar the door and learn nothing. The classic view lists
+      // it beside the cell actions (app.js); the play loop offers it the same
+      // way, while the event is open and the pack is still out there. Not
+      // pressing it is barring the door.
+      if (s.quietWoods && !seen.has('Investigate the quiet woods')) {
+        let pack = [];
+        try { pack = (G.worldMonsters ? G.worldMonsters() : []).filter(m => m.id === 'hushwolf'); } catch (e) { console.warn('[journeys] quiet woods pack', e); }
+        if (pack.length) out.push({ label: 'Investigate the quiet woods', raw: 'Investigate the quiet woods', cx: cx0, cy: cy0, d: 0, cell: (detail[cy0] || [])[cx0] });
+      }
       return out;
     },
 

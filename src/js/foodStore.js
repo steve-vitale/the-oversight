@@ -1019,6 +1019,8 @@
         v.homeCookDay = v.homeCookDay || {};
         if (v.homeCookDay[vid] === d) return false;
         v.homeCookDay[vid] = d;
+        // the day's cooking is this (standing asks, game.js resolveAssignments)
+        (v.workedToday = v.workedToday || {})[vid] = { day: d, task: 'cook' };
         if (this.resolveOneAssignment) this.resolveOneAssignment(vid, { task: 'cook' });
         return true;
       } catch (e) { warn('homeCookDay', e); return false; }

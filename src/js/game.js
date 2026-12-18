@@ -167,6 +167,8 @@
   // The same six reserved cells serve plot interactions and door placement.
   const havenGardenIndex = (x, y) => x < 3 || x > 5 || y < 0 || y > 2 ? -1 : y === 0 ? 6 + x - 3 : (y - 1) * 3 + x - 3;
   const DAY_PARTS = ['dawn', 'midday', 'dusk', 'night'];
+  // Standing asks with a once-a-day shape (resolveAssignments): a hunt's stalk, the racks, the garden's keeping.
+  const STANDING_ONCE_A_DAY = ['hunt', 'cook', 'garden'];
   const DAY_PART_HINT = {
     dawn: 'The world wakes. Animals are active.',
     midday: 'Honest work hours. Heat builds.',
@@ -6669,6 +6671,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (vid === this.villagerId) { this.say("You're the leader. Lead."); return null; }
       const tasks = this.delegateTasks();
       if (!tasks[task]) return null;
+      // STANDING ASKS (w13 2026-12-18, lead: "an ask stands until the player
+      // changes it, the person refuses, or they can't"): asking again for
+      // what they already do is not a new ask (no second obedience check, no
+      // second order seen by the village).
+      if (task !== 'rest' && ((v.assignments || {})[vid] || {}).task === task) {
+        this.say(`${this.displayName(vid)} is already on it: ${tasks[task].name.toLowerCase()}, each day, until you say otherwise.`);
+        return { ok: true, standing: true };
+      }
       const vp = (this.data.villagers || []).find(x => x.id === vid)
         /* unified: getPerson */ || {};
       const first = this.displayName(vid);
@@ -6721,14 +6731,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           }
         }
       } catch (e) {}
-      v.assignments[vid] = { task, assignedDay: this.state.scholar.day, assignedPart: this.dayPart, via, buddy: (opts && opts.buddy) || null };
+      // A garden ask is the garden's keeping (w9 2026-12-18): the keeper works
+      // the beds once a day on days with garden work (gardenKeeperTurn), and
+      // their other food work otherwise, so it is not a second garden system.
+      if (task === 'garden') {
+        delete v.assignments[vid];
+        v.gardenKeeper = vid; v.gardenKeeperDeclined = false;
+        this.notePlaystyle('leader');
+        this.say(`📋 ${first} — 🌱 keeps the garden behind the hall: the beds once a day when they need it, until you say otherwise.`);
+        this.observe('order', { target: vid, task });
+        this.leadershipFriction(vid, task);
+        this.save();
+        this.socialTick(vid);
+        return { ok: true, keeper: true };
+      }
+      v.assignments[vid] = { task, assignedDay: this.state.scholar.day, assignedPart: this.dayPart, via, buddy: (opts && opts.buddy) || null, standing: true };
       // THE GAME NOTICES: leadership is a playstyle axis.
       this.notePlaystyle('leader');
       this.notePlaystyle('social');
       const comp = this.villagerCompetence(vid, task);
       const compNote = comp >= 1.3 ? ' (a natural — good pick)' : comp <= 0.8 ? ' (not their strength...) ' : '';
       const eager = (ob.trust >= 70) ? ` ${first} nods eagerly.` : '';
-      this.say(`📋 ${first} — ${tasks[task].icon} ${tasks[task].name}.${compNote}${eager} They'll report back by next part.`);
+      this.say(`📋 ${first} — ${tasks[task].icon} ${tasks[task].name}.${compNote}${eager} Each day, until you say otherwise.`);
       // THE VILLAGE WATCHES: ordering people around is observed, and
       // contenders push back. Nothing you do is neutral.
       this.observe('order', { target: vid, task });
@@ -6782,6 +6806,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // resolve all assignments at end of day-part. Each assigned villager
     // executes. Results reported. Danger is real.
+    // standingAskDue(a): is this standing ask worked this part turn? Each
+    // part, once (a part key); hunt, cook and garden once a day, at the turn
+    // into night.
+    standingAskDue(a) {
+      if (!a) return false;
+      const today = (this.state.scholar || {}).day || 0;
+      if (STANDING_ONCE_A_DAY.includes(a.task)) return this.dayPart >= 2 && a.lastDay !== today;
+      return a.lastPart !== today * 4 + (this.dayPart || 0);
+    },
     resolveAssignments() {
       const v = this.state.village;
       // Green hands first (strongest magic casts), then the caretaker's day.
@@ -6796,8 +6829,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // are deleted from assignments as they resolve).
       try {
         const asg0 = v.assignments || {};
+        // The crew is out together on the turns their standing asks are
+        // worked (below: each part, a hunt once a day).
         this._outdoorCrew = Object.keys(asg0).filter(rid =>
-          ['patrol', 'scout', 'hunt', 'forage'].includes((asg0[rid] || {}).task));
+          ['patrol', 'scout', 'hunt', 'forage'].includes((asg0[rid] || {}).task) && this.standingAskDue(asg0[rid]));
       } catch (e) { this._outdoorCrew = []; }
       // THE PARTIAL MUSTER (shelter.js musterPlan, 2026-12-17): who of the
       // sheltered works this part — hall work, the yard in pairs, and crews
@@ -6831,10 +6866,31 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // +1 per pair per part on the same outdoor task — this is how
       // newcomers earn their place beside veterans, not in front of them.
       try { if (this.noteCrewTogether) this.noteCrewTogether(this._outdoorCrew || []); } catch (e) {}
+      // STANDING ASKS (w13 2026-12-18, agreed with w9): an ask is the
+      // person's work each day until the player changes it (assignTask), the
+      // person refuses (their trust under the task's gate, a cause, never a
+      // roll) or they can't (gone, or too hurt for outdoor work). The brain
+      // binds them to it all day (villager-brain assignFeedCandFor), so it
+      // is worked each part, a part of work at the rate the per-part asks
+      // always had; work with a once-a-day shape (a hunt's stalk, the racks,
+      // the garden's keeping) once, at the turn into night. A part they
+      // spend out on a trip of their own is not worked here (that trip is
+      // the part's work, and it brings its own haul home); a once-a-day ask
+      // is not worked on a day they did that task as their own objective
+      // (v.workedToday, stamped when they commit to it: a hunt's stalk once).
+      // (Once a day for everything left Haven short: wood for the hearth's
+      // boiling and water came in at a third of the rate, and in the 16-seed
+      // panel the capable bearer was under 15% water on 39% of days against
+      // 16%. Skipping the whole day after one own water run still brought
+      // about half the water: one run is one carry.)
+      const today = this.state.scholar.day || 0;
+      const partKey = today * 4 + (this.dayPart || 0);
+      let workedN = 0;
       for (const vid of ids) {
         const a = asg[vid];
         // must be alive and still in roster
         if (!(v.roster || []).includes(vid)) { delete asg[vid]; continue; }
+        if (!this.standingAskDue(a)) continue;
         // SHELTER (2026-10-16): mustered villagers are inside, not working —
         // except whom the partial muster puts to work (musterWork above).
         // The assignment is KEPT (not deleted) — they resume it on release.
@@ -6848,13 +6904,27 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (_outdoor2.indexOf(a.task) >= 0) {
             var _hp2 = ((v.health || {})[vid] !== undefined) ? v.health[vid] : 100;
             if (_hp2 < 40) {
-              this.say(`${this.displayName(vid)} is in no shape for the treeline (${Math.max(0, Math.round(_hp2))} HP) — they rest at Haven instead.`);
+              this.say(`${this.displayName(vid)} is in no shape for the treeline (${Math.max(0, Math.round(_hp2))} HP) — they rest at Haven instead, and stop the ${((this.delegateTasks()[a.task] || {}).name || a.task).toLowerCase()} until you ask again.`);
               delete asg[vid]; continue;
             }
           }
-        } catch (e2) {}
-        try { this.resolveOneAssignment(vid, a); } catch (e) { delete asg[vid]; }
-        delete asg[vid]; // one part per assignment — reassign to continue
+        } catch (e2) { console.warn('[assign] fitness', e2); }
+        // They refuse: trust fell under what the task asks (checkObedience's
+        // gate: food work 10, the rest 20).
+        const trustNow = ((v.trust || {})[vid]) || 10;
+        if (trustNow < ((a.task === 'fish' || a.task === 'garden') ? 10 : 20)) {
+          this.say(`${this.displayName(vid)} stops the ${((this.delegateTasks()[a.task] || {}).name || a.task).toLowerCase()}: "I'm not doing that for you any more." (Trust too low.)`);
+          delete asg[vid]; continue;
+        }
+        const wt = (v.workedToday || {})[vid];
+        if (STANDING_ONCE_A_DAY.includes(a.task) && wt && wt.day === today && wt.task === a.task) { if (a.lastDay !== today) workedN++; a.lastDay = today; a.lastPart = partKey; continue; }
+        if ((v.away || {})[vid]) continue; // out on a trip of their own: that is the part's work
+        // A copy: the resolver may redirect the day's work (prodThrottle),
+        // which must not rewrite the standing ask.
+        try { this.resolveOneAssignment(vid, Object.assign({}, a)); } catch (e) { console.warn('[assign] resolve', e); delete asg[vid]; continue; }
+        a.lastDay = today; a.lastPart = partKey;
+        workedN++;
+        if (a.task === 'cook') (v.homeCookDay = v.homeCookDay || {})[vid] = today;
       }
       // CHALLENGES AGE: ignore a contender's confrontation and they stop
       // asking. After ~2 days they just TAKE the domain. Agendas don't wait.
@@ -6882,7 +6952,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.spreadPlantKnowledge(); } catch (e) {}
       // PROMISES: doing the work counts. If you promised to help someone's
       // goal and tasks got done, that's keeping your word.
-      if (ids.length) try { this.checkPromises('task'); } catch (e) {}
+      if (workedN) try { this.checkPromises('task'); } catch (e) {}
     },
 
     // GRANT-RATE DIAL (establishment r128 2026-11-10): the first rung at
@@ -28832,6 +28902,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar, v = this.state.village;
       const rt = s.riverTrader;
       if (!rt || rt.day !== (s.day || 1)) { this.say('The trader\'s gone — downriver, by the smell of it.'); return null; }
+      // One answer a visit (feed, trade or turn away all set greeted): a second
+      // press would feed, trade or snub again.
+      if (rt.greeted) { this.say('The trader already has your answer.'); return null; }
       const need = 600;
       const fromPantry = this._evTakePantryKcal(need);
       const fromPack = fromPantry < need ? this._evTakePlayerFoodKcal(need - fromPantry) : 0;
@@ -28869,6 +28942,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       const rt = s.riverTrader;
       if (!rt || rt.day !== (s.day || 1)) { this.say('The trader\'s gone — downriver, by the smell of it.'); return null; }
+      // One answer a visit (feed, trade or turn away all set greeted): a second
+      // press would feed, trade or snub again.
+      if (rt.greeted) { this.say('The trader already has your answer.'); return null; }
       const goods = [
         { id: 'knife', label: 'Steel knife', price: 400, blurb: 'Downriver steel. Holds an edge like a grudge.' },
         { id: 'salt', label: 'Downriver salt (a whole pouch)', price: 350, blurb: 'Salt. For preserving. The System asks if it is "angry sugar."' },
@@ -28928,6 +29004,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       const rt = s.riverTrader;
       if (!rt || rt.day !== (s.day || 1)) { this.say('The trader\'s gone — downriver, by the smell of it.'); return null; }
+      // One answer a visit (feed, trade or turn away all set greeted): a second
+      // press would feed, trade or snub again.
+      if (rt.greeted) { this.say('The trader already has your answer.'); return null; }
       rt.greeted = true;
       this._evTrustAll(-3);
       s.riverGrudge = (s.day || 1) + 30;

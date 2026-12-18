@@ -9954,6 +9954,146 @@
      "cmd": "scripts/test-titan-pin.js"
     }
    ]
+  },
+  {
+   "id": "playloop-quiet-woods-offered",
+   "area": "combat",
+   "why": "the quiet woods asks the bearer to spend a day-part tracking the pack or bar the door; with no choice in areaActions the play loop (screen and bot) cannot answer it",
+   "file": "src/js/journeys.js",
+   "find": "        if (pack.length) out.push({ label: 'Investigate the quiet woods',",
+   "replace": "        if (false) out.push({ label: 'Investigate the quiet woods',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-quiet-woods-choice.js"
+    }
+   ],
+   "mustKill": "w6 2026-12-18 (via the lead): the quiet woods came 23 times and the play loop had no button for it; Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "playloop-quiet-woods-pack-gone",
+   "area": "combat",
+   "why": "with the pack gone there is nothing to track: a standing button would be a nag, not a decision",
+   "file": "src/js/journeys.js",
+   "find": "        if (pack.length) out.push({ label: 'Investigate the quiet woods',",
+   "replace": "        if (true) out.push({ label: 'Investigate the quiet woods',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-quiet-woods-choice.js"
+    }
+   ],
+   "mustKill": "w6 2026-12-18 (via the lead): the quiet woods came 23 times and the play loop had no button for it; Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "assign-standing-once-a-day",
+   "area": "brain",
+   "why": "a hunt's standing ask keeps its once-a-day shape (w9: worked every part the stalk would accrue three times a day)",
+   "file": "src/js/game.js",
+   "find": "      if (STANDING_ONCE_A_DAY.includes(a.task)) return this.dayPart >= 2 && a.lastDay !== today;",
+   "replace": "      ;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "assign-standing-skip-own-work",
+   "area": "brain",
+   "why": "on a day the person did a once-a-day task (a hunt) as their own objective, the ask must not be paid a second time (w9 asked for this mutant: the doubled output must kill it)",
+   "file": "src/js/game.js",
+   "find": "        if (STANDING_ONCE_A_DAY.includes(a.task) && wt && wt.day === today && wt.task === a.task) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "assign-standing-kept",
+   "area": "brain",
+   "why": "the ask stands: ending it after one day brings back the daily re-ask",
+   "file": "src/js/game.js",
+   "find": "        a.lastDay = today; a.lastPart = partKey;",
+   "replace": "        a.lastDay = today; a.lastPart = partKey; asg[vid] = undefined;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "assign-standing-refuses-by-trust",
+   "area": "brain",
+   "why": "the person refuses by cause: trust under the task gate ends the ask",
+   "file": "src/js/game.js",
+   "find": "        if (trustNow < ((a.task === 'fish' || a.task === 'garden') ? 10 : 20)) {",
+   "replace": "        if (false && trustNow < 20) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "assign-standing-same-ask-again",
+   "area": "brain",
+   "why": "asking again for what they already do is not a new ask (no second obedience roll)",
+   "file": "src/js/game.js",
+   "find": "      if (task !== 'rest' && ((v.assignments || {})[vid] || {}).task === task) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "trader-one-answer",
+   "area": "conversation",
+   "why": "the river trader asks once: a second press snubbed (or fed, or traded) again, -3 trust each time, while the play loop card stayed up",
+   "file": "src/js/game.js",
+   "find": "      if (rt.greeted) { this.say('The trader already has your answer.'); return null; }\n      rt.greeted = true;\n      this._evTrustAll(-3);",
+   "replace": "      rt.greeted = true;\n      this._evTrustAll(-3);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trader-one-answer.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" The trader: \"Feed them (~600 kcal), trade (a day-part), or be rude (free — but the river remembers).\""
+  },
+  {
+   "id": "assign-standing-each-part",
+   "area": "brain",
+   "why": "a standing ask is worked each part the brain binds the person to it: once a day left Haven short of wood to boil and of water (capable bearer under 15% water on 39% of days against 16%, 16 seeds)",
+   "file": "src/js/game.js",
+   "find": "      return a.lastPart !== today * 4 + (this.dayPart || 0);",
+   "replace": "      return this.dayPart >= 2 && a.lastDay !== today;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "assign-standing-away-part",
+   "area": "brain",
+   "why": "a part the person spends out on their own run is that run, not a second, abstract part of the ask",
+   "file": "src/js/game.js",
+   "find": "        if ((v.away || {})[vid]) continue; // out on a trip of their own: that is the part's work",
+   "replace": "        ;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
   }
  ]
 }
