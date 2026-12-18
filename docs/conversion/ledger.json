@@ -214,7 +214,7 @@
    "title": "Villagers pursue their own paths to success and power, as selfish as their personality",
    "status": "in-progress",
    "steve": "Each villager needs to pursue their own path to success and power. To varying degree of selfishness depending on personality.",
-   "today": "The engine runs villager goals, objectives, win plans, agency, builds and NPC godhood every day; the play loop shows almost none of it. Temperaments and personalities exist (villager-brain, minds, characterGen); how selfishly a villager pursues their path is not yet tied to them. Audit (evidence/2026-12-15/paths-audit): the 12 sharing styles do not predict a villager's work for Haven or their growth (the two bots disagree in sign); sharing style is read only for a rare big haul's share (kept food vanishes) and pantry theft. party_up is the top goal for 43 of 103 villagers. 2026-12-16: the evening and the fire now carry villagers' own roads in their words (playloop-roads.js): what a villager's day added (a power, a level, two powers grown into one, a calling, a god, a power used) is said by them, felt and never named, closed in the voice of their sharing temperament (the selfish keep it, the generous give it to Haven); a villager whose calling is the bearer's road says so, as rival or company. Not done: the mechanics of selfish pursuit beyond the voice (w9's food and own-store work; Water Breathing's finds already go to the stash only for a villager who shares the pot) and competing/cooperating paths beyond words. 2026-12-16 (w10): villagers-own-paths in the play loop was held down by unstaffed chores (wood/water/stone credit no deed); with the bot staffing Haven's duties it is met on agent/w10 on non-goal seeds 9101-9116 (0.702 to 0.770, screening). With w12's Haven evening more people join and stay, and the share is 0.66-0.67: villagers present 30-49 days grow about half the time, 50+ days about 80% (evidence/2026-12-16/playloop-staffing).",
+   "today": "The engine runs villager goals, objectives, win plans, agency, builds and NPC godhood every day; the play loop shows almost none of it. Temperaments and personalities exist (villager-brain, minds, characterGen); how selfishly a villager pursues their path is not yet tied to them. Audit (evidence/2026-12-15/paths-audit): the 12 sharing styles do not predict a villager's work for Haven or their growth (the two bots disagree in sign); sharing style is read only for a rare big haul's share (kept food vanishes) and pantry theft. party_up is the top goal for 43 of 103 villagers. 2026-12-16: the evening and the fire now carry villagers' own roads in their words (playloop-roads.js): what a villager's day added (a power, a level, two powers grown into one, a calling, a god, a power used) is said by them, felt and never named, closed in the voice of their sharing temperament (the selfish keep it, the generous give it to Haven); a villager whose calling is the bearer's road says so, as rival or company. Not done: the mechanics of selfish pursuit beyond the voice (w9's food and own-store work; Water Breathing's finds already go to the stash only for a villager who shares the pot) and competing/cooperating paths beyond words. 2026-12-16 (w10): villagers-own-paths in the play loop was held down by unstaffed chores (wood/water/stone credit no deed); with the bot staffing Haven's duties it is met on agent/w10 on non-goal seeds 9101-9116 (0.702 to 0.770, screening). With w12's Haven evening more people join and stay, and the share is 0.66-0.67: villagers present 30-49 days grow about half the time, 50+ days about 80% (evidence/2026-12-16/playloop-staffing). 2026-12-18 (w12, proposal part C): the dark pulls through people (darkPulls.js): a villager's selfishness and cruelty now act, by their temperament, hunger, grudges, what they know of and their corruption, against their bonds and trust: they take the dead's store or pack, make a weaker person pay and work for them, argue in famine that someone should go and drive them out, or push a holder out of a Haven lead; the light road (standing up, merit for a place, Haven feeds everyone) is measured beside it (evidence/2026-12-18/w12-dark-pulls).",
    "doneWhen": [
     "The evening and the fire show villagers' progress on their own paths in their words",
     "Their paths compete and cooperate with the player's in visible ways",
@@ -1409,6 +1409,12 @@
    "work": "C9",
    "disposition": "keep",
    "why": "Runs daily whatever the screen (lootClaims.js): other havens and Haven's own people away reach first-come loot before you; the player meets it at the spot ('Someone got here first', tracks) and in room searches. Every class is first come by the loot panel (evidence/2026-12-16/loot-panel)."
+  },
+  "darkPulls": {
+   "status": "native",
+   "work": "C6",
+   "disposition": "keep",
+   "why": "Why someone at Haven goes dark (proposal part C, 2026-12-18): loot from the dead, tribute and labour by fear, fewer mouths in famine, and status, each weighed through the person (temperament, hunger, grudges, what they know of, corruption) against bonds, trust, a fed hall and watchers, with no roll. The acts go through the verbs that were there (ownStoreOnLeave, the corpse's pack, the fear ledger, the case and the moot, task leads); the light road (standing up, merit for a place, feeding everyone) pulls too. The play loop's evening carries the mouths and merit asks; the people sheet shows a known hold as \"Each day: ...\" and offers \"Stand up to ...\"."
   }
  },
  "areas": {
@@ -1927,6 +1933,10 @@
    "disposition": "keep",
    "why": "Waves (C13).",
    "work": "C13"
+  },
+  "darkPulls.json": {
+   "disposition": "keep",
+   "why": "The dark pulls' weights by temperament and cause, the act lines and the price (darkPulls.js), set by the panel on non-goal seeds."
   }
  },
  "dispositions": {

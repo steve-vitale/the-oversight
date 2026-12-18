@@ -1,0 +1,153 @@
+{
+  "_comment": "THE DARK PULLS THROUGH PEOPLE (darkPulls.js; docs/PRESSURE-PROPOSAL.md part C, approved by Steve 2026-12-18). Four Haven-life pulls: loot from the dead (their kept store and their pack), tribute and labour by fear, fewer mouths in famine, and status (a Haven task lead). A villager weighs each pull by who they are and what they have lived: temperament, their own hunger, Haven's hunger, grudges, the dark acts they know of, their corruption, kills, and what the act would bring. Against it: their bond to the one it would hurt, their trust in Haven's lead, a fed hall, and being watched. No roll: a pull that holds builds an urge day by day, and the act comes when the urge reaches the act line; a pull that fails lets the urge drain. Each weight's reasoning is in its _why. The numbers were set by the panel on non-goal seeds with varied landing (evidence/2026-12-18/w12-dark-pulls).",
+  "temper": {
+    "_why": "Who falls first (proposal C): the restless, the cornered, the bold and the hungry. Restless and bold carry the most; the hot-headed (intense, prickly, mischievous) next; anxious is the cornered one, a small lean; warm, gentle and earnest pull against the dark. Steady, stoic, dry and cautious add nothing either way.",
+    "restless": 0.35,
+    "bold": 0.3,
+    "intense": 0.25,
+    "prickly": 0.2,
+    "mischievous": 0.2,
+    "fidgety": 0.15,
+    "sardonic": 0.1,
+    "anxious": 0.1,
+    "withdrawn": 0.05,
+    "dry": 0,
+    "steady": 0,
+    "stoic": 0,
+    "cautious": -0.1,
+    "earnest": -0.15,
+    "warm": -0.25,
+    "gentle": -0.3
+  },
+  "dark": {
+    "_why": "hunger: own hunger 0..100 read as a share (an empty belly is the first push). havenHunger: Haven's hunger level 0 fed, 1 low, 2 nearly bare, 3 the last night: a starving Haven pulls hard, a fed one not at all. grudge: grievance 0..100 against the one it would hurt. seenPer and seenCap: each dark act this person knows of in the last seenDays lowers the line, up to seenCap acts (what they've seen). corruption: corruption 0..100 as a share. blooded: each person they have killed, up to bloodedCap (kills from registerDeath's killerId until w10's villagerKills lands). kit: a dark kit (w10's hook; 0 until it lands). fearHeld: in tribute, how much the victim already fears them, as a share.",
+    "hunger": 0.3,
+    "havenHunger": [
+      0,
+      0.15,
+      0.4,
+      0.7
+    ],
+    "grudge": 0.5,
+    "seenPer": 0.05,
+    "seenCap": 4,
+    "seenDays": 30,
+    "corruption": 0.6,
+    "blooded": 0.15,
+    "bloodedCap": 3,
+    "kit": 0.3,
+    "fearHeld": 0.4
+  },
+  "light": {
+    "_why": "bond: their bond to the one it would hurt (-100..100; only warmth holds them back): kinship and friendship are the strongest brake. trust: their trust in Haven's lead, as a share: a trusted lead keeps people in the light. hall: Haven is fed (hunger level 0): the shared meal holds people together. watched: a share of the people who would see it (the night's wakers for a night act, the bonded at home for a day act), up to watchedCap people: a watched village rarely produces one.",
+    "bond": 0.6,
+    "trust": 0.3,
+    "hall": 0.25,
+    "watched": 0.15,
+    "watchedCap": 3
+  },
+  "kinds": {
+    "loot": {
+      "_why": "At a death: the dead's kept store and their pack lie unclaimed for a night. base: none. rewardPerDay: each day of food (2000 kcal) the store holds pulls this much, up to rewardCap. perGear: each piece of the pack's gear the taker lacks. act: the take needs a clear lean, at the moment (no urge: the chance is one night). minKcal: a store under this is not worth a crime.",
+      "base": 0,
+      "rewardPerDay": 0.15,
+      "rewardCap": 0.6,
+      "perGear": 0.1,
+      "gearCap": 0.3,
+      "act": 0.5,
+      "minKcal": 1000
+    },
+    "tribute": {
+      "_why": "A strong person makes a weaker one pay from their store and work for them. strongerBy: the bully's body (health, age, fighting) must be this many times the victim's. base: a standing cost (it is an everyday cruelty, so it takes a sustained lean). rewardPerDay: each day of food in the victim's store. act: the urge that turns into the first lean. dailyKcal: what the victim pays each dawn while the fear holds. leanFear: the fear each day's lean adds (fear decays 4 a day at dawn, so a bully who keeps leaning keeps it). holdFear: under this fear the victim stops paying. firstFear: the fear the first lean leaves. tellBond: a victim tells the people they are bonded to this much, and the lead if their trust in the lead is at least tellTrust, unless their fear of the bully is at least silentFear. Someone who stood up for the victim watches out for them afterwards: they count as a watcher on any new lean.",
+      "base": -0.3,
+      "strongerBy": 1.25,
+      "rewardPerDay": 0.1,
+      "rewardCap": 0.4,
+      "act": 2.5,
+      "dailyKcal": 400,
+      "leanFear": 6,
+      "holdFear": 25,
+      "firstFear": 35,
+      "tellBond": 25,
+      "tellTrust": 40,
+      "silentFear": 60
+    },
+    "mouths": {
+      "_why": "A hungry Haven's quiet arithmetic: someone argues that the one who eats most for what they bring should go. minLevel: only at Haven hunger 2 (nearly bare) or worse. base: a standing cost (it is a terrible thing to say). act: the urge at which they say it to the lead (an evening ask). actNight: if Haven keeps feeding everyone and the hunger holds, the urge at which they drive that person out in the night themselves.",
+      "base": -0.2,
+      "minLevel": 2,
+      "act": 1.5,
+      "actNight": 5
+    },
+    "status": {
+      "_why": "A Haven task lead held by someone else, wanted by a person whose own road is to lead or to prove themselves. base: a standing cost. reward: the place itself. merit: a coveter at least meritBy times as able at the work as the holder has a fair road: it pulls on the light side by meritLight. act: the urge at which they push the holder out of the place. deniedUrge: the urge a refused merit claim adds (being passed over feeds the dark).",
+      "base": -0.2,
+      "reward": 0.35,
+      "meritBy": 1.15,
+      "meritLight": 0.35,
+      "act": 4,
+      "deniedUrge": 0.75
+    }
+  },
+  "standUp": {
+    "_why": "The light verb: someone who knows stands up to the one doing it. bond: their bond to the one being hurt. courage: by temperament (the bold and the earnest speak, the anxious keep quiet). fear: their own fear of the doer, as a share, holds them back. act: the lean that makes them speak.",
+    "bond": 0.8,
+    "fear": 0.8,
+    "act": 0.4,
+    "courage": {
+      "bold": 0.35,
+      "earnest": 0.3,
+      "intense": 0.25,
+      "warm": 0.2,
+      "prickly": 0.2,
+      "stoic": 0.15,
+      "steady": 0.1,
+      "gentle": 0.05,
+      "dry": 0.05,
+      "restless": 0.05,
+      "sardonic": 0.05,
+      "mischievous": 0.05,
+      "cautious": -0.1,
+      "withdrawn": -0.1,
+      "fidgety": -0.1,
+      "anxious": -0.25
+    }
+  },
+  "price": {
+    "_why": "The price in canon (proposal C): corruption on the doer always (it is what the act does to them); for everyone who knows, trust drag (bond with the doer) and fear of the doer; a witnessed act is a crime: in a healthy village (cannibalNorm exile) it opens a case the moot tries (betrayal.js openCase; the moot can exile), each knower counting caseBelief against the accused. A starving or corrupted village does not try it (the line moved). charge: the case's charge.",
+    "loot": {
+      "corruption": 6,
+      "drag": 12,
+      "fear": 0,
+      "charge": "theft",
+      "caseBelief": 12
+    },
+    "tribute": {
+      "corruption": 4,
+      "drag": 15,
+      "fear": 10,
+      "charge": "intimidation",
+      "caseBelief": 10
+    },
+    "mouths": {
+      "corruption": 10,
+      "drag": 25,
+      "fear": 15,
+      "charge": "assault",
+      "caseBelief": 18
+    },
+    "status": {
+      "corruption": 5,
+      "drag": 15,
+      "fear": 8,
+      "charge": null,
+      "caseBelief": 0
+    },
+    "player": {
+      "_why": "The lead sending a mouth away: corruption on the lead, and each of that person's friends (affinity at least friendMin) trusts the lead trustDrag less.",
+      "corruption": 8,
+      "trustDrag": 15,
+      "friendMin": 20
+    }
+  }
+}

@@ -2,10 +2,10 @@
 // system: haven-life
 // description: Haven's social life as the play loop's evening decisions (ledger C12, Steve 2026-12-15: "So many social mechanics."; and C13, the Table seat and titans' musters). The classic screens reach these through "Everyone at Haven" (the beats row, the Haven panel, the person card, the chat box, the feast sheet, the grave markers). This layer gathers the same decisions, with the classic's own authored words, as data the play loop draws one at a time and the play-loop bot answers: what Haven is waiting on you for (asks), the people at Haven and what you can do with each (people), and what you can call the whole fire to (gatherings). Every choice runs the game's own function, the one the classic button runs. Nothing here decides an outcome.
 // provides:
-//   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, a justice confrontation
+//   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, fewer mouths in a famine and a merit claim on a place (darkPulls.js), a justice confrontation
 //   - havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice
-//   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each
-//   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, amends, mediate, support, rally, confront, their request, a use-name)
+//   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each (a hold Haven knows of is the line: darkPersonLine)
+//   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, stand up to whoever holds them in fear, amends, mediate, support, rally, confront, their request, a use-name)
 //   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName)
 //   - havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter, bigger bins (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); the Table (its seat, standing once the Table is set, and backing someone for it); a located titan (the war council, Haven's commitment, arming the allies, the chaos road)
 //   - havenGatherDo(id, arg) -> {ok, why}
@@ -26,6 +26,7 @@
 //   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
 //   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, reliefHuntPlan, aidRunnerPreview, monsterNoun, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo, storageBuildOffer, startStorageBuild
 //   - startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, npcMood, npcNeeds, trustTone, personActivityLine
+//   - darkPendingMouths, darkAnswerMouths, darkPendingMerit, darkAnswerMerit, darkPersonLine, darkPersonKnown, darkStandUp
 //   - hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink
 //   - callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
 //   - villageLadder, feastBundleBuyOut, ladderCapstones, ladderCapstoneReady, ladderCapstoneDelivered, ladderDeliverCapstone, answerNationalChoice, _leaguePoolRate, nomadDrive.pendingChoice/changedTap/pendingVillageEncounter/villageTap
@@ -319,6 +320,30 @@
         return { eyebrow: `${who} is challenging your lead`, text: `"Let ME run the ${task}. People listen to me. You know they do."`, choices: [ch('yield', `Let them lead ${task}`), ch('stand', 'Hold your ground')] };
       },
       answer: (G, c, o) => (o === 'yield' ? G.yieldChallenge(c.cid) : G.standGround(c.cid)) },
+    // FEWER MOUTHS (darkPulls.js): in famine someone argues the one who
+    // eats most for what they bring should go. Feeding everyone is a real
+    // answer, and its cost is said.
+    { kind: 'mouths', when: G => (G.darkPendingMouths ? G.darkPendingMouths() : null),
+      ask: (G, p) => {
+        const nm = id => (G.firstRef ? G.firstRef(id) : G.displayName(id));
+        const cap = t => String(t).charAt(0).toUpperCase() + String(t).slice(1);
+        const brings = p.brings == null ? '' : p.brings > 0 ? ` and bring in about ${num(p.brings)}` : ' and bring in nothing';
+        return { eyebrow: 'A hungry Haven', text: `${cap(nm(p.by))} says Haven can't carry ${nm(p.mouth)} through this: "They eat about ${num(p.eats)} kcal a day${brings}."`,
+          choices: [ch('feed', 'Haven feeds everyone', `About ${num(p.eats)} kcal a day from the stores, and a grudge against you`),
+            ch('send', 'Send them away', 'Into the hunger. You carry it, and their friends trust you less')] };
+      },
+      answer: (G, p, c) => G.darkAnswerMouths(c) },
+    // MERIT FOR A PLACE (darkPulls.js): a better hand asks to run the work.
+    { kind: 'merit', when: G => (G.darkPendingMerit ? G.darkPendingMerit() : null),
+      ask: (G, p) => {
+        let task = p.task;
+        try { task = (((G.delegateTasks()[p.task] || {}).name) || task).toLowerCase(); } catch (e) { console.warn('[havenLife] merit task', e && e.message); }
+        const nm = id => (G.firstRef ? G.firstRef(id) : G.displayName(id));
+        const cap = t => String(t).charAt(0).toUpperCase() + String(t).slice(1);
+        return { eyebrow: `A place on merit: the ${task}`, text: `${cap(nm(p.by))} asks to run it. "I'm better at it than ${nm(p.holder)}. Ask anyone who's worked beside us."`,
+          choices: [ch('give', 'Let them run it', 'The one running it now goes back to the crews'), ch('keep', 'Keep it as it is', 'They were passed over')] };
+      },
+      answer: (G, p, c) => G.darkAnswerMerit(c) },
     // Village justice: someone confronts you about what you've done.
     { kind: 'justice', when: G => {
         try { for (const vid of residents(G)) if (G.justicePendingConfront && G.justicePendingConfront(vid)) return { vid }; } catch (e) { console.warn('[havenLife] justice', e && e.message); }
@@ -389,6 +414,8 @@
         try { line = this.personActivityLine ? this.personActivityLine(vid) : ''; } catch (e) { console.warn('[havenLife] activity', e && e.message); }
         let tone = '';
         try { tone = this.trustTone ? this.trustTone(vid) : ''; } catch (e) { console.warn('[havenLife] tone', e && e.message); }
+        // A hold Haven knows of (darkPulls.js) is the row's line: "Each day: ...".
+        try { const dl = this.darkPersonLine ? this.darkPersonLine(vid) : ''; if (dl) line = dl; } catch (e) { console.warn('[havenLife] dark line', e && e.message); }
         out.push({ vid, name: this.displayName(vid), line: strip(line), tone: strip(tone), acts: this.havenPersonActs(vid) });
       }
       return out;
@@ -436,6 +463,8 @@
           out.push({ id: 'comfort', label: 'Comfort', sub: mood === 'grieving' ? 'They are grieving' : 'They are scared', ok: true, opts: opts.map(o => ({ id: o.id, label: strip(o.label), sub: strip(o.desc) })) });
         }
       } catch (e) { console.warn('[havenLife] comfort', e && e.message); }
+      // STAND UP TO THEM (darkPulls.js): a hold you know of can be broken.
+      try { const dk = G.darkPersonKnown ? G.darkPersonKnown(vid) : {}; if (free && dk.payer) out.push({ id: 'standup', label: `Stand up to ${G.firstRef ? G.firstRef(dk.payer) : G.displayName(dk.payer)}`, sub: `${G.firstRef ? G.firstRef(vid) : G.displayName(vid)} stops paying; they will hold it against you`, ok: true }); } catch (e) { console.warn('[havenLife] standup', e && e.message); }
       try { if (free && G.canMakeAmends && G.canMakeAmends(vid) && ((G.state.village.amendsDay || {})[vid] !== day())) out.push({ id: 'amends', label: 'Make amends', sub: 'Own what you did', ok: true }); } catch (e) { console.warn('[havenLife] amends', e && e.message); }
       try { if (free && (G.state.village.conflicts || []).find(x => !x.resolved && x.known && (x.a === vid || x.b === vid))) out.push({ id: 'mediate', label: 'Mediate', sub: 'Their quarrel', ok: true }); } catch (e) { console.warn('[havenLife] mediate', e && e.message); }
       try {
@@ -467,6 +496,7 @@
       }
       if (actId === 'comfort') return { ok: !!G.comfort(vid, arg), arg };
       if (actId === 'amends') return { ok: !!G.makeAmends(vid) };
+      if (actId === 'standup') return { ok: !!G.darkStandUp(vid, G.villagerId) };
       if (actId === 'mediate') return { ok: !!G.mediateConflict(vid) };
       if (actId === 'support') return { ok: !!G.askSupport(vid) };
       if (actId === 'rally') return { ok: !!G.rallyVillage() };

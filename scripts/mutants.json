@@ -12512,6 +12512,162 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "villager-dark-seen-hidden-truth",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: what a person has seen is only what Haven could know (darkKnow), never the acts nobody saw",
+   "file": "src/js/darkPulls.js",
+   "find": "        for (const r of D(this).known) {",
+   "replace": "        for (const r of D(this).acts) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-bond-ignored",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: a bond to the one an act would hurt holds the person back",
+   "file": "src/js/darkPulls.js",
+   "find": "      if (target && target !== vid) light += sub('bond',",
+   "replace": "      if (false) light += sub('bond',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-haven-hunger-ignored",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: a starving Haven pulls hard",
+   "file": "src/js/darkPulls.js",
+   "find": "      dark += add('havenHunger', n((Dk.havenHunger || [])[clamp(level, 0, 3)]));",
+   "replace": "      void Dk;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-no-witness-case",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls, the witness rule: a seen act in a healthy village opens a case for the moot",
+   "file": "src/js/darkPulls.js",
+   "find": "      if (ks.length && P.charge) {",
+   "replace": "      if (false && ks.length && P.charge) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-loot-takes-nothing",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: the one who loots the dead's kept store takes it before it reaches Haven",
+   "file": "src/js/darkPulls.js",
+   "find": "        const taken = this.ownStoreTake(dead, Infinity);",
+   "replace": "        const taken = [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-ambushed-store-lost",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: the ambushed are dead too, and leave what they kept to Haven",
+   "file": "src/js/darkPulls.js",
+   "find": "    return _osl.call(this, vid, how === 'ambushed' ? 'killed' : how);",
+   "replace": "    return _osl.call(this, vid, how);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-labour-off",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls, labour by fear: what the fearful keep of their work goes to the one they fear",
+   "file": "src/js/darkPulls.js",
+   "find": "        return _osa.call(this, h.by, kcal, kind);",
+   "replace": "        return _osa.call(this, vid, kcal, kind);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-line-unknown",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls, if you don't know it doesn't show: the people sheet names a hold only once the lead knows of it",
+   "file": "src/js/darkPulls.js",
+   "find": "      if (h && (h.known || []).indexOf(me) >= 0) out.payer = h.by;",
+   "replace": "      if (h) out.payer = h.by;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-standup-hollow",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls, the light verb: standing up to a bully ends the hold",
+   "file": "src/js/darkPulls.js",
+   "find": "        const d = D(this), h = d.tribute[victim];",
+   "replace": "        const d = D(this), h = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-merit-closed",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls, the light road: a better hand asks for a Haven lead on merit",
+   "file": "src/js/darkPulls.js",
+   "find": "        if (fair && !d.pendingMerit) {",
+   "replace": "        if (false && fair && !d.pendingMerit) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-feed-cost-hidden",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: Haven feeds everyone is a real choice with its cost shown",
+   "file": "src/js/havenLife.js",
+   "find": "          choices: [ch('feed', 'Haven feeds everyone', `About ${num(p.eats)} kcal a day from the stores, and a grudge against you`),",
+   "replace": "          choices: [ch('feed', 'Haven feeds everyone'),",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-send-free",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: sending a mouth away costs the lead corruption and the friends' trust",
+   "file": "src/js/darkPulls.js",
+   "find": "        for (const f of friends) { try { this.bumpTrust(f, -n(P.trustDrag), 'sent their friend away'); } catch (e) { warn('lead drag', e); } }",
+   "replace": "        void friends;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
   }
  ]
 }
