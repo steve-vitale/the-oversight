@@ -25,8 +25,9 @@
 //   - areaActions() -> [{label, cx, cy, kind}]: everything this area offers, one spot per action, from cellActions
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs
 //   - areaDo(cx, cy, label, extra) -> {ok, ran} | {ok:false, ui}: run a place action by its label (the classic cell buttons and the play loop both use it); Talk, Garden, Set up camp and Leave the village need their own screen
-//   - counterOptions() -> {item, idx, more, clock, needs, options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so
-//   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway: the counter's real engine calls
+//   - counterOptions() -> {item, idx, more, clock, needs, options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
+//   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway | hands (i = season|cook|smoke|off, the standing choice): the counter's real engine calls
+//   - counterHandsTurn() -> {done:{butcher,cook,preserver,shell}, shelved, hands:[vid]}: at each part's turn (resolveAssignments), residents at Haven free this part do the counter's obvious work at their own skill and spend their next part on it (a HAVEN_CHORE cook objective)
 //   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble
 //   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then the fire (placeLoreHearFire); each telling carries voice {shared} or {shared:false, lang, tongue, words}: a teller you share no words with tells it in their tongue and you hear it (langExposureGain)
 //   - placeSkillActions() -> [{id, name, desc, context, available, why}]: the bearer's own actions out of a fight (the classic ability bar's explore/field/camp entries: occupation skills, learned skills, System abilities)
@@ -42,6 +43,7 @@
 //   - risk_is_learned: Steve 2026-12-15, "Risk is learned, not given. It's a historical calc based only on survivor accounts." placeRisk reads only state.placeAccounts, added after the fact: a fight the bearer lived through there (tbEnd not lost), a monster seen there and walked away from (journeyLeg), an animal that hurt the bearer there and the bearer lived (animalTurn/huntAnimal), a person's body found there or a fallen bearer brought home from there (journeyLeg arrival, recoverBearer). A death nobody survived adds nothing until the body is found. Accounts fade with age; a place where monsters keep turning up counts more. No terrain odds.
 //   - own_actions: a character's skills reach the play loop as offers only they get (placeSkillActions); social actions stay in the conversation, targeted ones in the classic bar
 //   - fire_in_their_tongue: a fire telling from someone you share no words with is in their own tongue (foreignLine/renderForeign, never auto-translated) and is heard (langExposureGain); the food they carried shows without words
+//   - counter_hands: Steve 2026-12-17, "We want the player making decisions, not just grinding out resources constantly." Free residents clean (butcher skill), cook or smoke (cook/preserver skill, by the standing choice), shell and shelve; never lumps, unknown flesh, materials, bonded items or keepsakes; only while the bearer is at Haven; no cost in the bearer's time and nothing watched (code: counterHandsTurn, handsPlan, askSpecialist opts.hands)
 //   - one_dispatch: the play loop's screen and the sim bots choose through areaDo / counterDo / journeyWalk / fireEvening, so a bot plays exactly what a player can press (Steve 2026-12-15: "Thresholds need to be determined by good simulation")
 //   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking), except with a monster or an animal here: then the steps are real microMove steps it answers, and a fight stops the action
 //   - lessons_are_the_codex: Steve 2026-12-15, "A place should teach other stuff, again see the original built game." A place's lessons are the codex's own entries (plants, animals, trees, monsters, their strikes and counters, recipes, techniques, people) read before and after the time spent there; level-0 entries are bookkeeping; what is learned at Haven, or across a move that was not a walk, is credited to no place.
@@ -331,6 +333,100 @@
       const key = (tv ? tv + ':' : '') + (plans[i].names || []).join('>');
       if (keys.has(key)) { plans.splice(i, 1); i--; } else keys.add(key);
     }
+  }
+
+  // ---------- Haven's hands at the counter ----------
+  // Steve 2026-12-17: "We want the player making decisions, not just
+  // grinding out resources constantly." The counter's obvious work (clean a
+  // carcass, shell nuts, cook or smoke meat and plants that need the fire,
+  // shelve what is finished) is done by residents at Haven who are free, at
+  // their own skill, as their own part's work. The player keeps one standing
+  // choice (how meat is kept, or "leave it to me") and every decision about
+  // food nobody knows: lumps, unknown flesh, eating raw, the road, materials.
+  const HANDS_MODES = [
+    { id: 'season', label: 'Hands: by the season', detail: 'Meat cooked now, smoked when a hard season is coming' },
+    { id: 'cook', label: 'Hands: cook it', detail: 'Meat cooked, to eat soon' },
+    { id: 'smoke', label: 'Hands: smoke it', detail: 'Meat smoked, to keep' },
+    { id: 'off', label: 'Leave the counter to me', detail: 'Nobody touches it but you' },
+  ];
+  const HAND_TICKS = { butcher: 8, cook: 8, preserver: 8, shell: 4 }; // what the same work costs the bearer
+  function handsMode() {
+    const m = ((G.state.village || {}).counterHands || {}).mode;
+    return HANDS_MODES.some(x => x.id === m) ? m : 'season';
+  }
+  function bearerAtHaven() {
+    const v = G.state.village || {};
+    return !!(G.map && G.map.px === (v.px ?? 4) && G.map.py === (v.py ?? 4));
+  }
+  // The work this item needs that a resident may do without asking you, or null.
+  function handTask(it, mode) {
+    if (!it || it.bonded || it.lump || (it.units ?? 1) <= 0) return null;
+    try {
+      if (G.isKeepsake && G.isKeepsake(it)) return null;
+      if (G.isPrepMaterial && G.isPrepMaterial(it)) return null;
+      if (G.isSpoiled && G.isSpoiled(it)) return null;
+      const mid = String(it.plantId || '').replace(/^meat_/, '');
+      if (mid && G.monsterMeatGated && G.monsterMeatGated(mid) && !(G.monsterFoodSafe && G.monsterFoodSafe(mid))) return null;
+    } catch (e) { console.warn('[journeys] hand task', e); return null; }
+    if (it.foodState === 'carcass') return 'butcher';
+    if (it.foodKind === 'nut' && it.foodState === 'in_shell') return 'shell';
+    if (it.edible === false) return null;
+    const keep = mode === 'smoke' || (mode === 'season' && !!(G.hardSeasonAhead && G.hardSeasonAhead()));
+    if (it.foodKind === 'meat' && (it.foodState === 'cleaned' || it.undercooked)) return keep ? 'preserver' : 'cook';
+    if (it.foodKind === 'meat' && it.foodState === 'cooked') return keep ? 'preserver' : null;
+    if (it.rawKcal || (it.needsCooking && it.diseaseRisk)) return 'cook';
+    return null;
+  }
+  // Residents at Haven free this part: alive, well, not sheltering, not on
+  // an order, a lead or the garden today, not out, not in a conversation,
+  // and with nothing of their own under way (objective idle or done).
+  function freeHands() {
+    const v = G.state.village || {};
+    const d = G.state.scholar.day;
+    const out = [];
+    for (const id of v.roster || []) {
+      try {
+        if (!(G.gardenKeeperReady ? G.gardenKeeperReady(id) : id !== G.villagerId)) continue;
+        if ((v.away || {})[id] || (v.assignments || {})[id]) continue;
+        if (Object.values(v.taskLeads || {}).includes(id)) continue;
+        if (v.gardenKeeper === id && v.gardenKeeperDay === d) continue;
+        if ((v.homeCookDay || {})[id] === d) continue;
+        if (G.isEngaged && G.isEngaged(id)) continue;
+        const o = G.objOf ? G.objOf(id) : null;
+        if (o && o.kind && o.kind !== 'idle' && o.state !== 'done') continue;
+        out.push(id);
+      } catch (e) { console.warn('[journeys] free hands', e); }
+    }
+    return out;
+  }
+  function handSkill(id, task) {
+    if (task === 'shell') return 1;
+    const p = (G.villagePeople ? G.villagePeople() : []).find(x => x.id === id);
+    return p ? G.specialistSkill(p, task) : 0;
+  }
+  // Who takes which item now: [{idx, task, vid}], each hand within one
+  // part's time, the best hand for each task first.
+  function handsPlan() {
+    const mode = handsMode();
+    if (mode === 'off' || !bearerAtHaven() || !G.prepStash) return [];
+    const st = G.prepStash();
+    const hands = freeHands();
+    if (!hands.length) return [];
+    const left = {};
+    for (const id of hands) left[id] = (G.TIME && G.TIME.TICKS_PER_PART) || 128;
+    const plan = [];
+    st.forEach((it, idx) => {
+      const task = handTask(it, mode);
+      if (!task) return;
+      const cost = HAND_TICKS[task];
+      const best = hands.map(id => ({ id, k: handSkill(id, task) }))
+        .filter(h => h.k > 0 && left[h.id] >= cost)
+        .sort((a, b) => b.k - a.k || String(a.id).localeCompare(String(b.id)))[0];
+      if (!best) return;
+      left[best.id] -= cost;
+      plan.push({ idx, task, vid: best.id });
+    });
+    return plan;
   }
 
   Object.assign(G, {
@@ -692,8 +788,12 @@
       if (!G.prepStash || !G.atCamp || !G.atCamp()) return null;
       const stash = G.prepStash();
       const spoiled = it => { try { return !!(G.isSpoiled && G.isSpoiled(it)); } catch (e) { console.warn('[journeys] spoiled', e); return false; } };
+      // What Haven's hands will see to this part is not yours to press.
+      let plan = [];
+      try { plan = handsPlan(); } catch (e) { console.warn('[journeys] hands plan', e); }
+      const theirs = new Set(plan.map(p => p.idx));
       const order = (G.stashUrgency ? G.stashUrgency() : stash.map((it, idx) => ({ it, idx })))
-        .filter(o => o.it && !spoiled(o.it) && !(G.isFinishedFood && G.isFinishedFood(o.it)));
+        .filter(o => o.it && !spoiled(o.it) && !(G.isFinishedFood && G.isFinishedFood(o.it)) && !theirs.has(o.idx));
       const ready = stash.filter(it => it && G.isFinishedFood && G.isFinishedFood(it) && !spoiled(it) && !it.bonded && (it.units ?? 1) > 0);
       // Into the pantry only when it would put something there. A full
       // pantry is said on the counter, never offered as a button that does
@@ -701,7 +801,10 @@
       let room = Infinity;
       try { if (G.pantryCapKcal && G.pantryKcal) room = G.pantryCapKcal() - G.pantryKcal(); } catch (e) { console.warn('[journeys] pantry room', e); }
       const fits = ready.filter(it => (it.kcalEach || 0) * (it.units ?? 1) <= room);
-      const putAway = fits.length ? { verb: 'putaway', idx: -1, label: 'Into the pantry', detail: fits.length === 1 ? (G.itemDisplayName ? G.itemDisplayName(fits[0]) : 'Food') : fits.length + ' finished' } : null;
+      const shelving = fits.length && handsMode() !== 'off' && bearerAtHaven() && freeHands().length > 0;
+      const putAway = fits.length && !shelving ? { verb: 'putaway', idx: -1, label: 'Into the pantry', detail: fits.length === 1 ? (G.itemDisplayName ? G.itemDisplayName(fits[0]) : 'Food') : fits.length + ' finished' } : null;
+      const mode = handsMode();
+      const hands = { mode, waiting: plan.length + (shelving ? fits.length : 0), names: [...new Set(plan.map(p => p.vid))].map(id => G.displayName ? G.displayName(id) : 'Someone'), modes: HANDS_MODES.filter(m => m.id !== mode).map(m => ({ verb: 'hands', idx: m.id, label: m.label, detail: m.detail })) };
       const full = ready.length && !fits.length ? `The pantry is full. ${ready.length === 1 ? 'This stays' : ready.length + ' finished batches stay'} on the counter until there is room.` : '';
       // The batch row: honest counts of what each verb will touch.
       const batch = [];
@@ -728,7 +831,10 @@
           if (prev.sets > 0) batch.push({ verb: 'pemmican', idx: -1, label: `Make pemmican (${prev.bars} bar${prev.bars === 1 ? '' : 's'})`, detail: 'Keeps for months' });
         }
       } catch (e) { console.warn('[journeys] pemmican', e); }
-      if (!order.length) return (putAway || batch.length || full) ? { item: null, idx: -1, more: 0, clock: '', needs: '', options: [], batch, putAway, full } : null;
+      // The standing choice sits with the counter's other choices.
+      const anything = putAway || batch.length || full || hands.waiting;
+      batch.push(...hands.modes);
+      if (!order.length) return (anything) ? { item: null, idx: -1, more: 0, clock: '', needs: '', options: [], batch, putAway, full, hands } : null;
       const { it, idx } = order[0];
       const options = [];
       const opt = (verb, label, detail, vid, blocked) => options.push({ verb, idx, label, detail: detail || '', vid: vid || null, blocked: blocked || null });
@@ -772,7 +878,65 @@
         }
       }
       if (it.foodKind === 'fat' && it.foodState === 'raw') opt('render', 'Render', '12 ticks · keeps ~3 months');
-      return { item: it, idx, more: order.length - 1, clock: G.stashClock ? G.stashClock(it) : '', needs: G.prepNeeds ? G.prepNeeds(it) : '', options, batch, putAway, full };
+      return { item: it, idx, more: order.length - 1, clock: G.stashClock ? G.stashClock(it) : '', needs: G.prepNeeds ? G.prepNeeds(it) : '', options, batch, putAway, full, hands };
+    },
+    // Haven's hands work the counter at the turn of the part (called once
+    // from resolveAssignments). Each hand spends their next part on it
+    // (their objective is a cook chore, so they are not out gathering and
+    // the hall's racks do not count them twice). -> {done, shelved, hands}
+    counterHandsTurn() {
+      const res = { done: {}, shelved: 0, hands: [] };
+      if (G.over || (G.inCombat && G.inCombat())) return res;
+      const plan = handsPlan();
+      const st = G.prepStash ? G.prepStash() : [];
+      const used = new Set();
+      const items = plan.map(p => ({ it: st[p.idx], task: p.task, vid: p.vid }));
+      for (const p of items) {
+        const idx = st.indexOf(p.it);
+        if (idx < 0) continue;
+        let ok = false;
+        try {
+          if (p.task === 'shell') ok = !!G.shellNuts(idx, st, { hands: true });
+          else ok = !!G.askSpecialist(p.vid, idx, st, p.task, { hands: true });
+        } catch (e) { console.warn('[journeys] hands ' + p.task, e); }
+        if (ok) { res.done[p.task] = (res.done[p.task] || 0) + 1; used.add(p.vid); }
+      }
+      // A carcass cleaned this part waits for the next part's cook (the plan
+      // was made before the work). Finished food onto the pantry shelves, where there is room.
+      const free = freeHands();
+      if (handsMode() !== 'off' && bearerAtHaven() && (used.size || free.length)) {
+        const shelver = used.size ? [...used][0] : free[0];
+        for (let i = st.length - 1; i >= 0; i--) {
+          const it = st[i];
+          try {
+            if (!it || it.bonded || (G.isKeepsake && G.isKeepsake(it)) || (G.isSpoiled && G.isSpoiled(it))) continue;
+            if (!G.isFinishedFood(it) || !Number.isSafeInteger(it.units ?? 1) || (it.units ?? 1) <= 0 || !Number.isFinite(it.kcalEach)) continue;
+            if (!G.pantryAdd(it)) continue;
+            st.splice(i, 1);
+            // Shelved under your standing word: your gift, as Into the pantry is.
+            if (G._creditPantryGift) G._creditPantryGift(it, it.kcalEach * (it.units ?? 1));
+            res.shelved++;
+            used.add(shelver);
+          } catch (e) { console.warn('[journeys] hands shelve', e); }
+        }
+      }
+      const v = G.state.village || {}, d = G.state.scholar.day;
+      for (const id of used) {
+        try {
+          const o = G.objOf(id);
+          Object.assign(o, { kind: 'HAVEN_CHORE', chore: 'cook', purpose: 'chore', state: 'indoor', indoor: true, partsLeft: 2, counterHands: d });
+          (v.homeCookDay = v.homeCookDay || {})[id] = d;
+        } catch (e) { console.warn('[journeys] hands part', e); }
+      }
+      res.hands = [...used];
+      if (used.size && bearerAtHaven()) {
+        const words = { butcher: 'cleaned', cook: 'cooked', preserver: 'smoked', shell: 'shelled' };
+        const did = Object.entries(res.done).map(([t, n]) => n + ' ' + words[t]).concat(res.shelved ? [res.shelved + ' onto the pantry shelves'] : []);
+        const names = res.hands.map(id => G.displayName ? G.displayName(id) : 'Someone');
+        G.say(`🍳 ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]} work${names.length > 1 ? '' : 's'} the counter: ${did.join(', ')}.`);
+      }
+      v.counterHandsLast = { day: d, part: G.dayPart, done: res.done, shelved: res.shelved, hands: res.hands.length };
+      return res;
     },
     counterDo(verb, i, vid) {
       // The counter's verbs take the stash they index into.
@@ -803,6 +967,14 @@
         case 'pemmican': return G.makePemmican(st);
         case 'packfood': return G.takePrepFood(i);
         case 'stage': return G.stageForPrep();
+        case 'hands': {
+          const m = HANDS_MODES.find(x => x.id === i);
+          if (!m) { console.warn('[journeys] hands: unknown mode ' + i); return null; }
+          const v = G.state.village;
+          v.counterHands = Object.assign(v.counterHands || {}, { mode: m.id, day: G.state.scholar.day });
+          G.say(m.id === 'off' ? 'The counter is yours alone: nobody at Haven touches it.' : `Haven's hands will see to the counter: ${m.detail.charAt(0).toLowerCase() + m.detail.slice(1)}.`);
+          return null;
+        }
         case 'putaway':
           // The pantry is in the hall: walk in through the real door first.
           if (G.havenStoresAccess && G.havenStoresAccess() === 'none' && !G.state.scholar.insideHaven && G.enterBuilding) G.enterBuilding();

@@ -5368,6 +5368,34 @@
     }
    ],
    "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "food-counter-hands-skill",
+   "area": "food",
+   "why": "Haven's hands clean, cook and smoke at their own skill: with the skill gate gone anyone free does the butcher's and cook's work at the counter, and the carcass never reaches the bearer",
+   "file": "src/js/journeys.js",
+   "find": ".filter(h => h.k > 0 && left[h.id] >= cost)",
+   "replace": ".filter(h => left[h.id] >= cost)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-counter-hands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "food-counter-hands-free-time",
+   "area": "food",
+   "why": "a resident's counter work is their part, not the bearer's: if the hands path falls through to the ask path, the bearer pays 8 ticks per item and learns by watching work they never saw",
+   "file": "src/js/food.js",
+   "find": "      if (hands) return true;",
+   "replace": "      ;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-counter-hands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
   }
  ]
 }

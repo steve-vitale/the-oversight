@@ -16,6 +16,10 @@ const K = require('./lib'), T = K.reporter('counter pantry room');
     G.state.activeContest = null; G.pendingEncounter = false; G.pendingMonsterId = null;
     v.pantry = []; v.pantryKcal = 0;
     G.map.px = v.px ?? 4; G.map.py = v.py ?? 4;
+    // The bearer's own Into the pantry: Haven's hands are told to leave the
+    // counter alone (with hands free they shelve it themselves; that is
+    // scripts/godpath/test-counter-hands.js).
+    G.counterDo('hands', 'off');
     s.prepStash.push({ name: 'Stinging Nettle', plantId: 'stinging_nettle', foodKind: 'plant', foodState: 'cooked', edible: true, safe: true, units: 4, kcalEach: 17, kg: 0.05, spoilDay: s.day + 5 });
     return s;
   };
