@@ -9005,10 +9005,10 @@
   {
    "id": "assign-standing-skip-own-work",
    "area": "brain",
-   "why": "on a day the person did the task as their own objective, the ask must not be paid a second time (w9 asked for this mutant: the doubled output must kill it)",
+   "why": "on a day the person did a once-a-day task (a hunt) as their own objective, the ask must not be paid a second time (w9 asked for this mutant: the doubled output must kill it)",
    "file": "src/js/game.js",
-   "find": "        if (wt && wt.day === today && wt.task === a.task) { if (a.lastDay !== today) workedN++; a.lastDay = today; a.lastPart = partKey; continue; }",
-   "replace": "        if (false) { continue; }",
+   "find": "        if (STANDING_ONCE_A_DAY.includes(a.task) && wt && wt.day === today && wt.task === a.task) {",
+   "replace": "        if (false) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-standing-asks.js"
@@ -9079,6 +9079,20 @@
    "file": "src/js/game.js",
    "find": "      return a.lastPart !== today * 4 + (this.dayPart || 0);",
    "replace": "      return this.dayPart >= 2 && a.lastDay !== today;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-asks.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18: an ask stands until the player changes it, the person refuses, or they cannot. Steve 2026-12-17: \"We want the player making decisions, not just grinding out resources constantly.\""
+  },
+  {
+   "id": "assign-standing-away-part",
+   "area": "brain",
+   "why": "a part the person spends out on their own run is that run, not a second, abstract part of the ask",
+   "file": "src/js/game.js",
+   "find": "        if ((v.away || {})[vid]) continue; // out on a trip of their own: that is the part's work",
+   "replace": "        ;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-standing-asks.js"

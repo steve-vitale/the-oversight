@@ -61,11 +61,19 @@ const K = require('./lib'), T = K.reporter('standing asks');
     T.ok('a standing water day brings a carry for each part, up to the cistern', calls.length === 3 && got > carry && got <= cap && got >= Math.min(cap, 2 * carry), `carry ${carry} cap ${cap} got ${got}`);
   }
 
-  // The day's own work counts once (w9: the stamp at commitment).
+  // Their own work counts once (w9: the stamp at commitment). A part spent
+  // out on their own run is that part's work; back home, the ask goes on.
   calls.length = 0;
-  G.state.village.workedToday[R] = { day: G.state.scholar.day, task: 'water' };
-  day();
-  T.ok('a day they fetched water as their own trip: no second, abstract part', calls.length === 0 && G.state.village.assignments[R].lastDay === G.state.scholar.day - 1, JSON.stringify(calls));
+  {
+    const v = G.state.village;
+    v.workedToday[R] = { day: G.state.scholar.day, task: 'water' };
+    v.away[R] = { nx: 0, ny: 0, purpose: 'water', sinceDay: G.state.scholar.day, sincePart: 0, duration: 2 };
+    for (const p of [0, 1]) { G.dayPart = p; G.resolveAssignments(); }
+    delete v.away[R];
+    G.dayPart = 2; G.resolveAssignments(); G.state.scholar.day++; G.dayPart = 0;
+  }
+  T.ok('a day with their own water run: the parts out are the run, the part at home is the ask', calls.length === 1 && calls[0].part === 2, JSON.stringify(calls));
+  calls.length = 0;
   G.state.village.workedToday[R] = { day: G.state.scholar.day, task: 'forage' };
   day();
   T.ok('a day their trip was something else: the ask is worked each part', calls.length === 3, JSON.stringify(calls));
@@ -77,6 +85,10 @@ const K = require('./lib'), T = K.reporter('standing asks');
     calls.length = 0;
     day(); day();
     T.ok('a standing hunt: once a day, at the turn into night', calls.length === 2 && calls.every(c => c.part === 2 && c.task === 'hunt'), JSON.stringify(calls));
+    calls.length = 0;
+    G.state.village.workedToday[R] = { day: G.state.scholar.day, task: 'hunt' };
+    day();
+    T.ok('a day they hunted as their own objective: no second, abstract hunt', calls.length === 0 && G.state.village.assignments[R].lastDay === G.state.scholar.day - 1, JSON.stringify(calls));
     G.state.village.assignments[R] = keep;
   }
 

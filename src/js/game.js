@@ -6858,13 +6858,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // binds them to it all day (villager-brain assignFeedCandFor), so it
       // is worked each part, a part of work at the rate the per-part asks
       // always had; work with a once-a-day shape (a hunt's stalk, the racks,
-      // the garden's keeping) once, at the turn into night. On a day the
-      // person did the task as their own objective (v.workedToday, stamped
-      // when they commit to it), that was the day's work.
+      // the garden's keeping) once, at the turn into night. A part they
+      // spend out on a trip of their own is not worked here (that trip is
+      // the part's work, and it brings its own haul home); a once-a-day ask
+      // is not worked on a day they did that task as their own objective
+      // (v.workedToday, stamped when they commit to it: a hunt's stalk once).
       // (Once a day for everything left Haven short: wood for the hearth's
       // boiling and water came in at a third of the rate, and in the 16-seed
       // panel the capable bearer was under 15% water on 39% of days against
-      // 16%.)
+      // 16%. Skipping the whole day after one own water run still brought
+      // about half the water: one run is one carry.)
       const today = this.state.scholar.day || 0;
       const partKey = today * 4 + (this.dayPart || 0);
       let workedN = 0;
@@ -6898,8 +6901,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           delete asg[vid]; continue;
         }
         const wt = (v.workedToday || {})[vid];
-        if (wt && wt.day === today && wt.task === a.task) { if (a.lastDay !== today) workedN++; a.lastDay = today; a.lastPart = partKey; continue; }
-        if ((v.away || {})[vid]) continue; // out on a trip of their own: the ask waits
+        if (STANDING_ONCE_A_DAY.includes(a.task) && wt && wt.day === today && wt.task === a.task) { if (a.lastDay !== today) workedN++; a.lastDay = today; a.lastPart = partKey; continue; }
+        if ((v.away || {})[vid]) continue; // out on a trip of their own: that is the part's work
         // A copy: the resolver may redirect the day's work (prodThrottle),
         // which must not rewrite the standing ask.
         try { this.resolveOneAssignment(vid, Object.assign({}, a)); } catch (e) { console.warn('[assign] resolve', e); delete asg[vid]; continue; }
