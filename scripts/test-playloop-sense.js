@@ -3,8 +3,8 @@
 // 2026-12-17, evidence/2026-12-17/sense-review; Steve 2026-12-17: "ver few
 // things in this should be 'dice3 driven"). Each check stages what the
 // screen shows and asserts what the bot presses:
-//  1. an unaware monster, fit and with people beside you (or a beast you
-//     have stood against): first strike;
+//  1. an unaware monster, fit, of a kind your side has beaten (the player's
+//     memory of the last fight with it): first strike;
 //  2. a monster the screen does not draw (lurking) is not answered at all;
 //  3. an unaware monster at the day's place, the pantry short: the place is
 //     worked beside it (the risk a player takes); a full pantry: left;
@@ -45,7 +45,7 @@ function monsterP(sd, o) {
   const sc = { day: 4, health: o.hp == null ? 90 : o.hp };
   const P = {
     calls,
-    over: () => false, inCombat: () => false, part: () => 0,
+    over: () => false, inCombat: () => false, part: () => 0, playerMonster: () => o.here || null,
     st: () => ({ scholar: sc, village: { party: o.party || [] }, codex: { monsters: o.codex || {} }, journey: o.journey || null }),
     status: () => ({ pantryDays: o.days == null ? 4 : o.days }),
     standoffRead: () => sd,
@@ -58,33 +58,55 @@ function monsterP(sd, o) {
 }
 
 (async () => {
-  // 1. First strike.
+  // 1. First strike: at a kind your side has beaten (the player's memory).
   {
     const sd = { mid: 'gallowdeer', name: 'Gallowdeer', aware: 'unaware', shown: true };
-    const a = monsterP(sd, { party: ['v1'] }), ca = {};
+    const beat = () => ({ plKinds: { gallowdeer: 'beaten' } });
+    const a = monsterP(sd, {}), ca = beat();
     const ra = S.handleMonster(a, ca);
-    ok('unaware, fit, a companion beside you: the bot strikes first', ra === 'fight' && a.calls[0] === 'strike' && ca.plFirstStrikes === 1, JSON.stringify({ ra, calls: a.calls }));
-    const b = monsterP(sd, { codex: { gallowdeer: { roundsSeen: 3 } } }), cb = {};
-    ok('unaware, alone, a beast you have stood against: strikes first', S.handleMonster(b, cb) === 'fight' && b.calls[0] === 'strike');
-    const c = monsterP(sd, {}), cc = {};
-    ok('unaware, alone, never fought it: no first strike', S.handleMonster(c, cc) !== 'fight' && !c.calls.includes('strike'), JSON.stringify(c.calls));
-    const d = monsterP(Object.assign({}, sd, { aware: 'watching' }), { party: ['v1'] });
-    ok('it has seen you: no first strike', S.handleMonster(d, {}) !== 'fight' && !d.calls.includes('strike'));
-    const e = monsterP(sd, { party: ['v1'], hp: 40 });
-    ok('hurt: no first strike', S.handleMonster(e, {}) !== 'fight' && !e.calls.includes('strike'));
-    const f = monsterP(Object.assign({}, sd, { aware: 'lost' }), { party: ['v1'] });
-    ok('it lost you: first strike', S.handleMonster(f, {}) === 'fight' && f.calls[0] === 'strike');
+    ok('unaware, fit, a kind beaten before: the bot strikes first', ra === 'fight' && a.calls[0] === 'strike' && ca.plFirstStrikes === 1, JSON.stringify({ ra, calls: a.calls }));
+    const b = monsterP(sd, { party: ['v1'], codex: { gallowdeer: { roundsSeen: 3 } } }), cb = {};
+    ok('unaware, someone beside you, a kind only stood against: no first strike', S.handleMonster(b, cb) !== 'fight' && !b.calls.includes('strike'), JSON.stringify(b.calls));
+    const b2 = monsterP(sd, {}), cb2 = { plKinds: { gallowdeer: 'hurt' } };
+    ok('unaware, a kind that hurt you last time: no first strike', S.handleMonster(b2, cb2) !== 'fight' && !b2.calls.includes('strike'));
+    process.env.PL_STRIKE_WIDE = '1';
+    let w;
+    try { const pw = monsterP(sd, { party: ['v1'] }); w = [S.handleMonster(pw, {}), pw.calls[0]]; } finally { delete process.env.PL_STRIKE_WIDE; }
+    ok('PL_STRIKE_WIDE=1 keeps the old read (someone beside you)', w[0] === 'fight' && w[1] === 'strike', JSON.stringify(w));
+    const d = monsterP(Object.assign({}, sd, { aware: 'watching' }), {});
+    ok('it has seen you: no first strike', S.handleMonster(d, beat()) !== 'fight' && !d.calls.includes('strike'));
+    const e = monsterP(sd, { hp: 40 });
+    ok('hurt: no first strike', S.handleMonster(e, beat()) !== 'fight' && !e.calls.includes('strike'));
+    const f = monsterP(Object.assign({}, sd, { aware: 'lost' }), {});
+    ok('it lost you: first strike', S.handleMonster(f, beat()) === 'fight' && f.calls[0] === 'strike');
     // The read decides, never a coin; the fun laws' forced arm (w13,
     // PLAYLOOP_FORCE_STANDOFF) still forces one answer, once.
-    const g = noCoin(() => S.handleMonster(monsterP(sd, { party: ['v1'] }), {}));
+    const g = noCoin(() => S.handleMonster(monsterP(sd, {}), beat()));
     ok('the first strike draws no coin', g.r === 'fight' && g.used === 0, JSON.stringify(g));
+    // The memory: how the fight went, read once it is over.
+    const KP = (o) => ({ inCombat: () => false, over: () => !!o.over, playerMonster: () => o.here || null,
+      st: () => ({ scholar: { villagerId: o.vid || 'b1', health: o.hp == null ? 80 : o.hp }, village: { roster: new Array(o.roster == null ? 10 : o.roster).fill('x') } }) });
+    const kind = (o) => { const c = {}; S.kindBegan(KP({}), c, 'gallowdeer'); return [S.kindOver(KP(o), c), (c.plKinds || {}).gallowdeer]; };
+    ok('the memory: gone, everyone home, the bearer above half: beaten', kind({}).join() === 'beaten,beaten');
+    ok('the memory: someone lost: hurt', kind({ roster: 9 })[1] === 'hurt');
+    ok('the memory: the bearer fell: hurt', kind({ vid: 'b2' })[1] === 'hurt');
+    ok('the memory: under half health: hurt', kind({ hp: 40 })[1] === 'hurt');
+    ok('the memory: it is still on the place: hurt', kind({ here: { id: 'gallowdeer' } })[1] === 'hurt');
+    ok('the memory: nothing begun, nothing read', S.kindOver(KP({}), {}) === null);
+    // Wired: the standoff reads how the last one went before it strikes again.
+    const cw = beat();
+    const w1 = S.handleMonster(monsterP(sd, {}), cw);
+    const p2 = monsterP(sd, { here: { id: 'gallowdeer' }, hp: 90 });
+    const w2 = S.handleMonster(p2, cw);
+    ok('the memory, wired: struck, and it was still there after: the next one is not struck', w1 === 'fight' && w2 !== 'fight' && !p2.calls.includes('strike') && cw.plKinds.gallowdeer === 'hurt', JSON.stringify({ w1, w2, kinds: cw.plKinds }));
     const was = process.env.PLAYLOOP_FORCE_STANDOFF;
     try {
       process.env.PLAYLOOP_FORCE_STANDOFF = '0:strike';
-      const h = monsterP(sd, {}), ch = {};
-      const hs = [S.handleMonster(h, ch), S.handleMonster(monsterP(sd, {}), ch)];
+      // (the forced fight leaves it on the place: the memory reads it as hurt)
+      const h = monsterP(sd, { here: { id: 'gallowdeer' } }), ch = {};
+      const hs = [S.handleMonster(h, ch), S.handleMonster(monsterP(sd, { here: { id: 'gallowdeer' } }), ch)];
       process.env.PLAYLOOP_FORCE_STANDOFF = '0:leave';
-      const k = monsterP(sd, { party: ['v1'] }), ck = {};
+      const k = monsterP(sd, {}), ck = beat();
       const kl = S.handleMonster(k, ck);
       ok('the forced standoff: strike once where the read would leave, leave where it would strike', hs[0] === 'fight' && hs[1] !== 'fight' && ch.forced_PLAYLOOP_FORCE_STANDOFF === 4 && kl === 'leave' && !k.calls.includes('strike'), JSON.stringify({ hs, kl }));
     } finally { if (was == null) delete process.env.PLAYLOOP_FORCE_STANDOFF; else process.env.PLAYLOOP_FORCE_STANDOFF = was; }

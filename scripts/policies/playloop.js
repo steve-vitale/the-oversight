@@ -201,10 +201,15 @@ function chooseKind(P, ctx, st) {
 //   there for a player: nothing is done about it. It may still spring its
 //   ambush; that is the game's, not a choice.
 // - Drawn and it has not seen you ("Hasn't seen you", "Can't see you"):
-//   strike first when you are fit and not facing an unknown alone, that is
-//   with someone beside you or having stood against its kind before (the
-//   codex's rounds seen). The old test compared the label with 0 and never
-//   fired (0 first strikes in 32 runs).
+//   strike first when you are fit and it is a kind your side has beaten
+//   before (the last fight with its kind ended with it gone, nobody lost and
+//   the bearer above half health: the player's own memory, plKinds, which
+//   outlives the bearer). The old test compared the label with 0 and never
+//   fired (0 first strikes in 32 runs). The first fix struck at anything
+//   unseen with someone beside you or a kind ever stood against: 1,279
+//   first strikes in 32 runs, and Haven lost 12 villages and ended with 477
+//   people against the old bot's 8 and 807 (no first strike: 6 and 665;
+//   seeds 61001-61032). PL_STRIKE_WIDE=1 keeps that read for an A/B.
 // - At the day's own place, when it is not on you (unseen, afraid, or
 //   keeping to its ground) and the pantry is short, the place is worked
 //   beside it: the risk a player takes for food (Steve 2026-12-14: the
@@ -225,10 +230,34 @@ function standsAgainstBefore(P, mid) {
   const e = (((P.st().codex || {}).monsters) || {})[mid];
   return !!(e && (e.roundsSeen || 0) > 0);
 }
-function strikeFirstReads(P, sd) {
+function strikeFirstReads(P, sd, ctx) {
   const s = P.st().scholar || {}, v = P.st().village || {};
   if (!UNSEEN[sd.aware] || (s.health || 0) < STRIKE_HP) return false;
-  return (v.party || []).length >= 1 || standsAgainstBefore(P, sd.mid);
+  if (process.env.PL_STRIKE_WIDE === '1') return (v.party || []).length >= 1 || standsAgainstBefore(P, sd.mid);
+  return ((ctx && ctx.plKinds) || {})[sd.mid] === 'beaten';
+}
+// How the last fight with a kind went, as the player saw it: begun at the
+// standoff (struck or caught), read when the fight is over. Beaten: it is
+// not on the place any more, the bearer lives above half health and the
+// village has everyone it had. Anything else: hurt.
+const KIND_HURT = 0.5;
+function rosterNow(P) { return ((P.st().village || {}).roster || []).length; }
+function kindBegan(P, ctx, mid) {
+  const s = P.st().scholar || {};
+  ctx.plKindFight = { mid, vid: s.villagerId, hp0: s.health || 0, roster: rosterNow(P) };
+}
+function kindOver(P, ctx) {
+  const k = ctx.plKindFight;
+  if (!k || P.inCombat()) return null;
+  ctx.plKindFight = null;
+  const s = P.st().scholar || {};
+  let here = null;
+  try { here = P.playerMonster ? P.playerMonster() : null; } catch (e) { note(ctx, 'kind here: ' + e.message); }
+  const died = s.villagerId !== k.vid || P.over();
+  const good = !died && rosterNow(P) >= k.roster && !(here && here.id === k.mid) && (s.health || 0) >= 100 * KIND_HURT;
+  (ctx.plKinds || (ctx.plKinds = {}))[k.mid] = good ? 'beaten' : 'hurt';
+  bump(ctx, good ? 'plKindBeaten' : 'plKindHurt');
+  return good ? 'beaten' : 'hurt';
 }
 function workBesideReads(P, ctx, sd) {
   const t = ctx.plToday, j = P.st().journey;
@@ -254,16 +283,17 @@ function handleMonster(P, ctx) {
   // The fun laws' branch arm (PLAYLOOP_FORCE_STANDOFF, forcedOnce) still
   // forces strike or leave once; no roll is drawn either way.
   const forced = forcedOnce(P, ctx, 'PLAYLOOP_FORCE_STANDOFF');
-  if (forced === 'strike' || (!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd))) { bump(ctx, 'plFirstStrikes'); P.standoffStrike(); return 'fight'; }
+  kindOver(P, ctx);
+  if (forced === 'strike' || (!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd, ctx))) { bump(ctx, 'plFirstStrikes'); kindBegan(P, ctx, sd.mid); P.standoffStrike(); return 'fight'; }
   if (!forced && process.env.PL_WORKNEAR !== '0' && workBesideReads(P, ctx, sd)) { bump(ctx, 'plWorkNear'); return 'work'; }
   const go = P.standoffGoPlan();
   if (go && go.kind === 'walk') {
     const r = P.standoffWalkOut();
-    if (P.inCombat()) { bump(ctx, 'plCaught'); return 'fight'; }
-    if (!r || !r.ok) { const b = P.standoffMove('back'); if (P.inCombat()) { bump(ctx, 'plCaught'); return 'fight'; } if (!b || !b.ok) return 'stuck'; }
+    if (P.inCombat()) { bump(ctx, 'plCaught'); kindBegan(P, ctx, sd.mid); return 'fight'; }
+    if (!r || !r.ok) { const b = P.standoffMove('back'); if (P.inCombat()) { bump(ctx, 'plCaught'); kindBegan(P, ctx, sd.mid); return 'fight'; } if (!b || !b.ok) return 'stuck'; }
   } else if (go && go.kind === 'caught') {
     const b = P.standoffMove('back');
-    if (P.inCombat()) { bump(ctx, 'plCaught'); return 'fight'; }
+    if (P.inCombat()) { bump(ctx, 'plCaught'); kindBegan(P, ctx, sd.mid); return 'fight'; }
     if (!b || !b.ok) return 'stuck';
   }
   bump(ctx, 'plMonsterLeft');
@@ -1618,7 +1648,7 @@ const playloop = {
   upkeep(Game, ctx) {
     const P = surface(Game);
     try {
-      if (!P.inCombat()) strangerOver(P, ctx);
+      if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); }
       readNight(P, ctx);
       if (P.over() || P.inCombat()) return;
       answerOffer(Game, P, ctx);
@@ -1643,7 +1673,7 @@ const playloop = {
   daily(Game, ctx) {
     const P = surface(Game);
     try {
-      if (!P.inCombat()) { strangerOver(P, ctx); answerOffer(Game, P, ctx); }
+      if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); answerOffer(Game, P, ctx); }
       if (ctx.plToday) continueDay(P, ctx);
       else strandedHome(P, ctx);
       if (P.journeyAtHome() && !P.st().journey) {
@@ -1668,7 +1698,7 @@ const playloop = {
     const was = P.inCombat();
     let r;
     try { r = P.fightInPlace() ? choiceFight(P, ctx) : capable.fight(Game, ctx); } catch (e) { note(ctx, 'fightInPlace: ' + e.message); r = capable.fight(Game, ctx); }
-    if (was && !P.inCombat()) strangerOver(P, ctx);
+    if (was && !P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); }
     if (was) afterFight(P, ctx); // only when this press ended a fight
     return r;
   },
@@ -1692,4 +1722,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, FOOD_ACTS } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS } };

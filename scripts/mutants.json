@@ -5724,8 +5724,8 @@
    "area": "instruments",
    "why": "the first strike decided by the old 25% coin rather than the read (unaware, fit, a companion or a beast stood against before); test-playloop-sense.js must see no coin drawn",
    "file": "scripts/policies/playloop.js",
-   "find": "(!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd))",
-   "replace": "(!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd) && rnd() < 0.25)",
+   "find": "(!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd, ctx))",
+   "replace": "(!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd, ctx) && rnd() < 0.25)",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -7208,6 +7208,62 @@
     }
    ],
    "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-strike-any-party",
+   "area": "instruments",
+   "why": "play-loop first strike (review 2026-12-17 item 1, re-measured): struck at anything unseen with someone beside, Haven lost 12 villages and ended with 477 people against 8 and 807 (seeds 61001-61032); a player strikes first at a kind their side has beaten; test-playloop-sense.js must see no strike on a kind only stood against",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return ((ctx && ctx.plKinds) || {})[sd.mid] === 'beaten';",
+   "replace": "  return (v.party || []).length >= 1 || standsAgainstBefore(P, sd.mid);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-playloop-kind-unread",
+   "area": "instruments",
+   "why": "play-loop first strike (review 2026-12-17 item 1, re-measured): struck at anything unseen with someone beside, Haven lost 12 villages and ended with 477 people against 8 and 807 (seeds 61001-61032); a player strikes first at a kind their side has beaten; the standoff must read how the last fight with the kind went",
+   "file": "scripts/policies/playloop.js",
+   "find": "  kindOver(P, ctx);\n  if (forced === 'strike'",
+   "replace": "  if (forced === 'strike'",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-playloop-kind-roster-ignored",
+   "area": "instruments",
+   "why": "play-loop first strike (review 2026-12-17 item 1, re-measured): struck at anything unseen with someone beside, Haven lost 12 villages and ended with 477 people against 8 and 807 (seeds 61001-61032); a player strikes first at a kind their side has beaten; a fight that cost someone is not a kind beaten",
+   "file": "scripts/policies/playloop.js",
+   "find": "rosterNow(P) >= k.roster && ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "id": "instruments-playloop-kind-not-begun",
+   "area": "instruments",
+   "why": "play-loop first strike (review 2026-12-17 item 1, re-measured): struck at anything unseen with someone beside, Haven lost 12 villages and ended with 477 people against 8 and 807 (seeds 61001-61032); a player strikes first at a kind their side has beaten; a first strike must be remembered",
+   "file": "scripts/policies/playloop.js",
+   "find": "bump(ctx, 'plFirstStrikes'); kindBegan(P, ctx, sd.mid);",
+   "replace": "bump(ctx, 'plFirstStrikes');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
   }
  ]
 }
