@@ -1,5 +1,21 @@
 # Survival levers and investigation register
 
+## The body's ledgers held to their limits (2026-12-18, agent/w14)
+
+The broken-build search's exploit detector caught the player's own numbers
+past their limits (evidence/2026-12-17/broken-builds). Fixed at the source;
+proved by `scripts/test-food-body-caps.js` (quick) with failing controls and
+the `body-*` mutants.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| A field cost on an empty belly | game.js doAction('forage') sweep, cupboard and stash pry, cellInteract thorns and shifting rubble | the cost ran the bar negative (-50 from 10 kcal; -17 seen after fieldDo:patch), deepening the night's starvation deficit | spends what the belly holds and stops at 0, like every other paid action; hunger past empty is the night's starvation |
+| Letting an ability go that raised a cap | game.js recomputeActiveSynergies -> settleBodyCaps | Survivor let go left 110 of 100 health; Deep Reserves let go left 12,000 kcal on a 2,400 cap | only when a cap fell (a gained ability never trims a body already past a cap): health is held to the new maximum; the belly to its new cap, and the kcal over it are said aloud as burned away [needs-eyes: losing banked food when the bank shrinks is a design call] |
+| A carcass past the pack's capacity | exploit-detector pack check | flagged over_cap (a 30 kg pirarucu on a 24 kg pack) | not a defect: a kill is never refused and its haul is paid by the burden tier (engine/calories.js burdenTier, 'straining' from 95%, Steve 2026-10-06 "weight is a calorie tax"); the detector leaves carcass weight out and still flags any other overload |
+
+Not covered: a relic's `health.max_add` lost on unequip, or a buff that
+raised a cap expiring, do not pass through recomputeActiveSynergies.
+
 ## Water and upkeep are people's work (2026-12-17, agent/w11)
 
 Steve 2026-12-17, verbatim: "yeah upkeep houldnt be numbers ut a refletion
