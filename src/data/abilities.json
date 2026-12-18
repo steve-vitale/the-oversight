@@ -3882,7 +3882,7 @@
   {
     "id": "hoarders_interest",
     "name": "Hoarder's Interest",
-    "description": "Your stored pantry resources generate 5% per day as bonus calories, compounding. Patience is an engine.",
+    "description": "Each dawn the stores earn interest into the bins: 2.5% of the pantry, +1.25% for each other miser ability you hold, up to 10%. Every holder earns on the same stores, and it compounds day on day. Needs 1,000 kcal stored; stops at the bins' room.",
     "flavor": "INTEREST! ON GRAIN! THE ECONOMY IS REAL AND IT IS HUNGRY FOR YOUR PATIENCE.",
     "role": "payoff",
     "slotRole": "sustain",
@@ -3898,8 +3898,8 @@
       "Thief: acquire capital by any means."
     ],
     "deepening": {
-      "2": "1.5% per day.",
-      "3": "2% per day."
+      "2": "The rate does not rise with practice; it rises with the miser abilities you hold.",
+      "3": "Still the miser count: seven miser abilities reach the 10% ceiling."
     },
     "lane": "magic",
     "rarity": "uncommon",

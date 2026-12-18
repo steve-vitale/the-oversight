@@ -10353,6 +10353,45 @@
      "cmd": "scripts/godpath/test-trial-cues-lures.js"
     }
    ]
+  },
+  {
+   "id": "hoarder-card-flat-rate",
+   "area": "abilities",
+   "why": "the Hoarder's Interest card states the rate the payout uses (2.5% alone), not a flat 5%",
+   "file": "src/data/abilities.json",
+   "find": "2.5% of the pantry, +1.25% for each other miser ability",
+   "replace": "5% of the pantry, +1.25% for each other miser ability",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hoarder-interest-parity.js"
+    }
+   ]
+  },
+  {
+   "id": "hoarder-pay-off-card",
+   "area": "abilities",
+   "why": "the payout matches the card: 5% x assemblyMult capped at 10%",
+   "file": "src/js/buildarounds.js",
+   "find": "const rate = Math.min(0.1, 0.05 * assemblyMult(game, 'miser', who === 'player' ? null : who));",
+   "replace": "const rate = Math.min(0.1, 0.06 * assemblyMult(game, 'miser', who === 'player' ? null : who));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hoarder-interest-parity.js"
+    }
+   ]
+  },
+  {
+   "id": "hoarder-deepening-false-rate",
+   "area": "abilities",
+   "why": "the deepening text does not promise a level-up rate the payout never reads",
+   "file": "src/data/abilities.json",
+   "find": "\"2\": \"The rate does not rise with practice; it rises with the miser abilities you hold.\"",
+   "replace": "\"2\": \"1.5% per day.\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hoarder-interest-parity.js"
+    }
+   ]
   }
  ]
 }
