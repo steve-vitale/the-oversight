@@ -147,6 +147,7 @@ function note(ctx, msg) { (ctx.plErrors = ctx.plErrors || []).push(msg); if (ctx
 // cast in 32 runs, review 2026-12-17). Where the place offers a cast (water
 // here and a line in the pack, fieldChoices.js), a day out fishes it.
 const FOOD_ACTS = { forage: ['Forage', 'Fish', 'Search'], hunt: ['Stalk', 'Hunt', 'Fish', 'Forage'], explore: ['Search', 'Fish', 'Forage'], visit: [], tend: [] };
+const PACK_ROAD_KCAL = 2000; // under a day of road food in the pack
 const MAX_TRIES = 4;     // the same action at one place before moving on
 const TURN_BACK = 1;     // turn home once the day reaches midday (day part 1), as the screen's "back by" plans it
 
@@ -744,6 +745,19 @@ function finishAtHome(P, ctx) {
   ctx.plSkillHere = {};
   wearGear(P, ctx);
   useSkills(P, ctx, 'home');
+  counterHome(P, ctx);
+}
+// The counter, by what the village needs (w13, 2026-12-17: 79% of home
+// picks were "Into the pantry", most of them pressed again after the
+// pantry refused it; w6 probe, 32 runs: 16,361 counter presses, 11,363 of
+// them put-aways, and only 5,556 changed the counter or pantry): raw food is made food first; unknown monster flesh is
+// tested when the pantry is short (food Haven may need); finished food goes
+// to the pantry, and when the pantry will not take it the bearer packs
+// road food if the pack is light. A press that changes nothing is not
+// pressed again: the bot moves on, as a player does.
+function counterHome(P, ctx) {
+  const H = havenView(P);
+  const day = (P.st().scholar || {}).day || 0;
   for (let i = 0; i < 16 && !P.over(); i++) {
     const c = P.counterOptions();
     if (!c) break;
@@ -754,16 +768,22 @@ function finishAtHome(P, ctx) {
     // Q34 (agent decision 2026-12-16): with the season about to turn (the
     // dawn and the fire say so), meat is smoked for keeping, not cooked.
     const winter = !!P.hardSeasonAhead();
-    const pick = by('clean') || by('askclean') || (winter && (by('smoke') || by('asksmoke'))) || by('cook') || by('shell') || by('sortask') || by('sort') || by('test') || c.putAway;
+    const refused = ctx.putawayRefusedDay === day;
+    const packKcal = ((P.st().scholar || {}).inventory || []).reduce((t, it) => t + (it && !it.needsCooking && (it.kcalEach || 0) > 0 ? (it.kcalEach || 0) * (it.units || 1) : 0), 0);
+    const road = refused && packKcal < PACK_ROAD_KCAL ? (c.batch || []).find(o => o.verb === 'packfood') : null;
+    const pick = by('clean') || by('askclean') || (winter && (by('smoke') || by('asksmoke'))) || by('cook') || by('shell') || by('sortask') || by('sort') || by('test')
+      || (H.days < AFFORD_DAYS && by('meattest')) || (!refused && c.putAway) || road;
     if (!pick) break;
     if (pick.blocked) bump(ctx, 'plCounterBlocked');
     const before = JSON.stringify(c.options.map(o => o.verb)) + c.idx + (c.more || 0);
     const stash0 = stashKey(P);
     P.counterDo(pick.verb, pick.idx, pick.vid);
     bump(ctx, 'plCounter'); bump(ctx, 'plCounter_' + pick.verb);
-    if (stashKey(P) !== stash0) bump(ctx, 'plCounterChanged');
+    const changed = stashKey(P) !== stash0;
+    if (changed) bump(ctx, 'plCounterChanged');
+    if (pick.verb === 'putaway' && !changed) { ctx.putawayRefusedDay = day; bump(ctx, 'plPutawayRefused'); continue; }
     const after = P.counterOptions();
-    if (after && JSON.stringify(after.options.map(o => o.verb)) + after.idx + (after.more || 0) === before && pick.verb !== 'putaway') break;
+    if (!changed && after && JSON.stringify(after.options.map(o => o.verb)) + after.idx + (after.more || 0) === before) break;
   }
 }
 
@@ -1572,4 +1592,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, FOOD_ACTS } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks }, dawn: { restAtDawn, dayOut }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, FOOD_ACTS } };

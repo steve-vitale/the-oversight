@@ -74,6 +74,20 @@ function monsterP(sd, o) {
     ok('hurt: no first strike', S.handleMonster(e, {}) !== 'fight' && !e.calls.includes('strike'));
     const f = monsterP(Object.assign({}, sd, { aware: 'lost' }), { party: ['v1'] });
     ok('it lost you: first strike', S.handleMonster(f, {}) === 'fight' && f.calls[0] === 'strike');
+    // The read decides, never a coin; the fun laws' forced arm (w13,
+    // PLAYLOOP_FORCE_STANDOFF) still forces one answer, once.
+    const g = noCoin(() => S.handleMonster(monsterP(sd, { party: ['v1'] }), {}));
+    ok('the first strike draws no coin', g.r === 'fight' && g.used === 0, JSON.stringify(g));
+    const was = process.env.PLAYLOOP_FORCE_STANDOFF;
+    try {
+      process.env.PLAYLOOP_FORCE_STANDOFF = '0:strike';
+      const h = monsterP(sd, {}), ch = {};
+      const hs = [S.handleMonster(h, ch), S.handleMonster(monsterP(sd, {}), ch)];
+      process.env.PLAYLOOP_FORCE_STANDOFF = '0:leave';
+      const k = monsterP(sd, { party: ['v1'] }), ck = {};
+      const kl = S.handleMonster(k, ck);
+      ok('the forced standoff: strike once where the read would leave, leave where it would strike', hs[0] === 'fight' && hs[1] !== 'fight' && ch.forced_PLAYLOOP_FORCE_STANDOFF === 4 && kl === 'leave' && !k.calls.includes('strike'), JSON.stringify({ hs, kl }));
+    } finally { if (was == null) delete process.env.PLAYLOOP_FORCE_STANDOFF; else process.env.PLAYLOOP_FORCE_STANDOFF = was; }
   }
   // 2. Lurking: not drawn, not answered.
   {
@@ -282,6 +296,31 @@ function monsterP(sd, o) {
     const late = fakeTable(130, 2), strong = fakeTable(40, 12);
     ok('the Table: no sit on day 130 at a weak price (the late sit is the shared judgment\'s, not the play loop\'s)', TJ.priceReady(late) === true && PL.field.surface(late).tableJudge() === false);
     ok('the Table: a door at its price is taken on day 40', PL.field.surface(strong).tableJudge() === true);
+  }
+
+  // (w13 2026-12-17) The counter by what the village needs: a put-away the
+  // pantry refuses is not pressed again; road food is packed when the pack
+  // is light; unknown flesh is tested only when the pantry is short.
+  {
+    const home = (o) => {
+      const pressed = [], stash = { n: o.stash || 1 };
+      const P = {
+        over: () => false, hardSeasonAhead: () => false,
+        status: () => ({ pantryDays: o.days, rosterCount: 8 }), view: { pantryKcal: () => 50000 }, havenPeople: () => [],
+        st: () => ({ scholar: { day: 9, health: 90, prepStash: Array.from({ length: stash.n }, (_, i) => ({ name: 'f' + i })), inventory: o.pack || [] }, village: { pantry: [] } }),
+        counterOptions: () => (stash.n > 0 ? { options: o.flesh ? [{ verb: 'meattest', idx: 0 }] : [], idx: 0, putAway: { verb: 'putaway', idx: -1 }, batch: [{ verb: 'packfood', idx: 0 }] } : null),
+        counterDo: (verb) => { pressed.push(verb); if (verb === 'packfood' || (verb === 'putaway' && !o.full)) stash.n--; return { ok: true }; },
+      };
+      const cx = {};
+      S.counterHome(P, cx);
+      return { pressed: pressed.join(','), cx };
+    };
+    const full = home({ days: 8, full: true, stash: 3 }), light = home({ days: 8, full: true, stash: 1, pack: [] });
+    const fed = home({ days: 8, full: true, stash: 2, pack: [{ kcalEach: 900, units: 4 }] });
+    ok('the counter: a put-away the pantry refuses is pressed once, then road food while the pack is light', full.pressed === 'putaway,packfood,packfood,packfood' && light.pressed === 'putaway,packfood' && full.cx.putawayRefusedDay === 9 && full.cx.plPutawayRefused === 1, JSON.stringify([full.pressed, light.pressed]));
+    ok('the counter: a full pack and a full pantry: nothing more is pressed', fed.pressed === 'putaway', fed.pressed);
+    ok('the counter: finished food goes to a pantry that takes it', home({ days: 8, stash: 2 }).pressed === 'putaway,putaway');
+    ok('the counter: unknown flesh is tested when the pantry is short, left when it is deep', home({ days: 2, flesh: true, stash: 1, full: true }).pressed.startsWith('meattest') && !home({ days: 8, flesh: true, stash: 1, full: true }).pressed.includes('meattest'));
   }
 
   // (b, w7 2026-12-17) The build's fight kit: the abilities the build holds,

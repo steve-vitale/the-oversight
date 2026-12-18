@@ -5690,6 +5690,62 @@
      "cmd": "scripts/test-fun-laws.js"
     }
    ]
+  },
+  {
+   "id": "instruments-playloop-putaway-repeat",
+   "area": "instruments",
+   "why": "the counter presses Into the pantry again after the pantry refused it (w13: 79% of home picks were put-aways; 16,361 counter presses in 32 runs, 5,556 that changed anything); test-playloop-sense.js must see a refused put-away pressed once",
+   "file": "scripts/policies/playloop.js",
+   "find": "|| (!refused && c.putAway) || road;",
+   "replace": "|| c.putAway || road;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-road-food-unpacked",
+   "area": "instruments",
+   "why": "with the pantry refusing finished food, the bearer leaves it on the counter instead of packing road food when the pack is light; test-playloop-sense.js must see packfood pressed",
+   "file": "scripts/policies/playloop.js",
+   "find": "    const road = refused && packKcal < PACK_ROAD_KCAL ?",
+   "replace": "    const road = false ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
+  },
+  {
+   "id": "instruments-playloop-firststrike-coin",
+   "area": "instruments",
+   "why": "the first strike decided by the old 25% coin rather than the read (unaware, fit, a companion or a beast stood against before); test-playloop-sense.js must see no coin drawn",
+   "file": "scripts/policies/playloop.js",
+   "find": "(!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd))",
+   "replace": "(!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd) && rnd() < 0.25)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "instruments-playloop-forced-standoff-dropped",
+   "area": "instruments",
+   "why": "the fun laws' forced standoff (PLAYLOOP_FORCE_STANDOFF, w13) no longer forces a strike, so the branch arm measures nothing; test-playloop-sense.js must see the forced strike",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (forced === 'strike' || (!forced",
+   "replace": "  if ((!forced",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ],
+   "mustKill": "Steve: \"Decisions, not chores.\""
   }
  ]
 }
