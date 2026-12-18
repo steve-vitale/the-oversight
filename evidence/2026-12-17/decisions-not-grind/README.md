@@ -78,7 +78,46 @@ Arm: playloop on seeds 33001-33008, the dawn never offering a forage or hunt day
   - The chores law (menus only) moves the wrong way, 61% to 72%, for the same reason: the dead presses had been scored as menu decisions. The press counts above are the honest reading.
   - naive and capable: unchanged (naive 18.2 to 18.19 presses a day; capable does not use the counter card).
 - **B, proposed: standing asks.** An ask stands until the player changes it, the person refuses, or they cannot do it (hurt, away, sheltering, dead). The decision (who does what) stays; the daily re-ask goes. Files: havenLife's ask (w12) and `resolveAssignments` (shared).
-- **C, proposed: Haven's hands take the counter's obvious work.** Residents at Haven shell, clean and shelve, and cook or smoke by one standing choice ("cook it for now" / "put it by"). It is real work that takes their evening, at their own skill's yield; if nobody is free it waits for the player. The player keeps every decision about unknown food (sort, test, nibble, watch, ask), monster meat, eating raw, packing for the road, and the standing choice. Files: journeys.js and food.js (mine), coordinated with w9's villager time.
+- **C, done: Haven's hands work the counter** (lead: "Proposal C: go"). Commits `7786d2852`, `bde00f46c`, `2b743aef2` and the fix `5e7e4154a`.
+  - **The turn.** `counterHandsTurn` in `src/js/journeys.js` runs once at each part's turn, from `resolveAssignments`.
+  - **Who counts as free.** A resident at Haven who:
+    - is well and not sheltering;
+    - has no order, lead or garden day, and is not out;
+    - is not in a conversation, and has an idle or finished objective.
+  - **What they do.** They clean carcasses (butcher skill) and cook or smoke meat and plants that need the fire (cook or preserver skill). They shell nuts and shelve finished food where the pantry has room.
+  - **At their own skill.** The work uses `askSpecialist`'s and `shellNuts`' own transforms, through a new `opts.hands`. It takes none of the bearer's time and teaches nothing by watching. The hand practises.
+  - **A real part, for knife and fire work.** That work holds the hand for their next part: a `HAVEN_CHORE` cook objective plus `homeCookDay`, agreed with w9 so their rack cooks count the hand once. Shelling and shelving are done in passing.
+  - **What the bearer keeps.**
+    - One standing choice on the counter: by the season, cook it, smoke it, or leave the counter to me.
+    - Every decision about food nobody knows: lumps, unknown flesh, eating raw, the road, materials, bonded items, keepsakes.
+    - Nothing happens while the bearer is away from Haven. With nobody free, or nobody skilled, the item stays on the card.
+  - **On the card.** The hands' items are left off, and the card names who will see to them.
+  - **Test:** `scripts/godpath/test-counter-hands.js` (25 checks). Mutants `food-counter-hands-skill`, `food-counter-hands-free-time` and `food-ask-specialist-own-say`: killed.
+  - **A bug I shipped and fixed (`5e7e4154a`).** In `7786d2852` the bearer's own specialist ask said its line through a `say` that called itself, so every player ask overflowed the stack after the item was transformed. Quick caught it (hide-discovery, unrevealed-meat-yield, buildseek). The chores2 and chores3 panels and the first goals-eval ran on the broken ask; they are superseded by chores4 and the goals-eval below. The test now asks a specialist as the bearer, and the mutant restores the bug.
+  - **Two older tests changed on purpose.** `test-counter-pantry-room` and `test-counter-garden` press the bearer's own Into the pantry and clean. They now choose "leave the counter to me" first, and each says why.
+  - **Browser:** `phone/hands-proof.js`, by trusted touch at 390x736 and 390x844, with a prepared counter (labelled). It also covers fix A's full-pantry line. Both pass (18 and 17 taps, no page errors), last run on `a29746dd4` (the fix, merged with garden-revamp-goals). The run found the card scrolling the page 44 px at 390x736 with its list open; the hands and full-pantry lines now show only while the list is shut.
+  - **After** (`D:/owtmp/w13/chores4`, tree `5e7e4154a`, the same 24 runs as before; chores2 and chores3 were on the broken ask):
+
+    | Counter presses, playloop, whole panel | Value |
+    |---|---|
+    | Before C (chores1) | 1,197 |
+    | After C (chores4) | 571 |
+
+    | Counter verb | Before | After |
+    |---|---|---|
+    | shell | 344 | 71 |
+    | cook | 298 | 175 |
+    | Into the pantry | 174 | 71 |
+    | clean | 95 | 62 |
+    | Ask to clean | 68 | 8 |
+    | smoke | 33 | 11 |
+    | test (unknown food) | 146 | 136 |
+
+    - Unknown-food presses barely moved (test 146 to 136), as intended: those decisions stay the bearer's.
+    - The playloop day budget is flat (30.38 to 30.81 presses a day; chores 12.07 to 11.66, decisions 18.31 to 19.15): other presses replaced the counter's in runs that went differently.
+  - **What it costs residents.** A one-seed census (`scratch/hands1.js`, seed 33005, 60 days): the hands held 2 resident parts for playloop, 1 for naive and 0 for capable. Capable barely uses the counter (2 shells, 5 shelvings).
+  - **Why outcomes moved.** They moved in every policy, capable included (Havens kept 2/8 before, 0/8 after; median days 100 to 93), though the hands barely touched capable's runs (capable is the same in chores3 and chores4: it never uses the bearer's ask). That is the run diverging, not the hands' work; on 8 seeds it cannot be read as an effect either way. playloop: wins 4 before, 2 after (4, 2, 3 and 2 across the four panels), Havens kept 75% to 50%, median days 137.5 to 106.5. The gate is goals-eval (screen 16 / confirm 64), below.
+  - **Not cut by C.** Most clean and cook presses remain because the bot works the counter as soon as it is home, before the part turns. It only finds the work gone when a skilled hand is free at that moment.
 - **D-G:** routed to their owners as listed in the table.
 
 ## Limits
