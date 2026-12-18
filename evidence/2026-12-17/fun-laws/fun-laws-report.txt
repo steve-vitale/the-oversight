@@ -1,0 +1,125 @@
+fun laws: 96 panel runs, 48 dice runs, 180 branch runs; policies capable, naive, playloop; every band is proposed
+
+== Ranking: how far each law is from its proposed healthy band (0 = inside) ==
+  dice              gap  2.31  (5/5 readings outside)  diceShare naive days = 0.828 (band 0..0.25); diceShare playloop days = 0.497 (band 0..0.25); diceShare all havenKept = 0.395 (band 0..0.25)
+  pacing            gap  0.63  (5/9 readings outside)  lengthIn naive = 0.188 (band 0.5..1); lengthIn playloop = 0.281 (band 0.5..1); lengthIn capable = 0.313 (band 0.5..1)
+  deadTime          gap  0.43  (2/6 readings outside)  choreShare capable = 0.618 (band 0..0.5); deadDays naive = 0.347 (band 0..0.25)
+  comeback          gap   0.4  (1/3 readings outside)  recovery playloop = 0.779 (band 0.3..0.7)
+  tension           gap  0.36  (8/20 readings outside)  closeCalls naive = 0.1 (band 1..Infinity); closeCalls capable = 0.45 (band 1..Infinity); dangerShare naive = 0.706 (band 0.2..0.6)
+  readableFailure   gap  0.25  (2/6 readings outside)  readableLosses playloop = 0.8 (band 0.9..1); readableLosses capable = 0.85 (band 0.9..1)
+  meaningfulChoice  gap   0.2  (2/19 readings outside)  choiceMatters capable offer = 0.3 (band 0.5..1); pickEvenness playloop standoff = 0.301 (band 0.5..1)
+  variety           gap  0.02  (1/22 readings outside)  winnerContent capable fixed = 0.484 (band 0.5..1)
+  agency            gap     0  (0/4 readings outside)  
+  learnability      gap     0  (0/3 readings outside)  
+  buildDiversity    gap     0  (0/2 readings outside)  
+
+== 1. Meaningful choice (branch arm, 10 days on; noise floor 1.747 from 48 states, mean 2.184) ==
+  capable offer: 10/12 states usable, 3 options; matters 30%; most often best rank0 20%; most often worst rank1 20%; regret 0.441 (0.25 noise floors); own choice reproduced 10/10; options not taken or short 6
+     by option: rank0 best 20% worst 10% of 10, rank1 best 0% worst 20% of 10, rank2 best 20% worst 10% of 10
+  playloop day: 12/12 states usable, 4.83 options; matters 92%; most often best forage 42%; most often worst visit 60%; regret 5.336 (3.05 noise floors); own choice reproduced 9/12; options not taken or short 2
+     by option: explore best 8% worst 33% of 12, forage best 42% worst 17% of 12, hunt best 17% worst 8% of 12, tend best 33% worst 0% of 12, visit best 0% worst 60% of 10
+  playloop offer: 9/12 states usable, 2.89 options; matters 78%; most often best rank1 56%; most often worst rank2 63%; regret 2.019 (1.16 noise floors); own choice reproduced 9/9; options not taken or short 10
+     by option: rank0 best 22% worst 33% of 9, rank1 best 56% worst 22% of 9, rank2 best 13% worst 63% of 8
+  playloop standoff: 12/12 states usable, 2 options; matters 83%; most often best leave 67%; most often worst strike 67%; regret 0.502 (0.29 noise floors); own choice reproduced 12/12; options not taken or short 0
+     by option: leave best 67% worst 17% of 12, strike best 17% worst 67% of 12
+  The bots' own spread of picks (evenness 0-1; always/never taken when offered 10+ times):
+    capable feed: 147 decisions of 179 presses, 2 options, evenness 0.059, top ability 99%, always ability
+    capable offer: 567 decisions of 567 presses, 3.97 options, evenness 0.915, top rank0 37%
+    capable held: 54 decisions of 162 presses, 2 options, evenness 0.229, top fight 96%, always fight
+    capable contest: 1538 decisions of 1628 presses, 3.38 options, evenness 0.957, top c0 33%
+    naive day: 1892 decisions of 1892 presses, 4.74 options, evenness 0.994, top tend 24%
+    naive place: 6921 decisions of 8086 presses, 3 options, evenness 0.552, top hunt 59%, never fill water
+    naive home: 4774 decisions of 5343 presses, 2.92 options, evenness 0.816, top tend 23%, always sort/shell/outside/tend/harvest/clean/raw/takemat, never nibble/rush/watch/keeper/putaway/sow/system/cook
+    naive offer: 338 decisions of 338 presses, 3.93 options, evenness 0.853, top rank0 33%
+    naive contest: 1045 decisions of 1089 presses, 3.38 options, evenness 0.835, top c0 31%
+    naive standoff: 1594 decisions of 1594 presses, 2 options, evenness 1, top strike 51%
+    naive fight: 10324 decisions of 10324 presses, 4.52 options, evenness 0.879, top move 44%
+    naive landmark: 11 decisions of 28 presses, 2 options, evenness 0.994, top invite 55%
+    playloop day: 2327 decisions of 2327 presses, 4.7 options, evenness 0.974, top forage 35%, never tend
+    playloop held: 134 decisions of 586 presses, 2.07 options, evenness 0.466, top fight 83%
+    playloop place: 3562 decisions of 4678 presses, 2.35 options, evenness 0.611, top hunt 49%, never examine/carry/gather fallen/cut down/clear brush/start a fire
+    playloop home: 31818 decisions of 40565 presses, 2.36 options, evenness 0.331, top putaway 79%, always shell/harvest/outside/clean/sortask, never nibble/rush/watch/sow/raw/asksmoke/takemat/system
+    playloop haven: 5097 decisions of 19909 presses, 6.05 options, evenness 0.629, top accept 26%, always opengate/tribute:link_mhfimtp5251, never bow:village_1/muster:village_1/bow:village_0/muster:village_0/bow:village_2/muster:village_2/feud:village_0|village_1/feud:village_0|village_2
+    playloop feed: 164 decisions of 238 presses, 2 options, evenness 0.165, top ability 98%, always ability
+    playloop standoff: 1421 decisions of 1421 presses, 2 options, evenness 0.301, top leave 95%, never strike
+    playloop offer: 624 decisions of 624 presses, 3.96 options, evenness 0.969, top keep 38%
+    playloop fight: 3700 decisions of 5197 presses, 4.58 options, evenness 0.69, top act 54%, never free
+    playloop contest: 1550 decisions of 1626 presses, 3.39 options, evenness 0.818, top c3 35%
+    playloop landmark: 15 decisions of 140 presses, 2 options, evenness 0, top talk 100%, always talk, never invite
+
+== 2. Agency: play against the seed ==
+  fixed landing: days survived play 49% / seed 21% / rest 30%; Haven kept play 46% / seed 19% / rest 35%
+  varied landing: days survived play 36% / seed 27% / rest 36%; Haven kept play 46% / seed 21% / rest 34%
+  fixed: capable outlives naive on 94% of 16 seeds, by 36.4 days [90% 25, 48.5]
+  varied: capable outlives naive on 81% of 16 seeds, by 34.9 days [90% 14.49, 52.5]
+
+== 3. Dice: same world, same player, other dice (nested shares of variance: play / world / dice) ==
+  days          play 43%, world 29%, dice 28% (72 runs, mean 101.25)
+  havenKept     play 40%, world 21%, dice 40% (72 runs, mean 0.38)
+  day30People   play 83%, world 7%, dice 10% (72 runs, mean 13.74)
+  day30Food     play 30%, world 39%, dice 30% (72 runs, mean 70.44)
+  bearerDeaths  play 69%, world 13%, dice 18% (72 runs, mean 4.01)
+  capable: days world 60% dice 40%; havenKept world 41% dice 59%; day30People world 61% dice 39%; day30Food world 62% dice 38%; bearerDeaths world 39% dice 62%; the dice change the people or the pantry by day 2 (median)
+  naive: days world 17% dice 83%; havenKept world - dice -; day30People world 58% dice 42%; day30Food world 59% dice 41%; bearerDeaths world 48% dice 52%; the dice change the people or the pantry by day 2 (median)
+  playloop: days world 50% dice 50%; havenKept world 26% dice 74%; day30People world 20% dice 80%; day30Food world 46% dice 54%; bearerDeaths world 18% dice 82%; the dice change the people or the pantry by day 3 (median)
+
+== 4. Learnability and mastery: the competence ladder ==
+  naive     days median 67.5, Haven kept 3%, won 0, success 3%; new knowledge per day early/mid/late 2.19/1.03/0.62
+  playloop  days median 125, Haven kept 84%, won 13, success 41%; new knowledge per day early/mid/late 2.15/1.23/0.6
+  capable   days median 109.5, Haven kept 38%, won 5, success 19%; new knowledge per day early/mid/late 1.5/0.79/0.55
+  step naive to playloop: median +57.5 days; paired mean 53.2 [90% 44.56, 61.28] over 32 seeds
+  step playloop to capable: median -15.5 days; paired mean -17.5 [90% -27.57, -7.47] over 32 seeds (different surfaces: reported, not a competence step)
+
+== 5. Tension and flow ==
+  capable: danger on 60% of days (early 37%, mid 64%, late 90%); longest calm median 8 days, 14+ calm days in 9% of runs; starving or famine 10% of days
+     signs, share of days: hurt 3%, hungry 6%, thirsty 9%, famine 5%, pantryLow 33%, fight 35%, death 6%
+     lost runs 20: going under for 2 days at the end (median), over 14 days in 0%; close calls 25 against 56 bearer deaths (0.45 per death)
+     fights by phase (count, lost share, HP lost): early 270 2% 6.1; mid 470 4% 9.2; late 127 5% 7.2; abilities held 2.7/5.8/5.6; wave 1.96/4.28/4.96
+  naive: danger on 71% of days (early 66%, mid 72%, late 100%); longest calm median 3.5 days, 14+ calm days in 3% of runs; starving or famine 8% of days
+     signs, share of days: hurt 11%, hungry 7%, thirsty 29%, famine 3%, pantryLow 14%, fight 37%, death 15%
+     lost runs 31: going under for 2 days at the end (median), over 14 days in 0%; close calls 23 against 241 bearer deaths (0.1 per death)
+     fights by phase (count, lost share, HP lost): early 402 13% 14.1; mid 717 13% 14.2; late 9 11% 16.7; abilities held 1.7/3.7/2.7; wave 1.55/2.94/3.2
+  playloop: danger on 63% of days (early 51%, mid 67%, late 72%); longest calm median 8 days, 14+ calm days in 9% of runs; starving or famine 8% of days
+     signs, share of days: hurt 6%, hungry 8%, thirsty 20%, famine 2%, pantryLow 11%, fight 43%, death 11%
+     lost runs 5: going under for 2 days at the end (median), over 14 days in 0%; close calls 70 against 66 bearer deaths (1.06 per death)
+     fights by phase (count, lost share, HP lost): early 262 2% 9.3; mid 585 5% 12; late 86 7% 12.3; abilities held 2.6/5.3/5.7; wave 1.9/4.21/4.96
+
+== 6. Dead time and chores ==
+  capable: dead days 3% (2% counting anything new as live); 45.1 actions, 0.68 menu decisions and 16.53 open presses per day; chores 62% (menus only 99%); routine share of decisions 0%, same routine pick as last time -
+  naive: dead days 35% (14% counting anything new as live); 19.9 actions, 11.27 menu decisions and 0 open presses per day; chores 43% (menus only 43%); routine share of decisions 52%, same routine pick as last time 41%
+  playloop: dead days 1% (1% counting anything new as live); 42.1 actions, 15.3 menu decisions and 10.94 open presses per day; chores 38% (menus only 64%); routine share of decisions 75%, same routine pick as last time 76%
+
+== 7. Readable failure ==
+  capable: bearer deaths 56, warned 100%, cause named 100%; out of the blue: none; lost Havens 20, warned 3+ days before 85% (lead median 15 days)
+  naive: bearer deaths 241, warned 98%, cause named 100%; out of the blue: dehydration 2, sickness 1, the night 1; lost Havens 31, warned 3+ days before 100% (lead median 21 days)
+  playloop: bearer deaths 66, warned 99%, cause named 100%; out of the blue: dehydration 1; lost Havens 5, warned 3+ days before 80% (lead median 9 days)
+
+== 8. Variety and replayability (per policy and landing) ==
+  capable fixed: ends 6 kinds, evenness 0.761 (top Haven lost: scattered 56%); builds 8 (top hunter 31%); regions 1, seasons 1; content distance 0.525; content seen 242.5 ids, catalogue share 50% (successful runs 48% of 3)
+  capable varied: ends 4 kinds, evenness 0.811 (top Haven lost: scattered 56%); builds 9 (top forager 19%); regions 6, seasons 7; content distance 0.542; content seen 230 ids, catalogue share 52% (successful runs 55% of 3)
+  naive fixed: ends 2 kinds, evenness 1 (top Haven lost: scattered 50%); builds 6 (top no named build 63%); regions 1, seasons 1; content distance 0.546; content seen 214.5 ids, catalogue share 42% (successful runs - of 0)
+  naive varied: ends 3 kinds, evenness 0.756 (top Haven lost: scattered 63%); builds 7 (top no named build 38%); regions 6, seasons 7; content distance 0.59; content seen 186 ids, catalogue share 38% (successful runs 40% of 1)
+  playloop fixed: ends 3 kinds, evenness 0.932 (top won 50%); builds 8 (top socialite 31%); regions 1, seasons 1; content distance 0.48; content seen 236 ids, catalogue share 53% (successful runs 52% of 8)
+  playloop varied: ends 3 kinds, evenness 0.862 (top table: downgraded 56%); builds 6 (top shieldbearer 31%); regions 6, seasons 7; content distance 0.467; content seen 253 ids, catalogue share 56% (successful runs 55% of 5)
+
+== 9. Build diversity among successful runs (won, or Haven kept to the cap) ==
+  all: 20 successful (18 won): 8 builds, top socialite 25%, effective 6.69; ability-set distance 0.595
+  capable: 6 successful: 5 builds, top survivalist 33%, effective 4.76
+  naive: 1 successful: 1 builds, top no named build 100%, effective 1
+  playloop: 13 successful: 6 builds, top forager 31%, effective 4.98
+
+== 10. Comeback and recovery (bad turns: bearer died, famine began, a fifth of the people lost, bearer under 20 HP) ==
+  capable: 74 bad turns, recovered 31%, fatal within 21 days 37%; bearer died 40 (48%), famine 36 (0%), people lost 18 (6%), near death 22 (32%)
+  naive: 99 bad turns, recovered 47%, fatal within 21 days 47%; bearer died 92 (49%), people lost 42 (21%), near death 45 (51%), famine 22 (0%)
+  playloop: 68 bad turns, recovered 78%, fatal within 21 days 10%; near death 23 (87%), bearer died 52 (90%), famine 13 (15%), people lost 9 (33%)
+
+== 11. Pacing ==
+  capable: days median 109.5 (p10 66.1, p90 150); in 80-120 31%, under 40 0%, alive at the cap 3%; half of a run's new content seen by day 31; new content per day in days 61-90 1.07 (27 runs)
+     new content per day by ten days: 1-10 2, 11-20 3.05, 21-30 2.5, 31-40 1.5, 41-50 1.1, 51-60 1.1, 61-70 1, 71-80 1.1, 81-90 0.8, 91-100 0.85, 101-110 0.9, 111-120 0.4, 121-130 0.81, 131-140 0.5, 141-150 1.6
+     first day of wave 2/3/4/5: 10 (32) / 25 (32) / 31 (32) / 61.5 (18)
+  naive: days median 67.5 (p10 54.2, p90 90.6); in 80-120 19%, under 40 0%, alive at the cap 3%; half of a run's new content seen by day 27.5; new content per day in days 61-90 2 (15 runs)
+     new content per day by ten days: 1-10 2.75, 11-20 2.91, 21-30 3, 31-40 2.16, 41-50 1.55, 51-60 1.94, 61-70 1.75, 71-80 1.46, 81-90 1.8, 91-100 0.8, 101-110 2, 111-120 0.1, 121-130 1.7, 131-140 0.1, 141-150 0.1
+     first day of wave 2/3/4/5: 18 (32) / 33 (31) / 56 (12) / null (0)
+  playloop: days median 125 (p10 87.1, p90 150); in 80-120 28%, under 40 0%, alive at the cap 0%; half of a run's new content seen by day 35; new content per day in days 61-90 1.07 (31 runs)
+     new content per day by ten days: 1-10 2.53, 11-20 2.9, 21-30 2.3, 31-40 2.5, 41-50 1.5, 51-60 1.32, 61-70 1.05, 71-80 1.05, 81-90 0.8, 91-100 0.61, 101-110 0.83, 111-120 0.8, 121-130 0.82, 131-140 2.14
+     first day of wave 2/3/4/5: 11 (32) / 25 (32) / 34 (32) / 62.5 (28)

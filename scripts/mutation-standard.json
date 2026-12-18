@@ -93,10 +93,10 @@
    "content": "^$"
   },
   "instruments": {
-   "why": "the measuring instruments: the sim bots (scripts/policies), the goals probe, the goals eval's screen-and-confirm slip rule, the sim-value probe and its reads, the phone-frame validator, and the broken-build search (its policy, exploit detector, build space and power score). A bot that cannot hear a grievance, a probe blind to a cast, or a phone gate that takes a tampered receipt makes every eval lie, so they are mutated like game source",
-   "name": "commons-deal|^test-goals\\.js$|villager-abilities|^test-phone-frame-proof\\.js$|^test-sim-value\\.js$|^test-table-last-chance\\.js$|^test-buildseek\\.js$|^test-table-judgment\\.js$",
+   "why": "the measuring instruments: the sim bots (scripts/policies), the goals probe, the goals eval's screen-and-confirm slip rule, the sim-value probe and its reads, the fun-laws probe and its reads, the phone-frame validator, and the broken-build search (its policy, exploit detector, build space and power score). A bot that cannot hear a grievance, a probe blind to a cast, or a phone gate that takes a tampered receipt makes every eval lie, so they are mutated like game source",
+   "name": "commons-deal|^test-goals\\.js$|villager-abilities|^test-phone-frame-proof\\.js$|^test-sim-value\\.js$|^test-fun-laws\\.js$|^test-table-last-chance\\.js$|^test-buildseek\\.js$|^test-table-judgment\\.js$",
    "content": "^$",
-   "files": "^scripts/(policies/|lib/fight-choice-bot\\.js$|lib/sim-value-lib\\.js$|sim-value-probe\\.js$|goals-probe\\.js$|goals-eval\\.js$|phone-frame-proof-update\\.js$|lib/exploit-detector\\.js$|lib/build-space\\.js$|buildseek-search\\.js$|buildseek-probe\\.js$)"
+   "files": "^scripts/(policies/|lib/fight-choice-bot\\.js$|lib/sim-value-lib\\.js$|sim-value-probe\\.js$|lib/fun-laws\\.js$|fun-probe\\.js$|goals-probe\\.js$|goals-eval\\.js$|phone-frame-proof-update\\.js$|lib/exploit-detector\\.js$|lib/build-space\\.js$|buildseek-search\\.js$|buildseek-probe\\.js$)"
   },
   "paths": {
    "why": "every path winnable (scripts/paths-win.js, Steve 2026-12-15: \"Is game winnable from all potential paths?\"), sim-level. runSim reads goals-eval checks only, so these are proven one by one with node scripts/mutation.js --only paths-",
