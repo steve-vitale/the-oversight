@@ -73,7 +73,7 @@
     try { gather = g.havenGatherings(); } catch (e) { console.warn('[playloop-haven] gatherings', e); }
     // The fire's own gatherings first, then the links, the neighbours, the
     // ladder and the relay, each under its own small heading.
-    const HEAD = { table: 'The Table', titan: 'The titan', fire: 'The fire', links: 'The links', neighbours: 'The neighbours', standing: 'Standing', relay: 'The relay' };
+    const HEAD = { table: 'The Table', titan: 'The titan', wave: 'The show', fire: 'The fire', links: 'The links', neighbours: 'The neighbours', standing: 'Standing', relay: 'The relay' };
     // The Table and a titan come first, above the people: they are the
     // run's standing choices (Steve 2026-12-17: the Table is "an option in
     // haven once unlocked", never an evening ask).
@@ -84,7 +84,7 @@
       rows.push(`<p class="pl-group">${HEAD[grp]}</p>`);
       for (const x of xs) rows.push(choiceBtn(`data-plh-gather="${esc(x.id)}"`, x));
     };
-    const FIRST = ['table', 'titan'];
+    const FIRST = ['table', 'titan', 'wave'];
     for (const grp of FIRST) group(grp);
     if (rows.length && people.length) rows.push('<p class="pl-group">At the fire</p>');
     for (const p of people) rows.push(btn(`data-plh-person="${esc(p.vid)}"`, p.name, p.line || p.tone));

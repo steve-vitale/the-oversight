@@ -219,7 +219,10 @@ async function main() {
   {
     K.newRun(Game);
     const s = Game.state.scholar, v = Game.state.village;
-    s.day = 20; s.integration = 65; s.trauma = 0; s.kcal = 2400;
+    // Day 10, before wave 2's date on the exam calendar (2026-12-18): the
+    // scene is the wave-1 feast draw it was written for (day 20 now meets
+    // the second draft, and that fight ran with no surge use at all).
+    s.day = 10; s.integration = 65; s.trauma = 0; s.kcal = 2400;
     s.abilities = []; s.backgroundAbilities = []; s.abilityChoices = [];
     for (const id of ['pocket_sand', 'static_toss', 'echo_location']) K.giveAbility(Game, id, { force: true, level: 3 });
     const ctx = { notes: [] };

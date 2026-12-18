@@ -12534,6 +12534,159 @@
      "cmd": "scripts/test-held-places.js"
     }
    ]
+  },
+  {
+   "id": "calendar-kills-clock",
+   "area": "combat",
+   "why": "kills move the clock again: a full wave-1 ledger airs wave 2 early (the kills-only clock the calendar replaced)",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "w = (typeof this.calendarWave === 'function') ? (this.calendarWave(day) | 0) || 1 : 1;",
+     "replace": "w = (typeof this.calendarWave === 'function') ? (this.calendarWave(day) | 0) || 1 : 1; if (w === 1 && this.waveLedgerPoints(1) >= 5) w = 2;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
+  },
+  {
+   "id": "calendar-harsh-no-shift",
+   "area": "combat",
+   "why": "a harsh land no longer brings the dates sooner",
+   "edits": [
+    {
+     "file": "src/js/waveLedger.js",
+     "find": "return Math.max(2, Math.round(base * (1 - this.waveCalendarShift().frac)));",
+     "replace": "return Math.max(2, Math.round(base));"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
+  },
+  {
+   "id": "calendar-mastery-ignores-held",
+   "area": "combat",
+   "why": "mastery ignores the wave's held places (the bar alone opens the call)",
+   "edits": [
+    {
+     "file": "src/js/waveLedger.js",
+     "find": "out.ok = out.bar > 0 && out.points >= out.bar && out.heldLeft === 0;",
+     "replace": "out.ok = out.bar > 0 && out.points >= out.bar;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
+  },
+  {
+   "id": "calendar-call-opens-nothing",
+   "area": "combat",
+   "why": "an early call is recorded but the wave does not air",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "while (w < 6 && called[w + 1] != null) w++;",
+     "replace": "void called;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
+  },
+  {
+   "id": "calendar-call-no-lead",
+   "area": "combat",
+   "why": "the call stays open on the eve of the date",
+   "edits": [
+    {
+     "file": "src/js/waveLedger.js",
+     "find": "if (!(inDays >= lead)) return null;",
+     "replace": "if (!(inDays >= 1)) return null;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
+  },
+  {
+   "id": "calendar-early-bonus-forever",
+   "area": "combat",
+   "why": "a called wave keeps scoring the early extra after its calendar date",
+   "edits": [
+    {
+     "file": "src/js/waveLedger.js",
+     "find": "if (capE > 0 && this.waveCalledEarly(wave) != null && day < this.waveCalendarDay(wave)) {",
+     "replace": "if (capE > 0 && this.waveCalledEarly(wave) != null) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
+  },
+  {
+   "id": "calendar-headliner-plain-prize",
+   "area": "combat",
+   "why": "the called wave's headliner pays the ordinary prize",
+   "edits": [
+    {
+     "file": "src/js/stageBeats.js",
+     "find": "if (m > (hl.mult || 1)) hl.mult = m;",
+     "replace": "void m;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
+  },
+  {
+   "id": "calendar-row-when-shut",
+   "area": "combat",
+   "why": "Haven shows the call row while the wave is unmastered",
+   "edits": [
+    {
+     "file": "src/js/havenLife.js",
+     "find": "        if (o && o.ok) {\n          const ord",
+     "replace": "        if (o) {\n          const ord"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
+  },
+  {
+   "id": "calendar-old-save-drops-wave",
+   "area": "combat",
+   "why": "a save from before the calendar falls back to the calendar's wave",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "else if (this.state && this.state._waveAnnounced != null) floor = this.state._waveAnnounced | 0;",
+     "replace": "else floor = 0;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
   }
  ]
 }
