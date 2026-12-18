@@ -12512,6 +12512,19 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "living-garden-deed-hook-removed",
+   "area": "godpath",
+   "why": "w10 2026-12-18: the armed harvest_fed deed must block the synergy gate under deedGates; the control holds a magic-with-magic set (Sun Garden) since ascension counts magic with magic",
+   "file": "src/js/godhood.js",
+   "find": "      if (req.deed) synergy = !!(sch.villagerId && S.Game && S.Game.godpathDeedStatus && S.Game.godpathDeedStatus(sch.villagerId, gh.id, day)?.complete);",
+   "replace": "      if (false) synergy = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-living-garden-deed-attainment.js"
+    }
+   ]
   }
  ]
 }
