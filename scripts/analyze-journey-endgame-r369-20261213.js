@@ -88,7 +88,7 @@
 // Usage: node scripts/analyze-journey-endgame-r369-20261213.js [EVIDIR]
 //   Single arm: the analyzer reads the arm-'b' (control) corpora from
 //   EVIDIR (the dated dir, .../2026-12-12). EVIDIR defaults to
-//   evidence/2026-12-13 (pass it explicitly; the default is only a
+//   evidence/2026-12-18 (pass it explicitly; the default is only a
 //   fallback).
 // Exit 0 = GO (guards hold); exit 1 = NO-GO (a guard breached, a defect
 // talk, or a missing/corrupt corpus); exit 2 = INCOMPLETE (no raise talks
@@ -98,8 +98,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const EVIDIR = process.argv[2] ? path.resolve(process.argv[2]) : path.join(__dirname, '..', '..', '..', 'goals', 'the-scattering-roguelite-survival-game', 'hidden_files', 'evidence', '2026-12-13');
-const SEEDS = [257101, 257102, 257103, 257104, 257105, 257106, 257107, 257108];
+const EVIDIR = process.argv[2] ? path.resolve(process.argv[2]) : path.join(__dirname, '..', '..', '..', 'goals', 'the-scattering-roguelite-survival-game', 'hidden_files', 'evidence', '2026-12-18');
+const SEEDS = [266101, 266102, 266103, 266104, 266105, 266106, 266107, 266108];
 const ROLLING_LIVED_DAYS = 368; // control per-seed mean 92 (368/4 — sit-allowed regime rebase per r351 metric review: r347 92.4, r351 91.6; pre-talkflip 123 retired)
 let fail = 0;
 function readJson(p) {

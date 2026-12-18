@@ -1,5 +1,5 @@
 // scripts/journey-endgame-r369-20261213.js — journey-endgame r369 driver cloned
-// from the r361 endgame driver (fresh band 257101-257108 — candidate
+// from the r361 endgame driver (fresh band 266101-266108 — candidate
 // 254101-108 was already claimed live by sim-courtwarm-b + deepening
 // r369, 256101 by another sibling; 25710x verified unused. Instruments
 // already encode the spoken-raise split + lived-days control 92, the two
@@ -26,16 +26,16 @@
 // PRE-REGISTER: evidence/2026-12-13/journey-endgame-r369-prereg.md
 // (binding; bars frozen before pilot).
 //   Horizon: DAYCAP=140, death-aware stop (+10d tail max).
-//   Seeds: FRESH 257101-257108, probe 257109 reserved not run.
+//   Seeds: FRESH 266101-266108, probe 266109 reserved not run.
 //   Freshness (git grep evidence/scripts + hidden_files *.md):
-//   0 hits for 257101-257109 before assignment.
-//   Pilot: 257101-257103 first; gates: driver clean, census rows,
+//   0 hits for 266101-266109 before assignment.
+//   Pilot: 266101-266103 first; gates: driver clean, census rows,
 //   residual 0, teleOnly 0, booksClose; sitting/won ALLOWED (pin lifted).
-// Usage: SEEDS=257101,257102,257103 ARM=B MUSTER_HOLD=sitting node scripts/journey-endgame-r369-20261213.js
+// Usage: SEEDS=266101,266102,266103 ARM=B MUSTER_HOLD=sitting node scripts/journey-endgame-r369-20261213.js
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
-const SEEDS = (process.env.SEEDS ? process.env.SEEDS.split(',').map(s => parseInt(s, 10)) : [257101, 257102, 257103, 257104, 257105, 257106, 257107, 257108]);
+const SEEDS = (process.env.SEEDS ? process.env.SEEDS.split(',').map(s => parseInt(s, 10)) : [266101, 266102, 266103, 266104, 266105, 266106, 266107, 266108]);
 const DAYCAP = parseInt(process.env.DAYCAP || '140', 10);
 const SUBJECT_FIRST = process.env.WANT_SUBJECT === '1';
 const GOSSIP_FIRST = process.env.GOSSIP_FIRST === '1';
@@ -74,7 +74,7 @@ const STAGE_CAPSTONE = (process.env.STAGE_CAPSTONE || 'off').toLowerCase();
 if (STAGE_CAPSTONE !== 'herald' && STAGE_CAPSTONE !== 'off') throw new Error('STAGE_CAPSTONE must be herald|off, got ' + process.env.STAGE_CAPSTONE);
 let stageWatch = [];
 let stageState = null;
-const EVIDIR = process.env.EVIDIR ? path.resolve(process.env.EVIDIR) : path.join(ROOT, '..', '..', 'goals', 'the-scattering-roguelite-survival-game', 'hidden_files', 'evidence', '2026-12-13');
+const EVIDIR = process.env.EVIDIR ? path.resolve(process.env.EVIDIR) : path.join(ROOT, '..', '..', 'goals', 'the-scattering-roguelite-survival-game', 'hidden_files', 'evidence', '2026-12-18');
 const PELLET_DECLINE = process.env.PELLET_DECLINE === '1';
 const TEND_PEER = process.env.TEND_PEER === '1'; // r92 Q2b: press tendLink on below-40 peer links after courtship (offered verb only)
 fs.mkdirSync(EVIDIR, { recursive: true });

@@ -5,7 +5,7 @@
 // raisetalk files, capture + betray watch per seed.
 //
 // Cases:
-//   (1) national 1/2 (seed 257101 nat=1 from d95) + blocker named on
+//   (1) national 1/2 (seed 266101 nat=1 from d95) + blocker named on
 //       the other seed -> Q1 NATIONAL GO, exit 0.
 //   (2) national 0/2, every seed with a named blocker (LEAD 2/3,
 //       TRADE 1/3) -> Q1 NATIONAL NO-GO-on-the-wall with the
@@ -134,7 +134,7 @@ const path = require('path');
 const os = require('os');
 const { execFileSync } = require('child_process');
 const ANALYZER = path.join(__dirname, 'analyze-journey-endgame-r369-20261213.js');
-const SEEDS = [257101, 257102, 257103, 257104, 257105, 257106, 257107, 257108];
+const SEEDS = [266101, 266102, 266103, 266104, 266105, 266106, 266107, 266108];
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {
   if (cond) { pass++; console.log('  ok   ' + name); }
@@ -326,21 +326,21 @@ function baseSpecs() {
   // (alive d141, over d109/d102, scattered d67); the added four keep the
   // mean in range and price the lesser seat 5/8 (bar >=4/8).
   return {
-    257101: { days: 141, over: false, rank: 'national', peakStage: 3, stage3Day: 95, lesserDay: 100, raiseOutcome: 'accepted',
+    266101: { days: 141, over: false, rank: 'national', peakStage: 3, stage3Day: 95, lesserDay: 100, raiseOutcome: 'accepted',
       natgate: { lastDay: 141, firstNat: 95, lead: [3, 3], cov: [0, 1], trade: [0, 0] } },
-    257102: { days: 109, over: false, rank: 'regional', peakStage: 3, stage3Day: 100, lesserDay: 105, raiseOutcome: 'accepted',
+    266102: { days: 109, over: false, rank: 'regional', peakStage: 3, stage3Day: 100, lesserDay: 105, raiseOutcome: 'accepted',
       natgate: { lastDay: 109, firstNat: null, lead: [2, 3], cov: [1, 2], trade: [0, 1], pend: 'lead@120' } },
-    257103: { days: 102, over: true, rank: 'regional', peakStage: 2, stage3Day: null, lesserDay: 100, raiseOutcome: null,
+    266103: { days: 102, over: true, rank: 'regional', peakStage: 2, stage3Day: null, lesserDay: 100, raiseOutcome: null,
       natgate: { lastDay: 102, firstNat: null, lead: [1, 2], cov: [0, 1], trade: [1, 3] } },
-    257104: { days: 67, over: true, rank: 'village', peakStage: 1, stage3Day: null, lesserDay: null, raiseOutcome: null,
+    266104: { days: 67, over: true, rank: 'village', peakStage: 1, stage3Day: null, lesserDay: null, raiseOutcome: null,
       natgate: { lastDay: 67, firstNat: null, lead: [0, 0], cov: [0, 0], trade: [0, 0] } },
-    257105: { days: 140, over: false, rank: 'regional', peakStage: 2, stage3Day: 105, lesserDay: 110, raiseOutcome: null,
+    266105: { days: 140, over: false, rank: 'regional', peakStage: 2, stage3Day: 105, lesserDay: 110, raiseOutcome: null,
       natgate: { lastDay: 140, firstNat: null, lead: [1, 2], cov: [1, 2], trade: [0, 1] } },
-    257106: { days: 132, over: false, rank: 'regional', peakStage: 2, stage3Day: 100, lesserDay: null, raiseOutcome: null,
+    266106: { days: 132, over: false, rank: 'regional', peakStage: 2, stage3Day: 100, lesserDay: null, raiseOutcome: null,
       natgate: { lastDay: 132, firstNat: null, lead: [2, 3], cov: [0, 1], trade: [1, 2] } },
-    257107: { days: 121, over: false, rank: 'regional', peakStage: 2, stage3Day: 98, lesserDay: 115, raiseOutcome: null,
+    266107: { days: 121, over: false, rank: 'regional', peakStage: 2, stage3Day: 98, lesserDay: 115, raiseOutcome: null,
       natgate: { lastDay: 121, firstNat: null, lead: [1, 3], cov: [2, 2], trade: [0, 0] } },
-    257108: { days: 108, over: true, rank: 'village', peakStage: 1, stage3Day: null, lesserDay: null, raiseOutcome: null,
+    266108: { days: 108, over: true, rank: 'village', peakStage: 1, stage3Day: null, lesserDay: null, raiseOutcome: null,
       natgate: { lastDay: 108, firstNat: null, lead: [0, 1], cov: [0, 0], trade: [1, 1] } },
   };
 }
@@ -371,14 +371,14 @@ function runAnalyzer(dir) {
   const r = runAnalyzer(dir);
   ok('(1) national 1/8 exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
   ok('(1) Q1 NATIONAL GO printed', /Q1 NATIONAL: GO — on-ramp open \(1\/8/.test(r.out), r.out);
-  ok('(1) LEAD blocker named for 257102', /257102: .*closest road LEAD 2\/3 seasoned/.test(r.out), r.out);
+  ok('(1) LEAD blocker named for 266102', /266102: .*closest road LEAD 2\/3 seasoned/.test(r.out), r.out);
   ok('(1) raise guard GO', /Q1 SPOKEN-RAISE VERDICT: GO/.test(r.out), r.out);
   ok('(60) playtest QUIET on the base fixture', /Q1 PLAYTEST PANEL VERDICT: QUIET — the wall stands as measured: national 1\/8, table offered 5\/8, full seat 0\/8, wave-5 faced 0\/8, stall 0\/8 seeds \(0d\)/.test(r.out), r.out);
   ok('(60) PANEL national line 1/8', /PANEL national: B=1\/8 tableOffered\(lesser\)=5\/8 fullSeat=0\/8/.test(r.out), r.out);
 }
 // (67) r276 stall split: a stalled seed that reached national counts
 // otherwise-ready; a stalled seed with maxR4 1, no national, maxR5 0
-// counts not-ready. 257101 stalls 3d (national from d95, r4=2); 257102
+// counts not-ready. 266101 stalls 3d (national from d95, r4=2); 266102
 // stalls 2d (regional, r4=l3=1). All rows keep r4==l3 and r5==l4 so the
 // VETBAR guard stays GO and the exit stays 0.
 {
@@ -394,23 +394,23 @@ function runAnalyzer(dir) {
     { day: 101, r4: 1, l3: 1, r5: 0, l4: 0, shadow4: 1, shadow5: 1, blooded: false },
   ];
   const dir = buildCorpus((s) => {
-    s[257101].vetbarDaily = stalledReady;
-    s[257102].vetbarDaily = stalledNotReady;
+    s[266101].vetbarDaily = stalledReady;
+    s[266102].vetbarDaily = stalledNotReady;
   });
   const r = runAnalyzer(dir);
   ok('(67) stall split exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
   ok('(67) PANEL stall line 2 seeds 5d', /PANEL stall: standing-199 stall seeds=2\/8 stallDays=5 survival=/.test(r.out), r.out);
   ok('(67) stall split ready 3d / not-ready 2d', /PANEL stall split \(seed-level, peak-based — r249: INVALID as written, kept for continuity\): stalled-while-otherwise-ready 3d on 1\/8 seeds; stalled-while-not-ready 2d on 1\/8 seeds/.test(r.out), r.out);
-  // (67b) the same fixture under the r276 PER-DAY revision: 257101's
+  // (67b) the same fixture under the r276 PER-DAY revision: 266101's
   // stalled days all carry r5=0 (its veterans are dead by then) and
-  // 257102's carry r5=0 — per-day ready 0d / not-ready 5d, the exact
+  // 266102's carry r5=0 — per-day ready 0d / not-ready 5d, the exact
   // inversion r249 proved on the wild panel (peak said 113 ready).
   ok('(67b) per-day split ready 0d / not-ready 5d', /PANEL stall split \(r276 per-day revision\): stalled-while-ready \(r5>=2 on the stalled day\) 0d on 0\/8 seeds; stalled-while-not-ready 5d on 2\/8 seeds/.test(r.out), r.out);
 }
 // (68) r276 per-day stall split: a seed that stalls WHILE holding 2
 // living wave-4 killers counts ready on those days; a seed that stalls
-// with 1 counts not-ready. 257101 stalls 2d at r5=2 (shadow5=3, so the
-// days are stalled days); 257102 stalls 2d at r5=1 (shadow5=2). All
+// with 1 counts not-ready. 266101 stalls 2d at r5=2 (shadow5=3, so the
+// days are stalled days); 266102 stalls 2d at r5=1 (shadow5=2). All
 // rows keep r4==l3 and r5==l4 so the VETBAR guard stays GO.
 {
   const stalledReadyDay = [
@@ -424,8 +424,8 @@ function runAnalyzer(dir) {
     { day: 101, r4: 1, l3: 1, r5: 1, l4: 1, shadow4: 1, shadow5: 2, blooded: false },
   ];
   const dir = buildCorpus((s) => {
-    s[257101].vetbarDaily = stalledReadyDay;
-    s[257102].vetbarDaily = stalledNotReadyDay;
+    s[266101].vetbarDaily = stalledReadyDay;
+    s[266102].vetbarDaily = stalledNotReadyDay;
   });
   const r = runAnalyzer(dir);
   ok('(68) per-day stall split exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
@@ -435,8 +435,8 @@ function runAnalyzer(dir) {
 // (2) national 0/8, blockers named -> NO-GO-on-the-wall, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].natgate.firstNat = null; s[257101].natgate.lead = [2, 3];
-    s[257101].rank = 'regional';
+    s[266101].natgate.firstNat = null; s[266101].natgate.lead = [2, 3];
+    s[266101].rank = 'regional';
   });
   const r = runAnalyzer(dir);
   ok('(2) national 0/8 with blockers exit 0', r.code === 0, 'code=' + r.code);
@@ -444,28 +444,28 @@ function runAnalyzer(dir) {
 }
 // (3) not-offered-spoken raise talk -> DEFECT, exit 1.
 {
-  const dir = buildCorpus((s) => { s[257102].raiseOutcome = 'not-offered-spoken'; });
+  const dir = buildCorpus((s) => { s[266102].raiseOutcome = 'not-offered-spoken'; });
   const r = runAnalyzer(dir);
   ok('(3) raise defect exit 1', r.code === 1, 'code=' + r.code);
-  ok('(3) DEFECT line printed', /DEFECT: journey-endgame-r369-b-raisetalk-257102-1\.txt \(not-offered-spoken/.test(r.out), r.out);
+  ok('(3) DEFECT line printed', /DEFECT: journey-endgame-r369-b-raisetalk-266102-1\.txt \(not-offered-spoken/.test(r.out), r.out);
 }
 // (4) vetbar disagreement -> NO-GO, exit 1.
 {
-  const dir = buildCorpus((s) => { s[257102].vetbarDisagree = true; });
+  const dir = buildCorpus((s) => { s[266102].vetbarDisagree = true; });
   const r = runAnalyzer(dir);
   ok('(4) vetbar disagreement exit 1', r.code === 1, 'code=' + r.code);
   ok('(4) VETBAR NO-GO printed', /Q3 VETBAR GUARD: NO-GO/.test(r.out), r.out);
 }
 // (5) no raise talks -> INCOMPLETE, exit 2.
 {
-  const dir = buildCorpus((s) => { s[257101].raiseOutcome = null; s[257102].raiseOutcome = null; });
+  const dir = buildCorpus((s) => { s[266101].raiseOutcome = null; s[266102].raiseOutcome = null; });
   const r = runAnalyzer(dir);
   ok('(5) no raise talks exit 2', r.code === 2, 'code=' + r.code);
   ok('(5) INCOMPLETE printed', /Q1 SPOKEN-RAISE VERDICT: INCOMPLETE/.test(r.out), r.out);
 }
 // (5b) raise talks exist, none answerable, zero defects -> NO-OPPORTUNITY, exit 0 (r369 split verdict).
 {
-  const dir = buildCorpus((s) => { const hold = { outcome: 'not-offered', lines: ['THEM: "No shared words yet."'] }; s[257101].raiseOutcome = null; s[257101].raiseTalk = hold; s[257102].raiseOutcome = null; s[257102].raiseTalk = hold; });
+  const dir = buildCorpus((s) => { const hold = { outcome: 'not-offered', lines: ['THEM: "No shared words yet."'] }; s[266101].raiseOutcome = null; s[266101].raiseTalk = hold; s[266102].raiseOutcome = null; s[266102].raiseTalk = hold; });
   const r = runAnalyzer(dir);
   ok('(5b) NO-OPPORTUNITY exit 0', r.code === 0, 'code=' + r.code);
   ok('(5b) NO-OPPORTUNITY printed', /Q1 SPOKEN-RAISE VERDICT: NO-OPPORTUNITY/.test(r.out), r.out);
@@ -479,15 +479,15 @@ function runAnalyzer(dir) {
 }
 // (7) natgate missing on one seed -> ERROR row, exit 0.
 {
-  const dir = buildCorpus((s) => { s[257102].natgate = null; });
+  const dir = buildCorpus((s) => { s[266102].natgate = null; });
   const r = runAnalyzer(dir);
   ok('(7) missing natgate exit 0', r.code === 0, 'code=' + r.code);
-  ok('(7) ERROR row printed', /seed 257102: ERROR \(no natgate file\)/.test(r.out), r.out);
+  ok('(7) ERROR row printed', /seed 266102: ERROR \(no natgate file\)/.test(r.out), r.out);
 }
 // (8) -nv transcript: pre-talk line first, header on line 1, mime shown
 // and answered -> trap HOLD, villager named (not the filename).
 {
-  const dir = buildCorpus((s) => { s[257102].nvTranscript = { name: 'Boris', vid: 'boris_kowalski', mime: true, answered: true }; });
+  const dir = buildCorpus((s) => { s[266102].nvTranscript = { name: 'Boris', vid: 'boris_kowalski', mime: true, answered: true }; });
   const r = runAnalyzer(dir);
   ok('(8) -nv mime answered exit 0', r.code === 0, 'code=' + r.code);
   ok('(8) trap guard HOLD', /Q4 TRAP-LINE GUARD: HOLD/.test(r.out), r.out);
@@ -495,7 +495,7 @@ function runAnalyzer(dir) {
 }
 // (9) -nv transcript: mime shown, offered, never answered -> guard BREACH.
 {
-  const dir = buildCorpus((s) => { s[257102].nvTranscript = { name: 'Boris', vid: 'boris_kowalski', mime: true, answered: false }; });
+  const dir = buildCorpus((s) => { s[266102].nvTranscript = { name: 'Boris', vid: 'boris_kowalski', mime: true, answered: false }; });
   const r = runAnalyzer(dir);
   ok('(9) -nv mime unanswered exit 1', r.code === 1, 'code=' + r.code);
   ok('(9) trap guard BREACH printed', /Q4 TRAP-LINE GUARD: BREACH/.test(r.out), r.out);
@@ -503,7 +503,7 @@ function runAnalyzer(dir) {
 // (10) REGULAR day90 transcript (not -nv) with a mime shown and answered
 // -> the trap guard counts it (r197 fix — the Boris 135302 d90 shape).
 {
-  const dir = buildCorpus((s) => { s[257101].dayTranscript = { name: 'Boris', vid: 'boris_kowalski', mime: true, answered: true }; });
+  const dir = buildCorpus((s) => { s[266101].dayTranscript = { name: 'Boris', vid: 'boris_kowalski', mime: true, answered: true }; });
   const r = runAnalyzer(dir);
   ok('(10) regular-transcript mime counted exit 0', r.code === 0, 'code=' + r.code);
   ok('(10) trap sittings 1 answered 1', /trap-line sittings \(driver transcripts\): 1 \(answered 1, defect 0\)/.test(r.out), r.out);
@@ -513,8 +513,8 @@ function runAnalyzer(dir) {
 // re-check map — only nonverbal sittings count as comm-'none'.
 {
   const dir = buildCorpus((s) => {
-    s[257102].nvTranscript = { name: 'Boris', vid: 'boris_kowalski', mime: true, answered: true };
-    s[257101].verbalTranscript = { name: 'Miguel', vid: 'miguel_santos' };
+    s[266102].nvTranscript = { name: 'Boris', vid: 'boris_kowalski', mime: true, answered: true };
+    s[266101].verbalTranscript = { name: 'Miguel', vid: 'miguel_santos' };
   });
   const r = runAnalyzer(dir);
   ok('(11) verbal sitting excluded exit 0', r.code === 0, 'code=' + r.code);
@@ -525,15 +525,15 @@ function runAnalyzer(dir) {
 
 // (12) -nv transcript: 4x consecutive nv:nod -> nod-loop BREACH, exit 1.
 {
-  const dir = buildCorpus((s) => { s[257102].nvTranscript = { name: 'Mariko', vid: 'mariko_tanaka', mime: false, answered: false, streak: { gesture: 'nod', count: 4 } }; });
+  const dir = buildCorpus((s) => { s[266102].nvTranscript = { name: 'Mariko', vid: 'mariko_tanaka', mime: false, answered: false, streak: { gesture: 'nod', count: 4 } }; });
   const r = runAnalyzer(dir);
   ok('(12) 4x nv:nod exit 1', r.code === 1, 'code=' + r.code);
   ok('(12) nod-loop BREACH printed', /Q2 NOD-LOOP GUARD: BREACH/.test(r.out), r.out);
-  ok('(12) DEFECT line printed', /DEFECT: journey-endgame-r369-b-transcript-257102-day90-nv\.txt \(nod-loop: 4x consecutive nv:nod\)/.test(r.out), r.out);
+  ok('(12) DEFECT line printed', /DEFECT: journey-endgame-r369-b-transcript-266102-day90-nv\.txt \(nod-loop: 4x consecutive nv:nod\)/.test(r.out), r.out);
 }
 // (13) -nv transcript: 2x consecutive nv:nod -> nod guard HOLD, exit 0.
 {
-  const dir = buildCorpus((s) => { s[257102].nvTranscript = { name: 'Mariko', vid: 'mariko_tanaka', mime: false, answered: false, streak: { gesture: 'nod', count: 2 } }; });
+  const dir = buildCorpus((s) => { s[266102].nvTranscript = { name: 'Mariko', vid: 'mariko_tanaka', mime: false, answered: false, streak: { gesture: 'nod', count: 2 } }; });
   const r = runAnalyzer(dir);
   ok('(13) 2x nv:nod exit 0', r.code === 0, 'code=' + r.code);
   ok('(13) nod-loop HOLD printed', /Q2 NOD-LOOP GUARD: HOLD/.test(r.out), r.out);
@@ -541,7 +541,7 @@ function runAnalyzer(dir) {
 }
 // (14) -nv transcript: 4x consecutive nv:listen -> excluded, exit 0.
 {
-  const dir = buildCorpus((s) => { s[257102].nvTranscript = { name: 'Mariko', vid: 'mariko_tanaka', mime: false, answered: false, streak: { gesture: 'listen', count: 4 } }; });
+  const dir = buildCorpus((s) => { s[266102].nvTranscript = { name: 'Mariko', vid: 'mariko_tanaka', mime: false, answered: false, streak: { gesture: 'listen', count: 4 } }; });
   const r = runAnalyzer(dir);
   ok('(14) 4x nv:listen exit 0', r.code === 0, 'code=' + r.code);
   ok('(14) nod-loop HOLD printed', /Q2 NOD-LOOP GUARD: HOLD/.test(r.out), r.out);
@@ -549,29 +549,29 @@ function runAnalyzer(dir) {
 // (15) tribute ready d90, 51 attempts all veterans-short, payable=1
 // -> READY-UNPAYABLE (the M23 shape), exit 0 (measurement, no fail).
 {
-  const dir = buildCorpus((s) => { s[257101].tribute = { readyDay: 90, attempts: 51, delivered: 0, payableAtReady: 1 }; });
+  const dir = buildCorpus((s) => { s[266101].tribute = { readyDay: 90, attempts: 51, delivered: 0, payableAtReady: 1 }; });
   const r = runAnalyzer(dir);
   ok('(15) ready-unpayable exit 0', r.code === 0, 'code=' + r.code);
-  ok('(15) READY-UNPAYABLE printed', /seed 257101: tribute READY-UNPAYABLE \(ready=d90 payableAtReady=1 attempts=51 delivered=0 reasons=\{"veterans-short":51\}\)/.test(r.out), r.out);
+  ok('(15) READY-UNPAYABLE printed', /seed 266101: tribute READY-UNPAYABLE \(ready=d90 payableAtReady=1 attempts=51 delivered=0 reasons=\{"veterans-short":51\}\)/.test(r.out), r.out);
 }
 // (16) tribute delivered d96, 1/1 ok, payable=2 -> DELIVERED, exit 0.
 {
-  const dir = buildCorpus((s) => { s[257102].tribute = { readyDay: 96, attempts: 1, delivered: 1, payableAtReady: 2 }; });
+  const dir = buildCorpus((s) => { s[266102].tribute = { readyDay: 96, attempts: 1, delivered: 1, payableAtReady: 2 }; });
   const r = runAnalyzer(dir);
   ok('(16) delivered exit 0', r.code === 0, 'code=' + r.code);
-  ok('(16) DELIVERED printed', /seed 257102: tribute DELIVERED \(ready=d96 payableAtReady=2 attempts=1 delivered=1 reasons=\{"none":1\}\)/.test(r.out), r.out);
+  ok('(16) DELIVERED printed', /seed 266102: tribute DELIVERED \(ready=d96 payableAtReady=2 attempts=1 delivered=1 reasons=\{"none":1\}\)/.test(r.out), r.out);
 }
 // (17) tribute never readies (no tribute files at all) -> NEVER-READY, exit 0.
 {
   const dir = buildCorpus();
   const r = runAnalyzer(dir);
   ok('(17) never-ready exit 0', r.code === 0, 'code=' + r.code);
-  ok('(17) NEVER-READY printed for all seeds', /seed 257101: tribute NEVER-READY/.test(r.out) && /seed 257102: tribute NEVER-READY/.test(r.out), r.out);
+  ok('(17) NEVER-READY printed for all seeds', /seed 266101: tribute NEVER-READY/.test(r.out) && /seed 266102: tribute NEVER-READY/.test(r.out), r.out);
 }
 // (18) spotterWatch snapshot with 2 spotters -> counted, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].spotterWatch = [
+    s[266101].spotterWatch = [
       { id: 'a', name: 'Ana', alive: true, foodXpSpotter: 12, spotterSkill: 1 },
       { id: 'b', name: 'Ben', alive: true, foodXpSpotter: 3, spotterSkill: 0 },
       { id: 'c', name: 'Cid', alive: false, foodXpSpotter: 0, spotterSkill: 0 },
@@ -579,35 +579,35 @@ function runAnalyzer(dir) {
   });
   const r = runAnalyzer(dir);
   ok('(18) spotter snapshot exit 0', r.code === 0, 'code=' + r.code);
-  ok('(18) 2 with foodXp.spotter>0 counted', /seed 257101 end: roster 3 \(alive 2\) — foodXp\.spotter>0: 2 \(Ana:12, Ben:3\); spotter skill>=1: 1 \(Ana\)/.test(r.out), r.out);
+  ok('(18) 2 with foodXp.spotter>0 counted', /seed 266101 end: roster 3 \(alive 2\) — foodXp\.spotter>0: 2 \(Ana:12, Ben:3\); spotter skill>=1: 1 \(Ana\)/.test(r.out), r.out);
 }
 // (19) no spotterWatch (null) -> "unavailable", exit 0 (never a fail).
 {
   const dir = buildCorpus();
   const r = runAnalyzer(dir);
   ok('(19) missing spotter snapshot exit 0', r.code === 0, 'code=' + r.code);
-  ok('(19) unavailable printed', /seed 257101 d90: spotter snapshot unavailable/.test(r.out) && /seed 257101 end: spotter snapshot unavailable/.test(r.out), r.out);
+  ok('(19) unavailable printed', /seed 266101 d90: spotter snapshot unavailable/.test(r.out) && /seed 266101 end: spotter snapshot unavailable/.test(r.out), r.out);
 }
 // (20) d90 spotterWatch90 with 2 spotters + EMPTY end snapshot
 // (collapse band) -> the d90 line counts them, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].spotterWatch90 = [
+    s[266101].spotterWatch90 = [
       { id: 'a', name: 'Ana', alive: true, foodXpSpotter: 12, spotterSkill: 1 },
       { id: 'b', name: 'Ben', alive: true, foodXpSpotter: 3, spotterSkill: 0 },
     ];
-    s[257101].spotterWatch = [];
+    s[266101].spotterWatch = [];
   });
   const r = runAnalyzer(dir);
   ok('(20) d90 spotter exit 0', r.code === 0, 'code=' + r.code);
-  ok('(20) d90 counts 2 spotters', /seed 257101 d90: roster 2 \(alive 2\) — foodXp\.spotter>0: 2 \(Ana:12, Ben:3\); spotter skill>=1: 1 \(Ana\)/.test(r.out), r.out);
-  ok('(20) end snapshot reads empty', /seed 257101 end: roster 0 \(alive 0\) — foodXp\.spotter>0: 0; spotter skill>=1: 0/.test(r.out), r.out);
+  ok('(20) d90 counts 2 spotters', /seed 266101 d90: roster 2 \(alive 2\) — foodXp\.spotter>0: 2 \(Ana:12, Ben:3\); spotter skill>=1: 1 \(Ana\)/.test(r.out), r.out);
+  ok('(20) end snapshot reads empty', /seed 266101 end: roster 0 \(alive 0\) — foodXp\.spotter>0: 0; spotter skill>=1: 0/.test(r.out), r.out);
 }
 // (21a) w5inst: one lingerKey fought 3 times + one fresh full-HP wild
 // Editor -> MIXED (recurring lingerer plus a fresh spawn), exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].w5inst = {
+    s[266101].w5inst = {
       fights: [
         { day: 96, via: 'scholar', monsterId: 'editor', wave: 5, ent: { key: 'ling3', id: 'editor', tx: 4, ty: 4, mx: 3, my: 3, hp: 900, maxHp: 1200, veteran: false }, pending: null, feast: null },
         { day: 101, via: 'scholar', monsterId: 'editor', wave: 5, ent: { key: 'ling3', id: 'editor', tx: 4, ty: 4, mx: 4, my: 3, hp: 700, maxHp: 1200, veteran: false }, pending: null, feast: null },
@@ -622,14 +622,14 @@ function runAnalyzer(dir) {
   });
   const r = runAnalyzer(dir);
   ok('(21a) w5 mixed exit 0', r.code === 0, 'code=' + r.code);
-  ok('(21a) MIXED printed', /seed 257101: wave-5 fights 4 \(3 scholar, 1 field\) — MIXED/.test(r.out), r.out);
+  ok('(21a) MIXED printed', /seed 266101: wave-5 fights 4 \(3 scholar, 1 field\) — MIXED/.test(r.out), r.out);
   ok('(21a) recurring lingerKey named', /recurring 1: ling3 x3/.test(r.out), r.out);
   ok('(21a) hp trajectory printed', /editor hp trajectory: d96:900\/1200 \[ling3\] -> d101:700\/1200 \[ling3\] -> d110:700\/1200 \[ling3\] -> d115:1200\/1200 \(field:mFlee\)/.test(r.out), r.out);
 }
 // (21b) w5inst: only fresh full-HP fights -> SUCCESSIVE, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257102].w5inst = {
+    s[266102].w5inst = {
       fights: [
         { day: 98, via: 'scholar', monsterId: 'spoiler', wave: 5, ent: { key: null, id: 'spoiler', tx: 3, ty: 3, mx: 5, my: 5, hp: 1500, maxHp: 1500, veteran: false }, pending: null, feast: null },
         { day: 112, via: 'scholar', monsterId: 'spoiler', wave: 5, ent: { key: null, id: 'spoiler', tx: 7, ty: 2, mx: 2, my: 6, hp: 1500, maxHp: 1500, veteran: false }, pending: null, feast: null },
@@ -642,34 +642,34 @@ function runAnalyzer(dir) {
   });
   const r = runAnalyzer(dir);
   ok('(21b) w5 successive exit 0', r.code === 0, 'code=' + r.code);
-  ok('(21b) SUCCESSIVE printed', /seed 257102: wave-5 fights 2 \(2 scholar, 0 field\) — SUCCESSIVE/.test(r.out), r.out);
+  ok('(21b) SUCCESSIVE printed', /seed 266102: wave-5 fights 2 \(2 scholar, 0 field\) — SUCCESSIVE/.test(r.out), r.out);
 }
 // (22) missing w5inst file -> "unavailable", exit 0 (never a fail).
 {
   const dir = buildCorpus();
   const r = runAnalyzer(dir);
   ok('(22) missing w5inst exit 0', r.code === 0, 'code=' + r.code);
-  ok('(22) unavailable printed', /seed 257101: w5-instance corpus unavailable/.test(r.out), r.out);
+  ok('(22) unavailable printed', /seed 266101: w5-instance corpus unavailable/.test(r.out), r.out);
 }
 // (24a) sortie corpus on arm B: 2 lingerer days (wave-5 seen both), 1
 // sortie called (cleared 1), 1 held on pantry -> counted, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].sortie = { arm: 'B', rows: [
+    s[266101].sortie = { arm: 'B', rows: [
       { day: 103, seen: 2, w5seen: 1, minHp: 60, sumHp: 120, held: null, called: true, cleared: 1, broke: false },
       { day: 110, seen: 1, w5seen: 1, minHp: 90, sumHp: 90, held: 'pantry', called: false, cleared: null, broke: false },
     ] };
   });
   const r = runAnalyzer(dir);
   ok('(24a) sortie arm-B exit 0', r.code === 0, 'code=' + r.code);
-  ok('(24a) arm-B seed line counted', /seed 257101: arm=B lingerer days=2 \(wave-5 seen on 2\) sorties called=1 cleared=1 broke=0 held=\{"pantry":1\}/.test(r.out), r.out);
+  ok('(24a) arm-B seed line counted', /seed 266101: arm=B lingerer days=2 \(wave-5 seen on 2\) sorties called=1 cleared=1 broke=0 held=\{"pantry":1\}/.test(r.out), r.out);
   ok('(24a) SORTIE band line', /SORTIE band: lingerer days=2 \(wave-5 seen on 2\) sorties called=1 held=\{"pantry":1\}/.test(r.out), r.out);
 }
 // (24b) sortie corpus on arm A (rows present) -> the NOTE fires (the
 // step should be inert), exit 0 (measurement only, never a fail).
 {
   const dir = buildCorpus((s) => {
-    s[257102].sortie = { arm: 'A', rows: [
+    s[266102].sortie = { arm: 'A', rows: [
       { day: 100, seen: 1, w5seen: 0, minHp: 50, sumHp: 50, held: null, called: true, cleared: 1, broke: false },
     ] };
   });
@@ -681,7 +681,7 @@ function runAnalyzer(dir) {
 // full-HP fight -> ONE, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].w5inst = {
+    s[266101].w5inst = {
       fights: [
         { day: 96, via: 'scholar', monsterId: 'editor', wave: 5, ent: { key: 'ling3', id: 'editor', tx: 4, ty: 4, mx: 3, my: 3, hp: 900, maxHp: 1200, veteran: false }, pending: null, feast: null },
         { day: 101, via: 'scholar', monsterId: 'editor', wave: 5, ent: { key: 'ling3', id: 'editor', tx: 4, ty: 4, mx: 4, my: 3, hp: 700, maxHp: 1200, veteran: false }, pending: null, feast: null },
@@ -694,13 +694,13 @@ function runAnalyzer(dir) {
   });
   const r = runAnalyzer(dir);
   ok('(25) w5 one exit 0', r.code === 0, 'code=' + r.code);
-  ok('(25) ONE printed', /seed 257101: wave-5 fights 2 \(2 scholar, 0 field\) — ONE/.test(r.out), r.out);
+  ok('(25) ONE printed', /seed 266101: wave-5 fights 2 \(2 scholar, 0 field\) — ONE/.test(r.out), r.out);
   ok('(25) recurring lingerKey named', /recurring 1: ling3 x2/.test(r.out), r.out);
 }
 // (26) w5inst: fresh full-HP fights of two species -> SUCCESSIVE, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257102].w5inst = {
+    s[266102].w5inst = {
       fights: [
         { day: 98, via: 'scholar', monsterId: 'editor', wave: 5, ent: { key: null, id: 'editor', tx: 3, ty: 3, mx: 5, my: 5, hp: 1200, maxHp: 1200, veteran: false }, pending: null, feast: null },
         { day: 112, via: 'scholar', monsterId: 'spoiler', wave: 5, ent: { key: null, id: 'spoiler', tx: 7, ty: 2, mx: 2, my: 6, hp: 1500, maxHp: 1500, veteran: false }, pending: null, feast: null },
@@ -713,7 +713,7 @@ function runAnalyzer(dir) {
   });
   const r = runAnalyzer(dir);
   ok('(26) w5 successive two-species exit 0', r.code === 0, 'code=' + r.code);
-  ok('(26) SUCCESSIVE printed', /seed 257102: wave-5 fights 2 \(2 scholar, 0 field\) — SUCCESSIVE/.test(r.out), r.out);
+  ok('(26) SUCCESSIVE printed', /seed 266102: wave-5 fights 2 \(2 scholar, 0 field\) — SUCCESSIVE/.test(r.out), r.out);
 }
 // (27) the lived-days control is the per-seed mean 92 (368/4): the
 // base fixture mean 115.0 (total 920 over 8 seeds) is +25.0%, HOLD,
@@ -728,7 +728,7 @@ function runAnalyzer(dir) {
 // MOVED, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = {
+    s[266101].muster = {
       rows: [
         { day: 85, titan: 'herald', stage: 2, present: true, ready: false, bladesAllied: 0, bladesHaven: 0, called: false, committed: 0, committedVids: [], held: 'short:2', council: { total: 8, need: 10, alliesProj: 5, havenProj: 3, ready: false } },
         { day: 86, titan: 'herald', stage: 2, present: true, ready: true, bladesAllied: 7, bladesHaven: 3, called: true, committed: 3, committedVids: ['ana_ruiz', 'ben_okafor', 'cid_patel'], held: null, council: { total: 10, need: 10, alliesProj: 7, havenProj: 3, ready: true } },
@@ -741,19 +741,19 @@ function runAnalyzer(dir) {
         { day: 86, fn: 'titanCommitOwn', arg: 'herald', ok: true, err: null },
       ],
     };
-    s[257101].ladderW4 = 35;
+    s[266101].ladderW4 = 35;
   });
   const r = runAnalyzer(dir);
   ok('(28) muster MOVED exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-800));
   ok('(28) MUSTER VERDICT MOVED printed', /Q1 MUSTER VERDICT B: MOVED — the muster slew 1 titan\(s\); wave-4 fights 245 \/ kills 24, living-veteran peak 2, national 1\/8/.test(r.out), r.out);
   ok('(28) band slain=1', /MUSTER band B: .* slain=1/.test(r.out), r.out);
-  ok('(28) seed line slain=1', /seed 257101 arm B: titan days=2 called=1 readyDays=1 .* outcomes slain=1 fought=1 refused=0 fled=0/.test(r.out), r.out);
+  ok('(28) seed line slain=1', /seed 266101 arm B: titan days=2 called=1 readyDays=1 .* outcomes slain=1 fought=1 refused=0 fled=0/.test(r.out), r.out);
   ok('(28) verb calls counted', /verbCalls=\{"titanWarCouncil":1,"soundTitanCall":1,"titanCommitOwn":2\}/.test(r.out), r.out);
 }
 // (29) single-arm muster: held short, call never sounded -> NOT-CALLED, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = {
+    s[266101].muster = {
       rows: [{ day: 90, titan: 'herald', stage: 2, present: true, ready: false, bladesAllied: 0, bladesHaven: 0, called: false, committed: 0, committedVids: [], held: 'short:3', council: { total: 7, need: 10, alliesProj: 4, havenProj: 3, ready: false } }],
       outcomes: [{ titan: 'herald', day: 91, outcome: 'refused', detail: { gate: 'muster', have: 0, need: 10 } }],
       verbCalls: [{ day: 90, fn: 'titanWarCouncil', arg: 'herald', ok: true, err: null }],
@@ -767,7 +767,7 @@ function runAnalyzer(dir) {
 // (30) single-arm muster: call sounded, coalition fight fled -> FOUGHT-NOT-SLAIN, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = {
+    s[266101].muster = {
       rows: [{ day: 86, titan: 'herald', stage: 2, present: true, ready: true, bladesAllied: 7, bladesHaven: 3, called: true, committed: 3, committedVids: ['ana_ruiz'], held: null, council: { total: 10, need: 10, alliesProj: 7, havenProj: 3, ready: true } }],
       outcomes: [{ titan: 'herald', day: 95, outcome: 'fled', endDay: 95, result: 'fled' }],
       verbCalls: [{ day: 86, fn: 'soundTitanCall', arg: 'herald', ok: true, err: null }],
@@ -781,7 +781,7 @@ function runAnalyzer(dir) {
 // (31) single-arm muster: titan slain on one ready row -> MOVED, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = {
+    s[266101].muster = {
       rows: [{ day: 86, titan: 'herald', stage: 2, present: true, ready: true, bladesAllied: 7, bladesHaven: 3, called: true, committed: 3, committedVids: [], held: null, council: { total: 10, need: 10, alliesProj: 7, havenProj: 3, ready: true } }],
       outcomes: [{ titan: 'herald', day: 100, outcome: 'slain', endDay: 100, result: 'victory' }],
       verbCalls: [],
@@ -795,7 +795,7 @@ function runAnalyzer(dir) {
 // other seven, missing=7, exit 0 (never a fail).
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = {
+    s[266101].muster = {
       rows: [{ day: 90, titan: 'herald', stage: 2, present: true, ready: false, bladesAllied: 0, bladesHaven: 0, called: false, committed: 0, committedVids: [], held: 'short:1', council: { total: 9, need: 10, alliesProj: 6, havenProj: 3, ready: false } }],
       outcomes: [],
       verbCalls: [],
@@ -803,59 +803,59 @@ function runAnalyzer(dir) {
   });
   const r = runAnalyzer(dir);
   ok('(32) missing muster corpus exit 0', r.code === 0, 'code=' + r.code);
-  ok('(32) unavailable printed', /seed 257102 arm B: muster corpus unavailable/.test(r.out), r.out);
+  ok('(32) unavailable printed', /seed 266102 arm B: muster corpus unavailable/.test(r.out), r.out);
   ok('(32) band missing=7', /MUSTER band B: .* missing=7/.test(r.out), r.out);
 }
 // (33) single-arm muster: a committed Haven blade dies -> committedDeaths=1
 // in the cost read, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = {
+    s[266101].muster = {
       rows: [{ day: 86, titan: 'herald', stage: 2, present: true, ready: true, bladesAllied: 7, bladesHaven: 3, called: true, committed: 3, committedVids: ['ana_ruiz', 'ben_okafor', 'cid_patel'], held: null, council: { total: 10, need: 10, alliesProj: 7, havenProj: 3, ready: true } }],
       outcomes: [{ titan: 'herald', day: 110, outcome: 'slain', endDay: 110, result: 'victory' }],
       verbCalls: [],
     };
-    s[257101].deathcensus = { deaths: [{ vid: 'ana_ruiz', day: 115, cause: 'the herald', name: 'Ana' }] };
-    s[257101].ladderW4 = 35;
+    s[266101].deathcensus = { deaths: [{ vid: 'ana_ruiz', day: 115, cause: 'the herald', name: 'Ana' }] };
+    s[266101].ladderW4 = 35;
   });
   const r = runAnalyzer(dir);
   ok('(33) committed death exit 0', r.code === 0, 'code=' + r.code);
-  ok('(33) committedDeaths=1 with name/day', /seed 257101 arm B: .* committedDeaths=1 \(ana_ruiz d115 the herald\)/.test(r.out), r.out);
+  ok('(33) committedDeaths=1 with name/day', /seed 266101 arm B: .* committedDeaths=1 \(ana_ruiz d115 the herald\)/.test(r.out), r.out);
   ok('(33) cost read counts 1 committed death on each arm', /COST READ B: committed Haven blades who died: B=1/.test(r.out), r.out);
 }
 // (34) single-arm march: arrived + fought + slain on a march day -> Q1
 // MARCH MOVED, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = {
+    s[266101].muster = {
       rows: [{ day: 86, titan: 'herald', stage: 2, present: true, ready: true, bladesAllied: 7, bladesHaven: 3, called: true, committed: 3, committedVids: ['ana_ruiz', 'ben_okafor', 'cid_patel'], held: null, council: { total: 10, need: 10, alliesProj: 7, havenProj: 3, ready: true } }],
       outcomes: [{ titan: 'herald', day: 110, outcome: 'slain', endDay: 110, result: 'victory' }],
       verbCalls: [{ day: 86, fn: 'soundTitanCall', arg: 'herald', ok: true, err: null }],
     };
-    s[257101].march = {
+    s[266101].march = {
       rows: [
         { day: 100, titan: 'herald', stage: 2, lair: [7, 4], from: [4, 4], arrived: false, onTile: false, pending: false, held: 'blocked-at:5,4' },
         { day: 110, titan: 'herald', stage: 2, lair: [7, 4], from: [6, 4], arrived: true, onTile: false, pending: true, held: null },
       ],
       outcomes: [{ titan: 'herald', day: 110, outcome: 'slain', endDay: 110, result: 'victory' }],
     };
-    s[257101].ladderW4 = 35;
+    s[266101].ladderW4 = 35;
   });
   const r = runAnalyzer(dir);
   ok('(34) march MOVED exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-800));
   ok('(34) MARCH VERDICT MOVED printed', /Q1 MARCH VERDICT B: MOVED — a march-completed fight slew 1 titan\(s\); wave-4 fights 245 \/ kills 24/.test(r.out), r.out);
   ok('(34) band slain-on-march=1', /MARCH band B: .* slain-on-march=1/.test(r.out), r.out);
-  ok('(34) seed line fought-on-march=1 slain-on-march=1', /seed 257101 arm B: march days=2 arrived=1 .* fights on-march=1 slain-on-march=1 fights off-march=0 slain-off-march=0/.test(r.out), r.out);
+  ok('(34) seed line fought-on-march=1 slain-on-march=1', /seed 266101 arm B: march days=2 arrived=1 .* fights on-march=1 slain-on-march=1 fights off-march=0 slain-off-march=0/.test(r.out), r.out);
 }
 // (35) single-arm march: arrived, no meeting (0 fought) -> ARRIVED-NO-FIGHT, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = {
+    s[266101].muster = {
       rows: [{ day: 86, titan: 'herald', stage: 2, present: true, ready: true, bladesAllied: 7, bladesHaven: 3, called: true, committed: 3, committedVids: ['ana_ruiz'], held: null, council: { total: 10, need: 10, alliesProj: 7, havenProj: 3, ready: true } }],
       outcomes: [{ titan: 'herald', day: 91, outcome: 'refused', detail: { gate: 'muster', have: 0, need: 10 } }],
       verbCalls: [],
     };
-    s[257101].march = {
+    s[266101].march = {
       rows: [
         { day: 95, titan: 'herald', stage: 2, lair: [7, 4], from: [4, 4], arrived: true, onTile: false, pending: false, held: null },
         { day: 96, titan: 'herald', stage: 2, lair: [7, 4], from: [7, 4], arrived: true, onTile: true, pending: false, held: null },
@@ -872,12 +872,12 @@ function runAnalyzer(dir) {
 // FOUGHT-NOT-SLAIN, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = {
+    s[266101].muster = {
       rows: [{ day: 86, titan: 'herald', stage: 2, present: true, ready: true, bladesAllied: 7, bladesHaven: 3, called: true, committed: 3, committedVids: ['ana_ruiz'], held: null, council: { total: 10, need: 10, alliesProj: 7, havenProj: 3, ready: true } }],
       outcomes: [{ titan: 'herald', day: 95, outcome: 'fled', endDay: 95, result: 'fled' }],
       verbCalls: [],
     };
-    s[257101].march = {
+    s[266101].march = {
       rows: [{ day: 95, titan: 'herald', stage: 2, lair: [7, 4], from: [5, 4], arrived: true, onTile: false, pending: true, held: null }],
       outcomes: [{ titan: 'herald', day: 95, outcome: 'fled', endDay: 95, result: 'fled' }],
     };
@@ -891,12 +891,12 @@ function runAnalyzer(dir) {
 // fired (no march rows) -> NO-MARCH, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = {
+    s[266101].muster = {
       rows: [{ day: 86, titan: 'herald', stage: 2, present: true, ready: true, bladesAllied: 7, bladesHaven: 3, called: true, committed: 3, committedVids: [], held: null, council: { total: 10, need: 10, alliesProj: 7, havenProj: 3, ready: true } }],
       outcomes: [{ titan: 'herald', day: 100, outcome: 'slain', endDay: 100, result: 'victory' }],
       verbCalls: [],
     };
-    s[257101].march = { rows: [], outcomes: [] };
+    s[266101].march = { rows: [], outcomes: [] };
   });
   const r = runAnalyzer(dir);
   ok('(37) no-march exit 0', r.code === 0, 'code=' + r.code);
@@ -905,22 +905,22 @@ function runAnalyzer(dir) {
 // (38) march corpus missing on all seeds -> "unavailable", missing=8, exit 0 (never a fail).
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = { rows: [], outcomes: [], verbCalls: [] };
+    s[266101].muster = { rows: [], outcomes: [], verbCalls: [] };
   });
   const r = runAnalyzer(dir);
   ok('(38) missing march corpus exit 0', r.code === 0, 'code=' + r.code);
-  ok('(38) unavailable printed', /seed 257101 arm B: march corpus unavailable/.test(r.out), r.out);
+  ok('(38) unavailable printed', /seed 266101 arm B: march corpus unavailable/.test(r.out), r.out);
   ok('(38) band missing=8', /MARCH band B: .* missing=8/.test(r.out), r.out);
 }
 // (39) single-arm march: fired but never arrived (blocked-at) -> NO-ARRIVAL, exit 0.
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = {
+    s[266101].muster = {
       rows: [{ day: 86, titan: 'herald', stage: 2, present: true, ready: true, bladesAllied: 7, bladesHaven: 3, called: true, committed: 3, committedVids: ['ana_ruiz'], held: null, council: { total: 10, need: 10, alliesProj: 7, havenProj: 3, ready: true } }],
       outcomes: [],
       verbCalls: [],
     };
-    s[257101].march = {
+    s[266101].march = {
       rows: [
         { day: 90, titan: 'herald', stage: 2, lair: [7, 4], from: [4, 4], arrived: false, onTile: false, pending: false, held: 'blocked-at:5,4' },
         { day: 91, titan: 'herald', stage: 2, lair: [7, 4], from: [4, 4], arrived: false, onTile: false, pending: false, held: 'blocked-at:5,4' },
@@ -939,25 +939,25 @@ function runAnalyzer(dir) {
 // A same-day-only join would call this NO-ARRIVAL — the lag is the finding.
 {
   const dir = buildCorpus((s) => {
-    s[257101].muster = {
+    s[266101].muster = {
       rows: [{ day: 86, titan: 'herald', stage: 2, present: true, ready: true, bladesAllied: 7, bladesHaven: 3, called: true, committed: 3, committedVids: ['ana_ruiz', 'ben_okafor', 'cid_patel'], held: null, council: { total: 10, need: 10, alliesProj: 7, havenProj: 3, ready: true } }],
       outcomes: [{ titan: 'herald', day: 138, outcome: 'slain', endDay: 138, result: 'victory' }],
       verbCalls: [{ day: 86, fn: 'soundTitanCall', arg: 'herald', ok: true, err: null }],
     };
-    s[257101].march = {
+    s[266101].march = {
       rows: [
         { day: 136, titan: 'herald', stage: 2, lair: [7, 4], from: [6, 4], arrived: true, onTile: false, pending: false, held: null },
         { day: 137, titan: 'herald', stage: 2, lair: [7, 4], from: [6, 4], arrived: true, onTile: false, pending: false, held: null },
       ],
       outcomes: [{ titan: 'herald', day: 138, outcome: 'slain', endDay: 138, result: 'victory' }],
     };
-    s[257101].ladderW4 = 35;
+    s[266101].ladderW4 = 35;
   });
   const r = runAnalyzer(dir);
   ok('(40) lagged march MOVED exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-800));
   ok('(40) MARCH VERDICT MOVED printed', /Q1 MARCH VERDICT B: MOVED — a march-completed fight slew 1 titan\(s\); wave-4 fights 245 \/ kills 24/.test(r.out), r.out);
   ok('(40) band slain-on-march=1 (lagged)', /MARCH band B: .* slain-on-march=1/.test(r.out), r.out);
-  ok('(40) seed line slain-on-march=1 fights off-march=0', /seed 257101 arm B: march days=2 arrived=2 .* fights on-march=1 slain-on-march=1 fights off-march=0 slain-off-march=0/.test(r.out), r.out);
+  ok('(40) seed line slain-on-march=1 fights off-march=0', /seed 266101 arm B: march days=2 arrived=2 .* fights on-march=1 slain-on-march=1 fights off-march=0 slain-off-march=0/.test(r.out), r.out);
 }
 // (51)-(55) RETIRED in r244 (see header): the ECHO section is gone.
 // (56) SUBCAP GUARD (control behavior): arm B linkraise linked 1 ->
@@ -975,7 +975,7 @@ function runAnalyzer(dir) {
 // (bar >=3/8) -> Q1 PLAYTEST PANEL VERDICT: INTERESTING, exit 0.
 {
   const dir = buildCorpus((sp) => {
-    for (const seed of [257105, 257106, 257107]) {
+    for (const seed of [266105, 266106, 266107]) {
       sp[seed].armB = { natgate: { lastDay: sp[seed].natgate.lastDay, firstNat: 100, lead: [3, 3], cov: sp[seed].natgate.cov, trade: sp[seed].natgate.trade } };
     }
   });
@@ -984,25 +984,25 @@ function runAnalyzer(dir) {
   ok('(57) panel national line 4/8', /PANEL national: B=4\/8 tableOffered\(lesser\)=5\/8 fullSeat=0\/8/.test(r.out), r.out);
   ok('(57) Q1 PLAYTEST VERDICT INTERESTING printed', /Q1 PLAYTEST PANEL VERDICT: INTERESTING — national reached on 4\/8 seeds \(bar >=3\/8\)/.test(r.out), r.out);
 }
-// (58) PLAYTEST QUIET with RUNG observed: 257105's closest road
+// (58) PLAYTEST QUIET with RUNG observed: 266105's closest road
 // seasons 3/3 without national (RUNG — first observed in r251, in the
 // r276-observed set now, so it no longer fires INTERESTING by itself)
 // -> Q1 PLAYTEST PANEL VERDICT: QUIET, exit 0.
 {
   const dir = buildCorpus((sp) => {
-    sp[257105].armB = { natgate: { lastDay: sp[257105].natgate.lastDay, firstNat: null, lead: [3, 3], cov: sp[257105].natgate.cov, trade: sp[257105].natgate.trade } };
+    sp[266105].armB = { natgate: { lastDay: sp[266105].natgate.lastDay, firstNat: null, lead: [3, 3], cov: sp[266105].natgate.cov, trade: sp[266105].natgate.trade } };
   });
   const r = runAnalyzer(dir);
   ok('(58) panel QUIET exit 0', r.code === 0, 'code=' + r.code);
-  ok('(58) RUNG blocker named for 257105', /PANEL blockers B: .*257105:RUNG/.test(r.out), r.out);
+  ok('(58) RUNG blocker named for 266105', /PANEL blockers B: .*266105:RUNG/.test(r.out), r.out);
   ok('(58) Q1 PLAYTEST VERDICT QUIET printed', /Q1 PLAYTEST PANEL VERDICT: QUIET — the wall stands as measured: national 1\/8, table offered 5\/8, full seat 0\/8, wave-5 faced 0\/8, stall 0\/8 seeds \(0d\)/.test(r.out), r.out);
 }
 // (59) PLAYTEST QUIET on a 0/8-national variant: the wall stands,
 // blockers all observed -> Q1 PLAYTEST PANEL VERDICT: QUIET, exit 0.
 {
   const dir = buildCorpus((sp) => {
-    sp[257101].natgate.firstNat = null; sp[257101].natgate.lead = [2, 3];
-    sp[257101].rank = 'regional';
+    sp[266101].natgate.firstNat = null; sp[266101].natgate.lead = [2, 3];
+    sp[266101].rank = 'regional';
   });
   const r = runAnalyzer(dir);
   ok('(59) panel QUIET exit 0', r.code === 0, 'code=' + r.code);
@@ -1012,12 +1012,12 @@ function runAnalyzer(dir) {
 // (61) BLOCKER FORMATION-LATE: closest road's 3rd link age < 30.
 {
   const dir = buildCorpus((sp) => {
-    sp[257102].links = [
+    sp[266102].links = [
       { kind: 'primary-sub', primary: true, other: 'village_0', trust: 60, ageDays: 110, status: 'active' },
       { kind: 'primary-sub', primary: true, other: 'village_1', trust: 55, ageDays: 100, status: 'active' },
       { kind: 'primary-sub', primary: true, other: 'village_2', trust: 35, ageDays: 20, status: 'active' },
     ];
-    sp[257102].trustevents = [
+    sp[266102].trustevents = [
       'd10 primary-sub village_0 [formed] Emberhold joined Haven as subordinate.',
       'd20 primary-sub village_1 [formed] Stonebridge joined Haven as subordinate.',
       'd89 primary-sub village_2 [formed] Thornfield joined Haven as subordinate.',
@@ -1025,17 +1025,17 @@ function runAnalyzer(dir) {
   });
   const r = runAnalyzer(dir);
   ok('(61) blocker FORMATION-LATE exit 0', r.code === 0, 'code=' + r.code);
-  ok('(61) FORMATION-LATE line printed', /seed 257102: BLOCKER FORMATION-LATE \(LEAD\) — LEAD 3rd link village_2 formed d89 \(age 20, trust 35\)/.test(r.out), r.out);
+  ok('(61) FORMATION-LATE line printed', /seed 266102: BLOCKER FORMATION-LATE \(LEAD\) — LEAD 3rd link village_2 formed d89 \(age 20, trust 35\)/.test(r.out), r.out);
 }
 // (62) BLOCKER TRUST-LOW: 3rd link age >= 30, trust < 40.
 {
   const dir = buildCorpus((sp) => {
-    sp[257102].links = [
+    sp[266102].links = [
       { kind: 'primary-sub', primary: true, other: 'village_0', trust: 60, ageDays: 110, status: 'active' },
       { kind: 'primary-sub', primary: true, other: 'village_1', trust: 55, ageDays: 100, status: 'active' },
       { kind: 'primary-sub', primary: true, other: 'village_2', trust: 30, ageDays: 80, status: 'active' },
     ];
-    sp[257102].trustevents = [
+    sp[266102].trustevents = [
       'd10 primary-sub village_0 [formed] Emberhold joined Haven as subordinate.',
       'd20 primary-sub village_1 [formed] Stonebridge joined Haven as subordinate.',
       'd29 primary-sub village_2 [formed] Thornfield joined Haven as subordinate.',
@@ -1043,16 +1043,16 @@ function runAnalyzer(dir) {
   });
   const r = runAnalyzer(dir);
   ok('(62) blocker TRUST-LOW exit 0', r.code === 0, 'code=' + r.code);
-  ok('(62) TRUST-LOW line printed', /seed 257102: BLOCKER TRUST-LOW \(LEAD\) — LEAD 3rd link village_2 formed d29 \(age 80, trust 30\)/.test(r.out), r.out);
+  ok('(62) TRUST-LOW line printed', /seed 266102: BLOCKER TRUST-LOW \(LEAD\) — LEAD 3rd link village_2 formed d29 \(age 80, trust 30\)/.test(r.out), r.out);
 }
 // (63) BLOCKER SNAP: 3 formed, 2 active at end.
 {
   const dir = buildCorpus((sp) => {
-    sp[257102].links = [
+    sp[266102].links = [
       { kind: 'primary-sub', primary: true, other: 'village_0', trust: 60, ageDays: 110, status: 'active' },
       { kind: 'primary-sub', primary: true, other: 'village_1', trust: 55, ageDays: 100, status: 'active' },
     ];
-    sp[257102].trustevents = [
+    sp[266102].trustevents = [
       'd10 primary-sub village_0 [formed] Emberhold joined Haven as subordinate.',
       'd20 primary-sub village_1 [formed] Stonebridge joined Haven as subordinate.',
       'd29 primary-sub village_2 [formed] Thornfield joined Haven as subordinate.',
@@ -1060,34 +1060,34 @@ function runAnalyzer(dir) {
   });
   const r = runAnalyzer(dir);
   ok('(63) blocker SNAP exit 0', r.code === 0, 'code=' + r.code);
-  ok('(63) SNAP line printed', /seed 257102: BLOCKER SNAP \(LEAD\) — LEAD 3 formed events on 3 villages but only 2 active at end/.test(r.out), r.out);
+  ok('(63) SNAP line printed', /seed 266102: BLOCKER SNAP \(LEAD\) — LEAD 3 formed events on 3 villages but only 2 active at end/.test(r.out), r.out);
 }
 // (64) BLOCKER FORMATION-FEW: fewer than 3 ever formed.
 {
   const dir = buildCorpus((sp) => {
-    sp[257102].links = [
+    sp[266102].links = [
       { kind: 'primary-sub', primary: true, other: 'village_0', trust: 60, ageDays: 110, status: 'active' },
       { kind: 'primary-sub', primary: true, other: 'village_1', trust: 55, ageDays: 100, status: 'active' },
     ];
-    sp[257102].trustevents = [
+    sp[266102].trustevents = [
       'd10 primary-sub village_0 [formed] Emberhold joined Haven as subordinate.',
       'd20 primary-sub village_1 [formed] Stonebridge joined Haven as subordinate.',
     ];
   });
   const r = runAnalyzer(dir);
   ok('(64) blocker FORMATION-FEW exit 0', r.code === 0, 'code=' + r.code);
-  ok('(64) FORMATION-FEW line printed', /seed 257102: BLOCKER FORMATION-FEW \(LEAD\) — LEAD 2\/3 ever formed \(2 active\)/.test(r.out), r.out);
+  ok('(64) FORMATION-FEW line printed', /seed 266102: BLOCKER FORMATION-FEW \(LEAD\) — LEAD 2\/3 ever formed \(2 active\)/.test(r.out), r.out);
 }
 // (65) BLOCKER RUNG: 3 seasoned on a road but national false.
 {
   const dir = buildCorpus((sp) => {
-    sp[257102].natgate = { lastDay: 109, firstNat: null, lead: [3, 3], cov: [1, 2], trade: [0, 1], pend: '-@-' };
-    sp[257102].links = [
+    sp[266102].natgate = { lastDay: 109, firstNat: null, lead: [3, 3], cov: [1, 2], trade: [0, 1], pend: '-@-' };
+    sp[266102].links = [
       { kind: 'primary-sub', primary: true, other: 'village_0', trust: 60, ageDays: 110, status: 'active' },
       { kind: 'primary-sub', primary: true, other: 'village_1', trust: 55, ageDays: 100, status: 'active' },
       { kind: 'primary-sub', primary: true, other: 'village_2', trust: 50, ageDays: 90, status: 'active' },
     ];
-    sp[257102].trustevents = [
+    sp[266102].trustevents = [
       'd10 primary-sub village_0 [formed] Emberhold joined Haven as subordinate.',
       'd20 primary-sub village_1 [formed] Stonebridge joined Haven as subordinate.',
       'd29 primary-sub village_2 [formed] Thornfield joined Haven as subordinate.',
@@ -1095,35 +1095,35 @@ function runAnalyzer(dir) {
   });
   const r = runAnalyzer(dir);
   ok('(65) blocker RUNG exit 0', r.code === 0, 'code=' + r.code);
-  ok('(65) RUNG line printed', /seed 257102: BLOCKER RUNG \(LEAD\) — LEAD 3\/3 seasoned but national false \(pend -@-\)/.test(r.out), r.out);
+  ok('(65) RUNG line printed', /seed 266102: BLOCKER RUNG \(LEAD\) — LEAD 3\/3 seasoned but national false \(pend -@-\)/.test(r.out), r.out);
 }
 // (66) BLOCKER COLLAPSE + NATIONAL-FULL-UNPRICED on the base fixture (national d95, seatFullDay null).
 {
   const dir = buildCorpus();
   const r = runAnalyzer(dir);
   ok('(66) blocker COLLAPSE+NATIONAL exit 0', r.code === 0, 'code=' + r.code);
-  ok('(66) COLLAPSE line printed', /seed 257103: BLOCKER COLLAPSE \(village over d102\)/.test(r.out), r.out);
-  ok('(66) NATIONAL-FULL-UNPRICED line printed', /seed 257101: BLOCKER NATIONAL-FULL-UNPRICED \(national from d95, full seat never priced\)/.test(r.out), r.out);
-  ok('(66) bare NATIONAL not printed for unpriced seed', !/seed 257101: BLOCKER NATIONAL \(/.test(r.out), r.out);
+  ok('(66) COLLAPSE line printed', /seed 266103: BLOCKER COLLAPSE \(village over d102\)/.test(r.out), r.out);
+  ok('(66) NATIONAL-FULL-UNPRICED line printed', /seed 266101: BLOCKER NATIONAL-FULL-UNPRICED \(national from d95, full seat never priced\)/.test(r.out), r.out);
+  ok('(66) bare NATIONAL not printed for unpriced seed', !/seed 266101: BLOCKER NATIONAL \(/.test(r.out), r.out);
 }
 // (83) BLOCKER NATIONAL when the full seat priced (r369 split, other prong).
 {
-  const dir = buildCorpus((sp) => { sp[257101].fullDay = 100; });
+  const dir = buildCorpus((sp) => { sp[266101].fullDay = 100; });
   const r = runAnalyzer(dir);
   ok('(83) blocker NATIONAL-full-priced exit 0', r.code === 0, 'code=' + r.code);
-  ok('(83) NATIONAL full-priced line printed', /seed 257101: BLOCKER NATIONAL \(national from d95, full priced d100\)/.test(r.out), r.out);
-  ok('(83) NATIONAL-FULL-UNPRICED not printed for priced seed', !/seed 257101: BLOCKER NATIONAL-FULL-UNPRICED/.test(r.out), r.out);
+  ok('(83) NATIONAL full-priced line printed', /seed 266101: BLOCKER NATIONAL \(national from d95, full priced d100\)/.test(r.out), r.out);
+  ok('(83) NATIONAL-FULL-UNPRICED not printed for priced seed', !/seed 266101: BLOCKER NATIONAL-FULL-UNPRICED/.test(r.out), r.out);
 }
 // (67) Q2-WINPLAN LAUNCHES: one seed carries a winPlanEnd snapshot with a
 //       departed trio -> Q2-WINPLAN PANEL verdict WINPLAN-LAUNCHES.
 {
   const dir = buildCorpus((sp) => {
-    sp[257101].winPlanEnd = { ignited: true, stats: { planSeeds: 1, partyInvites: 2, partyDepartures: 1, partyTrios: 1, partyQuads: 0, partyFights: 1, planReseeds: 0, planExpiries: 0, stageAdvances: 2, gearHolds: 0 }, plans: [{ vid: 'v1', name: 'Asha', stage: 'seek', target: 'wave-4', partySize: 3 }] };
+    sp[266101].winPlanEnd = { ignited: true, stats: { planSeeds: 1, partyInvites: 2, partyDepartures: 1, partyTrios: 1, partyQuads: 0, partyFights: 1, planReseeds: 0, planExpiries: 0, stageAdvances: 2, gearHolds: 0 }, plans: [{ vid: 'v1', name: 'Asha', stage: 'seek', target: 'wave-4', partySize: 3 }] };
   });
   const r = runAnalyzer(dir);
   ok('(67) WINPLAN-LAUNCHES exit 0', r.code === 0, 'code=' + r.code);
   ok('(67) WINPLAN PANEL printed', /Q2-WINPLAN PANEL: planSeeds=1 on 1\/1 seeds partyDepartures=1 on 1 seeds \(trios=1 quads=0\) partyFights=1 reseeds=0 expiries=0 -> WINPLAN-LAUNCHES/.test(r.out), r.out);
-  ok('(67) WINPLAN SEED line printed', /Q2-WINPLAN-SEED seed=257101 ignited=true storeWoken=true plans=\[Asha:seek\/wave-4 party3\] planSeeds=1 invites=2 departures=1 trios=1 quads=0 fights=1 reseeds=0 expiries=0 stageAdv=2 gearHolds=0/.test(r.out), r.out);
+  ok('(67) WINPLAN SEED line printed', /Q2-WINPLAN-SEED seed=266101 ignited=true storeWoken=true plans=\[Asha:seek\/wave-4 party3\] planSeeds=1 invites=2 departures=1 trios=1 quads=0 fights=1 reseeds=0 expiries=0 stageAdv=2 gearHolds=0/.test(r.out), r.out);
 }
 // (68) Q2-WINPLAN ABSENT: no seed carries winPlanEnd -> no Q2-WINPLAN PANEL line.
 {
@@ -1135,11 +1135,11 @@ function runAnalyzer(dir) {
 // (69) Q2-WINPLAN null-err: one seed carries winPlanEnd null -> err line, AWAKE-EMPTY.
 {
   const dir = buildCorpus((sp) => {
-    sp[257102].winPlanEnd = null;
+    sp[266102].winPlanEnd = null;
   });
   const r = runAnalyzer(dir);
   ok('(69) WINPLAN null-err exit 0', r.code === 0, 'code=' + r.code);
-  ok('(69) WINPLAN err line printed', /Q2-WINPLAN-SEED seed=257102 err=null-winPlanEnd/.test(r.out), r.out);
+  ok('(69) WINPLAN err line printed', /Q2-WINPLAN-SEED seed=266102 err=null-winPlanEnd/.test(r.out), r.out);
   ok('(69) WINPLAN AWAKE-EMPTY verdict', /Q2-WINPLAN PANEL: planSeeds=0 on 0\/1 seeds partyDepartures=0 on 0 seeds \(trios=0 quads=0\) partyFights=0 reseeds=0 expiries=0 -> WINPLAN-AWAKE-EMPTY/.test(r.out), r.out);
 }
 // (70) BLOCKER UNKNOWN still fires INTERESTING: 3 links seasoned by
@@ -1147,13 +1147,13 @@ function runAnalyzer(dir) {
 // classifier cannot name the blocker (a taxonomy miss).
 {
   const dir = buildCorpus((sp) => {
-    sp[257102].natgate = { lastDay: 109, firstNat: null, lead: [2, 3], cov: [1, 2], trade: [0, 1], pend: '-@-' };
-    sp[257102].links = [
+    sp[266102].natgate = { lastDay: 109, firstNat: null, lead: [2, 3], cov: [1, 2], trade: [0, 1], pend: '-@-' };
+    sp[266102].links = [
       { kind: 'primary-sub', primary: true, other: 'village_0', trust: 60, ageDays: 110, status: 'active' },
       { kind: 'primary-sub', primary: true, other: 'village_1', trust: 55, ageDays: 100, status: 'active' },
       { kind: 'primary-sub', primary: true, other: 'village_2', trust: 50, ageDays: 90, status: 'active' },
     ];
-    sp[257102].trustevents = [
+    sp[266102].trustevents = [
       'd10 primary-sub village_0 [formed] Emberhold joined Haven as subordinate.',
       'd20 primary-sub village_1 [formed] Stonebridge joined Haven as subordinate.',
       'd29 primary-sub village_2 [formed] Thornfield joined Haven as subordinate.',
@@ -1161,46 +1161,46 @@ function runAnalyzer(dir) {
   });
   const r = runAnalyzer(dir);
   ok('(70) blocker UNKNOWN exit 0', r.code === 0, 'code=' + r.code);
-  ok('(70) UNKNOWN line printed', /seed 257102: BLOCKER UNKNOWN \(LEAD\) — LEAD 3rd link village_2 age 90 trust 50 — seasoned by the numbers but natDiag says 2\/3/.test(r.out), r.out);
-  ok('(70) Q1 PLAYTEST VERDICT INTERESTING printed', /Q1 PLAYTEST PANEL VERDICT: INTERESTING — new blocker class: .*257102:UNKNOWN/.test(r.out), r.out);
+  ok('(70) UNKNOWN line printed', /seed 266102: BLOCKER UNKNOWN \(LEAD\) — LEAD 3rd link village_2 age 90 trust 50 — seasoned by the numbers but natDiag says 2\/3/.test(r.out), r.out);
+  ok('(70) Q1 PLAYTEST VERDICT INTERESTING printed', /Q1 PLAYTEST PANEL VERDICT: INTERESTING — new blocker class: .*266102:UNKNOWN/.test(r.out), r.out);
 }
 // (71) BLOCKER RUNG-HORIZON: the closest road seasons 3/3 on the FINAL
 // recorded day only (rungDay d132 = lastDay) -> RUNG-HORIZON, and the
 // panel stays QUIET (the class is observed, not new).
 {
   const dir = buildCorpus((sp) => {
-    sp[257106].natgate = { lastDay: 132, firstNat: null, lead: [2, 3], cov: [0, 1], trade: [3, 3], pend: '-@-', rungDay: { road: 'trade', day: 132 } };
+    sp[266106].natgate = { lastDay: 132, firstNat: null, lead: [2, 3], cov: [0, 1], trade: [3, 3], pend: '-@-', rungDay: { road: 'trade', day: 132 } };
   });
   const r = runAnalyzer(dir);
   ok('(71) blocker RUNG-HORIZON exit 0', r.code === 0, 'code=' + r.code);
-  ok('(71) RUNG-HORIZON line printed', /seed 257106: BLOCKER RUNG-HORIZON \(TRADE\) — TRADE 3\/3 seasoned first on d132 \(final natgate day d132\) — national flip lags a day; would-convert past the horizon \(pend -@-\)/.test(r.out), r.out);
+  ok('(71) RUNG-HORIZON line printed', /seed 266106: BLOCKER RUNG-HORIZON \(TRADE\) — TRADE 3\/3 seasoned first on d132 \(final natgate day d132\) — national flip lags a day; would-convert past the horizon \(pend -@-\)/.test(r.out), r.out);
   ok('(71) Q1 PLAYTEST VERDICT QUIET printed', /Q1 PLAYTEST PANEL VERDICT: QUIET — the wall stands as measured: national 1\/8, table offered 5\/8, full seat 0\/8, wave-5 faced 0\/8, stall 0\/8 seeds \(0d\)/.test(r.out), r.out);
 }
 // (72) DEPARTNAME-GO: capture files carry depart beats with true names
 // (0 descriptors) -> DEPARTNAME-GO, exit 0.
 {
   const dir = buildCorpus((sp) => {
-    sp[257101].capture = [
+    sp[266101].capture = [
       'Raul sets out with Ruby — the fire marks the trail.',
       'Carlos sets out with Ruby — the fire marks the trail.',
       'Sean sets out with Ethan — the fire marks the trail.',
       'Mara is hunting the Cancellation now — the fire found a new trail.',
       'Mara was ready to hunt the Cancellation — but the fire says that kind is already put down, and no one has seen another trail. The hunt is called off.',
     ];
-    sp[257102].capture = ['Ethan sets out with Lucas — the fire marks the trail.'];
+    sp[266102].capture = ['Ethan sets out with Lucas — the fire marks the trail.'];
   });
   const r = runAnalyzer(dir);
   ok('(72) departname GO exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
   ok('(72) DEPARTNAME-GO printed', /Q2-DEPARTNAME PANEL: beats=6 depart=4 descriptors=0 \(r276 baseline 2\/98\) -> DEPARTNAME-GO/.test(r.out), r.out);
-  ok('(72) per-seed depart counts', /Q2-DEPARTNAME-SEED seed=257101 beats=5 depart=3 reseedLaunch=1 reseedExpiry=1 descriptors=0/.test(r.out), r.out);
+  ok('(72) per-seed depart counts', /Q2-DEPARTNAME-SEED seed=266101 beats=5 depart=3 reseedLaunch=1 reseedExpiry=1 descriptors=0/.test(r.out), r.out);
 }
 // (73) DEPARTNAME-REGRESSION: one depart beat names a stranger descriptor
 // (the r276 wild shape: "A woman, maybe 30s sets out with Ethan") ->
 // DEFECT line printed, exit 1.
 {
   const dir = buildCorpus((sp) => {
-    sp[257101].capture = ['Raul sets out with Ruby — the fire marks the trail.'];
-    sp[257102].capture = ['A woman, maybe 30s sets out with Ethan — the fire marks the trail.'];
+    sp[266101].capture = ['Raul sets out with Ruby — the fire marks the trail.'];
+    sp[266102].capture = ['A woman, maybe 30s sets out with Ethan — the fire marks the trail.'];
   });
   const r = runAnalyzer(dir);
   ok('(73) departname regression exit 1', r.code === 1, 'code=' + r.code + '\n' + r.out.slice(-600));
@@ -1212,12 +1212,12 @@ function runAnalyzer(dir) {
 // no capture files; a missing file is never a failure).
 {
   const dir = buildCorpus((sp) => {
-    sp[257101].capture = ['Raul sets out with Ruby — the fire marks the trail.'];
+    sp[266101].capture = ['Raul sets out with Ruby — the fire marks the trail.'];
   });
-  fs.unlinkSync(path.join(dir, 'journey-endgame-r369-b-capture-257102.txt'));
+  fs.unlinkSync(path.join(dir, 'journey-endgame-r369-b-capture-266102.txt'));
   const r = runAnalyzer(dir);
   ok('(74) departname missing-capture exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
-  ok('(74) missing-capture line printed', /Q2-DEPARTNAME-SEED seed=257102 missing-capture/.test(r.out), r.out);
+  ok('(74) missing-capture line printed', /Q2-DEPARTNAME-SEED seed=266102 missing-capture/.test(r.out), r.out);
   ok('(74) DEPARTNAME-GO printed', /Q2-DEPARTNAME PANEL: beats=1 depart=1 descriptors=0 \(r276 baseline 2\/98\) -> DEPARTNAME-GO/.test(r.out), r.out);
 }
 // (75) DEPARTNAME defense-line exclusion: defense narration says
@@ -1225,29 +1225,29 @@ function runAnalyzer(dir) {
 // beat (the r369 wild corpus carries 79 such lines, 0 real beats).
 {
   const dir = buildCorpus((sp) => {
-    sp[257101].capture = [
+    sp[266101].capture = [
       'Raul sets out with Ruby — the fire marks the trail.',
       '🛡️ Irving, Nicole, Francisco and Aroha met them at the door — 2 put down, 2 driven off. Irving, Nicole, Francisco are hurt.',
     ];
   });
   const r = runAnalyzer(dir);
   ok('(75) defense line excluded exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
-  ok('(75) beats=1 depart=1 reseedExpiry=0', /Q2-DEPARTNAME-SEED seed=257101 beats=1 depart=1 reseedLaunch=0 reseedExpiry=0 descriptors=0/.test(r.out), r.out);
+  ok('(75) beats=1 depart=1 reseedExpiry=0', /Q2-DEPARTNAME-SEED seed=266101 beats=1 depart=1 reseedLaunch=0 reseedExpiry=0 descriptors=0/.test(r.out), r.out);
 }
 // (76) GUNS: two seeds carry end-of-seed gun censuses (mixed locations)
 // -> band total sums, per-seed location splits print, exit 0 (descriptive,
 // no bar — the section never fails the run).
 {
   const dir = buildCorpus((sp) => {
-    sp[257101].guns = { total: 3, locations: [{ loc: 'equipped', vid: 'v1', count: 1, cells: 2 }, { loc: 'carried', vid: 'v2', count: 1 }, { loc: 'stash', section: 'weapons', count: 1 }] };
-    sp[257102].guns = { total: 1, locations: [{ loc: 'scholar-pack', vid: '__scholar__', count: 1 }] };
+    sp[266101].guns = { total: 3, locations: [{ loc: 'equipped', vid: 'v1', count: 1, cells: 2 }, { loc: 'carried', vid: 'v2', count: 1 }, { loc: 'stash', section: 'weapons', count: 1 }] };
+    sp[266102].guns = { total: 1, locations: [{ loc: 'scholar-pack', vid: '__scholar__', count: 1 }] };
   });
   const r = runAnalyzer(dir);
   ok('(76) guns exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
   ok('(76) guns panel total', /Q5-GUNS PANEL: band total=4 over 2\/8 seeds \(descriptive — no r279 control number\)/.test(r.out), r.out);
-  ok('(76) guns per-seed split 257101', /Q5-GUNS-SEED seed=257101 day=141 total=3 byLoc=\{"equipped":1,"carried":1,"stash":1\}/.test(r.out), r.out);
-  ok('(76) guns per-seed split 257102', /Q5-GUNS-SEED seed=257102 day=109 total=1 byLoc=\{"scholar-pack":1\}/.test(r.out), r.out);
-  ok('(76) guns missing-census for the rest', /Q5-GUNS-SEED seed=257103 missing-census/.test(r.out), r.out);
+  ok('(76) guns per-seed split 266101', /Q5-GUNS-SEED seed=266101 day=141 total=3 byLoc=\{"equipped":1,"carried":1,"stash":1\}/.test(r.out), r.out);
+  ok('(76) guns per-seed split 266102', /Q5-GUNS-SEED seed=266102 day=109 total=1 byLoc=\{"scholar-pack":1\}/.test(r.out), r.out);
+  ok('(76) guns missing-census for the rest', /Q5-GUNS-SEED seed=266103 missing-census/.test(r.out), r.out);
 }
 // (77) GUNS missing census: no seed carries a guns file at all ->
 // missing-census lines, band total 0 over 0/8, still exit 0 (a missing
@@ -1257,44 +1257,44 @@ function runAnalyzer(dir) {
   const r = runAnalyzer(dir);
   ok('(77) guns missing exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
   ok('(77) guns panel 0 over 0', /Q5-GUNS PANEL: band total=0 over 0\/8 seeds \(descriptive — no r279 control number\)/.test(r.out), r.out);
-  ok('(77) guns missing-census printed', /Q5-GUNS-SEED seed=257101 missing-census/.test(r.out), r.out);
+  ok('(77) guns missing-census printed', /Q5-GUNS-SEED seed=266101 missing-census/.test(r.out), r.out);
 }
 // (78) LINKCOUNT one-link ceiling: one [formed] link, daily snapshots
 // carry it alone, census holds it active -> formed=1, secondLink=never,
 // maxSimultaneous=1, activeEnd=1; panel 0/8 with a second link.
 {
   const dir = buildCorpus((sp) => {
-    sp[257101].trustevents = ['d16 primary-sub Stonebridge [formed] trust 30 at birth'];
-    sp[257101].trust = [
+    sp[266101].trustevents = ['d16 primary-sub Stonebridge [formed] trust 30 at birth'];
+    sp[266101].trust = [
       'd16 primary-sub Stonebridge trust=30 formed=d16 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
       'd50 primary-sub Stonebridge trust=45 formed=d16 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
       'd100 primary-sub Stonebridge trust=73 formed=d16 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
       'd141 primary-sub Stonebridge trust=73 formed=d16 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
     ];
-    sp[257101].links = [{ kind: 'primary-sub', primary: true, other: 'Stonebridge', trust: 73, ageDays: 125, status: 'active' }];
+    sp[266101].links = [{ kind: 'primary-sub', primary: true, other: 'Stonebridge', trust: 73, ageDays: 125, status: 'active' }];
   });
   const r = runAnalyzer(dir);
   ok('(78) linkcount one-link exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
   ok('(78) linkcount panel 0/8 second', /Q2-LINKCOUNT PANEL: seedsWithSecondLink=0\/8 maxSimultaneousMax=1 formedTotal=1/.test(r.out), r.out);
-  ok('(78) linkcount per-seed 257101', /Q2-LINKCOUNT-SEED seed=257101 formed=1 secondLink=never maxSimultaneous=1 activeEnd=1/.test(r.out), r.out);
+  ok('(78) linkcount per-seed 266101', /Q2-LINKCOUNT-SEED seed=266101 formed=1 secondLink=never maxSimultaneous=1 activeEnd=1/.test(r.out), r.out);
 }
 // (79) LINKCOUNT second link: a trade link forms d50 beside the d20
 // primary-sub -> formed=2, secondLink=d50 trade Emberhold,
 // maxSimultaneous=2, activeEnd=2; panel 1/8 with a second link.
 {
   const dir = buildCorpus((sp) => {
-    sp[257102].trustevents = [
+    sp[266102].trustevents = [
       'd20 primary-sub Thornfield [formed] trust 30 at birth',
       'd50 trade Emberhold [formed] trust 30 at birth',
     ];
-    sp[257102].trust = [
+    sp[266102].trust = [
       'd20 primary-sub Thornfield trust=30 formed=d20 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
       'd50 primary-sub Thornfield trust=38 formed=d20 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
       'd50 trade Emberhold trust=30 formed=d50 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
       'd100 primary-sub Thornfield trust=60 formed=d20 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
       'd100 trade Emberhold trust=45 formed=d50 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
     ];
-    sp[257102].links = [
+    sp[266102].links = [
       { kind: 'primary-sub', primary: true, other: 'Thornfield', trust: 60, ageDays: 89, status: 'active' },
       { kind: 'trade', primary: false, other: 'Emberhold', trust: 45, ageDays: 59, status: 'active' },
     ];
@@ -1302,28 +1302,28 @@ function runAnalyzer(dir) {
   const r = runAnalyzer(dir);
   ok('(79) linkcount second-link exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
   ok('(79) linkcount panel 1/8 second', /Q2-LINKCOUNT PANEL: seedsWithSecondLink=1\/8 maxSimultaneousMax=2 formedTotal=2/.test(r.out), r.out);
-  ok('(79) linkcount per-seed 257102', /Q2-LINKCOUNT-SEED seed=257102 formed=2 secondLink=d50 trade Emberhold maxSimultaneous=2 activeEnd=2/.test(r.out), r.out);
+  ok('(79) linkcount per-seed 266102', /Q2-LINKCOUNT-SEED seed=266102 formed=2 secondLink=d50 trade Emberhold maxSimultaneous=2 activeEnd=2/.test(r.out), r.out);
 }
 // (80) LINKCOUNT broken link (SNAP shape): two formed, one active at
 // end -> formed=2, maxSimultaneous=2 (both alive d20), activeEnd=1.
 {
   const dir = buildCorpus((sp) => {
-    sp[257103].trustevents = [
+    sp[266103].trustevents = [
       'd19 primary-sub Stonebridge [formed] trust 30 at birth',
       'd33 covenant Thornfield [formed] trust 30 at birth',
     ];
-    sp[257103].trust = [
+    sp[266103].trust = [
       'd19 primary-sub Stonebridge trust=30 formed=d19 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
       'd33 primary-sub Stonebridge trust=33 formed=d19 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
       'd33 covenant Thornfield trust=30 formed=d33 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
       'd60 primary-sub Stonebridge trust=16 formed=d19 poolLive=true lastKept=null mournUntil=null arrears=0 pendDef=false pendCrisis=false',
     ];
-    sp[257103].links = [{ kind: 'primary-sub', primary: true, other: 'Stonebridge', trust: 16, ageDays: 83, status: 'active' }];
+    sp[266103].links = [{ kind: 'primary-sub', primary: true, other: 'Stonebridge', trust: 16, ageDays: 83, status: 'active' }];
   });
   const r = runAnalyzer(dir);
   ok('(80) linkcount broken-link exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
   ok('(80) linkcount panel 1/8 second', /Q2-LINKCOUNT PANEL: seedsWithSecondLink=1\/8 maxSimultaneousMax=2 formedTotal=2/.test(r.out), r.out);
-  ok('(80) linkcount per-seed 257103', /Q2-LINKCOUNT-SEED seed=257103 formed=2 secondLink=d33 covenant Thornfield maxSimultaneous=2 activeEnd=1/.test(r.out), r.out);
+  ok('(80) linkcount per-seed 266103', /Q2-LINKCOUNT-SEED seed=266103 formed=2 secondLink=d33 covenant Thornfield maxSimultaneous=2 activeEnd=1/.test(r.out), r.out);
 }
 // (81) LINKCOUNT missing files: no seed carries trustevents or trust
 // snapshots at all -> formed=0, secondLink=never, maxSimultaneous=0,
@@ -1334,21 +1334,21 @@ function runAnalyzer(dir) {
   const r = runAnalyzer(dir);
   ok('(81) linkcount missing exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
   ok('(81) linkcount panel 0/8', /Q2-LINKCOUNT PANEL: seedsWithSecondLink=0\/8 maxSimultaneousMax=0 formedTotal=0/.test(r.out), r.out);
-  ok('(81) linkcount per-seed 257101', /Q2-LINKCOUNT-SEED seed=257101 formed=0 secondLink=never maxSimultaneous=0 activeEnd=0/.test(r.out), r.out);
+  ok('(81) linkcount per-seed 266101', /Q2-LINKCOUNT-SEED seed=266101 formed=0 secondLink=never maxSimultaneous=0 activeEnd=0/.test(r.out), r.out);
 }
 
 // (82) SAT-LESSER taxonomy (r369 fix of the r317 mislabel): a seed that
 // sat and won (over=true, won=true, d93) reads BLOCKER SAT-LESSER, not
 // COLLAPSE, in both the Q1 natgate diagnosis and the Q2 taxonomy; the
-// PANEL survival count includes it (5/8: base 5 alive, 257102 now
+// PANEL survival count includes it (5/8: base 5 alive, 266102 now
 // over-but-won still counts; the r317 read would print 4/8); SAT-LESSER is an
 // observed class, so the panel verdict stays QUIET, exit 0.
 {
-  const dir = buildCorpus((s) => { s[257102].days = 93; s[257102].over = true; s[257102].won = true; s[257102].natgate.lastDay = 93; });
+  const dir = buildCorpus((s) => { s[266102].days = 93; s[266102].over = true; s[266102].won = true; s[266102].natgate.lastDay = 93; });
   const r = runAnalyzer(dir);
   ok('(82) sat-lesser exit 0', r.code === 0, 'code=' + r.code + '\n' + r.out.slice(-600));
-  ok('(82) Q2 BLOCKER SAT-LESSER printed', /seed 257102: BLOCKER SAT-LESSER \(village sat and won d93\)/.test(r.out), r.out);
-  ok('(82) Q1 diagnosis SAT-LESSER not COLLAPSE', /257102: .*BLOCKER: SAT-LESSER — village sat and won d93/.test(r.out) && !/257102: .*BLOCKER: COLLAPSE/.test(r.out), r.out);
+  ok('(82) Q2 BLOCKER SAT-LESSER printed', /seed 266102: BLOCKER SAT-LESSER \(village sat and won d93\)/.test(r.out), r.out);
+  ok('(82) Q1 diagnosis SAT-LESSER not COLLAPSE', /266102: .*BLOCKER: SAT-LESSER — village sat and won d93/.test(r.out) && !/266102: .*BLOCKER: COLLAPSE/.test(r.out), r.out);
   ok('(82) survival counts the win (5/8, not 4/8)', /PANEL stall: .* survival=5\/8/.test(r.out), r.out);
   ok('(82) panel stays QUIET (observed class)', /Q1 PLAYTEST PANEL VERDICT: QUIET/.test(r.out), r.out);
 }

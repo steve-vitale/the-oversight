@@ -102,3 +102,34 @@ r361 found baseline carries none of these keys, so "newly
 appeared" LOUD is expected mismatch unless cross-check fails.
 NATIONAL split adopted this run (above). Full-priced vs full-sat
 separate reporting kept.
+
+## Adoption amendment — 2026-12-18 (held r369, before any corpus seed)
+
+Run died Dec 13 before corpus; stale-lock recovered by coordinator.
+Adoption on master `b5b2c4f25` + prereg commit `2784318e2`
+(worktree journey2-endgame2, branch journey2-endgame). No corpus
+seed had run under any band below before this amendment.
+
+1. **Band replaced twice, disclosed.** Original 257101–257108
+   rejected: 257107 appears as a value in an old panel JSON
+   (whole-token freshness standard). Coordinator first assigned
+   265101–265108, but Lane A journey-landing r371 (`31ec7f9bd`,
+   live branch) froze 265101–265110 minutes earlier — collision
+   caught by prior worker, nothing run. **New fresh band
+   266101–266108, probe 266109 reserved, not run.** Coordinator
+   verified whole-token zero hits on master+journey-landing
+   scripts/docs/evidence-md and master evidence-json, and no 266
+   claim in `git log --all`; adoption worker re-verified
+   `git log --all` subjects for 26610x before this amendment
+   (zero hits). Seed lists in driver/analyzer/proof updated
+   25710x→26610x; EVIDIR default date → 2026-12-18
+   (`~/workspace/goals/the-scattering-roguelite-survival-game/hidden_files/evidence/2026-12-18`).
+   r369 tag/filenames kept.
+2. **Shipped defaults changed since Dec 13.** seekflip flipped
+   VETASK/SEEKCONTACT/SIGNWEIGHT/SEEKDECAY default ON
+   (`bb0e894a9`). Driver leaves levers unset = CURRENT shipped
+   defaults, which is the leg question. **Prereg bars frozen
+   verbatim:** Q1 GO iff ≥2/8 national OR ≥1/8 full priced;
+   1/8 national + 0 full QUIET; 0/0 NO-GO. Q3 guards incl
+   lesser priced ≥4/8, lived-days 69–115. Q4 people re-checks,
+   Q5 census. Never re-score.
