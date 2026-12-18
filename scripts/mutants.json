@@ -12700,8 +12700,21 @@
    "area": "brain",
    "why": "w12 2026-12-18 dark pulls: one famine asks once, even when an ask lapsed because someone went out",
    "file": "src/js/darkPulls.js",
-   "find": "      if (u >= n(K.act) && !d.pendingMouths && !d.famineAsked) {",
-   "replace": "      if (u >= n(K.act) && !d.pendingMouths) {",
+   "find": "      if (d.famineAsked) { for (const k of Object.keys(d.urge)) if (/>mouths$/.test(k)) this._darkUrge(k, -1); return out; }",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-refused-forgets-on-road",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: the one refused who goes out on the road carries the grudge home; the answer is not dropped",
+   "file": "src/js/darkPulls.js",
+   "find": "        if (home.indexOf(by) < 0) { if (residentsAll(this).indexOf(by) < 0) { d.mouthsFed = null; clearUrges(); } return out; }",
+   "replace": "        if (home.indexOf(by) < 0) { d.mouthsFed = null; clearUrges(); return out; }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-dark-pulls.js"

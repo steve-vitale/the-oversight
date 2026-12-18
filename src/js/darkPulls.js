@@ -479,7 +479,9 @@
       // if the hunger holds, they do it themselves in the night
       if (d.mouthsFed && d.mouthsFed.day != null) {
         const by = d.mouthsFed.by;
-        const m = home.indexOf(by) >= 0 ? this._darkMouth(by) : null;
+        // out on the road, they carry it with them; gone for good, it ends
+        if (home.indexOf(by) < 0) { if (residentsAll(this).indexOf(by) < 0) { d.mouthsFed = null; clearUrges(); } return out; }
+        const m = this._darkMouth(by);
         if (!m) { d.mouthsFed = null; clearUrges(); return out; }
         const p = this.darkPull(by, 'mouths', m.id, {});
         const u = this._darkUrge(by + '>mouths', p.net);
@@ -510,6 +512,9 @@
         }
         return out;
       }
+      // one famine asks once: an ask that lapsed because someone went out on
+      // the road is not a new question, and a spent question waits for the next famine
+      if (d.famineAsked) { for (const k of Object.keys(d.urge)) if (/>mouths$/.test(k)) this._darkUrge(k, -1); return out; }
       // the asking: whoever's hunger arithmetic runs hardest says it to the lead
       let best = null;
       for (const by of home) {
@@ -521,9 +526,7 @@
       }
       if (!best) return out;
       const { by, m, p, u } = best;
-      // one famine asks once: an ask that lapsed because someone went out
-      // on the road is not a new question
-      if (u >= n(K.act) && !d.pendingMouths && !d.famineAsked) {
+      if (u >= n(K.act) && !d.pendingMouths) {
         let eats = 2000;
         try { eats = n(((this.getPerson ? this.getPerson(m.id) : null) || {}).kcalPerDay) || 2000; } catch (e) { warn('eats', e); }
         let brings = null;

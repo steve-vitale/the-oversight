@@ -261,6 +261,13 @@ const K = require('./lib'), T = K.reporter('dark-pulls');
   G.darkPendingMouths();
   for (let i = 0; i < 4; i++) { dawn(); famine(); }
   T.ok('one famine asks once: a lapsed ask is not asked again', lapse0 >= 1 && v.dark.acts.filter(x => x.kind === 'mouths_ask').length === lapse0 && !G.darkPendingMouths(), `${lapse0} -> ${v.dark.acts.filter(x => x.kind === 'mouths_ask').length}`);
+  // the one refused goes out on the road: they carry it with them, and it waits
+  v.dark.mouthsFed = { day: G.state.scholar.day, by: a, mouth: e };
+  v.away = v.away || {}; v.away[a] = { why: 'test' };
+  dawn(); famine(); dawn(); famine();
+  const carried = !!(v.dark.mouthsFed && v.dark.mouthsFed.by === a);
+  delete v.away[a];
+  T.ok('out on the road, the refused one carries the grudge home: the answer stands', carried && v.roster.includes(e));
   // control: a fed Haven never asks
   revive(e); calm();
   for (let i = 0; i < 10; i++) { dawn(); }
