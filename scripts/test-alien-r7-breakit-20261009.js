@@ -311,18 +311,23 @@ function noAlienWord(t) { return !/alien/i.test(t); }
     let beamTarget = null;
     const origBeamHit = G.apBeamHit;
     G.apBeamHit = function (tk, dmg, lbl, opts) { beamTarget = tk; return origBeamHit.apply(this, arguments); };
+    // Round 6 (review 2026-12-17): the beam is raised on one alien turn,
+    // pointed down a lane at the player, and fires on the next.
+    const bf = { key: 'ap_vex_marlowe', kind: 'hostile', alienPid: 'vex_marlowe', _enraged: false, alive: true, mx: 4, my: 1 };
     G.tbfight = {
       fighters: [
-        { key: 'p', kind: 'player', name: 'You', hp: 100, maxHp: 100, alive: true },
-        { key: 'v1', kind: 'ally', name: 'Mara', hp: 80, maxHp: 80, alive: true },
+        { key: 'p', kind: 'player', name: 'You', hp: 100, maxHp: 100, alive: true, mx: 4, my: 6 },
+        { key: 'v1', kind: 'ally', name: 'Mara', hp: 80, maxHp: 80, alive: true, mx: 1, my: 2 },
+        bf,
       ],
       over: false, _beamCooldown: 0,
     };
     G.tbFighter = function (k) { return (G.tbfight.fighters || []).filter(f => f.key === k)[0] || null; };
-    const bf = { alienPid: 'vex_marlowe', _enraged: false };
     forceRoll(0.0); // 0.0 < 0.4 sadistic beam chance
-    ok(G.apMaybeBeamAttack(bf) === true, `seed ${seed}: I beam fires`);
+    ok(G.apMaybeBeamAttack(bf, G.tbFighter('v1')) === true, `seed ${seed}: I beam fires`);
     unforce();
+    ok(bf.telegraph && bf.telegraph.kind === 'apBeam' && bf.telegraph.aimKey === 'p' && beamTarget === null, `seed ${seed}: I the beam is raised at the player, nothing hit on the raise (aim ${bf.telegraph && bf.telegraph.aimKey}, hit ${beamTarget})`);
+    G.apFireBeam(bf);
     ok(beamTarget === 'player', `seed ${seed}: I beam targets the player with villagers in the fight (got ${beamTarget})`);
     G.apBeamHit = origBeamHit;
     G.tbfight = null;

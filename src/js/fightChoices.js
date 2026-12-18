@@ -75,6 +75,9 @@
     } catch (e) { warn('name', e); return m.name || 'it'; }
   }
   function known(m) {
+    // A raised weapon is seen, not learned: the stranger's beam points down
+    // its lane at you (alienPlayers.js apMaybeBeamAttack, telegraph.seen).
+    if (m && m.telegraph && m.telegraph.seen) return true;
     try { return !!(G.encTelegraphKnown && G.encTelegraphKnown(m)); } catch (e) { warn('known', e); return false; }
   }
   function weapon() {

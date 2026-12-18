@@ -2136,8 +2136,8 @@
    "area": "combat",
    "why": "a titan muster opens with \"You're on your own.\" and then ten allies join in the same breath",
    "file": "src/js/game.js",
-   "find": "(this._titanJoining ? '' : \"You're on your own.\")",
-   "replace": "\"You're on your own.\"",
+   "find": "(this._titanJoining || (this.partyMembers && this.partyMembers().length) ? '' : \"You're on your own.\")",
+   "replace": "((this.partyMembers && this.partyMembers().length) ? '' : \"You're on your own.\")",
    "checks": [
     {
      "cmd": "scripts/test-fight-choice-rules.js"
@@ -4846,95 +4846,465 @@
    "mustKill": "Steve (C10): \"sometimes you alert it to your presence and it aggro a you\" (a fight a player chose or was caught into, not one the harness waited into)"
   },
   {
-   "id": "table-downgraded-unrecorded",
-   "area": "table",
-   "why": "a downgraded Table ending records no runEnd, so the commonest ending is filed as an unnamed game over (2026-12-17 review)",
-   "file": "src/js/table.js",
-   "find": "          this.state.runEnd = lost\n",
-   "replace": "          if (!lost) this.state.runEnd = lost\n",
+   "area": "combat",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-loss-model.js"
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-beam-same-turn",
+   "why": "the stranger raises and fires the beam on one turn again, so nothing can answer it (review 2026-12-17: top bearer killer)",
+   "file": "src/js/alienPlayers.js",
+   "find": "        try { this.audioEvent('telegraph', { pattern: 'beam', urgency: 1 }); } catch (e) { console.warn('[alien] beam audio', e); }\n        return true;",
+   "replace": "        try { this.audioEvent('telegraph', { pattern: 'beam', urgency: 1 }); } catch (e) { console.warn('[alien] beam audio', e); }\n        this.apFireBeam(fighter);\n        return true;",
+   "mustKill": "Steve: \"It should be a fight. A hard one.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-beam-ignores-lane",
+   "why": "the beam hits the bearer wherever they stepped (the raise is no tell if moving does nothing)",
+   "file": "src/js/alienPlayers.js",
+   "find": "      var lane = this.tbBeamCells(fighter.mx, fighter.my, tg.aim.x, tg.aim.y).cells;",
+   "replace": "      var lane = (function (pp) { return pp ? [{ cx: pp.mx, cy: pp.my }] : []; })(this.tbFighter('p'));",
+   "mustKill": "Steve: \"contests are to be played, not as RNG.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-beam-no-line-needed",
+   "why": "the beam is raised with no line to the bearer (cover does not answer it)",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (!reaches) return '';\n        if (this.canSee && !this.canSee(fighter.mx, fighter.my, t.mx, t.my)) return '';",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-beam-dice",
+   "why": "the beam is raised on a flat per-turn chance again, whoever they are",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (fighter.maxHp && fighter.hp < fighter.maxHp * 0.6) return 'hurt';",
+   "replace": "        if (Math.random() < 0.25) return 'roll';\n        if (fighter.maxHp && fighter.hp < fighter.maxHp * 0.6) return 'hurt';",
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be dice3 driven\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-beam-kills-from-full",
+   "why": "a beam that finds the bearer whole kills them outright again (8 of 11 stranger kills from 90+ HP)",
+   "file": "src/js/alienPlayers.js",
+   "find": "          if (player && final > 0 && hp0 >= maxHp * 0.9) {",
+   "replace": "          if (false) {"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-straight-to-fight",
+   "why": "a stranger steps out straight into a fight again, no standoff",
+   "file": "src/js/encounters.js",
+   "find": "        if (!this.strangerSight(pid) && typeof this.apStartEncounter === 'function') this.apStartEncounter(pid);",
+   "replace": "        this.apStartEncounter(pid);"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-talk-cruel",
+   "why": "talk turns away the cruel too (talk would be a free escape from anyone)",
+   "file": "src/js/alienPlayers.js",
+   "find": "      var cruel = per.disposition === 'sadistic' || per.disposition === 'raging';\n      var beaten",
+   "replace": "      var cruel = false;\n      var beaten"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-never-loses-you",
+   "why": "a hunter never gives up out of sight (cover and lying low answer nothing)",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (n.lost >= 4) {",
+   "replace": "        if (n.lost >= 400) {"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-monster-lost-you.js"
+    }
+   ],
+   "id": "monster-refights-after-escape",
+   "why": "a monster you fled re-warns and charges on its next turns (the Algorithm: 34 fights in 10 seeds, up to 7 in a day)",
+   "file": "src/js/game.js",
+   "find": "      if (m.lostYou) return;\n",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-monster-lost-you.js"
+    }
+   ],
+   "id": "monster-lostyou-forever",
+   "why": "a monster that lost you never finds you again, even when you come back to its place",
+   "file": "src/js/game.js",
+   "find": "        for (const wm of this.worldMonsters()) if (wm && wm.lostYou && wm.tx === fromX && wm.ty === fromY) delete wm.lostYou;",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-monster-lost-you.js"
+    }
+   ],
+   "id": "fight-on-your-own-with-party",
+   "why": "the fight says \"You're on your own.\" while the party fights",
+   "file": "src/js/game.js",
+   "find": "(this._titanJoining || (this.partyMembers && this.partyMembers().length) ? '' : \"You're on your own.\")",
+   "replace": "(this._titanJoining ? '' : \"You're on your own.\")"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-monster-lost-you.js"
+    }
+   ],
+   "id": "stranger-fight-no-party",
+   "why": "your party stays out of a stranger's fight beyond four squares",
+   "file": "src/js/encounters.js",
+   "find": "        if (pal) { fighters.push(pal); inFight[pm[q]] = 1; }",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "party-noise-silent",
+   "why": "a party of five is noticed and warned from as near as one person alone",
+   "file": "src/js/party.js",
+   "find": "      return Math.max(0, Math.min(3, r));",
+   "replace": "      return 0;",
+   "mustKill": "Steve 2026-12-17: \"more party makes more noise and leaves more of a trail.\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "party-leaves-no-trail",
+   "why": "a party travels and leaves no trail for anything to follow",
+   "file": "src/js/party.js",
+   "find": "      if (n < 2 || tx == null || ty == null) return;",
+   "replace": "      return;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "trail-followers-drift-by-roll",
+   "why": "monsters that hunt by ear or nose ignore a fresh trail and drift by the 35% roll",
+   "file": "src/js/game.js",
+   "find": "        try { pulled = this.trailPull ? this.trailPull(m) : null; } catch (e) { console.warn('[trail] pull', e); }",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "villager-tick-coin",
+   "why": "a coin again decides whether a monster falls on the villagers on its ground",
+   "file": "src/js/game.js",
+   "find": "        if (!_heard.heard) continue;",
+   "replace": "        if (!_heard.heard || Math.random() > 0.5) continue;",
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "villager-quiet-heard-anyway",
+   "why": "one person alone in thick woods is heard by a monster with no ears or nose",
+   "file": "src/js/party.js",
+   "find": "      if (!territorial && here.length + senses <= cover) return",
+   "replace": "      if (!territorial && here.length + senses < cover) return"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "hunter-takes-first-not-weakest",
+   "why": "a hunter facing a group goes for whoever is first, not the weakest",
+   "file": "src/js/party.js",
+   "find": "        for (const id of here) if (hpOf(id) < hpOf(vid)) vid = id;",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
+    }
+   ],
+   "id": "villager-escape-not-lost",
+   "why": "a villager who got away is fought again by the same monster that day",
+   "file": "src/js/party.js",
+   "find": "      const here = (ids || []).filter(id => lost[id] !== day);",
+   "replace": "      const here = (ids || []).slice();"
+  },
+  {
+   "id": "villager-flee-not-marked",
+   "area": "combat",
+   "why": "a villager who ran from a wild fight is fought again by it on the next tick",
+   "file": "src/js/game.js",
+   "find": "        try { m.lostVids = m.lostVids || {}; m.lostVids[vid] = (this.state.scholar || {}).day || 0; } catch (e) { console.warn('[noise] lost', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-noise.js"
     }
    ]
   },
   {
-   "id": "instruments-table-late-sit-unswitchable",
-   "area": "instruments",
-   "why": "TABLE_LATE_SIT=0 is ignored: the bots still sit on day 125, so run length cannot be measured without the bot constant",
-   "file": "scripts/policies/table-judgment.js",
-   "find": "  if (process.env.TABLE_LATE_SIT !== '0' && day(Game) >= LATE_DAY) return true;",
-   "replace": "  if (day(Game) >= LATE_DAY) return true;",
+   "area": "combat",
    "checks": [
     {
-     "cmd": "scripts/test-table-judgment.js"
+     "cmd": "scripts/test-honest-world-text.js"
     }
-   ]
+   ],
+   "id": "hushwolf-howl-spawns-nothing",
+   "why": "the hushwolf event announces a new monster and sets none down",
+   "file": "src/js/game.js",
+   "find": "        if (mdef && cands.length) mon = this.spawnWorldMonster(mdef, cands[0].x, cands[0].y, {});",
+   "replace": ""
   },
   {
-   "id": "instruments-simvalue-variants-mixed",
-   "area": "instruments",
-   "why": "varied-landing and arm runs read as the fixed policy, so fixed and varied (or sits on and off) are mixed in every read",
-   "file": "scripts/lib/sim-value-lib.js",
-   "find": "const variantOf = (r) => [((r.start || {}).mode && r.start.mode !== 'fixed') ? r.start.mode : null, r.arm || null].filter(Boolean).join('/') || 'fixed';",
-   "replace": "const variantOf = (r) => 'fixed';",
+   "area": "combat",
    "checks": [
     {
-     "cmd": "scripts/test-sim-value.js"
+     "cmd": "scripts/test-honest-world-text.js"
     }
-   ]
+   ],
+   "id": "titan-lair-from-bearer",
+   "why": "titan lairs are placed relative to wherever the bearer stands, not Haven",
+   "file": "src/js/titans.js",
+   "find": "    var px = map.px, py = map.py, targetX = hx + offset, sites = [];",
+   "replace": "    var px = map.px, py = map.py, targetX = px + offset, sites = []; hy = py;"
   },
   {
-   "id": "instruments-simvalue-length-counts-alive",
-   "area": "instruments",
-   "why": "run length counts runs still alive at the cap as ended, so the cap pulls the length up",
-   "file": "scripts/lib/sim-value-lib.js",
-   "find": "  const len = ended.map(endDayOf).filter(Number.isFinite).sort((a, b) => a - b);",
-   "replace": "  const len = rs.map(endDayOf).filter(Number.isFinite).sort((a, b) => a - b);",
+   "area": "combat",
    "checks": [
     {
-     "cmd": "scripts/test-sim-value.js"
+     "cmd": "scripts/test-honest-world-text.js"
     }
-   ]
+   ],
+   "id": "titan-repair-says-id-and-tile",
+   "why": "the scouts' repair line prints a raw internal id and map coordinates",
+   "file": "src/js/titans.js",
+   "find": "      Game.say('🗺️ Scouts correct their map — ' + titanPieceName(m) + ' is at ' + titanSiteWords(site.x, site.y) + '.');",
+   "replace": "      Game.say('🗺️ Scouts correct their map — ' + m.id.replace(/_/g, ' ') + ' is at tile ' + site.x + ',' + site.y + '.');"
   },
   {
-   "id": "instruments-simvalue-lean-unread",
-   "area": "instruments",
-   "why": "lean days are never counted, so no run looks lean whatever its season",
-   "file": "scripts/sim-value-probe.js",
-   "find": "    lean: { days: Object.values(A.lean || {}).filter(x => x === 1).length, seen: Object.keys(A.lean || {}).length },",
-   "replace": "    lean: { days: 0, seen: Object.keys(A.lean || {}).length },",
+   "area": "food",
    "checks": [
     {
-     "cmd": "scripts/test-sim-value.js"
+     "cmd": "scripts/test-honest-world-text.js"
     }
-   ]
+   ],
+   "id": "day-one-no-weather",
+   "why": "weather is undefined on day one",
+   "file": "src/js/game.js",
+   "find": "        this.state.weather = wBest;",
+   "replace": ""
   },
   {
-   "id": "instruments-goals-varied-gated",
-   "area": "instruments",
-   "why": "varied-landing runs are screened against the fixed-landing baseline, so an added report becomes a gate Steve has not ruled on",
-   "file": "scripts/goals-eval.js",
-   "find": "  if (landing === 'fixed' && !writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {",
-   "replace": "  if (!writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {",
+   "area": "food",
    "checks": [
     {
-     "cmd": "scripts/test-goals.js"
+     "cmd": "scripts/test-honest-world-text.js"
     }
-   ]
+   ],
+   "id": "storm-claims-phantom-kcal",
+   "why": "the storm says 400-800 kcal you will never see and deducts nothing",
+   "file": "src/js/game.js",
+   "find": "        this.say('Whatever was out there to gather at dusk stays out there, getting rained on. ' + elder",
+   "replace": "        this.say('The dusk forage goes un-walked: 400–800 kcal you\\'ll never see. ' + elder"
   },
   {
-   "id": "instruments-goals-varied-reads-fixed",
-   "area": "instruments",
-   "why": "saved fixed-landing runs are reused as varied ones, so the varied report shows the one woodland-fall landing",
-   "file": "scripts/goals-eval.js",
-   "find": " && r.days === j.days && landingMode(r) === (j.landing || 'fixed'));",
-   "replace": " && r.days === j.days);",
+   "area": "combat",
    "checks": [
     {
-     "cmd": "scripts/test-goals.js"
+     "cmd": "scripts/test-roaming-cap.js"
     }
-   ]
+   ],
+   "id": "roaming-cap-top-up-only",
+   "why": "the cap only holds back the top-up; every other arrival pushes the wild past it",
+   "file": "src/js/game.js",
+   "find": "      try { this.thinRoaming(); } catch (e) { console.warn('[roam] thin', e); }",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-roaming-cap.js"
+    }
+   ],
+   "id": "roaming-cap-not-at-dawn",
+   "why": "the night's arrivals stay over the cap until you next move",
+   "file": "src/js/game.js",
+   "find": "        try { this.thinRoaming(); } catch (e) { console.warn('[roam] dawn thin', e); }",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-roaming-cap.js"
+    }
+   ],
+   "id": "roaming-thin-newest-first",
+   "why": "the newest arrivals move on instead of the ones that roamed longest",
+   "file": "src/js/game.js",
+   "find": "      for (const m of counted.slice()) {\n        if (over <= 0) break;",
+   "replace": "      for (const m of counted.slice().reverse()) {\n        if (over <= 0) break;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-roaming-cap.js"
+    }
+   ],
+   "id": "roaming-thins-headliners",
+   "why": "a headliner or raider moves on to make room, cutting its story",
+   "file": "src/js/game.js",
+   "find": "        if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign) continue;",
+   "replace": "        if (m.lairOf || m.holds || m.held || m.heldPlace) continue;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-roaming-cap.js"
+    }
+   ],
+   "id": "roaming-thins-busy-place",
+   "why": "a wanderer on your place or a villager's vanishes from under them",
+   "file": "src/js/game.js",
+   "find": "        if (busy.has(m.tx + ',' + m.ty)) continue;",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-haunts.js"
+    }
+   ],
+   "id": "stranger-arrival-dice",
+   "why": "an 8% roll again decides whether a stranger meets you",
+   "file": "src/js/alienPlayers.js",
+   "find": "      var here = this.apStrangersHere();\n      return here.length ? here[0].pid : null;",
+   "replace": "      var here = this.apStrangersHere();\n      if (Math.random() >= 0.08) return null;\n      return here.length ? here[0].pid : null;",
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-haunts.js"
+    }
+   ],
+   "id": "stranger-always-out",
+   "why": "strangers are out every day, with no rhythm of their own",
+   "file": "src/js/alienPlayers.js",
+   "find": "      return ((day + (this.apHash(pid) % every)) % every) === 0;",
+   "replace": "      return true;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-haunts.js"
+    }
+   ],
+   "id": "stranger-rival-never-tracks",
+   "why": "a sadistic rival you have met only finds you on their haunts",
+   "file": "src/js/alienPlayers.js",
+   "find": "      return per.disposition === 'sadistic' && !!(ap.met[pid] && ap.met[pid].encounters >= 1);",
+   "replace": "      return false;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-haunts.js"
+    }
+   ],
+   "id": "stranger-deaf-to-groups",
+   "why": "a group next door to a haunt is not heard",
+   "file": "src/js/alienPlayers.js",
+   "find": "            if (d === 1 && group >= 3) why = 'noise';",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-haunts.js"
+    }
+   ],
+   "id": "stranger-team-dice",
+   "why": "a 3% roll again decides a team of rivals",
+   "file": "src/js/alienPlayers.js",
+   "find": "      if (candidates.length < 2) return null;\n      var group = candidates.slice(0, Math.min(3, candidates.length));",
+   "replace": "      if (candidates.length < 2 || Math.random() > 0.03) return null;\n      var group = candidates.slice(0, Math.min(3, candidates.length));"
   },
   {
    "id": "buildseek-offer-priority",
@@ -5131,6 +5501,384 @@
     }
    ],
    "mustKill": "Steve: \"Paint a path towards functional godhood.\""
+  },
+  {
+   "id": "loom-endless-freeze",
+   "area": "abilities",
+   "why": "Loom freezes a monster in place every time, an endless free stall (broken-build search #6)",
+   "file": "src/js/abilityActions.js",
+   "find": "        if (moved > 0) { m.loomHesitate = true; backed++; }\n        else { m.loomHesitate = false; m.loomCornered = true; cornered++; }",
+   "replace": "        m.loomHesitate = true; backed++;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loom-board.js"
+    }
+   ],
+   "mustKill": "\"control must change the board, not the numbers\" (game.js)"
+  },
+  {
+   "id": "loom-no-ground-given",
+   "why": "Loom freezes the monster where it stands instead of making it give ground",
+   "area": "abilities",
+   "file": "src/js/abilityActions.js",
+   "find": "          m.mx = best.x; m.my = best.y; moved++;",
+   "replace": "          moved++;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loom-board.js"
+    }
+   ]
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-lets-you-walk-off",
+   "why": "a hunter with a beam never raises it at someone pulling away (walking off is free again)",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (d > 1 && beam && (away || edge)) {",
+   "replace": "        if (false && d > 1 && beam && (away || edge)) {"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-raise-ignores-beam",
+   "why": "a hunter with no beam raises one anyway",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (d > 1 && beam && (away || edge)) {",
+   "replace": "        if (d > 1 && (away || edge)) {"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-raise-never-lowered",
+   "why": "breaking their line does not lower the raised beam (cover would not answer it)",
+   "file": "src/js/alienPlayers.js",
+   "find": "      if (n.raised) {\n        n.raised = false;",
+   "replace": "      if (n.raised) {\n        n.raised = true;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-leave-hides-raise",
+   "why": "leaving does not say the raised weapon is on you",
+   "file": "src/js/standoff.js",
+   "find": "    if (m.stranger && m.raised) return { ok: false, kind: 'caught', why: 'Their weapon is raised at you. Break their line first' };",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-raise-never-fires",
+   "why": "a raised beam never fires; staying in the line costs nothing",
+   "file": "src/js/alienPlayers.js",
+   "find": "          this.strangerFight({ fire: true });\n          return;",
+   "replace": "          return;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-slip-off-before-raise",
+   "why": "turning to go in an armed hunter's sight is a clean exit again (they never get to raise it)",
+   "file": "src/js/standoff.js",
+   "find": "    if (m.stranger && m.armed) return { ok: false, kind: 'raise', why: 'Armed, and you in their sight: they raise it as you turn' };",
+   "replace": ""
+  },
+  {
+   "id": "table-downgraded-unrecorded",
+   "area": "table",
+   "why": "a downgraded Table ending records no runEnd, so the commonest ending is filed as an unnamed game over (2026-12-17 review)",
+   "file": "src/js/table.js",
+   "find": "          this.state.runEnd = lost\n",
+   "replace": "          if (!lost) this.state.runEnd = lost\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loss-model.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-table-late-sit-unswitchable",
+   "area": "instruments",
+   "why": "TABLE_LATE_SIT=0 is ignored: the bots still sit on day 125, so run length cannot be measured without the bot constant",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if (process.env.TABLE_LATE_SIT !== '0' && day(Game) >= LATE_DAY) return true;",
+   "replace": "  if (day(Game) >= LATE_DAY) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-variants-mixed",
+   "area": "instruments",
+   "why": "varied-landing and arm runs read as the fixed policy, so fixed and varied (or sits on and off) are mixed in every read",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "const variantOf = (r) => [((r.start || {}).mode && r.start.mode !== 'fixed') ? r.start.mode : null, r.arm || null].filter(Boolean).join('/') || 'fixed';",
+   "replace": "const variantOf = (r) => 'fixed';",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-length-counts-alive",
+   "area": "instruments",
+   "why": "run length counts runs still alive at the cap as ended, so the cap pulls the length up",
+   "file": "scripts/lib/sim-value-lib.js",
+   "find": "  const len = ended.map(endDayOf).filter(Number.isFinite).sort((a, b) => a - b);",
+   "replace": "  const len = rs.map(endDayOf).filter(Number.isFinite).sort((a, b) => a - b);",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-simvalue-lean-unread",
+   "area": "instruments",
+   "why": "lean days are never counted, so no run looks lean whatever its season",
+   "file": "scripts/sim-value-probe.js",
+   "find": "    lean: { days: Object.values(A.lean || {}).filter(x => x === 1).length, seen: Object.keys(A.lean || {}).length },",
+   "replace": "    lean: { days: 0, seen: Object.keys(A.lean || {}).length },",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-value.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-goals-varied-gated",
+   "area": "instruments",
+   "why": "varied-landing runs are screened against the fixed-landing baseline, so an added report becomes a gate Steve has not ruled on",
+   "file": "scripts/goals-eval.js",
+   "find": "  if (landing === 'fixed' && !writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {",
+   "replace": "  if (!writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-goals-varied-reads-fixed",
+   "area": "instruments",
+   "why": "saved fixed-landing runs are reused as varied ones, so the varied report shows the one woodland-fall landing",
+   "file": "scripts/goals-eval.js",
+   "find": " && r.days === j.days && landingMode(r) === (j.landing || 'fixed'));",
+   "replace": " && r.days === j.days);",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals.js"
+    }
+   ]
+  },
+  {
+   "area": "contests",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "field-evade-coin",
+   "why": "who sees whom first is a coin again",
+   "file": "src/js/fieldFights.js",
+   "find": "            _seenFirst = _w >= 1;",
+   "replace": "            _seenFirst = RR() < evade;"
+  },
+  {
+   "area": "contests",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "field-ally-share-coin",
+   "why": "where a blow falls between villager and ally is a coin again",
+   "file": "src/js/fieldFights.js",
+   "find": "              var hittingAlly = _liveAllies.length > 0 && Math.floor(ffBlows * _allyShare) > Math.floor((ffBlows - 1) * _allyShare);",
+   "replace": "              var hittingAlly = _liveAllies.length > 0 && RR() < _allyShare;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ],
+   "id": "stranger-raised-reads-coming",
+   "why": "the place still says the stranger is coming while their weapon is raised at you",
+   "file": "src/js/standoff.js",
+   "find": "label: (m.stranger && m.raised && aware !== 'lost') ? 'Weapon raised at you' : (LABEL[aware] || ''),",
+   "replace": "label: LABEL[aware] || '',"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "coming-territorial-leaves-ground",
+   "why": "a territorial monster leaves its ground for noise next door",
+   "file": "src/js/party.js",
+   "find": "        if (mst === 'territorial' || mst === 'grazing') continue;",
+   "replace": "        if (mst === 'grazing') continue;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "encounter-deaf-monsters",
+   "why": "a monster next door comes whether or not it could hear you",
+   "file": "src/js/party.js",
+   "find": "        if (score < need) continue;\n",
+   "replace": "\n"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "encounter-eyes-never-read",
+   "why": "sharp eyes never read a coming monster first",
+   "file": "src/js/party.js",
+   "find": "      best.seen = sight > 0 && sight >= (st == null ? 0.2 : st);",
+   "replace": "      best.seen = false;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "expedition-meets-what-it-cannot-hear",
+   "why": "an expedition meets a monster that has lost them",
+   "file": "src/js/villager-agency.js",
+   "find": "        if (h && h.heard && h.vid === vid) return wm;",
+   "replace": "        return wm;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "npc-ambush-speed-ignored",
+   "why": "a faster target cannot break away from an ambush",
+   "file": "src/js/betrayal.js",
+   "find": "      if (faster) { why = 'faster than all of them'; break; }\n",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "npc-ambush-blows-weightless",
+   "why": "the attackers' blows do not count against the target's health",
+   "file": "src/js/betrayal.js",
+   "find": "      hp -= per; taken += per;",
+   "replace": "      taken += per;"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "stranger-prey-ignores-company",
+   "why": "a stranger takes a resident who is not alone",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (others.length) continue;\n",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "stranger-prey-ignores-arms",
+   "why": "a stranger takes an armed resident as easily",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (armed) continue;\n",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "feud-raids-equal-larders",
+   "why": "feuding villages raid even with nothing to gain",
+   "file": "src/js/roads.js",
+   "find": "        if (perHead(va) === perHead(vb)) continue;\n",
+   "replace": ""
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "titan-lurer-always-lives",
+   "why": "the lurer survives whatever their speed",
+   "file": "src/js/roads.js",
+   "find": "      if (_lSpeed <= _tSpeed) {",
+   "replace": "      if (false) {"
+  },
+  {
+   "area": "combat",
+   "checks": [
+    {
+     "cmd": "scripts/test-causes-not-coins.js"
+    }
+   ],
+   "id": "ambush-run-coin",
+   "why": "getting away from your own ambush is a coin again",
+   "file": "src/js/betrayal.js",
+   "find": "      if (p >= 0.5) {\n        const nicked = !_faster;",
+   "replace": "      if (R() < p) {\n        const nicked = !_faster;"
   },
   {
    "id": "instruments-funlaws-choice-noise",

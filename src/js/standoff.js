@@ -21,10 +21,11 @@
 //   - standoffMove(id) -> {ok, stop:'done'|'seen'|'fight'|'gone'|'none', steps}: walks it through microMove (lie low waits the monster's turns)
 //   - standoffGoPlan() -> {ok, kind:'clean'|'edge'|'caught'|'walk'|'blocked', why, steps}: leaving, with the walk to the edge first when it is watching
 //   - standoffWalkOut() -> {ok, stop, atEdge}: walks to that edge; the leg then asks standoffTryLeave
-//   - standoffLeave() -> {ok, kind:'clean'|'edge'|'caught'|'blocked', why}: no side effects
+//   - standoffLeave() -> {ok, kind:'clean'|'edge'|'caught'|'raise'|'blocked', why}: no side effects
 //   - standoffTryLeave() -> {ok, caught, blocked}: journeyLeg calls it; blocked walks nothing, caught starts the fight
 //   - standoffStrike() -> starts the fight; a first strike when it has not seen you
-//   - monsterNoticeAt(m, mdef) -> how close a grazing monster lets the player come before it notices (5; 4 when you move quietly)
+//   - monsterNoticeAt(m, mdef) -> how close a grazing monster lets the player come before it notices (5; 4 when you move quietly; plus the group's noise reach)
+//   - monsterWarnAt(m, mdef) -> how near a territorial monster lets you come before it warns (4, plus the group's noise reach)
 // rules:
 //   - real_stance: awareness comes from the world monster's own stance machine (stanceFor / monsterTurn) and canSee, never a roll; a territorial monster within its 4 squares and in sight is warning you, one that has frozen at you (m.noticed) and that you have backed away from is wary
 //   - real_steps: every move is microMove steps (or, lying low, the monster's own turns); the walk stops when its attention rises, a fight starts or it is gone, so you always choose again at the moment things change
@@ -32,7 +33,11 @@
 //   - own_skills: quiet (Soft Step's travel.encounter_chance, Stalk's stealth.move_silent) shortens how close a grazing monster lets you come; your speed against the monster's and its follows decide how close is too close at the edge
 //   - first_strike: unseen (it has not noticed you, or it cannot see you) = startCombat(mid, {unaware:true}): you act first and it hesitates one turn
 //   - one_space: the fight starts from the squares you and it stand on; the moves before it decide the opening distance
+//   - group_noise: a group with you is noticed and warned from farther, by party.js noiseReachOf (people, the ground's cover, the monster's senses; no roll) (code: monsterNoticeAt, monsterWarnAt, review 2026-12-17)
+//   - stranger: a stranger on the place (alienPlayers.js strangerHere) is met through the same read, moves and leaving, plus talk; its fight is strangerFight; while their beam is raised at you, leaving is turning down their line and a walk stops at the raise (code: live, begin, leaveOf, walk)
 // consumes:
+//   - Game.strangerHere, strangerFight, strangerTalk, strangerName, strangerRaise (alienPlayers.js)
+//   - Game.noiseReachOf (party.js)
 //   - Game.playerMonster, stanceFor, canSee, sightBlocked, monsterDisplayName, monsterNoun, startCombat, modTarget, playerSpeed, isSafeTile, inCombat, tbGridMax, microMove, monsterTurn, animalTurn, villagerTurn, ensureVillagerPositions, tickAction, genDetail, cellProps
 (function () {
   'use strict';
@@ -44,9 +49,12 @@
   function live() {
     try {
       if (G.over || (G.inCombat && G.inCombat()) || G.pendingEncounter) return null;
-      const m = G.playerMonster && G.playerMonster();
-      if (!m || m.lingering || m.mx == null) return null;
       if (G.isSafeTile && G.isSafeTile(G.map.px, G.map.py)) return null;
+      const m = G.playerMonster && G.playerMonster();
+      // A stranger on this place (alienPlayers.js strangerHere) is met the
+      // same way, when no monster is here.
+      if (!m) return (G.strangerHere && G.strangerHere()) || null;
+      if (m.lingering || m.mx == null) return null;
       const mdef = (G.data.monsters || []).find(d => d.id === m.id);
       return mdef ? { m, mdef } : null;
     } catch (e) { warn('live', e); return null; }
@@ -66,6 +74,11 @@
     return Math.max(0, Math.min(0.9, q));
   }
 
+  // How much farther the group with you carries (party.js).
+  function reachOfNoise(mdef) {
+    try { return G.noiseReachOf ? G.noiseReachOf(mdef || {}) : 0; } catch (e) { warn('noise', e); return 0; }
+  }
+
   // Where its attention is. Unaware and lost are the two states you can
   // act from unseen; warning, watching and coming mean it is on you.
   const LABEL = {
@@ -73,6 +86,9 @@
     watching: 'Watching you', coming: 'Coming for you', wary: "Knows you're here", fearful: 'Afraid', lurking: '',
   };
   function awareOf(m, mdef) {
+    // You got clean away from it: it has lost you until you leave (game.js
+    // monsterTurn, LOST YOU).
+    if (m.lostYou) return 'lost';
     const st = m.stance || G.stanceFor(mdef);
     if (st === 'fearful') return 'fearful';
     if (st === 'ambush') return 'lurking';
@@ -84,7 +100,7 @@
       // Within its ground and in sight it is about to warn you; past it, one
       // that has already frozen at you knows you are there but lets you be.
       const d = Math.max(Math.abs(p.x - m.mx), Math.abs(p.y - m.my));
-      if (sees && d <= 4) return 'warning';
+      if (sees && d <= G.monsterWarnAt(m, mdef)) return 'warning';
       if (m.noticed) return 'wary';
       return sees ? 'unaware' : 'lost';
     }
@@ -114,6 +130,11 @@
     if (a === 'lost') return { ok: true, kind: 'clean', why: "It can't see you" };
     if (a === 'wary') return { ok: true, kind: 'clean', why: 'It keeps to its ground' };
     if (a === 'fearful' || a === 'lurking') return { ok: true, kind: 'clean', why: '' };
+    // A stranger's raised beam is on you (alienPlayers.js strangerTurn):
+    // turning to go is turning your back down their line.
+    if (m.stranger && m.raised) return { ok: false, kind: 'caught', why: 'Their weapon is raised at you. Break their line first' };
+    // An armed hunter who sees you: turning to go is when they raise it.
+    if (m.stranger && m.armed) return { ok: false, kind: 'raise', why: 'Armed, and you in their sight: they raise it as you turn' };
     const p = you(), gm = G.tbGridMax ? G.tbGridMax() : 8;
     const edge = p.x === 0 || p.y === 0 || p.x === gm || p.y === gm;
     if (!edge) return { ok: false, kind: 'blocked', why: 'It is watching you. Reach the edge first' };
@@ -210,10 +231,11 @@
       const nd = cheb(c.x, c.y, m.mx, m.my);
       let why = 'Further off', risky = false;
       if (a === 'warning') {
-        // Its ground is four squares; it charges on the second warning turn.
-        // Only a first step that already clears its ground is sure.
+        // Its ground is four squares (farther for a noisy group: it hears
+        // you from farther); it charges on the second warning turn. Only a
+        // first step that already clears its ground is sure.
         const f = c.path[0];
-        if (f && cheb(f[0], f[1], m.mx, m.my) > 4) why = 'Out of its ground. It lets you go';
+        if (f && cheb(f[0], f[1], m.mx, m.my) > G.monsterWarnAt(m, mdef)) why = 'Out of its ground. It lets you go';
         else { why = 'Out of its ground, if it lets you'; risky = true; }
       } else if (a === 'coming') { why = mdef.follows ? 'It follows' : 'It may not follow'; risky = !!mdef.follows; }
       else if (a === 'watching') why = 'It watches you go';
@@ -231,6 +253,8 @@
     }
     // Lie low: out of its sight, wait it out. It loses the trail in time.
     if (a === 'lost') out.push({ id: 'low', label: 'Lie low', why: 'Wait for it to lose your trail', risky: false, steps: [] });
+    // Talk: a stranger is a person; you can call out to them.
+    if (m.stranger && a !== 'lost') out.push({ id: 'talk', label: 'Talk', why: a === 'coming' ? 'Call out before they reach you' : 'Call out to them', risky: false, steps: [] });
     return out;
   }
 
@@ -264,13 +288,28 @@
       const L1 = live();
       if (!L1) return { stop: 'gone', steps: n };
       if ((HEAT[awareOf(L1.m, L1.mdef)] || 0) > h0) return { stop: 'seen', steps: n };
+      // A stranger raised their beam at you: you choose again now.
+      if (L1.m.raised && !L0.m.raised) return { stop: 'raised', steps: n };
     }
     return { stop: 'done', steps: n };
   }
 
+  // The fight starts from where you both stand: a monster's, or a
+  // stranger's (alienPlayers.js strangerFight).
+  function begin(L, opts) {
+    if (L.m.stranger) return G.strangerFight(opts || {});
+    return G.startCombat(L.m.id, opts);
+  }
+
   Object.assign(G, {
+    // A group is noticed from farther: its noise against the ground and the
+    // monster's senses (party.js noiseReachOf; review 2026-12-17).
     monsterNoticeAt(m, mdef) {
-      return quiet() >= 0.3 ? 4 : 5;
+      return (quiet() >= 0.3 ? 4 : 5) + reachOfNoise(mdef);
+    },
+    // How near a territorial monster lets you come before it warns you.
+    monsterWarnAt(m, mdef) {
+      return 4 + reachOfNoise(mdef);
     },
 
     standoffLeave() { return leaveOf(live()); },
@@ -279,14 +318,19 @@
       const L = live();
       const v = leaveOf(L);
       if (!L) return { ok: true };
-      const noun = this.monsterNoun ? this.monsterNoun(L.m.id) : 'it';
+      const noun = L.m.stranger ? 'stranger' : (this.monsterNoun ? this.monsterNoun(L.m.id) : 'it');
       if (v.kind === 'blocked') {
         this.say(`Not with the ${noun} watching you. Get to the edge of the clearing, or out of its sight.`);
         return { ok: false, blocked: true };
       }
+      if (v.kind === 'raise') {
+        this.say('You turn to go.');
+        this.strangerRaise();
+        return { ok: false, blocked: true, raised: true };
+      }
       if (v.kind === 'caught') {
-        this.say(`You turn to go — and the ${noun} is already there, cutting you off.`);
-        this.startCombat(L.m.id);
+        this.say(L.m.raised ? `You turn to go, straight down the ${noun}'s line.` : `You turn to go — and the ${noun} is already there, cutting you off.`);
+        begin(L);
         return { ok: false, caught: true };
       }
       if (v.kind === 'edge') this.say('You back out at the edge of the clearing and keep going. It lets you.');
@@ -304,8 +348,8 @@
       const first = a === 'unaware' || a === 'lost';
       if (first) {
         this.say(a === 'lost' ? 'You come at it from cover.' : "You close the distance while it isn't looking.");
-        this.startCombat(L.m.id, { unaware: true });
-      } else this.startCombat(L.m.id);
+        begin(L, { unaware: true });
+      } else begin(L);
       return { ok: true, first };
     },
 
@@ -316,6 +360,10 @@
       if (!L) return { ok: false, stop: 'gone', steps: 0 };
       const mv = movesOf(L).find(x => x.id === id);
       if (!mv) return { ok: false, stop: 'none', steps: 0 };
+      if (id === 'talk') {
+        const t = this.strangerTalk();
+        return { ok: !!t.ok, stop: t.turned ? 'gone' : 'done', steps: 0 };
+      }
       if (id === 'low') {
         // Its turns pass while you keep still (the world's own wait).
         let n = 0;
@@ -370,11 +418,12 @@
       if (!L) return null;
       const { m, mdef } = L;
       const aware = awareOf(m, mdef);
-      const name = String((this.monsterDisplayName && this.monsterDisplayName(m.id)) || 'something').replace(/\.+$/, '');
+      const name = m.stranger ? this.strangerName() : String((this.monsterDisplayName && this.monsterDisplayName(m.id)) || 'something').replace(/\.+$/, '');
       const p = you();
       const shown = aware !== 'lurking';
       return {
-        mid: m.id, name, aware, label: LABEL[aware] || '',
+        // A stranger's raised beam is the state you are in, not 'coming'.
+        mid: m.id, name, aware, label: (m.stranger && m.raised && aware !== 'lost') ? 'Weapon raised at you' : (LABEL[aware] || ''),
         // Met in the place unless it is hiding (you would not know it is there).
         shown,
         dist: cheb(p.x, p.y, m.mx, m.my), dx: m.mx - p.x, dy: m.my - p.y,

@@ -75,11 +75,17 @@ const K = require('./lib'), T = K.reporter('roads');
     T.ok('a feud inside one realm breaks it', r.brokePolity === true && fps.length === 0 && G.roadsState().brokenPolities === 1);
     T.ok('gifts and lies cost real food', G.state.village.pantry[0].units === 20 - 3, String(G.state.village.pantry[0].units));
     C.feud.baseChance = base; C.feud.trustedBonus = bonus;
-    const wr = C.feud.weeklyRaidChance; C.feud.weeklyRaidChance = 1;
+    // Design change 2026-12-17 (dice census): a feud's raid comes from the
+    // hungrier larder per head, not a weekly coin; equal larders, no raid.
+    const pk0 = [B.pantryKcal, Cv.pantryKcal];
+    B.pantryKcal = 200 * Math.max(1, B.population | 0); Cv.pantryKcal = 2000 * Math.max(1, Cv.population | 0);
     const k0 = B.pantryKcal + Cv.pantryKcal;
     G.roadsState()._feudWeek = -1;
-    T.ok('feuding villages raid each other', G.feudTick() === 1 && B.pantryKcal + Cv.pantryKcal < k0);
-    C.feud.weeklyRaidChance = wr;
+    T.ok('feuding villages raid each other (the hungrier larder raids the fuller)', G.feudTick() === 1 && B.pantryKcal + Cv.pantryKcal < k0 && Cv.pantryKcal < 2000 * Math.max(1, Cv.population | 0));
+    B.pantryKcal = 1000 * Math.max(1, B.population | 0); Cv.pantryKcal = 1000 * Math.max(1, Cv.population | 0);
+    G.roadsState()._feudWeek = -1;
+    T.ok('CONTROL: equal larders per head, no raid', G.feudTick() === 0);
+    B.pantryKcal = pk0[0]; Cv.pantryKcal = pk0[1];
     T.ok('a feuding village does not bind into a realm', G.villageInDisorder(B.id));
     const mig = K.readSrc('src/js/membership.js');
     T.ok('a feud turns their grudge raids away from Haven', /villageFeuding && this\.villageFeuding\(ov\.id\)\) continue/.test(mig));

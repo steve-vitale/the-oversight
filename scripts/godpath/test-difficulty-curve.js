@@ -101,6 +101,8 @@ const K = require('./lib'), T = K.reporter('difficulty-curve');
 
   // Villager production and the stranger roll read the curve.
   T.ok('villager production reads the curve in villagerMealDay', /this\.villagerDayProduction\(person, vid, v\) \* _curveProd/.test(K.readSrc('src/js/game.js')));
-  T.ok('the stranger roll reads the curve in apRollEncounter', /curveValue\('alienEncounter'/.test(G.apRollEncounter.toString()));
+  // No roll since review 2026-12-17: the curve sets how many haunts each
+  // stranger keeps (fewer early, more late).
+  T.ok('the stranger arrival reads the curve in apHaunts (apRollEncounter -> apStrangersHere)', /curveValue\('alienEncounter'/.test(G.apHaunts.toString()) && /apStrangersHere/.test(G.apRollEncounter.toString()) && /apHaunts/.test(G.apStrangersHere.toString()));
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });
