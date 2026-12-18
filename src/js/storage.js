@@ -25,6 +25,7 @@
 //   - stashState()
 //   - stashHtml()
 //   - stashLog()
+//   - villagerBringsMaterials(vid, away): what a returning villager's trip handled goes by the stash (w5 2026-12-17)
 //   - stashLedgerText()
 //   - _stashLedgers(vid)
 //   - _stashItemLedgers(vid, section)
@@ -38,6 +39,8 @@
 //   - cachesHtml()
 //   - cacheTheftChance()
 //   - pickCacheRobber(village?)
+//   - cacheAppetite(id, village?): how much a person wants what is not theirs (>1 is a motive; w5 2026-12-17)
+//   - cacheOutNear(c, r): Haven's people whose errand today ends within r tiles of a cache (w5 2026-12-17)
 //   - plantCacheTheftSuspicion(vid, c, village?)
 //   - villageTrustLevel()
 // rules:
@@ -879,10 +882,52 @@
             if (d < nearest) { nearest = d; nearV = s.v || null; }
           }
           if (!isFinite(nearest)) nearest = 5;
-          const p = this.cacheTheftChance(nearest);
-          if (Math.random() < p) this.resolveCacheRobbery(c, nearV);
+          // WHO, WHAT IS UNGUARDED, WHO SAW (w5 2026-12-17; Steve: "ver few
+          // things in this should be 'dice3 driven"). No roll:
+          // GUARDED: you are at the cache or beside it; nobody digs.
+          if (this.map && Math.abs((this.map.px || 0) - (cn.x || 0)) + Math.abs((this.map.py || 0) - (cn.y || 0)) <= 1) continue;
+          // ONE OF OURS WALKS OVER IT: an errand that ends at the cache or
+          // beside it finds the turned earth, and the one there with a
+          // motive digs: cacheAppetite above 2.5 (selfish, or pragmatic and
+          // distrustful or desperate; set on 72001-72016 to the old rate of
+          // robberies, 14 vs 12 playloop), the strongest first.
+          const hv = this.state.village;
+          const there = this.cacheOutNear(c, 1).map(o => o.id)
+            .filter(id => this.cacheAppetite(id, hv) > 2.5)
+            .sort((a, b) => this.cacheAppetite(b, hv) - this.cacheAppetite(a, hv) || (a < b ? -1 : a > b ? 1 : 0));
+          if (there.length) { this.resolveCacheRobbery(c, hv, there[0]); continue; }
+          // ANOTHER FIRE'S PEOPLE: an old haven's or a neighbour's ranging
+          // over the ground adds up by the walk (the old chance a day); the
+          // cache is theirs when it reaches 1. Haven's own count only by
+          // the errands above.
+          if (!nearV || nearV === hv) {
+            let n2 = Infinity; nearV = null;
+            for (const s of spots) {
+              if (s.v === hv) continue;
+              const d = Math.abs((s.x || 0) - (cn.x || 0)) + Math.abs((s.y || 0) - (cn.y || 0));
+              if (d < n2) { n2 = d; nearV = s.v || null; }
+            }
+            nearest = n2;
+          }
+          if (!nearV || !isFinite(nearest)) continue;
+          if (this.tallyCause('cacheTheft', String(c.id) + '|' + String(nearV.id || nearV.name || 'old'), this.cacheTheftChance(nearest))) this.resolveCacheRobbery(c, nearV);
         }
-      } catch (e) {}
+      } catch (e) { console.warn('[cache] daily check', e); }
+    },
+    // cacheOutNear(c, r): Haven's people whose errand today ends within r
+    // tiles of the cache, nearest first ({id, d}).
+    cacheOutNear(c, r) {
+      const v = this.state.village || {};
+      const cn = (c && c.node) || {};
+      const out = [];
+      for (const id of Object.keys(v.away || {})) {
+        if (id === this.villagerId) continue;
+        const a = v.away[id] || {};
+        if (a.nx == null || a.ny == null) continue;
+        const d = Math.abs(a.nx - (cn.x || 0)) + Math.abs(a.ny - (cn.y || 0));
+        if (d <= r) out.push({ id, d });
+      }
+      return out.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     },
     // buryCache(kind, key, qty): kind 'material' (key = mat id) or 'food' (key = inventory idx).
     buryCache(kind, key, qty) {
@@ -1156,36 +1201,44 @@
     // villager whose goal is survival is hungrier than most. Never the
     // player. Optional village override: after a fork/join, a cache near an
     // OLD village is robbed by one of ITS people, not the new haven's.
+    // WHO THE PERSON IS (w5 2026-12-17, no roll): the one with the
+    // strongest appetite (cacheAppetite), the least trusting next, then
+    // roster order.
     pickCacheRobber(village) {
       const v = village || this.state.village || {};
       const roster = (v.roster || []).filter(id => id !== this.state.scholar.villagerId);
       if (!roster.length) return null;
-      const weights = roster.map(id => {
-        let wt = 1;
-        try {
-          const vp = (this.vpOf && this.vpOf(id)) || {};
-          const pers = vp.personality || {};
-          if (pers.sharing === 'selfish') wt += 2;
-          else if (pers.sharing === 'pragmatic' || pers.sharing === 'hoarder') wt += 1;
-          else if (pers.sharing === 'generous') wt = Math.max(0.2, wt - 0.7);
-          const trust = ((v.trust || {})[id]) || 15;
-          if (trust < 10) wt += 1;
-          if (this.npcGoal && this.npcGoal(id) === 'survive') wt += 0.5;
-        } catch (e) {}
-        return wt;
-      });
-      let r = Math.random() * weights.reduce((a, b) => a + b, 0), i = 0;
-      while (i < roster.length - 1 && (r -= weights[i]) > 0) i++;
-      return roster[i];
+      const trust = id => ((v.trust || {})[id]) || 15;
+      return roster.map((id, i) => ({ id, i, w: this.cacheAppetite(id, v) }))
+        .sort((a, b) => b.w - a.w || trust(a.id) - trust(b.id) || a.i - b.i)[0].id;
+    },
+    // cacheAppetite(id, village): how much a person wants what is not
+    // theirs. Over 1 is a motive.
+    cacheAppetite(id, village) {
+      const v = village || this.state.village || {};
+      let wt = 1;
+      try {
+        const vp = (this.vpOf && this.vpOf(id)) || {};
+        const pers = vp.personality || {};
+        if (pers.sharing === 'selfish') wt += 2;
+        else if (pers.sharing === 'pragmatic' || pers.sharing === 'hoarder') wt += 1;
+        else if (pers.sharing === 'generous') wt = Math.max(0.2, wt - 0.7);
+        const trust = ((v.trust || {})[id]) || 15;
+        if (trust < 10) wt += 1;
+        if (this.npcGoal && this.npcGoal(id) === 'survive') wt += 0.5;
+      } catch (e) { console.warn('[cache] appetite', e); }
+      return wt;
     },
     // plantCacheTheftSuspicion: a witness saw the robber out by the cache.
     // Plants an 'observation' doubt on the TRUE robber with a theft marker —
     // the detective loop (confrontDoubt) can work it from there.
-    plantCacheTheftSuspicion(vid, c, village) {
+    plantCacheTheftSuspicion(vid, c, village, seenBy) {
       const v = village || this.state.village || {};
       const others = (v.roster || []).filter(id => id !== vid && id !== this.state.scholar.villagerId);
-      if (!others.length) return null;
-      const witness = others[Math.floor(Math.random() * others.length)];
+      // The witness is whoever was out there (resolveCacheRobbery names
+      // them); a direct caller without one gets the first other villager.
+      const witness = seenBy || others[0];
+      if (!witness) return null;
       const cn = c.node || {};
       let place = 'the wilds';
       try { place = this.nodeEpithet(cn.x, cn.y) || place; } catch (e) {}
@@ -1261,6 +1314,60 @@
     },
   };
 
+  // HANDLED MATERIALS (w5 2026-12-17): a trip brings home what it handled.
+  // The ground they went to decides what is there: woods give bark
+  // stripped from deadfall or a branch (a grove's old trees a log too),
+  // brush and trail edges vine or a branch, wet ground vine (reed and
+  // creeper). One armful a trip, and of what the ground gives they bring
+  // the one the stash holds least of (they bring what is short); a haul
+  // or an expedition has the hands for a log as well. A hunt that took
+  // its quarry gives the hide. Water runs and visits carry nothing back.
+  // Only an OPEN village leaves it by the stash; a wary one keeps it. One
+  // armful a trip is set by simulation: across the panel's bots it gives
+  // about the old gift's total (evidence/2026-12-17/dice-conversions).
+  const TRIP_MATERIALS = {
+    forest_floor: ['bark', 'branch'], grove: ['bark', 'branch', 'wood'],
+    thicket: ['vine', 'branch'], trail_edge: ['vine', 'branch'],
+    wetland: ['vine'], creek: ['vine'],
+  };
+  const CARRY_PURPOSES = { haul: 1, expedition: 1 };
+  methods.villagerBringsMaterials = function villagerBringsMaterials(vid, away) {
+    if (!away || !vid || away.purpose === 'leave') return null;
+    const v = this.state.village || {};
+    if (!(v.roster || []).includes(vid)) return null;
+    if (this.villageTrustLevel() !== 'open') return null;
+    const got = {};
+    let t = null;
+    try { t = this.tileAt(away.nx, away.ny); } catch (e) { console.warn('[stash] trip tile', e); }
+    const mix = (t && TRIP_MATERIALS[t.type]) || null;
+    if (mix && (away.purpose === 'forage' || away.purpose === 'explore' || away.purpose === 'expedition' || away.purpose === 'haul' || away.purpose === 'traps')) {
+      const stock = this.stashState().materials || {};
+      const short = mix.slice().sort((a, b) => (stock[a] || 0) - (stock[b] || 0) || mix.indexOf(a) - mix.indexOf(b))[0];
+      got[short] = 1;
+      if ((t.type === 'forest_floor' || t.type === 'grove') && CARRY_PURPOSES[away.purpose] && short !== 'wood') got.wood = 1;
+    }
+    if (away.purpose === 'hunt') {
+      let o = null;
+      try { o = this.objOf ? this.objOf(vid) : null; } catch (e) { console.warn('[stash] hunt objective', e); }
+      if (!(o && o.huntEmptyDrop)) got.hide = (got.hide || 0) + 1;
+    }
+    const mats = Object.keys(got).filter(m => MAT_DEFS[m] && got[m] > 0);
+    if (!mats.length) return null;
+    const st = this.stashState();
+    for (const m of mats) {
+      st.materials[m] = (st.materials[m] || 0) + got[m];
+      this.stashLog('give', MAT_DEFS[m].name, got[m], vid);
+      // HIDE-HANDLED (gapscomp-hide 2026-10-30): carrying a hide home
+      // teaches hide_armor L1, the NPC analogue of the player's beat.
+      if (m === 'hide') { try { if (this.noteNpcHideHandled) this.noteNpcHideHandled(vid); } catch (e) { console.warn('[stash] hide handled', e); } }
+    }
+    if (this.map && this.map.px === (v.px ?? 4) && this.map.py === (v.py ?? 4)) {
+      const first = this.firstRef(vid);
+      this.say(`${first} leaves ${mats.map(m => got[m] + ' ' + matName(m, got[m])).join(', ')} by the stash on the way in. No announcement. That's how it works here.`);
+    }
+    return got;
+  };
+
   Object.assign(Game, methods);
 
   // ---- wrap cutTree: tool prerequisite. No axe, no felling. ----
@@ -1326,7 +1433,11 @@
       const roster = (v.roster || []).filter(id => id !== this.state.scholar.villagerId);
       const lvl = this.villageTrustLevel();
       const st = this.stashState();
-      // OPEN village: people contribute. Someone leaves wood by the pile.
+      // OPEN village: people contribute what their trips handled
+      // (villagerBringsMaterials, called when a villager comes home in
+      // npcNodeTravel). The old 6%-per-batch gift from nowhere is gone
+      // (w5 2026-12-17, Steve: "ver few things in this should be 'dice3
+      // driven"); its history is kept below for the mix it was tuned to.
       // ARMOR-CRAFT INFLOW (tackle-armor-r2 2026-10-28, port of the
       // 2026-10-27 fix that never landed): villagers bring home what they
       // handle — bark from trees, vine from bushes, hide from game — not
@@ -1343,27 +1454,7 @@
       // the binding material — the only recipe needing 3 of one unit — and
       // its slow random arrival raced knower mortality: in the r2 band a
       // village's bark reached 3 only after its last bark-wearer died.
-      if (lvl === 'open' && roster.length && Math.random() < 0.06) {
-        const giver = roster[Math.floor(Math.random() * roster.length)];
-        const _roll = Math.random();
-        const mat = _roll < 0.35 ? 'branch' : _roll < 0.55 ? 'wood' : _roll < 0.85 ? 'bark' : _roll < 0.95 ? 'vine' : 'hide';
-        const n = 1 + Math.floor(Math.random() * 3);
-        st.materials[mat] = (st.materials[mat] || 0) + n;
-        this.stashLog('give', MAT_DEFS[mat].name, n, giver);
-        // HIDE-HANDLED (gapscomp-hide 2026-10-30): the giver carried this
-        // hide home — handling the material teaches hide_armor L1, the NPC
-        // analogue of the player's hide-handling beat. Without this record
-        // the NPC craft beat could never know hide: its only knowledge
-        // source was wearing a piece nobody had ever made. Guarded so a
-        // recording failure can never break the inflow wrap.
-        try { if (mat === 'hide' && this.noteNpcHideHandled) this.noteNpcHideHandled(giver); } catch (e) {}
-        if (Math.random() < 0.5) {
-          // firstRef: "A left 2 branches..." reads as a bug; the descriptor
-          // ("the woman in her 30s") lets the player recognize the giver.
-          const first = this.firstRef(giver);
-          this.say(`${first} left ${n} ${matName(mat, n)} by the stash. No announcement. That's how it works here.`);
-        }
-      }
+
       // CLOSED village: the pile gets skimmed. The ledger notices, even if no one saw.
       if (lvl === 'closed' && roster.length && Math.random() < 0.05) {
         const mats = MAT_IDS.filter(m => (st.materials[m] || 0) > 0);
@@ -1423,14 +1514,15 @@
   // village: the nearest village to the cache (dailyCacheCheck) — after a
   // fork/join that's an archived village, and the robber comes from ITS
   // roster. Defaults to the current village for direct callers.
-  Game.resolveCacheRobbery = function (c, village) {
+  Game.resolveCacheRobbery = function (c, village, who) {
     c.found = true;
     c.items = [];
     // THE ROBBER IS REAL: someone in the village did this. Selfish
     // mouths and low-trust villagers are likelier; anyone can be hungry.
     // (Steve: theft allowed, socially punished — the punishment needs a
-    // name to land on, so the crime keeps its culprit.)
-    const robber = this.pickCacheRobber(village);
+    // name to land on, so the crime keeps its culprit.) `who`: the one of
+    // ours whose errand found it (dailyCacheCheck).
+    const robber = who || this.pickCacheRobber(village);
     if (robber) c.robbedBy = robber;
     // DISCOVERY, NOT ANNOUNCEMENT (Steve 2026-10-06): the player learns at
     // the hole (digUpCache) or through gossip (the trace below plants a real
@@ -1441,8 +1533,12 @@
     // mentions seeing the robber out there — a real sighting of the real
     // culprit, delivered as gossip, which is how information travels.
     // Not always: sometimes nobody saw anything and the earth keeps it.
-    if (robber && Math.random() < 0.5) {
-      try { this.plantCacheTheftSuspicion(robber, c, village); } catch (e) {}
+    // WHO SAW (w5 2026-12-17, no roll): one of ours whose errand that day
+    // ended within 2 tiles of the cache, the nearest; nobody out there,
+    // no trace.
+    const seen = robber ? (this.cacheOutNear ? this.cacheOutNear(c, 2) : []).map(o => o.id).filter(id => id !== robber) : [];
+    if (robber && seen.length) {
+      try { this.plantCacheTheftSuspicion(robber, c, village, seen[0]); } catch (e) { console.warn('[cache] witness', e); }
     }
   };
 

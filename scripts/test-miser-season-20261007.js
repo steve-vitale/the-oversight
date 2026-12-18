@@ -127,7 +127,12 @@ const clamp = (v) => Math.max(0, Math.min(6, v));
   ok('far empirical rate matches documented', Math.abs(eF - pF) < pF * 0.4, `${eF} vs ${pF}`);
   // (ordering near>far is proved deterministically above; at this thin
   // gradient the empirical order on any finite sample is noise.)
-  ok('gossip sometimes names the culprit (not always)', gossipLanded > 0 && gossipLanded < SEASONS);
+  // WHO SAW (w5 2026-12-17): the design changed on purpose. Gossip is no
+  // longer a coin; it comes when one of ours was out near the cache that
+  // day (proved case by case in godpath/test-villager-loss-causes.js and
+  // test-cache-discovery). Here: it never names a culprit for a cache
+  // nobody robbed.
+  ok('gossip only follows a real robbery', gossipLanded <= nearHit + midHit + farHit);
 
   // ---------- ACT 4: return at day 45 — the earth doesn't stop time ----------
   freshGame();

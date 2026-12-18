@@ -174,7 +174,17 @@ function withRoll(value, fn) {
   {
     hunterGame(Game);
     giveMats(Game, { vine: 4, stick: 4 });
-    const tile = wildTile(Game);
+    // Set the line out of every neighbour's reach (fieldStores theftReach 6):
+    // E4 is about the catch, and the pinned 0.01 would otherwise also empty
+    // the snare for whichever village the setup happened to place nearby.
+    const far = (x, y) => (Game.state.otherVillages || []).filter(ov => ov && ov.x != null && !ov.destroyed && !ov.dead)
+      .every(ov => Math.abs(ov.x - x) + Math.abs(ov.y - y) >= 6);
+    let tile = null;
+    for (let y = 0; y < 9 && !tile; y++) for (let x = 0; x < 9 && !tile; x++) {
+      const t = Game.tileAt(x, y);
+      if (t && t.type !== 'haven' && t.type !== 'ruin' && far(x, y)) { Game.map.px = x; Game.map.py = y; tile = t; }
+    }
+    if (!tile) tile = wildTile(Game);
     const ctx = {};
     withRoll(0.01, () => workTrapline(Game, ctx));       // day-end: craft
     workTraplineSet(Game, ctx);    // on the wild tile: set (food r5 split)

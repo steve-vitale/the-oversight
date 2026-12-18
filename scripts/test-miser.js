@@ -137,44 +137,82 @@ const ME = () => Game.state.scholar.villagerId;
       caches.push({ id, node, desc: id, label: id, items: [{ name: 'wood', material: 'wood', units: 1 }], found: false, day: 0 });
     return caches;
   }
-  for (const [label, roll, nearStolen, farStolen] of [
-    ['below both rates', farRate / 2, true, true],
-    ['exactly the far rate', farRate, true, false],
-    ['between both rates', (nearRate + farRate) / 2, true, false],
-    ['exactly the near rate', nearRate, false, false],
-    ['above both rates', 0.999, false, false],
-  ]) {
-    const caches = resetCaches();
-    withRoll(roll, () => Game.dailyCacheCheck());
-    ok(label + ': near cache threshold is honored', caches[0].found === nearStolen);
-    ok(label + ': far cache threshold is honored', caches[1].found === farStolen);
-    ok(label + ': goods disappear only when stolen', caches.every(c => c.items.length === (c.found ? 0 : 1)));
-    if (nearStolen) ok(label + ': near robbery has a real local culprit', home.roster.includes(caches[0].robbedBy) && caches[0].robbedBy !== ME());
-  }
-
-  // Already robbed caches cannot be robbed or rolled again.
-  const emptied = resetCaches();
+  // WHO, WHAT IS UNGUARDED, WHO SAW (w5 2026-12-17; Steve: "ver few things
+  // in this should be 'dice3 driven"): the design changed on purpose. A
+  // cache is no longer robbed on a roll. One of ours whose errand ends at
+  // it digs if they have a motive; another fire's people take it when
+  // their ranging (the old chance a day, by the walk) adds up; you
+  // standing at it guards it. Math.random is pinned at 0 throughout: the
+  // old roll would have emptied every cache at once.
+  const others = home.roster.filter(id => id !== ME());
+  const pers = id => ((Game.vpOf(id) || {}).personality) || (Game.vpOf(id).personality = {});
+  const setSharing = (id, sh) => { pers(id).sharing = sh; };
+  for (const id of others) { setSharing(id, 'generous'); home.trust[id] = 50; }
+  const errand = (id, node) => { home.away = home.away || {}; home.away[id] = { purpose: 'forage', nx: node.x, ny: node.y, sinceDay: Game.state.scholar.day, duration: 4 }; };
+  const awayFromCaches = () => { Game.map.px = far.x; Game.map.py = far.y; };
+  let cc = resetCaches();
+  Game.state.causeTally = {};
+  home.away = {};
+  Game.map.px = hx + 3; Game.map.py = hy;
+  if (!Game.tileAt(Game.map.px, Game.map.py)) Game.map.px = hx - 3;
   withRoll(0, () => Game.dailyCacheCheck());
-  const foundBefore = JSON.stringify(emptied);
+  ok('no errand ends at the near cache: Haven\'s people do not rob it, even at roll 0', !cc[0].found);
+  errand(others[0], { x: hx, y: hy });
+  withRoll(0, () => Game.dailyCacheCheck());
+  ok('a generous villager whose errand ends at the cache leaves it', !cc[0].found);
+  setSharing(others[0], 'selfish');
+  Game.map.px = hx; Game.map.py = hy;
+  withRoll(0, () => Game.dailyCacheCheck());
+  ok('you standing at it guard it: nobody digs', !cc[0].found);
+  Game.map.px = hx + 3; if (!Game.tileAt(Game.map.px, hy)) Game.map.px = hx - 3;
+  withRoll(0, () => Game.dailyCacheCheck());
+  ok('a selfish one whose errand ends there digs it up', cc[0].found && cc[0].robbedBy === others[0]);
+  ok('near robbery has a real local culprit', home.roster.includes(cc[0].robbedBy) && cc[0].robbedBy !== ME());
+  ok('goods disappear only when stolen', cc.every(c => c.items.length === (c.found ? 0 : 1)));
+  // The far cache: the nearest other fire's ranging adds up by the walk.
+  home.away = {};
+  cc = resetCaches();
+  awayFromCaches();
+  Game.map.px = hx; Game.map.py = hy + 2; if (!Game.tileAt(hx, hy + 2)) Game.map.py = hy - 2;
+  const elsewhere = [...(Game.state.otherVillages || []), ...(Game.state.pastVillages || []).filter(Boolean).map(v => ({ x: v.px ?? 4, y: v.py ?? 4 }))];
+  const farD = Math.min(...elsewhere.map(p => Math.abs(p.x - far.x) + Math.abs(p.y - far.y)));
+  const pf = Game.cacheTheftChance(farD);
+  const expectDay = Math.ceil(0.5 / pf - 1e-9);
+  let farDay = 0;
+  Game.state.causeTally = {};
+  for (let d = 1; d <= expectDay + 2 && !farDay; d++) {
+    withRoll(d % 2 ? 0 : 0.999, () => Game.dailyCacheCheck());
+    if (cc[1].found) farDay = d;
+  }
+  ok('the far cache goes when the other fire\'s ranging adds up (day ' + expectDay + '), whatever the dice', farDay === expectDay);
+
+  // Already robbed cc cannot be robbed or rolled again.
+  const emptied = cc;
+  const foundBefore = JSON.stringify(emptied[1]);
   let rerolls = 0;
   withRoll(() => { rerolls++; return 0; }, () => Game.dailyCacheCheck());
-  ok('found caches consume no additional theft rolls', rerolls === 0);
-  ok('found caches retain their original robbery record', JSON.stringify(emptied) === foundBefore);
+  ok('the cache check draws no dice', rerolls === 0);
+  ok('found cc retain their original robbery record', JSON.stringify(emptied[1]) === foundBefore);
 
   // Verify the real day-end hook, not only direct method calls.
   const overnight = resetCaches(), dailyCheck = Game.dailyCacheCheck;
+  Game.state.causeTally = {};
   let dailyCalls = 0, observed;
   Game.dailyCacheCheck = function (...args) {
     dailyCalls++;
-    const result = withRoll((nearRate + farRate) / 2, () => dailyCheck.apply(this, args));
+    // the far cache's other-fire ranging is one step from full tonight
+    const T = (Game.state.causeTally.cacheTheft = Game.state.causeTally.cacheTheft || {});
+    for (const v of [...(Game.state.otherVillages || []), ...(Game.state.pastVillages || []).filter(Boolean)]) T['far|' + String(v.id || v.name || 'old')] = 0.999999;
+    home.away = {};
+    const result = dailyCheck.apply(this, args);
     observed = overnight.map(c => ({ found: c.found, units: c.items.length }));
     return result;
   };
   const cacheDay = Game.state.scholar.day;
   try { Game.endDay(); } finally { Game.dailyCacheCheck = dailyCheck; }
   ok('actual day resolution calls the cache check once', dailyCalls === 1);
-  ok('actual overnight theft uses the distance thresholds', observed?.[0].found === true && observed?.[1].found === false);
-  ok('actual overnight theft removes only the stolen goods', observed?.[0].units === 0 && observed?.[1].units === 1);
+  ok('actual overnight theft follows the causes (far ranging full, no errand at the near one)', observed?.[0].found === false && observed?.[1].found === true);
+  ok('actual overnight theft removes only the stolen goods', observed?.[0].units === 1 && observed?.[1].units === 0);
   ok('actual overnight check advances the day', Game.state.scholar.day === cacheDay + 1);
 
   // ---------- ACT 4: pickpocket → notice → justice ----------

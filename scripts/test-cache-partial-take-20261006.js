@@ -134,7 +134,9 @@ function buryPemmican(units) {
   // ---------- 6. robbed cache: a take attempt discovers the theft ----------
   freshGame();
   const c6 = buryPemmican(8);
-  const rr6 = Math.random; Math.random = () => 0.9; // trace roll >= 0.5 -> no gossip
+  // nobody of ours out near it -> no gossip (w5 2026-12-17: no roll)
+  Game.state.village.away = {};
+  const rr6 = Math.random; Math.random = () => 0.1;
   Game.resolveCacheRobbery(c6); // theft fires while player is away
   Math.random = rr6;
   eq('robbed flag set', c6.found, true);
@@ -161,7 +163,12 @@ function buryPemmican(units) {
   freshGame();
   const c8 = buryPemmican(5);
   Game.log.length = 0;
-  const rr = Math.random; Math.random = () => 0.1; // trace roll < 0.5 -> fires
+  // two of ours out at the cache: the one who is not the robber saw it
+  // (w5 2026-12-17: the witness is whoever was out there, no roll)
+  const there8 = (Game.state.village.roster || []).filter(id => id !== Game.state.scholar.villagerId).slice(0, 2);
+  Game.state.village.away = {};
+  for (const id of there8) Game.state.village.away[id] = { purpose: 'forage', nx: (c8.node || {}).x, ny: (c8.node || {}).y };
+  const rr = Math.random; Math.random = () => 0.9;
   Game.resolveCacheRobbery(c8);
   Math.random = rr;
   const saidAll = Game.log.join(' ');

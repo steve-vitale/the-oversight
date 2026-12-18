@@ -444,8 +444,9 @@
       const trauma = this.corpseTrauma(c, {});
       try { this.addTrauma(trauma); } catch (e) {}
       const s = this.state.scholar;
-      // ASH: no rot, no disease from ashes.
-      if (!c.ash && Math.random() < st.diseaseP) {
+      // ASH: no rot, no disease from ashes. BODY LOAD (w5 2026-12-17): the
+      // handling doses you by how far gone they are; no roll.
+      if (!c.ash && this.exposeBody('scholar', 'rot', st.diseaseP)) {
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-st.diseaseDmg);
         const damage = Math.max(0, hpBefore - s.health);
@@ -763,8 +764,8 @@
       // DISEASE: handling rot risks illness. Fresh is safer physically.
       // addHealth routing (break-it food r3 2026-10-08): the old direct write
       // bypassed the combat fighter — mid-fight damage was erased at tbEnd.
-      // ASH: no rot, no disease from ashes.
-      if (!c.ash && Math.random() < st.diseaseP) {
+      // ASH: no rot, no disease from ashes. BODY LOAD (w5 2026-12-17): dosed.
+      if (!c.ash && this.exposeBody('scholar', 'rot', st.diseaseP)) {
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-st.diseaseDmg);
         const damage = Math.max(0, hpBefore - s.health);
@@ -910,7 +911,8 @@
       // burying the rotten is honest work; burying the fresh is heartbreak
       const trauma = Math.max(1, Math.round(this.corpseTrauma(c) * 0.6));
       this.addTrauma(trauma);
-      if (Math.random() < st.diseaseP) {
+      // BODY LOAD (w5 2026-12-17): the burial doses you; no roll.
+      if (this.exposeBody('scholar', 'rot', st.diseaseP)) {
         const s = this.state.scholar;
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-st.diseaseDmg);

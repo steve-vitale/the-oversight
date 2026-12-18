@@ -80,17 +80,19 @@ function check(name, cond, extra) {
   Game.tbMonsterTurn = _mt2;
   check('R2 drink costs the combat action (turn advanced)', monsterTurns2 > 0, `monsterTurns=${monsterTurns2}`);
   check('R2 hydration applied', s.hydration === 50, `hydration=${s.hydration}`);
-  // Exercise the actual 30% branch and its control, rather than requiring
-  // luck within six tries. The real drink still spends a combat action.
-  for (const [roll, damage] of [[0.1, 5], [0.9, 0]]) {
+  // Exercise the actual sickening branch and its control. BODY LOAD (w5
+  // 2026-12-17): no roll; risky water doses 0.3 on a load that starts at
+  // 0.5, so the drink after an earlier risky one sickens and a first one
+  // does not. The real drink still spends a combat action.
+  for (const [earlier, damage] of [[1, 5], [0, 0]]) {
     if (Game.tbfight) Game.tbEnd('fled');
     fight(Game, 'bulldozer', { mhp: 60, php: 50 });
     const player = Game.tbFighter('p');
     s.water = [{ liters: 1, quality: 'risky', source: 'prepared creek' }]; s.hydration = 0;
-    const random = Math.random;
-    Math.random = () => roll;
-    try { Game.drinkWater(); } finally { Math.random = random; }
-    check('R2 risky-water roll ' + roll + ' routes damage ' + damage,
+    Game.clearBodyLoad('scholar', 'water');
+    if (earlier) Game.exposeBody('scholar', 'water', 0.3);
+    Game.drinkWater();
+    check('R2 risky-water after ' + earlier + ' earlier drink routes damage ' + damage,
       player.hp === 50 - damage && s.health === player.hp);
     check('R2 risky-water bottle consumed and hydration applied', s.water.length === 0 && s.hydration === 50);
   }

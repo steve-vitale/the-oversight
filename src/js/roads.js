@@ -23,6 +23,7 @@
 //   - disorder_core: a village in disorder keeps the core in roads.json disorder.keepFloor (4, as in peace: lower emptied the region). (code: membership.js migrantSources)
 //   - wounded_titan_needs_fewer: a titan's blade gate scales with its remaining health, floored. (code: titanNeed, titans.js)
 //   - alone_is_allowed: in a bled-out region (no neighbour adult left, as titanRegionFighters counts them) the blade gate opens to Haven alone; the titan is not made weaker (Steve 2026-12-16: "Yes, alone is allowed"). (code: titanAlone; titans.js titanMusterReady; finale-campaign.js floors)
+//   - (feud_and_bait_causes) a feud's raid comes from the hungrier side (less pantry per head) against the fuller one, a defender dies only when the raiders outnumber them, equal larders mean no raid; a baited titan kills one more of a village per ten people in its path; the lurer comes back only when faster than the titan's body; no coin (dice census 2026-12-17) (code: feudTick, baitTitan)
 // consumes:
 //   - state.otherVillages, foreignPolities(), hierarchyState(), linkWith(), _otherVillage(), _nudgeOpinion(), _removePantryKcal()
 //   - _fireRegionalDawn(), _musterAway(), _sendAwayParty(), takeCaptives(), registerDeath(), havenViewership(), recordMoment(), ledgerAdd()
@@ -264,6 +265,11 @@
     },
     // feudTick: weekly. Each live feud may flare: one side raids the other,
     // burning stores and a life. Said through the traders' word.
+    // FROM THE VILLAGES, NOT A COIN (Steve 2026-12-17: "ver few things in
+    // this should be 'dice3 driven"): the hungrier side (less in the pantry
+    // per head) raids the other when the other has more to take; a defender
+    // dies when the raiders outnumber them. Equal larders, no raid. (The
+    // old weeklyRaidChance and the 50% death coin are no longer read.)
     feudTick() {
       var F = this.roadsCfg().feud || {};
       var s = this.roadsState(), day = this._roadsDay();
@@ -274,14 +280,16 @@
       for (var i = 0; i < s.feuds.length; i++) {
         var f = s.feuds[i];
         if ((f.until | 0) <= day) continue;
-        if (R() >= (F.weeklyRaidChance || 0)) continue;
-        var atk = R() < 0.5 ? f.a : f.b, def = atk === f.a ? f.b : f.a;
-        var dv = this._roadsVillage(def);
-        if (!dv || dv.extinct) continue;
+        var va = this._roadsVillage(f.a), vb = this._roadsVillage(f.b);
+        if (!va || !vb || va.extinct || vb.extinct) continue;
+        var perHead = function (v) { return (v.pantryKcal || 0) / Math.max(1, v.population | 0); };
+        if (perHead(va) === perHead(vb)) continue;
+        var atk = perHead(va) < perHead(vb) ? f.a : f.b, def = atk === f.a ? f.b : f.a;
+        var dv = this._roadsVillage(def), av = this._roadsVillage(atk);
         var lost = Math.round((dv.pantryKcal || 0) * (F.raidPantryLoss || 0));
         dv.pantryKcal = Math.max(0, (dv.pantryKcal || 0) - lost);
         var died = 0;
-        if ((dv.population | 0) > 1 && R() < 0.5 && (F.raidDeadMax | 0) > 0) {
+        if ((dv.population | 0) > 1 && (av.population | 0) > (dv.population | 0) && (F.raidDeadMax | 0) > 0) {
           dv.population = (dv.population | 0) - 1; died = 1;
           try { if (this._migFace) this._migFace(dv, null); } catch (e) { console.warn('[roads] feud face', e && e.message); }
         }
@@ -522,7 +530,9 @@
       var floorHp = Math.round(wm.maxHp * (B.minHpFrac || 0));
       wm.hp = Math.max(floorHp, Math.min(wm.hp || wm.maxHp, wm.maxHp) - cut);
       var lo = B.victimDeadMin | 0, hi = Math.max(lo, B.victimDeadMax | 0);
-      var nDead = lo + Math.floor(R() * (hi - lo + 1)), theirDead = 0;
+      // How many of theirs die under it: the more people in its path, the
+      // more (one more per ten, between the configured least and most).
+      var nDead = lo + Math.min(hi - lo, Math.floor(((ov && ov.population) | 0) / 10)), theirDead = 0;
       if (ov) {
         for (var i = 0; i < nDead && (ov.population | 0) > 0; i++) {
           ov.population = (ov.population | 0) - 1; theirDead++;
@@ -539,7 +549,14 @@
       var lnm = 'Someone';
       try { lnm = String(this.displayName(lurer)).split(' ')[0]; } catch (e) { console.warn('[roads] lurer name', e && e.message); }
       var lurerDied = false;
-      if (R() < (this.luckAvoid ? this.luckAvoid(B.lurerDeathChance || 0) : (B.lurerDeathChance || 0))) {
+      // The lurer lives if they can stay ahead of it all night: faster than
+      // the titan's body (villagerSpeed: age, wounds, temperament, against
+      // its monster's speed). No coin (lurerDeathChance is no longer read).
+      var _tSpeed = 2;
+      try { var _tm = (this.data.monsters || []).find(function (m) { return m.id === def.monster; }); if (_tm && _tm.speed) _tSpeed = _tm.speed; } catch (e) { console.warn('[roads] titan speed', e && e.message); }
+      var _lSpeed = 3;
+      try { if (this.villagerSpeed) _lSpeed = this.villagerSpeed(lurer) || 3; } catch (e) { console.warn('[roads] lurer speed', e && e.message); }
+      if (_lSpeed <= _tSpeed) {
         lurerDied = true;
         try { this.registerDeath({ kind: 'person', villagerId: lurer, name: lnm, cause: 'titan' }); } catch (e) { console.warn('[roads] lurer death', e && e.message); }
       }
