@@ -5360,6 +5360,32 @@
      "cmd": "scripts/godpath/test-world-causes.js"
     }
    ]
+  },
+  {
+   "id": "agency-crisis-holder-at-door",
+   "area": "brain",
+   "why": "a held place's holder, which keeps its own ground, counts as a beast at a neighbour's door",
+   "file": "src/js/comms.js",
+   "find": "          if (!m || (m.hp | 0) <= 0 || m.tx == null || m.holds) continue;",
+   "replace": "          if (!m || (m.hp | 0) <= 0 || m.tx == null) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-stranger-fire-floods",
+   "area": "brain",
+   "why": "one village in trouble sends every visitor, day after day",
+   "file": "src/js/betrayal.js",
+   "find": "      if (ov.lastVisitDay != null && day - ov.lastVisitDay < (SC.villageRestDays || 0)) continue;",
+   "replace": "      if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
   }
  ]
 }

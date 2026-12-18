@@ -3743,7 +3743,8 @@
   // first warning or later, raidSources), trader (Haven's stores are over
   // strangers.traderPantry and it has someone of a dealing temperament), or
   // curious (it has heard). The most pressing reason across villages wins;
-  // among equals, the village whose people came longest ago. From it, the
+  // among equals, the village whose people came longest ago; a village whose
+  // people came within villageRestDays sends nobody yet. From it, the
   // grown person whose temperament fits the errand best (strangers.tempers),
   // who has not come before, never its leader. With no village that knows
   // Haven, a road person comes while the road has people
@@ -3758,6 +3759,9 @@
     let best = null;
     for (const ov of (this.state.otherVillages || [])) {
       if (!ov || ov.extinct || (ov.population | 0) <= 0 || !Array.isArray(ov.roster)) continue;
+      // One errand from a fire at a time: its people came within
+      // strangers.villageRestDays, it sends nobody else yet.
+      if (ov.lastVisitDay != null && day - ov.lastVisitDay < (SC.villageRestDays || 0)) continue;
       let knows = false;
       try { knows = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, 'haven')); } catch (e) { console.warn('[strangers] knows', e && e.message); }
       if (!knows) continue;

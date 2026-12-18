@@ -878,7 +878,8 @@
         var defs = ((this.data || {}).monsters) || [];
         for (var k = 0; k < ms.length; k++) {
           var m = ms[k];
-          if (!m || (m.hp | 0) <= 0 || m.tx == null) continue;
+          // A holder keeps its own place and comes to nobody's door.
+          if (!m || (m.hp | 0) <= 0 || m.tx == null || m.holds) continue;
           if (Math.max(Math.abs(m.tx - ov.x), Math.abs(m.ty - ov.y)) > (C.reach != null ? C.reach : 1)) continue;
           var d = null;
           for (var q = 0; q < defs.length; q++) if (defs[q].id === m.id) { d = defs[q]; break; }

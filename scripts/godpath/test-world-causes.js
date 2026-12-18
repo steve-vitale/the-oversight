@@ -85,6 +85,12 @@ const T = K.reporter('test-world-causes');
   for (let i = 0; i < 6 && !raidCrisis; i++) { nextDay(); G.foreignCrisisTick(); raidCrisis = cv.crisis; }
   T.ok('a raid that killed three of theirs brings a crisis', !!raidCrisis && (raidCrisis.kind === 'raid' || raidCrisis.kind === 'grief'), JSON.stringify(raidCrisis));
   fed(cv);
+  const holder = G.spawnWorldMonster(w2, cv.x, cv.y, {}); holder.tx = cv.x; holder.ty = cv.y; holder.holds = 'held_test';
+  let heldCrisis = false;
+  for (let i = 0; i < 20; i++) { nextDay(); G.foreignCrisisTick(); if (cv.crisis) heldCrisis = true; }
+  T.ok('a held place\'s holder beside them keeps its own ground: no crisis', !heldCrisis, String(cv.inner.crisisPress));
+  G.removeWorldMonster(holder);
+  fed(cv);
 
   // ---------------------------------------------------------------- 2
   T.section('2. a leader dies of something that happened to them');
@@ -140,6 +146,11 @@ const T = K.reporter('test-world-causes');
   G.visitorInteract(vis.id, 'invite');
   const after = fv.roster.filter(p => p && p.alive !== false).map(p => p.id);
   T.ok('invited to stay, that very person leaves that village', before.length - after.length === 1 && after.indexOf(face.id) < 0, before.length + ' -> ' + after.length);
+  // One errand from a fire at a time: with fv still in famine and just
+  // visited, the next visitor comes from another village.
+  v.visitors = []; v.strangerWord = 1;
+  const next = G.considerStrangers();
+  T.ok('a village whose people just came sends nobody yet; another fire\'s people come', !!next && next.fromVillage && next.fromVillage !== fv.id, next && next.fromVillage);
   fv.famine = null;
   const hostileOf = (op) => {
     for (const o of ovs) { o.opinion = 0; o.lastVisitDay = 999; }
