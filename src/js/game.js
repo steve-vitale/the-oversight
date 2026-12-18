@@ -6848,7 +6848,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } catch (e) { console.warn('[shelter] muster plan', e && e.message); }
       const shelteredIdle = (id) => !!(this.isSheltered && this.isSheltered(id)) && !(musterWork && musterWork.has(id));
-
       // THE NIGHT WATCH (w5 2026-12-18; Lead from canon: "a posted watch sees
       // most"): the night part's patrol resolves here and its assignment is
       // deleted, before the dawn that judges the night's thefts (corruption.js

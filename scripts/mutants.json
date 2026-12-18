@@ -6234,10 +6234,10 @@
   {
    "id": "instruments-goals-varied-gated",
    "area": "instruments",
-   "why": "varied-landing runs are screened against the fixed-landing baseline, so an added report becomes a gate Steve has not ruled on",
+   "why": "varied-landing runs are screened against the fixed-landing baseline (or a fixed run against a varied one), so a change of landing reads as a slip; test-goals.js must see the baselines kept apart by landing",
    "file": "scripts/goals-eval.js",
-   "find": "  if (landing === 'fixed' && !writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {",
-   "replace": "  if (!writeConfirm && fs.existsSync(basePath) && !has('--write-baseline')) {",
+   "find": "base.days === days && (base.landing || 'fixed') === landing;",
+   "replace": "base.days === days;",
    "checks": [
     {
      "cmd": "scripts/test-goals.js"
