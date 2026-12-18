@@ -6530,6 +6530,45 @@
    "file": "src/js/app.js",
    "find": "    return beats.length === 2 ? beats[1] + ' ' + beats[0] : (beats[0] || '');",
    "replace": "    return beats[0] || '';"
+  },
+  {
+   "area": "brain",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-leave.js"
+    }
+   ],
+   "id": "party-leave-never-called",
+   "why": "party members never leave for a reason: npcLeavesParty is dead again",
+   "file": "src/js/party.js",
+   "find": "      this.partyLeaveCheck();",
+   "replace": "      // (no leave check)"
+  },
+  {
+   "area": "brain",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-leave.js"
+    }
+   ],
+   "id": "party-leave-ignores-trust",
+   "why": "a member whose trust collapsed below the join line stays anyway",
+   "file": "src/js/party.js",
+   "find": "        const why = t < floor ? 'trust' : (n && n.fear > 85) ? 'scared' : null;",
+   "replace": "        const why = (n && n.fear > 85) ? 'scared' : null;"
+  },
+  {
+   "area": "brain",
+   "checks": [
+    {
+     "cmd": "scripts/test-party-leave.js"
+    }
+   ],
+   "id": "party-leave-betrayer-walks",
+   "why": "a member planning betrayal walks off instead of keeping close",
+   "file": "src/js/party.js",
+   "find": "        if (intent) continue;",
+   "replace": "        if (false && intent) continue;"
   }
  ]
 }

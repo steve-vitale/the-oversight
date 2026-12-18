@@ -417,7 +417,7 @@ Keep every public name: `startConvo` appears in 1,562 script files (84 green) an
 
 **Dead or gated.**
 - party-formal, 141 lines: `splitParty` (25), `resolveSplitTeam` (49), `applySplitDeath` (18), `disbandParty`, `clearRole`, `roleBonus`, `orderMember` and `partyCardHtml`. `offerSplit` only prints text.
-- party.js `npcLeavesParty` (14).
+- party.js `npcLeavesParty` (14): wired 2026-12-17 (partyLeaveCheck: trust below the join line, or terror; scripts/test-party-leave.js).
 - SENSEEXPED (29) and ALLYSLOT3 are off for players.
 
 **A rule broken in the dead code.** `resolveSplitTeam` is a `Math.random` outcome table. Steve: "contests are to be played, not as RNG." If split parties come back, they come back played.
