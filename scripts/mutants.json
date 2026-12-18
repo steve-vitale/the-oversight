@@ -5131,6 +5131,48 @@
     }
    ],
    "mustKill": "Steve: \"Paint a path towards functional godhood.\""
+  },
+  {
+   "id": "sickness-wound-untended-ignored",
+   "area": "food",
+   "why": "a camp healer no longer tends an open wound, so tended and untended wounds fever alike; test-food-sickness-causes.js must see a tended wound stay clean",
+   "file": "src/js/game.js",
+   "find": "exposeBody(vid, 'wound', healerFor(vid) ? 0 :",
+   "replace": "exposeBody(vid, 'wound', false ? 0 :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-sickness-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "sickness-body-load-rolls",
+   "area": "food",
+   "why": "the body load goes back to a roll (sick at once when the draw is under the dose); test-food-sickness-causes.js must see the same onset whatever Math.random returns",
+   "file": "src/js/game.js",
+   "find": "      r.load += dose;\n",
+   "replace": "      r.load += dose;\n      if (Math.random() < dose) { r.load = 0; return true; }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-sickness-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "sickness-risky-water-rolls",
+   "area": "food",
+   "why": "risky water goes back to a 30% roll; test-food-sickness-causes.js must see no sickness before the 4th drink with Math.random at 0",
+   "file": "src/js/game.js",
+   "find": "if (this.exposeBody('scholar', 'water', 0.3)) {",
+   "replace": "if (Math.random() < 0.3) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-food-sickness-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
   }
  ]
 }
