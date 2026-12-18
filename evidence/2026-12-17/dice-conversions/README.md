@@ -83,3 +83,40 @@ Playloop villager monster deaths went 159 -> 232. Per seed they range from 1 to 
 - `node scripts/goals-eval.js --par 3` (screen 16, confirm 64): no confirmed slip, 4527s.
   - On the screen, abilities-make-or-break (capable) missed. On the 64 confirmation seeds it was met (lostMore 4, met in 61.5% of resamples), so it is not confirmed. The previous round reported the same screen slip on its own tree.
   - Unchanged misses: abilities-used, villagers-own-paths (playloop), selfishness-by-personality (capable).
+
+## Follow-up (2026-12-18): Lead's answers 1-3
+
+**1. The dose follows the meal (f31581113).**
+- A meal of rotten meat or fish is a full gut dose (1.0), so one such meal sickens even a body that has cleared everything.
+- Other spoiled food is a half dose (0.5).
+- Unchanged: raw wild meat 0.35 a meal, raw needs-cooking food 0.25, raw acorn 0.10, and monster meat at its table's chances.
+- The village cook's fire clears the raw-meat dose; a raw ration packed at dawn carries the full dose. The test drives the real pantry, ration and spoiled draws.
+- Measured on 72001-72008, reference and playloop, 2011d8765 -> 5bb941700 (`followup-72001-72008.json.gz`): food poisoning unchanged. No spoiled meal was eaten in those runs, and the village cooks.
+
+**2. Night thefts (5bb941700).** `nightWakers` lists who is up near the stores at night: a posted watch first, then whoever tends the fire, the sick at home and their carer, and light sleepers (restless, fidgety, anxious).
+- Thefts seen / unseen, same panel: playloop 0/7 -> 4/3, reference 0/13 -> 6/7.
+- Nothing else in those runs moved.
+
+**3. Playloop drift on 64 independent holdouts (74001-74064, 120 days).**
+- Data: `holdout-74001-74064-playloop.json.gz`. Paired seed differences with bootstrap 90% intervals are in `holdout-paired.txt`.
+
+Overall, base f48cd242e -> 2011d8765:
+- Wins 25 -> 17: mean -0.125, 90% interval -0.234 to 0.000. The interval just reaches zero, so the drift holds, marginally.
+- Village lost 13 -> 21.
+- Villager monster deaths 497 -> 588 (+1.4 a run; the interval includes 0).
+
+Bisect by item, using the cumulative trees (wins; villager monster deaths):
+
+| step | wins | monster deaths | reading |
+|---|---|---|---|
+| item 1 (f5a31f2fe) | 25 -> 30 | 497 -> 593 | no loss of wins |
+| item 4 (97e32cba2) | 30 -> 24 | 593 -> 559 | interval -0.219 to 0.031 |
+| item 7 (a2563e347) | 24 -> 16 | 559 -> 692 | win interval -0.234 to -0.016; deaths +2.1 a run, interval 0.6 to 4.0 |
+| later commits (2011d8765) | 16 -> 17 | 692 -> 588 | the cache-motive threshold brought robberies 135 -> 69 |
+
+The later commits are the armful gifts, item 9 learning, the cache threshold and the narration.
+
+What moved:
+- **Item 4:** alien loot finds fell 1320 -> 1041. The loot tally is kept per monster kind and starts at 0.5. A kind killed only once or twice, with a low chance, never reaches 1, so those kills never pay. Across a run that undercounts the old expected loot by about a quarter.
+- **Item 7:** cache robberies rose 85 -> 135 (fixed later by the threshold). Villager deaths by "a stranger" rose 50 -> 69. Psycho thefts were all unseen (since fixed by `nightWakers`).
+- No finer split inside item 7 was run.
