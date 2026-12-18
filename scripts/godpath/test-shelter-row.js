@@ -36,7 +36,7 @@ const K = require('./lib');
   T.ok('the sub keeps used/cap housed first', !!r && /^(\d+)\/(\d+) housed/.test(r.sub) && r.sub.startsWith(`${G.growthStatus().used}/${G.growthStatus().housing} housed`), r && r.sub);
 
   // 2. Short of wood: refused with the woodpile it has, and nothing changes.
-  T.ok('short of wood the row is refused and says the woodpile has 3', r && r.ok === false && /10 wood/.test(r.label) && /woodpile has 3/.test(r.why), JSON.stringify(r));
+  T.ok('short of wood the row is refused, still naming who needs the bed, and says the woodpile has 3', r && r.ok === false && /10 wood/.test(r.label) && /every bed taken.*woodpile has 3 of the 10 wood/.test(r.why), JSON.stringify(r));
   const cap0 = G.housingCap();
   const res = G.havenGatherDo('shelter');
   T.ok('pressed short of wood, nothing is built', res && res.ok === false && G.housingCap() === cap0 && v.wood === 3, JSON.stringify({ res, cap: G.housingCap(), wood: v.wood }));

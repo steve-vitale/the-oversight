@@ -533,7 +533,8 @@
       const pile = home ? Math.max(0, v.wood || 0) : 0, ok = pile + pack >= 10;
       const sub = `${gs.used}/${gs.housing} housed · ${who}`;
       return { id: 'shelter', label: 'Raise a shelter: beds for 2, 10 wood', sub, ok,
-        why: ok ? '' : `A shelter takes 10 wood: the woodpile has ${pile}${pack ? `, your pack ${pack}` : ''}.` };
+        // refused, the row still says who needs the bed (the card shows why, not sub)
+        why: ok ? '' : `${sub}; the woodpile has ${pile}${pack ? `, your pack ${pack},` : ''} of the 10 wood` };
     },
     havenGatherings() {
       const G = this, out = [];

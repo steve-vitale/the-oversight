@@ -747,7 +747,7 @@
   function gardenRows(choices) {
     const ordered = choices.filter(c => c.ok).concat(choices.filter(c => !c.ok));
     const list = ui.gardenMore ? ordered : ordered.slice(0, 2);
-    return list.map(c => `<button type="button" class="pl-choice${c.ok ? '' : ' dim'}" data-pl-garden="${c.id}"${c.ok ? '' : ' disabled'}><span>${esc(c.label)}</span>${c.reason ? `<small>${esc(c.reason)}</small>` : c.note ? `<small>${esc(c.note)}</small>` : ''}</button>`);
+    return list.map(c => `<button type="button" class="pl-choice${c.ok ? '' : ' dim'}" data-pl-garden="${c.id}"${c.ok ? '' : ' disabled'}><span>${esc(c.label)}</span>${c.reason || c.note ? `<small>${esc([c.note, c.reason].filter(Boolean).join('. '))}</small>` : ''}</button>`);
   }
   function gardenCard() {
     const g = G();
@@ -776,7 +776,8 @@
       // What grows, as the classic strip says it (gardenStatus lines).
       const beds = (gs.lines || []).length ? `<div class="pl-garden-beds">${esc(gs.lines.join(' · '))}</div>` : '';
       // What a bed is worth here, with the magic, glass and season known (gardenOutlook).
-      const say = gc.outlook && gc.outlook.say ? `<div class="pl-garden-say">${esc(gc.outlook.say)}</div>` : '';
+      // The full list (More in the garden) was opened after the line was read: it takes the room.
+      const say = !ui.gardenMore && gc.outlook && gc.outlook.say ? `<div class="pl-garden-say">${esc(gc.outlook.say)}</div>` : '';
       const listing = ui.gardenSow || ui.gardenKeep;
       const more = !listing && gc.choices.filter(c => c.id !== 'inside').length > 2
         ? `<button type="button" class="pl-text left" data-pl="garden-more">${ui.gardenMore ? 'Fewer' : `More in the garden (${gc.choices.filter(c => c.id !== 'inside').length - 2})`}</button>` : '';
