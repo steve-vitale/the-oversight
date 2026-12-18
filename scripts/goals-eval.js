@@ -200,12 +200,92 @@ const MEASURE = {
     const share = R.none.length ? ok / R.none.length : null;
     return { met: share != null && share >= t.runShareMin, metrics: { runShare: r3(share), heardPer10: r3(mean(R.none.map(r => r.heard / (r.days / 10)))), toldPer10: r3(mean(R.none.map(r => r.told / (r.days / 10)))) } };
   },
+  // ---- THE PRESSURE GOALS (docs/PRESSURE-PROPOSAL.md F, approved by Steve
+  // 2026-12-18). Each reads what the game reports (goals-probe.js
+  // readPressure) and is unknown, never met, while its part has not landed
+  // (the game reports nothing), a band is unset (goals.json band: its
+  // reasoning; set by sim on non-goal seeds, never on goal seeds) or no
+  // policy plays the arm it needs.
+  'waves-on-calendar'(R, g) {
+    const t = g.threshold, W = [2, 3, 4, 5];
+    const arr = r => ((r.pressure || {}).waves || {}).arrivals;
+    const reported = R.none.filter(r => arr(r) != null);
+    const metrics = { runs: R.none.length, reported: reported.length, fought: R.none.reduce((c, r) => { for (const [w, n] of Object.entries(((r.pressure || {}).waves || {}).fought || {})) c[w] = (c[w] || 0) + n; return c; }, {}) };
+    if (reported.length < R.none.length) return pending(`${R.none.length - reported.length} of ${R.none.length} runs report no wave arrivals (waveArrivals, part A)`, metrics);
+    for (const w of W) {
+      const days = reported.map(r => arr(r)[w]).filter(d => d != null);
+      metrics['wave' + w] = days.length ? { first: Math.min(...days), last: Math.max(...days), runs: days.length } : null;
+    }
+    if (W.some(w => !Array.isArray(t['wave' + w]))) return pending('the calendar windows are unset (goals.json band)', metrics);
+    const outside = W.reduce((n, w) => n + reported.filter(r => arr(r)[w] != null && (arr(r)[w] < t['wave' + w][0] || arr(r)[w] > t['wave' + w][1])).length, 0);
+    metrics.outsideWindow = outside;
+    if (!R.fightaverse) return pending('no fight-averse runs (no policy plays the fightaverse arm)', metrics);
+    if (R.fightaverse.some(r => arr(r) == null)) return pending('fight-averse runs report no wave arrivals', metrics);
+    // A run still going at a wave's latest day: did that wave arrive by then?
+    const reach = {};
+    for (const w of [3, 4, 5]) {
+      const by = t['wave' + w][1];
+      const open = R.fightaverse.filter(r => (r.over ? r.day : r.days) >= by);
+      reach[w] = open.length ? { share: r3(open.filter(r => arr(r)[w] != null && arr(r)[w] <= by).length / open.length), runs: open.length } : null;
+    }
+    metrics.fightAverseReach = reach;
+    if (t.fightAverseReachShareMin == null) return pending('the fight-averse reach band is unset (goals.json band)', metrics);
+    const judged = Object.values(reach).filter(Boolean);
+    return { met: outside === 0 && judged.length > 0 && judged.every(x => x.share >= t.fightAverseReachShareMin), metrics };
+  },
+  'dark-side-tempts'(R, g) {
+    const t = g.threshold, D = r => (r.pressure || {}).dark || {};
+    const metrics = { runs: R.none.length };
+    if (R.none.some(r => D(r).wentDark == null || D(r).road == null || D(r).tableWalks == null)) return pending('the game reports no dark turns, run road or Table walks (wentDarkIds, runRoad, tableWalkLog: part C)', metrics);
+    metrics.wentDarkRunShare = r3(R.none.filter(r => D(r).wentDark > 0).length / Math.max(1, R.none.length));
+    const darkRuns = R.none.filter(r => D(r).road === 'dark');
+    metrics.darkRoadRuns = darkRuns.length;
+    metrics.darkWinShare = darkRuns.length ? r3(darkRuns.filter(r => r.won).length / darkRuns.length) : null;
+    const walks = R.none.flatMap(r => D(r).tableWalks || []);
+    metrics.walks = {};
+    for (const road of ['light', 'dark']) { const w = walks.filter(x => x && x.road === road); metrics.walks[road] = { walked: w.length, lost: w.filter(x => x.outcome === 'lost').length }; }
+    if (t.wentDarkRunShareMin == null || t.wentDarkRunShareMax == null) return pending('the went-dark band is unset (goals.json band)', metrics);
+    if (darkRuns.length < MIN_RUNS()) return pending(`${darkRuns.length} dark-road runs, fewer than ${MIN_RUNS()}`, metrics);
+    if (!metrics.walks.light.walked || !metrics.walks.dark.walked) return pending('a road with no Table walk in the panel', metrics);
+    const s = metrics.wentDarkRunShare;
+    return { met: s >= t.wentDarkRunShareMin && s <= t.wentDarkRunShareMax && metrics.darkWinShare >= t.darkWinShareMin && metrics.darkWinShare <= t.darkWinShareMax && metrics.walks.light.lost >= t.lostWalksMin && metrics.walks.dark.lost >= t.lostWalksMin, metrics };
+  },
+  'rivals-matter'(R, g) {
+    const t = g.threshold, F = r => ((r.pressure || {}).rivals || {}).firsts;
+    const metrics = { runs: R.none.length };
+    if (R.none.some(r => F(r) == null)) return pending('the game reports no rival firsts (rivalFirsts, part B)', metrics);
+    const firstRuns = R.none.filter(r => F(r).length > 0);
+    metrics.rivalFirstRunShare = r3(firstRuns.length / Math.max(1, R.none.length));
+    metrics.byWhat = R.none.reduce((c, r) => { for (const x of F(r)) c[x.what] = (c[x.what] || 0) + 1; return c; }, {});
+    if (t.rivalFirstRunShareMin == null || t.rivalFirstRunShareMax == null) return pending('the rival band is unset (goals.json band)', metrics);
+    return { met: metrics.rivalFirstRunShare >= t.rivalFirstRunShareMin && metrics.rivalFirstRunShare <= t.rivalFirstRunShareMax, metrics };
+  },
+  'food-decisions-matter'(R, g) {
+    const t = g.threshold, none = R.none, off = R.nofood;
+    if (!off) return pending('no runs without food decisions (no policy plays the nofood arm, part D)', { runs: none.length });
+    const hs = runs => sum(runs.map(r => r.hungry)) / Math.max(1, sum(runs.map(r => r.residentDays)));
+    const lostMore = none.filter((r, i) => !lost(r) && lost(off[i])).length - none.filter((r, i) => lost(r) && !lost(off[i])).length;
+    const starve = runs => sum(runs.map(r => (r.deathCauses || {}).starvation || 0));
+    const metrics = { runs: none.length, lostMore, hungryShareGain: r3(hs(off) - hs(none)), lostWith: none.filter(lost).length, lostWithout: off.filter(lost).length, starvationWith: starve(none), starvationWithout: starve(off) };
+    if (t.lostMoreMin == null || t.hungryShareGainMin == null) return pending('the band is unset (goals.json band)', metrics);
+    return { met: lostMore >= t.lostMoreMin || metrics.hungryShareGain >= t.hungryShareGainMin, metrics };
+  },
   'run-length'(R, g) {
     const ends = R.none.map(r => r.over ? r.day : r.days);
     const m = mean(ends);
     return { met: m != null && m >= g.threshold.meanMin && m <= g.threshold.meanMax, metrics: { meanEndDay: r3(m), ended: R.none.filter(r => r.over).length, runs: R.none.length, capped: R.none.filter(r => !r.over).length } };
   },
 };
+// Does this policy play this arm? (goals-probe.js honorsArm: the probe's own
+// arms always, a policy arm when the policy lists it in honorsArms.)
+function armPlayed(pol, arm) {
+  const P = require('./goals-probe.js');
+  if (!P.POLICY_ARMS.includes(arm)) return true;
+  const pmod = require(path.join(__dirname, 'policies', pol + '.js'));
+  return P.honorsArm(pmod[pol] || pmod, arm);
+}
+// Unknown, never met: why, and what was seen.
+function pending(note, metrics) { return { met: false, unknown: true, note, metrics }; }
 function strip(R, g, arm) {
   const t = g.threshold, none = R.none, cut = R[arm];
   const loss = mean(none.map((r, i) => r.alive - cut[i].alive));
@@ -400,7 +480,7 @@ async function main(argv) {
   const jobs = new Map();
   for (const g of goals) {
     if (g.panel === 'long') { for (const s of longSeeds) jobs.set(`${SPEC.long.policy}|none|${s}|${SPEC.long.days}`, { policy: SPEC.long.policy, arm: 'none', seed: s, days: SPEC.long.days, landing }); continue; }
-    for (const pol of (g.policies || policies).filter(p => policies.includes(p))) for (const arm of g.arms) for (const s of seeds) jobs.set(`${pol}|${arm}|${s}|${days}`, { policy: pol, arm, seed: s, days, landing });
+    for (const pol of (g.policies || policies).filter(p => policies.includes(p))) for (const arm of g.arms.filter(a => armPlayed(pol, a))) for (const s of seeds) jobs.set(`${pol}|${arm}|${s}|${days}`, { policy: pol, arm, seed: s, days, landing });
   }
   const list = [...jobs.values()];
   const t0 = Date.now();
@@ -423,6 +503,9 @@ async function main(argv) {
       const R = {};
       let missing = 0;
       for (const arm of g.arms) {
+        // An arm the policy plays itself (fightaverse, nofood) and does not
+        // play yet: never run, left out of R; the measure reads it unknown.
+        if (!armPlayed(pol, arm)) continue;
         R[arm] = g.panel === 'long' ? longSeeds.map(s => results.find(r => !r.error && r.policy === pol && r.arm === arm && r.seed === s && r.days === SPEC.long.days && landingMode(r) === landing) || null) : get(pol, arm, days);
         missing += R[arm].filter(x => !x).length;
       }
@@ -435,7 +518,7 @@ async function main(argv) {
   }
   // ---- print
   console.log(`\n${'goal'.padEnd(28)} ${'met'.padEnd(5)} by policy`);
-  for (const e of report.goals) console.log(`${e.id.padEnd(28)} ${(e.met ? 'yes' : 'NO').padEnd(5)} ${Object.entries(e.perPolicy).map(([p, m]) => `${p}:${m.met ? 'yes' : 'no'} ${JSON.stringify(m.metrics || m.note)}`).join('  ')}`);
+  for (const e of report.goals) console.log(`${e.id.padEnd(28)} ${(e.met ? 'yes' : Object.values(e.perPolicy).length && Object.values(e.perPolicy).every(p => p.unknown) ? '?' : 'NO').padEnd(5)} ${Object.entries(e.perPolicy).map(([p, m]) => `${p}:${m.met ? 'yes' : m.unknown ? 'unknown' : 'no'} ${m.unknown && m.note ? '(' + m.note + ') ' : ''}${JSON.stringify(m.metrics || m.note)}`).join('  ')}`);
   if (errors.length) console.log(`\n${errors.length} runs failed:\n  ` + report.errors.slice(0, 10).join('\n  '));
   report.byLanding = byLanding(results);
   if (landing === 'varied') {
@@ -535,9 +618,9 @@ async function main(argv) {
 }
 
 function markdown(r) {
-  const rows = r.goals.map(e => `| ${e.id} | ${e.met ? 'met' : '**not met**'} | ${e.thresholdBy} | ${e.ledger || ''} | ${Object.entries(e.perPolicy).map(([p, m]) => `${p}: ${m.met ? 'met' : 'not met'} ${'`'}${JSON.stringify(m.metrics || m.note)}${'`'}`).join('<br>')} |`);
+  const rows = r.goals.map(e => `| ${e.id} | ${e.met ? 'met' : Object.values(e.perPolicy).length && Object.values(e.perPolicy).every(p => p.unknown) ? 'unknown' : '**not met**'} | ${e.thresholdBy} | ${e.ledger || ''} | ${Object.entries(e.perPolicy).map(([p, m]) => `${p}: ${m.met ? 'met' : m.unknown ? 'unknown' + (m.note ? ' (' + m.note + ')' : '') : 'not met'} ${'`'}${JSON.stringify(m.metrics || m.note)}${'`'}`).join('<br>')} |`);
   return `# Goals eval\n\nSource ${r.source}, seeds ${r.seeds.join(', ')}, ${r.days} days, ${r.landing || 'fixed'} landing, ${r.at}.\n\n| goal | verdict | threshold by | ledger | measures |\n|---|---|---|---|---|\n${rows.join('\n')}\n` + (r.errors.length ? `\nFailed runs:\n\n${r.errors.map(x => '- ' + x).join('\n')}\n` : '') + (r.screenSlips && r.screenSlips.length ? `\nMissed on the screen, met in the baseline: ${r.screenSlips.join(', ')}\n` : '') + (r.confirmation ? `\nConfirmation (${r.confirmation.seeds.length} seeds): ${r.confirmation.verdicts.map(v => `${v.id} (${v.policy}) ${v.verdict}${v.why ? ': ' + v.why : ''}`).join('; ')}${r.confirmation.unjudged ? '; not judged: ' + r.confirmation.unjudged : ''}\n` : '') + (r.slipped && r.slipped.length ? `\nSlipped since baseline (confirmed): ${r.slipped.join(', ')}\n` : '');
 }
 
 if (require.main === module) main().then(c => process.exit(c), e => { console.error(e && e.stack || e); process.exit(2); });
-module.exports = { byLanding, landingMode, MEASURE, spearman, sourceHash, screenSlips, confirmSeeds, confirmPlan, gather, bootstrapMet, judgeSlip, baselineFromRuns, exitCode, main };
+module.exports = { armPlayed, byLanding, landingMode, MEASURE, spearman, sourceHash, screenSlips, confirmSeeds, confirmPlan, gather, bootstrapMet, judgeSlip, baselineFromRuns, exitCode, main };

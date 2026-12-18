@@ -20,6 +20,20 @@
 //   nogarden   no garden can exist (capacity 0, beds cleared)
 //   ordinarygarden  nobody can cast on the beds (calibration: the garden
 //              without invested gardening magic)
+//   fightaverse  the policy avoids fights (docs/PRESSURE-PROPOSAL.md F,
+//              part A); nofood  the policy makes no food decision (part D).
+//              These two are played by the policy, not by this probe: the
+//              policy object lists them in honorsArms and reads ctx.arm. A
+//              policy that does not list one is refused (goals-eval never
+//              asks it, and the goal reads unknown).
+// The pressure goals (part F) read what the game reports through named
+// functions, each absent until its part lands (readPressure, below):
+//   waveArrivals()   -> {wave: first day it arrived}      part A (w7)
+//   wentDarkIds()    -> [villager ids who went dark]      part C (w10, w12)
+//   runRoad()        -> 'light' | 'dark'                  part C
+//   tableWalkLog()   -> [{road, path, outcome}]           part C
+//   rivalFirsts()    -> [{village, what: 'rung'|'seat', day}]  part B (w8)
+// A function that is not there reads null: the goal is unknown, never met.
 // GARDEN_YIELD_SCALE (calibration only, scripts/garden-calibrate.js) sets
 // gardening.json yieldScale in the loaded copy. NEIGHBOURS_SETTLED=1
 // (calibration only) gives every neighbour a split deal so raids never stage.
@@ -29,7 +43,30 @@ const fs = require('fs');
 const path = require('path');
 const { loadGame, setupGame, quietLog, runDays, landingOf } = require('./sim-harness.js');
 
-const ARMS = ['none', 'skills', 'abilities', 'fed', 'nogarden', 'ordinarygarden'];
+const POLICY_ARMS = ['fightaverse', 'nofood'];
+const ARMS = ['none', 'skills', 'abilities', 'fed', 'nogarden', 'ordinarygarden'].concat(POLICY_ARMS);
+// Does this policy play this arm? The probe's own arms always; a policy arm
+// only when the policy object lists it in honorsArms.
+const honorsArm = (policy, arm) => !POLICY_ARMS.includes(arm) || ((policy && policy.honorsArms) || []).includes(arm);
+// What the game reports for the pressure goals (docs/PRESSURE-PROPOSAL.md F):
+// each named function's answer, or null when the game has none yet. The
+// waves fought come from the telemetry the game already writes (combat_start
+// carries the monster's wave).
+function readPressure(G, tel) {
+  const call = (fn) => {
+    if (typeof G[fn] !== 'function') return null;
+    try { const r = G[fn](); return r == null ? null : JSON.parse(JSON.stringify(r)); }
+    catch (e) { console.warn('[goals-probe] ' + fn + ': ' + (e && e.message || e)); return null; }
+  };
+  const fought = {};
+  for (const e of tel || []) if (e.type === 'combat_start' && e.wave != null) fought[e.wave] = (fought[e.wave] || 0) + 1;
+  const dark = call('wentDarkIds');
+  return {
+    waves: { arrivals: call('waveArrivals'), fought },
+    dark: { wentDark: Array.isArray(dark) ? dark.length : null, road: call('runRoad'), tableWalks: call('tableWalkLog') },
+    rivals: { firsts: call('rivalFirsts') },
+  };
+}
 const FED_FLOOR = 2000; // fed arm: the pantry is kept at least this full (about two days of its measured draw)
 
 // Villagers' casts, by ability, from the telemetry the game writes when one
@@ -52,6 +89,7 @@ async function probe({ seed, policyName, days, arm }) {
   if (!ARMS.includes(arm)) throw Error('unknown arm ' + arm);
   const pmod = require(path.join(__dirname, 'policies', policyName + '.js'));
   const policy = pmod[policyName] || pmod;
+  if (!honorsArm(policy, arm)) throw Error('policy ' + policyName + ' does not play the ' + arm + ' arm (honorsArms)');
   const { Game: G, manifest: man } = await loadGame({ seed, fullTelemetry: true });
   await quietLog(() => setupGame(G, 'Columbus, Ohio'));
   // Where and when the run landed (SIM_LANDING=varied: goals-eval --landing).
@@ -215,9 +253,13 @@ async function probe({ seed, policyName, days, arm }) {
     }
     for (const a of (G.state.scholar.abilities || [])) { const id = a && (a.id || a); A.heldDays[id] = (A.heldDays[id] || 0) + 1; }
   };
+  // The policy hears which arm it is in on every call (ctx.arm): the
+  // harness gives the policy its own ctx (sim-harness runDays).
+  const tellArm = c => { if (c) c.arm = arm; };
   const wrapped = Object.assign({}, policy, {
-    upkeep(Gm, ctx) { applyArm(); const r = policy.upkeep ? policy.upkeep.call(policy, Gm, ctx) : undefined; applyArm(); return r; },
+    upkeep(Gm, ctx) { tellArm(ctx); applyArm(); const r = policy.upkeep ? policy.upkeep.call(policy, Gm, ctx) : undefined; applyArm(); return r; },
     daily(Gm, ctx) {
+      tellArm(ctx);
       applyArm();
       const r = policy.daily ? policy.daily.call(policy, Gm, ctx) : undefined;
       applyArm();
@@ -225,7 +267,7 @@ async function probe({ seed, policyName, days, arm }) {
       return r;
     },
   });
-  if (policy.setup) wrapped.setup = policy.setup.bind(policy);
+  if (policy.setup) wrapped.setup = function (Gm, c) { tellArm(c); return policy.setup.call(policy, Gm, c); };
   const ctx = {};
   A.startRoster = residents().length;
   try { if (wrapped.setup) wrapped.setup(G, ctx); } catch (e) { warn('setup', e); }
@@ -269,6 +311,7 @@ async function probe({ seed, policyName, days, arm }) {
     combat: count(e => e.type === 'combat_end', e => String(e.result)),
     playerUse: A.playerUse, playerUseFail: A.playerUseFail, heldDays: A.heldDays, npcHeldDays: A.npcHeldDays, npcUse: A.npcUse,
     told: A.told, heard, abilityDefs,
+    pressure: readPressure(G, tel),
     villagers: Object.keys(A.present).map(vid => {
       const p = G.getPerson ? G.getPerson(vid) : null, pers = (p && p.personality) || {};
       const end = ablOf(vid);
@@ -288,4 +331,4 @@ if (require.main === module) {
     .then(out => { const s = JSON.stringify(out); if (process.env.OUT) fs.writeFileSync(process.env.OUT, s); else process.stdout.write(s + '\n'); })
     .catch(e => { console.error(e && e.stack || e); process.exit(1); });
 }
-module.exports = { probe, ARMS, npcUses };
+module.exports = { probe, ARMS, POLICY_ARMS, honorsArm, readPressure, npcUses };

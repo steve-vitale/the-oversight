@@ -20,7 +20,8 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const SPEC = JSON.parse(fs.readFileSync(path.join(__dirname, 'goals.json'), 'utf8'));
-const { MEASURE, spearman } = require('./goals-eval.js');
+const E0 = require('./goals-eval.js');
+const { MEASURE, spearman } = E0;
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('ok - ' + m); } else { fail++; console.log('FAIL - ' + m); } };
 const norm = s => s.replace(/^\s*>\s?/gm, '').replace(/^\s*(\/\/|\*)\s?/gm, '').replace(/\s+/g, ' ');
@@ -32,10 +33,16 @@ for (const g of SPEC.goals) {
   const src = path.join(ROOT, g.source);
   ok(fs.existsSync(src) && norm(fs.readFileSync(src, 'utf8')).includes(norm(g.steve)), `${g.id}: quote is verbatim in ${g.source}`);
   ok(typeof MEASURE[g.id] === 'function', `${g.id}: has a measure`);
-  ok(g.threshold && Object.values(g.threshold).length && Object.values(g.threshold).every(v => typeof v === 'number' && isFinite(v)), `${g.id}: thresholds are numbers`);
-  ok(g.thresholdBy === 'steve' || g.thresholdBy === 'proposed', `${g.id}: says who set the threshold`);
+  // A pending goal (docs/PRESSURE-PROPOSAL.md F: its part not landed) may
+  // leave a threshold unset (null), each with its band reasoning: how the
+  // number will be set, by sim on non-goal seeds. A calendar window is a
+  // [first, last] pair of numbers.
+  const num = v => typeof v === 'number' && isFinite(v);
+  const thrOk = (v, k) => num(v) || (Array.isArray(v) && v.length === 2 && v.every(num) && v[0] <= v[1]) || (v === null && g.thresholdBy === 'pending' && typeof (g.band || {})[k] === 'string' && g.band[k].length > 40);
+  ok(g.threshold && Object.values(g.threshold).length && Object.entries(g.threshold).every(([k, v]) => thrOk(v, k)), `${g.id}: thresholds are numbers (a pending goal's unset ones carry their band reasoning)`);
+  ok(g.thresholdBy === 'steve' || g.thresholdBy === 'proposed' || (g.thresholdBy === 'pending' && /^[A-D]$/.test(g.part || '')), `${g.id}: says who set the threshold (pending: which part of PRESSURE-PROPOSAL)`);
   ok(!g.ledger || ledgerIds.has(g.ledger), `${g.id}: ledger item ${g.ledger} exists`);
-  ok(Array.isArray(g.arms) && g.arms.length && g.arms.every(a => ['none', 'skills', 'abilities', 'fed', 'nogarden'].includes(a)), `${g.id}: arms are real probe arms`);
+  ok(Array.isArray(g.arms) && g.arms.length && g.arms.every(a => ['none', 'skills', 'abilities', 'fed', 'nogarden', 'fightaverse', 'nofood'].includes(a)), `${g.id}: arms are real probe arms`);
 }
 
 // 3
@@ -45,7 +52,11 @@ let base = null;
 try { base = JSON.parse(fs.readFileSync(path.join(__dirname, 'goals-baseline.json'), 'utf8')); } catch (e) { console.warn('no goals baseline: ' + e.message); }
 for (const g of SPEC.goals) {
   const checks = mlist.flatMap(m => (m.checks || []).filter(c => new RegExp('goals-eval\\.js\\b.*--goal\\s+(\\S*,)?' + g.id.replace(/-/g, '\\-') + '(,|\\s|$)').test(c.cmd)).map(c => ({ m, c })));
-  ok(checks.length > 0, `${g.id}: a mutant proves its measure`);
+  // A pending goal reads unknown on every run today, so goals-eval cannot
+  // flip it; its mutant blinds the probe to the field it reads, and
+  // test-goals-pressure.js must notice (the mutant names the goal it proves).
+  const blind = g.thresholdBy === 'pending' ? mlist.filter(m => m.proves === g.id && (m.checks || []).some(c => /test-goals-pressure\.js/.test(c.cmd))) : [];
+  ok(checks.length > 0 || blind.length > 0, `${g.id}: a mutant proves its measure`);
   const met = base && (base.goals || []).find(x => x.id === g.id);
   // Not met in the baseline: a positive control, or a breaking mutant if
   // the game has since come to meet it (scripts/mutation.js runs every check
@@ -164,6 +175,61 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   ok(!u.the_crowd_moves, 'npc uses: the player\'s verb is not a villager\'s');
   ok(u.unbreakable === 1, 'npc uses: a held ability that changed a hit counts');
   ok(!u['?'] && Object.keys(u).length === 3, 'npc uses: an event naming no ability is not counted');
+}
+{
+  // The pressure goals (docs/PRESSURE-PROPOSAL.md F) read unknown until the
+  // game reports their fields and the band is set; with a band supplied here
+  // (a copy of the goal, never goals.json) each measure flips.
+  const MIN = JSON.parse(fs.readFileSync(path.join(__dirname, 'balance-metrics.json'), 'utf8')).minimumPairs;
+  const n = (k, f) => Array.from({ length: k }, (_, i) => f(i));
+  const pr = (p) => ({ waves: { arrivals: null, fought: {} }, dark: { wentDark: null, road: null, tableWalks: null }, rivals: { firsts: null }, ...p });
+  const withBand = (id, thr) => Object.assign({}, G(id), { threshold: Object.assign({}, G(id).threshold, thr) });
+  const M = (id, R, g) => MEASURE[id](R, g || G(id));
+  // waves
+  const cal = { 2: 12, 3: 30, 4: 60, 5: 90 };
+  const wv = (arr, o) => run(Object.assign({ pressure: pr({ waves: { arrivals: arr, fought: { 1: 3, 2: 1 } } }), days: 90, over: false, day: 90 }, o));
+  const wNone = M('waves-on-calendar', { none: n(4, () => run({})) });
+  ok(!wNone.met && wNone.unknown && /waveArrivals/.test(wNone.note), 'waves: the game reports no arrivals (part A not landed) -> unknown');
+  const wUnset = M('waves-on-calendar', { none: n(4, () => wv(cal)) });
+  ok(!wUnset.met && wUnset.unknown && wUnset.metrics.wave3.first === 30 && /windows are unset/.test(wUnset.note), 'waves: arrivals reported, calendar windows unset -> unknown, the arrival days reported');
+  const wb = withBand('waves-on-calendar', { wave2: [10, 15], wave3: [25, 35], wave4: [55, 65], wave5: [85, 95], fightAverseReachShareMin: 0.9 });
+  ok(M('waves-on-calendar', { none: n(4, () => wv(cal)), fightaverse: n(4, () => wv(cal)) }, wb).met, 'waves: every arrival in its window, the fight-averse world reaches waves 3-4 -> met');
+  ok(!M('waves-on-calendar', { none: n(4, i => wv(i ? cal : { 2: 12, 3: 50 })), fightaverse: n(4, () => wv(cal)) }, wb).met, 'waves: wave 3 arrives on day 50 in one run -> not met');
+  ok(!M('waves-on-calendar', { none: n(4, () => wv(cal)), fightaverse: n(4, () => wv({ 2: 12 })) }, wb).met, 'waves: the fight-averse world never sees wave 3 (the clock waits for kills) -> not met');
+  const wNoArm = M('waves-on-calendar', { none: n(4, () => wv(cal)) }, wb);
+  ok(!wNoArm.met && wNoArm.unknown && /fightaverse/.test(wNoArm.note), 'waves: no policy plays the fightaverse arm -> unknown');
+  // dark side
+  const dk = (wentDark, road, won, walks) => run({ won, pressure: pr({ dark: { wentDark, road, tableWalks: walks } }) });
+  const dNone = M('dark-side-tempts', { none: n(4, () => run({})) });
+  ok(!dNone.met && dNone.unknown && /wentDarkIds/.test(dNone.note), 'dark: the game reports no dark turns (part C not landed) -> unknown');
+  const walksBoth = [{ road: 'light', path: 'beloved', outcome: 'lost' }, { road: 'dark', path: 'feared', outcome: 'lost' }, { road: 'dark', path: 'feared', outcome: 'won' }];
+  const darkPanel = (winEvery) => n(MIN * 2, i => dk(i % 2, i % 2 ? 'dark' : 'light', i % winEvery === 1, walksBoth));
+  const dUnset = M('dark-side-tempts', { none: darkPanel(2) });
+  ok(!dUnset.met && dUnset.unknown && dUnset.metrics.wentDarkRunShare === 0.5, 'dark: reported, the went-dark band unset -> unknown, the share reported');
+  const db = withBand('dark-side-tempts', { wentDarkRunShareMin: 0.2, wentDarkRunShareMax: 0.8 });
+  const dHalf = n(MIN * 2, i => dk(i % 2, i % 2 ? 'dark' : 'light', i % 4 === 1, walksBoth));
+  ok(M('dark-side-tempts', { none: dHalf }, db).met, 'dark: half the runs have someone gone dark, half the dark-road runs won, both walks lost once -> met');
+  ok(!M('dark-side-tempts', { none: n(MIN * 2, i => dk(i % 2, i % 2 ? 'dark' : 'light', i % 2 === 1, walksBoth)) }, db).met, 'dark: every dark-road run won (outside the win band) -> not met');
+  ok(!M('dark-side-tempts', { none: n(MIN * 2, i => dk(i % 2, i % 2 ? 'dark' : 'light', i % 4 === 1, walksBoth.filter(w => w.road !== 'light' || w.outcome !== 'lost').concat([{ road: 'light', path: 'beloved', outcome: 'won' }]))) }, db).met, 'dark: the light walk is never lost -> not met');
+  const dFew = M('dark-side-tempts', { none: n(MIN * 2, i => dk(i % 2, i === 1 ? 'dark' : 'light', false, walksBoth)) }, db);
+  ok(!dFew.met && dFew.unknown, 'dark: fewer dark-road runs than minimumPairs -> unknown');
+  // rivals
+  const rv = (firsts) => run({ pressure: pr({ rivals: { firsts } }) });
+  const rNone = M('rivals-matter', { none: n(4, () => run({})) });
+  ok(!rNone.met && rNone.unknown && /rivalFirsts/.test(rNone.note), 'rivals: the game reports no rival firsts (part B not landed) -> unknown');
+  const rb = withBand('rivals-matter', { rivalFirstRunShareMin: 0.2, rivalFirstRunShareMax: 0.6 });
+  ok(M('rivals-matter', { none: n(4, i => rv(i ? [] : [{ village: 'v1', what: 'rung', day: 40 }])) }, rb).met, 'rivals: a rival first in a quarter of the runs -> met');
+  ok(!M('rivals-matter', { none: n(4, () => rv([])) }, rb).met, 'rivals: a rival never first -> not met');
+  ok(M('rivals-matter', { none: n(4, i => rv(i ? [] : [{ village: 'v1', what: 'seat', day: 99 }])) }).unknown, 'rivals: the band unset -> unknown');
+  // food decisions
+  const fNone = M('food-decisions-matter', { none: n(4, () => run({})) });
+  ok(!fNone.met && fNone.unknown && /nofood/.test(fNone.note), 'food decisions: no policy plays the nofood arm (part D) -> unknown');
+  const fb = withBand('food-decisions-matter', { lostMoreMin: 2, hungryShareGainMin: 0.1 });
+  ok(M('food-decisions-matter', { none: n(8, () => run({})), nofood: n(8, i => run({ alive: i < 3 ? 0 : 10, communityLost: i < 3 })) }, fb).met, 'food decisions: three more Havens lost with no food decisions -> met');
+  ok(!M('food-decisions-matter', { none: n(8, () => run({})), nofood: n(8, () => run({})) }, fb).met, 'food decisions: no food decisions changes nothing -> not met');
+  ok(M('food-decisions-matter', { none: n(8, () => run({})), nofood: n(8, () => run({})) }).unknown, 'food decisions: the band unset -> unknown');
+  // an arm the policy does not play is never run
+  ok(!E0.armPlayed('capable', 'fightaverse') && !E0.armPlayed('playloop', 'nofood') && E0.armPlayed('capable', 'fed'), 'arms: no policy plays fightaverse or nofood yet; the probe\'s own arms always run');
 }
 // 6. Screen, then confirm
 const E = require('./goals-eval.js');

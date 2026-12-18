@@ -12554,6 +12554,66 @@
     }
    ],
    "mustKill": "Steve: \"If you don't know, it doesn't show.\" (the line says only what is true)"
+  },
+  {
+   "id": "instruments-goals-pressure-waves-blind",
+   "area": "instruments",
+   "proves": "waves-on-calendar",
+   "why": "the goals probe is blind to the wave arrivals the game reports (part A), so waves-on-calendar reads unknown for ever; test-goals-pressure.js must see the arrival days read",
+   "file": "scripts/goals-probe.js",
+   "find": "waves: { arrivals: call('waveArrivals'), fought },",
+   "replace": "waves: { arrivals: null, fought },",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pressure.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
+  },
+  {
+   "id": "instruments-goals-pressure-dark-blind",
+   "area": "instruments",
+   "proves": "dark-side-tempts",
+   "why": "the goals probe is blind to who went dark (part C), so dark-side-tempts reads unknown for ever; test-goals-pressure.js must see the dark turns read",
+   "file": "scripts/goals-probe.js",
+   "find": "const dark = call('wentDarkIds');",
+   "replace": "const dark = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pressure.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
+  },
+  {
+   "id": "instruments-goals-pressure-rivals-blind",
+   "area": "instruments",
+   "proves": "rivals-matter",
+   "why": "the goals probe is blind to rival firsts (part B), so rivals-matter reads unknown for ever; test-goals-pressure.js must see a rival first read",
+   "file": "scripts/goals-probe.js",
+   "find": "rivals: { firsts: call('rivalFirsts') },",
+   "replace": "rivals: { firsts: null },",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pressure.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
+  },
+  {
+   "id": "instruments-goals-pressure-arm-unheard",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the goals probe never tells the policy its arm, so a nofood (or fightaverse) run is the policy playing as usual and food-decisions-matter compares a panel with itself; test-goals-pressure.js must see the policy told its arm at setup and every day",
+   "file": "scripts/goals-probe.js",
+   "find": "const tellArm = c => { if (c) c.arm = arm; };",
+   "replace": "const tellArm = c => {};",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pressure.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
   }
  ]
 }

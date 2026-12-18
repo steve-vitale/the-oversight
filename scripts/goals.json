@@ -238,7 +238,7 @@
    "steve": "Gardens need to be worth it if they're going to take that long and require so much care.",
    "measure": "Food a garden actually delivered (harvests into pack or pantry) per day of work put into it (a caretaker's day, or the player's garden time at 384 ticks to a working day), against food a villager's foraging trip brought home per day away, in the same runs.",
    "threshold": {
-    "ratioMin": 1.0,
+    "ratioMin": 1,
     "laborDaysMin": 20
    },
    "rule": "garden kcal per garden work-day / forage kcal per forage-day >= ratioMin, with at least laborDaysMin garden work-days in the panel, for every policy",
@@ -283,6 +283,107 @@
    ],
    "panel": "long",
    "ledger": "C10"
+  },
+  {
+   "id": "waves-on-calendar",
+   "part": "A",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "Waves come by date on the 30-day seasons the ladder already uses.",
+   "measure": "The day each wave first arrived in the run's world (the game's waveArrivals(), part A of docs/PRESSURE-PROPOSAL.md), against the calendar shape; and, in the fightaverse arm (a policy that avoids fights), the share of runs still going at a wave's latest day whose world had that wave arrive by then, for waves 3 to 5 inside the run's days.",
+   "threshold": {
+    "wave2": null,
+    "wave3": null,
+    "wave4": null,
+    "wave5": null,
+    "fightAverseReachShareMin": null
+   },
+   "band": {
+    "wave2": "A [first, last] day window for wave 2. Steve gave the shape (\"wave 2 around days 10-15, wave 3 around day 30, wave 4 around day 60, wave 5 around day 90\"; \"The exact days are set by simulation inside that shape.\"). How far \"around\" stretches (region and season shift the dates: \"a harsh land is harder sooner\") is set from the spread of arrival days part A's sims show on non-goal seeds under varied landing, recorded here with those seeds and the tree. Unset until then.",
+    "wave3": "As wave2: the window around day 30, set from the spread of part A sims on non-goal seeds. Unset until then.",
+    "wave4": "As wave2: the window around day 60, set from the spread of part A sims on non-goal seeds. Unset until then.",
+    "wave5": "As wave2: the window around day 90, set from the spread of part A sims on non-goal seeds. The 90-day screen sees it only in runs that last; the long panel (200 days) is capable only.",
+    "fightAverseReachShareMin": "Steve's point is that the clock runs whether or not you fight (\"The wave arrives whether or not you grew\"), so the fight-averse world should reach its waves about as often as the capable one. Set from the capable arm's own share in the same sims, recorded with the seeds. Unset until part A lands and a policy plays the fightaverse arm."
+   },
+   "rule": "every wave 2-5 arrival day inside the run lies in its window, in every run; fight-averse runs reaching each wave inside the run >= fightAverseReachShareMin. Unknown while the game reports no arrivals, a band is unset, or no policy plays the fightaverse arm.",
+   "thresholdBy": "pending",
+   "arms": [
+    "none",
+    "fightaverse"
+   ],
+   "ledger": null
+  },
+  {
+   "id": "dark-side-tempts",
+   "part": "C",
+   "source": "docs/PRESSURE-PROPOSAL.md",
+   "steve": "What incentive should give any random villagers temptation to play the dark side?",
+   "measure": "The share of runs with a villager who went dark (the game's wentDarkIds(), part C); the share of dark-road runs won (runRoad() === \"dark\"); and the Table walks of each road (tableWalkLog(): {road, path, outcome}), each road with at least one walk lost.",
+   "threshold": {
+    "wentDarkRunShareMin": null,
+    "wentDarkRunShareMax": null,
+    "darkWinShareMin": 0.35,
+    "darkWinShareMax": 0.6,
+    "lostWalksMin": 1
+   },
+   "band": {
+    "wentDarkRunShareMin": "The proposal: \"some random villager goes dark in a fair share of runs, set by sim, with the rate reported\". Set from part C's sims on non-goal seeds, recorded with the seeds and the reasoning. Unset until then.",
+    "wentDarkRunShareMax": "As wentDarkRunShareMin: \"A sated, trusted, watched village rarely produces one\", so not every run. Unset until part C's sims.",
+    "darkWinShareMin": "Steve's win band, 35-60%, for the strong reference bot (STEVE-ANSWERS 2026-11-16: \"That target should probably apply to a strong player.\"). The dark road wins inside the same band (\"Evil is a legitimate path to power\", with a real price). Judged on capable only, with at least minimumPairs dark-road runs.",
+    "darkWinShareMax": "The top of the same band.",
+    "lostWalksMin": "Losable means a walk of that road was lost at least once in the panel: both the light and the dark Table walks."
+   },
+   "rule": "wentDarkRunShareMin <= runs with a villager gone dark <= wentDarkRunShareMax; darkWinShareMin <= dark-road wins / dark-road runs <= darkWinShareMax (at least minimumPairs dark-road runs); for the light and the dark road, Table walks lost >= lostWalksMin. Unknown while the game does not report them or a band is unset.",
+   "thresholdBy": "pending",
+   "policies": [
+    "capable"
+   ],
+   "arms": [
+    "none"
+   ],
+   "ledger": null
+  },
+  {
+   "id": "rivals-matter",
+   "part": "B",
+   "source": "docs/godpath/STEVE-ANSWERS.md",
+   "steve": "They can demand tribute, yoke neighbours, court your allies, and take a Table seat first.",
+   "measure": "The share of runs where a rival village took a rung of the ladder or a Table seat before Haven (the game's rivalFirsts(): [{village, what: \"rung\" | \"seat\", day}], part B).",
+   "threshold": {
+    "rivalFirstRunShareMin": null,
+    "rivalFirstRunShareMax": null
+   },
+   "band": {
+    "rivalFirstRunShareMin": "Rivals that grow alongside you should get there first in a real share of runs, or they do not matter. Set from part B's sims on non-goal seeds, recorded with the seeds and the reasoning. Unset until then.",
+    "rivalFirstRunShareMax": "Below the share where Haven seldom gets there first at all. Set with the minimum. Unset until then."
+   },
+   "rule": "rivalFirstRunShareMin <= runs with a rival first <= rivalFirstRunShareMax. Unknown while the game does not report it or the band is unset.",
+   "thresholdBy": "pending",
+   "arms": [
+    "none"
+   ],
+   "ledger": null
+  },
+  {
+   "id": "food-decisions-matter",
+   "part": "D",
+   "source": "docs/DIRECTIVES.md",
+   "steve": "Decisions, not chores.",
+   "measure": "A paired panel, the same seeds: the policy as it plays against the nofood arm, where the same policy makes no food decision (where Haven works, whom to send, rationing, putting by: part D). Havens lost with no food decisions and kept with them, net of the reverse, and the change in hungry resident-days.",
+   "threshold": {
+    "lostMoreMin": null,
+    "hungryShareGainMin": null
+   },
+   "band": {
+    "lostMoreMin": "The proposal's test: \"a player who never makes a food decision should lose more Havens to famine than one who does.\" How many more on 16 seeds is set from part D's sims on non-goal seeds against their run-to-run spread, recorded with the seeds. Unset until then.",
+    "hungryShareGainMin": "Either rule meets it, as in food-limits: more hungry resident-days with no food decisions. Set with lostMoreMin. Unset until then."
+   },
+   "rule": "paired by seed: Havens lost in nofood and kept in none, minus the reverse, >= lostMoreMin, or hungry share (nofood) - hungry share (none) >= hungryShareGainMin. Unknown while no policy plays the nofood arm or a band is unset.",
+   "thresholdBy": "pending",
+   "arms": [
+    "none",
+    "nofood"
+   ],
+   "ledger": null
   }
  ],
  "_measureNote": "2026-12-15 r3: survival goals read resident-days, not residents alive at the end. Most Havens scatter before day 90; the first version counted the people who walked away as alive."
