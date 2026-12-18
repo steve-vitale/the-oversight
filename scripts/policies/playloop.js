@@ -243,6 +243,14 @@ function handleMonster(P, ctx) {
   if (!sd.shown) { bump(ctx, 'plMonsterHidden'); return 'none'; }
   bump(ctx, 'plMonsterMet');
   bump(ctx, 'plMonsterMet_p' + P.part());
+  // A stranger is a person: the screen offers to call out to them first
+  // (standoff.js talk). A player tries words before the edge.
+  if (sd.mid === 'stranger' && (sd.moves || []).some(m => m && m.id === 'talk')) {
+    bump(ctx, 'plStrangerTalk');
+    const t = P.standoffMove('talk');
+    if (P.inCombat()) return 'fight';
+    if (t && t.stop === 'gone') { bump(ctx, 'plStrangerTalkedAway'); bump(ctx, 'plMonsterLeft'); return 'leave'; }
+  }
   // The fun laws' branch arm (PLAYLOOP_FORCE_STANDOFF, forcedOnce) still
   // forces strike or leave once; no roll is drawn either way.
   const forced = forcedOnce(P, ctx, 'PLAYLOOP_FORCE_STANDOFF');

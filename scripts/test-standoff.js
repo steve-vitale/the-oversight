@@ -137,7 +137,8 @@ function ok(name, cond, extra) {
   // one square past the deer's own reach.
   const ps = Game.playerSpeed();
   const deerReach = Math.max(1, 1 + Math.sign(4 - ps)); // keeps to its ground, speed 4
-  const two = find((M, P) => edge(P) && d(M, P) === deerReach + 1);
+  // In its sight (the board's own trees can hide a square two away).
+  const two = find((M, P) => edge(P) && d(M, P) === deerReach + 1 && sees(M, P));
   const wolf = (Game.data.monsters || []).find(x => x.id === 'hushwolf');
   m = spawn('gallowdeer', two[0], { stance: 'territorial', warned: true }); put(two[1]);
   const deerAt2 = Game.standoffLeave().kind;
@@ -276,13 +277,16 @@ function ok(name, cond, extra) {
   clear();
 
   // A place action with a monster here walks there for real.
-  const far = cells.find(c => d(c, [4, 4]) >= 3);
-  const near = cells.find(c => d(c, far) >= 4 && d(c, [4, 4]) >= 3);
+  // Two squares with a walk between them (the board's trees can wall a
+  // corner off), and a deer that has them in sight.
+  const walkBetween = (a, b) => { const q = Game.findPath(a[0], a[1], b[0], b[1]); return !!(q && q.length); };
+  let far = null, near = null;
+  for (const F of cells) { if (far) break; if (d(F, [4, 4]) < 3) continue; const N = cells.find(c => d(c, F) >= 4 && d(c, [4, 4]) >= 3 && walkBetween(c, F)); if (N) { far = F; near = N; } }
   if (far && near) {
     clear(); put(near); turns = 0;
     Game.areaPrepare(far[0], far[1]);
     const noMon = turns;
-    const deerAt = cells.find(c => d(c, near) >= 6 && d(c, far) >= 6) || cells.find(c => d(c, near) >= 4);
+    const deerAt = cells.find(c => d(c, near) >= 6 && d(c, far) >= 6 && sees(c, near)) || cells.find(c => d(c, near) >= 4 && sees(c, near));
     spawn('gallowdeer', deerAt); put(near); turns = 0;
     await quietLog(() => withRoll(0.99, () => Game.areaPrepare(far[0], far[1])));
     ok('a place action: no monster, no turns; a monster here answers every step', noMon === 0 && turns >= 1, noMon + ' / ' + turns);

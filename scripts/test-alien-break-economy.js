@@ -108,11 +108,17 @@ async function main() {
     for (let i = 0; i < 30; i++) {
       s.day = 60 + i;
       let pid = null;
-      const real = Math.random;
-      // roll succeeds (0.0 < chance), weighted pick takes first available
-      Math.random = () => 0.0;
-      try { pid = Game.apRollEncounter(); } catch (e) {}
-      Math.random = real;
+      // No roll since review 2026-12-17 (strangers keep haunts and
+      // rhythms): the first place on the map where a stranger would meet
+      // you today. (Was: force the roll with Math.random = 0.)
+      const px0 = Game.map.px, py0 = Game.map.py;
+      try {
+        for (let ty = 0; ty < 9 && !pid; ty++) for (let tx = 0; tx < 9 && !pid; tx++) {
+          Game.map.px = tx; Game.map.py = ty;
+          pid = Game.apRollEncounter();
+        }
+      } catch (e) { console.warn('roll', e); }
+      Game.map.px = px0; Game.map.py = py0;
       // Production always pairs roll -> apStartEncounter (encounters.js,
       // debug-scenarios.js); the start records lastHuntDay on success
       // (break-it 2026-10-08: single source of truth, covers group chains).
