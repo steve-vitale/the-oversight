@@ -740,21 +740,23 @@ function monsterP(sd, o) {
       s.hydration = 20; s.kcal = 600;
       s.water = [{ liters: 1, quality: 'clean', source: 'Haven well' }, { liters: 1, quality: 'clean', source: 'Haven well' }];
       s.inventory = s.inventory.filter(i => !((i.kcalEach || 0) > 0));
-      // What leaves the stores for the bearer (the garden's own harvest can
-      // fill the pantry the same evening since w9's real-rate garden, so the
-      // pantry total is not the read): every take from the pantry, in kcal.
-      let tookK = 0; const take0 = Game.takeFromPantry, bulk0 = Game.takeFromPantryBulk;
-      const spy = (fn) => function () { const k0 = Game.pantryKcal(); const r = fn.apply(this, arguments); tookK += Math.max(0, k0 - Game.pantryKcal()); return r; };
-      Game.takeFromPantry = spy(take0); Game.takeFromPantryBulk = spy(bulk0);
+      const pk0 = Game.pantryKcal();
+      // What the bedtime take itself moves out of the pantry. Since work food
+      // (agent/w9, merged 2026-12-18) villagers bring their finds home as
+      // items during the same evening, so the pantry's net can rise while
+      // the bearer eats from it; the claim is read at the take.
+      let bedTakenKcal = 0;
+      const tfb0 = Game.takeFromPantryBulk;
+      Game.takeFromPantryBulk = function (sel) { const b = Game.pantryKcal(); const r = tfb0.apply(this, arguments); if (sel && sel.water == null) bedTakenKcal += b - Game.pantryKcal(); return r; };
       global.__policyRandom = global.__policyRandom || (() => 0.5);
       // A theft read today: the evening also posts the watch.
       const dc = { notes: [], plTheftDay: s.day };
       const wasB = process.env.PL_NOBEDTIME; delete process.env.PL_NOBEDTIME;
       PL.playloop.daily(Game, dc);
       if (wasB != null) process.env.PL_NOBEDTIME = wasB;
+      Game.takeFromPantryBulk = tfb0;
       ok('the watch, wired: the evening at Haven posts it after a theft read, on a natural', nats.includes(dc.plWatchWho) && (dc.plWatchPosted || 0) === 1 && (dc.plWatchFor_theft || 0) === 1, JSON.stringify({ posted: dc.plWatchPosted, asks: dc.plWatchAsk, short: dc.plWatchShort, held: dc.plWatchHeld, errs: dc.plErrors, theft: dc.plTheftDay }));
-      ok('the evening at Haven drinks and eats from the stores before the night', (dc.plBedDrinks || 0) >= 1 && s.hydration >= 70 && (dc.plBedTakes || 0) >= 1 && tookK > 0 && s.kcal > 600, JSON.stringify({ hyd: s.hydration, kcal: s.kcal, drinks: dc.plBedDrinks, takes: dc.plBedTakes, tookK, errs: dc.plErrors }));
-      Game.takeFromPantry = take0; Game.takeFromPantryBulk = bulk0;
+      ok('the evening at Haven drinks and eats from the stores before the night', (dc.plBedDrinks || 0) >= 1 && s.hydration >= 70 && (dc.plBedTakes || 0) >= 1 && bedTakenKcal > 0 && s.kcal > 600, JSON.stringify({ hyd: s.hydration, kcal: s.kcal, drinks: dc.plBedDrinks, takes: dc.plBedTakes, errs: dc.plErrors, pk0, pk1: Game.pantryKcal(), bedTakenKcal }));
       // The night often falls inside the day's last wait, before the evening
       // call: the last part at home (the policy's upkeep) is bedtime too.
       for (let i = 0; i < 4 && (Game.dayPart || 0) < 3 && !Game.over; i++) Game.endDayPart();

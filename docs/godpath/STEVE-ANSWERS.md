@@ -1232,3 +1232,19 @@ Steve, verbatim, chat 2026-12-18:
 - Garden magic (the gardening abilities, powered by food) is what makes a garden pay.
 - In winter, nothing grows without garden magic, and winter growing needs a greenhouse.
 - Runs must not get long to let a garden pay off. "Worth it" is judged inside a normal run, not by stretching runs.
+
+## Raid rarity and the round's other calls (2026-12-18)
+
+The question: after raids came only from monster dens with warnings, they fell
+from about 4-5 a run to 0.06-0.44, and applications from about 50 to 3-6. Also
+shown: gods by accident in 4 of 8 bot runs (to count only magic-with-magic
+synergies), and the Hoarder's Interest stacking left uncapped as a broken build.
+
+Steve, verbatim, chat 2026-12-18:
+
+> "Raids should be a little less rare. The rest are okay."
+
+### What follows directly
+
+- Raids become somewhat more common than 0.06-0.44 a run, still from causes (dens, hungry or desperate bands, warnings first), never a roll. The rate is set by simulation.
+- The other calls stand: fewer join requests, ascension counting only magic-with-magic synergies, Hoarder stacking left in as a broken build.
