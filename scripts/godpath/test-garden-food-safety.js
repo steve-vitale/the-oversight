@@ -5,8 +5,13 @@ const path=require('path'),K=require(path.join(path.resolve(process.env.GARDEN_F
  const G=await K.load({seed:7002});let s;
  function fresh(pid,known=true){K.newRun(G);s=G.state.scholar;s.day=85;s.kcal=6000;G.exitBuilding();s.inventory=[];G.state.codex.plants[pid]=known?{level:3,prepKnown:true}:{level:0};const p={};G.gardenPlant(p,pid,-800);G.map.tiles[4][4].plots=[p];return p;}
  const fields=i=>Object.fromEntries(['foodKind','foodState','edible','needsCooking','kcalEach','hiddenKcal','diseaseRisk','poisonRisk','name','prep','spoilDay','unit','kg'].map(k=>[k,i?.[k]??null]));
+ // Gardens from real rates (w9 2026-12-18, changed on purpose): a real 40 m2 bed is
+ // more than a pack, and a stored crop keeps its stored time. This proof is about the
+ // food contract, so its beds are 2 m2 (packable), and a root's shelf life is the
+ // longer of the plant's own and its stored keepDays.
+ G.data.gardening.plot.m2=2;
  for(const pid of ['dandelion','elderberry','stinging_nettle','groundnut','sweet_cassava','cushcush_yam','moso_bamboo_shoot','acorn_white_oak']){
-  const p=fresh(pid),plant=G.data.plants.find(x=>x.id===pid),units=G.gardenHarvestUnits(p),expected=G.foodForageItem(plant,true,units,G.plotYieldKcal(p),s.day);G.harvestGarden();const item=s.inventory.find(i=>i.plantId===pid);
+  const p=fresh(pid),plant=G.data.plants.find(x=>x.id===pid),units=G.gardenHarvestUnits(p),expected=G.foodForageItem(plant,true,units,G.plotYieldKcal(p),s.day);expected.spoilDay=Math.max(expected.spoilDay,s.day+(G.gardenProfile(pid).keepDays||0));G.harvestGarden();const item=s.inventory.find(i=>i.plantId===pid);
   T.ok(pid+': actual harvest keeps canonical preparation, risks, name and shelf life',JSON.stringify(fields(item))===JSON.stringify(fields(expected)),JSON.stringify({actual:fields(item),expected:fields(expected)}));
   T.ok(pid+': real units and both producer/crop origins survive',item?.units===units&&item.harvestShares?.[G.villagerId]===1&&item.gardenShares?.ordinary===1);
  }

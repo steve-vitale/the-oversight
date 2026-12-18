@@ -4,6 +4,7 @@
 // provides:
 //   - inviteToParty(vid)
 //   - dismissFromParty(vid)
+//   - npcLeavesParty(vid, reason), partyLeaveCheck() -> a member leaves when trust falls below the join line or fear passes 85 (not mid-fight; a would-be betrayer stays)
 //   - partyState()
 //   - partyMembers()
 //   - inParty(vid)
@@ -18,12 +19,26 @@
 //   - partyMemberStatus(vid)
 //   - partyPanelHTML()
 //   - allyStripHTML()
+//   - groupWithYou() -> you plus the people travelling with you
+//   - placeCover(tx, ty) -> 1 when 15+ of the place's 81 squares are trees, walls or tents
+//   - monsterSenses(mdef) -> nose (scentHunter 2) + ears (follows 1) + hunger (hungry/pack 1)
+//   - groupNoiseReach(n, cover, senses) -> squares farther a group is noticed from (0-3)
+//   - noiseReachOf(mdef) -> the same for the group with you where you stand
+//   - trailClock(), trailLay(tx, ty, n), trailScentOf(e, now), trailScent(tx, ty) -> a group's trail and how fresh it is
+//   - trailPull(m) -> the neighbouring place a monster follows the trail to, or null
+//   - villagersHeard(m, mdef, ids) -> {heard, vid}: whether a monster hears villagers on its ground and who it goes for
+//   - monsterComing() -> {m, mdef, dx, dy, seen} | null: the monster on the next ground over that hears you (checkEncounter)
 // rules:
 //   - one_bearer_body: formal and traveling companions exclude the current bearer by canonical ID and deduplicate real members, including after succession (code: partyMembers, travelingWith)
 //   - party_panel_truth: member status via displayName (knowledge-gated); HP from v.health (persistent, default/cap 100) or the live fighter in combat; conditions from real tracked state only (v.sick; hp-derived hurt/critical<=20) (code: partyMemberStatus, partyPanelHTML, Steve 2026-10-09)
 //   - ally_strip: in-combat ally strip uses the enemy line's visual language; downed allies greyed with X, never silently dropped (code: allyStripHTML, Steve 2026-10-09)
+//   - party_noise: a group is noticed from farther (every two people past the first add a square, thick ground takes one back, a sharp hunter hears a crowd one further); no roll (code: groupNoiseReach, noiseReachOf, Steve 2026-12-17)
+//   - party_trail: a group of two or more leaves a trail where it went, scent 2 per person past the first, fading one per world tick; a monster that hunts by ear or nose follows it when scent plus senses reach 4, instead of drifting (code: trailLay, trailPull, wanderWorldMonsters, Steve 2026-12-17)
+//   - heard_not_rolled: villagers on a monster's ground are heard by its own ground (territorial) or by people plus senses beating the ground's cover; a hunter goes for the weakest; one who got away today is lost to it (code: villagersHeard, villagerMonsterTick, review 2026-12-17)
+//   - (monster_coming) nothing appears from nowhere on entering a place: a monster on the next ground over comes onto yours when your noise (people with you, eating loud, thicket or rubble, the dark without a bearing (Star Navigation and travel.lost take part of it off); quiet movement takes one off) and its senses reach 3, one more in thick ground; the keenest comes, in from its side (a territorial monster or the grazing deer keeps its own ground); eyes at least as sharp as its stealth read it first and it does not come; no coin (dice census 2026-12-17) (code: monsterComing, game.js checkEncounter)
 // consumes:
 //   - state.party
+//   - state.trail, state.trailClock
 // ============ PARTY SYSTEM ============
 // Formal parties are a SYSTEM UNLOCK (day 7+). Before that, people follow you
 // informally — high trust, their own choice, no UI, no cap. Just relationships.
@@ -305,7 +320,39 @@
         trust: `"I don't trust you anymore. That's it. That's the whole reason."`,
       };
       this.say(`🚶 ${dname} leaves your party. ${lines[reason] || lines.goal}`);
+      // The role they held goes with them (party-formal.js).
+      try { if (this.clearRole) this.clearRole(vid); } catch (e) { console.warn('[party] leave role', e); }
       if (reason === 'angry' || reason === 'trust') this.bumpTrust(vid, -10);
+    },
+
+    // A party member leaves for a reason they can say (2026-12-17; the
+    // formal party had no way out but death, betrayal or dismissal, and
+    // npcLeavesParty was never called). The same causes as a pre-System
+    // follower drifting off (followerCheck): trust fallen below the line it
+    // took to join (partyTrustFloor), or terror (fear past 85). Not mid-
+    // fight; a member planning betrayal stays (it wants proximity). People,
+    // not dice: the check reads their trust and fear, nothing rolls.
+    partyLeaveCheck() {
+      if (!this.state.systemArrived) return [];
+      if (this.tbfight && !this.tbfight.over) return [];
+      const v = this.partyState();
+      const trust = v.trust || {};
+      const floor = this.partyTrustFloor ? this.partyTrustFloor() : 30;
+      const out = [];
+      for (const vid of [...(v.party || [])]) {
+        let intent = null;
+        try { intent = this.betrayalIntent ? this.betrayalIntent(vid) : null; } catch (e) { console.warn('[party] leave intent', e); }
+        if (intent) continue;
+        const t = trust[vid] === undefined ? 10 : trust[vid];
+        let n = null;
+        try { n = this.npcNeeds ? this.npcNeeds(vid) : null; } catch (e) { console.warn('[party] leave needs', e); }
+        const why = t < floor ? 'trust' : (n && n.fear > 85) ? 'scared' : null;
+        if (!why) continue;
+        this.npcLeavesParty(vid, why);
+        out.push({ vid, why });
+        try { this.tele('party_leave', { vid, why }); } catch (e) { console.warn('[party] leave tele', e); }
+      }
+      return out;
     },
 
     // ---------- PRE-SYSTEM FOLLOWERS ----------
@@ -1128,6 +1175,188 @@
       }
       if (this.tbEndCheck()) return;
     },
+
+    // ---------- NOISE AND TRAIL (review 2026-12-17) ----------
+    // Steve 2026-12-17: "threat an sale with paarty but dont make it a
+    // guarantee. more party makes more noise and leaves more of a trail."
+    // and "ver few things in this should be 'dice3 driven". So nothing here
+    // rolls: who hears whom comes from how many people move together, how
+    // thick the ground is, and how the monster hunts.
+
+    // How many people move with you: you, your party and your followers.
+    groupWithYou() {
+      try { return 1 + this.travelingWith().length; } catch (e) { console.warn('[party] group', e); return 1; }
+    },
+    // Thick ground muffles a group: a place where 15 or more of its 81
+    // squares are trees, walls or tents (most forest floor; not the open
+    // creek, meadow or trail edge).
+    placeCover(tx, ty) {
+      let n = 0;
+      try {
+        const d = this.genDetail(tx, ty);
+        for (const row of d || []) for (const c of row || []) if (c === 'tree' || c === 'bigtree' || c === 'wall' || c === 'tent') n++;
+      } catch (e) { console.warn('[party] cover', e); }
+      return n >= 15 ? 1 : 0;
+    },
+    // How it hunts: a nose (the scent hunters), a follower's ears, and a
+    // hunter's hunger (hungry or pack monsters listen for prey).
+    monsterSenses(mdef) {
+      mdef = mdef || {};
+      let s = 0;
+      if (mdef.scentHunter) s += 2;
+      if (mdef.follows === true) s += 1;
+      const ag = String(mdef.aggression || ''), bh = String(mdef.behavior || '');
+      if (ag === 'hungry' || ag === 'pack' || bh === 'pack') s += 1;
+      return s;
+    },
+    // How many squares farther off a group is noticed: every two people
+    // past the first add one, thick ground takes one back, and a sharp
+    // hunter hears a crowd one further. Never below 0, never past 3.
+    groupNoiseReach(n, cover, senses) {
+      n = Math.max(1, n | 0);
+      let r = Math.floor((n - 1) / 2) - (cover ? 1 : 0) + (n >= 3 && (senses || 0) >= 2 ? 1 : 0);
+      return Math.max(0, Math.min(3, r));
+    },
+    // The same for the group with you, in the place you stand.
+    noiseReachOf(mdef) {
+      return this.groupNoiseReach(this.groupWithYou(), this.placeCover(this.map.px, this.map.py), this.monsterSenses(mdef));
+    },
+
+    // A trail: each place a group passes keeps its scent. A lone walker
+    // leaves none; each person past the first adds two. It fades by one each
+    // time the world moves (worldTick: every place you enter).
+    trailClock() { return (this.state && this.state.trailClock) || 0; },
+    trailLay(tx, ty, n) {
+      n = n | 0;
+      if (n < 2 || tx == null || ty == null) return;
+      const T = this.state.trail || (this.state.trail = {});
+      const now = this.trailClock();
+      for (const k of Object.keys(T)) if (this.trailScentOf(T[k], now) <= 0) delete T[k];
+      T[tx + ',' + ty] = { n, at: now };
+    },
+    trailScentOf(e, now) {
+      if (!e) return 0;
+      return Math.max(0, 2 * ((e.n | 0) - 1) - ((now == null ? this.trailClock() : now) - (e.at | 0)));
+    },
+    trailScent(tx, ty) {
+      const T = (this.state && this.state.trail) || {};
+      return this.trailScentOf(T[tx + ',' + ty]);
+    },
+    // Where a wanderer that hunts by ear or nose goes next: the neighbouring
+    // place where the trail is fresher than here and strong enough for its
+    // senses (scent + senses >= 4). Null when it has nothing to follow.
+    trailPull(m) {
+      if (!m || m.lairOf || m.titan || m.lingering || m.networkNode || m.heldPlace || m.held || m.lostYou) return null;
+      let mdef = null;
+      try { mdef = (this.data.monsters || []).find(d => d.id === m.id) || null; } catch (e) { console.warn('[party] trail mdef', e); }
+      if (!mdef) return null;
+      const senses = this.monsterSenses(mdef);
+      if (senses < 1) return null;
+      const here = this.trailScent(m.tx, m.ty);
+      let best = null;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = m.tx + dx, y = m.ty + dy;
+        if (x < 0 || x > 8 || y < 0 || y > 8) continue;
+        const sc = this.trailScent(x, y);
+        if (sc <= here || sc + senses < 4) continue;
+        if (this.isSafeTile && this.isSafeTile(x, y)) continue;
+        if (this.monsterAt && this.monsterAt(x, y)) continue;
+        if (!best || sc > best.scent) best = { x, y, scent: sc, dx, dy };
+      }
+      return best;
+    },
+
+    // A monster on the next ground over that hears you come
+    // (checkEncounter, review 2026-12-17: encounters come from the monsters
+    // on the map, not from a per-entry coin). How loud you are: the people
+    // with you; eating loud (loud_chewer's noisyUntil); crashing through a
+    // thicket or rubble, or slipping over open meadow; blundering in the
+    // dark (a bearing, navigate_night or Owl's Ledger, takes that away);
+    // moving quiet (Soft Step's travel.encounter_chance, the ghost weave's
+    // travel.encounter) takes one off each. It hears you when that and its
+    // senses (plus your skunk scent, to a nose) reach 3, plus one in thick
+    // ground. The keenest of those comes. If your eyes (bird_whisperer and
+    // third_eye's monster.detect_chance, night_eyes and night_spot after
+    // dark, combat.ambush_avoid) are at least as sharp as it is stealthy
+    // (how it hunts), you read it first: seen, it does not come.
+    // Returns {m, mdef, dx, dy, seen} or null.
+    monsterComing() {
+      const sc = this.state.scholar || {};
+      const px = this.map.px, py = this.map.py;
+      const tile = (this.playerTile && this.playerTile()) || {};
+      const night = !!(this.isNight && this.isNight());
+      let noise = this.groupWithYou();
+      if (sc.noisyUntil && sc.noisyUntil >= sc.day) noise += 2;
+      if (tile.type === 'thicket' || tile.type === 'ruin') noise += 1;
+      else if (tile.type === 'meadow') noise -= 1;
+      try {
+        // Blundering in the dark: a full point; a bearing (Star Navigation,
+        // navigate_night) takes it to 0.7, travel.lost (its L3, -0.5) takes
+        // half a point more, both together 0.2; Owl's Ledger, none. (The old
+        // night surcharge x1.5 / x1.35 / x1.25 / x1.10, as noise.)
+        if (night && !(this.techniqueActive && this.techniqueActive('owls_ledger'))) {
+          const nav = !!(this.hasKnowledgeUnlock && this.hasKnowledgeUnlock('navigate_night'));
+          noise += Math.max(0, (nav ? 0.7 : 1) + Math.min(0, this.modTarget('travel.lost', 0)));
+        }
+        if (this.modTarget('travel.encounter_chance', 1) < 1) noise -= 1;
+        const S = globalThis.Scattering;
+        if (S && S.modifiers && S.modifiers.resolve(1, 'travel.encounter', S.modifiers.collectModifiers(sc, this.data.abilities, this.data.synergies), {}) < 1) noise -= 1;
+      } catch (e) { console.warn('[party] coming noise', e); }
+      const need = 3 + this.placeCover(px, py);
+      let best = null;
+      for (const m of (this.worldMonsters ? this.worldMonsters() : [])) {
+        if (!m || m.lairOf || m.titan || m.lingering || m.networkNode || m.heldPlace || m.held || m.holds || m.lostYou || m.raidBorn || m.headliner || m.campaign) continue;
+        const dx = px - m.tx, dy = py - m.ty;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1) continue;
+        const mdef = (this.data.monsters || []).find(d => d.id === m.id);
+        if (!mdef) continue;
+        // A territorial monster (or the grazing deer) keeps its own ground:
+        // it answers you on it, not next door.
+        const mst = m.stance || (this.stanceFor ? this.stanceFor(mdef) : '');
+        if (mst === 'territorial' || mst === 'grazing') continue;
+        const score = noise + this.monsterSenses(mdef) + (sc.skunkScent > 0 && mdef.scentHunter ? 2 : 0);
+        if (score < need) continue;
+        if (!best || score > best.score) best = { m, mdef, dx: Math.sign(dx), dy: Math.sign(dy), score };
+      }
+      if (!best) return null;
+      let sight = 0;
+      try {
+        sight = this.modTarget('monster.detect_chance', 0) + this.modTarget('combat.ambush_avoid', 0);
+        if (night) sight += (this.hasAbility && this.hasAbility('night_eyes') ? 0.3 : 0) + this.modTarget('monster.night_detect', 0);
+      } catch (e) { console.warn('[party] coming sight', e); }
+      const STEALTH = { ambush: 0.35, pack: 0.3, swarm: 0.25, snake: 0.25, territorial: 0.15, curious: 0.15, drifter: 0.1 };
+      const st = STEALTH[String(best.mdef.behavior || '')];
+      best.seen = sight > 0 && sight >= (st == null ? 0.2 : st);
+      return best;
+    },
+
+    // Villagers on a monster's ground (villagerMonsterTick): does it hear
+    // them, and who does it go for? A territorial monster knows its own
+    // ground; any other hears them when their noise and its senses beat the
+    // thickness of the ground (people + senses > cover: one person alone in
+    // thick woods slips by a monster that does not hunt by ear or nose; two
+    // are heard, and anyone in the open). A hunter (hungry or pack) goes for the weakest of them;
+    // any other for the first it meets. Someone who got away from it today
+    // is lost to it (the escape rule, as for you).
+    villagersHeard(m, mdef, ids) {
+      mdef = mdef || {};
+      const day = (this.state.scholar || {}).day || 0;
+      const lost = (m && m.lostVids) || {};
+      const here = (ids || []).filter(id => lost[id] !== day);
+      if (!here.length) return { heard: false, why: 'lost' };
+      const st = m.stance || (this.stanceFor ? this.stanceFor(mdef) : '');
+      const territorial = st === 'territorial' || String(mdef.behavior || '') === 'territorial' || String(mdef.aggression || '') === 'territorial';
+      const cover = this.placeCover(m.tx, m.ty), senses = this.monsterSenses(mdef);
+      if (!territorial && here.length + senses <= cover) return { heard: false, why: 'quiet', n: here.length, cover, senses };
+      const ag = String(mdef.aggression || ''), bh = String(mdef.behavior || '');
+      let vid = here[0];
+      if (ag === 'hungry' || ag === 'pack' || bh === 'pack') {
+        const hp = ((this.state.village || {}).health) || {};
+        const hpOf = id => (hp[id] === undefined ? 100 : Number(hp[id]) || 0);
+        for (const id of here) if (hpOf(id) < hpOf(vid)) vid = id;
+      }
+      return { heard: true, vid, n: here.length, cover, senses, territorial };
+    },
   };
 
   // Attach.
@@ -1153,6 +1382,7 @@
 
   const origTravelTo = Game.travelTo;
   Game.travelTo = function (x, y, force, combatExit) {
+    const fromX = this.map ? this.map.px : null, fromY = this.map ? this.map.py : null;
     const r = origTravelTo.call(this, x, y, force, combatExit);
     try {
       // ARRIVAL-ONLY (break-it travel 2026-10-08): the engine can refuse
@@ -1163,6 +1393,11 @@
       // travel banter fired without moving. Side effects only on a real
       // arrival: standing on the destination node, alive.
       if (this.map.px === x && this.map.py === y && !this.over) {
+        // A group leaves a trail where it went (NOISE AND TRAIL above).
+        try {
+          const n = this.groupWithYou();
+          if (n >= 2) { if (fromX != null) this.trailLay(fromX, fromY, n); this.trailLay(x, y, n); }
+        } catch (e) { console.warn('[party] trail', e); }
         // Party travels WITH you. They're at your new node, near you.
         this.placePartyAtPlayer();
         this.partyBanter('travel');
@@ -1172,6 +1407,15 @@
     } catch (e) {}
     return r;
   };
+
+  // The trail's clock: the world moves when you enter a place (worldTick).
+  const origWorldTick = Game.worldTick;
+  if (typeof origWorldTick === 'function') {
+    Game.worldTick = function () {
+      this.state.trailClock = (this.state.trailClock || 0) + 1;
+      return origWorldTick.apply(this, arguments);
+    };
+  }
 
   const origStartCombat = Game.startCombat;
   Game.startCombat = function (monsterId) {
@@ -1184,12 +1428,16 @@
         const existingKeys = new Set(f.fighters.map(x => x.key));
         const detail = this.genDetail(this.map.px, this.map.py);
         const px = this.state.scholar.mx ?? 4, py = this.state.scholar.my ?? 4;
+        const joined = [];
         for (const pid of this.partyMembers()) {
           if (existing.has(pid)) continue;
           const pos = (this.state.village.positions || {})[pid];
           const ally = this.tbHumanFighter(pid, 'villager', pos || {mx:px,my:py});
-          if (ally) { f.fighters.push(ally); existing.add(pid); }
+          if (ally) { f.fighters.push(ally); existing.add(pid); joined.push(ally.name); }
         }
+        // Said once they are in it (review 2026-12-17: the fight's first
+        // line used to say "You're on your own." while five of them fought).
+        if (joined.length) this.say(`${joined.join(', ')} ${joined.length > 1 ? 'are' : 'is'} with you.`);
         this.tbPlaceHumans(f.fighters, this.tbGridMax());
         if (f.fighters.some(x => !existingKeys.has(x.key))) {
           // Keep the actor selected by the opening turn when joined allies re-sort initiative.
@@ -1214,6 +1462,9 @@
     try {
       // Pre-System: followers volunteer.
       this.followerCheck();
+      // Post-System: a member whose trust fell below the line it took to
+      // join, or who is past terror, leaves the party (npcLeavesParty).
+      this.partyLeaveCheck();
       // Betrayal math ticks in the background.
       if (Math.random() < 0.3) this.betrayalSweep();
       // Party members stay near you on batch turns — they travel WITH you,

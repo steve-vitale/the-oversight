@@ -28,7 +28,8 @@
 //   - titanHavenBlades(muster)
 //   - titanRestoreAbsent() -> respawns a located, unslain titan whose world piece is missing (dawn)
 //   - titanMend() -> titan and Network world pieces mend _coalition.mendPerDay of max HP per dawn
-//   - titanPlacementTile(offset) -> a free, non-village tile inside the travel map
+//   - titanPlacementTile(offset) -> a free, non-village tile inside the travel map, the march measured east from Haven, never the bearer's own place
+//   - titanSiteWords(x, y) -> where a place is, in words: its name and how far and which way from Haven
 //   - titanLeaveArena() -> map a large battlefield back to its world node
 //   - titanReleaseCommitted(titanId) -> Haven's committed come home (shared with network-campaign.js)
 //   - titanStandDown(titanId) -> break an out-of-combat muster, release its workforce and break the camp
@@ -358,18 +359,45 @@
 
   // Preserve the intended eastward march where it fits. At the edge, choose
   // the closest legal site rather than placing an objective outside travelTargets.
+  // The march is measured from Haven, where the coalition musters, not from
+  // wherever the bearer happens to stand (review 2026-12-17: it used the
+  // player's tile, so the lair moved with whoever heard the news). Never on
+  // the bearer's own place.
   function titanPlacementTile(offset) {
     var map = Game.map, tiles = map && map.tiles;
     if (!tiles) return null;
-    var px = map.px, py = map.py, targetX = px + offset, sites = [];
+    var v = (Game.state && Game.state.village) || {};
+    var hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+    var px = map.px, py = map.py, targetX = hx + offset, sites = [];
     for (var y = 0; y < Math.min(9, tiles.length); y++) {
       for (var x = 0; x < Math.min(9, (tiles[y] || []).length); x++) {
         if (!tiles[y][x] || (x === px && y === py) || Game.isSafeTile(x, y) || Game.monsterAt(x, y)) continue;
-        sites.push({ x: x, y: y, d: Math.abs(x - targetX) + Math.abs(y - py) });
+        sites.push({ x: x, y: y, d: Math.abs(x - targetX) + Math.abs(y - hy) });
       }
     }
     sites.sort(function (a, b) { return a.d - b.d || b.x - a.x || a.y - b.y; });
     return sites.length ? { x: sites[0].x, y: sites[0].y } : null;
+  }
+
+  // Where a place is, said the way people say it: its name and how far and
+  // which way it lies from Haven (never map coordinates).
+  function titanSiteWords(x, y) {
+    var v = (Game.state && Game.state.village) || {};
+    var hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+    var dx = x - hx, dy = y - hy, d = Math.abs(dx) + Math.abs(dy);
+    var name = 'the wild';
+    try { if (Game.nodeEpithet) name = Game.nodeEpithet(x, y); } catch (e) { console.warn('titan site name', e); }
+    if (!d) return name;
+    var dir = (dy < 0 ? 'north' : dy > 0 ? 'south' : '') + (dx > 0 ? 'east' : dx < 0 ? 'west' : '');
+    return name + ', ' + d + ' place' + (d === 1 ? '' : 's') + ' ' + dir + ' of Haven';
+  }
+  // What a titan piece is called where people can hear it: the titan's
+  // title, or the monster's shown name (knowledge-gated), never its id.
+  function titanPieceName(m) {
+    var defs = titanDefs();
+    for (var tid in defs) if (defs[tid] && defs[tid].monster === m.id && defs[tid].title) return defs[tid].title;
+    try { if (Game.monsterDisplayName) return Game.monsterDisplayName(m.id); } catch (e) { console.warn('titan piece name', e); }
+    return 'it';
   }
 
   // Old saves may already contain an out-of-map lair. Repair only those
@@ -388,7 +416,7 @@
       changed = true;
       if (m.homeTx !== undefined) m.homeTx = site.x;
       if (m.homeTy !== undefined) m.homeTy = site.y;
-      Game.say('🗺️ Scouts correct their map — ' + m.id.replace(/_/g, ' ') + ' is at tile ' + site.x + ',' + site.y + '.');
+      Game.say('🗺️ Scouts correct their map — ' + titanPieceName(m) + ' is at ' + titanSiteWords(site.x, site.y) + '.');
     });
     if (changed) Game.syncMonsterAlias();
   }
@@ -419,7 +447,7 @@
       }
       if (!mon) { console.warn('titan restore: no free map tile', tid); return; }
       back.push(tid);
-      Game.say('🗺️ Scouts pick up the trail again — ' + def.title + ' never left. Tile ' + mon.tx + ',' + mon.ty + '. It is still waiting, and it still cannot be faced alone.');
+      Game.say('🗺️ Scouts pick up the trail again — ' + def.title + ' never left. It is at ' + titanSiteWords(mon.tx, mon.ty) + ', still waiting, and it still cannot be faced alone.');
       try { Game.tele('titan_restored', { titan: tid }); } catch (e) { console.warn('titan restore tele', e); }
     });
     return back;
@@ -455,7 +483,7 @@
       if (!site) { console.warn('titan placement: no free map tile', titanId); return null; }
       var tx = site.x, ty = site.y;
       var mon = Game.spawnWorldMonster(def.monster, tx, ty, { titan: true });
-      Game.say('🗺️ Scouts found its lair — tile ' + tx + ',' + ty + '. ' + def.title + ' — ' + (def.epithet || '') + '. It is WAITING. You cannot face it alone. Sound the call.');
+      Game.say('🗺️ Scouts found its lair — ' + titanSiteWords(tx, ty) + '. ' + def.title + ' — ' + (def.epithet || '') + '. It is WAITING. You cannot face it alone. Sound the call.');
       try { if (Game.recordMoment) Game.recordMoment(def.title + ' located. The coalition must answer.'); } catch (e) {}
       return mon;
     } catch (e) { return null; }
@@ -2507,6 +2535,7 @@
     titanMusterGrowthLine: titanMusterGrowthLine,
     titanHavenBlades: titanHavenBlades,
     titanPlacementTile: titanPlacementTile,
+    titanSiteWords: titanSiteWords,
     titanLeaveArena: titanLeaveArena,
     titanMusterState: function (titanId) { return titanState().musters[titanId] || null; },
     // exposed for the finale campaign (allied injection into campaign nodes)

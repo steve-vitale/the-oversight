@@ -46,6 +46,13 @@ async function main() {
   const other = roster[0];
 
   // plant a curious seed as the old bearer did plant path, no stamp)
+  // A RAID ALREADY SPOKEN OF (2026-12-17, fixture): a villager's own fresh
+  // raid outranks every other opener for four days (conversation.js crisis
+  // openers), so on seeds where Haven was raided in the ten days the plant
+  // target's first talk was the raid and the seed never got a turn. The old
+  // bearer talks with them once first, so the raid is voiced; the claim
+  // below is the seed's phrasing, not opener precedence.
+  openerText(Game, other);
   Game.convoPlantSeed(other, { wantId: 'curious', note: 'the first week', qid: null });
 
   // force the mantle to the plant target

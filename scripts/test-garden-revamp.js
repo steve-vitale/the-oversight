@@ -5,9 +5,12 @@
 // little effective without a character who has invested in gardening
 // abilities etc."). Each claim below is broken by a mutant in
 // scripts/mutants.json, so it is proven, not just passing.
-// 1. Care, not chores: a week untended costs part of the harvest and the
-//    crop lives; only care.untendedDeathDays of neglect kills it.
-// 2. Yield is the profile's units x yieldScale (set by garden-calibrate.js).
+// 1. Care, not chores: a week of weeds past care.weedGraceDays costs part of
+//    the harvest and the crop lives; only care.untendedDeathDays of neglect
+//    kills it.
+// 2. Yield is the crop's real rate: kgM2 x kcal100g x 10 x the bed's m2
+//    (w9 2026-12-18 garden from real rates; it was profile units x
+//    yieldScale set by simulation, changed on purpose).
 // 3. Every green hand at Haven casts, not only the caretaker, strongest
 //    first, paid from their own belly; the caster's practice deepens.
 // 4. A resident volunteers to keep beds nobody keeps; a selfish one only for
@@ -33,7 +36,9 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   // 1. Care, not chores.
   let bed = fresh();
   const full = G.gardenHarvestUnits(bed);
-  bed.lastTend = today() - 8;
+  // A bed weeded within care.weedGraceDays loses nothing (real rates,
+  // w9 2026-12-18; it was any untended day, changed on purpose).
+  bed.lastTend = today() - R.care.weedGraceDays - 1;
   for (let i = 0; i < 7; i++) await quietLog(() => G.gardenTick());
   ok('a week untended: the crop lives', !bed.dead && bed.pid === plant.id, JSON.stringify(bed));
   const weedy = G.gardenHarvestUnits(bed);
@@ -41,13 +46,16 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   for (let i = 0; i < R.care.untendedDeathDays; i++) await quietLog(() => G.gardenTick());
   ok(`${R.care.untendedDeathDays} untended days kill it`, bed.dead === true && bed.pid == null, JSON.stringify(bed));
 
-  // 2. Yield scale.
-  const scale0 = R.yieldScale;
-  R.yieldScale = 3;
+  // 2. Real rates: a plain hand's bed gives the crop's per-area yield over
+  // the bed's area, and twice the area gives twice the food.
   bed = fresh();
-  const level = Math.max(1, G.state.codex?.plants?.[plant.id]?.level || 1);
-  ok('a new bed\'s harvest is the profile units x yieldScale', G.gardenHarvestUnits(bed) === Math.round(G.gardenProfile(plant.id).units * 3 * (1 + .25 * (level - 1))), JSON.stringify({ units: G.gardenHarvestUnits(bed), profile: G.gardenProfile(plant.id).units }));
-  R.yieldScale = scale0;
+  {
+    const pr = G.gardenProfile(plant.id), want = Math.round(pr.kgM2 * 10 * pr.kcal100g * R.plot.m2 * R.yieldScale / plant.caloriesPerUnit);
+    ok('a new bed\'s harvest is kgM2 x kcal100g x 10 x m2', G.gardenHarvestUnits(bed) === want && G.gardenCareFactor(bed) === 1, JSON.stringify({ units: G.gardenHarvestUnits(bed), want, care: G.gardenCareFactor(bed) }));
+    const m0 = R.plot.m2; R.plot.m2 = m0 * 2;
+    ok('a bed twice the size gives twice the food', Math.abs(G.gardenHarvestUnits(bed) - 2 * want) <= 1, String(G.gardenHarvestUnits(bed)));
+    R.plot.m2 = m0;
+  }
 
   // 3. Every green hand casts. Two residents at Haven hold green magic; the
   // caretaker holds none. The stronger casts first; the beds take one cast
@@ -127,7 +135,9 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const opts = G.sowOptions();
   const o = opts.find(x => x.pid === plant.id);
   const prof = G.gardenProfile(plant.id);
-  ok('a known seed says the day it ripens and what a harvest gives', o && o.ripeDay === today() + prof.maturityDays && o.kcalHarvest === G.gardenExpectedUnits(plant.id) * plant.caloriesPerUnit && o.perDay > 0, JSON.stringify(o));
+  // Ripe by the seasons ahead (real seasons, w9 2026-12-18; it was today +
+  // maturityDays, changed on purpose).
+  ok('a known seed says the day it ripens and what a harvest gives', o && o.ripeDay === today() + G.gardenForecast(prof, prof.maturityDays, today()).days && o.kcalHarvest === G.gardenExpectedUnits(plant.id) * plant.caloriesPerUnit && o.perDay > 0, JSON.stringify(o));
   const note = G.gardenSeedNote(o, o.units);
   ok('and the line on the card says so', note.includes('ripe on day ' + o.ripeDay) && note.includes(o.kcalHarvest + ' kcal'), note);
   const stranger = G.data.plants.find(p => p.form === 'roots' && p.caloriesPerUnit > 0 && !(G.state.codex.plants[p.id]?.level));
@@ -153,7 +163,7 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     const r0 = v.throttleRedirects || 0;
     await quietLog(() => G.resolveOneAssignment(gk, { task: 'garden' }));
     ok('and is redirected', (v.throttleRedirects || 0) === r0 + 1, JSON.stringify({ r0, r1: v.throttleRedirects }));
-    bed.plantedDay = today() - G.gardenProfile(plant.id).maturityDays - 1;
+    for (let k = 1; k < 800; k++) { bed.plantedDay = today() - k; if (G.gardenGrowthNeed(bed) <= 0) break; }
     ok('a ripe bed is waiting', G.gardenRipeWaiting(), JSON.stringify(bed));
     const p0 = G.pantryKcal(), r1 = v.throttleRedirects || 0;
     await quietLog(() => G.resolveOneAssignment(gk, { task: 'garden' }));

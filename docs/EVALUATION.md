@@ -51,6 +51,23 @@ Raw runs go to `<dir>/raw/<policy>-<seed>.json` (a finished run is reused, so an
 
 The probe is read-only (no randomness, no writes to `Game.state`, its own reads excluded from the call census); `scripts/test-sim-value.js` (quick) proves the same end with and without it on a real run, every read on fixtures, and that the first-run player reaches the game only through its surface. The `instruments-simvalue-*` and `instruments-naive-*` mutants prove the test notices each read going wrong. First results: `evidence/2026-12-16/sim-value/`. What no run reaches is diagnosed item by item in `docs/conversion/ledger.json` `reachGaps` (bot, gate, unwired or sim-blind, with a check-wired result for each), checked by `scripts/test-conversion-ledger.js`.
 
+## Laws of fun and replayability (2026-12-17)
+
+Steve, 2026-12-17: "i want us to get to the point where youu are polishing the game almost entirel via sim and math bassedd on some empirial laws of fun and replayability." [FUN-LAWS.md](FUN-LAWS.md) states eleven laws, each with its sources, Steve's words, the proxy read off runs and a proposed healthy band: meaningful choice, agency, dice, learnability and mastery, tension and flow, dead time, readable failure, variety, build diversity among winners, comeback and pacing. Every band is proposed until Steve sets it.
+
+```
+OUT=<fresh dir outside the repo> node scripts/fun-eval.js            # panel, dice and branch arms
+node scripts/fun-eval.js --analyze <dir>                             # re-read a finished run
+```
+
+`scripts/fun-eval.js` (suite `fun-laws`) runs one run per process, at most 3 at once, through `scripts/fun-probe.js`. It uses seeds 33001-33016 and refuses the goal and confirmation seeds. It has three arms:
+
+- **panel:** capable, playloop and naive at fixed and varied landing, to game day 150;
+- **dice:** the same world and the same player with other dice (`DICE_BURN`);
+- **branch:** each option of the day's kind, the answer to a monster and the offer card, read 10 days on, with a noise run (`PLAYLOOP_FORCE_*`, `BRANCH_OFFER`).
+
+The readings are in `scripts/lib/fun-laws.js`. `scripts/test-fun-laws.js` (quick) proves each law's core reading on prepared traces. It also proves that the observer leaves the whole saved state unchanged on a real run. The `instruments-funlaws-*` and `instruments-funprobe-*` mutants prove the test notices each reading going wrong. The first reading is in `evidence/2026-12-17/fun-laws/`.
+
 ## Mutation standard (2026-12-15)
 
 Steve, 2026-12-15: "Tests mean nothing without mutation proof." and "Use our old sims and testing to base our mutation testing standards off of." Every rule below is taken from what the old suite and sims already do; the citation says where. Numbers and areas live in [scripts/mutation-standard.json](../scripts/mutation-standard.json); `node scripts/mutation-standard.js` applies them.

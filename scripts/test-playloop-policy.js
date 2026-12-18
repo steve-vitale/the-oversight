@@ -98,10 +98,10 @@ function ok(name, cond, extra) {
       over: () => false, inCombat: () => false, part: () => 0,
       st: () => ({ scholar: sc, journey: { kind: 'forage', at: walks ? 9 : 0, path: [{ x: 1, y: 1 }] }, village: {} }),
       heldHereActions: () => [],
-      standoffRead: () => (watched === 1 ? { aware: 'watching', moves: [{ id: 'back' }, { id: 'cover' }] } : null),
+      standoffRead: () => (watched === 1 ? { aware: 'watching', shown: true, moves: [{ id: 'back' }, { id: 'cover' }] } : null),
       standoffMove: (id) => { moved.push(id); watched = 2; return { ok: true, stop: 'done' }; },
       journeyWalk: () => { walks++; if (!watched) { watched = 1; return { stop: 'interrupted', interrupted: 'watched' }; } return { stop: 'home' }; },
-      areaActions: () => [], status: () => ({}), counterOptions: () => null, placeSkillActions: () => [],
+      areaActions: () => [], status: () => ({}), counterOptions: () => null, placeSkillActions: () => [], equipment: () => null,
     };
     const cx = { plToday: { kind: 'forage', target: { x: 1, y: 1 }, worked: true } };
     let err = null;

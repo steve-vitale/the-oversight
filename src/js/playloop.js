@@ -571,8 +571,8 @@
       const order = ({
         unaware: ['strike', 'close', 'cover', 'back'], lost: ['strike', 'low', 'close', 'back'],
         warning: ['back', 'cover', 'strike', 'close'], wary: ['back', 'strike', 'cover', 'close'],
-        watching: ['cover', 'back', 'strike', 'close'], coming: ['strike', 'cover', 'back', 'close'],
-      }[enc.aware] || ['strike']).concat(['cover', 'back', 'close', 'low']);
+        watching: ['talk', 'cover', 'back', 'strike', 'close'], coming: ['strike', 'talk', 'cover', 'back', 'close'],
+      }[enc.aware] || ['strike']).concat(['talk', 'cover', 'back', 'close', 'low']);
       for (const id of order) if (byId[id] && !encRows.includes(byId[id])) encRows.push(byId[id]);
     }
     // Another village sighted is news, not a clause in the arrival text.
@@ -626,7 +626,7 @@
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
-    const goRisky = go && (go.kind === 'caught' || go.kind === 'walk') ? ' risky' : '';
+    const goRisky = go && (go.kind === 'caught' || go.kind === 'walk' || go.kind === 'raise') ? ' risky' : '';
     const goDis = go && !go.ok && go.kind === 'blocked' ? ' disabled' : '';
     const goWhy = go && go.why ? `<small>${esc(go.why)}</small>` : '';
     const threat = enc ? `<div class="pl-threat${unseen || enc.aware === 'fearful' ? '' : ' hot'}" role="status"><b>${esc(cap(enc.name))}</b><span>${esc(enc.label)} · ${enc.dist} pace${enc.dist === 1 ? '' : 's'}</span></div>` : '';
@@ -715,14 +715,22 @@
       const top = all.slice(0, c.putAway ? 1 : 2);
       if (c.putAway) top.push(c.putAway);
       const rest = all.slice(top.length - (c.putAway ? 1 : 0)).concat(c.batch || []);
-      if (!top.length && !rest.length) return '';
+      // Haven's hands (journeys.js counterHandsTurn): their standing choice
+      // sits under More; a counter that is all theirs needs no card.
+      if (!top.length && !rest.some(o => o.verb !== 'hands')) return '';
+      const h = c.hands || {};
+      const who = (h.names || []).length ? (h.names.length > 1 ? h.names.slice(0, -1).join(', ') + ' and ' + h.names[h.names.length - 1] : h.names[0]) : 'Someone at Haven';
+      // (Not while the list is open: the list holds the standing choice, and the card stays on one screen.)
+      const handsLine = h.waiting && !ui.counterMore ? `<p class="pl-sub">${esc(who)} will see to ${h.waiting} more on the counter.</p>` : '';
       const head = c.item
         ? `<p><b>${esc(g.itemDisplayName ? g.itemDisplayName(c.item) : (c.item.name || 'A haul'))}</b>${c.clock ? ` · ${esc(c.clock)}` : ''}</p>`
-        : '<p>Food, ready to eat.</p>';
+        : `<p>${esc(c.full || 'Food, ready to eat.')}</p>`;
+      // Under the item, and only while the list is shut: open, the card would leave one screen.
+      const fullLine = c.item && c.full && !ui.counterMore ? `<p class="pl-sub">${esc(c.full)}</p>` : '';
       const list = ui.counterMore ? top.concat(rest) : top;
       const toggle = `<div class="pl-foot-row">${rest.length ? `<button type="button" class="pl-text left" data-pl="counter-more">${ui.counterMore ? 'Fewer' : `More at the counter (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text" data-pl="classic">Everyone at Haven</button></div>`;
       return `<div class="pl-card pl-decision pl-counter"><div class="pl-eyebrow">On the counter${c.more > 0 ? ` · ${c.more} more` : ''}</div>
-        <div class="pl-body">${head}</div>
+        <div class="pl-body">${head}${fullLine}${handsLine}</div>
         <div class="pl-choices${ui.counterMore ? ' scroll' : ''}">${list.map(btn).join('')}</div>${toggle}</div>`;
     } catch (e) { console.warn('[playloop] counter', e); return ''; }
   }
@@ -796,7 +804,14 @@
     const part = g.dayPart || 0;
     const people = st.rosterCount || ((g.state.village || {}).roster || []).length;
     const pantry = st.pantryDays != null ? `Pantry ${Math.max(0, Math.round(st.pantryDays))} ${Math.round(st.pantryDays) === 1 ? 'day' : 'days'}` : '';
-    const meta = [people ? `${people} people` : '', pantry].filter(Boolean).join(' · ');
+    // Haven's work (havenWork.js): days of water in the cistern and of wood
+    // on the pile at today's use, where the evening already shows the pantry.
+    let stores = '';
+    try {
+      const d = g.havenStoresDays ? g.havenStoresDays() : null;
+      if (d) stores = [`Water ${Math.max(0, Math.floor(d.water))}d`, d.wood != null ? `Wood ${Math.max(0, Math.floor(d.wood))}d` : ''].filter(Boolean).join(' · ');
+    } catch (e) { console.warn('[playloop] stores days', e); }
+    const meta = [people ? `${people} people` : '', pantry, stores].filter(Boolean).join(' · ');
     const fallen = fallenCard();
     const pre = fallen || decisionCard() || troubleCard() || traderCard(st);
     // Haven's evening card (playloop-haven.js) gets the scene's room as the
@@ -1012,7 +1027,7 @@
       rerender();
     });
     on('[data-pl-contest]', el => act(() => g.contestChoose(+el.dataset.plContest)));
-    on('[data-pl-stash]', el => { ui.counterMore = false; act(() => g.counterDo(el.dataset.plStash, +el.dataset.i, el.dataset.vid)); });
+    on('[data-pl-stash]', el => { ui.counterMore = false; act(() => g.counterDo(el.dataset.plStash, el.dataset.plStash === 'hands' ? el.dataset.i : +el.dataset.i, el.dataset.vid)); });
     on('[data-pl-garden]', el => {
       const id = el.dataset.plGarden;
       if (id === 'sow') { ui.gardenSow = true; rerender(); return; }
@@ -1185,7 +1200,10 @@
     if (!row || !row.parentElement) return null;
     const wrap = document.createElement('div');
     wrap.className = 'pl-run';
-    wrap.innerHTML = ok.map(([dx, dy, w]) => `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. It may follow.</small></button>`).join('');
+    // At Haven, say what leaving costs before the tap (Game.havenLeaveNote).
+    let haven = '';
+    try { haven = g.havenLeaveNote ? g.havenLeaveNote(f) : ''; } catch (e) { console.warn('[playloop] haven note', e); }
+    wrap.innerHTML = ok.map(([dx, dy, w]) => `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. It may follow.${haven ? ' ' + haven : ''}</small></button>`).join('');
     wrap.querySelectorAll('button').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();

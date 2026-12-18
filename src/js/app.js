@@ -1657,12 +1657,26 @@
   // CLARITY (Steve 2026-10-05): every button shows WHAT it does (desc), not
   // just a mystery name. In combat, only combat-sensible abilities appear —
   // Time Skip and Dowse have no business in a fight.
+  // COMBAT-BAR ABILITIES (ability-use game-code 2026-11-03): every held
+  // combat action the hardcoded buttons don't cover, computed by
+  // Game.combatBarAbilityActions(). Disabled state mirrors _actionAvailable
+  // exactly (title names the reason); a refused tap costs nothing. Each button
+  // says what it does and its food bill (desc, as the ability bar does), so the
+  // phone's Actions list reads "Loom — Stand still…", not "Loom / Loom".
+  function combatBarHTML() {
+    const acts = Game.combatBarAbilityActions ? Game.combatBarAbilityActions() : [];
+    return acts.map(a => `<button class="self-btn" data-combat-ability="${esc(a.aid + '.' + a.act)}" ${!a.ok ? 'disabled' : ''} title="${esc(a.why || a.desc || (a.name + (a.kcal ? ' (' + a.kcal + ' kcal)' : '')))}">⚡ ${esc(a.name)}${a.desc ? `<span class="ctx-desc"> — ${esc(a.desc)}</span>` : (a.kcal ? ' (' + a.kcal + ')' : '')}${!a.ok && a.why ? `<span class="ctx-why"> — ${esc(a.why)}</span>` : ''}</button>`).join('');
+  }
+
   function abilityBarHTML() {
     let acts = (Game.activatableAbilities && Game.activatableAbilities()) || [];
     if (!acts.length) return '';
     // In combat, filter to abilities flagged combat:true. The rest wait.
     if (Game.tbfight) {
-      acts = acts.filter(a => a.combat);
+      // Data-driven combat actions are on the combat bar (combatBarAbilityActions,
+      // with targeting and their effect as the hint); listing them here too put
+      // every one in Actions twice ("Loom / Loom"). Legacy activatables only.
+      acts = acts.filter(a => a.combat && !a.abilityId);
       if (!acts.length) return '';
     }
     // Keep path colors; the action name and effect are the player-facing label.
@@ -14047,6 +14061,28 @@
     return `<div class="dialogue-box contest-box${bcLive ? ' broadcast-on' : ''}">${liveBug}<div class="dlg-head">${tag}</div>${watching}<div class="dlg-line">${text}</div>${ticker}<div class="inline-btns">${btns}</div></div>`;
   }
 
+  // The narration box's one beat: the latest narration or feedback line.
+  // A food bill ('(−156 kcal — food becomes fear aura.)', foodPower.js) is
+  // said after the action it paid for. Alone it took the whole box and hid
+  // what the action did: the beat before it is shown with the bill attached.
+  function latestBeat(stream) {
+    const bill = /^\([−-]\d+ kcal — food becomes [^)]*\.\)$/;
+    const beats = [];
+    for (let i = (stream || []).length - 1; i >= 0 && beats.length < 2; i--) {
+      const e = stream[i];
+      const s = (e && typeof e === 'object') ? (e.surface || 'narration') : 'narration';
+      if (s !== 'narration' && s !== 'feedback') continue;
+      const t = (e && typeof e === 'object') ? (e.text || '') : String(e);
+      if (!beats.length) {
+        // foodPower tags a bill with the action's own first line (billFor).
+        if (bill.test(String(t).trim()) && e && e.billFor) return e.billFor + ' ' + t;
+        beats.push(t); if (!bill.test(String(t).trim())) break;
+      }
+      else if (!bill.test(String(t).trim())) beats.push(t);
+    }
+    return beats.length === 2 ? beats[1] + ' ' + beats[0] : (beats[0] || '');
+  }
+
   function narrationBoxHTML(st, chatView) {
     // CONTEST (Steve 2026-10-05): active contests are modal — they take over
     // the narration surface until resolved. Unavoidable means unavoidable.
@@ -14127,13 +14163,7 @@
     // stacked panels — the separate card is gone now, so there is nothing
     // left to echo.)
     const _stream = Game.log || [];
-    let lastBeat = '';
-    for (let i = _stream.length - 1; i >= 0; i--) {
-      const e = _stream[i];
-      const s = (e && typeof e === 'object') ? (e.surface || 'narration') : 'narration';
-      if (s === 'narration' || s === 'feedback') { lastBeat = (e && typeof e === 'object') ? (e.text || '') : String(e); break; }
-    }
-    const text = lastBeat;
+    const text = latestBeat(_stream);
     if (!text) return '';
     // Strip HTML, show as plain narration (</p> boundaries become spaces
     // so adjacent feedback lines don't glue: "slams through!A woman..." fix
@@ -18592,16 +18622,7 @@
       ${Game.sigW4CombatButtons ? Game.sigW4CombatButtons() : ''}
       ${Game.sigW5CombatButtons ? Game.sigW5CombatButtons() : ''}
       <button class="self-btn" id="c-wait" title="Hold still — forfeit the rest of the turn">⏸ Wait</button>
-      ${(() => {
-        // COMBAT-BAR ABILITIES (ability-use game-code 2026-11-03):
-        // every held combat action the hardcoded buttons don't cover,
-        // computed by Game.combatBarAbilityActions(). Disabled state
-        // mirrors _actionAvailable exactly (title names the reason);
-        // a refused tap costs nothing. Phone/browser verification at
-        // 390x844 is OUTSTANDING (node cannot prove a tappable bar).
-        const acts = Game.combatBarAbilityActions ? Game.combatBarAbilityActions() : [];
-        return acts.map(a => `<button class="self-btn" data-combat-ability="${esc(a.aid + '.' + a.act)}" ${!a.ok ? 'disabled' : ''} title="${esc(a.why || (a.name + (a.kcal ? ' (' + a.kcal + ' kcal)' : '')))}">⚡ ${esc(a.name)}${a.kcal ? ' (' + a.kcal + ')' : ''}</button>`).join('');
-      })()}
+      ${combatBarHTML()}
     </div>
     <div class="actions" id="c-talkrow" style="display:none"></div>`;
   }

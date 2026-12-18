@@ -171,7 +171,11 @@ const K = require('./lib'), T = K.reporter('brawler-deed');
     G.npcNeeds(id).hunger = 0;
     G.getPerson(id).items = ['worldbreaker_maul', 'bloodplate'];
     G.state.villagerTricks = { moderator: true };
-    return G.fieldFight(id, md, body, { allies, rng: () => 0.99 });
+    // The villager setup picks varies with the seeded draws (w5 2026-12-17:
+    // removed rolls moved it); a slow one (speed 2, age/wounds/temperament)
+    // lets the Moderator land first, so the kill is a bloodied one.
+    const sp = G.villagerSpeed; G.villagerSpeed = () => 2;
+    try { return G.fieldFight(id, md, body, { allies, rng: () => 0.99 }); } finally { G.villagerSpeed = sp; }
   }
   let result = field();
   T.ok('prepared real field engine reaches a living bloodied solo kill', result.outcome === 'vKill' && result.vHpLeft > 0 && result.vTaken > 0, JSON.stringify({ outcome: result.outcome, taken: result.vTaken, hp: result.vHpLeft }));
