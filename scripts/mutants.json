@@ -5625,8 +5625,8 @@
    "area": "instruments",
    "why": "TABLE_LATE_SIT=0 is ignored: the bots still sit on day 125, so run length cannot be measured without the bot constant",
    "file": "scripts/policies/table-judgment.js",
-   "find": "  if (process.env.TABLE_LATE_SIT !== '0' && day(Game) >= LATE_DAY) return true;",
-   "replace": "  if (day(Game) >= LATE_DAY) return true;",
+   "find": "process.env.TABLE_LATE_SIT !== '0' && day(Game) >= LATE_DAY) return true;",
+   "replace": "day(Game) >= LATE_DAY) return true;",
    "checks": [
     {
      "cmd": "scripts/test-table-judgment.js"
