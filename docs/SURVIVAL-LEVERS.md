@@ -2559,3 +2559,45 @@ The lead's rounds 6 and 7 asked w8 to make these outcomes follow causes. Steve,
 - **Survival on 610001-610016 (playloop).** Deaths went 59.8 to 58.3. Runs ending
   early went 6 to 3. Haven living at the end went 12.4 to 11.6. Neighbour
   villages alive went 3.94 to 3.69.
+
+## Rolls left out of round 7; raids a little less rare (2026-12-18)
+
+Steve, 2026-12-18: "Raids should be a little less rare. The rest are okay."
+w8 round 8. Details, seeds and per-arm numbers are in
+`evidence/2026-12-18/raids-less-rare`. All runs are playloop, 90 days, varied
+landing.
+
+- **Conversions.** These rolls now come from causes, with the same outcomes
+  and no new roll:
+  - The hierarchy strike's dead, wounded and loot: who meets whom, plus
+    `raids.spoilsCarry` 1,200 kcal for each fighter who walks home.
+  - The roads feud-sowing: `roads.feud.checkTempers`.
+  - collectSystemFavor: every 6 days instead of 4% a day.
+  - Commons tension: the pair's tempers while both are home.
+  - The rout scatter: `rout.runTempers`.
+  - Visitor theft: the first night waker sees it. Unseen, a thief takes
+    one person's carry.
+  - havenRaidTick fires only from denRaidLaunch.
+
+  The dead raidChance/awayRaidChance curve values are removed. Conversions
+  alone took the panel from 0.2 raids a run to 0.
+- **Starving bands and paid bands (`raids.bandBold`, `feedMemoryDays` 30).**
+  A village in famine that sees Haven better fed comes as a band. A band that
+  is fed again and again is held off less each time. These gave no raids on
+  their own, because the bot fed every scout ask.
+- **Dens grow (`raids.broodDraw` 3, `broodBreedDays` 12, `broodBreedHunger`
+  1.5).** Free monsters near a den are drawn to it, and a fed brood breeds.
+  The roaming cap no longer thins a den's brood.
+- **Raids.**
+  - Raids a run went from 0.13 to 0.13 on 63101-63108 and from 0.2 to 1.1 on
+    610101-610110 (0.17 to 0.67 over all 18 runs).
+  - Every raid was warned by a rumour and scouts.
+  - Deaths per raid night went from 3 to 1 and from 2.5 to 2.18.
+  - Villager deaths a run went from 38.4 to 28.4 and from 32.6 to 36.9.
+  - No Haven was lost. One Haven was scattered on day 86 and adopted.
+  - Applications went from 18.75 to 12.1 on the calibration seeds. On the
+    panel they went from 3.7 to 13.5, from a neighbour's famine on two
+    seeds; all were refused.
+  - Visitors stayed mostly curious: curious / trader / fleeing went from
+    232 / 105 / 40 to 249 / 124 / 48.
+  - Breeding every 8 days would have doubled deaths per raid night (5.22).
