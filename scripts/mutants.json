@@ -9438,6 +9438,58 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "instruments-playloop-slip-undrawn-back",
+   "area": "instruments",
+   "why": "w13 2026-12-18 standoff streaks: caught at a place's edge the bot pressed Back off whether or not the screen drew it, and with a titan's fight refused the bearer stood there until thirst killed them; only a drawn move is pressed",
+   "file": "scripts/policies/playloop.js",
+   "find": "    const id = SLIP_ORDER.find(x => have.includes(x));",
+   "replace": "    const id = 'back';",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-slip-unread",
+   "area": "instruments",
+   "why": "w13 2026-12-18 standoff streaks: cut off at the edge, the place's own moves are tried before the walk home asks to leave",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!goesClear(P.standoffGoPlan())) {",
+   "replace": "  if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-shed-unread",
+   "area": "instruments",
+   "why": "w13 2026-12-18 standoff streaks: a bearer straining under 27 of 28 kg of sticks and branches stood cut off by a Herald at 3 paces for five days; cut off with nothing drawn, the woods' pickings are dropped and the edge reads clean",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (shedLoad(P, ctx)) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-shed-anything",
+   "area": "instruments",
+   "why": "w13 2026-12-18 standoff streaks: only the pack's materials are left for the woods, never food, gear or a bonded thing",
+   "file": "scripts/policies/playloop.js",
+   "find": "w: (it && it.material && !it.bonded)",
+   "replace": "w: (it && !it.bonded)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-sense.js"
+    }
+   ]
   }
  ]
 }

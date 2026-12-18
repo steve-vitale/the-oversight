@@ -59,8 +59,8 @@ const SURFACE = [
   'havenGatherings', 'havenGatherDo', 'havenLifeLog', 'fieldStoreActions', 'fieldStoreBuryOptions', 'fieldStoreDo',
   'snaresOnMap', 'snareLedger', 'lootLedger', 'tablePreview', 'tableState', 'chooseTableOption',
   // The pack sheet's Equip / Wear buttons (app.js invSheet: equip, the
-  // accessory Wear: equipAccessory).
-  'equip', 'equipAccessory',
+  // accessory Wear: equipAccessory) and its Drop ("Left for the woods").
+  'equip', 'equipAccessory', 'dropItem',
   // The classic pantry sheet's Pack (reached from "Everyone at Haven":
   // people, stores, plans): food and the well's water into the pack.
   'takeFromPantryBulk',
@@ -346,18 +346,80 @@ function handleMonster(P, ctx) {
   kindOver(P, ctx);
   if (forced === 'strike' || (!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd, ctx))) { bump(ctx, 'plFirstStrikes'); kindBegan(P, ctx, sd.mid); P.standoffStrike(); return 'fight'; }
   if (!forced && process.env.PL_WORKNEAR !== '0' && workBesideReads(P, ctx, sd)) { bump(ctx, 'plWorkNear'); return 'work'; }
-  const go = P.standoffGoPlan();
-  if (go && go.kind === 'walk') {
-    const r = P.standoffWalkOut();
-    if (P.inCombat()) { bump(ctx, 'plCaught'); kindBegan(P, ctx, sd.mid); return 'fight'; }
-    if (!r || !r.ok) { const b = P.standoffMove('back'); if (P.inCombat()) { bump(ctx, 'plCaught'); kindBegan(P, ctx, sd.mid); return 'fight'; } if (!b || !b.ok) return 'stuck'; }
-  } else if (go && go.kind === 'caught') {
-    const b = P.standoffMove('back');
-    if (P.inCombat()) { bump(ctx, 'plCaught'); kindBegan(P, ctx, sd.mid); return 'fight'; }
-    if (!b || !b.ok) return 'stuck';
+  if (!goesClear(P.standoffGoPlan())) {
+    const s = slipOut(P, ctx);
+    if (s === 'fight') { bump(ctx, 'plCaught'); kindBegan(P, ctx, sd.mid); return 'fight'; }
+    if (s === 'stuck') return 'stuck';
   }
   bump(ctx, 'plMonsterLeft');
   return 'leave';
+}
+
+// Leaving under its eye (standoff.js goOf): walk to the edge it shows, and
+// where the screen says "Close enough to cut you off" (or the walk is
+// stopped, or no edge is open) take one of the moves the place draws, then
+// read the way out again: into cover first (out of its sight the leave is
+// clean), lie low, back off. Only a drawn move is pressed. Before
+// 2026-12-18 the bot pressed Back off whether or not it was drawn: at a
+// Herald watching from 3 paces with only Into cover and Close in drawn,
+// Back off did nothing, the walk home asked to leave, the titan fight was
+// refused (titans.js no_solo_titans) and the bearer stood there four
+// presses a day until thirst killed them (seed 34004, days 132-138).
+const SLIP_ORDER = ['cover', 'low', 'back'];
+const SLIP_TRIES = 3;
+function goesClear(go) { return !go || (go.ok && go.kind !== 'walk'); }
+function slipOut(P, ctx) {
+  for (let i = 0; i < SLIP_TRIES; i++) {
+    const go = P.standoffGoPlan();
+    if (goesClear(go)) return 'clear';
+    if (go.kind === 'walk') {
+      const r = P.standoffWalkOut();
+      if (P.inCombat()) return 'fight';
+      if (r && r.ok) continue;
+    }
+    const sd = shownMonster(P);
+    if (!sd) return 'clear';
+    const have = (sd.moves || []).map(m => m && m.id);
+    const id = SLIP_ORDER.find(x => have.includes(x));
+    if (!id) {
+      if (shedLoad(P, ctx)) continue;
+      bump(ctx, 'plSlipNone'); return 'stuck';
+    }
+    bump(ctx, 'plSlip'); bump(ctx, 'plSlip_' + id);
+    const b = P.standoffMove(id);
+    if (P.inCombat()) return 'fight';
+    if (!b || !b.ok) return 'stuck';
+  }
+  if (goesClear(P.standoffGoPlan())) return 'clear';
+  bump(ctx, 'plSlipStill');
+  return 'stuck';
+}
+// Cut off with nothing drawn to take, and the pack chip near full: a heavy
+// pack is what slows you (engine/calories.js burdenTier: past three
+// quarters of what you carry, your speed drops, and a faster monster's reach
+// at the edge grows; standoff.js reachOf). The woods' own pickings (sticks,
+// branches, bark, vine, fibre: the pack's materials, no food, no gear) are
+// left for the woods with the pack sheet's Drop, heaviest first, until the
+// chip reads under three quarters. In seed 35007 a bearer straining under
+// 27 of 28 kg (about 16 kg of sticks and branches) stood cut off by a Herald
+// at 3 paces for five days; at a light pack the same edge reads "Slip out".
+const SHED_FRAC = 0.75;
+function shedLoad(P, ctx) {
+  const st = P.status() || {};
+  let kg = st.packKg || 0;
+  const cap = st.packCap || 0;
+  if (!cap || kg < cap * SHED_FRAC) return false;
+  const inv = (P.st().scholar || {}).inventory || [];
+  const left = inv.map((it, i) => ({ it, i, w: (it && it.material && !it.bonded) ? (it.kg || 0.1) * (it.units || 1) : 0 }))
+    .filter(x => x.w > 0).sort((a, b) => b.w - a.w || b.i - a.i);
+  if (!left.length) return false;
+  const drop = [];
+  for (const x of left) { if (kg < cap * SHED_FRAC) break; drop.push(x); kg -= x.w; }
+  // Highest index first, so each Drop still names the row it means.
+  drop.sort((a, b) => b.i - a.i);
+  for (const x of drop) P.dropItem(x.i);
+  bump(ctx, 'plShed'); ctx.plShedItems = (ctx.plShedItems || 0) + drop.length;
+  return drop.length > 0;
 }
 
 // Held ground (C10, heldPlaces.js): the place screen's own choices, read
@@ -792,7 +854,10 @@ function continueDay(P, ctx) {
       ctx.plLastStop = 'blocked'; return;
     }
     if (r.stop === 'interrupted') {
-      if (r.interrupted === 'combat') { ctx.plLastStop = 'walk-combat'; return; }
+      // Caught turning to go, and no fight came of it: a titan's fight is
+      // refused without a muster (titans.js no_solo_titans), so it stands
+      // there cutting you off. Counted; reported 2026-12-18.
+      if (r.interrupted === 'combat') { if (!P.inCombat()) bump(ctx, 'plCaughtNoFight'); ctx.plLastStop = 'walk-combat'; return; }
       bump(ctx, 'plInterrupted'); bump(ctx, 'plInt_' + String(r.interrupted || 'none').replace(/\W+/g, ''));
       if (r.interrupted === 'lost') { P.journeyWalk(true); continue; }
       // Watched and the way out blocked ("Reach the edge first", "No way

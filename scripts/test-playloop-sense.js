@@ -50,9 +50,10 @@ function monsterP(sd, o) {
     status: () => ({ pantryDays: o.days == null ? 4 : o.days }),
     standoffRead: () => sd,
     standoffStrike: () => { calls.push('strike'); return { ok: true }; },
-    standoffGoPlan: () => { calls.push('goplan'); return { kind: 'walk' }; },
-    standoffWalkOut: () => { calls.push('walkout'); return { ok: true }; },
-    standoffMove: (id) => { calls.push('move:' + id); return { ok: true }; },
+    // The way out under its eye: the edge is a walk away until walked (o.go overrides).
+    standoffGoPlan: () => { calls.push('goplan'); return o.go ? o.go(calls) : (calls.includes('walkout') ? { ok: true, kind: 'edge' } : { ok: true, kind: 'walk' }); },
+    standoffWalkOut: () => { calls.push('walkout'); return o.walkOut ? o.walkOut(calls) : { ok: true }; },
+    standoffMove: (id) => { calls.push('move:' + id); return o.move ? o.move(id, calls) : { ok: true }; },
   };
   return P;
 }
@@ -129,6 +130,54 @@ function monsterP(sd, o) {
     ok('it is coming for you: the place is left', S.handleMonster(watched, cw) === 'leave');
     const onWay = monsterP(sd, { days: 1, journey: { kind: 'forage', at: 1, path: [1, 2, 3] } }), co = { plToday: { kind: 'forage', worked: false } };
     ok('on the way, not yet at the place: left', S.handleMonster(onWay, co) === 'leave');
+  }
+  // 3b. Leaving under its eye: only a move the screen draws is pressed.
+  {
+    const caught = { ok: false, kind: 'caught', why: 'Close enough to cut you off' };
+    const sd = (moves) => ({ mid: 'network_limb', aware: 'warning', shown: true, moves: moves.map(id => ({ id })) });
+    // Into cover drawn: taken, and out of its sight the leave is clean.
+    const a = monsterP(sd(['cover']), { go: (c) => c.includes('move:cover') ? { ok: true, kind: 'clean' } : caught }), ca = {};
+    const ra = S.handleMonster(a, ca);
+    ok('caught at the edge, cover drawn: into cover, then leave', ra === 'leave' && a.calls.includes('move:cover') && !a.calls.includes('move:back') && ca.plSlip_cover === 1, JSON.stringify({ ra, calls: a.calls }));
+    // Only Close in drawn (a Herald at 3 paces): Back off is not pressed.
+    const b = monsterP(sd(['close']), { go: () => caught, move: () => ({ ok: false, stop: 'none' }) }), cb = {};
+    const rb = S.handleMonster(b, cb);
+    ok('caught, only Close in drawn: nothing undrawn is pressed, stuck', rb === 'stuck' && !b.calls.some(x => /^move:/.test(x)) && cb.plSlipNone === 1, JSON.stringify({ rb, calls: b.calls }));
+    // The walk to the edge stopped: back off when it is drawn, then read again.
+    const c = monsterP(sd(['back']), { go: (k) => k.includes('move:back') ? { ok: true, kind: 'edge' } : { ok: true, kind: 'walk' }, walkOut: () => ({ ok: false, stop: 'seen' }) }), cc = {};
+    const rc = S.handleMonster(c, cc);
+    ok('the walk out stopped, back off drawn: backed off, then leave', rc === 'leave' && c.calls.indexOf('walkout') < c.calls.indexOf('move:back') && cc.plSlip_back === 1, JSON.stringify({ rc, calls: c.calls }));
+    // Nothing drawn but Close in, the pack chip at 27 of 28 kg: the woods'
+    // pickings are dropped (heaviest first, never food or gear), and at a
+    // lighter pack the edge reads clean.
+    {
+      const inv = [
+        { name: 'Crossbow', kg: 11, units: 1 },
+        { material: 'stick', name: 'Stick', kg: 0.2, units: 1 },
+        { name: 'Acorns', kg: 0.5, units: 4, kcalEach: 100 },
+        { material: 'branch', name: 'Branch', kg: 0.5, units: 20 },
+        { material: 'bark', name: 'Bark strip', kg: 0.3, units: 10 },
+        { material: 'stick', name: 'Stick', kg: 0.2, units: 20, bonded: true },
+      ];
+      const kgOf = () => Math.round(inv.reduce((k, i) => k + i.kg * i.units, 0) * 10) / 10;
+      const e = monsterP(sd(['close']), { go: () => (kgOf() < 21 ? { ok: true, kind: 'edge' } : caught) }), ce = {};
+      const sc = e.st().scholar; sc.inventory = inv;
+      const st0 = e.st;
+      e.st = () => Object.assign(st0(), { scholar: sc });
+      e.status = () => ({ pantryDays: 4, packKg: kgOf(), packCap: 28 });
+      const dropped = [];
+      e.dropItem = (i) => { dropped.push(inv[i].name); inv.splice(i, 1); };
+      const kg0 = kgOf();
+      const re = S.handleMonster(e, ce);
+      ok('cut off, pack 27/28: the woods\' pickings dropped, then leave', kg0 >= 27 && re === 'leave' && ce.plShed === 1 && dropped.length && dropped.every(n => n === 'Branch' || n === 'Bark strip' || n === 'Stick') && inv.some(i => i.name === 'Crossbow') && inv.some(i => i.name === 'Acorns') && inv.some(i => i.bonded) && kgOf() < 21, JSON.stringify({ re, dropped, kg: kgOf(), calls: e.calls }));
+      const f2 = monsterP(sd(['close']), { go: () => caught }), cf2 = {};
+      f2.status = () => ({ pantryDays: 4, packKg: 10, packCap: 28 });
+      f2.dropItem = () => { throw new Error('dropped at a light pack'); };
+      ok('cut off at a light pack: nothing dropped, stuck', S.handleMonster(f2, cf2) === 'stuck' && !cf2.plShed);
+    }
+    // Still cut off after the tries: stuck, counted.
+    const d = monsterP(sd(['back']), { go: () => caught }), cd = {};
+    ok('still cut off after the tries: stuck', S.handleMonster(d, cd) === 'stuck' && cd.plSlipStill === 1 && d.calls.filter(x => x === 'move:back').length === 3, JSON.stringify(d.calls));
   }
   // 4. Fishing.
   {
