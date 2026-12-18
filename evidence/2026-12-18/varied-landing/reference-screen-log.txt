@@ -1,0 +1,29 @@
+goals: 11 goals, 136 runs, par 3, varied landing
+  20/136 runs, 361s
+  40/136 runs, 553s
+  60/136 runs, 747s
+  80/136 runs, 930s
+  100/136 runs, 1107s
+  120/136 runs, 1344s
+
+goal                         met   by policy
+food-limits                  yes   capable:yes {"hungryShare":0.076,"residentDaysGain":0.088,"lostSaved":2,"aliveGain":2.063}  playloop:yes {"hungryShare":0.081,"residentDaysGain":0.263,"lostSaved":5,"aliveGain":2.438}
+food-solution-power          NO    capable:no {"spearman":-0.25,"meanIntakePerResidentDay":314.809,"meanPowerPerResident":5.95}  playloop:yes {"spearman":0.5,"meanIntakePerResidentDay":71.486,"meanPowerPerResident":1.338}
+skills-make-or-break         yes   capable:yes {"residentDaysLoss":0.116,"lostMore":3,"aliveLoss":1.188,"lostNone":7,"lostCut":10}  playloop:yes {"residentDaysLoss":0.273,"lostMore":0,"aliveLoss":0.313,"lostNone":15,"lostCut":15}
+abilities-make-or-break      NO    capable:no {"residentDaysLoss":0.022,"lostMore":1,"aliveLoss":0.438,"lostNone":7,"lostCut":8}  playloop:no {"residentDaysLoss":-0.077,"lostMore":-1,"aliveLoss":0.063,"lostNone":15,"lostCut":14}
+abilities-used               NO    capable:no {"playerUsedShare":0.8,"playerHeld":25,"villagerUsedShare":0.111,"villagerHeld":36,"playerNeverUsed":["iron_stomach","long_table","molt","stoke","trophy_room"],"villagerNeverUsed":["aegis_link","bird_strike","blink","bribe","cheese_wheel","coin_guard","foresight","freeze_tag","gravity_well","green_thumb","green_whisper","iron_stomach","landslide","leech","live_broadcast","long_table","mending_hands","molt","pack_hunt","rage","raise_earth","retribution","second_wind","static_toss","stoke","switcheroo","the_crowd_moves","trophy_room","turncoat","unbreakable","war_cry","water_breathing"]}  playloop:no {"playerUsedShare":0.75,"playerHeld":12,"villagerUsedShare":0.036,"villagerHeld":28,"playerNeverUsed":["iron_stomach","long_table","trophy_room"],"villagerNeverUsed":["aegis_link","bird_strike","blink","bribe","cheese_wheel","coin_guard","fear_aura","freeze_tag","green_thumb","green_whisper","iron_stomach","landslide","live_broadcast","long_table","mending_hands","pack_hunt","pocket_sand","rage","raise_earth","retribution","second_wind","static_toss","the_crowd_moves","trade_of_blows","trophy_room","unbreakable","war_cry"]}
+builds-gained                yes   capable:yes {"pathShare":1,"paths":10,"missing":[]}  playloop:yes {"pathShare":1,"paths":10,"missing":[]}
+villagers-own-paths          NO    capable:yes {"villagers":171,"grewShare":0.895,"topGoal":"lead","topGoalShare":0.099,"villagers30to49":22,"grewShare30to49":0.682,"villagers50plus":149,"grewShare50plus":0.926}  playloop:no {"villagers":120,"grewShare":0.542,"topGoal":"protect","topGoalShare":0.1,"villagers30to49":46,"grewShare30to49":0.413,"villagers50plus":74,"grewShare50plus":0.622}
+selfishness-by-personality   NO    capable:no {"generous":70,"selfish":37,"generousWorkPerDay":414.381,"selfishWorkPerDay":539.993,"ratio":0.767}  playloop:no {"generous":76,"selfish":38,"generousWorkPerDay":376.768,"selfishWorkPerDay":442.907,"ratio":0.851}
+gardens-worth-it             yes   capable:yes {"gardenKcal":583400,"gardenWorkDays":153.076,"gardenKcalPerDay":3811.191,"forageKcalPerDay":820.167,"ratio":4.647,"harvests":47,"bedsDiedToWeeds":62,"casts":{"player":344,"keeper":0,"other":0}}  playloop:yes {"gardenKcal":119835,"gardenWorkDays":122.667,"gardenKcalPerDay":976.916,"forageKcalPerDay":894.335,"ratio":1.092,"harvests":168,"bedsDiedToWeeds":0,"casts":{"player":580,"keeper":0,"other":0}}
+info-both-ways               yes   playloop:yes {"runShare":1,"heardPer10":7.153,"toldPer10":11.91}
+run-length                   yes   capable:yes {"meanEndDay":105.375,"ended":7,"runs":8,"capped":1}
+
+Varied landing, by start season and region (arm none): runs, Havens lost, won, mean last day, runs with a lean day
+  capable by season: dry 10 (lost 8, won 0, day 75, lean 4); wet 3 (lost 0, won 0, day 128, lean 0); summer 3 (lost 0, won 0, day 102, lean 0); fall 3 (lost 3, won 0, day 76, lean 1); spring 3 (lost 0, won 0, day 91, lean 1); cool 2 (lost 2, won 0, day 78, lean 2)
+  capable by region: sa_amazon 6 (lost 4, won 0, day 91, lean 0); africa_sahel_savanna 5 (lost 4, won 0, day 59, lean 4); south_asia 4 (lost 2, won 0, day 113, lean 2); na_eastern_woodlands 4 (lost 0, won 0, day 99, lean 0); east_asia 3 (lost 2, won 0, day 89, lean 0); eu_temperate 2 (lost 1, won 0, day 73, lean 2)
+  playloop by season: dry 6 (lost 6, won 0, day 42, lean 3); spring 3 (lost 3, won 0, day 65, lean 1); wet 2 (lost 2, won 0, day 52, lean 0); summer 2 (lost 1, won 0, day 101, lean 0); fall 2 (lost 2, won 0, day 82, lean 1); cool 1 (lost 1, won 0, day 73, lean 1)
+  playloop by region: africa_sahel_savanna 4 (lost 4, won 0, day 29, lean 3); sa_amazon 3 (lost 3, won 0, day 69, lean 0); na_eastern_woodlands 3 (lost 2, won 0, day 89, lean 0); south_asia 2 (lost 2, won 0, day 55, lean 1); east_asia 2 (lost 2, won 0, day 70, lean 0); eu_temperate 2 (lost 2, won 0, day 77, lean 2)
+baseline written: scripts\goals-baseline-varied.json
+
+1486s
