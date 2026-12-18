@@ -58,7 +58,7 @@ async function main() {
   const encSrc = fs.readFileSync(path.join(H.ROOT, 'src/js/encounters.js'), 'utf8');
   const apSrc = fs.readFileSync(path.join(H.ROOT, 'src/js/alienPlayers.js'), 'utf8');
   const tbAlienTurn = encSrc.slice(encSrc.indexOf('G.tbAlienTurn = function'));
-  assert(tbAlienTurn.indexOf('apMaybeBeamAttack(m)') !== -1,
+  assert(tbAlienTurn.indexOf('apMaybeBeamAttack(m, t)') !== -1 && tbAlienTurn.indexOf('apFireBeam(m)') !== -1,
     'tbAlienTurn rolls the beam (replaces the strike)');
   assert(apSrc.indexOf('var _tbAfterBeam') === -1,
     'the post-turn bonus-beam tbAfterPlayerAction wrap is gone');
@@ -71,8 +71,10 @@ async function main() {
   for (const seed of SEEDS) {
     prime();
     Game.apRevealAlien('vex_marlowe', 'test');
-    const pF = { key: 'p', alive: true, hp: 100, maxHp: 100, name: 'You' };
-    const aF = { key: 'ap_vex_marlowe', kind: 'hostile', alienPid: 'vex_marlowe', alive: true, fled: false, _enraged: false };
+    // Round 6: raised at the player one turn (apMaybeBeamAttack), fired
+    // down that lane the next (apFireBeam).
+    const pF = { key: 'p', kind: 'player', alive: true, hp: 100, maxHp: 100, name: 'You', mx: 4, my: 2 }; // adjacent: no ground between
+    const aF = { key: 'ap_vex_marlowe', kind: 'hostile', alienPid: 'vex_marlowe', alive: true, fled: false, _enraged: false, mx: 4, my: 1 };
     Game.tbfight = { fighters: [pF, aF], over: false, _beamCooldown: 0 };
     H.clearLog();
     // One reset, then repeated rolls (the LCG's consecutive seeds are
@@ -86,6 +88,8 @@ async function main() {
       tries++;
     }
     assert(fired, 'seed ' + seed + ': beam fires within 60 seeded rolls');
+    assert(pF.hp === 100, 'seed ' + seed + ': the raise alone hurts no one (hp ' + pF.hp + ')');
+    Game.apFireBeam(aF);
     assert(pF.hp < 100, 'seed ' + seed + ': beam damage actually lands (hp ' + pF.hp + ')');
     assert(Game.tbfight._beamCooldown === 3, 'seed ' + seed + ': cooldown set to 3 on fire');
     const again = Game.apMaybeBeamAttack(aF);
@@ -101,8 +105,8 @@ async function main() {
   for (const seed of SEEDS) {
     prime();
     // NOT revealed: ap.known empty
-    const pF = { key: 'p', alive: true, hp: 100, maxHp: 100, name: 'You' };
-    const aF = { key: 'ap_vex_marlowe', kind: 'hostile', alienPid: 'vex_marlowe', alive: true, fled: false, _enraged: false };
+    const pF = { key: 'p', kind: 'player', alive: true, hp: 100, maxHp: 100, name: 'You', mx: 4, my: 2 }; // adjacent: no ground between
+    const aF = { key: 'ap_vex_marlowe', kind: 'hostile', alienPid: 'vex_marlowe', alive: true, fled: false, _enraged: false, mx: 4, my: 1 };
     Game.tbfight = { fighters: [pF, aF], over: false, _beamCooldown: 0 };
     H.clearLog();
     RNG.reset(seed);
@@ -114,6 +118,7 @@ async function main() {
       tries++;
     }
     assert(fired, 'seed ' + seed + ': beam fires pre-reveal within 60 rolls');
+    Game.apFireBeam(aF);
     const said = H.sayText();
     assert(!/Vex/.test(said) && !/phase lance/i.test(said),
       'seed ' + seed + ': pre-reveal telegraph names no one ("' + said.split('\n')[0] + '")');
@@ -143,10 +148,18 @@ async function main() {
     // counter hits 4, dodging the every-3rd-turn heavy declare.)
     aF.apTurns = 3;
     const pF = Game.tbFighter('p');
+    // Beside it: a clear line (round 6: no line, no raise).
+    pF.mx = aF.mx; pF.my = aF.my + (aF.my < 8 ? 1 : -1);
     const hp0 = pF.hp;
     const realR = Math.random;
     Math.random = () => 0.0; // force the 40% sadistic roll to fire
     H.clearLog();
+    Game.tbAlienTurn(aF);
+    // The raise is the whole turn: no hit yet, the lane is pointed at you.
+    assert(pF.hp === hp0 && aF.telegraph && aF.telegraph.kind === 'apBeam', 'seed ' + seed + ': the beam is raised, not fired, on that turn (hp ' + hp0 + ' -> ' + pF.hp + ')');
+    // Standing in its lane (its first square: no ground between), the next
+    // alien turn fires it.
+    pF.mx = aF.telegraph.cells[0].cx; pF.my = aF.telegraph.cells[0].cy;
     Game.tbAlienTurn(aF);
     Math.random = realR;
     assert(pF.hp < hp0, 'seed ' + seed + ': turn 2 beam replaces the strike (hp ' + hp0 + ' -> ' + pF.hp + ')');

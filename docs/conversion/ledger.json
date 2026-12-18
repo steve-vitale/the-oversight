@@ -414,10 +414,10 @@
    "why": "Out of a fight, a person's own actions (the classic ability bar's explore, field and camp entries: occupation skills, learned skills, System abilities) are offered on the place and Haven screens (journeys placeSkillActions/placeSkillDo, 2026-12-15). Fights' ability buttons are the classic grid's (C11); social actions belong to the conversation (C12); targeted ones stay in the classic bar."
   },
   "alienPlayers": {
-   "status": "engine",
+   "status": "partial",
    "work": "C2",
-   "disposition": "keep",
-   "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
+   "disposition": "convert",
+   "why": "Its rules run every day whatever the screen. A stranger is now met in the play loop's standoff (seen coming at the edge of the place; leave, hide, talk or strike first: strangerSight/strangerHere, review 2026-12-17); their fight and the rest of the alien-player life (playground, reveals) still play on the classic screens."
   },
   "audio-registry": {
    "status": "infrastructure",
@@ -910,10 +910,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "party": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "The party's noise and trail reach the play loop: the standoff reads how far off a group is noticed and warned (noiseReachOf), and monsters follow a group's trail to the place you are (review 2026-12-17). Inviting, dismissing and the party panel are still reached only through the classic view; port those decisions; content and rules stay."
   },
   "party-bond": {
    "status": "engine",

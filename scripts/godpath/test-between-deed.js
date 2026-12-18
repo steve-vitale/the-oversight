@@ -17,7 +17,8 @@ const K=require('./lib'),T=K.reporter('between-deed');
  fresh();fight('moderator',true);escape();T.ok('the door or barrier does not credit companions left outside',!!book()&&!book(id));
  fresh();fight('moderator',true);n.hp=1;n.ai='cautious';const fled=G.tbVillagerReactiveFlee(n,5);T.ok('a real NPC reactive retreat is an individual escape',fled&&n.fled&&book(id)?.monster==='moderator'&&!book());
  fresh();fight('moderator',true);n.hp=1;n.ai='cautious';f.noFlee=true;G.tbVillagerReactiveFlee(n,5);T.ok('sealed NPC flight is refused with no receipt',!n.fled&&!book(id));
- function field(opts={},body={hp:160,maxHp:160}){fresh();s.abilities=[];G.getPerson(id).items=[];G.getPerson(id).equipped={};v.npcAbilities[id]=[];return G.fieldFight(id,G.data.monsters.find(x=>x.id==='moderator'),body,{rng:()=>0.1,...opts});}
+ // Design change 2026-12-17 (dice census): seeing it first is built-up wariness, not a coin; an awareness scene is prepared by its cause, a villager already on edge.
+function field(opts={},body={hp:160,maxHp:160}){fresh();s.abilities=[];G.getPerson(id).items=[];G.getPerson(id).equipped={};v.npcAbilities[id]=[];if(opts.awareness){const ag=G.agencyOf(id);(ag.wary||(ag.wary={}))[id]=0.99;}return G.fieldFight(id,G.data.monsters.find(x=>x.id==='moderator'),body,{rng:()=>0.1,...opts});}
  let r=field({awareness:true,rng:()=>0});T.ok('real pre-contact evasion avoids the larger living foe',r.outcome==='evade'&&r.vHpLeft>0&&r.mHpLeft===160);T.ok('a real field evade belongs to its NPC',book(id)?.scene==='field'&&book(id)?.via==='evade'&&!book());
  r=field({awareness:true,noFlee:true,rng:()=>0});T.ok('a sealed field label cannot mint an escape deed',!book(id));
  r=field({awareness:true,rng:()=>0},{hp:159,maxHp:160});T.ok('an already wounded opening cannot invent fresh encounter evidence',!book(id));
