@@ -5187,6 +5187,90 @@
     }
    ],
    "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-trip-ignores-trust",
+   "area": "food",
+   "why": "a wary village leaves its trip materials by the stash too; test-survival-gift-causes.js must see a wary village keep what its trips handle",
+   "file": "src/js/storage.js",
+   "find": "    if (this.villageTrustLevel() !== 'open') return null;\n    const got = {};",
+   "replace": "    const got = {};",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-care-package-rolls",
+   "area": "food",
+   "why": "the fan club's care package goes back to a 25% roll a day; test-survival-gift-causes.js must see nothing sent before 6 favor is seen, with Math.random at 0",
+   "file": "src/js/alienPlayers.js",
+   "find": "if ((ap.seenSincePackage || 0) >= 6) this.apCarePackage();",
+   "replace": "if (Math.random() < 0.25) this.apCarePackage();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-dead-drop-blind",
+   "area": "food",
+   "why": "the dead drop no longer waits for a day the watchers saw you go without; test-survival-gift-causes.js must see no drop for a fed, whole, watered player",
+   "file": "src/js/alienPlayers.js",
+   "find": "      if (!want0) return false;",
+   "replace": "      if (false) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-persona-repeats",
+   "area": "food",
+   "why": "a persona sends again without a new meeting; test-survival-gift-causes.js must see no second package until they have met you again",
+   "file": "src/js/alienPlayers.js",
+   "find": "(mr.encounters || 0) > (mr.encountersAtPackage || 0)",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-alien-loot-rolls",
+   "area": "food",
+   "why": "alien loot goes back to a roll per carcass; test-survival-gift-causes.js must see a 0.25 kind give its find on the 2nd and 6th carcass whatever Math.random returns",
+   "file": "src/js/game.js",
+   "find": "if (!this.tallyCause('loot', lootKey, loot.chance)) return null;",
+   "replace": "if (Math.random() >= loot.chance) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "gift-aid-offer-first-hard-day",
+   "area": "food",
+   "why": "a rich neighbour offers aid on the first hard day instead of after three in a row; test-survival-gift-causes.js must see the offer on the 3rd",
+   "file": "src/js/safetynets.js",
+   "find": "if (rich && st.aidStruggleDays >= 3) {",
+   "replace": "if (rich && st.aidStruggleDays >= 1) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-survival-gift-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
   }
  ]
 }

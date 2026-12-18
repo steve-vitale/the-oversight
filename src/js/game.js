@@ -18088,6 +18088,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // They come home. Foragers bring food. Explorers bring news.
             this.npcSetNode(rid, hx, hy);
             delete v.away[rid];
+            // HANDLED MATERIALS (w5 2026-12-17): what the trip handled comes
+            // home with them (storage.js); the stash's real inflow.
+            try { if (this.villagerBringsMaterials) this.villagerBringsMaterials(rid, away); } catch (eM) { console.warn('[stash] trip materials', eM); }
             const first = this.displayName(rid);
             // HURT-RETURN (sim-hurthome-fix-a): when the hurt check, not
             // the clock, brings them home, say so — the old return lines
@@ -35063,11 +35066,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (r.load >= 1 - 1e-9) { r.load = Math.max(0, r.load - 1); return true; }
       return false;
     },
+    // clearBodyLoad: the cause is gone (a wound closed, a tick came off);
+    // the next exposure starts a new load.
     clearBodyLoad(who, route) {
       const B = this.state.bodyLoad;
       const rec = B && B[this.bodyKey(who)];
-    // clearBodyLoad: the cause is gone (a wound closed, a tick came off);
-    // the next exposure starts a new load.
       if (rec && rec[route]) delete rec[route];
     },
     // CAUSE TALLY (w5 2026-12-17): the shared counter behind outcomes that
@@ -49044,7 +49047,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // through the campaign prize path, not carcass loot ("The Network
       // drops nothing. The key is the prize."). Do not "fix" the zero.
       if (!loot || !(loot.chance > 0)) return null;
-      if (Math.random() >= loot.chance) return null;
+      // SEARCHED, NOT ROLLED (w5 2026-12-17): each carcass of a kind you
+      // open teaches where that kind keeps what it carries; the find comes
+      // when that practice adds up (loot.chance a carcass). A prize with
+      // no carcass (contest, event, trade) is the show paying its share
+      // of the wins it aired, counted per source. Which tier it is stays
+      // the variation below.
+      const lootKey = (mdef && mdef.id) || ('src:' + (loot.rewardSource || '?'));
+      if (!this.tallyCause('loot', lootKey, loot.chance)) return null;
       const wave = mdef.wave || 1;
       let maxTier = loot.tier || 1;
       const isVeteran = fighter && (fighter.veteranVariant || fighter.veteran);

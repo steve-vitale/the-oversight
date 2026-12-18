@@ -25,6 +25,7 @@
 //   - stashState()
 //   - stashHtml()
 //   - stashLog()
+//   - villagerBringsMaterials(vid, away): what a returning villager's trip handled goes by the stash (w5 2026-12-17)
 //   - stashLedgerText()
 //   - _stashLedgers(vid)
 //   - _stashItemLedgers(vid, section)
@@ -1261,6 +1262,56 @@
     },
   };
 
+  // HANDLED MATERIALS (w5 2026-12-17): a trip brings home what it handled.
+  // The ground they went to decides it: woods give bark stripped from
+  // deadfall and a branch, and a log from a grove's old trees or when the
+  // trip was a haul or an expedition (hands for carrying); brush and trail
+  // edges give vine and a branch, wet ground gives vine (reed and creeper),
+  // and a hunt that found its quarry gives the hide. Water runs and visits
+  // carry nothing back. Only an OPEN village leaves it by the stash; a
+  // wary one keeps it. The amounts are set by simulation against the old
+  // gift's mix (evidence/2026-12-17/dice-conversions).
+  const TRIP_MATERIALS = {
+    forest_floor: { bark: 1, branch: 1 }, grove: { bark: 1, branch: 1, wood: 1 },
+    thicket: { vine: 1, branch: 1 }, trail_edge: { vine: 1, branch: 1 },
+    wetland: { vine: 1 }, creek: { vine: 1 },
+  };
+  const CARRY_PURPOSES = { haul: 1, expedition: 1 };
+  methods.villagerBringsMaterials = function villagerBringsMaterials(vid, away) {
+    if (!away || !vid || away.purpose === 'leave') return null;
+    const v = this.state.village || {};
+    if (!(v.roster || []).includes(vid)) return null;
+    if (this.villageTrustLevel() !== 'open') return null;
+    const got = {};
+    let t = null;
+    try { t = this.tileAt(away.nx, away.ny); } catch (e) { console.warn('[stash] trip tile', e); }
+    const mix = (t && TRIP_MATERIALS[t.type]) || null;
+    if (mix && (away.purpose === 'forage' || away.purpose === 'explore' || away.purpose === 'expedition' || away.purpose === 'haul' || away.purpose === 'traps')) {
+      for (const [m, n] of Object.entries(mix)) got[m] = (got[m] || 0) + n;
+      if (t.type === 'forest_floor' && CARRY_PURPOSES[away.purpose]) got.wood = (got.wood || 0) + 1;
+    }
+    if (away.purpose === 'hunt') {
+      let o = null;
+      try { o = this.objOf ? this.objOf(vid) : null; } catch (e) { console.warn('[stash] hunt objective', e); }
+      if (!(o && o.huntEmptyDrop)) got.hide = (got.hide || 0) + 1;
+    }
+    const mats = Object.keys(got).filter(m => MAT_DEFS[m] && got[m] > 0);
+    if (!mats.length) return null;
+    const st = this.stashState();
+    for (const m of mats) {
+      st.materials[m] = (st.materials[m] || 0) + got[m];
+      this.stashLog('give', MAT_DEFS[m].name, got[m], vid);
+      // HIDE-HANDLED (gapscomp-hide 2026-10-30): carrying a hide home
+      // teaches hide_armor L1, the NPC analogue of the player's beat.
+      if (m === 'hide') { try { if (this.noteNpcHideHandled) this.noteNpcHideHandled(vid); } catch (e) { console.warn('[stash] hide handled', e); } }
+    }
+    if (this.map && this.map.px === (v.px ?? 4) && this.map.py === (v.py ?? 4)) {
+      const first = this.firstRef(vid);
+      this.say(`${first} leaves ${mats.map(m => got[m] + ' ' + matName(m, got[m])).join(', ')} by the stash on the way in. No announcement. That's how it works here.`);
+    }
+    return got;
+  };
+
   Object.assign(Game, methods);
 
   // ---- wrap cutTree: tool prerequisite. No axe, no felling. ----
@@ -1326,7 +1377,11 @@
       const roster = (v.roster || []).filter(id => id !== this.state.scholar.villagerId);
       const lvl = this.villageTrustLevel();
       const st = this.stashState();
-      // OPEN village: people contribute. Someone leaves wood by the pile.
+      // OPEN village: people contribute what their trips handled
+      // (villagerBringsMaterials, called when a villager comes home in
+      // npcNodeTravel). The old 6%-per-batch gift from nowhere is gone
+      // (w5 2026-12-17, Steve: "ver few things in this should be 'dice3
+      // driven"); its history is kept below for the mix it was tuned to.
       // ARMOR-CRAFT INFLOW (tackle-armor-r2 2026-10-28, port of the
       // 2026-10-27 fix that never landed): villagers bring home what they
       // handle — bark from trees, vine from bushes, hide from game — not
@@ -1343,27 +1398,7 @@
       // the binding material — the only recipe needing 3 of one unit — and
       // its slow random arrival raced knower mortality: in the r2 band a
       // village's bark reached 3 only after its last bark-wearer died.
-      if (lvl === 'open' && roster.length && Math.random() < 0.06) {
-        const giver = roster[Math.floor(Math.random() * roster.length)];
-        const _roll = Math.random();
-        const mat = _roll < 0.35 ? 'branch' : _roll < 0.55 ? 'wood' : _roll < 0.85 ? 'bark' : _roll < 0.95 ? 'vine' : 'hide';
-        const n = 1 + Math.floor(Math.random() * 3);
-        st.materials[mat] = (st.materials[mat] || 0) + n;
-        this.stashLog('give', MAT_DEFS[mat].name, n, giver);
-        // HIDE-HANDLED (gapscomp-hide 2026-10-30): the giver carried this
-        // hide home — handling the material teaches hide_armor L1, the NPC
-        // analogue of the player's hide-handling beat. Without this record
-        // the NPC craft beat could never know hide: its only knowledge
-        // source was wearing a piece nobody had ever made. Guarded so a
-        // recording failure can never break the inflow wrap.
-        try { if (mat === 'hide' && this.noteNpcHideHandled) this.noteNpcHideHandled(giver); } catch (e) {}
-        if (Math.random() < 0.5) {
-          // firstRef: "A left 2 branches..." reads as a bug; the descriptor
-          // ("the woman in her 30s") lets the player recognize the giver.
-          const first = this.firstRef(giver);
-          this.say(`${first} left ${n} ${matName(mat, n)} by the stash. No announcement. That's how it works here.`);
-        }
-      }
+
       // CLOSED village: the pile gets skimmed. The ledger notices, even if no one saw.
       if (lvl === 'closed' && roster.length && Math.random() < 0.05) {
         const mats = MAT_IDS.filter(m => (st.materials[m] || 0) > 0);

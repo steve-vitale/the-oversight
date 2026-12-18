@@ -1305,6 +1305,10 @@
       // Legacy mirror stays in sync (direct readers of
       // state.alienPlayers.favor keep working).
       this.apSyncFavor();
+      // WHAT THE WATCHERS SAW (w5 2026-12-17): every favor the crowd gives
+      // is something it saw you do; the fan club's care package goes out
+      // once enough has been seen since the last one (apDailyTick).
+      if (n > 0) ap.seenSincePackage = (ap.seenSincePackage || 0) + n;
       if (why && Math.abs(n) >= 3 && this.state.systemArrived) {
         var dir = n > 0 ? '📈' : '📉';
         this.sysSay(dir + ' ' + this.apClubName(L) + ' ' + (n > 0 ? '+' : '') + n + ' — ' + why + ' (favor: ' + ap.fanClubs[L] + ')');
@@ -1399,6 +1403,7 @@
       if (day - (ap.lastPackageDay || -999) < 4) return false; // max 1 per 4 days
 
       ap.lastPackageDay = day;
+      ap.seenSincePackage = 0;
       // Package quality scales with favor
       var tier = this.broadcastRewardTier ? this.broadcastRewardTier('player') : (favor >= 70 ? 3 : favor >= 40 ? 2 : 1);
       // WACKY, NEVER DINNER (canon; break-it fame-seeker 2026-10-10): the
@@ -1517,7 +1522,13 @@
         if (per.id === 'wren' || (ap.met[per.id] && ap.met[per.id].bond > 0)) { helper = per; break; }
       }
       if (!helper) return false;
-      if (Math.random() > 0.5) return false; // they're careful
+      // WATCHING YOU GO WITHOUT (w5 2026-12-17; no roll): a deniable
+      // bundle is left when they have watched you end a day hungry, hurt
+      // or parched, and not otherwise.
+      var s0 = this.state.scholar || {};
+      var cap0 = this.kcalCap ? this.kcalCap() : 2400;
+      var want0 = (s0.kcal || 0) < cap0 * 0.5 || (s0.health == null ? 100 : s0.health) < 60 || (s0.hydration == null ? 100 : s0.hydration) < 40;
+      if (!want0) return false;
 
       ap.lastDropDay = day;
       var li = helper.helpLines && helper.helpLines.length
@@ -1557,7 +1568,9 @@
       try {
         if (helper.id === 'wren') {
           ap.wrenDrops = (ap.wrenDrops || 0) + 1;
-          if (ap.wrenDrops >= 3 && !ap.known.wren && Math.random() < 0.25) {
+          // SPOTTED (w5 2026-12-17): by her sixth drop you have learned
+          // where she leaves them, and you see her go.
+          if (ap.wrenDrops >= 6 && !ap.known.wren) {
             var wIntro = (helper.introLines && helper.introLines[0]) || '"...don\'t react."';
             this.say('👁 ' + wIntro);
             this.apRevealAlien('wren', 'you spotted her leaving a cache');
@@ -1665,7 +1678,9 @@
       try { this.apDeadDrop(); } catch (e) {}
       try { this.apFeedMessage(); } catch (e) {}
       // Care packages are rarer — check every day, gate inside
-      try { if (Math.random() < 0.25) this.apCarePackage(); } catch (e) {}
+      // WHAT THE WATCHERS SAW (w5 2026-12-17, no roll): the club ships
+      // once it has seen 6 favor's worth of you since its last package.
+      try { if ((ap.seenSincePackage || 0) >= 6) this.apCarePackage(); } catch (e) { console.warn('[alien] care package', e); }
       // CLUB BOONS (audit-shows 2026-10-09): canon says clubs "vote" —
       // a loud club (lane >= 25) votes you small favors. Max 1 per 5 days.
       try { this.apClubBoon(); } catch (e) {}
@@ -1674,7 +1689,7 @@
       // Deep integration ticks
       try { this.apVillageGossip(); } catch (e) {}
       try { this.apContactWarning(); } catch (e) {}
-      try { if (Math.random() < 0.2) this.apPersonaPackage(); } catch (e) {}
+      try { this.apPersonaPackage(); } catch (e) { console.warn('[alien] persona package', e); }
       try { this.apEventFeed(); } catch (e) {}
       // Try to establish a contacted villager
       try { this.apContactedVillager(); } catch (e) {}
@@ -1816,19 +1831,23 @@
       var ap = this.apState();
       var day = (this.state.scholar || {}).day || 1;
       if (day - (ap.lastPersonaPackageDay || -999) < 6) return false; // LIMIT
-      if (Math.random() > 0.3) return false;
 
-      // Pick a persona who knows you
+      // WHO SAW YOU (w5 2026-12-17, no roll): a persona sends a package
+      // after meeting you again since its last one; the most recent
+      // meeting sends first (then the one who has met you most).
       var candidates = [];
       for (var pid in ap.met) {
-        if (ap.met[pid].encounters >= 1 && !this.apIsDead(pid)) candidates.push(pid);
+        var mr = ap.met[pid];
+        if (mr.encounters >= 1 && !this.apIsDead(pid) && (mr.encounters || 0) > (mr.encountersAtPackage || 0)) candidates.push(pid);
       }
       if (!candidates.length) return false;
-      var pid = candidates[Math.floor(Math.random() * candidates.length)];
+      candidates.sort(function (a, b) { return ((ap.met[b].lastDay || 0) - (ap.met[a].lastDay || 0)) || ((ap.met[b].encounters || 0) - (ap.met[a].encounters || 0)); });
+      var pid = candidates[0];
       var per = this.apPersona(pid);
       if (!per) return false;
 
       ap.lastPersonaPackageDay = day;
+      ap.met[pid].encountersAtPackage = ap.met[pid].encounters || 0;
 
       if (per.disposition === 'sadistic') {
         // CRUEL GIFT: looks helpful, isn't — it's real AND it's a tracker.

@@ -110,12 +110,25 @@ function runBatches(n) {
   for (const id of npcIds()) Game.state.village.trust[id] = 30;
   ok('trust 30 reads wary', Game.villageTrustLevel() === 'wary', Game.villageTrustLevel());
   const rw = runBatches(5 * 16);
+  // CONTRIBUTIONS COME FROM TRIPS (w5 2026-12-17): the 6%-a-batch gift is
+  // gone; a villager coming home from the woods leaves what the trip
+  // handled (villagerBringsMaterials, called on the return in
+  // npcNodeTravel). Drive that return directly at a wooded tile.
+  let woods = null;
+  for (let y = 0; y < Game.map.tiles.length && !woods; y++) for (let x = 0; x < Game.map.tiles[y].length; x++) {
+    const tt = Game.map.tiles[y][x];
+    if (tt && /^(forest|forest_floor|grove|bigtree)$/.test(tt.type)) { woods = { x, y }; break; }
+  }
+  ok('the map has woods to forage in', !!woods);
+  const tripHome = () => npcIds().slice(0, 3).map(id => Game.villagerBringsMaterials(id, { purpose: 'forage', nx: woods.x, ny: woods.y })).filter(Boolean).length;
+  rw.contribs += tripHome();
   console.log(`  wary 5 days: skims=${rw.skims}, contributions=${rw.contribs}`);
   ok('wary: no skims', rw.skims === 0, String(rw.skims));
   ok('wary: no contributions (dead zone)', rw.contribs === 0, String(rw.contribs));
   for (const id of npcIds()) Game.state.village.trust[id] = 60;
   ok('trust 60 reads open', Game.villageTrustLevel() === 'open', Game.villageTrustLevel());
   const ro = runBatches(10 * 16);
+  ro.contribs += tripHome();
   const stOpen = Game.stashState();
   const gaveLines = stOpen.ledger.filter(e => e.kind === 'give' && e.vid && e.vid !== ME());
   console.log(`  open 10 days: skims=${ro.skims}, contributions=${ro.contribs}, npc give entries=${gaveLines.length}`);

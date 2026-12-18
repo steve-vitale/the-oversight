@@ -1195,7 +1195,10 @@
       if (st.aidKnown) return null;
       if (_day(this) < 3) return null;
       if (!_links(this).length) return null;
-      if (R() >= 0.2) return null;
+      // WORD WITH THE TRADERS (w5 2026-12-17, no roll): five days of having
+      // a link is five days of traders' talk; on the fifth you have heard.
+      st.aidHeardDays = (st.aidHeardDays || 0) + 1;
+      if (st.aidHeardDays < 5) return null;
       var ovs = [];
       try { ovs = (st.otherVillages || []).filter(function (v) { return v.generated; }); } catch (e) {}
       var a = ovs.length ? ovs[Math.floor(R() * ovs.length)] : null;
@@ -1305,6 +1308,9 @@
       try {
         if (!st.pendingAidOffer && (st.aidOfferCdDay || -99) + 5 <= day) {
           var sg = this.aidQuestStruggle();
+          // WORD TRAVELS (w5 2026-12-17, no roll): a rich neighbour hears
+          // after three hard days in a row.
+          st.aidStruggleDays = sg.struggling ? (st.aidStruggleDays || 0) + 1 : 0;
           if (sg.struggling) {
             var rich = null;
             var links = _links(this);
@@ -1315,7 +1321,8 @@
               try { ov = this._otherVillage(lid); } catch (e) {}
               if (ov && (ov.pantryKcal || 0) > 20000 && (!rich || (ov.pantryKcal || 0) > (rich.pantryKcal || 0))) rich = ov;
             }
-            if (rich && R() < 0.35) {
+            if (rich && st.aidStruggleDays >= 3) {
+              st.aidStruggleDays = 0;
               st.aidOfferCdDay = day;
               var face = _face(this, rich.id);
               var amt = 1500 + Math.floor(R() * 1500);
