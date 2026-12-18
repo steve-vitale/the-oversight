@@ -116,7 +116,25 @@ Arm: playloop on seeds 33001-33008, the dawn never offering a forage or hunt day
     - Unknown-food presses barely moved (test 146 to 136), as intended: those decisions stay the bearer's.
     - The playloop day budget is flat (30.38 to 30.81 presses a day; chores 12.07 to 11.66, decisions 18.31 to 19.15): other presses replaced the counter's in runs that went differently.
   - **What it costs residents.** A one-seed census (`scratch/hands1.js`, seed 33005, 60 days): the hands held 2 resident parts for playloop, 1 for naive and 0 for capable. Capable barely uses the counter (2 shells, 5 shelvings).
-  - **Why outcomes moved.** They moved in every policy, capable included (Havens kept 2/8 before, 0/8 after; median days 100 to 93), though the hands barely touched capable's runs (capable is the same in chores3 and chores4: it never uses the bearer's ask). That is the run diverging, not the hands' work; on 8 seeds it cannot be read as an effect either way. playloop: wins 4 before, 2 after (4, 2, 3 and 2 across the four panels), Havens kept 75% to 50%, median days 137.5 to 106.5. The gate is goals-eval (screen 16 / confirm 64), below.
+  - **Why outcomes moved.** They moved in every policy, capable included (Havens kept 2/8 before, 0/8 after; median days 100 to 93), though the hands barely touched capable's runs (capable is the same in chores3 and chores4: it never uses the bearer's ask). That is the run diverging, not the hands' work; on 8 seeds it cannot be read as an effect either way. playloop: wins 4 before, 2 after (4, 2, 3 and 2 across the four panels), Havens kept 75% to 50%, median days 137.5 to 106.5. The same-tree A/B and goals-eval (screen 16 / confirm 64), below, are the readings that count.
+  - **Hands on or off, one tree** (the clean comparison). The panels above compare trees, so they mix C with chaos. This one runs the same tree, `a29746dd4`, twice on 16 fresh non-goal seeds (34001-34016, playloop and capable, fixed landing, 150 days). The off arm's only change is the default mode, "leave the counter to me" (a scratch patch, uncommitted). Summary: `ab-hands-34001-34016.json.gz`; raw output in `D:/owtmp/w13/ab-on` and `ab-off`.
+
+    | 16 seeds | Hands off | Hands on |
+    |---|---|---|
+    | playloop wins | 4 | 5 |
+    | playloop Havens kept | 56% | 63% |
+    | playloop median days | 120 | 125 |
+    | playloop counter presses (whole panel) | 2,667 | 1,412 |
+    | of which unknown-food tests | 398 | 426 |
+    | playloop presses a day (chores / decisions) | 31.2 (12.7 / 18.5) | 31.27 (12.35 / 18.93) |
+    | capable wins | 1 | 4 |
+    | capable Havens kept | 44% | 44% |
+    | capable median days | 106.5 | 109.5 |
+    | capable chores a day | 32.52 | 25.42 |
+
+    - The hands take about half the counter's presses and none of the unknown-food decisions. Nothing got worse; every outcome line held or rose.
+    - Many of playloop's other presses replace the counter's (the day budget is flat). The bot fills the time it got back. A person decides what to do with it, and that is the point.
+    - The earlier panels' swings (8 seeds, across trees) were divergence: the falls there do not appear here.
   - **goals-eval** (`node scripts/goals-eval.js --par 3`, tree `a29746dd4` = C with the fixed ask, merged with garden-revamp-goals `2011d8765`; output `D:/owtmp/w13/goals-d`, 8355 s): **no confirmed slip.**
     - The screen (16 seeds) missed four goals the baseline met. None is confirmed on the 64 confirmation seeds:
 
