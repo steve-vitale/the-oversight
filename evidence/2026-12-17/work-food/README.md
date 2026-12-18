@@ -502,3 +502,5 @@ Screen misses that were met in the baseline, and what the confirm (64 seeds) fou
 | abilities-make-or-break (capable) | missed | missed; the confirmation baseline also misses | not confirmed |
 
 No goal confirmed a slip.
+
+Quick on 177db5874 (`node scripts/check.js --quick --jobs 3`): 501 passed, 3 failed. The 3 failures are the proof-freshness tests that also fail on the base: test-measurement-proof-update, test-measurement-workflow and test-phone-frame-proof. No proof was refreshed.
