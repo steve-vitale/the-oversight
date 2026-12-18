@@ -1,0 +1,1442 @@
+{
+ "viewport": [
+  390,
+  736
+ ],
+ "seed": 20261218,
+ "prep": {
+  "day": 1,
+  "temp": "cold",
+  "coldDay": 1,
+  "key": "scattering-save-v1-gen_kld9l92-1797633974703"
+ },
+ "taps": [
+  "[data-pl=\"stay\"]",
+  "[data-pl=\"menu\"]",
+  "[data-pl=\"menu-x\"]",
+  "[data-pl-act=\"Step outside\"]",
+  "[data-pl-act=\"Garden\"]",
+  "[data-pl-garden=\"sow\"]",
+  "[data-pl=\"garden-x\"]",
+  "[data-pl=\"garden-more\"]",
+  "[data-pl=\"garden-more\"]",
+  "[data-pl=\"menu\"]",
+  "[data-pl=\"menu-x\"]",
+  "[data-pl=\"garden-more\"]",
+  "[data-pl-garden=\"glaze\"]",
+  "[data-pl=\"menu\"]",
+  "[data-pl=\"menu-x\"]",
+  "[data-pl=\"stay\"]",
+  "[data-pl=\"garden-more\"]",
+  "[data-pl-garden=\"glaze\"]",
+  "[data-pl-garden=\"sow\"]",
+  "[data-pl-garden=\"seed\"]",
+  "[data-pl=\"garden-x\"]",
+  "[data-plh=\"list\"]",
+  "[data-plh=\"close\"]",
+  "[data-plh=\"list\"]",
+  "[data-plh-gather=\"shelter\"]",
+  "[data-plh=\"close\"]",
+  "[data-pl=\"menu\"]",
+  "[data-pl=\"menu-x\"]",
+  "[data-pl-act=\"Garden\"]",
+  "[data-pl-garden=\"sow\"]"
+ ],
+ "failure": null,
+ "errors": [],
+ "pageTallWithList": [],
+ "trace": [
+  {
+   "label": "haven, beds prepared",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Rest (a while),cx=2,cy=2",
+     "text": "Rest A while",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Warm hands,cx=3,cy=5",
+     "text": "Warm hands",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Step outside,cx=4,cy=6",
+     "text": "Step outside",
+     "disabled": false
+    },
+    {
+     "data": "plh=list",
+     "text": "Haven's people 11 at the fire · talk, help, the fire's business",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 0,
+    "work": 0,
+    "wood": 10,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "",
+   "beds": "",
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability"
+   ],
+   "touches": 3,
+   "untrusted": 0
+  },
+  {
+   "label": "outside at the beds",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Forage,cx=6,cy=6",
+     "text": "Forage Gather what grows",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Clear brush (a while),cx=6,cy=6",
+     "text": "Clear brush A while",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Garden,cx=3,cy=2",
+     "text": "Garden",
+     "disabled": false
+    },
+    {
+     "data": "plh=list",
+     "text": "Haven's people 11 at the fire · talk, help, the fire's business",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 0,
+    "work": 0,
+    "wood": 10,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "",
+   "beds": "",
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability",
+    "You push through the doors into open air. Haven grounds — tents, a fire pit, worn paths. The world is that way."
+   ],
+   "touches": 4,
+   "untrusted": 0
+  },
+  {
+   "label": "garden: cold, no magic",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=sow",
+     "text": "Sow seeds Best: Dandelion, a harvest worth next to nothing beside a day's foraging",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=make",
+     "text": "New bed · 120 kcal Without garden magic a bed gives little",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-more",
+     "text": "More in the garden (2)",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-x",
+     "text": "Not now",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 0,
+    "work": 0,
+    "wood": 10,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "The cold has come: nothing grows now without garden magic, and that only under glass.",
+   "beds": "",
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability",
+    "You push through the doors into open air. Haven grounds — tents, a fire pit, worn paths. The world is that way."
+   ],
+   "touches": 5,
+   "untrusted": 0
+  },
+  {
+   "label": "the seeds: cold, no magic",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=seed,pid=dandelion",
+     "text": "Sow Dandelion 2 of 6 · ripe on day 130 · again every 21 days · a long wait",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-x",
+     "text": "Back",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 0,
+    "work": 0,
+    "wood": 10,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "The cold has come: nothing grows now without garden magic, and that only under glass.",
+   "beds": "",
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability",
+    "You push through the doors into open air. Haven grounds — tents, a fire pit, worn paths. The world is that way."
+   ],
+   "touches": 6,
+   "untrusted": 0
+  },
+  {
+   "label": "more in the garden: no magic",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=sow",
+     "text": "Sow seeds Best: Dandelion, a harvest worth next to nothing beside a day's foraging",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=make",
+     "text": "New bed · 120 kcal Without garden magic a bed gives little",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=keeper",
+     "text": "Ask someone to keep the garden Tends the beds once a day while at Haven",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=glaze",
+     "text": "Glaze a light over bed 1 · a day's work Nothing grows under it without garden magic. A light takes 6 wood and its glazing: 2 hide, or 4 cloth, or 12 fiber.",
+     "disabled": true
+    },
+    {
+     "data": "pl=garden-more",
+     "text": "Fewer",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-x",
+     "text": "Not now",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 0,
+    "work": 0,
+    "wood": 10,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "",
+   "beds": "",
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability",
+    "You push through the doors into open air. Haven grounds — tents, a fire pit, worn paths. The world is that way."
+   ],
+   "touches": 8,
+   "untrusted": 0
+  },
+  {
+   "label": "garden: cold, magic, no glass",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=sow",
+     "text": "Sow seeds Best: Dandelion, a harvest worth next to nothing beside a day's foraging",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=make",
+     "text": "New bed · 120 kcal",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-more",
+     "text": "More in the garden (2)",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-x",
+     "text": "Not now",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 0,
+    "work": 0,
+    "wood": 10,
+    "hide": 2,
+    "beds": 2
+   },
+   "say": "The cold has come: your garden magic grows a bed only under glass. Glaze a light first.",
+   "beds": "",
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability",
+    "You push through the doors into open air. Haven grounds — tents, a fire pit, worn paths. The world is that way."
+   ],
+   "touches": 11,
+   "untrusted": 0
+  },
+  {
+   "label": "glaze offered",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=sow",
+     "text": "Sow seeds Best: Dandelion, a harvest worth next to nothing beside a day's foraging",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=make",
+     "text": "New bed · 120 kcal",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=glaze",
+     "text": "Glaze a light over bed 1 · a day's work Under it your garden magic grows in the cold",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=keeper",
+     "text": "Ask someone to keep the garden Tends the beds once a day while at Haven",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-more",
+     "text": "Fewer",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-x",
+     "text": "Not now",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 0,
+    "work": 0,
+    "wood": 10,
+    "hide": 2,
+    "beds": 2
+   },
+   "say": "",
+   "beds": "",
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability",
+    "You push through the doors into open air. Haven grounds — tents, a fire pit, worn paths. The world is that way."
+   ],
+   "touches": 12,
+   "untrusted": 0
+  },
+  {
+   "label": "a day on the light 1",
+   "day": 1,
+   "part": 3,
+   "ticks": 384,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=sow",
+     "text": "Sow seeds Best: Dandelion, a harvest worth next to nothing beside a day's foraging",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=make",
+     "text": "New bed · 120 kcal",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-more",
+     "text": "More in the garden (2)",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-x",
+     "text": "Not now",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 0,
+    "work": 1,
+    "wood": 10,
+    "hide": 1,
+    "beds": 2
+   },
+   "say": "The cold has come: your garden magic grows a bed only under glass. Glaze a light first.",
+   "beds": "",
+   "log": [
+    "💧 A woman, maybe 20s is back from the creek with 11L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.",
+    "💧 A man, maybe 30s, with a scarred cheek is back from the creek with 11L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.",
+    "— DUSK — Animals stir again. Shadows lengthen.",
+    "A person, maybe 60s heads out for water. \"Thirst doesn't negotiate. Going.\" The pantry won't fill itself.",
+    "A person, maybe 50s heads out to forage. \"Back before dark. Probably.\" The pantry won't fill itself.",
+    "A woman, maybe 20s heads out to forage. \"There's food out there. Going to find it.\" The pantry won't fill itself.",
+    "A man, maybe 30s, with a scarred cheek heads out to forage. \"Back before dark. Probably.\" The pantry won't fill itself.",
+    "💧 A man, maybe 20s is back from the creek with 11L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.",
+    "— NIGHT — Camp. Rest — or risk the dark.",
+    "No watches tonight. Everyone sleeps with one ear open and pretends not to."
+   ],
+   "touches": 13,
+   "untrusted": 0
+  },
+  {
+   "label": "the next morning",
+   "day": 2,
+   "part": 0,
+   "ticks": 0,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "pl=other",
+     "text": "Another way (1/3)",
+     "disabled": false
+    },
+    {
+     "data": "plKind=forage",
+     "text": "Forage What grows",
+     "disabled": false
+    },
+    {
+     "data": "plKind=hunt",
+     "text": "Hunt What runs",
+     "disabled": false
+    },
+    {
+     "data": "plKind=explore",
+     "text": "Explore What lies past",
+     "disabled": false
+    },
+    {
+     "data": "plKind=visit",
+     "text": "Visit Nothing known",
+     "disabled": true
+    },
+    {
+     "data": "pl=setout",
+     "text": "Set out",
+     "disabled": false
+    },
+    {
+     "data": "pl=stay",
+     "text": "Stay and tend Haven",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 0,
+    "work": 1,
+    "wood": 10,
+    "hide": 2,
+    "beds": 2
+   },
+   "say": "",
+   "beds": "",
+   "log": [
+    "Quinn and Ayisha lingered over the fire together.",
+    "Daniyar and Carolina lingered over the fire together.",
+    "Theo and Ayisha lingered over the fire together.",
+    "🔧 Technique learned: tick removal.",
+    "A man, maybe 30s, with a limp watches you scratch at your ankle and shakes their head. “Here — tweezers at the head, steady pull, don’t twist. Like this.” (You ",
+    "— DAY 2 DAWN — The world wakes. Animals are active.",
+    "The fire burns low. 9 new lines in the journal tonight — loudest: Daylily Bud — named and noted.",
+    "👀 the man in his 30s, with a scarred cheek claims to belong somewhere — then spends the whole evening oriented around something they won't name. The wanting is",
+    "📓 Journal: jotted down what they said (A man, maybe 30s, with a scarred cheek).",
+    "Hunger gnaws. The pack is thin — work the green, haul it back, get it named at camp. That's the whole game."
+   ],
+   "touches": 15,
+   "untrusted": 0
+  },
+  {
+   "label": "a day on the light 2",
+   "day": 2,
+   "part": 3,
+   "ticks": 384,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=sow",
+     "text": "Sow seeds Best: Dandelion, a harvest worth about half a day's foraging with your magic",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=make",
+     "text": "New bed · 120 kcal",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-more",
+     "text": "More in the garden (2)",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-x",
+     "text": "Not now",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 1,
+    "work": 0,
+    "wood": 4,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "The cold has come: only the bed under glass grows, by your garden magic.",
+   "beds": "",
+   "log": [
+    "A woman, maybe 30s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "A man, maybe 30s, with a limp heads out to forage. \"Back before dark. Probably.\" The pantry won't fill itself.",
+    "A man, maybe 30s, with freckles heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "A man, maybe 20s heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "A person, maybe 60s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "— DUSK — Animals stir again. Shadows lengthen.",
+    "— NIGHT — Camp. Rest — or risk the dark.",
+    "Night. The treeline is just a sound now. The fire is the whole argument against it."
+   ],
+   "touches": 18,
+   "untrusted": 0
+  },
+  {
+   "label": "garden: a light over bed 1",
+   "day": 2,
+   "part": 3,
+   "ticks": 384,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=sow",
+     "text": "Sow seeds Best: Dandelion, a harvest worth about half a day's foraging with your magic",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=make",
+     "text": "New bed · 120 kcal",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-more",
+     "text": "More in the garden (2)",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-x",
+     "text": "Not now",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 1,
+    "work": 0,
+    "wood": 4,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "The cold has come: only the bed under glass grows, by your garden magic.",
+   "beds": "",
+   "log": [
+    "A woman, maybe 30s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "A man, maybe 30s, with a limp heads out to forage. \"Back before dark. Probably.\" The pantry won't fill itself.",
+    "A man, maybe 30s, with freckles heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "A man, maybe 20s heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "A person, maybe 60s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "— DUSK — Animals stir again. Shadows lengthen.",
+    "— NIGHT — Camp. Rest — or risk the dark.",
+    "Night. The treeline is just a sound now. The fire is the whole argument against it."
+   ],
+   "touches": 18,
+   "untrusted": 0
+  },
+  {
+   "label": "the seeds: magic under glass",
+   "day": 2,
+   "part": 3,
+   "ticks": 384,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=seed,pid=dandelion",
+     "text": "Sow Dandelion 2 of 6 · ripe on day 130 · again every 21 days · a long wait · with your magic under glass: ripe on day 11, about half a day's foraging",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-x",
+     "text": "Back",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 1,
+    "work": 0,
+    "wood": 4,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "The cold has come: only the bed under glass grows, by your garden magic.",
+   "beds": "",
+   "log": [
+    "A woman, maybe 30s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "A man, maybe 30s, with a limp heads out to forage. \"Back before dark. Probably.\" The pantry won't fill itself.",
+    "A man, maybe 30s, with freckles heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "A man, maybe 20s heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "A person, maybe 60s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "— DUSK — Animals stir again. Shadows lengthen.",
+    "— NIGHT — Camp. Rest — or risk the dark.",
+    "Night. The treeline is just a sound now. The fire is the whole argument against it."
+   ],
+   "touches": 19,
+   "untrusted": 0
+  },
+  {
+   "label": "sown under glass",
+   "day": 2,
+   "part": 3,
+   "ticks": 449,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=sow",
+     "text": "Sow seeds Best: Dandelion, a harvest worth next to nothing beside a day's foraging",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=make",
+     "text": "New bed · 120 kcal",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-more",
+     "text": "More in the garden (3)",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-x",
+     "text": "Not now",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 1,
+    "work": 0,
+    "wood": 4,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "The cold has come: only the bed under glass grows, by your garden magic.",
+   "beds": "Dandelion (ripe in 128d · under glass)",
+   "log": [
+    "A man, maybe 30s, with a limp heads out to forage. \"Back before dark. Probably.\" The pantry won't fill itself.",
+    "A man, maybe 30s, with freckles heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "A man, maybe 20s heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "A person, maybe 60s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "— DUSK — Animals stir again. Shadows lengthen.",
+    "— NIGHT — Camp. Rest — or risk the dark.",
+    "Night. The treeline is just a sound now. The fire is the whole argument against it.",
+    "You sow Dandelion: ripe about day 130, 128 days from now. Later harvests need 21 days of regrowth. A keeper's hand keeps the weeds off; garden magic can speed i"
+   ],
+   "touches": 20,
+   "untrusted": 0
+  },
+  {
+   "label": "back from the garden",
+   "day": 2,
+   "part": 3,
+   "ticks": 449,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plSk=green_thumb.ask",
+     "text": "Ask the Plants Reveal which plants grow in this area.",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Forage,cx=6,cy=6",
+     "text": "Forage Gather what grows",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Clear brush (a while),cx=6,cy=6",
+     "text": "Clear brush A while",
+     "disabled": false
+    },
+    {
+     "data": "plh=list",
+     "text": "Haven's people The fire's business",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 1,
+    "work": 0,
+    "wood": 4,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "",
+   "beds": "",
+   "log": [
+    "A man, maybe 30s, with a limp heads out to forage. \"Back before dark. Probably.\" The pantry won't fill itself.",
+    "A man, maybe 30s, with freckles heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "A man, maybe 20s heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "A person, maybe 60s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "— DUSK — Animals stir again. Shadows lengthen.",
+    "— NIGHT — Camp. Rest — or risk the dark.",
+    "Night. The treeline is just a sound now. The fire is the whole argument against it.",
+    "You sow Dandelion: ripe about day 130, 128 days from now. Later harvests need 21 days of regrowth. A keeper's hand keeps the weeds off; garden magic can speed i"
+   ],
+   "touches": 21,
+   "untrusted": 0
+  },
+  {
+   "label": "haven people: the shelter row",
+   "day": 2,
+   "part": 3,
+   "ticks": 449,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=feast",
+     "text": "Host a feast (1,500 kcal) Everyone at Haven tonight, one evening",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=shelter",
+     "text": "Raise a shelter: beds for 2, 10 wood 12/12 housed · every bed taken; the next to join sleeps rough; the woodpile has 4 of the 10 wood",
+     "disabled": true
+    },
+    {
+     "data": "plhGather=storage",
+     "text": "Build bigger bins (to 180,000 kcal) Pantry 39,370 / 120,000 kcal · 24 parts of work",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=buyout",
+     "text": "Buy out the feast bundle (8,000 kcal) No feast held, no guests needed",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "plh=close",
+     "text": "Close",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 1,
+    "work": 0,
+    "wood": 4,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "",
+   "beds": "",
+   "log": [
+    "A man, maybe 30s, with a limp heads out to forage. \"Back before dark. Probably.\" The pantry won't fill itself.",
+    "A man, maybe 30s, with freckles heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "A man, maybe 20s heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "A person, maybe 60s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "— DUSK — Animals stir again. Shadows lengthen.",
+    "— NIGHT — Camp. Rest — or risk the dark.",
+    "Night. The treeline is just a sound now. The fire is the whole argument against it.",
+    "You sow Dandelion: ripe about day 130, 128 days from now. Later harvests need 21 days of regrowth. A keeper's hand keeps the weeds off; garden magic can speed i"
+   ],
+   "touches": 22,
+   "untrusted": 0
+  },
+  {
+   "label": "haven people: wood on the pile",
+   "day": 2,
+   "part": 3,
+   "ticks": 449,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=feast",
+     "text": "Host a feast (1,500 kcal) Everyone at Haven tonight, one evening",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=shelter",
+     "text": "Raise a shelter: beds for 2, 10 wood 12/12 housed · every bed taken; the next to join sleeps rough",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=storage",
+     "text": "Build bigger bins (to 180,000 kcal) Pantry 39,370 / 120,000 kcal · 24 parts of work",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=buyout",
+     "text": "Buy out the feast bundle (8,000 kcal) No feast held, no guests needed",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "plh=close",
+     "text": "Close",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 1,
+    "work": 0,
+    "wood": 14,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "",
+   "beds": "",
+   "log": [
+    "A man, maybe 30s, with a limp heads out to forage. \"Back before dark. Probably.\" The pantry won't fill itself.",
+    "A man, maybe 30s, with freckles heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "A man, maybe 20s heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "A person, maybe 60s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "— DUSK — Animals stir again. Shadows lengthen.",
+    "— NIGHT — Camp. Rest — or risk the dark.",
+    "Night. The treeline is just a sound now. The fire is the whole argument against it.",
+    "You sow Dandelion: ripe about day 130, 128 days from now. Later harvests need 21 days of regrowth. A keeper's hand keeps the weeds off; garden magic can speed i"
+   ],
+   "touches": 24,
+   "untrusted": 0
+  },
+  {
+   "label": "shelter raised",
+   "day": 2,
+   "part": 3,
+   "ticks": 449,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=feast",
+     "text": "Host a feast (1,500 kcal) Everyone at Haven tonight, one evening",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=storage",
+     "text": "Build bigger bins (to 180,000 kcal) Pantry 39,370 / 120,000 kcal · 24 parts of work",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=buyout",
+     "text": "Buy out the feast bundle (8,000 kcal) No feast held, no guests needed",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "plh=close",
+     "text": "Close",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 1,
+    "work": 0,
+    "wood": 4,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "",
+   "beds": "",
+   "log": [
+    "A man, maybe 20s heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "A person, maybe 60s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "— DUSK — Animals stir again. Shadows lengthen.",
+    "— NIGHT — Camp. Rest — or risk the dark.",
+    "Night. The treeline is just a sound now. The fire is the whole argument against it.",
+    "You sow Dandelion: ripe about day 130, 128 days from now. Later harvests need 21 days of regrowth. A keeper's hand keeps the weeds off; garden magic can speed i",
+    "Raised together: posts, canvas, a fire ring. Two more sleep warm. Haven has beds for 14.",
+    "📓 Journal: Built shelter. Housing 14."
+   ],
+   "touches": 25,
+   "untrusted": 0
+  },
+  {
+   "label": "a growing day, no magic",
+   "day": 95,
+   "part": 3,
+   "ticks": 449,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Forage,cx=6,cy=6",
+     "text": "Forage Gather what grows",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Clear brush (a while),cx=6,cy=6",
+     "text": "Clear brush A while",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Garden,cx=3,cy=2",
+     "text": "Garden",
+     "disabled": false
+    },
+    {
+     "data": "plh=list",
+     "text": "Haven's people The fire's business",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 1,
+    "work": 0,
+    "wood": 4,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "",
+   "beds": "",
+   "log": [
+    "A man, maybe 20s heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "A person, maybe 60s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "— DUSK — Animals stir again. Shadows lengthen.",
+    "— NIGHT — Camp. Rest — or risk the dark.",
+    "Night. The treeline is just a sound now. The fire is the whole argument against it.",
+    "You sow Dandelion: ripe about day 130, 128 days from now. Later harvests need 21 days of regrowth. A keeper's hand keeps the weeds off; garden magic can speed i",
+    "Raised together: posts, canvas, a fire ring. Two more sleep warm. Haven has beds for 14.",
+    "📓 Journal: Built shelter. Housing 14."
+   ],
+   "touches": 28,
+   "untrusted": 0
+  },
+  {
+   "label": "garden: growing day, no magic",
+   "day": 95,
+   "part": 3,
+   "ticks": 449,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=tend",
+     "text": "Tend · 40 kcal",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=sow",
+     "text": "Sow seeds Best: Dandelion, a harvest worth next to nothing beside a day's foraging",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-more",
+     "text": "More in the garden (3)",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-x",
+     "text": "Not now",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 1,
+    "work": 0,
+    "wood": 4,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "Without garden magic a bed gives little: the wild takes most of a crop that grows for weeks.",
+   "beds": "Dandelion (ripe in 35d · thirsty · under glass)",
+   "log": [
+    "A man, maybe 20s heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "A person, maybe 60s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "— DUSK — Animals stir again. Shadows lengthen.",
+    "— NIGHT — Camp. Rest — or risk the dark.",
+    "Night. The treeline is just a sound now. The fire is the whole argument against it.",
+    "You sow Dandelion: ripe about day 130, 128 days from now. Later harvests need 21 days of regrowth. A keeper's hand keeps the weeds off; garden magic can speed i",
+    "Raised together: posts, canvas, a fire ring. Two more sleep warm. Haven has beds for 14.",
+    "📓 Journal: Built shelter. Housing 14."
+   ],
+   "touches": 29,
+   "untrusted": 0
+  },
+  {
+   "label": "the seeds: growing day, no magic",
+   "day": 95,
+   "part": 3,
+   "ticks": 449,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plGarden=seed,pid=dandelion",
+     "text": "Sow Dandelion 2 of 4 · ripe on day 130 · about 90 kcal a harvest, next to nothing beside a day's foraging · again every 21 days",
+     "disabled": false
+    },
+    {
+     "data": "pl=garden-x",
+     "text": "Back",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "garden": {
+    "lights": 1,
+    "work": 0,
+    "wood": 4,
+    "hide": 0,
+    "beds": 2
+   },
+   "say": "Without garden magic a bed gives little: the wild takes most of a crop that grows for weeks.",
+   "beds": "Dandelion (ripe in 35d · thirsty · under glass)",
+   "log": [
+    "A man, maybe 20s heads out to forage. \"Bringing dinner back. One way or another.\" The pantry won't fill itself.",
+    "Iron cold. Even the ticks are shelved.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "A person, maybe 60s heads out to forage. \"Out for a forage. If I'm late, start without me.\" The pantry won't fill itself.",
+    "— DUSK — Animals stir again. Shadows lengthen.",
+    "— NIGHT — Camp. Rest — or risk the dark.",
+    "Night. The treeline is just a sound now. The fire is the whole argument against it.",
+    "You sow Dandelion: ripe about day 130, 128 days from now. Later harvests need 21 days of regrowth. A keeper's hand keeps the weeds off; garden magic can speed i",
+    "Raised together: posts, canvas, a fire ring. Two more sleep warm. Haven has beds for 14.",
+    "📓 Journal: Built shelter. Housing 14."
+   ],
+   "touches": 30,
+   "untrusted": 0
+  }
+ ]
+}
