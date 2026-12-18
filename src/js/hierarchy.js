@@ -4568,6 +4568,93 @@
     };
   }
 
+  // OPINIONWARM (sim-opinionwarm-b 2026-12-18, opt-in
+  // OPINIONWARM=1, off = exact identity): sitting at a known,
+  // unlinked fire and sharing food there move that village's
+  // OPINION of Haven, not just trust. sim-courtwarm-b proved
+  // the old stack (study +3 once) cannot warm a chosen third
+  // fire to the opinion>=10 charter bar before lead
+  // absorption (~d12-13). Talk +2, share +3, per-day cap
+  // +5/village, diminishing once this verb has given >=8 to
+  // a village (halved, min +1), lifetime cap +12/village.
+  // Face-to-face only (the wrapped verbs already gate
+  // dist<=1), known + unlinked only, scholar of Haven only.
+  // Voiced with the number — no silent actions, and only
+  // what the scholar witnessed at that fire.
+  // Prereg: evidence/2026-12-18/sim-opinionwarm-b-prereg.md.
+  function _opinionWarmOn() {
+    try {
+      return typeof process !== 'undefined' && process.env &&
+        process.env.OPINIONWARM === '1';
+    } catch (e) { return false; }
+  }
+  // Eligibility is read BEFORE the wrapped verb runs: sitting
+  // at a fire teaches you its name, so a post-talk knowledge
+  // check would pass for a village nobody had heard of.
+  function _opinionWarmEligible(G, villageId) {
+    try {
+      if (!_opinionWarmOn()) return null;
+      var ov = (G.state.otherVillages || []).find(function (x) {
+        return x.id === villageId; });
+      if (!ov) return null;
+      var s = G.state.scholar || {};
+      if (s.exiled || s.joinedVillage) return null;
+      if (G.knowsVillage && !G.knowsVillage(ov, G.playerKnowerId())) return null;
+      if (G.linkWith && G.linkWith(villageId)) return null;
+      return ov;
+    } catch (e) { return null; }
+  }
+  function _opinionWarmGain(G, villageId, base, how) {
+    try {
+      var ov = (G.state.otherVillages || []).find(function (x) {
+        return x.id === villageId; });
+      if (!ov) return 0;
+      var s = G.state.scholar || {};
+      var day = s.day || 0;
+      var total = ov._opinionWarmTotal || 0;
+      if (ov._opinionWarmDay !== day) {
+        ov._opinionWarmDay = day; ov._opinionWarmToday = 0;
+      }
+      var gain = base;
+      if (total >= 8) gain = Math.max(1, Math.floor(base / 2));
+      gain = Math.min(gain, 12 - total, 5 - (ov._opinionWarmToday || 0));
+      if (gain <= 0) {
+        G.say('You are a familiar face at ' + (ov.name || 'the village') +
+          ' now — familiarity has done what it can. Their regard for Haven ' +
+          'will move on deeds from here, not visits.');
+        return 0;
+      }
+      ov._opinionWarmTotal = total + gain;
+      ov._opinionWarmToday = (ov._opinionWarmToday || 0) + gain;
+      if (G._nudgeOpinion) G._nudgeOpinion(villageId, gain, how);
+      else ov.opinion = Math.max(-100, Math.min(100, (ov.opinion || 0) + gain));
+      G.say((ov.name || 'The village') + '\'s regard for Haven warms — ' +
+        (how === 'share'
+          ? 'food shared at their fire is remembered by name.'
+          : 'they ask after your people by name now.') +
+        ' (Opinion +' + gain + ', now ' + (ov.opinion || 0) + '.)');
+      return gain;
+    } catch (e) { return 0; }
+  }
+  var _villageTalkH = G.villageTalk;
+  if (_villageTalkH) {
+    G.villageTalk = function (villageId) {
+      var eligible = _opinionWarmEligible(this, villageId);
+      var r = _villageTalkH.apply(this, arguments);
+      if (r && eligible) _opinionWarmGain(this, villageId, 2, 'talk');
+      return r;
+    };
+  }
+  var _villageShareFoodH = G.villageShareFood;
+  if (_villageShareFoodH) {
+    G.villageShareFood = function (villageId) {
+      var eligible = _opinionWarmEligible(this, villageId);
+      var r = _villageShareFoodH.apply(this, arguments);
+      if (r && eligible) _opinionWarmGain(this, villageId, 3, 'share');
+      return r;
+    };
+  }
+
   // hierarchyDaily rides membershipDaily.
   var _membershipDaily = G.membershipDaily;
   G.membershipDaily = function () {
