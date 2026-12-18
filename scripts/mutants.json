@@ -9605,6 +9605,139 @@
      "cmd": "scripts/godpath/test-world-causes.js"
     }
    ]
+  },
+  {
+   "id": "raids-strike-hurt-fighter-unharmed",
+   "area": "combat",
+   "why": "a fighter already hurt who meets a defender lives through a strike as if hale",
+   "file": "src/js/raidSources.js",
+   "find": "        if (met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40)) dead.push(id); else wounded.push(id);",
+   "replace": "        if (met[i] >= 2) dead.push(id); else wounded.push(id);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-strike-spoils-from-nothing",
+   "area": "combat",
+   "why": "the strike spoils appear in Haven without leaving the village stores",
+   "file": "src/js/hierarchy.js",
+   "find": "      if (ov && loot > 0) ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - loot);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-plunder-fixed-dead",
+   "area": "combat",
+   "why": "a plunder kills a fixed two of theirs whoever stood",
+   "file": "src/js/roads.js",
+   "find": "        for (var d = 0; d < meet.theirFallen.length && (ov.population | 0) > 0; d++) {",
+   "replace": "        for (var d = 0; d < 2 && (ov.population | 0) > 0; d++) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-lie-ignores-trust",
+   "area": "brain",
+   "why": "a careful leader who trusts Haven's envoy still catches the lie",
+   "file": "src/js/roads.js",
+   "find": "        if ((ov.opinion || 0) >= (F.trustedOpinion | 0)) return false;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "food-system-favor-no-term",
+   "area": "food",
+   "why": "the System demands its favor the day it is owed",
+   "file": "src/js/comms.js",
+   "find": "      if (today - this.state.systemFavorSince < SYSTEM_FAVOR_TERM) return null;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "brain-quarrel-simmers-apart",
+   "area": "brain",
+   "why": "a quarrel builds while one of the pair is away",
+   "file": "src/js/betrayal.js",
+   "find": "      if (!c || c.resolved || !home(c.a) || !home(c.b)) continue;",
+   "replace": "      if (!c || c.resolved) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "food-stranger-theft-unseen",
+   "area": "food",
+   "why": "a stranger steals from the stores even with the watch awake",
+   "file": "src/js/betrayal.js",
+   "find": "    if (wakers && wakers.length) return { seenBy: wakers[0], took: 0 };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-rout-everyone-runs",
+   "area": "combat",
+   "why": "everyone caught outside runs in a rout, the bold too",
+   "file": "src/js/havenGrowth.js",
+   "find": "          if (runT.indexOf(t) < 0) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-rout.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-haven-raid-roll-back",
+   "area": "combat",
+   "why": "havenRaidTick rolls a raid of nearby monsters again with no den (the 8ce002014 roll)",
+   "file": "src/js/havenGrowth.js",
+   "find": "      const launch = this.denRaidLaunch ? this.denRaidLaunch() : null;\n      if (!launch) return false;",
+   "replace": "      let launch = this.denRaidLaunch ? this.denRaidLaunch() : null;\n      if (!launch && R() < Math.min(1, (_cv && _cv.raidChance != null) ? _cv.raidChance : 0.18)) launch = { den: null, raiders: (this.worldMonsters() || []).filter(m => m && !m.titan && (m.hp || 0) > 0).slice(0, 3) };\n      if (!launch) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-difficulty-curve.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-curve-raid-chance-back",
+   "area": "combat",
+   "why": "the curve carries a raid chance again",
+   "file": "src/js/difficultyCurve.js",
+   "find": "    raidCooldown: 7, raidExtra: 0, raidMax: 5, raidCarryOn: 0,",
+   "replace": "    raidChance: 0.18, raidCooldown: 7, raidExtra: 0, raidMax: 5, raidCarryOn: 0,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-difficulty-curve.js"
+    }
+   ]
   }
  ]
 }

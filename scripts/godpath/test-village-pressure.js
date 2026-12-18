@@ -20,10 +20,12 @@ const K = require('./lib'), T = K.reporter('village-pressure');
 
   T.section('zero early, bites late');
   const c1 = G.curveAt(1), c90 = G.curveAt(90);
-  T.ok('day 1: no upkeep, gentle seasons, no away raids', c1.upkeepPer === 0 && c1.seasonSeverity < 1 && c1.awayRaidChance === 0);
-  T.ok('day 90: upkeep, full-strength seasons, away raids', c90.upkeepPer > 0 && c90.seasonSeverity >= 1 && c90.awayRaidChance > 0);
+  // awayRaidChance left the curve 2026-12-18 (w8): an away raid is a den's,
+  // never a day's chance (the away-raid section below).
+  T.ok('day 1: no upkeep, gentle seasons', c1.upkeepPer === 0 && c1.seasonSeverity < 1);
+  T.ok('day 90: upkeep, full-strength seasons', c90.upkeepPer > 0 && c90.seasonSeverity >= 1);
   const days = [1, 21, 45, 70, 90, 120].map(d => G.curveAt(d));
-  T.ok('pressure never eases later in the run', days.every((c, i) => i === 0 || (c.upkeepPer >= days[i - 1].upkeepPer && c.seasonSeverity >= days[i - 1].seasonSeverity && c.awayRaidChance >= days[i - 1].awayRaidChance)));
+  T.ok('pressure never eases later in the run', days.every((c, i) => i === 0 || (c.upkeepPer >= days[i - 1].upkeepPer && c.seasonSeverity >= days[i - 1].seasonSeverity)));
 
   T.section('population upkeep: work, never a draw on the stores');
   // Design changed on purpose (Steve 2026-12-17: "upkeep shouldn't be
@@ -114,13 +116,12 @@ const K = require('./lib'), T = K.reporter('village-pressure');
   s.day = 90;
   const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
   const keyframes = G.data.difficultyCurve.keyframes;
-  keyframes.forEach(k => { k.awayRaidChance = 1; });
   G.tableActive = G.tableActive || (() => false);
   T.ok('control: nobody away, no raid', (v.away = {}, G.awayRaidTick()) === null);
   // DESIGN CHANGE ON PURPOSE (Steve 2026-12-17, raid-sources): no daily
   // away-raid roll and no monster from nothing. A den that has turned
   // hungry (its first warning) hunts its own ground; the villager works
-  // away on it. The curve's awayRaidChance no longer decides anything.
+  // away on it. There is no day's chance for it on the curve (gone 2026-12-18).
   const den = K.raidDen(G, { x: Math.min(8, hx + 2), y: hy, stage: 1 });
   for (const m of [den.head].concat(den.brood)) m.hp = m.maxHp = Math.max(m.hp || 0, 60);
   let rec = null, hurt = false, tries = 0;
@@ -145,7 +146,7 @@ const K = require('./lib'), T = K.reporter('village-pressure');
   T.section('failing control: no curve file');
   G.data.difficultyCurve = null;
   const n = G.curveAt(90);
-  T.ok('every pressure is neutral without the curve', n.upkeepPer === 0 && n.seasonSeverity === 0 && n.awayRaidChance === 0);
+  T.ok('every pressure is neutral without the curve', n.upkeepPer === 0 && n.seasonSeverity === 0 && !('awayRaidChance' in n));
   T.ok('control: no upkeep, no season effect', G.upkeepScale(90) === 0 && G.seasonFoodFactor(leanDay) === 1 && G.seasonWaterFactor(leanDay) === 1);
   // The away raid is the den's, not the curve's (2026-12-17): with no curve
   // file, a den not yet hungry still hunts no one on its ground.

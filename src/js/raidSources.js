@@ -22,6 +22,8 @@
 //   - raidState() -> {villages, dens, log}
 //   - havenAsSeen() -> {able, people, stores, perHeadDays, wall, watch}: Haven as a neighbour or a den sees it
 //   - villageRaidParty(ov) -> [{id, name, temperament}]: the people of that village who would come (their bold, their leader, their champion)
+//   - villageLeaderTemper(ov) -> temperament | null: who leads that fire now
+//   - strikeMeet(fighters, ov) -> {dead, wounded, stood, theirFallen, loot}: Haven's war party meets the village's people (hierarchy strike, roads plunder); no roll
 //   - villageRaidDrive(ov) -> {push, parts, mult, weak, checked}: today's push toward raiding Haven (pure)
 //   - raidDens() -> [{key, x, y, name, head, brood, wave, aggression}]: the dens that could raid (claimed headliner ground, uncleared held places)
 //   - denRaidDrive(den) -> {push, hunger, smell, weak}: (pure)
@@ -116,14 +118,52 @@
     // The temperament of whoever leads that fire now (ov.faces.leaderTemper
     // when a succession named one; else the roster person who leads).
     villageLeaderBold(ov) {
+      const t = this.villageLeaderTemper(ov);
+      return t && BOLD[t] != null ? BOLD[t] : 0.5;
+    },
+
+    // The leader's temperament itself (null when nobody is known to lead).
+    villageLeaderTemper(ov) {
       try {
         const faces = this.ensureFaces ? this.ensureFaces(ov) : null;
-        if (faces && faces.leaderTemper && BOLD[faces.leaderTemper] != null) return BOLD[faces.leaderTemper];
+        if (faces && faces.leaderTemper && BOLD[faces.leaderTemper] != null) return faces.leaderTemper;
         const lead = faces && faces.leader ? firstName(faces.leader.name) : null;
         const p = (ov.roster || []).find(x => x && firstName(x.name) === lead);
-        if (p && BOLD[p.temperament] != null) return BOLD[p.temperament];
+        if (p && BOLD[p.temperament] != null) return p.temperament;
       } catch (e) { warn('leader', e); }
-      return 0.5;
+      return null;
+    },
+
+    // Haven's war party meets a village's people (a strike or a plunder). No
+    // roll (Steve 2026-12-17: "ver few things in this should be 'dice3
+    // driven"): those who stand for the village (villageRaidParty: its bold,
+    // its leader, its champion) meet Haven's fighters front first, the
+    // healthiest leading. Each defender meets the next fighter in turn. A
+    // fighter met by one is wounded; met by two or more (outnumbered) dies,
+    // and so does one already hurt (health at or under ableHealth) who is met
+    // at all. Each fighter no defender met strikes a defender down. The
+    // spoils are what the fighters who walk home can carry (spoilsCarry a
+    // head), never more than the village's stores.
+    strikeMeet(fighters, ov) {
+      const A = cfg();
+      const v = this.state.village || {};
+      const hp = v.health || {};
+      const hOf = id => (hp[id] == null ? 100 : hp[id]);
+      const ours = (fighters || []).slice().sort((a, b) => hOf(b) - hOf(a));
+      let stood = [];
+      try { stood = ov ? this.villageRaidParty(ov) : []; } catch (e) { warn('strike stood', e); }
+      const F = ours.length, S = stood.length;
+      const met = ours.map((id, i) => (i < S ? Math.floor((S - 1 - i) / F) + 1 : 0));
+      const dead = [], wounded = [];
+      ours.forEach((id, i) => {
+        if (!met[i]) return;
+        if (met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40)) dead.push(id); else wounded.push(id);
+      });
+      const free = met.filter(k => !k).length;
+      const theirFallen = stood.slice(0, Math.min(S, free, Math.max(0, (ov && ov.population) | 0)));
+      const carriers = F - dead.length;
+      const loot = Math.max(0, Math.min(Math.max(0, Math.round((ov && ov.pantryKcal) || 0)), carriers * num(A.spoilsCarry, 1200)));
+      return { dead, wounded, stood, theirFallen, loot };
     },
 
     // Today's push on a village toward raiding Haven. Pure.

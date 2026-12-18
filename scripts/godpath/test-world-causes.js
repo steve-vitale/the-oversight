@@ -31,6 +31,17 @@
 //  11. a commons raid is warned by torches first; a hungry village takes
 //      food, a fed one tramples
 //  12. a feud's bolder side raids more; a defender dies only when outnumbered
+//  13. Haven's strike and plunder: who stands for the village decides who
+//      falls on both sides; the spoils are what the living carry, out of
+//      the village's own stores
+//  14. a sown lie is caught at a fire whose leader checks a story and does
+//      not trust the envoy; otherwise it takes
+//  15. a System favor comes due on its term, not before
+//  16. a quarrel simmers when both are at home: hotter tempers and hunger
+//      faster, apart not at all
+//  17. a stranger's theft: someone awake sees and nothing is taken; nobody
+//      awake, they take what one person can carry
+//  (13-17: the rolls w8 left out in round 7, converted 2026-12-18.)
 //
 // Run: node scripts/godpath/test-world-causes.js
 'use strict';
@@ -428,6 +439,162 @@ const T = K.reporter('test-world-causes');
   T.ok('only the hungrier side raids the fuller', boldHungry.a > 0 && boldHungry.b === 0 && gentleHungry.b === 0, JSON.stringify([boldHungry, gentleHungry]));
   T.ok('a bold hungry village raids sooner and more often than a gentle hungry one', boldHungry.a > gentleHungry.a && gentleHungry.a > 0, boldHungry.a + ' vs ' + gentleHungry.a);
   T.ok('the gentle defenders stood fewer spears than came and lost people; the bold stood more than came and lost no one', boldHungry.popB < 50 && gentleHungry.popB === 50, boldHungry.popB + ' / ' + gentleHungry.popB);
+
+  // ---------------------------------------------------------------- 13
+  T.section('13. Haven\'s strike and plunder: who stands decides who falls; the spoils come out of their stores');
+  {
+    const tv = ovs[2] || ovs[0];
+    if (!Array.isArray(tv.roster) || !tv.roster.length) G.genVillageRoster(tv);
+    const keep = tv.roster.slice(), keepAlive = keep.map(p => p.alive);
+    const reset = (t, pantry) => {
+      tv.roster = keep.slice(); keep.forEach((p, i) => { p.alive = keepAlive[i]; });
+      setTemper(tv, t); tv.extinct = false; tv.population = 50; tv.pantryKcal = pantry; tv.disarray = null;
+    };
+    const carry = G.data.migration.raids.spoilsCarry;
+    const living = G.npcIds().filter(id => !(G.getPerson(id) || {}).dead && !(v.away || {})[id]);
+    const four = living.slice(0, 4);
+    v.health = v.health || {};
+    four.forEach(id => { v.health[id] = 100; });
+    reset('gentle', 100000);
+    const gentle = G.strikeMeet(four, tv);
+    const S = gentle.stood.length;
+    T.ok('a gentle village: only its leader and champion stand (fewer than our four); those met are wounded, none of ours die, the unmet strike defenders down', S >= 1 && S < 4 && gentle.dead.length === 0 && gentle.wounded.length === S && gentle.theirFallen.length === Math.min(S, 4 - S), JSON.stringify({ S, d: gentle.dead.length, w: gentle.wounded.length, f: gentle.theirFallen.length }));
+    T.ok('the spoils are what the living carry, a full larder', gentle.loot === 4 * carry, String(gentle.loot));
+    reset('bold', 100000);
+    const bold = G.strikeMeet(four, tv);
+    T.ok('a bold village: everyone grown stands; outnumbered, ours die and none of theirs fall', bold.stood.length > 4 && bold.dead.length > 0 && bold.theirFallen.length === 0 && bold.loot === (4 - bold.dead.length) * carry, JSON.stringify({ S: bold.stood.length, d: bold.dead.length, loot: bold.loot }));
+    reset('gentle', 500);
+    T.ok('a thin larder: the spoils are what is there, no more', G.strikeMeet(four, tv).loot === 500);
+    reset('gentle', 100000);
+    // As many fighters as stand: each is met once; the one already hurt dies.
+    const even = four.slice(0, S), sore = even[even.length - 1];
+    v.health[sore] = 30;
+    const hurt = G.strikeMeet(even, tv);
+    T.ok('a fighter already hurt who is met dies; the hale ones met are wounded', hurt.dead.length === 1 && hurt.dead[0] === sore && hurt.wounded.length === S - 1 && hurt.wounded.indexOf(sore) < 0, JSON.stringify({ dead: hurt.dead, w: hurt.wounded.length, S }));
+    v.health[sore] = 100;
+    const rnd = Math.random;
+    Math.random = () => 0.001; const lo = JSON.stringify(G.strikeMeet(four, tv));
+    Math.random = () => 0.999; const hi = JSON.stringify(G.strikeMeet(four, tv));
+    Math.random = rnd;
+    T.ok('no roll: the same people meet the same way whatever the dice', lo === hi && lo === JSON.stringify(gentle));
+    // Through the live strike: their stores pay the spoils.
+    reset('gentle', 100000);
+    const three = four.slice(0, 3);
+    const want = G.strikeMeet(three, tv);
+    const hk0 = G.pantryKcalLive(v);
+    G.state.pendingRaid = { target: tv.id, fighters: three.slice(), day: day() };
+    G.answerRaid('strike');
+    const spoils = (v.pantry || []).find(it => /Raid spoils/.test(it.name || ''));
+    T.ok('the strike takes its spoils out of their stores and into Haven\'s', tv.pantryKcal === 100000 - want.loot && !!spoils && spoils.kcalEach === want.loot && G.pantryKcalLive(v) - hk0 === want.loot, JSON.stringify({ left: tv.pantryKcal, loot: want.loot, spoils: spoils && spoils.kcalEach }));
+    T.ok('their fallen are the defenders no fighter of ours met', tv.population <= 50 - want.theirFallen.length, String(tv.population));
+    // The plunder: their fallen, then the fire takes its share of what is left.
+    G.breakLink && G.linkWith && G.linkWith(tv.id) && G.breakLink(G.linkWith(tv.id).id, 'test');
+    reset('gentle', 100000);
+    four.forEach(id => { delete (G.mshipState().woundedUntil || {})[id]; });
+    const wantP = G.strikeMeet(three, tv);
+    G.state.pendingRaid = { target: tv.id, fighters: three.slice(), day: day() };
+    const pl = G.roadsPlunder(G.state.pendingRaid);
+    const burnShare = G.roadsCfg().plunder.theirPantryLoss;
+    T.ok('the plunder: their dead are the unmet defenders, the spoils what our living carry, then the fire takes its share', pl.theirDead === wantP.theirFallen.length && pl.loot === wantP.loot && pl.burned === Math.round((100000 - wantP.loot) * burnShare) && pl.dead === wantP.dead.length, JSON.stringify(pl));
+    tv.roster = keep.slice(); keep.forEach((p, i) => { p.alive = keepAlive[i]; }); tv.disarray = null;
+  }
+
+  // ---------------------------------------------------------------- 14
+  T.section('14. a sown lie is caught by a careful leader who does not trust the envoy');
+  {
+    fa.roster = keepA.slice(); fb.roster = keepB.slice();
+    keepA.forEach((p, i) => { p.alive = aliveA[i]; }); keepB.forEach((p, i) => { p.alive = aliveB[i]; });
+    fa.extinct = false; fb.extinct = false;
+    const FD = G.roadsCfg().feud;
+    const sow = (ta, tb, opA) => {
+      rs.feuds = [];
+      setTemper(fa, ta); setTemper(fb, tb);
+      fa.opinion = opA; fb.opinion = 0;
+      v.pantry = []; G.stockPantry(20000, 'test stores');
+      return G.sowFeud(fa.id, fb.id) || {};
+    };
+    const careful = FD.checkTempers[0];
+    T.ok('the leader is who the roster says', (setTemper(fa, careful), G.villageLeaderTemper(fa)) === careful);
+    const c1 = sow(careful, 'bold', 0), c2 = sow('bold', careful, 0), t1 = sow('bold', 'bold', 0), t2 = sow(careful, 'bold', FD.trustedOpinion + 5);
+    T.ok('caught at a careful fire that does not trust Haven (either side)', c1.caught === true && c2.caught === true, JSON.stringify([c1, c2]));
+    T.ok('bold leaders take the gifts at their word: the feud takes', t1.ok === true);
+    T.ok('a careful leader who trusts the envoy believes it', t2.ok === true);
+    const rnd = Math.random; Math.random = () => 0.999; const again = sow(careful, 'bold', 0); Math.random = rnd;
+    T.ok('no roll: the same leaders, the same end', again.caught === true);
+    rs.feuds = [];
+  }
+
+  // ---------------------------------------------------------------- 15
+  T.section('15. a System favor comes due on its term');
+  {
+    G.state.systemFavorsOwed = 1; G.state.pendingSystemFavor = null; G.state.systemFavorSince = null;
+    const d0 = day(), got = [];
+    for (let i = 0; i < 12; i++) { G.state.scholar.day = d0 + i; got.push(!!G.collectSystemFavor()); }
+    const first = got.indexOf(true);
+    T.ok('nothing the first days; the demand comes once, on its term', first >= 3 && first <= 10 && got.filter(Boolean).length === 1, JSON.stringify(got));
+    G.state.systemFavorsOwed = 2; G.state.pendingSystemFavor = null; G.state.systemFavorSince = null;
+    const g2 = [];
+    for (let i = 0; i < 2 * first + 1; i++) { G.state.scholar.day = d0 + 20 + i; const r = G.collectSystemFavor(); g2.push(!!r); if (r) G.answerSystemFavor('refuse'); }
+    T.ok('two owed: the second comes a term after the first was asked', g2.indexOf(true) === first && g2.lastIndexOf(true) === 2 * first && g2.filter(Boolean).length === 2, JSON.stringify(g2));
+    G.state.systemFavorsOwed = 0; G.state.pendingSystemFavor = null; G.state.systemFavorSince = null;
+    G.state.scholar.day = d0;
+  }
+
+  // ---------------------------------------------------------------- 16
+  T.section('16. a quarrel simmers when both are at home');
+  {
+    const ids = G.npcIds().filter(id => !(G.getPerson(id) || {}).dead);
+    const pa = ids[0], pb = ids[1];
+    const temperOf = G.npcTemper, conf0 = v.conflicts, away0 = v.away, hd0 = v.hungryDays;
+    const simmer = (ta, tb, apart, hungry) => {
+      G.npcTemper = id => (id === pa ? ta : id === pb ? tb : temperOf.call(G, id));
+      v.away = apart ? { [pb]: { day: day() } } : {};
+      v.hungryDays = hungry ? 3 : 0;
+      const c = { a: pa, b: pb, tension: 40, resolved: false };
+      v.conflicts = [c];
+      for (let i = 0; i < 30; i++) G.conflictSimmer();
+      G.npcTemper = temperOf;
+      return c.tension - 40;
+    };
+    const hot = simmer('prickly', 'intense'), mild = simmer('gentle', 'warm'), apart = simmer('prickly', 'intense', true), starving = simmer('gentle', 'warm', false, true);
+    T.ok('hot tempers rub each other raw faster than mild ones, and both do', hot > mild && mild > 0, hot + ' vs ' + mild);
+    T.ok('apart, nothing builds', apart === 0);
+    T.ok('hunger frays them faster', starving > mild, starving + ' vs ' + mild);
+    T.ok('an ordinary pair builds about as the old 10%-a-day coin did (+2 x 0.1 a day)', Math.abs(simmer('steady', 'dry') - 0.2 * 30 * 0.9) <= 2, String(simmer('steady', 'dry')));
+    v.conflicts = conf0; v.away = away0; v.hungryDays = hd0;
+  }
+
+  // ---------------------------------------------------------------- 17
+  T.section('17. a stranger\'s theft: who is awake sees');
+  {
+    const crimes2 = [];
+    G.recordCrime = (k, o) => { crimes2.push(Object.assign({ k }, o)); };
+    const temperOf = G.npcTemper, asg0 = v.assignments, sick0 = v.sick, seen0 = G.havenAsSeen;
+    G.havenAsSeen = () => Object.assign(seen0.call(G), { able: 1 });
+    v.sick = {}; v.away = {};
+    const carry = G.data.migration.scatter.carryKcal;
+    const night = (watcher) => {
+      v.pantry = []; G.stockPantry(50000, 'test stores');
+      G.npcTemper = () => 'steady';
+      v.assignments = watcher ? { [watcher]: { task: 'patrol' } } : {};
+      v.visitors = [{ id: 'vis_t' + crimes2.length, type: 'fleeing', name: 'a stranger', hostile: true, desperate: true, temperament: 'bold', day: day(), leavesDay: day() + 1 }];
+      const k0 = G.pantryKcalLive(v);
+      G.hostileVisitorTick();
+      G.npcTemper = temperOf;
+      return k0 - G.pantryKcalLive(v);
+    };
+    const nobody = night(null);
+    T.ok('nobody awake: they take what one person can carry, and nobody saw', nobody === carry && crimes2[0] && crimes2[0].witnessed === false, nobody + ' / ' + JSON.stringify(crimes2[0]));
+    const watcher = G.npcIds().find(id => !(G.getPerson(id) || {}).dead);
+    const seen = night(watcher);
+    T.ok('a watch posted: seen at the stores, nothing taken, and the one who saw is named', seen === 0 && crimes2[1] && crimes2[1].witnessed === true && crimes2[1].by === watcher, seen + ' / ' + JSON.stringify(crimes2[1]));
+    G.npcTemper = () => 'restless'; v.assignments = {};
+    T.ok('a light sleeper at home is awake too', G.strangerTheft(null, G.nightWakers(null)).took === 0);
+    G.npcTemper = temperOf;
+    v.pantry = []; G.stockPantry(3000, 'test stores');
+    T.ok('never more than the stores hold', G.strangerTheft(null, []).took === 3000);
+    v.assignments = asg0; v.sick = sick0; G.havenAsSeen = seen0; v.visitors = [];
+  }
 
   G.say = _say;
   T.done();

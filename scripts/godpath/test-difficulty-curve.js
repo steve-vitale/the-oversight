@@ -19,13 +19,15 @@ const K = require('./lib'), T = K.reporter('difficulty-curve');
   const at = days.map(d => G.curveAt(d));
   const nonDec = k => at.every((c, i) => i === 0 || c[k] >= at[i - 1][k]);
   const nonInc = k => at.every((c, i) => i === 0 || c[k] <= at[i - 1][k]);
-  T.ok('raid chance, size, carry-on, strength and the monster cap only rise', ['raidChance', 'raidExtra', 'raidMax', 'raidCarryOn', 'strengthWeight', 'monsterCapAdd', 'alienEncounter', 'raidTopWave', 'raidGorge'].every(nonDec));
+  // raidChance is gone from the curve (w8 2026-12-18): no raid is rolled.
+  T.ok('raid size, carry-on, strength and the monster cap only rise', ['raidExtra', 'raidMax', 'raidCarryOn', 'strengthWeight', 'monsterCapAdd', 'alienEncounter', 'raidTopWave', 'raidGorge'].every(nonDec));
   T.ok('raid cooldown and villager production only fall', nonInc('raidCooldown') && nonInc('production'));
-  T.ok('early survival is easier than the old game (raids, strangers, cap, food)', at[0].raidChance < 0.18 && at[0].alienEncounter < 1 && at[0].monsterCapAdd < 0 && at[0].production > 1 && at[0].raidCooldown > 7);
+  T.ok('early survival is easier than the old game (strangers, cap, food)', at[0].alienEncounter < 1 && at[0].monsterCapAdd < 0 && at[0].production > 1 && at[0].raidCooldown > 7);
   T.ok('no carry-on through the houses in the first three weeks', [0, 1, 2, 3].every(i => at[i].raidCarryOn === 0));
-  T.ok('late survival is harder than the old game', at[9].raidChance > 0.18 && at[9].raidCarryOn > 0 && at[9].monsterCapAdd > 0 && at[9].production < 1);
+  T.ok('late survival is harder than the old game', at[9].raidCarryOn > 0 && at[9].monsterCapAdd > 0 && at[9].production < 1);
   T.ok('the curve holds flat after the last keyframe', JSON.stringify(G.curveAt(120)) === JSON.stringify(G.curveAt(90)));
-  T.ok('values interpolate between keyframes', G.curveAt(11).raidChance > G.curveAt(1).raidChance && G.curveAt(11).raidChance < G.curveAt(21).raidChance);
+  T.ok('values interpolate between keyframes', G.curveAt(11).alienEncounter > G.curveAt(1).alienEncounter && G.curveAt(11).alienEncounter < G.curveAt(21).alienEncounter);
+  T.ok('no raid chance is left on the curve (no raid is rolled)', at.every(c => !('raidChance' in c) && !('awayRaidChance' in c)) && !('havenRaidRare' in shipped));
   T.ok('village strength draws teeth only late', G.curveStrengthRaiders.call(Object.assign(Object.create(G), { curveValue: () => 0 }), 20) === 0 && G.curveStrengthRaiders.call(Object.assign(Object.create(G), { curveValue: () => 1 }), 13) === 2);
 
   // The roaming cap reads the curve.
@@ -41,7 +43,7 @@ const K = require('./lib'), T = K.reporter('difficulty-curve');
   G.data.difficultyCurve = Object.assign({}, shipped, { enabled: false });
   const n1 = G.curveAt(90);
   G.data.difficultyCurve = shipped;
-  const NEUTRAL = { raidChance: 0.18, raidCooldown: 7, raidExtra: 0, raidMax: 5, raidCarryOn: 0, strengthWeight: 0, monsterCapAdd: 0, alienEncounter: 1, production: 1, raidTopWave: 0, raidGorge: 1, upkeepPer: 0, seasonSeverity: 0, awayRaidChance: 0 }; // pressure keys added 2026-11-15 (villagePressure.js), neutral = off
+  const NEUTRAL = { raidCooldown: 7, raidExtra: 0, raidMax: 5, raidCarryOn: 0, strengthWeight: 0, monsterCapAdd: 0, alienEncounter: 1, production: 1, raidTopWave: 0, raidGorge: 1, upkeepPer: 0, seasonSeverity: 0 }; // pressure keys added 2026-11-15 (villagePressure.js), neutral = off; raidChance and awayRaidChance gone 2026-12-18 (no raid roll)
   T.ok('no file: every lever is the pre-curve constant', JSON.stringify(n0) === JSON.stringify(NEUTRAL));
   T.ok('enabled:false: every lever is the pre-curve constant', JSON.stringify(n1) === JSON.stringify(NEUTRAL));
 

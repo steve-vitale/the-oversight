@@ -16,7 +16,7 @@ const K = require('./lib'), T = K.reporter('haven-rout');
 (async () => {
   const G = await K.load({ seed: Number(process.env.SEED || 7) });
   const R0 = G.data.migration.rout;
-  T.ok('rules load from data', R0 && R0.scatterChance > 0 && R0.pantryTake > 0 && R0.minStanding >= 1);
+  T.ok('rules load from data', R0 && Array.isArray(R0.runTempers) && R0.runTempers.length > 0 && !('scatterChance' in R0) && R0.pantryTake > 0 && R0.minStanding >= 1);
 
   function scene(o) {
     K.newRun(G);
@@ -68,19 +68,25 @@ const K = require('./lib'), T = K.reporter('haven-rout');
   }
   {
     // Two caught outside, the rest sheltered at home (coordinator decision
-    // 2026-12-16: one or two caught out do not break a Haven): Haven stands,
-    // and those caught outside run off at about scatterChance, as before.
-    let ran = 0, could = 0, broke = 0;
-    for (let i = 0; i < 60; i++) {
+    // 2026-12-16: one or two caught out do not break a Haven): Haven stands.
+    // DESIGN CHANGE ON PURPOSE (w8 2026-12-18; Steve 2026-12-17: "ver few
+    // things in this should be 'dice3 driven"): no scatterChance roll. Of
+    // those caught outside, the frightened (rout.runTempers) run; the bold
+    // hold. The same two people every night.
+    let broke = 0, right = 0;
+    const nt = G.npcTemper;
+    for (let i = 0; i < 20; i++) {
       const S = scene({ raiders: 8, away: 0 });
-      const out = new Set(S.npcs.slice(0, 2));
-      G.isSheltered = (id) => !out.has(id);
+      const scared = S.npcs[0], brave = S.npcs[1];
+      G.isSheltered = (id) => id !== scared && id !== brave;
+      G.npcTemper = (id) => (id === scared ? R0.runTempers[0] : id === brave ? 'bold' : nt.call(G, id));
       const o = G.havenRout(S.raiders, S.hx, S.hy);
+      G.npcTemper = nt;
       if (o && o.scatter) broke++;
-      could += 2; ran += o ? o.scattered.length : 0;
+      if (o && o.scattered.length === 1 && !S.v.roster.includes(scared) && S.v.roster.includes(brave)) right++;
     }
-    T.ok('two caught outside among many sheltered: Haven never breaks', broke === 0, `${broke}/60`);
-    T.ok('those caught outside run at about scatterChance', Math.abs(ran / could - R0.scatterChance) < 0.12, (ran / could).toFixed(2));
+    T.ok('two caught outside among many sheltered: Haven never breaks', broke === 0, `${broke}/20`);
+    T.ok('the frightened one runs and the bold one holds, every night', right === 20, `${right}/20`);
   }
 
   T.section('controls');

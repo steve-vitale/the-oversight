@@ -9,7 +9,7 @@
 //   - leanSeasonAhead(day?) -> {season, inDays, food, water} or null
 //   - awayRaidTick() -> the field-fight record of an away raid, or null
 // rules:
-//   - zero_early: every pressure is neutral on day 1 (code: difficulty-curve.json keyframes; difficultyCurve.js NEUTRAL upkeepPer 0, seasonSeverity 0, awayRaidChance 0)
+//   - zero_early: every pressure is neutral on day 1 (code: difficulty-curve.json keyframes; difficultyCurve.js NEUTRAL upkeepPer 0, seasonSeverity 0)
 //   - size_scales: upkeep work counts only living villagers above pressure.upkeepBase, so big villages work for it and small ones do not (code: havenWork.js havenUpkeepDay)
 //   - honest_warning: a lean season is announced pressure.leanWarnDays before it starts, with the stores and the mouths (code: pressureDaily)
 //   - place_and_season: plenty is never scaled down; scarcity is scaled by the curve's seasonSeverity, so a barren season bites harder late (code: seasonAbundance)

@@ -11,7 +11,7 @@ Systems: 172. Reached from the play loop: 69. Classic screens only: 38. Engine o
 | abilityActions | `abilityActions.js` | play-loop | 1/5 | 1 |
 | alienPlayers | `alienPlayers.js` | play-loop | 5/91 | 0 |
 | audio-registry | `audio-registry.js` | classic | 0/6 | 1 |
-| betrayal | `betrayal.js` | classic | 0/46 | 4 |
+| betrayal | `betrayal.js` | classic | 0/48 | 4 |
 | bond-initiation | `bond-initiation.js` | engine | 0/23 | 0 |
 | broadcast | `broadcast.js` | classic | 0/9 | 2 |
 | build-version | `build.js` | engine | 0/1 | 0 |
@@ -120,7 +120,7 @@ Systems: 172. Reached from the play loop: 69. Classic screens only: 38. Engine o
 | practice-deeds | `practice-deeds.js` | engine | 0/5 | 0 |
 | presentation | `presentation.js` | classic | 0/5 | 3 |
 | progression | `progression.js` | classic | 0/16 | 3 |
-| raid-sources | `raidSources.js` | play-loop | 2/12 | 0 |
+| raid-sources | `raidSources.js` | play-loop | 2/14 | 0 |
 | regional-audio | `regional-audio.js` | classic | 0/2 | 2 |
 | relay | `relay-ext.js` | play-loop | 13/18 | 0 |
 | relay-dialogue | `relay-dialogue.js` | play-loop | 4/11 | 0 |

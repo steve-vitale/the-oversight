@@ -19,6 +19,8 @@
 //   - inviteReward(id)
 //   - npcInviteTick()
 //   - npcInviteDecision(invitee, inviter, {kind, roll}) -> {chance, accept, reasons}
+//   - conflictSimmer() -> n: a quarrel's tension builds from the pair (both at home, their tempers, Haven's hunger), no roll (2026-12-18)
+//   - strangerTheft(vis, wakers) -> {seenBy, took}: a stranger at the stores in the night; the first one awake sees, else they take what one person can carry
 //   - dayOneNudge()
 //   - whoTag(vid)
 //   - isPlayer(vid)
@@ -4651,6 +4653,20 @@
   // do is who they are: the desperate steal, a reckless temper
   // (strangers.attackTempers) attacks, the rest threaten. They pick the
   // weakest person at home; it is seen when two or more stand at home.
+  // strangerTheft(vis, wakers): a stranger at the stores in the night. The
+  // first one awake (wakers, nightWakers order) sees, and nothing is taken;
+  // with nobody awake they take what one person can carry (migration.json
+  // scatter.carryKcal), never more than the stores hold. Returns
+  // { seenBy: {id, why} | null, took }.
+  strangerTheft(vis, wakers) {
+    if (wakers && wakers.length) return { seenBy: wakers[0], took: 0 };
+    var carry = 8000;
+    try { var c = ((((this.data || {}).migration) || {}).scatter || {}).carryKcal; if (typeof c === 'number' && c >= 0) carry = c; } catch (e) { console.warn('[strangers] carry', e && e.message); }
+    var took = 0;
+    try { took = this._removePantryKcal ? (this._removePantryKcal(carry) || 0) : 0; } catch (e) { console.warn('[strangers] take', e && e.message); }
+    if (vis) vis.stole = took;
+    return { seenBy: null, took: took };
+  },
   hostileVisitorTick() {
     if (this.over || this.tbfight) return;
     try {
@@ -4686,11 +4702,28 @@
         var witnessed = (seen.able | 0) >= 2;
 
         if (act === 'steal') {
-          // Steal: take from pantry
-          this.say('🌙 ' + this.capFirst(vname) + ' was seen near the stores in the night. Something is missing.');
+          // Steal: WHO IS AWAKE, NOT A ROLL (Steve 2026-12-17: "ver few
+          // things in this should be 'dice3 driven"; the lead from canon:
+          // "anyone actually awake near the stores at night sees"). Someone
+          // up in the night (nightWakers: the watch, whoever tends the fire,
+          // the sick and their carer, the light sleepers) catches them at
+          // the stores and they run with nothing. Nobody awake, they take
+          // what one person can carry (the scattering's carryKcal) and the
+          // morning finds it gone.
+          var wakers = [];
+          try { wakers = this.nightWakers ? (this.nightWakers(null) || []) : []; } catch (e) { console.warn('[strangers] wakers', e && e.message); }
+          var res = this.strangerTheft(vis, wakers);
+          vis.leavesDay = day;
+          if (res.seenBy) {
+            var wn = 'someone';
+            try { wn = this.displayName ? String(this.displayName(res.seenBy.id)) : wn; } catch (e) { console.warn('[strangers] waker name', e && e.message); }
+            this.say('🌙 ' + this.capFirst(vname) + ' was at the stores in the night, and ' + wn + ' (' + (res.seenBy.why === 'watch' ? 'on watch' : res.seenBy.why === 'fire' ? 'tending the fire' : res.seenBy.why === 'light' ? 'awake again' : 'up with the sick') + ') saw. They ran with nothing.');
+          } else {
+            this.say('🌙 Nobody was awake. In the morning ' + vname + ' is gone, and so is ' + res.took.toLocaleString() + ' kcal from the stores.');
+          }
           try {
-            if (this.recordCrime) this.recordCrime('theft', { villain: vis.id, witnessed: false });
-          } catch (e) {}
+            if (this.recordCrime) this.recordCrime('theft', { villain: vis.id, witnessed: !!res.seenBy, by: res.seenBy ? res.seenBy.id : null });
+          } catch (e) { console.warn('[strangers] crime', e && e.message); }
         } else if (act === 'threaten') {
           // Threaten: intimidate the weakest at home
           if (weakest) {
@@ -4762,12 +4795,31 @@
     try { this.scamDaily(); } catch (e) {} // delayed scam discovery: sharp villagers remark
     try { this.visitorDaily(); } catch (e) {} // stale visitors move on; frees the stranger slot
     try { this.hostileVisitorTick(); } catch (e) {} // hostile wanderers may act
-    // simmer: conflicts gain a little tension; grievances fade very slowly
-    try {
-      for (const c of (this.state.village.conflicts || [])) {
-        if (!c.resolved && R() < 0.1) c.tension = Math.min(100, (c.tension || 10) + 2);
-      }
-    } catch (e) {}
+    // simmer: conflicts gain a little tension; grievances fade very slowly.
+    try { this.conflictSimmer(); } catch (e) { console.warn('[betrayal] simmer', e && e.message); }
+  },
+  // conflictSimmer: FROM THE TWO OF THEM, NOT A ROLL (Steve 2026-12-17: "ver
+  // few things in this should be 'dice3 driven"). Two people at odds rub
+  // each other raw when both are at home: each such day the pair's simmer
+  // grows by SIMMER_PUSH times how quick to anger they are (their
+  // temperaments, SIMMER_HEAT; 1 for anyone else), half again when Haven
+  // is going hungry. Each whole point of simmer is +2 tension (as the old
+  // 10% a day gave: 0.2 a day for an ordinary pair, both home). Apart, or
+  // one of them dead, nothing builds.
+  conflictSimmer() {
+    const v = this.state.village || {};
+    const SIMMER_PUSH = 0.1;
+    const SIMMER_HEAT = { prickly: 1.5, intense: 1.5, hotheaded: 1.5, reckless: 1.3, restless: 1.2, bold: 1.1, steady: 0.8, cautious: 0.8, withdrawn: 0.7, warm: 0.6, gentle: 0.5 };
+    const home = (id) => !!id && (v.roster || []).indexOf(id) >= 0 && !(v.away && v.away[id]) && !((this.vpOf && this.vpOf(id)) || {}).dead;
+    const heat = (id) => { const t = this.npcTemper ? this.npcTemper(id) : null; return SIMMER_HEAT[t] != null ? SIMMER_HEAT[t] : 1; };
+    const hungry = (v.hungryDays | 0) > 0 ? 1.5 : 1;
+    let n = 0;
+    for (const c of (v.conflicts || [])) {
+      if (!c || c.resolved || !home(c.a) || !home(c.b)) continue;
+      c.simmer = (c.simmer || 0) + SIMMER_PUSH * ((heat(c.a) + heat(c.b)) / 2) * hungry;
+      while (c.simmer >= 1) { c.simmer -= 1; c.tension = Math.min(100, (c.tension || 10) + 2); n++; }
+    }
+    return n;
   },
   // guarantee a reachable village: wrap genVillages
   ensureReachableVillage() {

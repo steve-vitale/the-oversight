@@ -64,17 +64,22 @@ const K = require('./lib'), T = K.reporter('roads');
     const fps = G.foreignPolities(); fps.length = 0;
     fps.push({ primary: B.id, subs: [Cv.id], day: day() });
     G.state.village.pantry = [{ itemId: 'dried_meat', name: 'dried meat', kcalEach: 1000, units: 20 }];
-    const base = C.feud.baseChance, bonus = C.feud.trustedBonus;
-    C.feud.baseChance = 0; C.feud.trustedBonus = 0;
+    // DESIGN CHANGE ON PURPOSE (w8 2026-12-18, Steve 2026-12-17: "ver few
+    // things in this should be 'dice3 driven"): no baseChance roll. A lie is
+    // caught at a fire whose leader checks a story (feud.checkTempers) and
+    // does not trust Haven's envoy; otherwise it takes.
+    const lt = G.villageLeaderTemper;
+    for (const o of [B, Cv]) if ((o.opinion || 0) >= C.feud.trustedOpinion) o.opinion = C.feud.trustedOpinion - 1;
+    G.villageLeaderTemper = (ov) => (ov.id === B.id ? C.feud.checkTempers[0] : 'bold');
     const op0 = B.opinion;
     const caught = G.sowFeud(B.id, Cv.id);
-    T.ok('CONTROL: a lie that fails is caught and costs regard with both', caught && caught.caught && B.opinion < op0 && !G.villageFeuding(B.id));
-    C.feud.baseChance = 1;
+    T.ok('CONTROL: a lie told to a careful leader who does not trust the envoy is caught and costs regard with both', caught && caught.caught && B.opinion < op0 && !G.villageFeuding(B.id));
+    G.villageLeaderTemper = () => 'bold';
     const r = G.sowFeud(B.id, Cv.id);
+    G.villageLeaderTemper = lt;
     T.ok('the feud takes', r && r.ok && !!G.villageFeuding(B.id) && !!G.villageFeuding(Cv.id), JSON.stringify(r));
     T.ok('a feud inside one realm breaks it', r.brokePolity === true && fps.length === 0 && G.roadsState().brokenPolities === 1);
     T.ok('gifts and lies cost real food', G.state.village.pantry[0].units === 20 - 3, String(G.state.village.pantry[0].units));
-    C.feud.baseChance = base; C.feud.trustedBonus = bonus;
     // Design change 2026-12-17 (dice census): a feud's raid comes from the
     // hungrier larder per head, not a weekly coin; equal larders, no raid.
     const pk0 = [B.pantryKcal, Cv.pantryKcal];

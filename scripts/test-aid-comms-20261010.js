@@ -227,16 +227,19 @@ sec('4. tier 3 — system relay');
   ok('relay carries', r === 'relayed');
   ok('message arrives translated (said aloud)', /SMALL TEETH PROBLEM/.test(joinedSaid()));
   ok('the System takes its cut, narrated', Game.state.systemFavorsOwed === 1 && /favor owed/.test(joinedSaid()));
-  // collect the favor: stage it deterministically
+  // collect the favor: stage it deterministically. DESIGN CHANGE ON PURPOSE
+  // (w8 2026-12-18; Steve 2026-12-17: "ver few things in this should be
+  // 'dice3 driven"): the favor comes due on its term in days, not on a 4%
+  // roll, so the days pass here.
   let staged = null;
-  for (let i = 0; i < 300 && !staged; i++) staged = Game.collectSystemFavor();
+  for (let i = 0; i < 300 && !staged; i++) { staged = Game.collectSystemFavor(); if (!staged) Game.state.scholar.day++; }
   ok('favor collected as a played demand', !!staged && /favor/.test(joinedSaid()));
   Game.state.village.pantryKcal = 50000;
   said.length = 0;
   Game.answerSystemFavor('pay');
   ok('paying the favor settles it', Game.state.systemFavorsOwed === 0 && Game.state.pendingSystemFavor === null);
   Game.callForHelp('system'); // owe another favor, then refuse it
-  for (let i = 0; i < 300 && !Game.state.pendingSystemFavor; i++) Game.collectSystemFavor();
+  for (let i = 0; i < 300 && !Game.state.pendingSystemFavor; i++) { Game.collectSystemFavor(); if (!Game.state.pendingSystemFavor) Game.state.scholar.day++; }
   const integBefore = Game.state.scholar.integration;
   Game.answerSystemFavor('refuse');
   ok('refusing costs integration + defiance (ending frame)', Game.state.scholar.integration < integBefore && leadShifts.some(x => x[0] === 'systemDefiant'));

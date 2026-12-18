@@ -591,16 +591,21 @@
       // the defenders fall"): it breaks when more than migration.json
       // scatter.breakShare of the people at home were caught unsheltered, or
       // when every one of those caught outside is down (none able). Short of
-      // that Haven stands, and those caught outside may still run into the
-      // dark with rout.scatterChance, as before the scattering.
+      // that Haven stands, and of those caught outside the frightened run
+      // into the dark: WHO THEY ARE, NOT A ROLL (Steve 2026-12-17: "ver few
+      // things in this should be 'dice3 driven"): a person whose temperament
+      // is one of rout.runTempers runs; the rest hold by the barricade.
       let breakShare = 0.5;
       try { const bs = ((((this.data && this.data.migration) || {}).scatter) || {}).breakShare; if (typeof bs === 'number' && bs >= 0) breakShare = bs; } catch (e) { console.warn('rout break share', e); }
       const overwhelmed = unsheltered.length > 0 && (unsheltered.length > breakShare * home.length || able.length === 0);
       const breaks = overwhelmed && typeof this.scatterHaven === 'function';
       const scattered = [];
       if (!breaks) {
+        const runT = R0.runTempers || [];
         for (const id of unsheltered) {
-          if (R() >= (R0.scatterChance || 0)) continue;
+          let t = null;
+          try { t = this.npcTemper ? this.npcTemper(id) : null; } catch (e) { console.warn('rout temper', e); }
+          if (runT.indexOf(t) < 0) continue;
           let nm = 'Someone';
           try { nm = this.firstRef ? this.firstRef(id) : String(this.displayName(id)); } catch (e) { console.warn('rout name', e); }
           this.removeVillager(id, 'fled');

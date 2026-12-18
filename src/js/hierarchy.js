@@ -4264,11 +4264,20 @@
       // the same ("wounded for a week" never kept anyone home). Both now ride
       // the away-party mechanism: real absence, announced returns.
       this._sendAwayParty(pr.fighters, 3, pr.target, 'raid');
-      var dead = [], wounded = [];
-      for (var i = 0; i < pr.fighters.length; i++) {
-        var r = R();
-        if (r < 0.15) dead.push(pr.fighters[i]);
-        else if (r < 0.45) wounded.push(pr.fighters[i]);
+      // WHO MEETS WHOM, NOT A ROLL (Steve 2026-12-17: "ver few things in
+      // this should be 'dice3 driven"): the village's bold, leader and
+      // champion stand against Haven's fighters (raidSources.js strikeMeet).
+      // The outnumbered and the already hurt die, the rest who are met are
+      // wounded, the unmet strike a defender down, and the spoils are what
+      // the living carry home from their stores.
+      var meet = { dead: [], wounded: [], theirFallen: [], loot: 0 };
+      try { if (this.strikeMeet) meet = this.strikeMeet(pr.fighters, ov) || meet; } catch (e) { console.warn('[hierarchy] strike meet', e && e.message); }
+      var dead = meet.dead, wounded = meet.wounded;
+      var theirDead = 0;
+      for (var fi = 0; ov && fi < meet.theirFallen.length && (ov.population | 0) > 0; fi++) {
+        ov.population = (ov.population | 0) - 1;
+        try { if (this._migFace) this._migFace(ov, null, meet.theirFallen[fi].id); } catch (e) { console.warn('[hierarchy] strike fallen', e && e.message); }
+        theirDead++;
       }
       try {
         var mm = this.mshipState();
@@ -4288,17 +4297,18 @@
       // TAKEN BY FORCE (Steve 2026-11-17: moving is "not necessarily
       // cooperative"): the strike carries some of their people home.
       try { if (this.takeCaptives) this.takeCaptives(pr.target); } catch (e) { console.warn('[hierarchy] strike captives', e && e.message); }
-      var loot = 3000 + Math.floor(R() * 3000);
+      var loot = Math.max(0, meet.loot | 0);
+      if (ov && loot > 0) ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - loot);
       try {
         var v = this.state.village || {}; v.pantry = v.pantry || [];
-        v.pantry.push({ name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 });
-      } catch (e) {}
+        if (loot > 0) v.pantry.push({ name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 });
+      } catch (e) { console.warn('[hierarchy] strike spoils', e && e.message); }
       var wnames = [];
       for (var wni = 0; wni < wounded.length; wni++) {
         try { wnames.push(String(this.displayName(wounded[wni])).split(' ')[0]); } catch (e) {}
       }
-      var costLine = (dead.length ? dead.length + ' dead' : 'no dead') + (wounded.length ? ', ' + wnames.join(', ') + ' wounded for a week' : ', none wounded');
-      this.say(`⚔️ ${nm} burns, and then it kneels. The cost, said plainly: ${costLine}. Spoils: ${loot.toLocaleString()} kcal. The yoke: 7,000 kcal a week, trust 15, hatred at -40. This is what conquest costs. Everybody saw.`);
+      var costLine = (dead.length ? dead.length + ' dead' : 'no dead') + (wounded.length ? ', ' + wnames.join(', ') + ' wounded for a week' : ', none wounded') + (theirDead ? '; ' + theirDead + ' of theirs fell' : '');
+      this.say(`⚔️ ${nm} burns, and then it kneels. The cost, said plainly: ${costLine}. Spoils: ${loot > 0 ? loot.toLocaleString() + ' kcal' : 'nothing in their stores worth carrying'}. The yoke: 7,000 kcal a week, trust 15, hatred at -40. This is what conquest costs. Everybody saw.`);
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'conquered:' + pr.target); } catch (e) {}
       try { if (this.recordMoment) this.recordMoment('Haven took ' + nm + ' by force.'); } catch (e) {}
       return slink;

@@ -1,21 +1,17 @@
 {
   "_doc": "THE THREE ROADS (Steve 2026-11-19: each rung up to national is 'supposed to represent larger groups of organized efforts, either via cooperative, chaos, or domination at each larger level of stakes' / 'Chaos must actually be a viable strategy- how does it get you to the table?'). Read by src/js/roads.js. Cooperation and domination already had verbs (links, covenants, trade; the war party and the yoke); this file holds the chaos road and the road-shaped musters. Starting values for the sim, not canon.",
   "plunder": {
-    "_doc": "Strike and leave: spoils and captives, their stores burned, no yoke and no link. The village falls into disarray.",
-    "spoilsMin": 2500, "spoilsMax": 5000,
+    "_doc": "Strike and leave: spoils and captives, their stores burned, no yoke and no link. The village falls into disarray. Who dies and what is carried come from who meets whom (raidSources.js strikeMeet, migration.json raids.spoilsCarry), no roll: the spoils come out of their stores first, then the fire takes theirPantryLoss of what is left.",
     "theirPantryLoss": 0.6,
-    "theirDeadMin": 1, "theirDeadMax": 2,
     "opinion": -50,
-    "disarrayDays": 30,
-    "ourDeathChance": 0.10, "ourWoundChance": 0.30
+    "disarrayDays": 30
   },
   "feud": {
-    "_doc": "Set two neighbours against each other with gifts and lies. Lies work best on those who trust Haven's envoy. Feuding villages raid each other, not Haven, and cannot bind into a realm; if both stand in one foreign realm, it breaks. No roll (Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\"): the side with less food a head has the reason to raid the fuller (equal larders, no raid); each week its resolve grows by weeklyRaidChance x twice its boldness (its people and who leads them; an even-tempered village raids about weeklyRaidChance a week, as the old coin did), x1.5 in famine, and at 1 it raids. A raid burns raidPantryLoss of the stores, and when the raiders who would come outnumber the defenders who would stand, the one at the front dies (raidDeadMax).",
+    "_doc": "Set two neighbours against each other with gifts and lies. The lie is caught at a fire whose leader checks a story (checkTempers) and does not trust Haven's envoy (opinion under trustedOpinion), and costs caughtOpinion with both; otherwise it takes. No roll (w8 2026-12-18): baseChance 0.6 and trustedBonus 0.2 are gone; two of the ten temperaments check, so an untrusted envoy is caught about a third of the time and a trusted one at one fire about a fifth, near the old 40% and 20%. Feuding villages raid each other, not Haven, and cannot bind into a realm; if both stand in one foreign realm, it breaks. No roll (Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\"): the side with less food a head has the reason to raid the fuller (equal larders, no raid); each week its resolve grows by weeklyRaidChance x twice its boldness (its people and who leads them; an even-tempered village raids about weeklyRaidChance a week, as the old coin did), x1.5 in famine, and at 1 it raids. A raid burns raidPantryLoss of the stores, and when the raiders who would come outnumber the defenders who would stand, the one at the front dies (raidDeadMax).",
     "cost": 1500,
     "days": 40,
-    "baseChance": 0.6,
-    "trustedBonus": 0.2,
     "trustedOpinion": 10,
+    "checkTempers": ["cautious", "stoic"],
     "caughtOpinion": -25,
     "weeklyRaidChance": 0.5,
     "raidDeadMax": 1,

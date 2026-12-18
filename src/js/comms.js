@@ -123,6 +123,9 @@
   var PARTY_CAP = 4;
   // Haven's tile on the 9x9.
   var HAVEN_X = 4, HAVEN_Y = 4;
+  // A System favor comes due this many days after it was run up
+  // (collectSystemFavor; no roll, w8 2026-12-18).
+  var SYSTEM_FAVOR_TERM = 6;
 
   function _day(self) { try { return (self.state.scholar || {}).day || 0; } catch (e) { return 0; } }
   function _part(self) { try { return self.dayPart || 0; } catch (e) { return 0; } }
@@ -959,11 +962,19 @@
     },
 
     // collectSystemFavor: the favor owed comes due — as a played demand.
+    // ON ITS TERM, NOT A ROLL (Steve 2026-12-17: "ver few things in this
+    // should be 'dice3 driven"): the oldest unpaid favor comes due
+    // SYSTEM_FAVOR_TERM days after it was run up (the old 4% each of the
+    // four parts of a day came due in about six days on average).
     collectSystemFavor() {
       var owed = 0;
-      try { owed = this.state.systemFavorsOwed || 0; } catch (e) {}
-      if (owed <= 0 || this.state.pendingSystemFavor) return null;
-      if (R() >= 0.04) return null;
+      try { owed = this.state.systemFavorsOwed || 0; } catch (e) { console.warn('[comms] favors owed', e && e.message); }
+      if (owed <= 0) { this.state.systemFavorSince = null; return null; }
+      var today = _day(this);
+      if (this.state.systemFavorSince == null) this.state.systemFavorSince = today;
+      if (this.state.pendingSystemFavor) return null;
+      if (today - this.state.systemFavorSince < SYSTEM_FAVOR_TERM) return null;
+      this.state.systemFavorSince = today;
       this.state.pendingSystemFavor = { day: _day(this), demandKcal: 1500 };
       this.say('🔔 The System clears its throat. "About that favor you owe me — the relay wasn\'t free. 1,500 kcal of tribute, or we discuss what \'enthusiasm\' costs." (Answer: answerSystemFavor("pay") or ("refuse").)');
       return this.state.pendingSystemFavor;

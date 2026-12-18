@@ -143,13 +143,14 @@
       var day = this._roadsDay();
       this.state.pendingRaid = null;
       try { this._sendAwayParty(pr.fighters, 3, pr.target, 'raid'); } catch (e) { console.warn('[roads] plunder away', e && e.message); }
-      var dead = [], wounded = [];
-      for (var i = 0; i < pr.fighters.length; i++) {
-        var r = R();
-        var ourDeath = this.luckAvoid ? this.luckAvoid(P.ourDeathChance || 0) : (P.ourDeathChance || 0);
-        if (r < ourDeath) dead.push(pr.fighters[i]);
-        else if (r < ourDeath + (P.ourWoundChance || 0)) wounded.push(pr.fighters[i]);
-      }
+      // WHO MEETS WHOM, NOT A ROLL (Steve 2026-12-17: "ver few things in
+      // this should be 'dice3 driven"): raidSources.js strikeMeet. Their
+      // bold, leader and champion stand; the outnumbered and the already
+      // hurt among ours die, the rest who are met are wounded, the unmet
+      // strike a defender down; the spoils are what our living carry.
+      var meet = { dead: [], wounded: [], theirFallen: [], loot: 0 };
+      try { if (this.strikeMeet) meet = this.strikeMeet(pr.fighters, ov) || meet; } catch (e) { console.warn('[roads] plunder meet', e && e.message); }
+      var dead = meet.dead, wounded = meet.wounded;
       try {
         var mm = this.mshipState();
         mm.woundedUntil = mm.woundedUntil || {};
@@ -163,13 +164,14 @@
       });
       var theirDead = 0, burned = 0;
       if (ov) {
-        var lo = P.theirDeadMin | 0, hi = Math.max(lo, P.theirDeadMax | 0);
-        var nDead = lo + Math.floor(R() * (hi - lo + 1));
-        for (var d = 0; d < nDead && (ov.population | 0) > 0; d++) {
+        for (var d = 0; d < meet.theirFallen.length && (ov.population | 0) > 0; d++) {
           ov.population = (ov.population | 0) - 1;
-          try { if (this._migFace) this._migFace(ov, null); } catch (e) { console.warn('[roads] their dead face', e && e.message); }
+          try { if (this._migFace) this._migFace(ov, null, meet.theirFallen[d].id); } catch (e) { console.warn('[roads] their dead face', e && e.message); }
           theirDead++;
         }
+        // What our living carry comes out of their stores first; then the
+        // fire takes theirPantryLoss of what is left.
+        ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - Math.max(0, meet.loot | 0));
         burned = Math.round((ov.pantryKcal || 0) * (P.theirPantryLoss || 0));
         ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - burned);
         ov.disarray = { until: day + (P.disarrayDays | 0), by: HOME, day: day };
@@ -180,11 +182,10 @@
       try { this._nudgeOpinion(pr.target, P.opinion | 0, 'plunder'); } catch (e) { console.warn('[roads] plunder opinion', e && e.message); }
       var caps = [];
       try { if (this.takeCaptives && ov && !ov.extinct) caps = this.takeCaptives(pr.target) || []; } catch (e) { console.warn('[roads] plunder captives', e && e.message); }
-      var lo2 = P.spoilsMin | 0, hi2 = Math.max(lo2, P.spoilsMax | 0);
-      var loot = lo2 + Math.floor(R() * (hi2 - lo2 + 1));
+      var loot = ov ? Math.max(0, meet.loot | 0) : 0;
       try {
         var v = this.state.village || {}; v.pantry = v.pantry || [];
-        v.pantry.push({ name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 });
+        if (loot > 0) v.pantry.push({ name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 });
       } catch (e) { console.warn('[roads] plunder loot', e && e.message); }
       this._roadsChaosDeed('plunder', pr.target);
       var cost = (dead.length ? this.pluralize(dead.length, 'of ours') + ' dead' : 'none of ours dead') + (wounded.length ? ', ' + wounded.length + ' wounded' : '');
@@ -245,13 +246,24 @@
       var paid = 0;
       try { paid = this._removePantryKcal ? (this._removePantryKcal(F.cost | 0) || 0) : 0; } catch (e) { console.warn('[roads] feud pay', e && e.message); }
       if (paid < (F.cost | 0)) { this.say(`Lies need gifts to carry them: ${(F.cost | 0).toLocaleString()} kcal, and the pantry can't spare it.`); return false; }
-      var trusted = (a.opinion || 0) >= (F.trustedOpinion | 0) || (b.opinion || 0) >= (F.trustedOpinion | 0);
-      var chance = (F.baseChance || 0) + (trusted ? (F.trustedBonus || 0) : 0);
-      if (this.luckChance) chance = Math.max(chance >= 1 ? 1 : 0, this.luckChance(chance));
+      // WHO HEARS THE LIE, NOT A ROLL (Steve 2026-12-17: "ver few things in
+      // this should be 'dice3 driven"): a lie comes apart at a fire whose
+      // leader checks a story (checkTempers) and does not trust Haven's
+      // envoy (opinion under trustedOpinion). A fire that trusts the envoy,
+      // or is led by someone who takes a gift at its word, believes it.
+      var self = this;
+      var checks = function (ov) {
+        if ((ov.opinion || 0) >= (F.trustedOpinion | 0)) return false;
+        var t = null;
+        try { t = self.villageLeaderTemper ? self.villageLeaderTemper(ov) : null; } catch (e) { console.warn('[roads] feud leader', e && e.message); }
+        return !!t && (F.checkTempers || []).indexOf(t) >= 0;
+      };
+      var caughtAt = checks(a) ? a : (checks(b) ? b : null);
       var day = this._roadsDay();
-      if (R() >= chance) {
+      if (caughtAt) {
         try { this._nudgeOpinion(aId, F.caughtOpinion | 0, 'feud-caught'); this._nudgeOpinion(bId, F.caughtOpinion | 0, 'feud-caught'); } catch (e) { console.warn('[roads] caught', e && e.message); }
-        this.say(`🗣️ The lie comes apart at ${a.name}'s fire: someone compares notes with ${b.name}, and both know whose envoy it was. (Opinion ${F.caughtOpinion | 0} with both.)`);
+        var other = caughtAt === a ? b : a;
+        this.say(`🗣️ The lie comes apart at ${caughtAt.name}'s fire: whoever leads there checks a story, compares notes with ${other.name}, and both know whose envoy it was. (Opinion ${F.caughtOpinion | 0} with both.)`);
         try { if (this.ledgerAdd) this.ledgerAdd('roads', 'feud-caught:' + aId + ':' + bId); } catch (e) { console.warn('[roads] ledger', e && e.message); }
         return { ok: false, caught: true };
       }

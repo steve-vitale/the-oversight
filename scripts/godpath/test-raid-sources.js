@@ -83,10 +83,24 @@ const T = K.reporter('test-raid-sources');
   T.section('6. no monster raid without a den');
   const R0 = G.raidState();
   v.pantry = []; G.stockPantry(80000, 'test stores');
+  // FAILING CONTROL for the old roll (w11 on 8ce002014: havenRaidTick rolled
+  // `R() < 1 - Math.min(1, _raidChance)`): the curve is set to a raid
+  // chance of 1 and monsters stand about Haven, so any roll left would
+  // fire every night; with no den's launch none does.
+  const wolves = [];
+  {
+    const hx0 = v.px != null ? v.px : 4, hy0 = v.py != null ? v.py : 4;
+    const wolf = (G.data.monsters || []).find(d => (d.wave | 0) === 1 && !d.titan) || (G.data.monsters || [])[0];
+    for (let j = 0; j < 3; j++) wolves.push(G.spawnWorldMonster(wolf, Math.min(8, hx0 + 1 + j), hy0, {}));
+  }
+  const curve0 = G.curveAt;
+  G.curveAt = () => Object.assign({}, curve0.call(G, 90), { raidChance: 1 });
   const monsters0 = G.worldMonsters().length;
   let raided = false;
-  for (let i = 0; i < 10; i++) raided = G.havenRaidTick() || raided;
-  T.ok('stores full, monsters about, no den: no raid', !raided, monsters0 + ' monsters');
+  for (let i = 0; i < 10; i++) { v.lastRaidDay = -99; raided = G.havenRaidTick() || raided; }
+  G.curveAt = curve0;
+  for (const w of wolves) if (w && G.worldMonsters().indexOf(w) >= 0) G.removeWorldMonster(w);
+  T.ok('stores full, monsters about, a raid chance of 1 on the curve, no den: no raid', !raided && monsters0 >= 3, monsters0 + ' monsters');
 
   T.section('10. a lapsed headliner claims ground');
   const def = (G.data.monsters || []).find(d => d.wave === 3 && d.aggression === 'hungry') || (G.data.monsters || []).find(d => d.wave === 3);
