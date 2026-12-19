@@ -13058,6 +13058,149 @@
      "cmd": "scripts/godpath/test-kill-xp.js"
     }
    ]
+  },
+  {
+   "id": "moot-act-guard-off",
+   "area": "contests",
+   "why": "an act the moot already judged does not come back to the fire without new evidence",
+   "file": "src/js/betrayal.js",
+   "find": "if (done && !plot.newEvidence) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-memory-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-pattern-ignored",
+   "area": "contests",
+   "why": "earlier judged cases against the accused over the same person lean the room toward guilty",
+   "file": "src/js/betrayal.js",
+   "find": "      b -= pattern * MOOT_PATTERN; // before the fire for this person already\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-memory-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-acquittal-unrecorded",
+   "area": "contests",
+   "why": "an acquittal goes on the judged record",
+   "file": "src/js/betrayal.js",
+   "find": "    this.recordJudged(c, 'acquitted');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-memory-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-resolve-unrecorded",
+   "area": "contests",
+   "why": "a resolved verdict goes on the judged record",
+   "file": "src/js/betrayal.js",
+   "find": "    this.recordJudged(c, path);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-memory-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "moot-pattern-any-target",
+   "area": "contests",
+   "why": "the pattern is violence to the same person, not any case",
+   "file": "src/js/betrayal.js",
+   "find": "return list.filter(r => r.target === target && cls(r.charge) === cls(charge)).length;",
+   "replace": "return list.filter(r => cls(r.charge) === cls(charge)).length;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-memory-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-refusal-ignored",
+   "area": "brain",
+   "why": "a refused lure moves the plotters",
+   "file": "src/js/betrayal.js",
+   "find": "      try { this.lureRefused(p); } catch (e) { console.warn('[plot] lure refused', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-memory-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-nerve-flat",
+   "area": "brain",
+   "why": "nerve by the leader's temperament",
+   "file": "src/js/betrayal.js",
+   "find": "if (p.nerve == null) p.nerve = LURE_NERVE[kind] || LURE_NERVE.steady;",
+   "replace": "if (p.nerve == null) p.nerve = LURE_NERVE.steady;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-memory-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-no-grudge",
+   "area": "brain",
+   "why": "the hot-headed take a refusal personally",
+   "file": "src/js/betrayal.js",
+   "find": "if (kind === 'hot') { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE);",
+   "replace": "if (false) { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-memory-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-no-wary",
+   "area": "brain",
+   "why": "a target pressed again trusts the one asking less",
+   "file": "src/js/betrayal.js",
+   "find": "if (p.inviter && p.inviter !== p.target && this.bondAdd) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-memory-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-standdown-ignored",
+   "area": "brain",
+   "why": "after standing down, only a stronger motive moves them against that person again",
+   "file": "src/js/betrayal.js",
+   "find": "        if (sd && m.score <= sd.score) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-memory-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "lure-clock-back",
+   "area": "brain",
+   "why": "no clock ends a villager plot: people do",
+   "file": "src/js/betrayal.js",
+   "find": "if (age > 4 && this.isPlayer(p.target)) {",
+   "replace": "if (age > 4) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-moot-memory-lures.js"
+    }
+   ]
   }
  ]
 }
