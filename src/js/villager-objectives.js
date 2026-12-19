@@ -40,7 +40,7 @@
 //   - companion_no_cross_write: objAskCompanion never writes another villager's objective — ordinary asks advertise a GUARD offer and let npcInviteDecision (kind 'lure') accept or refuse; only on accept does objCommitGuardOffer write the companion's OWN objective. rallyOnly volunteers skip the lure lottery but still self-commit. (code: objAskCompanion, objCommitGuardOffer, VILLAGER-BRAIN Phase 4)
 //   - companion_shared_score: door companion ranking uses companionScore / companionRank — same formula as party path and favor-company (code: objAskCompanion, companion-score.js, VILLAGER-BRAIN Phase 4)
 //   - meddepart_committed_drive: MEDDEPART=1 (requires MEDSUPPLY=1) only — every MEDSUPPLY pick records exactly one fate (departed or the named gate that converted it: danger-ask/tighten/defer, companion, duty, align-override, heal-sitout, expedition, repick, dead); the errand is a committed drive (survives soft DUTY/EXPEDITION align overrides, high-commitment searchers depart despite tighten danger, high/mid depart solo at ask with no companion, all defer voiced at defer-level danger or duty/heal hard blocks) with bounded next-dawn retry (<=5 retry picks, <=5 dawns). Absent/=0 exact MEDSUPPLY-only behavior. (code: medDepartFate/Defer/MaybeDepart, sim-meddepart-b)
-//   - medsupply_known_ruin: MEDSUPPLY=1 only — a villager who personally stood on a ruin/building tile remembers it; when sick are in the hall and the pharmacy holds no cure-kind doses, a non-duty ranging villager may be offered the search errand to THEIR known site, takes medicine from its loot, deposits it to the pharmacy on return (deposit-is-consent), empty sites reported to the hall once and never re-searched. Absent/=0 exact old behavior. (code: medSupplyNotice/Candidate/SearchAt, objReturnEffect medsupply, sim-medsupply-b)
+//   - medsupply_known_ruin: MEDSUPPLY=1 only — a villager who personally stood on a ruin/building tile remembers it; when sick are in the hall and the pharmacy holds no cure-kind doses, a non-duty ranging villager may be offered the search errand to THEIR known site, takes medicine from its loot, deposits it to the pharmacy on return (deposit-is-consent), empty sites reported to the hall once and never re-searched; one trip at a time until the searcher is home (ready/out/returning all block a second pick — the returning leg used to double-depart to the emptied ruin). Absent/=0 exact old behavior. (code: medSupplyNotice/Candidate/SearchAt, objReturnEffect medsupply, sim-medsupply-b, sim-meddedup-b)
 // consumes:
 //   - village.roster, village.away, village.nodePos, village.gossip
 //   - npcNode, npcSetNode, npcInside, npcSetInside, npcTemper, npcGoal, npcNeeds
@@ -516,12 +516,22 @@
       if (!sickOthers.length) return null;
       if (this.medSupplyPharmacyCureDoses() > 0) return null; // stocked: no redundant trip
       try { if (this.medicDutyHolder && this.medicDutyHolder() === vid) return null; } catch (e) {}
-      // One trip at a time: a departure is voiced at Haven, the hall knows.
+      // One trip at a time, until the searcher is HOME: a departure
+      // is voiced at Haven and the hall knows they have not come
+      // back yet. 'returning' must block too (sim-meddedup-b): the
+      // searched site and the pharmacy deposit register only on
+      // return, so a second villager who knows the same ruin was
+      // offered the errand on the returning leg and searched the
+      // emptied ruin. A dead holder blocks nobody forever.
       var objs = v.objectives || {};
       for (var oid in objs) {
         if (oid === vid) continue;
         var oo = objs[oid];
-        if (oo && oo.kind === 'MEDSUPPLY' && (oo.state === 'ready' || oo.state === 'out')) return null;
+        if (oo && oo.kind === 'MEDSUPPLY' && (oo.state === 'ready' || oo.state === 'out' || oo.state === 'returning')) {
+          var holderDead = false;
+          try { holderDead = !!(this.vpOf && this.vpOf(oid) && this.vpOf(oid).dead); } catch (e) {}
+          if (!holderDead) return null;
+        }
       }
       var known = ((v.medSupplyKnown || {})[vid]) || [];
       if (!known.length) return null;
