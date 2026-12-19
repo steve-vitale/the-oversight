@@ -7878,22 +7878,29 @@
         const scons = (tdelta, tname, ttemper) => this.resolveConsequence(vid, {
           trust: tdelta, temper: ttemper || 'neutral', talk: false, name: tname,
         });
+        // SECRET REPLIES SPEAK PLAIN (journey-landing r383): the
+        // authored reply IS the outcome of the confession; voiceLine
+        // decoration stacked a betrayed-state opener on it ("Why do
+        // you ask? Saying it out loud — I didn't think it would
+        // help…", r379 Greta answering comfort with suspicion).
+        // Same shape as voiceLine's ask_favor guard: a random
+        // mannerism must not reverse the meaning of the act.
         if (sKind === 'promise') {
           scons(2, 'secret:promise', 'kind');
-          done(this.voiceLine(vid, this.convoSecretAnswerLine(vid, 'promise')), '"That stays between us."');
+          done(this.convoSecretAnswerLine(vid, 'promise'), '"That stays between us."');
         } else if (sKind === 'comfort') {
           scons(1, 'secret:comfort', 'kind');
-          done(this.voiceLine(vid, this.convoSecretAnswerLine(vid, 'comfort')), '"Thank you for trusting me with that."');
+          done(this.convoSecretAnswerLine(vid, 'comfort'), '"Thank you for trusting me with that."');
         } else if (sKind === 'offer') {
           scons(1, 'secret:offer', 'kind');
           if (isLiteracy) {
-            done(this.voiceLine(vid, '"Would you... teach me? Sometime. When there\'s time. I don\'t want to be the one who can\'t read the warnings anymore."'), '"Is there anything I can do?"');
+            done('"Would you... teach me? Sometime. When there\'s time. I don\'t want to be the one who can\'t read the warnings anymore."', '"Is there anything I can do?"');
           } else {
-            done(this.voiceLine(vid, this.convoSecretAnswerLine(vid, 'offer')), '"Is there anything I can do?"');
+            done(this.convoSecretAnswerLine(vid, 'offer'), '"Is there anything I can do?"');
           }
         } else if (sKind === 'silence') {
           scons(1, 'secret:silence', 'neutral');
-          done(this.voiceLine(vid, this.convoSecretAnswerLine(vid, 'silence')), '(say nothing — just sit with them)');
+          done(this.convoSecretAnswerLine(vid, 'silence'), '(say nothing — just sit with them)');
         } else if (sKind === 'deflect') {
           // Dodging a confidence is a cruel-temper move, like deflect_q:
           // trust cost, mood cool, and the villager closes the door on it.
@@ -7901,7 +7908,7 @@
             trust: -1, mood: -1, temper: 'cruel', disposition: -0.5,
             escalate: true, talk: false, name: 'secret:deflect',
           });
-          done(this.voiceLine(vid, '"...Right. Forget I said anything."'), '(change the subject)');
+          done('"...Right. Forget I said anything."', '(change the subject)');
         } else {
           done('"..."', null);
         }
