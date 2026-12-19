@@ -77,6 +77,31 @@ villages lost went from 14/28 to 13/28, and 7112 is now kept to the end. The 41
 cold nights left on 7112 all fall while a monster sits within one square of
 Haven (days 31-92). The 6-day lay-in is untuned; boiling burns most of it.
 Evidence: [evidence/2026-12-18/haven-muster](../evidence/2026-12-18/haven-muster/README.md).
+### Haven's fuel and asks under a muster (2026-12-18, agent/w11 round 7)
+
+These fix four defects w6 found (seeds 62001-62008). Evidence:
+[evidence/2026-12-18/haven-fuel](../evidence/2026-12-18/haven-fuel/README.md).
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| A wood ask under a muster | shelter.js musterPlan, migration.json muster.woodlotTasks | wood was work beyond the yard. A lone or anxious asker was held every day, and the card had said "Each day: gather wood" | while the yard is open, wood is yard work in pairs (the same rule as havenWoodlotOpen). Once the monster is within reach, a crew of crewMin with the nerve still cuts. Re-measured: putting wood in yardTasks stopped bold crews (62001 capable cold nights 6 -> 45), so the yard's rule holds only while it is open |
+| A held ask | havenWork.js havenYardHold, game.js assignTask, havenLife.js | accepted silently | a held yard ask (water) is refused and shows disabled with its reason. A wood ask on a shut woodlot is accepted and says it waits on a crew; the row reads "(only with a crew)" or "(held: muster)" |
+| Haven's fuel | havenWork.js havenFuelLogs, havenBurnLogs; hearthBoil; havenUpkeepDay | the hearth burned only the woodpile | the woodpile first, then the hall stash's logs, then its branches at a third of a log each (the field fire's FIRE_BURN_TICKS / FIRE_BRANCH_TICKS). Donating wood to the stash says the hearth burns it. The pack is never burned |
+| Boiling | (decision) | no press | none added. Water is Haven's job, by Steve's call (STEVE-ANSWERS 2026-12-18: "Haven's job (Recommended)") |
+
+Measured per game day on seeds 62001-62008 (90 days), tip 053978696 vs 5af81b5da6:
+
+| | Capable | Play loop |
+|---|---|---|
+| Bearer under 15% water | 17.7% -> 17.5% | 13.3% -> 11.3% |
+| Boil stalls | 17.4% -> 16.4% | 30.7% -> 23.8% |
+| Cold nights | 99 -> 82 | 283 -> 208 |
+| Villages lost | 3 -> 3 | 1 -> 3 |
+
+Both new play-loop losses are raid scatters: havenRaidTick is still a roll.
+On eight seeds this cannot be told apart from divergence. No survival gain
+is claimed.
+
 ## Food from work, refused food kept, bigger bins, fish by cause (2026-12-17, agent decisions)
 
 Steve 2026-12-17: "tie to work, but villagers are pursuing different path
