@@ -2572,7 +2572,7 @@ Steve (2026-12-18): "A large share (Recommended)". "The killer takes a large sha
   - dread +25 and bond -12 on each person who saw it;
   - a murder case for a seen villager killing.
 - **New lever:** `killHarvest.temptation` (harvestPull). Temperament, malice, hunger, the village's norm and the corruption already carried weigh the harvest. It is added to a ringleader's plot motive, with no roll. The numbers are agent decisions; only the share was swept.
-- **Measured:** 90 loop days, non-goal seeds, varied landing, base 39d0dcb7f (`evidence/2026-12-18/kill-xp`).
+- **Measured:** 90 loop days, non-goal seeds, fixed landing, base 39d0dcb7f (`evidence/2026-12-18/kill-xp`).
 
 | | capable 9101-9112, base -> 0.5 | playloop 9101-9108, base -> 0.5 |
 |---|---|---|
@@ -2583,3 +2583,4 @@ Steve (2026-12-18): "A large share (Recommended)". "The killer takes a large sha
 | runs with a villager who went dark | 0 -> 3 | 0 -> 1 |
 
 - **Warning:** losses rise in both bots, with mean end flat. In capable it is one seed in every share arm, from a plot the pull arms. Eight playloop seeds cannot separate it from chance. Awaiting the Lead's call (report question 1).
+- **Confirmed on 64 paired seeds (Lead Q1 (a)):** 9201-9264, varied landing, tip 3311ee514, rule on against removed. Villages lost: capable 30 -> 29, playloop 24 -> 26 (sign test p 0.79). Wins: 0 -> 3 and 9 -> 12. Mean end: capable +0.2 days, playloop -4.3 days (90% interval -8.9 to +0.8). The warning does not hold; the playloop end-day lean is reported, not a slip. A villager went dark in 17% of runs.

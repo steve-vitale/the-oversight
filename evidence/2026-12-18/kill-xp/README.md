@@ -20,7 +20,8 @@ the probe and the aggregator.
   - kill XP = the same tree with the kill-XP source of 09b4db4e9 (code-identical
     to the branch for kill XP).
 - The share is set through the `SHARE` override, with everything else equal.
-- Seeds, all non-goal, varied landing:
+- Seeds, all non-goal, on the harness's fixed landing (the probe did not set
+  SIM_LANDING; an earlier draft of this note said varied, which was wrong):
   - capable 9101-9112;
   - playloop 9101-9108;
   - murder-spree 9101-9104.
@@ -150,7 +151,7 @@ Trees, both archived:
 - before = 287860319;
 - after = 66b502782, the ascension change alone on top.
 
-Same non-goal seeds 9101-9108, varied landing, 150 loop days.
+Same non-goal seeds 9101-9108, fixed landing, 150 loop days.
 
 | | capable before | capable after | playloop before | playloop after |
 |---|---|---|---|---|
@@ -169,3 +170,65 @@ Same non-goal seeds 9101-9108, varied landing, 150 loop days.
 - **Warning, larger than in ascension-magic-legs:** without the accidental gods
   the playloop bot's Havens die sooner. Villages lost went 3 -> 6 of 8, and mean
   end fell from day 155.5 to 112.4.
+
+## Confirmation on 64 seeds, paired (Lead Q1 (a))
+
+- Tree: the tip, 3311ee514, which has the kill record on the run and the
+  bleed and duel killers named.
+- Arms: "on" is the shipped rule; "off" is the same tree with
+  `tracks.json killHarvest` removed in memory (no harvest, price, pull, dark
+  lean or road).
+- Seeds 9201-9264, non-goal, **varied landing** (SIM_LANDING=varied), 90 loop
+  days.
+- Aggregator: `c64agg.js`.
+
+| 64 pairs | capable off | capable on | playloop off | playloop on |
+|---|---|---|---|---|
+| villages lost | 30 | 29 | 24 | 26 |
+| lost only in this arm (of the pair) | 5 | 4 | 6 | 8 |
+| sign test on discordant losses (two-sided) | | p = 1.0 | | p = 0.79 |
+| wins | 0 | 3 | 9 | 12 |
+| mean end day | 79.9 | 80.1 | 107.8 | 103.5 |
+| mean end difference, on - off (90% bootstrap) | | -2.5 to +3.0 | | -8.9 to +0.8 |
+| plots armed (harvest among the motives) | 146 | 201 (161) | 163 | 257 (210) |
+| runs with a villager who went dark | 0 | 11 (17%) | 0 | 11 (17%) |
+| person deaths with a named killer | 13 | 17 | 12 | 13 |
+| pairs identical in both arms | | 30 | | 18 |
+
+- The extra losses of the 8-12 seed panels do not hold. Capable loses one
+  fewer village. Playloop loses 2 more, with 8 vs 6 discordant pairs, which is
+  chance (p = 0.79).
+- Playloop runs end about 4 days sooner on average. The 90% interval just
+  reaches zero, so that is a lean, not a slip. Wins go up in both bots.
+- No cause to send: nothing is significant.
+- The dark rate with varied landing is 22 of 128 runs, about 17%. The 12- and
+  8-seed panels gave about 21%.
+- The harvest log is missing for the capable "on" arm: the probe read the
+  village's record before it moved to the run. `wentDark` was unaffected. The
+  playloop arm, read after the probe fix, shows 12 harvests worth 263 XP.
+
+## Seed 9108: does a plot hang? (Lead Q1)
+
+Rerun with each plot's end recorded (`plotDiag9108` in summary.json.gz). No
+plot hangs. Every plot ended by a cause:
+
+- **Five plots sprang** (greta_hansen against gen_3nivaqk, days 6-13). Each
+  ambush hurt the target, and the attackers broke off once the leader had
+  taken 25. Each opened an ambush case:
+  - four were acquitted;
+  - one ended in a cold war.
+- **Seven plots against gen_f4t4b95** (days 14-56) were lures the target
+  refused, by character, every day for four days (npcInviteDecision). They
+  then expired: "the conspirators lost their nerve". The pair re-armed after
+  brooding, about every 7 days.
+- In base, the third ambush killed gen_3nivaqk on day 9, the case ended in
+  weregild, and only 5 plots armed.
+- The village is lost in both arms: base day 58, kill XP day 64. The plots
+  killed no one there.
+
+Two things look odd. Neither is a hang, and neither is kill XP's.
+
+- The moot acquits the same three people of the same ambush four times in
+  seven days, with no memory of the earlier cases (justice/betrayal lane).
+- A refused lure leaves the conspirators' motive untouched, so the same plot
+  re-arms on a fixed rhythm (brooding plus the 4-day expiry).
