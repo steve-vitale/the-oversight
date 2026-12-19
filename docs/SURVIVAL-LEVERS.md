@@ -9,7 +9,7 @@ in evidence/2026-12-18/pressure-d.
 
 | Lever | Read in | Before | Now |
 |---|---|---|---|
-| Winter put-by ahead of the season | foodStore.js winterPutByOpen -> havenKnowsLean (read by foodWorkPick's cook pull, havenFoodNeed's reserve target and game.js prodThrottleEngaged) | opened from the calendar alone (hardSeasonAhead): Haven's cooks foresaw every lean season without anyone telling them | a season still ahead opens it only if the bearer told the hall (the evening ask "The season turns": Put food by / Not yet, quiet for putByAskAgainDays 3 after Not yet) or Haven has lived a lean season on this land before; a lean season already here opens it as before |
+| Winter put-by ahead of the season | foodStore.js winterPutByOpen -> havenKnowsLean (read by foodWorkPick's cook pull, havenFoodNeed's reserve target and game.js prodThrottleEngaged) | opened from the calendar alone (hardSeasonAhead): Haven's cooks foresaw every lean season without anyone telling them | a season still ahead opens it only if the bearer told the hall (the evening ask "The season turns": Put food by, which keeps food hands off wood, water and stone, or Hands to other work, a no that holds for the season: asked at most once a season, no busy work) or Haven has lived a lean season on this land before; a lean season already here opens it as before |
 
 Measured (playloop, 100 days, varied landing, 48 non-goal seeds 76001-76016
 and 77001-77032):

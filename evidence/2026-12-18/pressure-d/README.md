@@ -9,7 +9,8 @@ agent/w9-pressure-d from garden-revamp-goals 0a3cb6524.
 **The lean season is known through people.** Haven's people put food by for
 a hard season still ahead only when someone at Haven knows it is coming:
 - the bearer told them, with a new evening ask, "The season turns", which
-  offers "Put food by" or "Not yet". The bearer reads the land's turn at dawn;
+  offers "Put food by" or "Hands to other work", asked once a season (see
+  "No busy work" below). The bearer reads the land's turn at dawn;
 - or Haven has already lived a lean season on this land.
 
 Once the season is here, everyone sees it. Before this, the cooks read the
@@ -22,8 +23,8 @@ it.
 |---|---|
 | foodStore.js | havenKnowsLean, winterPutByOpen (a season still ahead counts only once known), winterPutByShort, putByAskDue, answerPutBy |
 | havenLife.js | ASKS 'putby', the evening card |
-| tracks.json feed | putByAskAgainDays 3 ("Not yet" quiets the ask for 3 days) |
-| policies/playloop.js | answers Put food by. `PL_NOFOODCALLS=1` is the neglectful player: no food asks (fish, cook, deadfalls), "dismiss" on the empty-bins relief instead of rations, no bigger bins, "Not yet" on the put-by. Water and everything else stay. |
+| tracks.json feed | (first commit: putByAskAgainDays 3; removed by the no-busy-work commit, where the no holds for the season) |
+| policies/playloop.js | answers Put food by. `PL_NOFOODCALLS=1` is the neglectful player: no food asks (fish, cook, deadfalls), "dismiss" on the empty-bins relief instead of rations, no bigger bins, the no on the put-by. Water and everything else stay. |
 | policies/capable.js | tells the hall when its winter cooks go on |
 | goals-probe.js | new arm `nofoodcalls`; new fields `famineLost` and `putBy {told, later, called}` |
 
@@ -145,7 +146,7 @@ checks that the page does not scroll and the frame stays inside the viewport.
 **Prepared scene (labelled).**
 - a new village;
 - the calendar on the first day a hard season is at least 3 days ahead (day
-  331, 14 days out), nothing put by, nobody told;
+  329-331, 14 days out), nothing put by, nobody told;
 - the bearer at Haven in the evening;
 - saved, reloaded, and entered by Continue.
 
@@ -157,25 +158,165 @@ After that, only taps.
 | page errors | 0 | 0 |
 | touches trusted | all | all |
 | page scroll | none | none |
-| the card | y 270-559, buttons 56/56/44 px | y 289-579 |
-| after "Put food by" | putByCall day 331 until 345; Haven knows (told); put-by open; ask gone; the line says it | same |
+| the card | y 270-576, buttons 73/56/44 px | y 289-596 |
+| after "Put food by" | putByCall day 329 until 343; Haven knows (told); put-by open; ask gone; the line says it | same |
 | Continue after reload | the word kept | same |
 
 - The card reads: "The season turns. The land turns lean in 14 days, and
   little is put by. Haven's people do not know it is coming." The choices
-  are "Put food by" (cooks smoke and dry what comes in) and "Not yet" (ask
-  again in a few days), with the card's own "Not now" underneath.
+  are "Put food by" (cooks dry food; fewer hands to wood, water, stone) and
+  "Hands to other work" (nothing put by before the lean weeks), with the
+  card's own "Not now" underneath. (Re-run on 23c70e905 after the
+  no-busy-work change; the first pass on 95cc3bb3e read "Not yet".)
 - The screenshots were inspected:
   - the card sits on one screen, under the Haven header;
   - after the press, the place line reads "You tell the hall the land turns
     lean in 14 days. The cooks start putting food by, smoked and dried,
     against the hungry weeks."
-- The loaded bytes of havenLife.js, foodStore.js, tracks.json and
-  playloop-haven.js match the committed files (normalized sha256 in the
+- The loaded bytes of all 15 src/js and src/data files the page loaded
+  match the committed files at 23c70e905 (normalized sha256 in the
   receipts).
 
 This is browser emulation. It does not clear a physical iOS or Android
 device, and it does not clear the installed-update or offline gate.
+
+## No busy work (Steve 2026-12-18: "Make sure there's no busy work")
+
+Each player action this branch adds or changes, with presses per day on
+the bots and the share of presses that changed an outcome. This uses the
+tree 23c70e905 and panels on non-goal seeds:
+- playloop, 100 days, varied landing, 77001-77032, in two arms: "tell"
+  (the default) and "no" (`PL_PUTBY_NO=1`, every put-by answered "Hands to
+  other work", nothing else changed);
+- capable, 100 days, 77001-77016.
+
+### The season's put-by (havenLife ASKS 'putby')
+
+Before, "Not yet" re-asked every 3 days, and the card did not say what
+putting by costs. Now:
+- The no holds until the season arrives, so the card shows at most once
+  before each lean season.
+- It never shows on land Haven has lived a lean season on, or once the hall
+  has been told.
+- Both costs are on the card. Putting by keeps food hands on food, fewer
+  to wood, water and stone; the no puts nothing by before the lean weeks.
+  The test proves the throttle contrast.
+
+| bot | runs | days | put-by presses | per day | runs with one | other Haven asks per day |
+|---|---|---|---|---|---|---|
+| playloop, tell | 32 | 4,051 | 12 (all Put food by) | 0.003 | 12 (one each) | 1.25 |
+| playloop, no | 32 | 4,043 | 12 (all no) | 0.003 | 12 (one each) | 1.26 |
+| capable | 16 | 1,525 | 3 | 0.002 | 3 | (capable answers no other asks) |
+
+Did a press change an outcome? Compare each tell press with the same seed
+answered no (12 presses):
+
+| outcome | presses where it changed |
+|---|---|
+| food put by on the first lean day | 10 of 12. The other 2 runs never reached a lean day. It was higher on 9 of the 10, up to 4.5 times (median about 1.5) |
+| famine loss | 2 of 12, one each way: 77003 held where the no lost; 77016 was lost where the no held |
+| starvation deaths | 77003: 0 against 1; 77020: 0 against 2; 77024: 3 against 0 |
+
+Across the arms: famine losses 11 against 11, starvation deaths 7 against
+7, hungry resident-days 7,939 against 7,592.
+
+So the press always changes what Haven does: food goes onto the racks and
+hands come off wood and water. But it is not a free win. On these seeds,
+putting by and keeping hands free came out even. That is the mark of a
+decision rather than a chore: neither answer is always right. The bots
+always answer one way, so a player reading the land and the stores should
+do better than either arm.
+
+### A light for the garden (gardenCultivation.js gardenGlazeOffer; game.js gardenChoices)
+
+w13's audit (evidence/2026-12-18/busy-work-audit) found two problems:
+- one press per day of work;
+- the card shown on 109 of 624 evenings with no garden magic at Haven.
+
+Now:
+- The card shows only under the keeper's own rule: someone at Haven works
+  garden magic.
+- One press gives the player's day, and the keeper (or the resident who
+  would take the garden up) finishes it on their own garden days. The
+  choice names them.
+- While they are on it, there is nothing to press.
+- With nobody to finish it, the choice is disabled and says why.
+- A begun light holds its own wood and glazing. Without that, on seed 42
+  the hearth burned the wood and the keeper could not finish.
+
+The bots never build a light: 0 presses, as in the audit. So there is no
+per-day rate to give. By code it is at most one press per light, and that
+press always changes the build: the light's work, and its makings set
+aside.
+
+**Phone pass.** The recipe is `glaze-pass.js` (`phone.glazeRecipeSource`),
+with receipts in `phone.glazeReceipts`.
+
+Prepared scene (labelled):
+- a new village on the first warm day;
+- three tended dandelion beds, one with weeds, so the garden card comes up
+  by itself as on the audit's evenings;
+- a light's wood and rawhide in Haven's stores;
+- green_thumb on the bearer;
+- a resident keeping the garden;
+- the bearer in the hall at dawn;
+- saved, reloaded, and entered by Continue.
+
+After that, only taps:
+1. the dawn plan's "Stay and tend Haven";
+2. earlier asks set aside with "Not now";
+3. the knack sheet answered;
+4. "Step outside to garden";
+5. "More in the garden";
+6. "Build a light over bed 1 · a day's work".
+
+The light's line read "You start it; [the keeper] finishes it (1 more
+day)".
+
+| | 390x736 | 390x844 |
+|---|---|---|
+| stages | 3 | 3 |
+| page errors | 0 | 0 |
+| page scroll | none | none |
+| the light's button | y 471-523, 52 px | y 490-542, 52 px |
+| after the one press | the keeper finished it the same day: 1 light; the next bed's light is offered disabled with its wood and glazing reason; no enabled press | same |
+| Continue after reload | 1 light; no enabled press | same |
+
+- The screenshots were inspected:
+  - the garden card fits one screen;
+  - the light sits in the opened "More in the garden" list (a management
+    list, allowed to scroll).
+- On both heights the keeper's own garden turn finished the light during
+  the player's day, which is the design working.
+- The loaded bytes match 23c70e905.
+- The pilots failed in these ways before the passing run:
+  - the scene opened on the dawn plan, then on a Haven screen with no
+    Garden action;
+  - an unanswered knack sheet covered the controls;
+  - the recipe expected the light half-built, but the keeper had already
+    finished it that same day.
+
+  The last failed trace for each height is kept as
+  `phone.glazeFailedPilots` (844: no Garden action; 736: the light already
+  standing). The recipe now taps through the dawn plan and the sheet, and
+  accepts a light the keeper finished.
+
+## Goals
+
+`node scripts/goals-eval.js --par 3` ran on 443e7b181 (src 95cc3bb3e: the put-by gate, the ask with "Not yet") with confirmation. There is no confirmed slip.
+
+| screen miss | 64 confirmation seeds | verdict |
+|---|---|---|
+| food-limits (capable) | met (53.6% of resamples) | not confirmed |
+| food-solution-power (playloop) | missed, as in the confirmation baseline | not confirmed |
+| skills-make-or-break (playloop) | met (100% of resamples) | not confirmed |
+
+The no-busy-work commits change only:
+- the declined path and the card text of the put-by;
+- the player's glaze choice;
+- the moment a light's makings are set aside.
+
+No goal bot ever declines the put-by or builds a light by the card. A begun light now holds its makings: the keeper builds lights in the goal runs too, so this is the one change that reaches them. It spends the same total, earlier, and quick covers it. See the report for whether a fresh eval is wanted.
 
 ## Files
 
@@ -183,7 +324,9 @@ device, and it does not clear the installed-update or offline gate.
 - one row per panel run (panel, tree, arm, seed, landing, last day, loss
   cause, lean days, deaths);
 - the forage-day logs;
-- the phone recipe source and both receipts (network hashes for the files
-  that changed).
+- the phone recipe sources and receipts for both cards (network hashes
+  for every src file loaded);
+- busyWork: the put-by panel rows (playloop tell/no, capable) with each
+  run's ask tally and the food put by on the first lean day.
 
 There is no raw output; raw files are in `D:/owtmp/w9/pd*`.
