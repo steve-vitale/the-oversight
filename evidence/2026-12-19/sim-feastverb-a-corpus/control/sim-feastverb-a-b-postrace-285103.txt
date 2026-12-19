@@ -1,0 +1,10 @@
+d31 eval village_spl_28_20383 at=(4,4) target=(8,6) dist=6
+d31 walk village_spl_28_20383 at=(4,4) target=(8,6) dist=6 after=(7,5) dist2=2
+d32 eval village_spl_28_20383 at=(7,5) target=(8,6) dist=2
+d32 drop village_spl_28_20383 at=(7,5) target=(undefined,undefined) dist=undefined reason=linked
+d33 eval village_0 at=(8,3) target=(8,6) dist=3
+d33 drop village_0 at=(8,3) target=(undefined,undefined) dist=undefined reason=fight
+d34 eval village_2 at=(4,4) target=(6,7) dist=5
+d34 walk village_2 at=(4,4) target=(6,7) dist=5 after=(5,6) dist2=2
+d35 eval village_2 at=(5,6) target=(6,7) dist=2
+d35 study village_2 at=(5,6) target=(6,7) dist=2

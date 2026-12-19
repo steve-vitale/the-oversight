@@ -72,7 +72,7 @@ function summarizeLeg(dir, seeds) {
     buyAtt += seedBuyAtt; buyOk += seedBuyOk; hostAtt += seedHostAtt;
     servedComplete += seedServed;
     if (seedEmbReady) embassyReady++;
-    if (fp.delivered === 'feast_embassy') embassyDeliv++;
+    if (fp.delivered && fp.delivered.kind === 'feast_embassy') embassyDeliv++;
   }
   days.sort((a, b) => a - b);
   const medianDay = days.length ? (days.length % 2 ? days[(days.length - 1) / 2]

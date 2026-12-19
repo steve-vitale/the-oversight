@@ -1,0 +1,23 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=11)
+=== seed 285103 day 90 — conversation with Gabriela (gen_yehtovq) ===
+occupation=arborist temperament=fidgety trust=81 dead=false
+want: just_company (stage 0)
+open thread: lately fromSeed=false
+picker: control
+
+THEM: "Hah. We never finished talking about what's been happening — we got cut off. 'Nobody says Elijah's name right yet. We will. Give it a few days.'"
+(opening: 2 THEM lines spoken at open)
+THEM: "Come see what I found. You won't believe it."
+(turn0 choices: betrayal:accept, betrayal:decline, leave, silence)
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: Gabriela shows you where they go to think. "Don't tell the others. Everyone needs one place."
+YOU: [dlg:more] "Go on."
+THEM: "I greet everyone by name each morning for Elijah, now. Feels right. Feels like the least I can do."
+YOU: [dlg:react] (listen)
+THEM: "Well." A breath. "That's where things stand."
+YOU: [dlg:more] "I’m listening."
+THEM: "That's... pretty much all of it, honestly."
+YOU: (leave)
+pre-close: want just_company stage 0 thread lately
+closing line: "I need to walk a bit. I'll be by the fire when I'm ready."
+(gossip picks this sitting: 0)

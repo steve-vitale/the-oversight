@@ -1,0 +1,20 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=36)
+=== seed 285101 day 90 — conversation with Santiago (gen_fb3dbo5) ===
+occupation=electrician temperament=withdrawn trust=90 dead=false
+want: ask_favor (stage 0)
+open thread: request fromSeed=false
+picker: control
+
+THEM: Santiago: "Don't just stand there — you've got opinions, right?"
+(opening: 2 THEM lines spoken at open)
+THEM: "Come get air with me. I need to think out loud."
+(turn0 choices: betrayal:accept, betrayal:decline, leave)
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: Santiago shows you where they go to think. "Don't tell the others. Everyone needs one place."
+YOU: [dlg:help] "I'm listening."
+THEM: "We're down to 6 liters of clean water. Haul the creek with me at dawn? Two buckets each, there and back."
+YOU: [dlg:commit] "I’ll come back to help."
+THEM: "Dawn, then. Bring something to carry — and thank you."
+YOU: (leave)
+pre-close: want ask_favor stage 3 thread want
+(gossip picks this sitting: 0)

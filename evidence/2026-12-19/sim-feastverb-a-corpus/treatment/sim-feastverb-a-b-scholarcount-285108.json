@@ -1,0 +1,9883 @@
+{
+ "seed": 285108,
+ "arm": "sim-feastverb-a-B",
+ "summary": {
+  "days": 120,
+  "everReady": {
+   "military_tribute": false,
+   "trade_charter": false,
+   "feast_embassy": true
+  },
+  "firstReadyDay": {
+   "military_tribute": null,
+   "trade_charter": null,
+   "feast_embassy": 25
+  },
+  "blockedDeedDays": {
+   "military_tribute": 120,
+   "trade_charter": 120,
+   "feast_embassy": 119
+  },
+  "reasonDays": {
+   "veterans-short": 25,
+   "no-sealed-charter": 25,
+   "no-bundle-feast": 24,
+   "delivered": 285
+  },
+  "peakLivingVeterans": 0,
+  "peakLadderStage": 3,
+  "peakScaleRank": "global",
+  "everCharteredLinks": 0,
+  "everFeastBundle": true,
+  "everDelivered": "feast_embassy",
+  "peakLivingVeteransLegacy": 0,
+  "scholarVeteranDays": 0,
+  "everReadyLegacy": {
+   "military_tribute": false
+  },
+  "firstReadyDayLegacy": {
+   "military_tribute": null
+  },
+  "legacyReadyDays": 0,
+  "newReadyDays": 0,
+  "totalBlockedDeedDays": 359,
+  "bindingBlocker": "delivered",
+  "bindingBlockerShare": 0.794,
+  "bindingBlockerNamed": true,
+  "perDeedBlocker": {
+   "military_tribute": {
+    "blockedDays": 120,
+    "blocker": "delivered",
+    "share": 0.792,
+    "named": true
+   },
+   "trade_charter": {
+    "blockedDays": 120,
+    "blocker": "delivered",
+    "share": 0.792,
+    "named": true
+   },
+   "feast_embassy": {
+    "blockedDays": 119,
+    "blocker": "delivered",
+    "share": 0.798,
+    "named": true
+   }
+  }
+ },
+ "killTimeSamples": [
+  {
+   "day": 3,
+   "mid": "hushwolf",
+   "by": "gen_cku2d92",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 5,
+   "mid": "nightlight_catfish",
+   "by": "sam_wilson",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 5,
+   "mid": "gallowdeer",
+   "by": "gen_cku2d92",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 5,
+   "mid": "nevermore",
+   "by": "sam_wilson",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 7,
+   "mid": "hushwolf",
+   "by": "sam_wilson",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 7,
+   "mid": "anaconda_empress",
+   "by": "gen_pthtfng",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 7,
+   "mid": "drumbelly_tanuki",
+   "by": "gen_so1rh4z",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 7,
+   "mid": "gallowdeer",
+   "by": "gen_jncf84z",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 8,
+   "mid": "hushwolf",
+   "by": "gen_vzqcrdl",
+   "w": 1,
+   "via": "player",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 11,
+   "mid": "mirror_stag",
+   "by": "mia_andersson",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 11,
+   "mid": "understudy",
+   "by": "mia_andersson",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 12,
+   "mid": "sweeps_week",
+   "by": "mia_andersson",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 12,
+   "mid": "understudy",
+   "by": "petra_novak",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 13,
+   "mid": "understudy",
+   "by": "gen_so1rh4z",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 13,
+   "mid": "review_drone",
+   "by": "gen_cku2d92",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 13,
+   "mid": "statickite",
+   "by": "sam_wilson",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 14,
+   "mid": "belltoad",
+   "by": "gen_so1rh4z",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 14,
+   "mid": "sanjun",
+   "by": "gen_cku2d92",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 16,
+   "mid": "alien_tick",
+   "by": "gen_jncf84z",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 16,
+   "mid": "mirrormoth",
+   "by": "sam_wilson",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 18,
+   "mid": "heckler",
+   "by": "gen_cku2d92",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 18,
+   "mid": "statickite",
+   "by": "sam_wilson",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 18,
+   "mid": "voice_mimic_radio",
+   "by": "gen_cku2d92",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 18,
+   "mid": "understudy",
+   "by": "gen_jncf84z",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 18,
+   "mid": "bright_idea",
+   "by": "gen_cku2d92",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 19,
+   "mid": "nightlight_catfish",
+   "by": "gen_cku2d92",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 19,
+   "mid": "heckler",
+   "by": "petra_novak",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 19,
+   "mid": "hushwolf",
+   "by": "gen_pthtfng",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 19,
+   "mid": "understudy",
+   "by": "gen_cku2d92",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 19,
+   "mid": "gallowdeer",
+   "by": "emma_larsen",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 20,
+   "mid": "review_drone",
+   "by": "sam_wilson",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 23,
+   "mid": "rut_king",
+   "by": "mia_andersson",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 23,
+   "mid": "mirrormoth",
+   "by": "gen_cku2d92",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 23,
+   "mid": "hushwolf",
+   "by": "emma_larsen",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 24,
+   "mid": "anaconda_empress",
+   "by": "petra_novak",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 28,
+   "mid": "giant_mosquito",
+   "by": "zoltan_nagy",
+   "w": 2,
+   "via": "contest",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 28,
+   "mid": "mirrormoth",
+   "by": "zoltan_nagy",
+   "w": 1,
+   "via": "contest",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_vzqcrdl"
+  },
+  {
+   "day": 112,
+   "mid": "heckler",
+   "by": "zoltan_nagy",
+   "w": 2,
+   "via": "contest",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_cku2d92"
+  },
+  {
+   "day": 112,
+   "mid": "heckler",
+   "by": "gen_pthtfng",
+   "w": 2,
+   "via": "contest",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_cku2d92"
+  }
+ ],
+ "killTimeErrors": [],
+ "daily": [
+  {
+   "day": 2,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 0,
+    "stageName": "Unranked",
+    "counted": 10,
+    "nextThreshold": 12,
+    "shortfall": 2,
+    "tracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 7,
+     "talk": 0,
+     "explore": 0
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 7,
+     "talk": 0,
+     "explore": 0
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 37,
+     "craftXp": 90,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 8,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 0,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {},
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 2,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 0,
+    "stageName": "Unranked",
+    "counted": 10,
+    "nextThreshold": 12,
+    "shortfall": 2,
+    "tracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 7,
+     "talk": 0,
+     "explore": 0
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 7,
+     "talk": 0,
+     "explore": 0
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 37,
+     "craftXp": 90,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 8,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 0,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {},
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 4,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 0,
+    "stageName": "Unranked",
+    "counted": 10,
+    "nextThreshold": 12,
+    "shortfall": 2,
+    "tracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 7,
+     "talk": 0,
+     "explore": 0
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 7,
+     "talk": 0,
+     "explore": 0
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 39,
+     "craftXp": 93,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 11,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 0,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 4,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 0,
+    "stageName": "Unranked",
+    "counted": 10,
+    "nextThreshold": 12,
+    "shortfall": 2,
+    "tracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 7,
+     "talk": 0,
+     "explore": 0
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 7,
+     "talk": 0,
+     "explore": 0
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 39,
+     "craftXp": 93,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 11,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 0,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 5,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 0,
+    "stageName": "Unranked",
+    "counted": 11,
+    "nextThreshold": 12,
+    "shortfall": 1,
+    "tracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 7,
+     "talk": 0,
+     "explore": 1
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 7,
+     "talk": 0,
+     "explore": 1
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 44,
+     "craftXp": 93,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 14,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 0,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 4
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 6,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 12,
+    "nextThreshold": 26,
+    "shortfall": 14,
+    "tracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 7,
+     "talk": 0,
+     "explore": 1
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 7,
+     "talk": 0,
+     "explore": 1
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 50,
+     "craftXp": 93,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 15,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 4
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 7,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 14,
+    "nextThreshold": 26,
+    "shortfall": 12,
+    "tracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 8,
+     "talk": 0,
+     "explore": 2
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 8,
+     "talk": 0,
+     "explore": 2
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 54,
+     "craftXp": 97,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 17,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 5
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 8,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 16,
+    "nextThreshold": 26,
+    "shortfall": 10,
+    "tracks": {
+     "fight": 0,
+     "forage": 5,
+     "craft": 8,
+     "talk": 0,
+     "explore": 3
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 5,
+     "craft": 8,
+     "talk": 0,
+     "explore": 3
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 62,
+     "craftXp": 99,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 23,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 9
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 9,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 17,
+    "nextThreshold": 26,
+    "shortfall": 9,
+    "tracks": {
+     "fight": 0,
+     "forage": 5,
+     "craft": 8,
+     "talk": 0,
+     "explore": 4
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 5,
+     "craft": 8,
+     "talk": 0,
+     "explore": 4
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 70,
+     "craftXp": 100,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 24,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 9
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 10,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 19,
+    "nextThreshold": 26,
+    "shortfall": 7,
+    "tracks": {
+     "fight": 0,
+     "forage": 6,
+     "craft": 8,
+     "talk": 0,
+     "explore": 5
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 6,
+     "craft": 8,
+     "talk": 0,
+     "explore": 5
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 76,
+     "craftXp": 101,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 26,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 9
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 11,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 20,
+    "nextThreshold": 26,
+    "shortfall": 6,
+    "tracks": {
+     "fight": 0,
+     "forage": 6,
+     "craft": 8,
+     "talk": 0,
+     "explore": 6
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 6,
+     "craft": 8,
+     "talk": 0,
+     "explore": 6
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 81,
+     "craftXp": 105,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 29,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 9,
+    "2": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 12,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 23,
+    "nextThreshold": 26,
+    "shortfall": 3,
+    "tracks": {
+     "fight": 0,
+     "forage": 7,
+     "craft": 8,
+     "talk": 0,
+     "explore": 8
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 7,
+     "craft": 8,
+     "talk": 0,
+     "explore": 8
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 89,
+     "craftXp": 107,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 33,
+     "activeLinks": 2,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 10,
+    "2": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 13,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 26,
+    "nextThreshold": 40,
+    "shortfall": 14,
+    "tracks": {
+     "fight": 0,
+     "forage": 8,
+     "craft": 9,
+     "talk": 0,
+     "explore": 9
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 8,
+     "craft": 9,
+     "talk": 0,
+     "explore": 9
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 100,
+     "craftXp": 110,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 34,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 10,
+    "2": 5
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 14,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 27,
+    "nextThreshold": 40,
+    "shortfall": 13,
+    "tracks": {
+     "fight": 0,
+     "forage": 8,
+     "craft": 9,
+     "talk": 0,
+     "explore": 10
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 8,
+     "craft": 9,
+     "talk": 0,
+     "explore": 10
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 107,
+     "craftXp": 112,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 36,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 11,
+    "2": 6
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 15,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 28,
+    "nextThreshold": 40,
+    "shortfall": 12,
+    "tracks": {
+     "fight": 0,
+     "forage": 9,
+     "craft": 9,
+     "talk": 0,
+     "explore": 10
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 9,
+     "craft": 9,
+     "talk": 0,
+     "explore": 10
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 119,
+     "craftXp": 114,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 39,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 12,
+    "2": 6
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 16,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 30,
+    "nextThreshold": 40,
+    "shortfall": 10,
+    "tracks": {
+     "fight": 0,
+     "forage": 10,
+     "craft": 9,
+     "talk": 0,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 10,
+     "craft": 9,
+     "talk": 0,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 129,
+     "craftXp": 116,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 41,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 12,
+    "2": 7
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 17,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 31,
+    "nextThreshold": 40,
+    "shortfall": 9,
+    "tracks": {
+     "fight": 0,
+     "forage": 11,
+     "craft": 9,
+     "talk": 0,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 11,
+     "craft": 9,
+     "talk": 0,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 137,
+     "craftXp": 119,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 42,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 13,
+    "2": 7
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 18,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 34,
+    "nextThreshold": 40,
+    "shortfall": 6,
+    "tracks": {
+     "fight": 0,
+     "forage": 12,
+     "craft": 10,
+     "talk": 0,
+     "explore": 12
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 12,
+     "craft": 10,
+     "talk": 0,
+     "explore": 12
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 149,
+     "craftXp": 121,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 45,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 13,
+    "2": 11
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 19,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 35,
+    "nextThreshold": 40,
+    "shortfall": 5,
+    "tracks": {
+     "fight": 0,
+     "forage": 13,
+     "craft": 10,
+     "talk": 0,
+     "explore": 12
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 13,
+     "craft": 10,
+     "talk": 0,
+     "explore": 12
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 157,
+     "craftXp": 123,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 47,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 14,
+    "2": 13
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 20,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 35,
+    "nextThreshold": 40,
+    "shortfall": 5,
+    "tracks": {
+     "fight": 0,
+     "forage": 13,
+     "craft": 10,
+     "talk": 0,
+     "explore": 12
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 13,
+     "craft": 10,
+     "talk": 0,
+     "explore": 12
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 161,
+     "craftXp": 129,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 47,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 16,
+    "2": 15
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 21,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 36,
+    "nextThreshold": 40,
+    "shortfall": 4,
+    "tracks": {
+     "fight": 0,
+     "forage": 13,
+     "craft": 10,
+     "talk": 0,
+     "explore": 13
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 13,
+     "craft": 10,
+     "talk": 0,
+     "explore": 13
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 165,
+     "craftXp": 131,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 48,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 16,
+    "2": 15
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 22,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 38,
+    "nextThreshold": 40,
+    "shortfall": 2,
+    "tracks": {
+     "fight": 0,
+     "forage": 14,
+     "craft": 11,
+     "talk": 0,
+     "explore": 13
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 14,
+     "craft": 11,
+     "talk": 0,
+     "explore": 13
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 170,
+     "craftXp": 133,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 49,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 16,
+    "2": 15
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 23,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 38,
+    "nextThreshold": 40,
+    "shortfall": 2,
+    "tracks": {
+     "fight": 0,
+     "forage": 14,
+     "craft": 11,
+     "talk": 0,
+     "explore": 13
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 14,
+     "craft": 11,
+     "talk": 0,
+     "explore": 13
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 176,
+     "craftXp": 134,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 50,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 19,
+    "2": 15
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 24,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 39,
+    "nextThreshold": 40,
+    "shortfall": 1,
+    "tracks": {
+     "fight": 0,
+     "forage": 15,
+     "craft": 11,
+     "talk": 0,
+     "explore": 13
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 15,
+     "craft": 11,
+     "talk": 0,
+     "explore": 13
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 188,
+     "craftXp": 138,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 51,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 20,
+    "2": 15
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 25,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 45,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 16,
+     "craft": 11,
+     "talk": 0,
+     "explore": 14
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 16,
+     "craft": 11,
+     "talk": 0,
+     "explore": 14
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 201,
+     "craftXp": 141,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 53,
+     "activeLinks": 3,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": true,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": true,
+     "reason": "ready"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 20,
+    "2": 15
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 26,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 47,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 17,
+     "craft": 12,
+     "talk": 0,
+     "explore": 14
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 17,
+     "craft": 12,
+     "talk": 0,
+     "explore": 14
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 213,
+     "craftXp": 144,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 55,
+     "activeLinks": 3,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 20,
+    "2": 15
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 27,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 48,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 18,
+     "craft": 12,
+     "talk": 0,
+     "explore": 14
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 18,
+     "craft": 12,
+     "talk": 0,
+     "explore": 14
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 224,
+     "craftXp": 147,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 55,
+     "activeLinks": 3,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 20,
+    "2": 15
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 28,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 51,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 19,
+     "craft": 12,
+     "talk": 1,
+     "explore": 15
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 19,
+     "craft": 12,
+     "talk": 1,
+     "explore": 15
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 229,
+     "craftXp": 149,
+     "links": 0,
+     "contests": 1,
+     "discovery": 0,
+     "breadth": 57,
+     "activeLinks": 3,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 29,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 53,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 20,
+     "craft": 12,
+     "talk": 1,
+     "explore": 16
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 20,
+     "craft": 12,
+     "talk": 1,
+     "explore": 16
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 241,
+     "craftXp": 152,
+     "links": 0,
+     "contests": 1,
+     "discovery": 0,
+     "breadth": 61,
+     "activeLinks": 3,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 30,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 54,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 21,
+     "craft": 12,
+     "talk": 1,
+     "explore": 16
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 21,
+     "craft": 12,
+     "talk": 1,
+     "explore": 16
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 252,
+     "craftXp": 154,
+     "links": 0,
+     "contests": 1,
+     "discovery": 0,
+     "breadth": 63,
+     "activeLinks": 3,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 31,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 55,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 21,
+     "craft": 13,
+     "talk": 1,
+     "explore": 16
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 21,
+     "craft": 13,
+     "talk": 1,
+     "explore": 16
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 262,
+     "craftXp": 156,
+     "links": 0,
+     "contests": 1,
+     "discovery": 0,
+     "breadth": 63,
+     "activeLinks": 3,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 32,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 56,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 22,
+     "craft": 13,
+     "talk": 1,
+     "explore": 16
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 22,
+     "craft": 13,
+     "talk": 1,
+     "explore": 16
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 269,
+     "craftXp": 158,
+     "links": 0,
+     "contests": 1,
+     "discovery": 0,
+     "breadth": 63,
+     "activeLinks": 3,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 33,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 57,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 23,
+     "craft": 13,
+     "talk": 1,
+     "explore": 16
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 23,
+     "craft": 13,
+     "talk": 1,
+     "explore": 16
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 277,
+     "craftXp": 160,
+     "links": 0,
+     "contests": 1,
+     "discovery": 0,
+     "breadth": 63,
+     "activeLinks": 3,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 34,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 59,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 13,
+     "talk": 1,
+     "explore": 17
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 13,
+     "talk": 1,
+     "explore": 17
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 290,
+     "craftXp": 162,
+     "links": 0,
+     "contests": 1,
+     "discovery": 0,
+     "breadth": 63,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 35,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 61,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 25,
+     "craft": 13,
+     "talk": 2,
+     "explore": 18
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 13,
+     "talk": 2,
+     "explore": 18
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 301,
+     "craftXp": 166,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 65,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 36,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 62,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 26,
+     "craft": 14,
+     "talk": 2,
+     "explore": 18
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 14,
+     "talk": 2,
+     "explore": 18
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 313,
+     "craftXp": 169,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 65,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 37,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 62,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 26,
+     "craft": 14,
+     "talk": 2,
+     "explore": 18
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 14,
+     "talk": 2,
+     "explore": 18
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 320,
+     "craftXp": 172,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 67,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 38,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 63,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 27,
+     "craft": 14,
+     "talk": 2,
+     "explore": 19
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 14,
+     "talk": 2,
+     "explore": 19
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 332,
+     "craftXp": 173,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 68,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 39,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 63,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 28,
+     "craft": 14,
+     "talk": 2,
+     "explore": 19
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 14,
+     "talk": 2,
+     "explore": 19
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 341,
+     "craftXp": 174,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 69,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 40,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 63,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 29,
+     "craft": 14,
+     "talk": 2,
+     "explore": 19
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 14,
+     "talk": 2,
+     "explore": 19
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 352,
+     "craftXp": 175,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 69,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 41,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 63,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 30,
+     "craft": 14,
+     "talk": 2,
+     "explore": 19
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 14,
+     "talk": 2,
+     "explore": 19
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 362,
+     "craftXp": 176,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 69,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 42,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 64,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 31,
+     "craft": 14,
+     "talk": 3,
+     "explore": 19
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 14,
+     "talk": 3,
+     "explore": 19
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 376,
+     "craftXp": 178,
+     "links": 0,
+     "contests": 3,
+     "discovery": 0,
+     "breadth": 69,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 43,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 70,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 32,
+     "craft": 14,
+     "talk": 9,
+     "explore": 19
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 14,
+     "talk": 9,
+     "explore": 19
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 387,
+     "craftXp": 179,
+     "links": 3,
+     "contests": 3,
+     "discovery": 0,
+     "breadth": 70,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 44,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 71,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 33,
+     "craft": 15,
+     "talk": 9,
+     "explore": 19
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 9,
+     "explore": 19
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 398,
+     "craftXp": 180,
+     "links": 3,
+     "contests": 3,
+     "discovery": 0,
+     "breadth": 70,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 45,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 71,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 34,
+     "craft": 15,
+     "talk": 9,
+     "explore": 19
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 9,
+     "explore": 19
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 408,
+     "craftXp": 181,
+     "links": 3,
+     "contests": 3,
+     "discovery": 0,
+     "breadth": 71,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 46,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 72,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 34,
+     "craft": 15,
+     "talk": 9,
+     "explore": 20
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 9,
+     "explore": 20
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 418,
+     "craftXp": 182,
+     "links": 3,
+     "contests": 3,
+     "discovery": 0,
+     "breadth": 72,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 47,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 73,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 35,
+     "craft": 15,
+     "talk": 10,
+     "explore": 20
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 10,
+     "explore": 20
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 427,
+     "craftXp": 183,
+     "links": 3,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 73,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 48,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 73,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 36,
+     "craft": 15,
+     "talk": 10,
+     "explore": 20
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 10,
+     "explore": 20
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 437,
+     "craftXp": 184,
+     "links": 3,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 73,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 49,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 73,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 37,
+     "craft": 15,
+     "talk": 10,
+     "explore": 20
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 10,
+     "explore": 20
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 449,
+     "craftXp": 185,
+     "links": 3,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 75,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 50,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 75,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 38,
+     "craft": 15,
+     "talk": 11,
+     "explore": 21
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 11,
+     "explore": 21
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 461,
+     "craftXp": 186,
+     "links": 3,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 76,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 51,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 75,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 39,
+     "craft": 15,
+     "talk": 11,
+     "explore": 21
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 11,
+     "explore": 21
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 470,
+     "craftXp": 187,
+     "links": 3,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 77,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 52,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 76,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 40,
+     "craft": 15,
+     "talk": 11,
+     "explore": 22
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 11,
+     "explore": 22
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 480,
+     "craftXp": 188,
+     "links": 3,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 80,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 53,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 76,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 40,
+     "craft": 15,
+     "talk": 11,
+     "explore": 22
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 11,
+     "explore": 22
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 489,
+     "craftXp": 189,
+     "links": 3,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 82,
+     "activeLinks": 4,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 54,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 77,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 41,
+     "craft": 15,
+     "talk": 11,
+     "explore": 23
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 11,
+     "explore": 23
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 499,
+     "craftXp": 190,
+     "links": 3,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 82,
+     "activeLinks": 5,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 55,
+   "errors": [],
+   "scholarId": "gen_vzqcrdl",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 78,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 42,
+     "craft": 15,
+     "talk": 11,
+     "explore": 24
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 11,
+     "explore": 24
+    },
+    "capped": [
+     "forage"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 508,
+     "craftXp": 191,
+     "links": 3,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 84,
+     "activeLinks": 5,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 56,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 78,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 40,
+     "craft": 15,
+     "talk": 11,
+     "explore": 25
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 11,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 482,
+     "craftXp": 182,
+     "links": 3,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 91,
+     "activeLinks": 5,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 58,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 78,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 40,
+     "craft": 15,
+     "talk": 11,
+     "explore": 30
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 11,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 491,
+     "craftXp": 184,
+     "links": 3,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 108,
+     "activeLinks": 5,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 58,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 78,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 41,
+     "craft": 15,
+     "talk": 11,
+     "explore": 30
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 11,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 498,
+     "craftXp": 185,
+     "links": 3,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 110,
+     "activeLinks": 5,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 59,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 78,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 42,
+     "craft": 15,
+     "talk": 11,
+     "explore": 31
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 11,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 507,
+     "craftXp": 186,
+     "links": 3,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 112,
+     "activeLinks": 5,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 60,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 78,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 42,
+     "craft": 15,
+     "talk": 11,
+     "explore": 31
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 11,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 511,
+     "craftXp": 188,
+     "links": 3,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 113,
+     "activeLinks": 5,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 61,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 78,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 43,
+     "craft": 15,
+     "talk": 11,
+     "explore": 31
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 11,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 516,
+     "craftXp": 189,
+     "links": 3,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 115,
+     "activeLinks": 5,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 62,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 79,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 43,
+     "craft": 15,
+     "talk": 12,
+     "explore": 31
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 15,
+     "talk": 12,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 521,
+     "craftXp": 191,
+     "links": 3,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 115,
+     "activeLinks": 5,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "national",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 63,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 80,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 43,
+     "craft": 16,
+     "talk": 12,
+     "explore": 32
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 16,
+     "talk": 12,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 521,
+     "craftXp": 194,
+     "links": 3,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 118,
+     "activeLinks": 5,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 64,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 82,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 43,
+     "craft": 16,
+     "talk": 14,
+     "explore": 33
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 16,
+     "talk": 14,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 526,
+     "craftXp": 195,
+     "links": 4,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 118,
+     "activeLinks": 6,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 65,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 82,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 44,
+     "craft": 16,
+     "talk": 14,
+     "explore": 34
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 16,
+     "talk": 14,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 535,
+     "craftXp": 196,
+     "links": 4,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 119,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 66,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 82,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 44,
+     "craft": 16,
+     "talk": 14,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 16,
+     "talk": 14,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 539,
+     "craftXp": 198,
+     "links": 4,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 120,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 67,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 82,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 45,
+     "craft": 16,
+     "talk": 14,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 16,
+     "talk": 14,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 545,
+     "craftXp": 200,
+     "links": 4,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 120,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 68,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 82,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 45,
+     "craft": 16,
+     "talk": 14,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 16,
+     "talk": 14,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 549,
+     "craftXp": 202,
+     "links": 4,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 120,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 69,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 84,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 46,
+     "craft": 17,
+     "talk": 15,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 17,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 558,
+     "craftXp": 204,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 120,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 70,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 84,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 47,
+     "craft": 17,
+     "talk": 15,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 17,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 565,
+     "craftXp": 207,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 120,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 71,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 84,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 47,
+     "craft": 17,
+     "talk": 15,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 17,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 575,
+     "craftXp": 209,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 121,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 72,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 84,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 48,
+     "craft": 17,
+     "talk": 15,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 17,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 579,
+     "craftXp": 211,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 121,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 73,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 84,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 48,
+     "craft": 17,
+     "talk": 15,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 17,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 584,
+     "craftXp": 213,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 122,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 74,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 84,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 49,
+     "craft": 17,
+     "talk": 15,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 17,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 589,
+     "craftXp": 215,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 122,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 75,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 85,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 49,
+     "craft": 18,
+     "talk": 15,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 593,
+     "craftXp": 217,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 122,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 76,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 85,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 50,
+     "craft": 18,
+     "talk": 15,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 603,
+     "craftXp": 219,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 122,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 77,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 85,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 50,
+     "craft": 18,
+     "talk": 15,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 610,
+     "craftXp": 220,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 123,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 78,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 85,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 51,
+     "craft": 18,
+     "talk": 15,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 619,
+     "craftXp": 222,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 123,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 79,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 85,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 52,
+     "craft": 18,
+     "talk": 15,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 625,
+     "craftXp": 224,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 123,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 80,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 85,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 52,
+     "craft": 18,
+     "talk": 15,
+     "explore": 35
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 632,
+     "craftXp": 226,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 123,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 81,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 86,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 53,
+     "craft": 19,
+     "talk": 15,
+     "explore": 37
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 637,
+     "craftXp": 228,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 128,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 82,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 86,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 53,
+     "craft": 19,
+     "talk": 15,
+     "explore": 37
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 638,
+     "craftXp": 230,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 128,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 83,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 87,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 54,
+     "craft": 19,
+     "talk": 16,
+     "explore": 37
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 16,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 656,
+     "craftXp": 232,
+     "links": 4,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 128,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 84,
+   "errors": [],
+   "scholarId": "gen_so1rh4z",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 55,
+     "craft": 19,
+     "talk": 18,
+     "explore": 37
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 660,
+     "craftXp": 235,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 129,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 85,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 88,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 47,
+     "craft": 18,
+     "talk": 18,
+     "explore": 38
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 567,
+     "craftXp": 219,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 134,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 86,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 88,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 47,
+     "craft": 18,
+     "talk": 18,
+     "explore": 38
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 570,
+     "craftXp": 220,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 134,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 87,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 88,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 47,
+     "craft": 18,
+     "talk": 18,
+     "explore": 38
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 571,
+     "craftXp": 221,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 134,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 88,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 88,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 47,
+     "craft": 18,
+     "talk": 18,
+     "explore": 38
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 574,
+     "craftXp": 222,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 134,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 89,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 88,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 48,
+     "craft": 18,
+     "talk": 18,
+     "explore": 38
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 581,
+     "craftXp": 224,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 134,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 90,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 88,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 48,
+     "craft": 18,
+     "talk": 18,
+     "explore": 38
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 586,
+     "craftXp": 225,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 135,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 91,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 88,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 49,
+     "craft": 18,
+     "talk": 18,
+     "explore": 38
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 591,
+     "craftXp": 226,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 135,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 92,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 88,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 49,
+     "craft": 18,
+     "talk": 18,
+     "explore": 38
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 18,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 598,
+     "craftXp": 227,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 135,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 93,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 50,
+     "craft": 19,
+     "talk": 18,
+     "explore": 38
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 602,
+     "craftXp": 228,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 135,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 94,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 50,
+     "craft": 19,
+     "talk": 18,
+     "explore": 39
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 608,
+     "craftXp": 229,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 136,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 95,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 51,
+     "craft": 19,
+     "talk": 18,
+     "explore": 39
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 613,
+     "craftXp": 230,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 136,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 96,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 51,
+     "craft": 19,
+     "talk": 18,
+     "explore": 39
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 619,
+     "craftXp": 231,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 137,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 97,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 52,
+     "craft": 19,
+     "talk": 18,
+     "explore": 39
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 624,
+     "craftXp": 232,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 139,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 98,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 52,
+     "craft": 19,
+     "talk": 18,
+     "explore": 40
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 629,
+     "craftXp": 233,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 140,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 99,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 52,
+     "craft": 19,
+     "talk": 18,
+     "explore": 40
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 632,
+     "craftXp": 234,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 140,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 100,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 53,
+     "craft": 19,
+     "talk": 18,
+     "explore": 40
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 640,
+     "craftXp": 235,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 143,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 101,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 53,
+     "craft": 19,
+     "talk": 18,
+     "explore": 41
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 644,
+     "craftXp": 236,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 144,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 102,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 54,
+     "craft": 19,
+     "talk": 18,
+     "explore": 41
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 648,
+     "craftXp": 237,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 144,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 103,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 54,
+     "craft": 19,
+     "talk": 18,
+     "explore": 41
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 653,
+     "craftXp": 238,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 144,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 104,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 89,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 54,
+     "craft": 19,
+     "talk": 18,
+     "explore": 41
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 19,
+     "talk": 18,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 658,
+     "craftXp": 239,
+     "links": 5,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 145,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 105,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 91,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 55,
+     "craft": 20,
+     "talk": 19,
+     "explore": 41
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 20,
+     "talk": 19,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 665,
+     "craftXp": 241,
+     "links": 5,
+     "contests": 9,
+     "discovery": 0,
+     "breadth": 146,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 106,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 91,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 55,
+     "craft": 20,
+     "talk": 19,
+     "explore": 41
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 20,
+     "talk": 19,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 671,
+     "craftXp": 242,
+     "links": 5,
+     "contests": 9,
+     "discovery": 0,
+     "breadth": 146,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 107,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 91,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 56,
+     "craft": 20,
+     "talk": 19,
+     "explore": 41
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 20,
+     "talk": 19,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 675,
+     "craftXp": 243,
+     "links": 5,
+     "contests": 9,
+     "discovery": 0,
+     "breadth": 146,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 108,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 91,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 56,
+     "craft": 20,
+     "talk": 19,
+     "explore": 41
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 20,
+     "talk": 19,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 680,
+     "craftXp": 244,
+     "links": 5,
+     "contests": 9,
+     "discovery": 0,
+     "breadth": 146,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 109,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 91,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 57,
+     "craft": 20,
+     "talk": 19,
+     "explore": 42
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 20,
+     "talk": 19,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 685,
+     "craftXp": 245,
+     "links": 5,
+     "contests": 9,
+     "discovery": 0,
+     "breadth": 148,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 110,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 91,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 57,
+     "craft": 20,
+     "talk": 19,
+     "explore": 42
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 20,
+     "talk": 19,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 690,
+     "craftXp": 246,
+     "links": 5,
+     "contests": 9,
+     "discovery": 0,
+     "breadth": 149,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 111,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 91,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 58,
+     "craft": 20,
+     "talk": 19,
+     "explore": 42
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 20,
+     "talk": 19,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 696,
+     "craftXp": 247,
+     "links": 5,
+     "contests": 9,
+     "discovery": 0,
+     "breadth": 150,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 16
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 112,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 92,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 58,
+     "craft": 20,
+     "talk": 20,
+     "explore": 42
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 20,
+     "talk": 20,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 702,
+     "craftXp": 248,
+     "links": 5,
+     "contests": 10,
+     "discovery": 0,
+     "breadth": 150,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 18
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 113,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 92,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 58,
+     "craft": 20,
+     "talk": 20,
+     "explore": 42
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 20,
+     "talk": 20,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 707,
+     "craftXp": 249,
+     "links": 5,
+     "contests": 10,
+     "discovery": 0,
+     "breadth": 151,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 18
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 114,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 92,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 59,
+     "craft": 20,
+     "talk": 20,
+     "explore": 42
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 20,
+     "talk": 20,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 713,
+     "craftXp": 250,
+     "links": 5,
+     "contests": 10,
+     "discovery": 0,
+     "breadth": 151,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 18
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 115,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 93,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 60,
+     "craft": 20,
+     "talk": 21,
+     "explore": 43
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 20,
+     "talk": 21,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 725,
+     "craftXp": 251,
+     "links": 5,
+     "contests": 11,
+     "discovery": 0,
+     "breadth": 152,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 18
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 116,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 94,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 60,
+     "craft": 21,
+     "talk": 21,
+     "explore": 43
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 21,
+     "talk": 21,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 730,
+     "craftXp": 252,
+     "links": 5,
+     "contests": 11,
+     "discovery": 0,
+     "breadth": 152,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 18
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 117,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 94,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 61,
+     "craft": 21,
+     "talk": 21,
+     "explore": 43
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 21,
+     "talk": 21,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 735,
+     "craftXp": 253,
+     "links": 5,
+     "contests": 11,
+     "discovery": 0,
+     "breadth": 153,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 18
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 118,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 94,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 61,
+     "craft": 21,
+     "talk": 21,
+     "explore": 43
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 21,
+     "talk": 21,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 740,
+     "craftXp": 254,
+     "links": 5,
+     "contests": 11,
+     "discovery": 0,
+     "breadth": 153,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 18
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 119,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 94,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 62,
+     "craft": 21,
+     "talk": 21,
+     "explore": 43
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 21,
+     "talk": 21,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 746,
+     "craftXp": 255,
+     "links": 5,
+     "contests": 11,
+     "discovery": 0,
+     "breadth": 154,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 18
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 120,
+   "errors": [],
+   "scholarId": "gen_cku2d92",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 94,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 0,
+     "forage": 62,
+     "craft": 21,
+     "talk": 21,
+     "explore": 43
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 24,
+     "craft": 21,
+     "talk": 21,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 749,
+     "craftXp": 256,
+     "links": 5,
+     "contests": 11,
+     "discovery": 0,
+     "breadth": 154,
+     "activeLinks": 7,
+     "bundleBonus": 4,
+     "bundleStages": [
+      3
+     ]
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "reason": "delivered",
+     "delivered": "feast_embassy"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": "feast_embassy",
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": null,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 21,
+    "2": 18
+   },
+   "over": false,
+   "won": false
+  }
+ ]
+}
