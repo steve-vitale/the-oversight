@@ -1,0 +1,37 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Ursula","t":90},{"id":"Bekzat","t":90},{"id":"Stan","t":90},{"id":"Valeria","t":90}], roster=10
+INH readable=true scripted=true deadItems=19 distinct=18 transferred=1 vanished=4 keptPlants=23 inheritedPlants=5 keptSkills=7 inheritedSkills=10 succTrustPre=90 succTrustPost=62
+PARITY readable=true equal=true inherited=[] pre=["beast_calm","echo_location","dowsing","turncoat","rage"] post=["beast_calm","echo_location","dowsing","turncoat","rage"]
+DEATH d41 (the expedition, scripted): Atlas -> Ursula | passed=true lin=true mo=true trust=62 vouchers=8
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=13 vanished=4 of 18 distinct dead-bearer items
+  CONVO d+3 with Bekzat (refused=false)
+  CONVO d+3 with Owen (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  BOND-CONVO d+3 with Malik (depth=1 v=46 refused=false)
+  CONVO d+7 with Valeria (refused=false)
+  CONVO d+7 with Owen (refused=false)
+  CONVO d+14 with Valeria (refused=false)
+  CONVO d+14 with Owen (refused=false)
+  BOND-CONVO d+14 with Malik (depth=1 v=46 refused=false)
+  CONVO d+30 with Stan (refused=false)
+  CONVO d+30 with Valeria (refused=false)
+  CONVO d+45 with Stan (refused=false)
+  CONVO d+45 with Valeria (refused=false)
+
+FUNERAL: deathBeat=5 recover=1 vouch=1 (eligible=8) echo=4 organicBurial={"respects":false,"bury":false} halfRation=1
+
+MEAL-GATE: audited=49 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=49 signals={"levelUp":true,"systemVoice":64,"offerLines":40,"codexPlantsDelta":22,"codexSkillsDelta":12,"codexAbilitiesDelta":6,"xpDelta":113,"any":true} pantry 60496->14148
+TRUST-DIALS: office 62->73 (+11, climb) | villageMean 84.3->91.4 (+7.1, climb) | ge60 8->8 | movers>=5: [{"id":"Malik","from":64,"to":90,"delta":26},{"id":"Petra","from":65,"to":90,"delta":25},{"id":"Virgínia","from":76,"to":90,"delta":14},{"id":"Owen","from":100,"to":93,"delta":-7},{"id":"Bekzat","from":100,"to":92,"delta":-8}]
+DEED-LEDGER: calls=33 summary={"giveFood":{"calls":15,"ok":15,"deltaSum":15,"deltaN":15,"positive":15,"meanDelta":1},"donateToPantry":{"calls":17,"ok":17,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null},"teachPlant":{"calls":1,"ok":1,"deltaSum":0,"deltaN":1,"positive":0,"meanDelta":0}}
+
+IDENTITY TRIPS: raw=3 grief-excluded=3
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=4 (convo=4, say=0)) m4=true m5=manual | endDay=90 alive=8 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=49
+T-METRICS: t1=true(panels=d+0,d+8,d+14,d+30) t2=true(deedCalls=33) trustVerdict={"readable":true,"officeMantle":62,"officeLast":73,"officeDelta":11,"officeClass":"climb","villageMantle":84.3,"villageLast":91.4,"villageDelta":7.1,"villageClass":"climb","villageGe60Mantle":8,"villageGe60Last":8,"movers":[{"id":"Malik","from":64,"to":90,"delta":26},{"id":"Petra","from":65,"to":90,"delta":25},{"id":"Virgínia","from":76,"to":90,"delta":14},{"id":"Owen","from":100,"to":93,"delta":-7},{"id":"Bekzat","from":100,"to":92,"delta":-8}]}
+E6/CALLCHECK: e6={"callMoves":15,"withCensus":15,"chainHandoffs":0,"trustMoves":15} callCheck={"dailyMoveDays":15,"callMoveDays":13,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=5 (v2=5, excludedLoot=0))
+E7/R47: e7={"trustMoves":15,"soloOffice":14,"soloOfficeDeltas":[1,1,1,1,1,1,1,1,2,2,1,1,1,1],"soloBearerDeltaExact":[1,1,1,1,1,1,1,1,2,2,1,1,1,1],"singleMoverBearer":0,"singleMoverOther":1,"eventClass":{"event-only":0,"deed-only":6,"both":9,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":4,"v2":5,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":1,"known":1,"unknown":0} e3={"dailyDays":50,"moves":15}

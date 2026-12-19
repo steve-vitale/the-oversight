@@ -1,0 +1,40 @@
+
+ORGANIC DEATH d35: Saul -> Dorothy, topTrust=[{"id":"Ivan","t":100},{"id":"Liam","t":100},{"id":"Ruby","t":100},{"id":"Devon","t":100}]
+INH readable=true scripted=false deadItems=0 distinct=0 transferred=0 vanished=0 keptPlants=28 inheritedPlants=0 keptSkills=7 inheritedSkills=0 succTrustPre=94 succTrustPost=60
+PARITY readable=true equal=true inherited=[] pre=["green_whisper","green_thumb","war_cry","scream_cheese"] post=["green_whisper","green_thumb","war_cry","scream_cheese"]
+DEATH d35 (organic (phase A)): Saul -> Dorothy | passed=true lin=true mo=true trust=60 vouchers=9
+  BURIAL d+4: corpse found=true respects=true bury=true
+  CONVO d+3 with Liam (refused=false)
+  CONVO d+3 with Ruby (refused=false)
+  STRANGER-PROBE d+3 with Monique (trust=92 refused=false)
+  BOND-CONVO d+3 with Hugo (depth=1 v=38 refused=false)
+  CONVO d+7 with Liam (refused=false)
+  CONVO d+7 with Ruby (refused=false)
+  CONVO d+14 with Liam (refused=false)
+  CONVO d+14 with Devon (refused=false)
+  BOND-CONVO d+14 with Hugo (depth=1 v=38 refused=false)
+  CONVO d+30 with Ruby (refused=false)
+  CONVO d+30 with Devon (refused=false)
+  NEWCOMER-PROBE d+39 with Mara (arrived d+39, trust=37 refused=false)
+  CONVO d+45 with Priya (refused=false)
+  CONVO d+45 with Asha (refused=false)
+  CONVO d+53 with Ekaterina (refused=false)
+  CONVO d+53 with Asha (refused=false)
+
+FUNERAL: deathBeat=7 recover=1 vouch=1 (eligible=9) echo=1 organicBurial={"respects":false,"bury":false} halfRation=4
+
+MEAL-GATE: audited=54 violations=1 noMealDays=3 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+  VIOLATION d+40: Liam trust=83 kcal=0 halfVoice=true
+SUCCESSOR-LIFE: dayAdv=55 signals={"levelUp":true,"systemVoice":69,"offerLines":47,"codexPlantsDelta":45,"codexSkillsDelta":22,"codexAbilitiesDelta":11,"xpDelta":297,"any":true} pantry 45783->8129
+TRUST-DIALS: office 60->91 (+31, climb) | villageMean 95.3->94 (-1.3, flat) | ge60 9->7 | movers>=5: []
+DEED-LEDGER: calls=34 summary={"teachPlant":{"calls":5,"ok":5,"deltaSum":0,"deltaN":5,"positive":0,"meanDelta":0},"giveFood":{"calls":25,"ok":25,"deltaSum":83,"deltaN":25,"positive":18,"meanDelta":3.32},"donateToPantry":{"calls":4,"ok":4,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=1 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=false(echoMentions=1 (convo=1, say=0)) m4=true m5=manual | endDay=90 alive=8 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=false dayAdv=55
+T-METRICS: t1=true(panels=d+0,d+8,d+14,d+30) t2=true(deedCalls=34) trustVerdict={"readable":true,"officeMantle":60,"officeLast":91,"officeDelta":31,"officeClass":"climb","villageMantle":95.3,"villageLast":94,"villageDelta":-1.3,"villageClass":"flat","villageGe60Mantle":9,"villageGe60Last":7,"movers":[]}
+E6/CALLCHECK: e6={"callMoves":8,"withCensus":8,"chainHandoffs":2,"trustMoves":6} callCheck={"dailyMoveDays":8,"callMoveDays":7,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=3 (v2=3, excludedLoot=0))
+E7/R47: e7={"trustMoves":6,"soloOffice":0,"soloOfficeDeltas":[],"soloBearerDeltaExact":[],"singleMoverBearer":4,"singleMoverOther":0,"eventClass":{"event-only":1,"deed-only":1,"both":4,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":1,"v2":3,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":2,"known":2,"unknown":0} e3={"dailyDays":55,"moves":8}

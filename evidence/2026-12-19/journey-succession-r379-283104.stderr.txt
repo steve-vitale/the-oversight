@@ -1,0 +1,38 @@
+  WIT-SIT [pre] d15: Gauthier sits for witnessed Salvador (sitSeq=1, freshPersonN=1, latelyDead=Salvador, latelyKind=mourning, witnessed=true, witnessServed=none) refused=false
+
+ORGANIC DEATH d27: Ingrid -> Layla, topTrust=[{"id":"Hannah","t":100},{"id":"Kofi","t":90},{"id":"Boris","t":90},{"id":"Farid","t":76}]
+INH readable=true scripted=false deadItems=0 distinct=0 transferred=0 vanished=0 keptPlants=23 inheritedPlants=0 keptSkills=2 inheritedSkills=0 succTrustPre=90 succTrustPost=62
+PARITY readable=true equal=true inherited=[] pre=["beast_calm","scream_cheese","lucky_rock"] post=["beast_calm","scream_cheese","lucky_rock"]
+DEATH d27 (organic (phase A)): Ingrid -> Layla | passed=true lin=true mo=true trust=62 vouchers=6
+  BURIAL d+3: corpse found=true respects=true bury=true
+  CONVO d+3 with Hannah (refused=false)
+  CONVO d+3 with Kofi (refused=false)
+  STRANGER-PROBE d+3 with Sigrun (trust=18 refused=false)
+  CONVO d+7 with Kofi (refused=false)
+  CONVO d+7 with Hannah (refused=false)
+  CONVO d+14 with Boris (refused=false)
+  CONVO d+14 with Kofi (refused=false)
+  CONVO d+30 with Eduardo (refused=false)
+  CONVO d+30 with Gauthier (refused=false)
+  NEWCOMER-PROBE d+37 with Wanjiru (arrived d+37, trust=40 refused=false)
+  CONVO d+45 with Eduardo (refused=false)
+  CONVO d+45 with Kofi (refused=false)
+  CONVO d+53 with Somchai (refused=false)
+  CONVO d+53 with Kofi (refused=false)
+
+FUNERAL: deathBeat=9 recover=1 vouch=1 (eligible=6) echo=1 organicBurial={"respects":false,"bury":false} halfRation=3
+
+MEAL-GATE: audited=61 violations=0 noMealDays=4 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=63 signals={"levelUp":true,"systemVoice":99,"offerLines":57,"codexPlantsDelta":29,"codexSkillsDelta":20,"codexAbilitiesDelta":12,"xpDelta":164,"any":true} pantry 4208->9416
+TRUST-DIALS: office 62->82 (+20, climb) | villageMean 63.3->92 (+28.7, climb) | ge60 6->7 | movers>=5: [{"id":"Sigrun","from":8,"to":92,"delta":84},{"id":"Rafael","from":36,"to":90,"delta":54},{"id":"Gauthier","from":43,"to":94,"delta":51},{"id":"Somchai","from":62,"to":94,"delta":32},{"id":"Eduardo","from":65,"to":94,"delta":29},{"id":"Farid","from":76,"to":90,"delta":14}]
+DEED-LEDGER: calls=51 summary={"giveFood":{"calls":47,"ok":47,"deltaSum":135,"deltaN":47,"positive":41,"meanDelta":2.87},"teachPlant":{"calls":4,"ok":4,"deltaSum":0,"deltaN":4,"positive":0,"meanDelta":0}}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=false(echoMentions=1 (convo=1, say=0)) m4=true m5=manual | endDay=90 alive=8 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=63
+T-METRICS: t1=true(panels=d+0,d+7,d+15,d+30) t2=true(deedCalls=51) trustVerdict={"readable":true,"officeMantle":62,"officeLast":82,"officeDelta":20,"officeClass":"climb","villageMantle":63.3,"villageLast":92,"villageDelta":28.7,"villageClass":"climb","villageGe60Mantle":6,"villageGe60Last":7,"movers":[{"id":"Sigrun","from":8,"to":92,"delta":84},{"id":"Rafael","from":36,"to":90,"delta":54},{"id":"Gauthier","from":43,"to":94,"delta":51},{"id":"Somchai","from":62,"to":94,"delta":32},{"id":"Eduardo","from":65,"to":94,"delta":29},{"id":"Farid","from":76,"to":90,"delta":14}]}
+E6/CALLCHECK: e6={"callMoves":2,"withCensus":2,"chainHandoffs":2,"trustMoves":0} callCheck={"dailyMoveDays":2,"callMoveDays":2,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=2 (v2=3, excludedLoot=1))
+E7/R47: e7={"trustMoves":0,"soloOffice":0,"soloOfficeDeltas":[],"soloBearerDeltaExact":[],"singleMoverBearer":0,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":0,"both":0,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":1,"v2":3,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":2,"known":2,"unknown":0} e3={"dailyDays":62,"moves":2}

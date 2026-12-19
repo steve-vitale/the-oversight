@@ -1,0 +1,40 @@
+
+ORGANIC DEATH d17: Joyce -> Jamila, topTrust=[{"id":"Ji","t":95},{"id":"Giulia","t":90},{"id":"Hannah","t":83},{"id":"Greta","t":79}]
+INH readable=true scripted=false deadItems=0 distinct=0 transferred=0 vanished=0 keptPlants=19 inheritedPlants=0 keptSkills=1 inheritedSkills=0 succTrustPre=90 succTrustPost=74
+PARITY readable=true equal=true inherited=[] pre=["bloodhound","lucky_rock"] post=["bloodhound","lucky_rock"]
+DEATH d16 (organic (phase A)): Joyce -> Jamila | passed=true lin=true mo=true trust=74 vouchers=6
+  BURIAL d+3: corpse found=true respects=true bury=true
+  CONVO d+3 with Greta (refused=false)
+  CONVO d+3 with Hannah (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  BOND-CONVO d+3 with Donna (depth=1 v=30 refused=false)
+  CONVO d+7 with Greta (refused=false)
+  CONVO d+7 with Hannah (refused=false)
+  CONVO d+14 with Greta (refused=false)
+  CONVO d+14 with Giulia (refused=false)
+  BOND-CONVO d+14 with Donna (depth=1 v=30 refused=false)
+  CONVO d+30 with Hannah (refused=false)
+  CONVO d+30 with Greta (refused=false)
+  CONVO d+45 with Greta (refused=false)
+  CONVO d+45 with Riley (refused=false)
+  CONVO d+53 with Riley (refused=false)
+  CONVO d+53 with Greta (refused=false)
+  CONVO d+64 with Chloe (refused=false)
+  CONVO d+64 with Donna (refused=false)
+
+FUNERAL: deathBeat=11 recover=1 vouch=1 (eligible=6) echo=9 organicBurial={"respects":false,"bury":false} halfRation=2
+
+MEAL-GATE: audited=70 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=71 signals={"levelUp":true,"systemVoice":89,"offerLines":62,"codexPlantsDelta":39,"codexSkillsDelta":23,"codexAbilitiesDelta":16,"xpDelta":153,"any":true} pantry 30896->11474
+TRUST-DIALS: office 74->90 (+16, climb) | villageMean 64.6->96.4 (+31.8, climb) | ge60 6->7 | movers>=5: [{"id":"Dale","from":5,"to":94,"delta":89},{"id":"Riley","from":46,"to":100,"delta":54},{"id":"Chloe","from":46,"to":100,"delta":54},{"id":"Donna","from":73,"to":100,"delta":27},{"id":"Rosa","from":64,"to":90,"delta":26},{"id":"Hannah","from":83,"to":98,"delta":15},{"id":"Greta","from":79,"to":93,"delta":14}]
+DEED-LEDGER: calls=65 summary={"teachPlant":{"calls":19,"ok":19,"deltaSum":0,"deltaN":19,"positive":0,"meanDelta":0},"giveFood":{"calls":35,"ok":35,"deltaSum":116,"deltaN":35,"positive":35,"meanDelta":3.31},"donateToPantry":{"calls":9,"ok":9,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null},"treatVillager":{"calls":2,"ok":2,"deltaSum":6,"deltaN":2,"positive":2,"meanDelta":3}}
+
+IDENTITY TRIPS: raw=2 grief-excluded=1
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=9 (convo=9, say=0)) m4=true m5=manual | endDay=87 alive=8 over=false
+anomalies: 0
+S-METRICS: s1=true s2=true s3=true s4=true s5=true dayAdv=71
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+31,d+71) t2=true(deedCalls=65) trustVerdict={"readable":true,"officeMantle":74,"officeLast":90,"officeDelta":16,"officeClass":"climb","villageMantle":64.6,"villageLast":96.4,"villageDelta":31.8,"villageClass":"climb","villageGe60Mantle":6,"villageGe60Last":7,"movers":[{"id":"Dale","from":5,"to":94,"delta":89},{"id":"Riley","from":46,"to":100,"delta":54},{"id":"Chloe","from":46,"to":100,"delta":54},{"id":"Donna","from":73,"to":100,"delta":27},{"id":"Rosa","from":64,"to":90,"delta":26},{"id":"Hannah","from":83,"to":98,"delta":15},{"id":"Greta","from":79,"to":93,"delta":14}]}
+E6/CALLCHECK: e6={"callMoves":4,"withCensus":4,"chainHandoffs":1,"trustMoves":3} callCheck={"dailyMoveDays":4,"callMoveDays":4,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=11 (v2=11, excludedLoot=0))
+E7/R47: e7={"trustMoves":3,"soloOffice":0,"soloOfficeDeltas":[],"soloBearerDeltaExact":[],"singleMoverBearer":0,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":1,"both":2,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":9,"v2":11,"v2Say":2,"v2Delta":2,"arcExcluded":3,"teleWeek2":5,"collision":[]} e2={"chainN":1,"known":1,"unknown":0} e3={"dailyDays":71,"moves":4}
