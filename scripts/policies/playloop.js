@@ -2017,7 +2017,11 @@ function postWatch(P, ctx) {
 // none of them is hurt under EARLY_CALL_HP, no muster is on, and at most
 // EARLY_CALL_UNKNOWN of the kinds the price names are ones Haven does not
 // know (the line names the known ones). No coin. PL_EARLY_CALL=0 never calls.
-const EARLY_CALL_DAYS = 10, EARLY_CALL_HP = 60, EARLY_CALL_UNKNOWN = 1;
+// PL_EC_DAYS, PL_EC_PEOPLE, PL_EC_BEARER, PL_EC_HP and PL_EC_UNKNOWN set the
+// thresholds for a sweep (evidence/2026-12-18/early-call-sweep).
+function ecEnv(k, d) { const x = process.env[k]; return x != null && x !== '' && isFinite(+x) ? +x : d; }
+const EARLY_CALL_DAYS = ecEnv('PL_EC_DAYS', 10), EARLY_CALL_HP = ecEnv('PL_EC_HP', 60), EARLY_CALL_UNKNOWN = ecEnv('PL_EC_UNKNOWN', 1);
+const EARLY_CALL_PEOPLE = ecEnv('PL_EC_PEOPLE', LINE_PEOPLE), EARLY_CALL_BEARER = ecEnv('PL_EC_BEARER', STRIKE_HP);
 function earlyCallPrice(sub) {
   const m = /Price: (\d+) new kinds? (?:\(([^)]*)\) )?hunts? from tonight/.exec(String(sub || ''));
   if (!m) return /the next act airs tonight/.test(String(sub || '')) ? { kinds: 0, known: 0 } : null;
@@ -2027,8 +2031,8 @@ function earlyCallPrice(sub) {
 function earlyCallReads(P, row, days) {
   const v = P.st().village || {}, H = havenView(P);
   if (days < EARLY_CALL_DAYS) return 'stores';
-  if (H.hp < STRIKE_HP) return 'bearer';
-  if (H.roster < LINE_PEOPLE) return 'people';
+  if (H.hp < EARLY_CALL_BEARER) return 'bearer';
+  if (H.roster < EARLY_CALL_PEOPLE) return 'people';
   if (v.shelterMustered) return 'muster';
   const hurt = (v.roster || []).some(id => id !== P.st().villagerId && (v.health || {})[id] != null && v.health[id] < EARLY_CALL_HP);
   if (hurt) return 'hurt';
