@@ -2463,8 +2463,42 @@
       if (c._resumedOnce) return null;
       const trust = ((v.trust || {})[vid] || 10);
       if (trust < 15) return null;
-      const open = this.convoOpenThreads(vid);
+      let open = this.convoOpenThreads(vid);
       if (!open.length) return null;
+      // CRISIS-VOICE RESUME PRIORITY (journey crisis r375 2026-12-18,
+      // r365 successor): a fresh (<=2d) unvoiced defended/mustered stamp
+      // outranks unfinished threads OLDER than the stamp — last night's
+      // raid at the door is more present than a foraging thread left
+      // hanging two weeks back (276101 d19/d33: defender opened on the
+      // stale thread, raid never mentioned). Restrict the resume pool
+      // to threads at least as new as the stamp; if none, fall through
+      // to convoOpening, whose crisis-voice block leads. Talk request /
+      // seed / table already gate above; acute favor need (urgency>=4)
+      // suppresses crisis voice there, so it also lifts this restriction
+      // — the urgent want keeps its sitting. Voiced or aged (>2d)
+      // stamps do not restrict: they already told you, or the lately
+      // topic carries it. Own stamped memory only (perception law).
+      try {
+        const day0 = (this.state.scholar || {}).day || 0;
+        const mem = ((v.memory || {})[vid]) || [];
+        const fresh = mem.filter(m => m && !m.crisisVoiced &&
+          (m.t === 'defended' || m.t === 'mustered') &&
+          (day0 - (m.day || 0)) >= 0 && (day0 - (m.day || 0)) <= 2);
+        if (fresh.length) {
+          let acuteNeed = false;
+          try {
+            if (typeof this.convoFindFavorNeed === 'function') {
+              const wneed = this.convoFindFavorNeed(vid);
+              acuteNeed = !!(wneed && (wneed.urgency || 0) >= 4);
+            }
+          } catch (e) {}
+          if (!acuteNeed) {
+            const stampDay = Math.max(...fresh.map(m => m.day || 0));
+            open = open.filter(o => (o.day || 0) >= stampDay);
+            if (!open.length) return null;
+          }
+        }
+      } catch (e) {}
       if (Math.random() > 0.65) return null;
       const o = open[Math.floor(Math.random() * open.length)];
       // LEDGER GATE (convo rebuild 2026-10-11): no backing event, no resume.
