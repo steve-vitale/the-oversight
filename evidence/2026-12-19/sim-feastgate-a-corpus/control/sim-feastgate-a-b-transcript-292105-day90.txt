@@ -1,0 +1,18 @@
+(pre-talk seed: ask_favor planted d86; takenWantDay=0; convoCount=16)
+=== seed 292105 day 90 — conversation with Betty (gen_x6r6nq5) ===
+occupation=comic shop owner temperament=cautious trust=90 dead=false
+want: ask_favor (stage 2)
+open thread: want fromSeed=true
+picker: control
+
+THEM: "About the creek water run — I hate to ask twice, but it's still open. Will you?"
+(turn0 choices: dlg:favor_requirements, dlg:commit, dlg:details, dlg:cant, dlg:subject, leave, silence)
+YOU: [dlg:commit] "I’ll come back to help."
+THEM: "Out on the road, away from Haven. A dawn meet's not something I can promise while I'm out — when I'm back, find me, and we'll set it then."
+YOU: [goon] "Hold on, back up. Then what?"
+THEM: "Help me haul something back? Too much for one."
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: You walk to the cache spot with Betty. Nothing much there — but they talk the whole way, and you learn the shape of them a little better.
+YOU: (leave)
+pre-close: want ask_favor stage 3 thread want
+(gossip picks this sitting: 0)

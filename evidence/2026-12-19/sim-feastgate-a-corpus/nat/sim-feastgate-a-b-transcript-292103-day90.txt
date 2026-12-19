@@ -1,0 +1,25 @@
+(pre-talk seed: curious planted d85; takenWantDay=0; convoCount=18)
+=== seed 292103 day 90 — conversation with Avery (gen_jl503xz) ===
+occupation=crossing guard temperament=prickly trust=95 dead=false
+want: curious (stage 0)
+open thread: goal fromSeed=true
+picker: control
+
+THEM: Every group I've been in, someone had to be the adult. Guess it's me again.
+(opening: 2 THEM lines spoken at open)
+THEM: They light up a little when they see you.
+(turn0 choices: agency:ask_expedition, dlg:more, recap, dlg:subject, leave, silence, party_role)
+YOU: [dlg:more] "Tell me more."
+THEM: "I've been the one in the corner with the plan. Might as well be the one in the middle with it."
+YOU: [dlg:react] (listen)
+THEM: "I watch how people look at you. Some of them are waiting for an alternative. I'm just saying."
+YOU: [dlg:more] "Go on."
+THEM: "Power's a trap. Responsibility's a duty. I know the difference."
+YOU: [dlg:react] (listen)
+THEM: "Someone asked me what we should do yesterday. I had an answer. That felt... right."
+YOU: [dlg:more] "I’m listening."
+THEM: "I don't need to be followed. I need us to not wander in circles."
+YOU: (leave)
+pre-close: want curious stage 0 thread goal
+closing line: "Okay. We're done. That wasn't terrible."
+(gossip picks this sitting: 0)

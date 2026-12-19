@@ -1,0 +1,22 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=22)
+=== seed 292103 day 90 — conversation with Evelyn (gen_2dzjx63) ===
+occupation=bike messenger temperament=withdrawn trust=78 dead=false
+want: ask_favor (stage 0)
+open thread: table fromSeed=false
+picker: control
+
+THEM: "The light's gone. The sky's just sky again. Tell me it meant something."
+(turn0 choices: goon, dlg:help, dlg:react, dlg:subject, leave, silence, party_role)
+YOU: [dlg:help] "How can I help?"
+THEM: "We're eating through stores faster than we replace them. Forage with me tomorrow? I know the meadow edge, west of the creek."
+YOU: [dlg:commit] "I’ll come back to help."
+THEM: "Done. The meadow edge, west of the creek, before the dew dries. Bring the big pack if you have it."
+YOU: [goon] "And?"
+THEM: "Walk my trap line with me? Extra hands, extra eyes."
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: On the way, Evelyn stops and actually teaches you something — how they read a slope for water, how their grandmother did it. (Knowledge, freely given. The Codex notes it.)
+YOU: [goon] "And?"
+THEM: "Okay. We'll pick this up later."
+YOU: (leave)
+pre-close: want ask_favor stage 3 thread want
+(gossip picks this sitting: 0)

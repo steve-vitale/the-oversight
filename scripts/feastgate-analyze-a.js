@@ -27,7 +27,8 @@ function summarizeLeg(dir, seeds, mode) {
   const per = {}; let bundleSeeds = 0, wins = 0, natEver = 0, sat = 0,
     lesserSat = 0, fullSat = 0, fullPriced = 0, people = 0, lost = 0,
     starv = 0, exiled = 0, w4f = 0, w5f = 0, buyAtt = 0, buyOk = 0,
-    hostAtt = 0, servedComplete = 0, embassyReady = 0, embassyDeliv = 0, lesserPriced = 0, gateViolations = 0;
+    hostAtt = 0, servedComplete = 0, embassyReady = 0, embassyDeliv = 0, lesserPriced = 0, gateViolations = 0,
+    gateNever = 0, gateAfterSat = 0, gateOpenNoBundle = 0;
   const days = []; const finalRank = {}; const byCause = {};
   for (const seed of seeds) {
     const bp = JSON.parse(fs.readFileSync(path.join(dir, `sim-feastgate-a-b-bundle-${seed}.json`), 'utf8'));

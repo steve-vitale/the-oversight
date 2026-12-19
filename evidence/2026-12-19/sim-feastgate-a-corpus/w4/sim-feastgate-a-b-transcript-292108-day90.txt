@@ -1,0 +1,28 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=20)
+=== seed 292108 day 90 — conversation with Vincent (gen_ypl790b) ===
+occupation=Butcher temperament=mischievous trust=92 dead=false
+want: seek_comfort (stage 0)
+open thread: crisis fromSeed=false
+picker: control
+
+THEM: "That raid the other night. I heard it hit Haven — The Big Beast, The Herald, The Eater; 3 still out there, gorging at the treeline. Nobody slept right after."
+(opening: 2 THEM lines spoken at open)
+THEM: "Walk my trap line with me? Extra hands, extra eyes."
+(turn0 choices: betrayal:accept, betrayal:decline, leave, silence)
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: You walk to the trap line with Vincent. Nothing much there — but they talk the whole way, and you learn the shape of them a little better.
+YOU: [dlg:react] (listen)
+THEM: They nod slowly, not quite done, not quite continuing.
+YOU: [dlg:react] (listen)
+THEM: "So." They look at the fire for a moment.
+YOU: [teach] "Let me show you — I did this for a living."
+THEM: You show them Bracken Fiddlehead — where it grows, how to tell it apart. A short laugh. "And I've been walking past it for weeks."
+YOU: [goon] "I'm here. Go on."
+THEM: A laugh escapes them — short, surprised, real. The guard drops a notch.
+YOU: [teach] "Let me show you — I did this for a living."
+THEM: You show them Wild Ramps — where it grows, how to tell it apart. "Huh." They turn it over in their mind. "I'll remember that one."
+YOU: [goon] "I'm here. Go on."
+THEM: "I should go. You know where to find me."
+YOU: (leave)
+pre-close: want seek_comfort stage 0 thread crisis
+(gossip picks this sitting: 0)
