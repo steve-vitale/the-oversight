@@ -395,13 +395,13 @@
       } catch (e) { console.warn('[waveCalendar] dawn', e && e.message); }
     },
     // waveArrivals / earlyCalls: the names the goals read (w5, part F).
-    waveArrivals() { // wired-exempt: measurement read (scripts/goals-eval.js waves-on-calendar, scripts/test-wave-calendar.js); no game behaviour reads it
+    waveArrivals() { // wired-exempt: measurement read (the goals measurement, w5 part F; scripts/test-wave-calendar.js); no game behaviour reads it
       const c = this.state && this.state.waveCalendar;
       const out = {};
       for (const [w, d] of Object.entries((c && c.arrived) || {})) out[w | 0] = d;
       return out;
     },
-    earlyCalls() { // wired-exempt: measurement read (scripts/goals-eval.js, scripts/test-wave-calendar.js); no game behaviour reads it
+    earlyCalls() { // wired-exempt: measurement read (the goals measurement, w5 part F; scripts/test-wave-calendar.js); no game behaviour reads it
       const c = this.state && this.state.waveCalendar;
       return ((c && c.calls) || []).map(x => ({ wave: x.wave, day: x.day, village: x.village || 'haven', dueDay: x.dueDay, by: x.by || null }));
     },

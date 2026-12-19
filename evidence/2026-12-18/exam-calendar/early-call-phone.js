@@ -87,7 +87,7 @@ async function run(browser, base, height) {
         day: s.day, part: G.dayPart || 0, home: !!(G.journeyAtHome && G.journeyAtHome()), wave: G.unlockedWave(),
         calendar: { arrived: cal.arrived || null, called: cal.called || null, calls: cal.calls || null },
         viewership: (G.state.village || {}).viewership, offer: (() => { try { return G.waveEarlyCallOffer(); } catch (e) { return String(e); } })(), sysArrived: !!G.state.systemArrived,
-        callRow: row ? { text: row.innerText.replace(/\s+/g, ' ').trim(), rect: { y: rb.y, bottom: rb.bottom, height: rb.height } } : null,
+        callRow: row ? { text: row.innerText.replace(/\s+/g, ' ').trim(), rect: { y: rb.y, bottom: rb.bottom, height: rb.height }, spill: row.scrollHeight > row.clientHeight + 1 } : null,
         result: (d.querySelector('.pl-result') || {}).innerText || null,
         line: (d.querySelector('.pl .pl-line') || {}).innerText || null,
         lastLog: (G.log || []).slice(-4).map(x => (typeof x === 'string' ? x : (x && (x.text || x.msg)) || '').slice(0, 200)),
@@ -151,6 +151,8 @@ async function run(browser, base, height) {
     }
     const list = await frame('people list with the call row');
     if (!list.callRow) throw Error('No early-call row on Haven\'s list');
+    if (!/^Call the second draft early Price: \d+ new kinds? .*hunts? from tonight, \d+ days early .*Prize: its headliner ×2, the audience/.test(list.callRow.text)) throw Error('The row does not show both sides: ' + list.callRow.text);
+    if (list.callRow.rect.bottom > list.viewport[1] || list.callRow.spill) throw Error('The row is cut off or its text spills: ' + JSON.stringify(list.callRow));
     await tap('[data-plh-gather="wave:call"]'); await page.waitForTimeout(700);
     const called = await frame('call taken');
     if (called.wave !== 2) throw Error('The call did not air wave 2: ' + called.wave);

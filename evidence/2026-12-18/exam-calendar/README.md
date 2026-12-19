@@ -101,7 +101,7 @@ Branch agent/w7-calendar:
 
   Failing control: on 0a3cb6524 it crashes ("G.waveCalendarCfg is not a
   function").
-- **Mutants.** 11 calendar-* mutants (area combat), all killed.
+- **Mutants.** 13 calendar-* mutants (area combat), all killed.
 - **Phone pass** (`early-call-phone.js`, receipts in exam-calendar.json.gz
   `phone`, screenshots in `shots/`):
   - Setup: 390x736 and 390x844, a headless Chromium phone, CDP trusted
@@ -176,6 +176,124 @@ Reading:
   the next round: wave-4 date, or the sortie and party choice that Steve
   parked "until the calendar waves settle".
 
+Tool: every number in the table comes from `scripts/dprobe.js`, which is
+fun-probe plus depth-hook, with outcomes from sim-value-probe. None comes from
+goals-probe. "Won" here is `Game.won`, and it matches runEnd `table-won`
+exactly in every cell: capable 3 to 2, playloop 5 to 3, passive 0 to 0.
+
+## The price on the call (w13's busy-work audit), b08729be0
+
+The call is one press that cannot be undone, so the row now shows both sides
+before it is taken:
+
+"Price: 15 new kinds hunt from tonight, 10 days early (due day 11). Prize:
+its headliner ×2, the audience".
+
+- The count comes from `waveCallPrice(w)`. It counts the wave's real wild
+  roster: kinds of that wave, and campaign kinds only from their
+  `wildFromWave`.
+- Only kinds Haven has learned (`monsterKnown`) are named. The rest are
+  counted, never named.
+- Proof:
+  - test-wave-calendar passes 62/62;
+  - mutants `calendar-row-hides-price` and `calendar-price-names-unknown`
+    are killed;
+  - all 13 calendar mutants are killed.
+- The phone pass also found a layout bug in every scrolled list. A flex
+  column with a max-height squeezed a two- or three-line row down to its
+  52px min-height, and the row's text spilled over the next row. The old
+  two-line call row did this too.
+  - Fix: `.pl-choices.scroll > *` no longer shrinks.
+  - The phone script now fails if the row's text spills (scrollHeight
+    against clientHeight).
+  - Shots 02 and 03 show the result at 736 and 844 (tree b08729be0).
+
+## Is there a non-combat road through waves 4 and 5? (coordinator, 2026-12-18)
+
+**The passive bot uses none of the answers.** passive.js eats, drinks and
+flees, and nothing else: no forage days, no feeding Haven, no muster card, no
+help call. Its pantry falls the same way before the calendar as after it. The
+medians below are in kcal:
+
+| day | 45 | 58 | 65 | 75 |
+|---|---|---|---|---|
+| before | 71k | 46k | 26k | 8k |
+| after | 70k | 48k | 23k | 4k |
+
+Before the calendar its runs ended mostly with the bearer exiled alone. After
+it, the deaths at wave 4 tip the starving village into famine. Its 13 losses
+measure the bot more than the game.
+
+**The non-combat answers that exist** (engine, not prose):
+- The muster: shelter.js `shelterMusterCheck`. It runs daily from progDaily,
+  game-owned, for a wave-4+ monster within reach of Haven. It shelters the
+  village, and the sheltered hold the hall in the rout test. Its card's
+  non-combat answer is `shelterCallHelp`, a neighbour's runner.
+- The aid chain: comms.js `callForHelp` and `aidCrisis`.
+- A human raid at the treeline: `answerRaidDefense` `give` or `hold`, and
+  the build answers (haggle, stare).
+- Held places: creep and take are stealth (heldPlaces.js). Holders never
+  wander, so a held place left alone is a den left alone.
+- Standoff: `standoffTryLeave`, slipping past.
+- Fleeing any fight.
+
+**Missing.** There is no voluntary move of Haven. Scatter (scatter.js) comes
+only after Haven breaks. The muster's sortie is a fight.
+
+**The labelled scripted arm** (`averse.js`, not a w6 policy):
+- Base: capable's food and Haven play.
+- Combat: it flees every fight at once, starts no deed hunts, and never
+  takes a held place's fight.
+- Muster: the game's own, and the arm sends one `shelterCallHelp` per
+  muster.
+- Raids: a runner on apex raid crises (helpcall), and human raids are paid
+  or held.
+
+It ran on the after tree, seeds 73001-73016, 150 days, varied landing:
+
+| arm | waves 2/3/4/5/6 met | villages lost by day 90 / 120 / 150 | ends (16 runs) | end day median |
+|---|---|---|---|---|
+| averse (no fights it can avoid) | 16/16/16/14/10 | 2 / 8 / 7 lost, 8 at the Table | Table downgraded 8, village lost 7, exiled 1 | 125 |
+| capable (fights) | 16/16/16/13/7 | 3 / 8 / 9 lost, 7 at the Table | Table won 2, downgraded 5, village lost 9 | 111 |
+| passive (does nothing) | 16/16/16/3/1 | 13 / 15 / 15 | village lost 13, exiled 2, survived 1 | 76 |
+
+What the arm did, totalled over 16 runs:
+- fled 357 fights;
+- refused 97 held-place fights;
+- made 73 held takes and 3 creeps;
+- sent 32 runners on apex raid crises;
+- sent 15 muster help calls (1 runner died);
+- held 11 human raids.
+
+Its villagers starve more than capable's (20 starvation deaths against 5),
+because the muster trades pantry for lives.
+
+**Verdict.**
+- The road through waves 4 and 5 exists. A fight-averse village that keeps
+  Haven fed and uses the muster and the help calls meets wave 5 in 14 of 16
+  runs and wave 6 in 10. That is as often as capable, or more.
+- Its villages are lost at capable's rate or lower.
+- It reaches the Table as often as capable (8 against 7), but every Table is
+  downgraded: 0 wins against capable's 2. Whether a non-combat run can win
+  the Table, not merely reach it, is the open question for Steve. "Non-combat
+  must win."
+- Nothing was tuned.
+
+## Goals (goals-eval, varied landing, --par 3)
+
+No confirmed slip. Three goals missed on the 16-seed screen while met in the
+baseline, so all three went to the 64 confirmation seeds:
+
+| goal | policy | on the 64 confirmation seeds | confirmation baseline |
+|---|---|---|---|
+| food-limits | capable | met (63.7% of resamples) | met |
+| skills-make-or-break | playloop | met (82.2%) | met |
+| food-solution-power | playloop | missed | also missed, so not a slip |
+
+The full log is in the gz (`goalsEval`). Its per-season "won" columns come
+from goals-probe's `G.state.won`, which w5 found nothing writes. Do not read
+wins from them.
+
 ## Fields for the measurement (w5, part F)
 
 - `Game.waveArrivals()` returns `{wave: first day it aired}`.
@@ -185,7 +303,7 @@ Reading:
 - `state.waveCalendar` holds `{arrived, called, calls, callSaid}`.
 - The tele event is `'wave_called'` `{wave, day, dueDay}`.
 - The log line begins "📺 HAVEN CALLS FOR THE NEXT ACT!".
-- The rule reads are `waveMastered(w)`, `waveEarlyCallOffer()`,
+- The rule reads are `waveMastered(w)`, `waveEarlyCallOffer()` (with `price`), `waveCallPrice(w)`,
   `calendarWave(day)` and `waveCalendarDay(w)`.
 
 The reads never create state.

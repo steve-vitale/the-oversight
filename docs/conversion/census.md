@@ -174,7 +174,7 @@ Systems: 171. Reached from the play loop: 71. Classic screens only: 36. Engine o
 | villager-roster | `villager-roster.js` | play-loop | 1/9 | 4 |
 | voice-piper | `voice-piper.js` | classic | 0/12 | 5 |
 | voice-system | `voice-system.js` | classic | 0/4 | 1 |
-| waves | `waveLedger.js` | play-loop | 2/17 | 2 |
+| waves | `waveLedger.js` | play-loop | 2/20 | 2 |
 | wayfarers | `wayfarers.js` | classic | 0/10 | 2 |
 | where-are-we | `whereAreWe.js` | play-loop | 1/4 | 1 |
 | win-plan | `win-plan.js` | engine | 0/19 | 0 |
