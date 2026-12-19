@@ -20,6 +20,10 @@
 //   nogarden   no garden can exist (capacity 0, beds cleared)
 //   ordinarygarden  nobody can cast on the beds (calibration: the garden
 //              without invested gardening magic)
+//   nofoodcalls  the neglectful player (playloop only, PL_NOFOODCALLS):
+//              no food asks, no rations, no bigger bins, the season's
+//              put-by left unanswered (pressure D, 2026-12-18; goal F's
+//              "the player's food decisions move Haven's famine losses")
 // GARDEN_YIELD_SCALE (calibration only, scripts/garden-calibrate.js) sets
 // gardening.json yieldScale in the loaded copy. NEIGHBOURS_SETTLED=1
 // (calibration only) gives every neighbour a split deal so raids never stage.
@@ -29,7 +33,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadGame, setupGame, quietLog, runDays, landingOf } = require('./sim-harness.js');
 
-const ARMS = ['none', 'skills', 'abilities', 'fed', 'nogarden', 'ordinarygarden'];
+const ARMS = ['none', 'skills', 'abilities', 'fed', 'nogarden', 'ordinarygarden', 'nofoodcalls'];
 const FED_FLOOR = 2000; // fed arm: the pantry is kept at least this full (about two days of its measured draw)
 
 // Villagers' casts, by ability, from the telemetry the game writes when one
@@ -149,6 +153,8 @@ async function probe({ seed, policyName, days, arm }) {
     G.gardenCapacity = () => 0;
   }
   if (arm === 'ordinarygarden') G.gardenMagicPlan = () => null;
+  // nofoodcalls: the play-loop bot reads PL_NOFOODCALLS at each decision.
+  if (arm === 'nofoodcalls') process.env.PL_NOFOODCALLS = '1';
   // fed: every villager's day covers their own need (their production never
   // falls short of it; any surplus is theirs as usual).
   if (arm === 'fed') {
@@ -254,6 +260,10 @@ async function probe({ seed, policyName, days, arm }) {
     seed, policy: policyName, arm, days,
     day: G.state.scholar.day, over: !!G.over, won: !!G.state.won,
     alive, startRoster: A.startRoster, maxRoster: A.maxRoster, communityLost: alive === 0 || villageLost, aliveRaw, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null,
+    // A Haven lost to famine: its people scattered after the shared stores
+    // stood empty (game.js endDay famine clock, runEnd why 'scattered').
+    famineLost: villageLost && !!(runEnd && runEnd.why === 'scattered'),
+    putBy: (() => { const a = ((G.state.havenLifeLog || {}).answers) || {}; return { told: a['putby:putby'] || 0, later: a['putby:later'] || 0, called: !!((G.state.village || {}).putByCall) }; })(),
     humanDeaths: human.length, deathCauses: count(e => e.type === 'death' && (e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player'), e => String(e.cause || '?')),
     hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays,
     start, leanDays: A.leanDays,

@@ -1,5 +1,28 @@
 # Survival levers and investigation register
 
+## A lean season ahead is known through people (2026-12-18, agent/w9-pressure-d)
+
+docs/PRESSURE-PROPOSAL.md part D, "Food that needs the player". Proved by
+`scripts/test-putby-known.js` (quick) with a failing control (the old
+calendar rule would have opened it) and the `putby-*` mutants. The panel is
+in evidence/2026-12-18/pressure-d.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Winter put-by ahead of the season | foodStore.js winterPutByOpen -> havenKnowsLean (read by foodWorkPick's cook pull, havenFoodNeed's reserve target and game.js prodThrottleEngaged) | opened from the calendar alone (hardSeasonAhead): Haven's cooks foresaw every lean season without anyone telling them | a season still ahead opens it only if the bearer told the hall (the evening ask "The season turns": Put food by / Not yet, quiet for putByAskAgainDays 3 after Not yet) or Haven has lived a lean season on this land before; a lean season already here opens it as before |
+
+Measured (playloop, 100 days, varied landing, 48 non-goal seeds 76001-76016
+and 77001-77032):
+- famine losses: attentive 14 against neglectful (PL_NOFOODCALLS) 24, paired
+  12 to 2;
+- the attentive arm is unchanged by the gate: 3 against 3 on 76001-76016;
+- the neglect arm is about as before: base 17 against tip 19 on 77001-77032,
+  paired 3 to 1.
+
+So most of the gap comes from the existing daily food calls; the put-by is now
+also the player's call. No goal or confirm seeds were used. Capable tells the
+hall before staffing its winter cooks.
+
 ## The body's ledgers held to their limits (2026-12-18, agent/w14)
 
 The broken-build search's exploit detector caught the player's own numbers
