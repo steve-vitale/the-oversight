@@ -12665,6 +12665,57 @@
      "cmd": "scripts/godpath/test-haven-fuel.js"
     }
    ]
+  },
+  {
+   "id": "sr-refusal-silent",
+   "area": "brain",
+   "why": "a material the stash has no home for is refused aloud; here the press returns without a word, as before w13's audit",
+   "edits": [
+    {
+     "file": "src/js/storage.js",
+     "find": "if (!def) { this.say(`The stash keeps building stuff",
+     "replace": "if (!def) { return null; this.say(`The stash keeps building stuff"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stash-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "sr-stashable-all",
+   "area": "brain",
+   "why": "the stash keeps only the materials it has a home for; here every material reads as stashable, so the pack offers Stash for bone",
+   "edits": [
+    {
+     "file": "src/js/storage.js",
+     "find": "isStashableMaterial(mat) { return !!(mat && Object.prototype.hasOwnProperty.call(MAT_DEFS, mat)); }",
+     "replace": "isStashableMaterial(mat) { return !!mat; }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stash-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "sr-pack-offers-all",
+   "area": "brain",
+   "why": "the pack row offers Stash only for a stashable material; here it offers it for every material again",
+   "edits": [
+    {
+     "file": "src/js/app.js",
+     "find": "${i.material && (!Game.isStashableMaterial || Game.isStashableMaterial(i.material)) ? ` <button class=\"btn ghost sm\" data-stashmat=",
+     "replace": "${i.material ? ` <button class=\"btn ghost sm\" data-stashmat="
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stash-refusal.js"
+    }
+   ]
   }
  ]
 }

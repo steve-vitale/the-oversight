@@ -148,3 +148,43 @@ Failed pilots:
 - `muster-browser.js`: the phone recipe.
 
 Raw per-seed traces stay on the scratch disk.
+
+## The stash says what it refuses (w13's busy-work audit, added in round 7)
+
+The pack offered "Stash" for every material. `donateMaterial` then returned
+null with no word for the ones the stash has no home for: bone, feather,
+antler, shell, quill and tusk from butchering, and ammunition. The press did
+nothing.
+- `isStashableMaterial(mat)` (storage.js, from MAT_DEFS) decides what the
+  stash keeps.
+- The pack row (app.js `renderInvInline`, which is also the play loop's
+  menu > Pack) offers Stash only for those.
+- `donateMaterial` says why when it refuses: "The stash keeps building
+  stuff: wood logs, branches, ... Bone has no place there; keep it in your
+  pack, or leave it."
+
+Whether bone and the rest should get a home in the stash is a design
+question. It is not decided here, because a stash pile nobody uses would be
+busy work.
+
+Proof:
+- `scripts/godpath/test-stash-refusal.js` (10 checks; control: wood is
+  stashed and not refused).
+- Mutants `sr-refusal-silent`, `sr-stashable-all` and `sr-pack-offers-all`,
+  all killed.
+- Phone pass with `stash-browser.js` at 390x736 and 390x844, trusted touch
+  only. The bone row shows only "Leave it"; the wood row shows "Stash".
+  Reaching wood's Stash needs trusted drags inside the pack list. A tap
+  moves both logs into the hall stash, and the hearth line is said
+  (`shots/stash-03-*`, `shots/stash-04-*`).
+- Baseline 053978696, as the failing control, fails at both sizes: bone is
+  offered Stash (`shots/stash-baseline-bone-offered-844.png`).
+
+Failed pilots of the recipe:
+- **Kept** in `stash-traces.json.gz`: sbr-2 to sbr-7. In those runs the tap
+  on Stash reached the button (pointerdown) but no click followed, because
+  the list was still flinging from a quick swipe. Waiting for the list to
+  settle and a longer touch did not help. A drag that stops before the
+  finger lifts did.
+- **Not kept:** sbr-1. It swiped outside the pack list, so the list never
+  scrolled. Its directory was deleted before the next run.

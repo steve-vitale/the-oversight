@@ -22,6 +22,7 @@
 //   - donateMedicine(idx) / takeMedicine(itemId) (pharmacy section, Steve 2026-10-09)
 //   - isStashableWeapon(item), isMedicine(item) (section filters)
 //   - isStashableTool(item)
+//   - isStashableMaterial(mat): the stash keeps only the materials it has a home for, MAT_DEFS; the pack offers Stash for no other (w11 2026-12-18)
 //   - stashState()
 //   - stashHtml()
 //   - stashLog()
@@ -44,6 +45,7 @@
 //   - plantCacheTheftSuspicion(vid, c, village?)
 //   - villageTrustLevel()
 // rules:
+//   - stash_refusal_said: a material the stash has no home for (bone, feather, antler, shell, quill, tusk, ammunition) is not offered a Stash press, and donateMaterial says why instead of returning silently (code: isStashableMaterial, donateMaterial, app.js pack row; w13's busy-work audit 2026-12-18)
 //   - ash_gear_honored: depositing ashOf-tagged gear (from a phoenix ash-pile) at Haven honors the dead -- trust +8 + honoring gossip, gear enters village circulation; armor HAS a deposit hook since armorvillage (2026-10-23): the armory's armor section, deposit-is-consent (design calls #1-2 — the old "no communal armor pile, canon" note was the automatic-redistribution reading; deliberate sharing was always blessed, game.js:7272) (code: donateArmor, Steve 2026-10-09 re-read, Steve can overrule)
 //   - pharmacy_identity: stash entries keep medicine identity (medType, doses) and units -- a dosed bottle donated and returned comes back dosed and usable, never a brick; dosed medicine never merges in stacksMatch (dose pools are per-bottle) (code: _depositStashedItem, _takeStashedItem, stacksMatch, miser break-it 2026-10-10)
 //   - no_midfight_storage: bury/dig/take-from-cache and all stash donate/take paths refuse mid-fight (tickAction no-ops in combat = free actions) and after death (code: buryCache, digUpCache, takeFromCache, donateMaterial, takeMaterial, donateTool, takeTool, _depositStashedItem, _takeStashedItem, miser break-it 2026-10-10)
@@ -373,7 +375,9 @@
         return null;
       }
       const def = MAT_DEFS[mat];
-      if (!def) return null;
+      // A material the stash has no home for is refused aloud (w13's
+      // busy-work audit, 2026-12-18): the press used to do nothing.
+      if (!def) { this.say(`The stash keeps building stuff: ${MAT_IDS.map(m => MAT_DEFS[m].plural.toLowerCase()).join(', ')}. ${this._unstashedName(mat)} has no place there; keep it in your pack, or leave it.`); return null; }
       n = Math.min(Math.floor(n || 0), this.materialCount(mat));
       if (n <= 0) { this.say(`You have no ${matName(mat, 1)} to give.`); return null; }
       this.spendMaterial(mat, n);
@@ -1263,6 +1267,14 @@
       return d;
     },
     // isStashableTool: can this inventory item be donated as a shared tool?
+    // The stash keeps only the materials it has a home for (MAT_DEFS).
+    isStashableMaterial(mat) { return !!(mat && Object.prototype.hasOwnProperty.call(MAT_DEFS, mat)); },
+    // A refused material's name from what the pack calls it.
+    _unstashedName(mat) {
+      const it = ((this.state.scholar || {}).inventory || []).find(i => i && i.material === mat);
+      const nm = String((it && it.name) || mat || 'That').replace(/s$/, '');
+      return nm.charAt(0).toUpperCase() + nm.slice(1);
+    },
     isStashableTool(item) {
       if (!item || item.bonded) return false;
       // KEEPSAKE (miser break-it 2026-10-10): the stash strips tools to
