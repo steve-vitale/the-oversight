@@ -41,6 +41,7 @@
 //   - vbrain_duty_respects_garden_keeper: standing village.gardenKeeper gets no DUTY ads and cannot duty_top_score override on a day the beds have work (gardenWorkDue) — caretaker order stays at Haven; on other days the keeper's hands go to food work like anyone's (w9 2026-12-18, gardens from real rates) (code: dutyFeedCands, vbrainScorePick, keeperHeld)
 //   - vbrain_duty_combat_social: hunt/patrol/teach/scout DUTY ads honor vbrainDisableCombatSocialDuty failing control; same duty_top_score / gardenKeeper / assign_standing seams as survival DUTY (code: dutyFeedCands, VILLAGER-BRAIN Phase 6)
 //   - vbrain_assign_standing: obeyed standing assignTask / conversation orders feed as ASSIGN extras and win the dawn commitment (assign_standing); scorer honors the order — not a parallel decider; obedience gate unchanged (code: assignFeedCand, vbrainScorePick, vbrainAlignObjective, VILLAGER-BRAIN Phase 6)
+//   - standing_patrol_is_the_watch: a standing patrol ask (ASSIGN patrol) keeps the patroller at Haven, worked each part from there, its night part the watch; it is never turned into an explore trip of their own (w5 finding 2026-12-18) (code: vbrainAlignObjective ASSIGN patrol, game.js resolveAssignments nightWatch)
 //   - vbrain_commitment: the dawn pick writes a commitment record the same day so midday agency honors it instead of rolling again (code: vbrainScorePick, vbrainCommit)
 //   - vbrain_materialize_matches_commit: when an aimed override wins, objPick aligns the live objective kind to the commitment after core chore/facing draws (code: vbrainAlignObjective)
 //   - vbrain_midday_event_only: mid-day idle/done refresh runs only when commit day/part is stale or a perception flag fired; dawn still force-refreshes (code: vbrainShouldRefresh, vbrainMarkPerception)
@@ -2110,6 +2111,13 @@
           faceHaven(dutyTask === 'tend' ? 'fire' : dutyTask);
         } else if (dutyTask === 'hunt') {
           faceOutdoor('hunt', 3, 'HUNT');
+        } else if (c.kind === 'ASSIGN' && dutyTask === 'patrol') {
+          // A STANDING PATROL IS THE WATCH (w13 2026-12-18, w5's finding: a
+          // patroller sent on an explore trip of their own missed the night
+          // patrol, out 3 of the first 8 parts). The patrol is worked from
+          // Haven each part (resolveOneAssignment patrol) and its night part
+          // is the watch (resolveAssignments nightWatch); it is not a trip.
+          faceHaven('watch');
         } else if (dutyTask === 'scout' || dutyTask === 'patrol') {
           faceOutdoor('explore', 3, 'EXPLORE');
         } else if (c.kind === 'ASSIGN' && (dutyTask === 'wood' || dutyTask === 'stone' ||
