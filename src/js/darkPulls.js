@@ -59,7 +59,8 @@
   }
   const nm = (g, id) => { try { return g.firstRef ? g.firstRef(id) : String(g.displayName(id)).split(' ')[0]; } catch (e) { return 'Someone'; } };
   // A sentence may open on a person not yet named ("the woman in her 40s"): capitalise each sentence's first letter.
-  const capSay = t => String(t).replace(/(^|[.!?]["\u201d]?\s+|^\S+\s)([a-z])/g, (m, pre, ch) => pre + ch.toUpperCase());
+  // (an emoji first, as in "🌙 the woman...", counts as no word: the letter after it opens the sentence)
+  const capSay = t => String(t).replace(/(^|[.!?]["\u201d]?\s+|^[^\sA-Za-z0-9"'\u201c]+\s)([a-z])/g, (m, pre, ch) => pre + ch.toUpperCase());
   const bondV = (g, a, b) => { try { const x = g.bondGet ? g.bondGet(a, b) : null; return x ? n(x.v) : 0; } catch (e) { warn('bond', e); return 0; } };
 
   const methods = {

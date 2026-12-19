@@ -464,7 +464,7 @@
         }
       } catch (e) { console.warn('[havenLife] comfort', e && e.message); }
       // STAND UP TO THEM (darkPulls.js): a hold you know of can be broken.
-      try { const dk = G.darkPersonKnown ? G.darkPersonKnown(vid) : {}; if (free && dk.payer) out.push({ id: 'standup', label: `Stand up to ${G.firstRef ? G.firstRef(dk.payer) : G.displayName(dk.payer)}`, sub: `${G.firstRef ? G.firstRef(vid) : G.displayName(vid)} stops paying; they will hold it against you`, ok: true }); } catch (e) { console.warn('[havenLife] standup', e && e.message); }
+      try { const dk = G.darkPersonKnown ? G.darkPersonKnown(vid) : {}; if (free && dk.payer) out.push({ id: 'standup', label: `Stand up to ${G.firstRef ? G.firstRef(dk.payer) : G.displayName(dk.payer)}`, sub: (t => t.charAt(0).toUpperCase() + t.slice(1))(`${G.firstRef ? G.firstRef(vid) : G.displayName(vid)} stops paying; they will hold it against you`), ok: true }); } catch (e) { console.warn('[havenLife] standup', e && e.message); }
       try { if (free && G.canMakeAmends && G.canMakeAmends(vid) && ((G.state.village.amendsDay || {})[vid] !== day())) out.push({ id: 'amends', label: 'Make amends', sub: 'Own what you did', ok: true }); } catch (e) { console.warn('[havenLife] amends', e && e.message); }
       try { if (free && (G.state.village.conflicts || []).find(x => !x.resolved && x.known && (x.a === vid || x.b === vid))) out.push({ id: 'mediate', label: 'Mediate', sub: 'Their quarrel', ok: true }); } catch (e) { console.warn('[havenLife] mediate', e && e.message); }
       try {
