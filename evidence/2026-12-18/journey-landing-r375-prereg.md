@@ -166,7 +166,24 @@ Reachable / fun / winnable for landing, plain words. No
 convergence claim from this leg.
 
 ## Metric review (filled after the run)
-- (pending)
+- Full verdicts: evidence/2026-12-18/journey-landing-r375.md.
+- M-PR1 0, M-PR2 0 scoped.
+- Diagnostic: Hazel/Omar exiled d12, BOTH voiced in
+  stream — r371 silent = instrument blindness, no
+  voicing fix. Naming-voter ghost fixed [needs-eyes].
+- Q1 NOT GO on starvation watch (1, Hassan full-pantry)
+  + Q5. Scholar deaths 2 ≤ 2 PASS; zero-DMG refused 0
+  PASS (flip vs r371).
+- Q2 binding 0.0% (0/8) PASS.
+- Q3 supply 3/128, menu/outcome bars PASS tested.
+- Q4 literal bars PASS 0/9, speak_back leak 0;
+  interpreter 2/2 present, 1 narrator full-sentence.
+- Q5 double-goodbye 6/20 + buried 6/20 FAIL, tenth
+  band; smiling-on-grief 0 clear.
+- Q6-roster (a) unexplained 0 PASS, (b) silent 0 PASS
+  (no non-death departure on panel; diagnostic carries
+  voiced-exile proof). People FAIL. Telemetry quiet,
+  baseline not rolled.
 
 ## Tooling
 Driver: scripts/journey-landing-r375-20261218.js (r371
