@@ -994,6 +994,27 @@ function askAtWarmOn() { return process.env.ASKATWARM === '1'; }
 function leadRestraintOn() { return process.env.LEADRESTRAINT === '1'; }
 const LEADRESTRAINT_MAX_TRIPS = 12;
 const LEADRESTRAINT_MAX_ATTEMPTS = 24;
+// RESTRAINTRELEASE=target|expiry|bonds2 (sim-restraintrelease-b
+// 2026-12-19, opt-in, default absent/=0 = exact askwarm AB):
+// askwarm AB primary PASS but national 6->2 — courted memory
+// never expires and the lead-cap term restrains every known
+// fire while bonds<3, so the lead polity never forms. Each
+// mode narrows the protection set only; ASKATWARM, caps, and
+// the known/bonds gates are unchanged. target: only the
+// currently targeted courted fire (pending, else most recent
+// arrived) is protected. expiry: only a fire arrived at
+// within 14d (pending = age 0). bonds2: old protection only
+// while bonds<2. A known fire old AB would restrain but the
+// mode releases is logged once per fire to
+// ctx.restraintReleaseLog with its release reason; unknown
+// fires are never restrained or release-logged. Inert
+// without LEADRESTRAINT=1. Prereg:
+// evidence/2026-12-19/sim-restraintrelease-b-prereg.md.
+function restraintReleaseMode() {
+  const m = process.env.RESTRAINTRELEASE;
+  return (m === 'target' || m === 'expiry' || m === 'bonds2') ? m : null;
+}
+const RESTRAINTRELEASE_EXPIRY_DAYS = 14;
 function courtedFireIds(ctx) {
   const ids = new Set();
   if (!ctx) return ids;
@@ -1001,6 +1022,21 @@ function courtedFireIds(ctx) {
     if (e && e.arrived && e.id) ids.add(e.id);
   if (ctx.courtWarmPendingId) ids.add(ctx.courtWarmPendingId);
   return ids;
+}
+function currentCourtTargetId(ctx) {
+  if (!ctx) return null;
+  if (ctx.courtWarmPendingId) return ctx.courtWarmPendingId;
+  let id = null;
+  for (const e of (ctx.courtWarmLog || []))
+    if (e && e.arrived && e.id) id = e.id;
+  return id;
+}
+function lastCourtedDay(ctx, id) {
+  let day = null;
+  if (!ctx) return day;
+  for (const e of (ctx.courtWarmLog || []))
+    if (e && e.arrived && e.id === id && e.day != null) day = e.day;
+  return day;
 }
 function leadRestraintDecision(Game, ctx, vid) {
   if (!leadRestraintOn()) return null; // zero reads when off
@@ -1022,11 +1058,54 @@ function leadRestraintDecision(Game, ctx, vid) {
     const opinion = ov.opinion || 0;
     const warm = opinion >= TRADEPEER_OPINION_MIN;
     const leadLinks = charterCourtLeadLinks(Game);
-    if (leadLinks < CHARTERCOURT_LEAD_LINKS_MIN && !courted && !warm)
-      return null;
-    return { villageId: ov.id, name: ov.name || ov.id, known: true,
-      opinion, courted, warm, leadLinks, bonds,
-      reason: courted ? 'courted' : warm ? 'warm' : 'lead-cap' };
+    const mode = restraintReleaseMode();
+    if (!mode) { // absent/=0: exact askwarm AB shape
+      if (leadLinks < CHARTERCOURT_LEAD_LINKS_MIN && !courted && !warm)
+        return null;
+      return { villageId: ov.id, name: ov.name || ov.id, known: true,
+        opinion, courted, warm, leadLinks, bonds,
+        reason: courted ? 'courted' : warm ? 'warm' : 'lead-cap' };
+    }
+    const day = (((Game.state || {}).scholar || {}).day | 0);
+    const targetId = currentCourtTargetId(ctx);
+    const lastDay = lastCourtedDay(ctx, ov.id);
+    const courtedAge = (ctx && ctx.courtWarmPendingId === ov.id) ? 0
+      : (lastDay != null ? day - lastDay : null);
+    const oldTerm = leadLinks >= CHARTERCOURT_LEAD_LINKS_MIN || courted || warm;
+    let isProtected = false;
+    if (mode === 'target')
+      isProtected = targetId != null && ov.id === targetId;
+    else if (mode === 'expiry')
+      isProtected = courtedAge != null &&
+        courtedAge <= RESTRAINTRELEASE_EXPIRY_DAYS;
+    else // bonds2
+      isProtected = bonds < 2 && oldTerm;
+    if (isProtected) {
+      const d = { villageId: ov.id, name: ov.name || ov.id, known: true,
+        opinion, courted, warm, leadLinks, bonds, mode,
+        reason: courted ? 'courted' : warm ? 'warm' : 'lead-cap' };
+      if (mode === 'target') d.targetId = targetId;
+      if (mode === 'expiry') d.courtedAge = courtedAge;
+      return d;
+    }
+    // Released: log once per fire, only when old AB would
+    // have restrained this known fire (bonds<3 already held).
+    if (oldTerm && ctx) {
+      ctx._restraintReleaseSeen = ctx._restraintReleaseSeen || {};
+      if (!ctx._restraintReleaseSeen[ov.id]) {
+        ctx._restraintReleaseSeen[ov.id] = 1;
+        const entry = { day, villageId: ov.id, name: ov.name || ov.id,
+          known: true, opinion, courted, warm, leadLinks, bonds, mode,
+          reason: mode === 'target' ? 'not-current-target'
+            : mode === 'bonds2' ? 'bonds>=2'
+            : courtedAge == null ? 'not-recently-courted'
+            : 'courted-expired' };
+        if (mode === 'target') entry.targetId = targetId;
+        if (mode === 'expiry') entry.courtedAge = courtedAge;
+        (ctx.restraintReleaseLog = ctx.restraintReleaseLog || []).push(entry);
+      }
+    }
+    return null;
   } catch (e) { return null; }
 }
 function charterCourtLeadLinks(Game) {
@@ -6191,4 +6270,4 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS, restraintReleaseMode, currentCourtTargetId, RESTRAINTRELEASE_EXPIRY_DAYS };
