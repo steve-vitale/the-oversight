@@ -13290,6 +13290,136 @@
      "cmd": "scripts/test-playloop-early-call.js"
     }
    ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-not-listed",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): the play loop lists fightaverse in honorsArms, so goals-eval runs the arm for it",
+   "file": "scripts/policies/playloop.js",
+   "find": "  honorsArms: ['fightaverse'],",
+   "replace": "  honorsArms: [],",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-arm-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): the play loop reads ctx.arm: in the fightaverse arm it avoids fights",
+   "file": "scripts/policies/playloop.js",
+   "find": "function averse(ctx) { return !!(ctx && ctx.arm === 'fightaverse'); }",
+   "replace": "function averse(ctx) { return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-strikes",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm the play loop never strikes first",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (averse(ctx)) return false; // never the first blow",
+   "replace": "  // (strikes as usual)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-works-beside",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm the play loop does not work beside a monster",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (averse(ctx)) return false; // not beside a monster",
+   "replace": "  // (works beside as usual)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-held-fought",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm held ground is neither fought nor crept",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (averse(ctx) && (fight || creep)) { done[key] = 1; bump(ctx, 'plAverseHeldPassed'); }",
+   "replace": "    if (false) { }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-raid-fought",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm a raid is paid or a line held, never fought",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (averse(ctx)) { bump(ctx, 'plAverseRaidGive'); return by('give') || by('hold'); }",
+   "replace": "      // (raid as usual)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-patrol",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm no patrol is posted",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (averse(ctx)) { bump(ctx, 'plAverseNoPatrol'); return null; }",
+   "replace": "  // (patrol as usual)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-early-call",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm the next wave is never called early",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const why = process.env.PL_EARLY_CALL === '0' ? 'arm-off' : averse(ctx) ? 'fightaverse' : earlyCallReads(P, row, days);",
+   "replace": "  const why = process.env.PL_EARLY_CALL === '0' ? 'arm-off' : earlyCallReads(P, row, days);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-no-run",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm the play loop runs from a fight by the clear way out",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (averseRun(P, ctx, v)) return true;",
+   "replace": "  // (no run)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-fightaverse-no-flee",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm capable's shouldFlee leaves every fight that can be left (the play loop fights the classic view through it)",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (ctx.arm === 'fightaverse') { st.why = 'fightaverse'; return true; }",
+   "replace": "  // (stands as usual)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
   }
  ]
 }

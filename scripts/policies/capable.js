@@ -169,6 +169,11 @@ function fleeSealed(Game, f) {
 function shouldFlee(Game, ctx, st, f, p, mons) {
   if (fleeSealed(Game, f)) return false;
   if (st.fleeing) return true;
+  // The fight-averse probe arm (ctx.arm, goals-probe.js): leave every fight
+  // that can be left. playloop.js plays the arm and fights through here in
+  // the classic view; capable does not list it (its own fight starts are
+  // not averse).
+  if (ctx.arm === 'fightaverse') { st.why = 'fightaverse'; return true; }
   // DEED KNOBS (2026-11-16, ambition.js A3/A6): a layered policy may force a
   // withdrawal from this fight (ctx._ambForceFlee === f), skip the turn-1
   // outmatched read (ctx._capNoOutmatchFlee === f), replace the low-HP

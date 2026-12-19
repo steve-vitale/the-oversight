@@ -291,7 +291,18 @@ function standsAgainstBefore(P, mid) {
   const e = (((P.st().codex || {}).monsters) || {})[mid];
   return !!(e && (e.roundsSeen || 0) > 0);
 }
+// The fight-averse arm (goals-probe.js POLICY_ARMS, docs/EVALUATION.md;
+// docs/PRESSURE-PROPOSAL.md F: "Avoiding fights doesn't win"): the probe
+// passes ctx.arm, and in this arm the player avoids every fight it can.
+// It never strikes first or works beside a monster, never fights or creeps
+// past held ground (a beaten holder's prize is still taken), never answers
+// a raid with a fight, posts no patrol, never calls a wave early, and runs
+// from a fight by the card's clear way out when one is drawn (capable's
+// shouldFlee does the same in the classic fight). Hunting animals for food
+// goes on: prey is not a fight. A fight it cannot leave is fought.
+function averse(ctx) { return !!(ctx && ctx.arm === 'fightaverse'); }
 function strikeFirstReads(P, sd, ctx) {
+  if (averse(ctx)) return false; // never the first blow
   const s = P.st().scholar || {}, v = P.st().village || {};
   if (!UNSEEN[sd.aware] || (s.health || 0) < STRIKE_HP) return false;
   if (process.env.PL_STRIKE_WIDE === '1') return (v.party || []).length >= 1 || standsAgainstBefore(P, sd.mid);
@@ -321,6 +332,7 @@ function kindOver(P, ctx) {
   return good ? 'beaten' : 'hurt';
 }
 function workBesideReads(P, ctx, sd) {
+  if (averse(ctx)) return false; // not beside a monster
   const t = ctx.plToday, j = P.st().journey;
   if (!t || t.worked || !j || j.kind === 'home' || j.at < j.path.length) return false;
   if (!NOT_ON_YOU[sd.aware] || (P.st().scholar.health || 0) < WORK_HP) return false;
@@ -344,6 +356,7 @@ function handleMonster(P, ctx) {
   // The fun laws' branch arm (PLAYLOOP_FORCE_STANDOFF, forcedOnce) still
   // forces strike or leave once; no roll is drawn either way.
   const forced = forcedOnce(P, ctx, 'PLAYLOOP_FORCE_STANDOFF');
+  if (averse(ctx)) bump(ctx, 'plAverseStandoff');
   kindOver(P, ctx);
   if (forced === 'strike' || (!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd, ctx))) { bump(ctx, 'plFirstStrikes'); kindBegan(P, ctx, sd.mid); P.standoffStrike(); return 'fight'; }
   if (!forced && process.env.PL_WORKNEAR !== '0' && workBesideReads(P, ctx, sd)) { bump(ctx, 'plWorkNear'); return 'work'; }
@@ -466,14 +479,15 @@ function handleHeld(P, ctx) {
       }
       return 'took';
     }
-    if (fight && heldReadsWinning(fight, (s.health || 0) / 100)) {
+    if (averse(ctx) && (fight || creep)) { done[key] = 1; bump(ctx, 'plAverseHeldPassed'); }
+    else if (fight && heldReadsWinning(fight, (s.health || 0) / 100)) {
       done[key] = 1; bump(ctx, 'plHeldFights');
       P.heldAct(fight.held, 'fight');
       return 'fight';
     }
     // Unpriced (the holder's alertness unread), the bearer creeps for food
     // only when fit and the pantry is short: the risk is worth the need.
-    if (creep && (creep.priced ? creep.alert <= 0.4 : (s.health || 0) >= 85 && (P.status().pantryDays || 0) < CREEP_NEED_DAYS)) {
+    else if (creep && (creep.priced ? creep.alert <= 0.4 : (s.health || 0) >= 85 && (P.status().pantryDays || 0) < CREEP_NEED_DAYS)) {
       done[key] = 1; bump(ctx, 'plHeldCreeps');
       const r = P.heldAct(creep.held, 'creep');
       if (r && r.alerted) { bump(ctx, 'plHeldCreepAlerts'); return 'fight'; }
@@ -1318,6 +1332,7 @@ function choiceFight(P, ctx) {
     strangerMet(P, ctx, v);
   }
   if (strangerRun(P, ctx, v)) return true;
+  if (averseRun(P, ctx, v)) return true;
   const look = (x) => JSON.stringify(x && x.mine ? [x.round, x.moveLeft, x.acted, x.scene && x.scene.you.x, x.scene && x.scene.you.y] : null);
   const before = look(v);
   try { FB.turn(P, ctx.plFight.st); } catch (e) { note(ctx, 'choice turn: ' + e.message); }
@@ -1358,6 +1373,18 @@ function strangerRun(P, ctx, v) {
   if (!run) return false;
   P.fightChoose(run.id);
   bump(ctx, 'plStrangerRan');
+  return true;
+}
+// The fight-averse arm runs from every fight by the clear way out with the
+// fewest blows, as strangerRun does from a feared stranger; with none drawn
+// it fights on (FB.turn).
+function averseRun(P, ctx, v) {
+  if (!averse(ctx)) return false;
+  const run = (v.choices || []).filter(c => /^escape:/.test(c.id) && c.check && c.check.clear)
+    .sort((a, b) => a.check.blows.length - b.check.blows.length)[0];
+  if (!run) { bump(ctx, 'plAverseNoWayOut'); return false; }
+  P.fightChoose(run.id);
+  bump(ctx, 'plAverseRan');
   return true;
 }
 function strangerOver(P, ctx) {
@@ -1541,6 +1568,7 @@ function askChoice(P, a, ctx) {
       // the pantry cannot carry.
       if (spare(ask)) return by('give');
       if (H.people >= LINE_PEOPLE) return by('hold');
+      if (averse(ctx)) { bump(ctx, 'plAverseRaidGive'); return by('give') || by('hold'); }
       return (H.people >= 3 && H.days < 2 && by('fight')) || by('give');
     case 'fold': return (H.days < 1 && H.roster <= 5) ? by('join') : by('hold');
     case 'aidoffer': return H.days < AFFORD_DAYS * 2 ? by('accept') : by('refuse');
@@ -1949,6 +1977,7 @@ function postWatch(P, ctx) {
   const why = watchReasons(P, ctx);
   if (!why.length) return null;
   const asg = (P.st().village || {}).assignments || {};
+  if (averse(ctx)) { bump(ctx, 'plAverseNoPatrol'); return null; }
   if (Object.keys(asg).some(id => asg[id] && asg[id].task === 'patrol')) { bump(ctx, 'plWatchHeld'); return 'held'; }
   if ((P.status().rosterCount || 0) < LINE_PEOPLE) { bump(ctx, 'plWatchShort'); return null; }
   const natural = c => /A natural/.test(c.o.sub || '') ? 0 : 1;
@@ -2004,7 +2033,7 @@ function earlyCall(P, ctx, gs, days, go) {
   const row = gs.find(x => x.id === 'wave:call' && x.ok !== false);
   if (!row) return false;
   bump(ctx, 'plEarlyCallSeen');
-  const why = process.env.PL_EARLY_CALL === '0' ? 'arm-off' : earlyCallReads(P, row, days);
+  const why = process.env.PL_EARLY_CALL === '0' ? 'arm-off' : averse(ctx) ? 'fightaverse' : earlyCallReads(P, row, days);
   if (why !== 'call') { bump(ctx, 'plEarlyCallPassed_' + why); return false; }
   const r = go(row);
   if (r && r.ok) bump(ctx, 'plEarlyCall');
@@ -2106,6 +2135,9 @@ const playloop = {
   id: 'playloop',
   desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the fight\'s choices, the counter at home, the fire (Haven fights, contest cards and talk at Haven via capable)',
   SURFACE,
+  // The probe arms this policy plays itself (goals-probe.js POLICY_ARMS):
+  // fightaverse, read from ctx.arm (averse, above).
+  honorsArms: ['fightaverse'],
   setup(Game, ctx) { playloop.lastCtx = ctx; },
   upkeep(Game, ctx) {
     const P = surface(Game);
@@ -2184,4 +2216,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
