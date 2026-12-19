@@ -50,6 +50,16 @@ const fs = require('fs');
 const path = require('path');
 const { loadGame, setupGame, quietLog, runDays, landingOf } = require('./sim-harness.js');
 
+// How the run ended, as the game says it (w5 2026-12-18): won is Game.won,
+// which the game sets when the run ends (table.js tableSettle: won only when
+// the chosen door was walked to its end; a downgraded or rock-bottom Table
+// ending is not a win). Nothing in the game writes state.won: the probe read
+// it until 2026-12-18, so every run it recorded read won false, Table wins
+// included. buildseek-probe.js reads the same.
+function runOutcome(G) {
+  const runEnd = (G.state && G.state.runEnd) || null;
+  return { over: !!G.over, won: !!G.won, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null };
+}
 const POLICY_ARMS = ['fightaverse', 'nofood'];
 const ARMS = ['none', 'skills', 'abilities', 'fed', 'nogarden', 'ordinarygarden'].concat(POLICY_ARMS);
 // Does this policy play this arm? The probe's own arms always; a policy arm
@@ -345,7 +355,7 @@ async function probe({ seed, policyName, days, arm }) {
   const heard = (() => { let n = 0; for (const list of Object.values(G.state.placeGains || {})) for (const r of (list || [])) if (r && r.who && r.who !== G.villagerId && r.heard) n++; return n; })();
   const out = {
     seed, policy: policyName, arm, days,
-    day: G.state.scholar.day, over: !!G.over, won: !!G.state.won,
+    day: G.state.scholar.day, over: runOutcome(G).over, won: runOutcome(G).won,
     alive, startRoster: A.startRoster, maxRoster: A.maxRoster, communityLost: alive === 0 || villageLost, aliveRaw, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null,
     humanDeaths: human.length, deathCauses: count(e => e.type === 'death' && (e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player'), e => String(e.cause || '?')),
     hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays,
@@ -382,4 +392,4 @@ if (require.main === module) {
     .then(out => { const s = JSON.stringify(out); if (process.env.OUT) fs.writeFileSync(process.env.OUT, s); else process.stdout.write(s + '\n'); })
     .catch(e => { console.error(e && e.stack || e); process.exit(1); });
 }
-module.exports = { probe, ARMS, POLICY_ARMS, honorsArm, readPressure, npcUses };
+module.exports = { probe, runOutcome, ARMS, POLICY_ARMS, honorsArm, readPressure, npcUses };

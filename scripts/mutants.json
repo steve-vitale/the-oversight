@@ -12644,6 +12644,34 @@
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
+  },
+  {
+   "id": "instruments-goals-probe-won-unwritten",
+   "area": "instruments",
+   "why": "the goals probe reads state.won again, which nothing writes, so every Table win is recorded as not won; test-table-win-read.js must see a door walked to its end read as won",
+   "file": "scripts/goals-probe.js",
+   "find": "return { over: !!G.over, won: !!G.won, runEnd:",
+   "replace": "return { over: !!G.over, won: !!G.state.won, runEnd:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-win-read.js"
+    }
+   ],
+   "mustKill": "TABLE.md: the Table is the actual win; table.js tableSettle sets Game.won only when the chosen door is walked to its end"
+  },
+  {
+   "id": "instruments-buildseek-probe-won-unwritten",
+   "area": "instruments",
+   "why": "the broken-build probe reads state.won again, so a winning plan scores no win (power weighs a win 40); test-table-win-read.js must see no win reader read state.won",
+   "file": "scripts/buildseek-probe.js",
+   "find": "over: runOutcome(G).over, won: runOutcome(G).won, runEnd:",
+   "replace": "over: !!G.over, won: !!G.state.won, runEnd:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-win-read.js"
+    }
+   ],
+   "mustKill": "TABLE.md: the Table is the actual win; table.js tableSettle sets Game.won only when the chosen door is walked to its end"
   }
  ]
 }
