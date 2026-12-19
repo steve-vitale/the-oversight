@@ -1,0 +1,959 @@
+{
+ "viewport": [
+  390,
+  736
+ ],
+ "seed": 20261218,
+ "prep": {
+  "a": "gen_6od24st",
+  "b": "gen_s5i49jw",
+  "names": [
+   "A person, maybe 60s",
+   "A person, maybe 50s"
+  ],
+  "temper": "mischievous"
+ },
+ "taps": [
+  "[data-pl=\"stay\"]",
+  "[data-pl=\"menu\"]",
+  "[data-pl=\"menu-x\"]",
+  "[data-plh=\"list\"]",
+  "[data-plh-person=\"gen_6od24st\"]",
+  "[data-plh-do=\"ask\"]",
+  "swipe .pl-choices.scroll",
+  "swipe .pl-choices.scroll",
+  "swipe .pl-choices.scroll",
+  "[data-plh-do=\"ask\"][data-arg=\"water\"]",
+  "[data-plh-do=\"ask\"]",
+  "swipe .pl-choices.scroll",
+  "swipe .pl-choices.scroll",
+  "swipe .pl-choices.scroll",
+  "touch on the state",
+  "[data-plh=\"back\"]",
+  "[data-plh=\"list\"]",
+  "[data-plh-person=\"gen_s5i49jw\"]",
+  "swipe .pl-choices.scroll",
+  "[data-plh-do=\"confront\"]"
+ ],
+ "failure": null,
+ "errors": [],
+ "pageTallWithList": [
+  {
+   "label": "first person",
+   "scrollHeight": 743
+  },
+  {
+   "label": "asked for water",
+   "scrollHeight": 743
+  },
+  {
+   "label": "second person",
+   "scrollHeight": 743
+  },
+  {
+   "label": "confronted",
+   "scrollHeight": 743
+  }
+ ],
+ "trace": [
+  {
+   "label": "evening at haven",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Rest (a while),cx=2,cy=2",
+     "text": "Rest A while",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Warm hands,cx=3,cy=5",
+     "text": "Warm hands",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Step outside,cx=4,cy=6",
+     "text": "Step outside",
+     "disabled": false
+    },
+    {
+     "data": "plh=list",
+     "text": "Haven's people 11 at the fire · talk, help, the fire's business",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "now": [],
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability"
+   ],
+   "touches": 3,
+   "untrusted": 0
+  },
+  {
+   "label": "haven people",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plhPerson=gen_6od24st",
+     "text": "A person, maybe 60s They are by the fire, watching it.",
+     "disabled": false
+    },
+    {
+     "data": "plhPerson=gen_s5i49jw",
+     "text": "A person, maybe 50s They are by the fire, watching it.",
+     "disabled": false
+    },
+    {
+     "data": "plhPerson=gen_ky90kt5",
+     "text": "A person, maybe 30s They are by the fire, watching it.",
+     "disabled": false
+    },
+    {
+     "data": "plhPerson=gen_radgpru",
+     "text": "A person, maybe 40s They are by the fire, watching it.",
+     "disabled": false
+    },
+    {
+     "data": "plhPerson=gen_5ugwzpn",
+     "text": "A woman, maybe 20s She is by the fire, watching it.",
+     "disabled": false
+    },
+    {
+     "data": "plhPerson=james_okonkwo",
+     "text": "A man, maybe 50s He is by the fire, watching it.",
+     "disabled": false
+    },
+    {
+     "data": "plhPerson=brian_otieno",
+     "text": "Brian He is by the fire, watching it.",
+     "disabled": false
+    },
+    {
+     "data": "plhPerson=quinn_murphy",
+     "text": "A woman, maybe 30s She is by the fire, watching it.",
+     "disabled": false
+    },
+    {
+     "data": "plhPerson=daniyar_askarov",
+     "text": "A man, maybe 30s, with a limp He is by the fire, watching it.",
+     "disabled": false
+    },
+    {
+     "data": "plhPerson=jovan_milic",
+     "text": "A man, maybe 30s, with freckles He is by the fire, watching it.",
+     "disabled": false
+    },
+    {
+     "data": "plhPerson=theo_lindqvist",
+     "text": "A man, maybe 20s He is by the fire, watching it.",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=feast",
+     "text": "Host a feast (4,800 kcal) Everyone at Haven tonight, one evening",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=shelter",
+     "text": "Raise a shelter: beds for 2, 10 wood 12/12 housed · every bed taken; the next to join sleeps rough",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=storage",
+     "text": "Build bigger bins (to 180,000 kcal) Pantry 47,250 / 120,000 kcal · 12 parts of work",
+     "disabled": false
+    },
+    {
+     "data": "plhGather=buyout",
+     "text": "Buy out the feast bundle (8,000 kcal) No feast held, no guests needed",
+     "disabled": false
+    },
+    {
+     "data": "pl=classic",
+     "text": "Everyone at Haven",
+     "disabled": false
+    },
+    {
+     "data": "plh=close",
+     "text": "Close",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "now": [],
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability"
+   ],
+   "touches": 4,
+   "untrusted": 0
+  },
+  {
+   "label": "first person",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    743
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=talk",
+     "text": "Talk 10 kcal",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=give",
+     "text": "Give food",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask",
+     "text": "Ask for help",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=askabout",
+     "text": "Ask about… What they want, what they have heard",
+     "disabled": false
+    },
+    {
+     "data": "plh=list",
+     "text": "Everyone here",
+     "disabled": false
+    },
+    {
+     "data": "plh=close",
+     "text": "Close",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "now": [],
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability"
+   ],
+   "touches": 5,
+   "untrusted": 0
+  },
+  {
+   "label": "ask for help: the list",
+   "day": 1,
+   "part": 0,
+   "ticks": 0,
+   "asks": {},
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=forage",
+     "text": "\"Could you go forage?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=garden",
+     "text": "\"Garden\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=fish",
+     "text": "\"Fish\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=hunt",
+     "text": "\"Could you hunt for us?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=wood",
+     "text": "\"Could you gather wood?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=stone",
+     "text": "\"Gather stone\" A natural",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=deadfall",
+     "text": "\"Gather deadfall\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=water",
+     "text": "\"Could you fetch water?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=scout",
+     "text": "\"Could you scout around?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=patrol",
+     "text": "\"Could you patrol for threats?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=cook",
+     "text": "\"Cook\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=tend",
+     "text": "\"Tend\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=teach",
+     "text": "\"Teach\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=mend",
+     "text": "\"Mend\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=rest",
+     "text": "\"You should rest.\"",
+     "disabled": false
+    },
+    {
+     "data": "plh=back",
+     "text": "Back",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "now": [],
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability"
+   ],
+   "touches": 6,
+   "untrusted": 0
+  },
+  {
+   "label": "asked for water",
+   "day": 1,
+   "part": 0,
+   "ticks": 2,
+   "asks": {
+    "gen_6od24st": {
+     "task": "water",
+     "assignedDay": 1,
+     "assignedPart": 0,
+     "via": "in-person",
+     "buddy": null,
+     "standing": true
+    }
+   },
+   "scroll": [
+    0,
+    0,
+    743
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=talk",
+     "text": "Talk 10 kcal",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=give",
+     "text": "Give food",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask",
+     "text": "Ask for help Each day: fetch water",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=askabout",
+     "text": "Ask about… What they want, what they have heard",
+     "disabled": false
+    },
+    {
+     "data": "plh=list",
+     "text": "Everyone here",
+     "disabled": false
+    },
+    {
+     "data": "plh=close",
+     "text": "Close",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "now": [],
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability",
+    "📋 A person, maybe 60s — 💧 Fetch water. A person, maybe 60s nods eagerly. Each day, until you say otherwise."
+   ],
+   "touches": 10,
+   "untrusted": 0
+  },
+  {
+   "label": "ask for help: water is what they do",
+   "day": 1,
+   "part": 0,
+   "ticks": 2,
+   "asks": {
+    "gen_6od24st": {
+     "task": "water",
+     "assignedDay": 1,
+     "assignedPart": 0,
+     "via": "in-person",
+     "buddy": null,
+     "standing": true
+    }
+   },
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=forage",
+     "text": "\"Could you go forage?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=garden",
+     "text": "\"Garden\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=fish",
+     "text": "\"Fish\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=hunt",
+     "text": "\"Could you hunt for us?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=wood",
+     "text": "\"Could you gather wood?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=stone",
+     "text": "\"Gather stone\" A natural",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=deadfall",
+     "text": "\"Gather deadfall\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=scout",
+     "text": "\"Could you scout around?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=patrol",
+     "text": "\"Could you patrol for threats?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=cook",
+     "text": "\"Cook\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=tend",
+     "text": "\"Tend\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=teach",
+     "text": "\"Teach\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=mend",
+     "text": "\"Mend\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=rest",
+     "text": "\"You should rest.\"",
+     "disabled": false
+    },
+    {
+     "data": "plh=back",
+     "text": "Back",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "now": [
+    {
+     "id": "water",
+     "text": "\"Could you fetch water?\" Doing it each day"
+    }
+   ],
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability",
+    "📋 A person, maybe 60s — 💧 Fetch water. A person, maybe 60s nods eagerly. Each day, until you say otherwise."
+   ],
+   "touches": 11,
+   "untrusted": 0
+  },
+  {
+   "label": "touched the state",
+   "day": 1,
+   "part": 0,
+   "ticks": 2,
+   "asks": {
+    "gen_6od24st": {
+     "task": "water",
+     "assignedDay": 1,
+     "assignedPart": 0,
+     "via": "in-person",
+     "buddy": null,
+     "standing": true
+    }
+   },
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=forage",
+     "text": "\"Could you go forage?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=garden",
+     "text": "\"Garden\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=fish",
+     "text": "\"Fish\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=hunt",
+     "text": "\"Could you hunt for us?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=wood",
+     "text": "\"Could you gather wood?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=stone",
+     "text": "\"Gather stone\" A natural",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=deadfall",
+     "text": "\"Gather deadfall\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=scout",
+     "text": "\"Could you scout around?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=patrol",
+     "text": "\"Could you patrol for threats?\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=cook",
+     "text": "\"Cook\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=tend",
+     "text": "\"Tend\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=teach",
+     "text": "\"Teach\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=mend",
+     "text": "\"Mend\"",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask,arg=rest",
+     "text": "\"You should rest.\"",
+     "disabled": false
+    },
+    {
+     "data": "plh=back",
+     "text": "Back",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "now": [
+    {
+     "id": "water",
+     "text": "\"Could you fetch water?\" Doing it each day"
+    }
+   ],
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability",
+    "📋 A person, maybe 60s — 💧 Fetch water. A person, maybe 60s nods eagerly. Each day, until you say otherwise."
+   ],
+   "touches": 15,
+   "untrusted": 0
+  },
+  {
+   "label": "second person",
+   "day": 1,
+   "part": 0,
+   "ticks": 2,
+   "asks": {
+    "gen_6od24st": {
+     "task": "water",
+     "assignedDay": 1,
+     "assignedPart": 0,
+     "via": "in-person",
+     "buddy": null,
+     "standing": true
+    }
+   },
+   "scroll": [
+    0,
+    0,
+    743
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=talk",
+     "text": "Talk 10 kcal",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=give",
+     "text": "Give food",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask",
+     "text": "Ask for help",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=askabout",
+     "text": "Ask about… What they want, what they have heard",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=confront",
+     "text": "Confront what they have been saying They doubt your word; the story has grown in the telling",
+     "disabled": false
+    },
+    {
+     "data": "plh=list",
+     "text": "Everyone here",
+     "disabled": false
+    },
+    {
+     "data": "plh=close",
+     "text": "Close",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "now": [],
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability",
+    "📋 A person, maybe 60s — 💧 Fetch water. A person, maybe 60s nods eagerly. Each day, until you say otherwise."
+   ],
+   "touches": 18,
+   "untrusted": 0
+  },
+  {
+   "label": "confronted",
+   "day": 1,
+   "part": 0,
+   "ticks": 4,
+   "asks": {
+    "gen_6od24st": {
+     "task": "water",
+     "assignedDay": 1,
+     "assignedPart": 0,
+     "via": "in-person",
+     "buddy": null,
+     "standing": true
+    }
+   },
+   "scroll": [
+    0,
+    0,
+    743
+   ],
+   "buttons": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=talk",
+     "text": "Talk 10 kcal",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=give",
+     "text": "Give food",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=ask",
+     "text": "Ask for help",
+     "disabled": false
+    },
+    {
+     "data": "plhDo=askabout",
+     "text": "Ask about… What they want, what they have heard",
+     "disabled": false
+    },
+    {
+     "data": "plh=list",
+     "text": "Everyone here",
+     "disabled": false
+    },
+    {
+     "data": "plh=close",
+     "text": "Close",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "now": [],
+   "log": [
+    "📖 Your hands remember: knap a Stone knife (stone + vine) — the oldest tool there is. Find the stone.",
+    "📖 Your hands remember: weave cloth (3 plant fiber — strip it from cleared brush), and build a Water Filter (cloth + charcoal from fire ashes). Dirty water does",
+    "You wake up with dirt in your mouth and blood on your hands that isn't yours. The sky is the wrong color — not sunset-wrong, wound-wrong. Benjamin Taylor. Piano",
+    "A person, maybe 50s: \"Don't bother picking around the tents. Walk out. The land feeds people who go looking.\"",
+    "📓 Journal: Food won't come to Haven. Walk past the treeline — learn what grows out there, bring it back, and get it named at camp.",
+    "You tell the others you're heading out. Someone nods. \"Come back before dark.\"",
+    "— DAY 1 DAWN — The world wakes. Animals are active.",
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability",
+    "📋 A person, maybe 60s — 💧 Fetch water. A person, maybe 60s nods eagerly. Each day, until you say otherwise.",
+    "A person, maybe 50s goes cold. \"So now you're interrogating people? That tells me everything.\" The story gets worse."
+   ],
+   "touches": 20,
+   "untrusted": 0
+  }
+ ]
+}
