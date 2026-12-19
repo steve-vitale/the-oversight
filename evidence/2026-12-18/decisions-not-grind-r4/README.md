@@ -184,3 +184,20 @@ This is not a balance claim. goals-eval is the balance gate.
 ## goals-eval
 
 See the section below. It was filled in when the run finished.
+
+### Result (43b377446, `goals-eval.log.gz`)
+
+`node scripts/goals-eval.js --par 3`: 136 screen runs and 256 confirmation
+runs, exit 0. **No confirmed slip.**
+
+| Goal (policy) | Screen | Confirmation seeds |
+|---|---|---|
+| food-limits (capable) | missed | missed; met in 38.3% of resamples, baseline met. The interval reaches the threshold, so not confirmed (the same 38.3% as round 3) |
+| food-solution-power (playloop) | missed | missed, and missed in the confirmation baseline too. Not confirmed |
+| skills-make-or-break (playloop) | missed | met (64.6% of resamples). Not confirmed |
+
+Met as before: builds-gained, villagers-own-paths, selfishness-by-personality,
+gardens-worth-it (playloop), info-both-ways and run-length.
+
+The goals still reported unknown (waves, pressure, dark side, rivals, food
+decisions) are the parts other lanes are building.
