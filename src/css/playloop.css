@@ -288,6 +288,8 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 /* A list that scrolls keeps each row its full height: a two-line row (the shelter row refused) was squeezed by its neighbours. */
 .pl-choices.scroll > .pl-choice { flex-shrink: 0; }
 .pl-garden .pl-choices.scroll { max-height: 30dvh; }
+/* The garden's honest line: what a bed is worth with the magic, glass and season known. Two lines at most. */
+.pl-garden-say { margin: -4px 0 6px; font-size: 13px; line-height: 1.3; color: var(--pl-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pl-garden-beds { margin: -4px 0 8px; font-size: 13px; color: var(--pl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A card up at Haven: the scene gives it room (one phone screen at 736). */
 .pl-evening.has-card .pl-art.short { height: clamp(120px, 18dvh, 200px); }

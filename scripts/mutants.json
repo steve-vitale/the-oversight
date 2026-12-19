@@ -10070,10 +10070,10 @@
   {
    "id": "loss-night-watch-forgotten",
    "area": "brain",
-   "why": "the night part's patrol is resolved and deleted before dawn judges the night's theft, and nobody remembers who stood watch; test-villager-loss-causes.js must see the patrol posted for the night see the theft at dawn on the real clock",
+   "why": "nobody remembers who walked the night patrol; test-villager-loss-causes.js must see the patrol lead, who has no ask at dawn, see the night's theft",
    "file": "src/js/game.js",
-   "find": "v.nightWatch = { day: (this.state.scholar || {}).day || 1, ids };",
-   "replace": "v.nightWatch = { day: (this.state.scholar || {}).day || 1, ids: [] };",
+   "find": "ids: this._nightPatrol.slice() };",
+   "replace": "ids: [] };",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-loss-causes.js"
@@ -10084,10 +10084,10 @@
   {
    "id": "loss-night-watch-stood-unread",
    "area": "brain",
-   "why": "nightWakers reads only live patrol assignments, never the watch that stood the night; test-villager-loss-causes.js must see the night's patrol see the theft at dawn",
+   "why": "onWatchIds reads only live patrol asks, never the watch that stood the night; test-villager-loss-causes.js must see the patrol lead and the one who stood watch see the theft and the threat at dawn",
    "file": "src/js/corruption.js",
-   "find": "if (task(id) === 'patrol' || stood.indexOf(id) >= 0) add(id, 'watch');",
-   "replace": "if (task(id) === 'patrol') add(id, 'watch');",
+   "find": "return (a && a.task === 'patrol') || stood.indexOf(id) >= 0;",
+   "replace": "return !!(a && a.task === 'patrol');",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-loss-causes.js"
@@ -12512,6 +12512,320 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "loss-night-watch-not-walked",
+   "area": "brain",
+   "why": "the night watch is taken from the asks, not from who walked the patrol, so a patroller out on a trip of their own all night stood the watch; test-villager-loss-causes.js must see them left out",
+   "file": "src/js/game.js",
+   "find": "ids: this._nightPatrol.slice() };",
+   "replace": "ids: Object.keys(v.assignments || {}).filter(id => (v.assignments[id] || {}).task === 'patrol') };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18 (w6's finding): a watch posted for the night is still on watch when the night's thefts happen"
+  },
+  {
+   "id": "loss-threat-watch-unread",
+   "area": "brain",
+   "why": "the dawn threat's witnesses are the live patrol asks again: the one who stood the night watch is blind and a patroller away from home sees; test-villager-loss-causes.js must see both the other way",
+   "file": "src/js/corruption.js",
+   "find": "var watchers = this.onWatchIds ? this.onWatchIds(psychoId) : [];",
+   "replace": "var watchers = Object.keys(v.assignments || {}).filter(function (id) { return id !== psychoId && v.assignments[id] && v.assignments[id].task === 'patrol' && roster.indexOf(id) >= 0; });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Lead 2026-12-18, w5's finding: the threat stage's watchers were never set at dawn"
+  },
+  {
+   "id": "loss-nightfall-watch-blind",
+   "area": "brain",
+   "why": "the nightfall line counts the patrol asks again: a patroller out on a trip reads as a posted watch and the patrol lead as none; test-villager-loss-causes.js must see the line follow who will stand the watch",
+   "file": "src/js/game.js",
+   "find": "const onWatch = this.watchPosted();",
+   "replace": "const onWatch = Object.keys(v.assignments || {}).filter(id => v.assignments[id].task === 'patrol');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-loss-causes.js"
+    }
+   ],
+   "mustKill": "Steve: \"If you don't know, it doesn't show.\" (the line says only what is true)"
+  },
+  {
+   "id": "instruments-goals-pressure-waves-blind",
+   "area": "instruments",
+   "proves": "waves-on-calendar",
+   "why": "the goals probe is blind to the wave arrivals the game reports (part A), so waves-on-calendar reads unknown for ever; test-goals-pressure.js must see the arrival days read",
+   "file": "scripts/goals-probe.js",
+   "find": "waves: { arrivals: call('waveArrivals'), earlyCalls: call('earlyCalls'), fought, foughtByDay },",
+   "replace": "waves: { arrivals: null, earlyCalls: call('earlyCalls'), fought, foughtByDay },",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pressure.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
+  },
+  {
+   "id": "instruments-goals-pressure-dark-blind",
+   "area": "instruments",
+   "proves": "dark-side-tempts",
+   "why": "the goals probe is blind to who went dark (part C), so dark-side-tempts reads unknown for ever; test-goals-pressure.js must see the dark turns read",
+   "file": "scripts/goals-probe.js",
+   "find": "const dark = call('wentDark');",
+   "replace": "const dark = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pressure.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
+  },
+  {
+   "id": "instruments-goals-pressure-rivals-blind",
+   "area": "instruments",
+   "proves": "rivals-matter",
+   "why": "the goals probe is blind to rival firsts (part B), so rivals-matter reads unknown for ever; test-goals-pressure.js must see a rival first read",
+   "file": "scripts/goals-probe.js",
+   "find": "rivals: { firsts: call('rivalFirsts') },",
+   "replace": "rivals: { firsts: null },",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pressure.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
+  },
+  {
+   "id": "instruments-goals-pressure-arm-unheard",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the goals probe never tells the policy its arm, so a nofood (or fightaverse) run is the policy playing as usual and food-decisions-matter compares a panel with itself; test-goals-pressure.js must see the policy told its arm at setup and every day",
+   "file": "scripts/goals-probe.js",
+   "find": "const tellArm = c => { if (c) c.arm = arm; };",
+   "replace": "const tellArm = c => {};",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pressure.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
+  },
+  {
+   "id": "instruments-goals-pressure-hp-blind",
+   "area": "instruments",
+   "proves": "pressure-rises",
+   "why": "the goals probe is blind to the HP lost by day, so pressure-rises reads unknown for ever; test-goals-pressure.js must see the HP lost outside fights and across a fight read by day",
+   "file": "scripts/goals-probe.js",
+   "find": "hpLostByDay: hpLost ? lostByDay : null,",
+   "replace": "hpLostByDay: null,",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pressure.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
+  },
+  {
+   "id": "instruments-goals-pressure-waves-by-day-blind",
+   "area": "instruments",
+   "proves": "pressure-rises",
+   "why": "the goals probe forgets which day each wave was fought, so the deadliest wave met can never be seen to rise; test-goals-pressure.js must see the deadliest wave of each day",
+   "file": "scripts/goals-probe.js",
+   "find": "foughtByDay[e.day] = Math.max(foughtByDay[e.day] || 0, e.wave);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pressure.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
+  },
+  {
+   "id": "instruments-goals-probe-won-unwritten",
+   "area": "instruments",
+   "why": "the goals probe reads state.won again, which nothing writes, so every Table win is recorded as not won; test-table-win-read.js must see a door walked to its end read as won",
+   "file": "scripts/goals-probe.js",
+   "find": "return { over: !!G.over, won: !!G.won, runEnd:",
+   "replace": "return { over: !!G.over, won: !!G.state.won, runEnd:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-win-read.js"
+    }
+   ],
+   "mustKill": "TABLE.md: the Table is the actual win; table.js tableSettle sets Game.won only when the chosen door is walked to its end"
+  },
+  {
+   "id": "instruments-buildseek-probe-won-unwritten",
+   "area": "instruments",
+   "why": "the broken-build probe reads state.won again, so a winning plan scores no win (power weighs a win 40); test-table-win-read.js must see no win reader read state.won",
+   "file": "scripts/buildseek-probe.js",
+   "find": "over: runOutcome(G).over, won: runOutcome(G).won, runEnd:",
+   "replace": "over: !!G.over, won: !!G.state.won, runEnd:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-win-read.js"
+    }
+   ],
+   "mustKill": "TABLE.md: the Table is the actual win; table.js tableSettle sets Game.won only when the chosen door is walked to its end"
+  },
+  {
+   "id": "garden-card-unseen-magic",
+   "area": "gardens",
+   "why": "a resident's garden magic the player never saw shows on the card",
+   "file": "src/js/gardenCultivation.js",
+   "find": "        if (!seen[id] && !src.includes('witnessed:' + id) && !src.includes('observed:' + id)) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "garden-card-seen-cast",
+   "area": "gardens",
+   "why": "a cast the player stood by is not remembered, so a known resident's magic stays off the card",
+   "file": "src/js/gardenCultivation.js",
+   "find": "          (this.state.village.gardenMagicSeen=this.state.village.gardenMagicSeen||{})[vid]=day();\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "garden-card-magic-side",
+   "area": "gardens",
+   "why": "the bed's worth has no magic side: the card cannot say what garden magic would give",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      const magic = known ? { ...walk(known.plan), vid: known.vid, self: known.self } : null;",
+   "replace": "      const magic = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "garden-card-cold-glass",
+   "area": "gardens",
+   "why": "the worth counts garden magic in the cold outside glass",
+   "file": "src/js/gardenCultivation.js",
+   "find": "          if (plan && (glass || !this.gardenColdDay(d))) acc += plan.growth;",
+   "replace": "          if (plan) acc += plan.growth;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "garden-card-forage-words",
+   "area": "gardens",
+   "why": "a seed's harvest is not set against a day's foraging",
+   "file": "src/js/game.js",
+   "find": "      if (o.kcalHarvest) bits.push(`about ${o.kcalHarvest} kcal a harvest${w ? ', ' + this.gardenForageWords(o.kcalHarvest, w.forageDay) : ''}`);",
+   "replace": "      if (o.kcalHarvest) bits.push(`about ${o.kcalHarvest} kcal a harvest`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "garden-card-raise-sow",
+   "area": "gardens",
+   "why": "the card raises itself for any empty bed and seed, a plain bed that gives little included (a chore)",
+   "file": "src/js/game.js",
+   "find": "(gs.empty && seeds.length && (sowMagic || sowWorth >= 1))",
+   "replace": "(gs.empty && seeds.length)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "garden-card-raise-keeper",
+   "area": "gardens",
+   "why": "the card raises itself for weeds the keeper tends anyway (a chore)",
+   "file": "src/js/game.js",
+   "find": "(gs.needsTend && !v.gardenKeeper)",
+   "replace": "gs.needsTend",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-garden-honest-card.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Garden magic is the only way to cultivate in winter. ... Growing things without garden magic should be basically pointless. Greenhouse needed to grow in winter.\" DIRECTIVES: \"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "shelter-row-only-when-needed",
+   "area": "brain",
+   "why": "the shelter row stands every evening with beds to spare and nobody waiting",
+   "file": "src/js/havenLife.js",
+   "find": "      else return null;\n      let pack = 0;",
+   "replace": "      else who = 'beds to spare';\n      let pack = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-shelter-row.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Audit item 7: \"A one-option Haven ask every evening, Build shelter (+2, 10 wood) | 0.38/day | A nag with a single answer.\""
+  },
+  {
+   "id": "shelter-row-wood",
+   "area": "brain",
+   "why": "the shelter row is open without the wood and the press fails silently",
+   "file": "src/js/havenLife.js",
+   "find": "const pile = home ? Math.max(0, v.wood || 0) : 0, ok = pile + pack >= 10;",
+   "replace": "const pile = home ? Math.max(0, v.wood || 0) : 0, ok = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-shelter-row.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Audit item 7: \"A one-option Haven ask every evening, Build shelter (+2, 10 wood) | 0.38/day | A nag with a single answer.\""
+  },
+  {
+   "id": "shelter-row-names",
+   "area": "brain",
+   "why": "the shelter row does not say who needs the bed",
+   "file": "src/js/havenLife.js",
+   "find": "      const more = (list, verb) => `${name(list[0])}${list.length > 1 ? ` and ${list.length - 1} more` : ''} ${verb}`;",
+   "replace": "      const more = (list, verb) => `someone ${verb}`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-shelter-row.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Audit item 7: \"A one-option Haven ask every evening, Build shelter (+2, 10 wood) | 0.38/day | A nag with a single answer.\""
+  },
+  {
+   "id": "standing-patrol-is-the-watch",
+   "area": "brain",
+   "why": "a standing patrol ask sends the patroller on an explore trip of their own, so they miss the patrol and the night watch",
+   "file": "src/js/villager-brain.js",
+   "find": "        } else if (c.kind === 'ASSIGN' && dutyTask === 'patrol') {\n",
+   "replace": "        } else if (false) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-standing-patrol-watch.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" A standing ask is the person's work each day until the player changes it (w13 round 2, agreed with w9); coordinator 2026-12-18: \"A patroller's night part is the watch; it is not a trip.\""
   },
   {
    "id": "hf-wood-beyond-yard",
