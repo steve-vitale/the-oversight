@@ -662,7 +662,7 @@
       } catch (e) { warn('line', e); return ''; }
     },
 
-    darkSummary() { // wired-exempt: read by measurement (goal F, scripts/goals-probe.js), never by play
+    darkSummary() { // wired-exempt: read by measurement, never by play
       const d = D(this);
       const acts = { loot: 0, tribute: 0, mouths: 0, mouths_ask: 0, status: 0 };
       const went = new Set(), byWhy = {};

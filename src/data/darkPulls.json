@@ -49,10 +49,10 @@
   },
   "kinds": {
     "loot": {
-      "_why": "At a death: the dead's kept store and their pack lie unclaimed for a night. base: none. rewardPerDay: each day of food (2000 kcal) the store holds pulls this much, up to rewardCap. perGear: each piece of the pack's gear the taker lacks. act: the take needs a clear lean, at the moment (no urge: the chance is one night). minKcal: a store under this is not worth a crime.",
+      "_why": "At a death: the dead's kept store and their pack lie unclaimed for a night. base: none. rewardPerDay: each day of food (2000 kcal) the store holds pulls this much, up to rewardCap. perGear: each piece of the pack's gear the taker lacks. act: the take needs a clear lean, at the moment (no urge: the chance is one night). minKcal: a store under this is not worth a crime. rewardCap stays under act: the food alone never carries a person over the line, something in them or their hunger must push (at 0.6 a steady person who loved the dead took their 8000 kcal store in a famine; at 0.4 their bond holds them).",
       "base": 0,
       "rewardPerDay": 0.15,
-      "rewardCap": 0.6,
+      "rewardCap": 0.4,
       "perGear": 0.1,
       "gearCap": 0.3,
       "act": 0.5,
