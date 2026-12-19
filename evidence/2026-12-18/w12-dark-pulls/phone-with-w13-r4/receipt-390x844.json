@@ -1,0 +1,261 @@
+{
+ "viewport": "390x844",
+ "steps": [
+  {
+   "step": "people sheet: the payer and the taker rows say \"Each day: ...\"",
+   "ok": true
+  },
+  {
+   "step": "people sheet fits one screen with Go to the fire on it",
+   "ok": true
+  },
+  {
+   "step": "the payer's card offers Stand up to ..., on screen",
+   "ok": true
+  },
+  {
+   "step": "the card fits one screen with Go to the fire on it",
+   "ok": true
+  },
+  {
+   "step": "with Confront on the same card, Stand up is on screen or one swipe of the list away",
+   "ok": true
+  },
+  {
+   "step": "the card with both still fits one screen with Go to the fire on it",
+   "ok": true
+  },
+  {
+   "step": "Stand up tapped by touch: the hold ends and the line goes",
+   "ok": true
+  },
+  {
+   "step": "the mouths ask shows Haven feeds everyone with its cost, on screen",
+   "ok": true
+  },
+  {
+   "step": "Haven feeds everyone tapped: they stay, the choice is recorded",
+   "ok": true
+  },
+  {
+   "step": "the merit ask shows both answers, on screen",
+   "ok": true
+  },
+  {
+   "step": "Let them run it tapped: the lead changes on merit",
+   "ok": true
+  }
+ ],
+ "prep1": {
+  "a": "gen_l9mrrk6",
+  "b": "gen_4m8bc74",
+  "an": "A person, maybe 60s",
+  "bn": "A person, maybe 30s, with a burn-scarred forearm",
+  "lineB": "Each day: pays the person in their 60s a share of their food, out of fear",
+  "lineA": "Each day: takes food from the person in their 30s, with a burn-scarred forearm, who is afraid of them"
+ },
+ "prepCombo": {
+  "story": true
+ },
+ "list": {
+  "a": "A person, maybe 60s\nEach day: takes food from the person in their 30s, with a burn-scarred forearm, who is afraid of them",
+  "b": "A person, maybe 30s, with a burn-scarred forearm\nEach day: pays the person in their 60s a share of their food, out of fear"
+ },
+ "listFits": {
+  "scrollH": 844,
+  "innerH": 844
+ },
+ "listFire": {
+  "top": 768,
+  "bottom": 822
+ },
+ "shotList": "dark-people-390x844.png",
+ "card": {
+  "text": "A person, maybe 30s, with a burn-scarred forearm · Hostile.\n\nEach day: pays the person in their 60s a share of their food, out of fear\n\nTalk\n10 kcal\nGive food\nAsk about…\nWhat they want, what they have heard\nStand up to the person in their 60s\nThe person in their 30s, with a burn-scarred forearm stops paying; they will hold it against you\nConfront what they have been saying\nThey barely trust you; the story has grown a little\nAsk for help\n\"I don't take orders from strangers.\" (Need 20+ trust.)\nEve",
+  "btns": [
+   {
+    "t": "Talk",
+    "bottom": 406
+   },
+   {
+    "t": "Give food",
+    "bottom": 466
+   },
+   {
+    "t": "Ask about…",
+    "bottom": 530
+   },
+   {
+    "t": "Stand up to the person in their 60s",
+    "bottom": 611
+   },
+   {
+    "t": "Confront what they have been saying",
+    "bottom": 675
+   },
+   {
+    "t": "Ask for help",
+    "bottom": 756
+   }
+  ]
+ },
+ "cardFits": {
+  "scrollH": 844,
+  "innerH": 844
+ },
+ "cardFire": {
+  "top": 768,
+  "bottom": 822
+ },
+ "shotCard": "dark-card-390x844.png",
+ "combo": {
+  "confront": {
+   "inside": false,
+   "top": 619,
+   "bottom": 675,
+   "boxTop": 350,
+   "boxBottom": 654
+  },
+  "standup": {
+   "inside": true,
+   "top": 538,
+   "bottom": 611,
+   "boxTop": 350,
+   "boxBottom": 654
+  }
+ },
+ "shotCombo": "dark-combo-card-390x844.png",
+ "cardFitsCombo": {
+  "scrollH": 844,
+  "innerH": 844
+ },
+ "cardFireCombo": {
+  "top": 768,
+  "bottom": 822
+ },
+ "standupTap": true,
+ "after1": {
+  "hold": false,
+  "line": "",
+  "light": {
+   "day": 1,
+   "kind": "standup",
+   "by": "gen_pzci5ca",
+   "doer": "gen_l9mrrk6",
+   "victim": "gen_4m8bc74"
+  }
+ },
+ "shotAfter1": "dark-stoodup-390x844.png",
+ "prep2": {
+  "by": "gen_wo41jpw",
+  "mouth": "gen_krf0y8e"
+ },
+ "mouths": {
+  "eyebrow": "A hungry Haven",
+  "text": "A hungry Haven\n\nThe person in their 30s, with a missing fingertip says Haven can't carry the man in his 60s, with sun-creased eyes, the plumber through this: \"They eat about 2,200 kcal a day and bring in about 300.\"\n\nHaven feeds everyone\nAbout 2,200 kcal a day from the stores, and a grudge against you\nSend them away\nInto the hunger. You carry it, and their friends trust you less\nNot now",
+  "buttons": [
+   {
+    "t": "Haven feeds everyone\nAbout 2,200 kcal a day from the stores, and a grudge against you",
+    "dis": false,
+    "y": 528
+   },
+   {
+    "t": "Send them away\nInto the hunger. You carry it, and their friends trust you less",
+    "dis": false,
+    "y": 609
+   },
+   {
+    "t": "Not now",
+    "dis": false,
+    "y": 663
+   }
+  ]
+ },
+ "mouthsFits": {
+  "scrollH": 844,
+  "innerH": 844
+ },
+ "shotMouths": "dark-mouths-390x844.png",
+ "after2": {
+  "fed": {
+   "day": 1,
+   "by": "gen_wo41jpw",
+   "mouth": "gen_krf0y8e"
+  },
+  "stays": true,
+  "pending": false
+ },
+ "prep3": {
+  "by": "carlos_diaz",
+  "holder": "gen_68it9k9"
+ },
+ "merit": {
+  "eyebrow": "A place on merit: the forage",
+  "text": "A place on merit: the forage\n\nThe man in his 60s, with calloused knuckles asks to run it. \"I'm better at it than the man in his 20s. Ask anyone who's worked beside us.\"\n\nLet them run it\nThe one running it now goes back to the crews\nKeep it as it is\nThey were passed over\nNot now",
+  "buttons": [
+   {
+    "t": "Let them run it\nThe one running it now goes back to the crews",
+    "dis": false,
+    "y": 467
+   },
+   {
+    "t": "Keep it as it is\nThey were passed over",
+    "dis": false,
+    "y": 531
+   },
+   {
+    "t": "Not now",
+    "dis": false,
+    "y": 585
+   }
+  ]
+ },
+ "meritFits": {
+  "scrollH": 844,
+  "innerH": 844
+ },
+ "shotMerit": "dark-merit-390x844.png",
+ "after3": {
+  "lead": "carlos_diaz",
+  "light": {
+   "day": 1,
+   "kind": "merit",
+   "by": "carlos_diaz",
+   "doer": null,
+   "victim": "gen_68it9k9"
+  }
+ },
+ "fitsAll": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "pageErrors": [],
+ "loaded": {
+  "src/js/darkPulls.js": {
+   "sha256_16": "6f1a8e8dfdae0705",
+   "matchesDisk": true
+  },
+  "src/js/havenLife.js": {
+   "sha256_16": "dc7e8bba2330c00b",
+   "matchesDisk": true
+  },
+  "src/data/darkPulls.json": {
+   "sha256_16": "70e1573aefc60c9c",
+   "matchesDisk": true
+  },
+  "src/js/app.js": {
+   "sha256_16": "956f031ed7ccc554",
+   "matchesDisk": true
+  },
+  "src/css/playloop.css": {
+   "sha256_16": "4b2ed7f2713013f4",
+   "matchesDisk": true
+  },
+  "src/js/playloop-haven.js": {
+   "sha256_16": "fe414e946f9cb906",
+   "matchesDisk": true
+  }
+ }
+}

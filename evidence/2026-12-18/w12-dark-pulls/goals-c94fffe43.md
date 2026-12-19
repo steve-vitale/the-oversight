@@ -1,0 +1,21 @@
+# Goals eval
+
+Source fee3bec6f25d2ffd, seeds 5001, 5002, 5003, 5004, 5005, 5006, 5007, 5008, 5009, 5010, 5011, 5012, 5013, 5014, 5015, 5016, 90 days, varied landing, 2026-12-19T03:01:28.597Z.
+
+| goal | verdict | threshold by | ledger | measures |
+|---|---|---|---|---|
+| food-limits | **not met** | proposed | C14 | capable: not met `{"hungryShare":0.175,"residentDaysGain":-0.062,"lostSaved":0,"aliveGain":-0.937}`<br>playloop: met `{"hungryShare":0.17,"residentDaysGain":0.17,"lostSaved":0,"aliveGain":0.75}` |
+| food-solution-power | **not met** | proposed | C14 | capable: not met `{"spearman":-0.376,"meanIntakePerResidentDay":2088.372,"meanPowerPerResident":9.115}`<br>playloop: not met `{"spearman":-0.159,"meanIntakePerResidentDay":2440.83,"meanPowerPerResident":7.989}` |
+| skills-make-or-break | **not met** | proposed | C15 | capable: met `{"residentDaysLoss":0.26,"lostMore":6,"aliveLoss":5.938,"lostNone":3,"lostCut":9}`<br>playloop: not met `{"residentDaysLoss":0.06,"lostMore":1,"aliveLoss":1.688,"lostNone":7,"lostCut":8}` |
+| abilities-make-or-break | **not met** | proposed | C15 | capable: not met `{"residentDaysLoss":0.075,"lostMore":0,"aliveLoss":0.75,"lostNone":3,"lostCut":3}`<br>playloop: met `{"residentDaysLoss":0.195,"lostMore":1,"aliveLoss":4.625,"lostNone":7,"lostCut":8}` |
+| abilities-used | **not met** | proposed | C15 | capable: not met `{"playerUsedShare":0.69,"playerHeld":29,"villagerUsedShare":0.806,"villagerHeld":36,"playerNeverUsed":["bribe","iron_stomach","live_broadcast","long_table","molt","stoke","trophy_room","war_cry","water_breathing"],"villagerNeverUsed":["blink","freeze_tag","gravity_well","molt","second_wind","war_cry","water_breathing"]}`<br>playloop: not met `{"playerUsedShare":0.741,"playerHeld":27,"villagerUsedShare":0.861,"villagerHeld":36,"playerNeverUsed":["blink","gravity_well","green_whisper","iron_stomach","second_wind","static_toss","war_cry"],"villagerNeverUsed":["blink","freeze_tag","gravity_well","unbreakable","war_cry"]}` |
+| builds-gained | met | steve | C15 | capable: met `{"pathShare":1,"paths":10,"missing":[]}`<br>playloop: met `{"pathShare":1,"paths":10,"missing":[]}` |
+| villagers-own-paths | met | proposed | C6 | capable: met `{"villagers":191,"grewShare":0.948,"topGoal":"record","topGoalShare":0.099,"villagers30to49":23,"grewShare30to49":0.783,"villagers50plus":168,"grewShare50plus":0.97}`<br>playloop: met `{"villagers":320,"grewShare":0.922,"topGoal":"legacy","topGoalShare":0.091,"villagers30to49":81,"grewShare30to49":0.901,"villagers50plus":239,"grewShare50plus":0.929}` |
+| selfishness-by-personality | met | proposed | C6 | capable: met `{"generous":67,"selfish":44,"generousWorkPerDay":581.619,"selfishWorkPerDay":465.757,"ratio":1.249}`<br>playloop: met `{"generous":133,"selfish":89,"generousWorkPerDay":753.911,"selfishWorkPerDay":571.874,"ratio":1.318}` |
+| gardens-worth-it | **not met** | proposed | C14 | capable: not met `{"investedRuns":5,"runs":16,"minRuns":8,"gardenKcal":1102805,"gardenWorkDays":39.924,"gardenKcalPerDay":27622.276,"forageKcalPerDay":7411.499,"ratio":3.727,"plainRuns":11,"plainGardenWorkDays":22.258,"plainRatio":0,"harvests":202,"bedsDiedToWeeds":0,"casts":{"player":132,"keeper":19,"other":86}}`<br>playloop: met `{"investedRuns":13,"runs":16,"minRuns":8,"gardenKcal":11511782,"gardenWorkDays":314.047,"gardenKcalPerDay":36656.254,"forageKcalPerDay":4029.237,"ratio":9.098,"plainRuns":3,"plainGardenWorkDays":5.333,"plainRatio":0,"harvests":1900,"bedsDiedToWeeds":0,"casts":{"player":372,"keeper":151,"other":609}}` |
+| info-both-ways | met | proposed | C5 | playloop: met `{"runShare":1,"heardPer10":30.285,"toldPer10":26.736}` |
+| run-length | met | steve | C10 | capable: met `{"meanEndDay":109.375,"ended":8,"runs":8,"capped":0}` |
+
+Missed on the screen, met in the baseline: food-limits (capable), food-solution-power (playloop), skills-make-or-break (playloop)
+
+Confirmation (64 seeds): food-limits (capable) not confirmed: missed on the confirmation seeds, but met in 38.4% of resamples (interval reaches the threshold); food-solution-power (playloop) not confirmed: missed on the confirmation seeds, as in the confirmation baseline; skills-make-or-break (playloop) not confirmed: met on the confirmation seeds
