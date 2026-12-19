@@ -1154,6 +1154,8 @@ function answerOffer(Game, P, ctx) {
 // rations when the bins are empty, no bigger bins. Water and everything else
 // stay. The paired panel against the default asks whether the player's food
 // decisions move Haven's famine losses (PRESSURE-PROPOSAL.md D, F).
+// PL_PUTBY_NO=1 (measurement only): the attentive player who answers the
+// season's put-by with "Hands to other work" and nothing else changed.
 const NOFOODCALLS = () => !!process.env.PL_NOFOODCALLS;
 function staffHaven(Game, P, ctx) {
   if (process.env.PL_NOSTAFF || P.over() || P.inCombat()) return;
@@ -1506,7 +1508,7 @@ function askChoice(P, a, ctx) {
     case 'aqactive': { const m = /\((\d+)d left\)/.exec(String(a.text || '')); return (m && +m[1] <= 0) ? by('abandon') : by('handin'); }
     // The season's put-by (pressure D): a player who reads the dawn tells the
     // hall; the neglectful one (PL_NOFOODCALLS) never does.
-    case 'putby': return NOFOODCALLS() ? by('later') : by('putby');
+    case 'putby': return (NOFOODCALLS() || process.env.PL_PUTBY_NO) ? by('later') : by('putby');
     case 'relief': {
       const t = String(a.text || '');
       if (/the fever/.test(t) && by('triage') && H.kcal >= 800 * 4) return by('triage');

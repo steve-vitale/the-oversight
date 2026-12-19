@@ -27,6 +27,8 @@
 // GARDEN_YIELD_SCALE (calibration only, scripts/garden-calibrate.js) sets
 // gardening.json yieldScale in the loaded copy. NEIGHBOURS_SETTLED=1
 // (calibration only) gives every neighbour a split deal so raids never stage.
+// Per run, asks is the tally of every Haven ask answered (kind:choice) and
+// leanOnset {day, preservedKcal, residents} is the first lean day seen.
 // Arms are experiments run by this probe; they are not source mutants.
 'use strict';
 const fs = require('fs');
@@ -209,7 +211,7 @@ async function probe({ seed, policyName, days, arm }) {
     const ids = residents();
     A.maxRoster = Math.max(A.maxRoster, ids.length);
     if ((G.pantryKcal ? G.pantryKcal() : 0) < 500) A.lowPantryDays++;
-    try { if (G.isLeanSeason && G.isLeanSeason()) A.leanDays++; } catch (e) { warn('lean', e); }
+    try { if (G.isLeanSeason && G.isLeanSeason()) { A.leanDays++; if (!A.leanOnset) A.leanOnset = { day: G.state.scholar.day, preservedKcal: Math.round(G.pantryPreservedKcal ? G.pantryPreservedKcal() : 0), residents: ids.length }; } } catch (e) { warn('lean', e); }
     for (const id of ids) {
       if (id === G.villagerId) continue;
       A.residentDays++;
@@ -263,6 +265,8 @@ async function probe({ seed, policyName, days, arm }) {
     // A Haven lost to famine: its people scattered after the shared stores
     // stood empty (game.js endDay famine clock, runEnd why 'scattered').
     famineLost: villageLost && !!(runEnd && runEnd.why === 'scattered'),
+    asks: Object.assign({}, ((G.state.havenLifeLog || {}).answers) || {}),
+    leanOnset: A.leanOnset || null,
     putBy: (() => { const a = ((G.state.havenLifeLog || {}).answers) || {}; return { told: a['putby:putby'] || 0, later: a['putby:later'] || 0, called: !!((G.state.village || {}).putByCall) }; })(),
     humanDeaths: human.length, deathCauses: count(e => e.type === 'death' && (e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player'), e => String(e.cause || '?')),
     hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays,

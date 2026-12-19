@@ -12579,12 +12579,38 @@
    ]
   },
   {
-   "id": "putby-later-never-quiets",
+   "id": "putby-no-asks-again",
    "area": "food",
-   "why": "Not now does not quiet the ask",
+   "why": "the bearer's no does not hold: the evening asks again and again (busy work)",
    "file": "src/js/foodStore.js",
-   "find": "        if (choice !== 'putby') { v.putByLaterDay = d; return { ok: true, later: true }; }",
-   "replace": "        if (choice !== 'putby') { return { ok: true, later: true }; }",
+   "find": "        if (v.putByDeclined && dayOf(this) <= (v.putByDeclined.until || 0)) return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-no-holds-two-days",
+   "area": "food",
+   "why": "the bearer's no holds two days instead of the season",
+   "file": "src/js/foodStore.js",
+   "find": "v.putByDeclined = { day: d, until: d + Math.max(0, (hs && hs.inDays) || 0) };",
+   "replace": "v.putByDeclined = { day: d, until: d + 2 };",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-card-hides-cost",
+   "area": "food",
+   "why": "the put-by card does not say what putting by costs",
+   "file": "src/js/havenLife.js",
+   "find": "ch('putby', 'Put food by', 'Cooks dry food; fewer hands to wood, water, stone')",
+   "replace": "ch('putby', 'Put food by', 'Cooks smoke and dry what comes in')",
    "checks": [
     {
      "cmd": "scripts/test-putby-known.js"

@@ -182,7 +182,7 @@
     // (foodStore.js havenKnowsLean).
     { kind: 'putby', when: G => (G.putByAskDue ? G.putByAskDue() : null),
       ask: (G, p) => ({ eyebrow: 'The season turns', text: `The land turns lean in ${p.inDays === 1 ? 'a day' : p.inDays + ' days'}, and little is put by. Haven's people do not know it is coming.`,
-        choices: [ch('putby', 'Put food by', 'Cooks smoke and dry what comes in'), ch('later', 'Not yet', 'Ask again in a few days')] }),
+        choices: [ch('putby', 'Put food by', 'Cooks dry food; fewer hands to wood, water, stone'), ch('later', 'Hands to other work', 'Nothing put by before the lean weeks')] }),
       answer: (G, p, c) => G.answerPutBy(c) },
     { kind: 'relief', when: G => G.state.relief,
       ask: (G, p) => {

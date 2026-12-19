@@ -9,7 +9,7 @@
 //   - feedPrice(who, target), feedOptions(who), feedGate(who), feedIt(who, targetId), feedHeadroomKcal()
 //   - hardSeasonAhead() -> {inDays, food, from} | null; pantryPreservedKcal()
 //   - winterPutByOpen() -> bool: a hard season is near, Haven knows it, and less than leanReserveDays is put by; winterPutByShort() -> bool
-//   - havenKnowsLean() -> {why} | null: someone at Haven knows a hard season is coming (the bearer told them, or Haven lived one here); putByAskDue() -> {inDays} | null; answerPutBy('putby'|'later')
+//   - havenKnowsLean() -> {why} | null: someone at Haven knows a hard season is coming (the bearer told them, or Haven lived one here); putByAskDue() -> {inDays} | null; answerPutBy('putby'|'later'): asked at most once a season (no busy work)
 //   - villageFeedTick() -> feedings made tonight by residents (after the meal)
 //   - deedForHaven(who) -> 0..1 of a deed's work that served Haven (the pulling-weight ledger)
 //   - havenHungerLevel() -> 0 fed, 1 low, 2 nearly bare, 3 the scattering night
@@ -456,7 +456,9 @@
     },
     // putByAskDue(): the evening asks the bearer, who reads the land's turn
     // at dawn, while Haven does not know a hard season is coming and too
-    // little is put by; "Not now" quiets it for putByAskAgainDays.
+    // little is put by. Asked once a season: the bearer's no holds until
+    // the season arrives (Steve 2026-12-18: "Make sure there's no busy
+    // work"), and a land Haven has lived a lean season on is never asked.
     // -> {inDays} | null
     putByAskDue() {
       try {
@@ -464,19 +466,21 @@
         if (!hs || !(hs.inDays > 0) || this.havenKnowsLean()) return null;
         if (!this.winterPutByShort()) return null;
         const v = this.state.village || {};
-        const again = Number(feedCfg().putByAskAgainDays) || 3;
-        if (v.putByLaterDay != null && dayOf(this) - v.putByLaterDay < again) return null;
+        if (v.putByDeclined && dayOf(this) <= (v.putByDeclined.until || 0)) return null;
         return { inDays: hs.inDays };
       } catch (e) { warn('putByAskDue', e); return null; }
     },
     // answerPutBy('putby'|'later'): the bearer tells the hall, and the word
-    // holds until the hard season arrives; or not now.
+    // holds until the hard season arrives: food work stays on (no hands
+    // eased to wood, water and stone) and the cooks pull to the racks. Or
+    // the bearer keeps the hands on other work, and that holds for the
+    // season too.
     answerPutBy(choice) {
       try {
         const v = this.state.village || {};
         const d = dayOf(this);
-        if (choice !== 'putby') { v.putByLaterDay = d; return { ok: true, later: true }; }
         const hs = this.hardSeasonAhead();
+        if (choice !== 'putby') { v.putByDeclined = { day: d, until: d + Math.max(0, (hs && hs.inDays) || 0) }; return { ok: true, later: true }; }
         if (!hs || !(hs.inDays > 0)) return { ok: false, why: 'The lean season is already here.' };
         v.putByCall = { day: d, until: d + hs.inDays };
         this.say(`You tell the hall the land turns lean in ${hs.inDays === 1 ? 'a day' : hs.inDays + ' days'}. The cooks start putting food by, smoked and dried, against the hungry weeks.`);

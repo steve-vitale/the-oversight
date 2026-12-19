@@ -1879,7 +1879,7 @@ function putByForWinter(Game, ctx) {
     // (pressure D, 2026-12-18) The leader tells the hall the season is
     // coming (the evening's Put food by): Haven's own cooks put by only once
     // someone has said so (foodStore.js havenKnowsLean).
-    try { if (Game.putByAskDue && Game.putByAskDue() && Game.answerPutBy) { Game.answerPutBy('putby'); bump(ctx, 'capPutByCalled'); } } catch (e) { note(ctx, 'putby call: ' + e.message); }
+    try { if (Game.putByAskDue && Game.putByAskDue() && Game.havenAnswer) { Game.havenAnswer('putby', 'putby'); bump(ctx, 'capPutByCalled'); } } catch (e) { note(ctx, 'putby call: ' + e.message); }
     const cooks = Object.values(v.assignments || {}).filter(a => a && a.task === 'cook').length;
     const want = ((v.roster || []).length >= 10) ? 2 : 1;
     for (let i = cooks; i < want; i++) {

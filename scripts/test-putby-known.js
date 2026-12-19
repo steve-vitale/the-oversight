@@ -23,7 +23,7 @@ const check = (name, ok, info) => { if (ok) pass++; else fail++; console.log(`${
   check('a hard season is ahead on some day of the calendar', ahead != null);
   if (ahead == null) { console.log(`\nputby-known: ${pass} passed, ${fail} failed`); process.exit(1); }
   s.day = ahead;
-  v.leanLived = {}; v.putByCall = null; v.putByLaterDay = null;
+  v.leanLived = {}; v.putByCall = null; v.putByDeclined = null;
   // Too little put by: nothing preserved in the pantry.
   const short = G.winterPutByShort();
   check('nothing is put by: Haven is short of its lean reserve', short === true);
@@ -39,16 +39,19 @@ const check = (name, ok, info) => { if (ok) pass++; else fail++; console.log(`${
   // 2. The evening asks the bearer.
   const due = G.putByAskDue();
   check('the evening asks the bearer to put food by', !!due && due.inDays > 0 && (G.havenAsks() || []).some(a => a.id === 'putby'), JSON.stringify(due));
-  // 3. "Not now" quiets it for putByAskAgainDays, then it asks again.
-  const again = Number(G.data.tracks.feed.putByAskAgainDays);
+  // 3. No busy work (Steve 2026-12-18): the card names what each answer
+  // costs, and the bearer's no holds for the season, so it is asked at
+  // most once before a lean season.
+  const card = (G.havenAsks() || []).find(a => a.id === 'putby');
+  const subOf = id => ((card && card.choices || []).find(c => c.id === id) || {}).sub || '';
+  check('the card names the cost of putting by (hands off wood, water, stone) and of not', /wood/.test(subOf('putby')) && /nothing put by/i.test(subOf('later')), JSON.stringify(card && card.choices));
+  const inDays = G.hardSeasonAhead().inDays;
   G.havenAnswer('putby', 'later');
-  check('Not now: Haven still does not know, and the ask waits', G.havenKnowsLean() == null && G.putByAskDue() == null);
-  s.day = ahead + again - 1;
-  const quiet = G.hardSeasonAhead() && G.hardSeasonAhead().inDays > 0 ? G.putByAskDue() == null : true;
-  s.day = ahead + again;
-  const back = G.hardSeasonAhead() && G.hardSeasonAhead().inDays > 0 ? G.putByAskDue() != null : true;
-  check(`it asks again after ${again} days`, quiet && back);
-  s.day = ahead; v.putByLaterDay = null;
+  check('hands to other work: Haven still does not know, and the ask is gone', G.havenKnowsLean() == null && G.putByAskDue() == null);
+  let asked = 0;
+  for (let d = ahead; d <= ahead + inDays; d++) { s.day = d; if (G.putByAskDue()) asked++; }
+  check('the no holds for the season: never asked again before it arrives', asked === 0, `asked on ${asked} days`);
+  s.day = ahead; v.putByDeclined = null;
   // 4. Put food by: told, the put-by opens and the cooks pull harder.
   const r = G.havenAnswer('putby', 'putby');
   check('Put food by is answered', r && r.ok, JSON.stringify(r));
@@ -57,6 +60,17 @@ const check = (name, ok, info) => { if (ok) pass++; else fail++; console.log(`${
   const w1 = cookW();
   check('the cooks pull harder to the racks once told', w1 > w0 && w0 > 0, `before ${w0}, after ${w1}`);
   check('the ask is gone once told', G.putByAskDue() == null);
+  // The tradeoff is real: with plenty in the pantry (fresh, nothing
+  // preserved), the no lets food hands ease to wood, water and stone;
+  // told, they stay on food.
+  G.stockPantry(400000, 'Test plenty', { foodKind: 'meat', foodState: 'cleaned' });
+  const plenty = G.pantryFreshDays() > 4;
+  const easedTold = G.prodThrottleEngaged();
+  const call = v.putByCall;
+  v.putByCall = null; v.putByDeclined = { day: ahead, until: ahead + inDays };
+  const easedNo = G.prodThrottleEngaged();
+  v.putByCall = call; v.putByDeclined = null;
+  check('told, food hands stay on food; on the no they ease to wood, water and stone', plenty && easedTold === false && easedNo === true, `plenty ${plenty}, told ${easedTold}, no ${easedNo}`);
   // 5. The word holds until the season arrives.
   const until = v.putByCall.until;
   check('the word holds until the hard season arrives', until === ahead + G.hardSeasonAhead().inDays);
