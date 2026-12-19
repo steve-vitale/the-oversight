@@ -1,6 +1,6 @@
 // medadminconfirm-screen-lean-b.js — lean SCREEN instrument for
 // sim-medadminconfirm-b (prereg amendment 1). Selection only:
-// same env substrate + competent + 150d as full driver, daily
+// same env substrate + competent, 60d screen horizon (amendment 2) as full driver, daily
 // pure-read med snapshot, no recorder wrappers. Output one JSON
 // row per seed to stdout. Env gates mirror full driver screen.
 'use strict';
@@ -60,7 +60,7 @@ async function oneSeed(seed) {
     },
   });
   let result = null;
-  await quietLog(async () => { result = await runDays(Game, wrapped, { days: 150, sampleEvery: 1 }); });
+  await quietLog(async () => { result = await runDays(Game, wrapped, { days: 60, sampleEvery: 1 }); });
   const v = (Game.state || {}).village || {};
   const sm = result.samples || {};
   const pantry = new Map(sm.pantry || []), pop = new Map(sm.pop || []);
@@ -82,7 +82,7 @@ async function oneSeed(seed) {
     censusKinds: cabinetCensus ? cabinetCensus.kinds : null,
     searches: st ? (st.searches || 0) : 0,
     notices: st ? (st.notices || 0) : 0,
-    lean: true,
+    lean: true, screenDays: 60,
   };
 }
 (async function () {
