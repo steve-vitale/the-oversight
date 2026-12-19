@@ -1075,10 +1075,25 @@ function lastCourtedDay(ctx, id) {
 // unknown fires contribute nothing and are never
 // named). Committed behavior identical to commit/early.
 // Prereg: evidence/2026-12-19/sim-thirdfire-b-prereg.md.
+// SHAPECOMMIT=delayed (sim-delaythird-b 2026-12-19,
+// opt-in): thirdfire's immediate fallback amputated
+// the one finished charter road — its third fire
+// bonded 9d AFTER a reachNow=2 commit instant.
+// delayed = commit timing, but when bonds>=2 with
+// reachNow<3 it does NOT latch: delay-start logs once,
+// uncommitted AB behavior keeps courting/warming, and
+// the latch waits until a third candidate is known+
+// warm (trade, 'delayed-third-known') or the 14d
+// deadline arrives (lead, 'delayed-deadline-lead').
+// Third-known checked before deadline same-day.
+// Committed behavior identical to commit/guarded.
+// Prereg: evidence/2026-12-19/sim-delaythird-b-prereg.md.
+const SHAPEDELAY_DEADLINE_DAYS = 14;
 function shapeCommitMode() {
   const m = process.env.SHAPECOMMIT;
   return (m === 'commit' || m === 'urgency' || m === 'early' ||
-    m === 'guarded' || m === 'earlyguarded') ? m : null;
+    m === 'guarded' || m === 'earlyguarded' ||
+    m === 'delayed') ? m : null;
 }
 function shapeGuardedMode(mode) {
   return mode === 'guarded' || mode === 'earlyguarded';
@@ -1130,7 +1145,8 @@ function shapeCommitState(Game, ctx) {
   if (ctx && ctx.shapeCommit) return ctx.shapeCommit;
   const bonds = shapeBonds(Game);
   const leadLinks = charterCourtLeadLinks(Game);
-  let shape = null, reason = null;
+  const dayNow = (((Game.state || {}).scholar || {}).day | 0);
+  let shape = null, reason = null, waitedDays = null;
   let reachNow = null, candidateIds = null;
   const guardCheck = () => {
     candidateIds = shapeThirdCandidates(Game, ctx);
@@ -1150,6 +1166,32 @@ function shapeCommitState(Game, ctx) {
   } else if (mode === 'earlyguarded') {
     if (bonds >= 1 && leadLinks < 2) guardCheck();
     else if (leadLinks >= 2 && bonds < 2) { shape = 'lead'; reason = 'leadLinks>=2'; }
+  } else if (mode === 'delayed') {
+    if (bonds >= 2) {
+      candidateIds = shapeThirdCandidates(Game, ctx);
+      reachNow = bonds + candidateIds.length;
+      const delay = ctx ? ctx.shapeDelay : null;
+      if (reachNow >= 3) {
+        shape = 'trade'; reason = 'delayed-third-known';
+        waitedDays = delay ? dayNow - delay.startDay : 0;
+      } else if (delay && dayNow >= delay.deadlineDay) {
+        shape = 'lead'; reason = 'delayed-deadline-lead';
+        waitedDays = dayNow - delay.startDay;
+      } else if (!delay) {
+        // No latch: keep scouting/warming uncommitted.
+        const deadlineDay = dayNow + SHAPEDELAY_DEADLINE_DAYS;
+        if (ctx) {
+          ctx.shapeDelay = { startDay: dayNow, deadlineDay };
+          (ctx.shapeCommitLog = ctx.shapeCommitLog || []).push(
+            { day: dayNow, mode, type: 'delay-start', bonds,
+              leadLinks, reachNow, candidateIds, deadlineDay });
+        }
+        return null;
+      } else {
+        return null; // still waiting, third not warm yet
+      }
+    }
+    else if (leadLinks >= 2 && bonds < 2) { shape = 'lead'; reason = 'leadLinks>=2'; }
   } else { // early
     if (bonds >= 1 && leadLinks < 2) { shape = 'trade'; reason = 'early-bond'; }
     else if (leadLinks >= 2 && bonds < 2) { shape = 'lead'; reason = 'leadLinks>=2'; }
@@ -1158,15 +1200,19 @@ function shapeCommitState(Game, ctx) {
   const day = (((Game.state || {}).scholar || {}).day | 0);
   const st = { shape, day, bonds, leadLinks, mode, reason };
   const entry = { day, mode, type: 'commit', shape, bonds, leadLinks, reason };
-  if (shapeGuardedMode(mode)) {
-    // Every guarded commit entry is auditable, including
-    // leadLinks-lead (reach read at latch, perceived only).
+  if (shapeGuardedMode(mode) || mode === 'delayed') {
+    // Every guarded/delayed commit entry is auditable,
+    // including leadLinks-lead (reach read at latch,
+    // perceived only).
     if (reachNow == null) {
       candidateIds = shapeThirdCandidates(Game, ctx);
       reachNow = bonds + candidateIds.length;
     }
     st.reachNow = reachNow; st.candidateIds = candidateIds;
     entry.reachNow = reachNow; entry.candidateIds = candidateIds;
+    if (waitedDays != null) {
+      st.waitedDays = waitedDays; entry.waitedDays = waitedDays;
+    }
   }
   if (ctx) {
     ctx.shapeCommit = st;
@@ -6465,4 +6511,4 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS, restraintReleaseMode, currentCourtTargetId, RESTRAINTRELEASE_EXPIRY_DAYS, shapeCommitMode, shapeCommitActive, shapeCommitState, shapeUrgencyOn, shapeThirdCandidates, shapeGuardedMode, SHAPECOMMIT_URGENCY_MAX_TRIPS, SHAPECOMMIT_URGENCY_MAX_ATTEMPTS, SHAPECOMMIT_URGENCY_SPACING, SHAPECOMMIT_URGENCY_OPINION_FLOOR, SHAPECOMMIT_URGENCY_THROTTLE_DAYS };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS, restraintReleaseMode, currentCourtTargetId, RESTRAINTRELEASE_EXPIRY_DAYS, shapeCommitMode, shapeCommitActive, shapeCommitState, shapeUrgencyOn, shapeThirdCandidates, shapeGuardedMode, SHAPEDELAY_DEADLINE_DAYS, SHAPECOMMIT_URGENCY_MAX_TRIPS, SHAPECOMMIT_URGENCY_MAX_ATTEMPTS, SHAPECOMMIT_URGENCY_SPACING, SHAPECOMMIT_URGENCY_OPINION_FLOOR, SHAPECOMMIT_URGENCY_THROTTLE_DAYS };
