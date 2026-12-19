@@ -307,8 +307,9 @@ function armPlayed(pol, arm) {
   const pmod = require(path.join(__dirname, 'policies', pol + '.js'));
   return P.honorsArm(pmod[pol] || pmod, arm);
 }
-// A run is won when the game says so or it ended at the Table, won (the
-// probe's won reads state.won, which a Table win does not always set).
+// A run is won when the game says so (the probe's won is Game.won), or, for
+// runs recorded before 2026-12-18, when it ended at the Table, won: the
+// probe read state.won then, which nothing writes, so every won read false.
 const runWon = r => !!r.won || /^table-won/.test(r.runEnd || '');
 // Unknown, never met: why, and what was seen.
 function pending(note, metrics) { return { met: false, unknown: true, note, metrics }; }
@@ -448,7 +449,7 @@ function byLanding(results) {
     const P = out[r.policy] = out[r.policy] || { season: {}, region: {} };
     for (const [k, v] of [['season', (r.start || {}).season || '?'], ['region', (r.start || {}).region || '?']]) {
       const c = P[k][v] = P[k][v] || { runs: 0, lost: 0, won: 0, dayTotal: 0, leanRuns: 0 };
-      c.runs++; if (r.communityLost) c.lost++; if (r.won) c.won++; c.dayTotal += r.day || 0; if ((r.leanDays || 0) > 0) c.leanRuns++;
+      c.runs++; if (r.communityLost) c.lost++; if (runWon(r)) c.won++; c.dayTotal += r.day || 0; if ((r.leanDays || 0) > 0) c.leanRuns++;
     }
   }
   for (const P of Object.values(out)) for (const k of ['season', 'region']) for (const c of Object.values(P[k])) { c.meanDay = Math.round(c.dayTotal / c.runs); delete c.dayTotal; }
