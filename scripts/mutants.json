@@ -12943,6 +12943,58 @@
      "cmd": "scripts/test-playloop-dry-well.js"
     }
    ]
+  },
+  {
+   "id": "instruments-playloop-ask-row-closed-pressed",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13's busy-work audit): an Ask row closed for trust is not pressed (272 asks the card refused for trust)",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (ask && ask.ok === false) { bump(ctx, 'plAskRowClosed'); return { ok: false, refused: true, why: ask.why }; }",
+   "replace": "      // (row not read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-refusals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-ask-no-forgotten",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13's busy-work audit): a person's no to a task is remembered at the trust it was given",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (task !== 'rest') no[vid + ':' + task] = trustOf(vid);",
+   "replace": "    // (no forgotten)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-refusals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-ask-no-forever",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13's busy-work audit): once their trust has moved, the person who said no is asked again",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (k in no && no[k] === trustOf(vid)) { bump(ctx, 'plAskRefusedSkip'); return { ok: false, refused: true }; }",
+   "replace": "      if (k in no) { bump(ctx, 'plAskRefusedSkip'); return { ok: false, refused: true }; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-refusals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-stash-refusal-forgotten",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13's busy-work audit): a material the Stash refused (bone, 120 presses) is not offered again",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (k1 >= k0) { bump(ctx, 'plStashRefused'); refused[x.mat] = 1; continue; }",
+   "replace": "    if (k1 >= k0) { bump(ctx, 'plStashRefused'); continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-refusals.js"
+    }
+   ]
   }
  ]
 }

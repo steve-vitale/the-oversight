@@ -1001,10 +1001,15 @@ function stashHome(P, ctx) {
   let n = 0;
   for (const x of rows) {
     if (kg < cap * STASH_FRAC) break;
+    // A material the Stash refused once (bone: the stash keeps no place
+    // for it, w13's audit, 120 presses) is not offered again (plStashSkip).
+    // PL_STASH_REPRESS=1 is the old bot.
+    const refused = ctx.plStashNo || (ctx.plStashNo = {});
+    if (refused[x.mat] && process.env.PL_STASH_REPRESS !== '1') { bump(ctx, 'plStashSkip'); continue; }
     const k0 = (P.status() || {}).packKg || 0;
     P.donateMaterial(x.mat, x.units);
     const k1 = (P.status() || {}).packKg || 0;
-    if (k1 >= k0) { bump(ctx, 'plStashRefused'); continue; }
+    if (k1 >= k0) { bump(ctx, 'plStashRefused'); refused[x.mat] = 1; continue; }
     kg = k1; n++;
   }
   if (n) { bump(ctx, 'plStashHome'); ctx.plStashRows = (ctx.plStashRows || 0) + n; }
@@ -1183,12 +1188,34 @@ function releaseFoodAsks(G, P, ctx) {
 // The Game the staffing rules see: the real one, except that an ask is a press
 // of "Ask for help" on that person's card (P.havenPersonDo), refused when the
 // card refuses it. The rules read the result as they read assignTask's.
+// Refusals are read, not re-pressed (w13's busy-work audit: 272 asks the
+// card refused for trust, deadfall 135, cook 64, fish 45). The Ask row shows
+// "I don't take orders from strangers." while trust is under 20: a closed row
+// is not pressed (plAskRowClosed). A person who said no to a task is not
+// asked it again until their trust has moved (plAskRefusedSkip): the bot
+// remembers the trust it was refused at (ctx.plAskNo). PL_ASK_REPRESS=1 is
+// the old bot, which pressed every time.
 function askThroughCard(Game, P, ctx) {
   const G = Object.create(Game);
+  const repress = process.env.PL_ASK_REPRESS === '1';
+  let rows = null;
+  const row = (vid) => {
+    if (!rows) { rows = {}; for (const p of (P.havenPeople() || [])) rows[p.vid] = (p.acts || []).find(a => a.id === 'ask') || null; }
+    return rows[vid];
+  };
+  const trustOf = (vid) => (((P.st().village || {}).trust || {})[vid]);
+  const no = ctx.plAskNo || (ctx.plAskNo = {});
   G.assignTask = (vid, task) => {
+    if (!repress) {
+      const ask = row(vid);
+      if (ask && ask.ok === false) { bump(ctx, 'plAskRowClosed'); return { ok: false, refused: true, why: ask.why }; }
+      const k = vid + ':' + task;
+      if (k in no && no[k] === trustOf(vid)) { bump(ctx, 'plAskRefusedSkip'); return { ok: false, refused: true }; }
+    }
     bump(ctx, 'plStaffAsk');
     const r = P.havenPersonDo(vid, 'ask', task);
-    if (r && r.ok) { bump(ctx, 'plStaffAskOk'); return { ok: true }; }
+    if (r && r.ok) { bump(ctx, 'plStaffAskOk'); delete no[vid + ':' + task]; return { ok: true }; }
+    if (task !== 'rest') no[vid + ':' + task] = trustOf(vid);
     return { ok: false, refused: true, why: r && r.why };
   };
   return G;
