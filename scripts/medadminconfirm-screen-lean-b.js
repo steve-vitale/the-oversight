@@ -32,6 +32,12 @@ async function oneSeed(seed) {
       }
     }
   } catch (e) {}
+  if (process.env.CENSUS_ONLY === '1') {
+    return { seed, censusOnly: true,
+      censusBottles: cabinetCensus ? cabinetCensus.bottles : null,
+      censusKinds: cabinetCensus ? cabinetCensus.kinds : null,
+      qualified: false, lean: true, screenDays: 0 };
+  }
   let sickPD = 0, stashMatchPD = 0, lastDay = -1;
   const wrapped = Object.assign({}, competent, {
     daily: function (Gm, ctx) {
