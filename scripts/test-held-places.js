@@ -293,6 +293,19 @@ function stepOff(G, p) {
   ok('an unknown kind of beast is priced honestly ("It may hear you")', creep.priced || creep.why === 'It may hear you', creep.why);
   const od = fightA.odds || {};
   ok('the fight says what you can tell first: who is with you and whether you know how it fights', typeof od.allies === 'number' && typeof od.knows === 'boolean' && typeof od.combat === 'number' && (od.allies ? fightA.why.indexOf(od.allies + ' with you') === 0 : /^alone\b/.test(fightA.why)) && (od.knows === / · you know it$/.test(fightA.why)), fightA.why + ' ' + JSON.stringify(od));
+  {
+    // A wild one that wandered onto the held ground, first on the tile
+    // (holdout 73158 on 18abe05c3: "[held] actions TypeError ... reading
+    // 'p'"): the place's own choices are still priced against its holder.
+    const wild = (G.data.monsters || []).find(d => !d.titan && d.id !== mA.id && !(G.isTitan && G.isTitan(d.id)));
+    const wm = { id: wild.id, tx: A.x, ty: A.y, wave: 1, mx: 8, my: 8, hp: 10, maxHp: 10, stance: 'grazing', lostSight: 0 };
+    G.worldMonsters().unshift(wm);
+    const wn = [], cw = console.warn; console.warn = (...a) => { wn.push(a.join(' ')); };
+    let wa = [], aw = null;
+    try { aw = G.heldAlert('creep'); wa = G.heldHereActions() || []; } finally { console.warn = cw; G.worldMonsters().splice(G.worldMonsters().indexOf(wm), 1); }
+    const wc = wa.find(x => x.id === 'creep');
+    ok('a wanderer first on held ground: the creep is still priced against the holder, with no warning', G.playerMonster() === mA && wc && typeof wc.alert === 'number' && wc.alert > 0 && aw && aw.p === wc.alert && !wn.some(w => /\[held\]/.test(w)), JSON.stringify({ wc, aw, wn: wn.slice(0, 2) }));
+  }
   const tx = mA.tx, ty = mA.ty;
   for (let i = 0; i < 4; i++) G.wanderWorldMonsters();
   ok('the holder never wanders off its ground', mA.tx === tx && mA.ty === ty && G.worldMonsters().indexOf(mA) >= 0);

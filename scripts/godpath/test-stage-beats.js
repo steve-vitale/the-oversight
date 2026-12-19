@@ -12,7 +12,7 @@
 //   - a stage choice changes the roaming cap, and an unpayable one is refused
 //   - cohort spawns come from the cohort, inside the live pool
 //   - the season ledger never names the Table before day 90
-//   - wave 6 has a rung (wave-5 ledger bar) and spawns the network's pieces,
+//   - wave 6 airs on its calendar date and spawns the network's pieces,
 //     never its heart
 //   - every stage id in the data detects, and every cohort/prefer id exists
 //
@@ -126,20 +126,20 @@ const K = require('./lib');
   T.ok('and never names the table', !/table/i.test(led), led.slice(0, 120));
 
   T.section('wave 6 rung');
-  const keep = { st: Game.villageStandingTotal, we: Game.waveEngaged, lp: Game.waveLedgerPoints };
-  Game.villageStandingTotal = () => 999;
-  Game.waveEngaged = (w) => (w === 4 ? 1 : 0);
-  let p5 = 1;
-  Game.waveLedgerPoints = (w) => (w === 5 ? p5 : 99);
-  T.ok('wave-5 ledger short of its bar: wave 5', Game.unlockedWave() === 5, String(Game.unlockedWave()));
-  p5 = 2;
-  T.ok('wave-5 ledger at its bar: wave 6', Game.unlockedWave() === 6, String(Game.unlockedWave()));
+  // The exam calendar (Steve 2026-12-18): wave 6 airs by date, not on the
+  // wave-5 ledger (design changed on purpose; test-wave-calendar.js proves
+  // the dates). The day before its date the world is at wave 5.
+  const keepDay = Game.state.scholar.day;
+  Game.state.scholar.day = Game.waveCalendarDay(6) - 1;
+  T.ok('the day before wave 6\'s date: wave 5', Game.unlockedWave() === 5, String(Game.unlockedWave()));
+  Game.state.scholar.day = Game.waveCalendarDay(6);
+  T.ok('on its date: wave 6', Game.unlockedWave() === 6, String(Game.unlockedWave()));
   const wp = Game.monsterWavePool().map(m => m.id);
   T.ok('the network mast and limb are in the wild pool', wp.includes('network_tower') && wp.includes('network_limb'));
   T.ok('the network heart is not', !wp.includes('network_heart'));
   let six = 0; for (let i = 0; i < 400; i++) if (Game.spawnWaveTarget(Game.monsterWavePool()) === 6) six++;
   T.ok('wave-6 spawns happen, rarely (5-30%)', six >= 20 && six <= 120, String(six));
-  Game.villageStandingTotal = keep.st; Game.waveEngaged = keep.we; Game.waveLedgerPoints = keep.lp;
+  Game.state.scholar.day = keepDay;
 
   T.section('report');
   const rep = Game.stageBeatsReport();

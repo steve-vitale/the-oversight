@@ -345,7 +345,16 @@ const BASELINE = {
   // EAT 36, as do 7f44390c6, 6aa8ef435 and the tip. Measured twice,
   // identical. Only the failing kind moves; tolerance stays ±25%; no
   // assertion loosened.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 36, VISIT: 6, FORAGE: 13, SEEK: 12, HUNT: 41 },
+  // Re-pinned 2026-12-18 (the exam calendar, agent/w7-calendar, on purpose:
+  // Steve "Waves come by date"): wave 2 now airs on day 12 of this 30-day
+  // run whatever the kills, where the kills-only clock held it back, so the
+  // village meets the second draft (and the alien meddlers it brings) sooner.
+  // EAT 36 -> 25 is the only kind outside tolerance; WATER 57, FORAGE 14,
+  // SEEK 14, HUNT 46, LEAVE 1 stay inside; entries 90, maxTrust 76,
+  // trustedOpen 7. 2e20aad17 (the tree before the calendar) passes the
+  // previous pin. Measured twice, identical. Only the failing kind moves;
+  // tolerance stays ±25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 13, SEEK: 12, HUNT: 41 },
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];
