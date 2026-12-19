@@ -102,7 +102,10 @@
       const act = p.acts.find(a => a.id === ui.sub);
       if (!act || !act.opts) { ui.open = 'person'; return personCard(); }
       return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(act.label)} · ${esc(p.name)}</div>
-        <div class="pl-choices scroll">${act.opts.map(o => btn(`data-plh-do="${esc(act.id)}" data-arg="${esc(o.id)}"`, o.label, o.sub)).join('')}</div>
+        <div class="pl-choices scroll">${act.opts.map(o => (o.now
+          // what they already do: the state, drawn as text, not a button
+          ? `<div class="pl-choice pl-now" data-plh-now="${esc(o.id)}"><span>${esc(o.label)}</span><small>${esc(o.sub)}</small></div>`
+          : btn(`data-plh-do="${esc(act.id)}" data-arg="${esc(o.id)}"`, o.label, o.sub))).join('')}</div>
         ${foot('', '<button type="button" class="pl-text" data-plh="back">Back</button>')}</div>`;
     }
     const acts = p.acts.filter(a => a.ok !== false).concat(p.acts.filter(a => a.ok === false));

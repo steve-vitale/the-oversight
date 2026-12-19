@@ -12826,6 +12826,34 @@
     }
    ],
    "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" A standing ask is the person's work each day until the player changes it (w13 round 2, agreed with w9); coordinator 2026-12-18: \"A patroller's night part is the watch; it is not a trip.\""
+  },
+  {
+   "id": "ask-now-state-shown",
+   "area": "conversation",
+   "why": "the task a person already does each day is offered again as an open ask choice instead of the state \"Doing it each day\"",
+   "file": "src/js/havenLife.js",
+   "find": "opts: Object.entries(tasks).map(([tid, t]) => (standing && standing.task === tid && tid !== 'rest'",
+   "replace": "opts: Object.entries(tasks).map(([tid, t]) => (false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ask-now-state.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Make sure there's no busy work.\" Steve (DIRECTIVES): \"Decisions, not chores.\" The busy-work audit (w13 r3): 35% of forage asks re-asked a standing task and changed nothing."
+  },
+  {
+   "id": "ask-now-state-no-press",
+   "area": "conversation",
+   "why": "pressing the task they already do runs the ask again (a press that changes saved state and says \"already on it\")",
+   "file": "src/js/havenLife.js",
+   "find": "      if (now) return { ok: true, now: true, arg, why: now.sub };",
+   "replace": "      if (false) return { ok: true, now: true, arg, why: now.sub };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ask-now-state.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-18: \"Make sure there's no busy work.\" Steve (DIRECTIVES): \"Decisions, not chores.\" The busy-work audit (w13 r3): 35% of forage asks re-asked a standing task and changed nothing."
   }
  ]
 }

@@ -23,6 +23,7 @@
 //   - doesnt_show: people show as Haven knows them (displayName), trust as the game's own bands (trustTone), never numbers (code: havenPeople)
 //   - table_never_gates_on_godhood: the seat is offered exactly when tablePreview says it is ready; nothing here reads godhood (code: havenGatherings table)
 //   - standing_not_asked: the Table's seat and a located titan's verbs are standing rows at the fire, never an evening ask (Steve 2026-12-17: "It will get annoying if we ask them about the table every morning after it's available. Make it an option in haven once unlocked."); the classic keeps them in the Haven panel and the camp bar the same way (code: havenGatherings table, titan)
+//   - ask_now_is_state: on "Ask for help" the task a person already does each day (a standing ask) is shown as "Doing it each day", a state and not a press; pressing it through the engine runs nothing and reports {ok:true, now:true} (w13 r4, the busy-work audit; Steve 2026-12-18: "Make sure there's no busy work.") (code: havenPersonActs ask, havenPersonDo; playloop-haven.js personCard sub)
 // consumes:
 //   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
 //   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, reliefHuntPlan, aidRunnerPreview, monsterNoun, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo, storageBuildOffer, startStorageBuild
@@ -420,7 +421,13 @@
         const keeps = (G.state.village || {}).gardenKeeper === vid;
         const now = standing && tasks[standing.task] ? 'Each day: ' + tasks[standing.task].name.toLowerCase() : keeps ? 'Keeps the garden' : '';
         out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (Need 20+ trust.)' : '',
-          opts: Object.entries(tasks).map(([tid, t]) => ({ id: tid, label: `"${phr[tid] || t.name}"`, sub: (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : ''; } catch (e) { return ''; } })() })) });
+          // THE TASK THEY ALREADY DO (w13 r4, lead 2026-12-18 after the
+          // busy-work audit: 35% of forage asks re-asked a standing task and
+          // changed nothing): its choice is the honest state, "Doing it each
+          // day", not a press (now: true; playloop-haven.js draws it as text).
+          opts: Object.entries(tasks).map(([tid, t]) => (standing && standing.task === tid && tid !== 'rest'
+            ? { id: tid, label: `"${phr[tid] || t.name}"`, sub: 'Doing it each day', ok: false, now: true, why: '' }
+            : { id: tid, label: `"${phr[tid] || t.name}"`, sub: (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : ''; } catch (e) { return ''; } })() })) });
       } catch (e) { console.warn('[havenLife] ask', e && e.message); }
       if (comm.level !== 'none' && free) {
         const topics = [['goal', '"What do you want?"'], ['gossip', '"Heard anything?"'], ['village', '"How\'s everyone?"']];
@@ -454,6 +461,10 @@
       const act = this.havenPersonActs(vid).find(a => a.id === actId);
       if (!act) return { ok: false, why: 'not now' };
       if (act.ok === false) { if (act.why) this.say(act.why); return { ok: false, why: act.why }; }
+      // The task they already do is a state, not a press: nothing runs.
+      const now = act.opts && arg != null ? act.opts.find(o => String(o.id) === String(arg) && o.now) : null;
+      // ok: they are doing it (what assignTask's standing return says), and no time passes.
+      if (now) return { ok: true, now: true, arg, why: now.sub };
       L.acts[actId] = (L.acts[actId] || 0) + 1;
       if (actId === 'talk') return this.havenTalk(vid);
       if (actId === 'errand') { const st = G.villageQuestStatus(vid); const r = G.completeVillageQuest(vid, st && st.quest || G.state.scholar.activeQuest); return { ok: !!(r && r.ok), result: r }; }
