@@ -1313,3 +1313,20 @@ is the lead's, the acceptance is Steve's):
 - No bisect of the old skills-make-or-break slip; the merged tip meets the goal.
 - The sortie party's choice by fight skill and HP waits until the calendar
   waves settle.
+
+## Wood and the fire: no busy work (2026-12-18)
+
+Steve, verbatim, chat 2026-12-18, after the report that a muster stalled the
+woodlot and the hearth:
+
+> "Make sure there's no busy work. Haven wood must give an actual benefit to
+> keep fire going. Maybe that's what lets you use haven features etc."
+
+### What follows directly
+
+- No busy work: wood, fire and every Haven upkeep verb must be a decision with a
+  felt payoff, never a chore pressed for its own sake (with "Decisions, not chores.").
+- Keeping Haven's fire going must give an actual benefit.
+- Steve's suggestion, not yet a form: the fire may be what lets you use Haven's
+  features. The form (which features, how the fire gates them) is to be audited,
+  proposed and agreed with Steve before it is built.
