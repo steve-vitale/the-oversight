@@ -29,6 +29,7 @@
 //   - one_decision_not_presses: working a place's green is one choice (how long to stay); its yield is the real sweeps the time and the ground allow, not repeated presses (decisions-not-grind 2026-12-17)
 //   - what_to_take: a stay's second decision is what to take, everything green or the known greens only (Steve's Q5 (c), 2026-12-18); the known card shows only where the two differ (code: forageChoices, workGround)
 //   - promise_first: a choice says what it does before it is pressed (distance kept or closed, what the patch holds as far as you know, what the line is for), and a test holds each promise
+//   - whole_tradeoff: the whole stay's card counts the unfamiliar green it will take, to be sorted at camp (w13's busy-work audit, 2026-12-18; code: forageChoices, unfamiliarIn)
 //   - doesnt_show: an unknown animal's habits, an unknown plant's name and the wind's meaning to prey are not named until learned (Steve: "If you don't know, it doesn't show.")
 //   - no_free_steps: moving inside a place with an animal on it walks real microMove steps it answers (journeys.js areaPrepare, ledger C1 field-depth)
 //   - wind_from_engine_numbers: the wind multiplies the animal's notice rate by the engine's own approach factors (1.25 closing, 0.85 drifting); fallback until a calibration sets it (evidence/2026-12-16/field-depth)
@@ -501,6 +502,20 @@
     }
     return out;
   }
+  // Unfamiliar green cells under these patches' sweeps, each cell once
+  // (two patches' 3x3 sweeps can share a row).
+  function unfamiliarIn(qs) {
+    const t = G.playerTile(), d = detail(), seen = {};
+    let n = 0;
+    for (const q of qs) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const key = (q.cx + dx) + ',' + (q.cy + dy);
+      if (seen[key]) continue;
+      seen[key] = 1;
+      const k = cellKnowing(t, d, q.cx + dx, q.cy + dy);
+      if (k && !k.regrow && k.unknown) n++;
+    }
+    return n;
+  }
   function patchWords(q) {
     const bits = Object.keys(q.names).map(n => n);
     if (q.unknown) bits.push(q.unknown + ' unfamiliar');
@@ -602,7 +617,12 @@
         const w = workRead(n);
         if (w.sweeps < 2) continue;
         const cost = n === 1 ? 'The rest of the ' + w.now : 'The rest of the ' + w.now + ' and the next part';
-        out.push({ id: 'work:' + n, group: 'forage', label: 'Work the ground until ' + w.until, promise: cap('Time for about ' + w.sweeps + ' patches, best first'), risky: false, cost, info: { sweeps: w.sweeps, until: w.until, parts: n } });
+        // The whole stay takes the unfamiliar too (w13's busy-work audit,
+        // 2026-12-18: the card showed only half its tradeoff). Counted on
+        // the safe patches it works first, as many as the time allows.
+        const unk = unfamiliarIn(safe.slice(0, Math.min(w.sweeps, safe.length)));
+        const promise = unk ? 'About ' + w.sweeps + ' patches; ' + unk + ' unfamiliar to sort' : 'Time for about ' + w.sweeps + ' patches, best first';
+        out.push({ id: 'work:' + n, group: 'forage', label: 'Work the ground until ' + w.until, promise: cap(promise), risky: false, cost, info: { sweeps: w.sweeps, until: w.until, parts: n, unfamiliar: unk } });
         // WHAT TO TAKE (Steve's Q5 (c), 2026-12-18): the same stay, known
         // greens only, where the ground holds both what you know and what
         // you don't (otherwise the two cards would be the same).

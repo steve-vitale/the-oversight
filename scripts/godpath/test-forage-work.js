@@ -23,6 +23,11 @@
 //      card, known greens only; it takes only what you know is food and
 //      leaves the unfamiliar standing, even inside a patch; where it is all
 //      known (or all unknown) there is no second card
+//   8. the whole stay shows its whole tradeoff (w13's busy-work audit,
+//      2026-12-18: the known card said what it leaves, the whole stay did not
+//      say it takes the unfamiliar too): its promise counts the unfamiliar
+//      green it takes, to sort, each cell once, on the patches the time
+//      allows; where it is all known it says nothing of the kind
 // Usage: node scripts/godpath/test-forage-work.js [seed]
 'use strict';
 const K = require('./lib');
@@ -66,10 +71,10 @@ const T = K.reporter('Work the ground');
   T.ok('two or more safe patches: the place offers to work the ground', !!w, JSON.stringify((G.fieldChoices() || []).map(c => c.id)));
   const parts = G.DAY_PARTS || ['dawn', 'midday', 'dusk', 'night'];
   T.ok('its label names when you stop', !!w && w.label === 'Work the ground until ' + parts[(G.dayPart + 1) % 4], w && w.label);
-  T.ok('its promise says how many patches the time allows', !!w && /about 7 patches/.test(w.promise), w && w.promise);
+  T.ok('its promise says how many patches the time allows', !!w && /about 7 patches/i.test(w.promise), w && w.promise);
   T.ok('the promise is one short line (the phone card is one line tall)', !!w && w.promise.length <= 40, w && w.promise);
   const w2 = work(2);
-  T.ok('a longer stay is offered too, until the part after', !!w2 && w2.label === 'Work the ground until ' + parts[(G.dayPart + 2) % 4] && /about 15 patches/.test(w2.promise), w2 && (w2.label + ' / ' + w2.promise));
+  T.ok('a longer stay is offered too, until the part after', !!w2 && w2.label === 'Work the ground until ' + parts[(G.dayPart + 2) % 4] && /about 15 patches/i.test(w2.promise), w2 && (w2.label + ' / ' + w2.promise));
 
   // 2. One press works the place until the safe green is gone.
   {
@@ -95,7 +100,7 @@ const T = K.reporter('Work the ground');
     reset(many, 40);
     const part0 = G.dayPart;
     const w3 = work();
-    T.ok('near the part\'s end the promise is short', !!w3 && /about 2 patches/.test(w3.promise), w3 && w3.promise);
+    T.ok('near the part\'s end the promise is short', !!w3 && /about 2 patches/i.test(w3.promise), w3 && w3.promise);
     const r = G.fieldDo('work:1');
     T.ok('it stops when the day part turns', !!r && r.stop === 'time' && G.dayPart === part0 + 1, JSON.stringify(r) + ' part ' + G.dayPart);
     T.ok('its account says until when', !!r && new RegExp('^You work \\d+ patch(es)? until ' + parts[part0 + 1] + '\\.').test(r.line || ''), r && r.line);
@@ -177,14 +182,32 @@ const T = K.reporter('Work the ground');
     T.ok('its account says the green you know is worked', !!r && /The green you know here is worked\.$/.test(r.line || ''), r && r.line);
     // the contrast: the same ground, worked whole, takes the unfamiliar too
     reset(stand, PER); sow(mixedSow);
+    const wm = work();
+    T.ok('8. mixed ground: the whole stay says it takes the 16 unfamiliar, to sort', !!wm && wm.promise === 'About 7 patches; 16 unfamiliar to sort' && wm.info.unfamiliar === 16, wm && wm.promise);
     const rw = G.fieldDo('work:1');
+    T.ok('8. and it does: the stay\'s account sends the unknowns to camp', !!rw && /Sort the unknowns at camp\./.test(rw.line || ''), rw && rw.line);
     T.ok('control: working it whole takes the unfamiliar too', !!rw && rw.ok && plantCells() === 0, JSON.stringify(rw));
     // all known: the two cards would be the same, so there is one
     reset(stand, PER); sow(() => true);
     T.ok('all known: no second card', !!work() && !(G.fieldChoices() || []).some(c => /^known:/.test(c.id)));
+    T.ok('8. all known: the whole stay takes nothing to sort, and says nothing of it', !!work() && work().promise === 'Time for about 7 patches, best first' && !work().info.unfamiliar, work() && work().promise);
     reset(stand, PER); sow(() => false);
     T.ok('all unfamiliar: no second card', !!work() && !(G.fieldChoices() || []).some(c => /^known:/.test(c.id)));
     G.plantKnown = pk0;
+  }
+
+  // 8. The whole stay's count: all unfamiliar, each cell once, what the time allows.
+  {
+    reset(stand, PER);
+    const w8 = work();
+    T.ok('8. all unfamiliar: the whole stay counts all 27 cells, in one line', !!w8 && w8.promise === 'About 7 patches; 27 unfamiliar to sort' && w8.promise.length <= 40, w8 && w8.promise);
+    reset(stand, 2 * 17 + 1);
+    const w9 = work();
+    T.ok('8. near the part\'s end: only the patches the time allows (2 of 3)', !!w9 && w9.promise === 'About 2 patches; 18 unfamiliar to sort', w9 && w9.promise);
+    // two patches whose sweeps share a column: 15 cells, not 18
+    reset([[2, 2], [4, 2]], PER);
+    const w10 = work();
+    T.ok('8. patches that share cells count each cell once', !!w10 && w10.info.unfamiliar === 15 && plantCells() === 15, w10 && JSON.stringify([w10.promise, plantCells()]));
   }
 
   T.done();

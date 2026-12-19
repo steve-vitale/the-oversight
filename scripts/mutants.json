@@ -11553,8 +11553,8 @@
    "area": "food",
    "why": "the work card promise fits the one-line phone card",
    "file": "src/js/fieldChoices.js",
-   "find": "promise: cap('Time for about ' + w.sweeps + ' patches, best first'),",
-   "replace": "promise: cap('Best patch first, ' + patchWords(safe[0]) + '; time for about ' + w.sweeps + ' patches, or until it is picked clean. Ground to avoid is left alone'),",
+   "find": " unfamiliar to sort' : 'Time for about ' + w.sweeps + ' patches, best first';",
+   "replace": " unfamiliar to sort, wherever the time takes you; the rest of what is here' : 'Best patch first, ' + patchWords(safe[0]) + '; time for about ' + w.sweeps + ' patches, or until it is picked clean. Ground to avoid is left alone';",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"
@@ -13199,6 +13199,45 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "stay-unfamiliar-hidden",
+   "area": "food",
+   "why": "w10 2026-12-18 busy-work audit: the whole stay's card counts the unfamiliar it takes, to sort",
+   "file": "src/js/fieldChoices.js",
+   "find": "        const promise = unk ? 'About '",
+   "replace": "        const promise = false ? 'About '",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "stay-unfamiliar-all-patches",
+   "area": "food",
+   "why": "w10 2026-12-18 busy-work audit: the count is on the patches the time allows",
+   "file": "src/js/fieldChoices.js",
+   "find": "unfamiliarIn(safe.slice(0, Math.min(w.sweeps, safe.length)))",
+   "replace": "unfamiliarIn(safe)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "stay-unfamiliar-double-count",
+   "area": "food",
+   "why": "w10 2026-12-18 busy-work audit: patches that share cells count each cell once",
+   "file": "src/js/fieldChoices.js",
+   "find": "      if (seen[key]) continue;",
+   "replace": "      if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
     }
    ]
   }
