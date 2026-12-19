@@ -474,6 +474,32 @@
       const s = this.regionPeople().scavenge;
       return (s && s.length) ? s : SCAVENGED;
     },
+    // CABINETPOOL (sim-cabinet-b, opt-in CABINETPOOL=1): a ruin/building
+    // tile is a cluster of dwellings, but the cabinet roll fired once per
+    // TILE — one 8% throw for every house in the node, so a village's
+    // whole medicine pool was E[doses]=0.24 (meddepart: 3 searches, 0
+    // doses, every cabinet empty). Flag on: 8 dwellings each roll the
+    // same canon 8% (the existing roll is dwelling #1, untouched); the
+    // 7 extra rolls here draw from an independent stream hashed from
+    // (worldSeed, x, y), so genMap/beyondTile RNG streams never shift
+    // and flag-on maps differ only by appended medicine loot. Absent/=0:
+    // no rolls, no writes — exact current behavior. Cache tiles never
+    // call this (a stash is not a house; no rare roll by design).
+    cabinetPoolOn() {
+      try { return typeof process !== 'undefined' && process.env && process.env.CABINETPOOL === '1'; } catch (e) { return false; }
+    },
+    cabinetPoolExtra(worldSeed, x, y, rareLoot) {
+      if (!this.cabinetPoolOn() || !rareLoot || !rareLoot.length) return [];
+      let h = (((worldSeed >>> 0) || 1) ^ 0xcab17e57) >>> 0;
+      h = Math.imul(h ^ (x >>> 0), 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+      h = Math.imul(h ^ (y >>> 0), 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+      const R = this.mulberry32((h >>> 0) || 1);
+      const out = [];
+      for (let i = 0; i < 7; i++) {
+        if (R() < 0.08) out.push(rareLoot[Math.floor(R() * rareLoot.length)].id);
+      }
+      return out;
+    },
     // scavengeItem(id): any scavenge definition — this region first, then
     // every region (old saves, a region change), then the legacy pool.
     scavengeItem(id) {
@@ -11489,6 +11515,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const rareLoot = scav.filter(x => x.rare);
         for (let i = 0; i < nLoot; i++) tiles[ry3][rx3].loot.push(commonLoot[Math.floor(R() * commonLoot.length)].id);
         if (R() < 0.08 && rareLoot.length) tiles[ry3][rx3].loot.push(rareLoot[Math.floor(R() * rareLoot.length)].id);
+        // CABINETPOOL: dwellings #2-8 of the cluster roll their own
+        // cabinets (independent stream; R above never shifts).
+        for (const id of this.cabinetPoolExtra(worldSeed, rx3, ry3, rareLoot)) tiles[ry3][rx3].loot.push(id);
       }
       // stock: rich ground gives more pulls. number of times depends on the biome and landing zone.
       // (computed inline — this.map doesn't exist yet during gen)
@@ -12191,6 +12220,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             tile.loot.push(common[Math.floor(R() * common.length)].id);
           }
           if (R() < 0.08 && rare.length) tile.loot.push(rare[Math.floor(R() * rare.length)].id);
+          // CABINETPOOL: same per-dwelling rolls for beyond buildings.
+          for (const id of this.cabinetPoolExtra(seed, x, y, rare)) tile.loot.push(id);
         }
       }
       m.beyond[k] = tile;
