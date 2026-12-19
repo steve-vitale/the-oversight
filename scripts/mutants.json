@@ -13240,6 +13240,58 @@
      "cmd": "scripts/godpath/test-forage-work.js"
     }
    ]
+  },
+  {
+   "id": "ready-worn-offered",
+   "area": "prey",
+   "why": "w10 2026-12-18 busy-work audit: Ready the X shows only when the press changes what is in hand",
+   "file": "src/js/fieldChoices.js",
+   "find": "      if (handAfter(slot, it.itemId, stow) === handNow()) return;",
+   "replace": "      if (false) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "ready-like-for-like",
+   "area": "prey",
+   "why": "w10 2026-12-18 busy-work audit: readying the twin of a worn weapon is no choice",
+   "file": "src/js/fieldChoices.js",
+   "find": "      if (((s.equipped || {})[slot] || {}).itemId === it.itemId) return;",
+   "replace": "      if (((s.equipped || {})[slot] || {}).itemId === '__none__') return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "ready-stow-off",
+   "area": "prey",
+   "why": "w10 2026-12-18 busy-work audit: a ranged weapon readied behind a blade stows the blade, and says so",
+   "file": "src/js/fieldChoices.js",
+   "find": "      const stow = slot === 'ranged' && ",
+   "replace": "      const stow = false && ",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "ready-stow-unrun",
+   "area": "prey",
+   "why": "w10 2026-12-18 busy-work audit: the stow press puts the readied weapon in hand",
+   "file": "src/js/fieldChoices.js",
+   "find": "          if (on && also === 'stow'",
+   "replace": "          if (false && also === 'stow'",
+   "checks": [
+    {
+     "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
   }
  ]
 }

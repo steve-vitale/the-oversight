@@ -30,6 +30,7 @@
 //   - what_to_take: a stay's second decision is what to take, everything green or the known greens only (Steve's Q5 (c), 2026-12-18); the known card shows only where the two differ (code: forageChoices, workGround)
 //   - promise_first: a choice says what it does before it is pressed (distance kept or closed, what the patch holds as far as you know, what the line is for), and a test holds each promise
 //   - whole_tradeoff: the whole stay's card counts the unfamiliar green it will take, to be sorted at camp (w13's busy-work audit, 2026-12-18; code: forageChoices, unfamiliarIn)
+//   - worn_is_no_choice: "Ready the X" shows only when the press would change what is in hand; a ranged weapon readied behind a blade in hand stows the blade (code: weaponChoices, handAfter, fieldDo 'ready')
 //   - doesnt_show: an unknown animal's habits, an unknown plant's name and the wind's meaning to prey are not named until learned (Steve: "If you don't know, it doesn't show.")
 //   - no_free_steps: moving inside a place with an animal on it walks real microMove steps it answers (journeys.js areaPrepare, ledger C1 field-depth)
 //   - wind_from_engine_numbers: the wind multiplies the animal's notice rate by the engine's own approach factors (1.25 closing, 0.85 drifting); fallback until a calibration sets it (evidence/2026-12-16/field-depth)
@@ -308,6 +309,17 @@
     }
     return { id: 'strike', label: verb, promise: why + ' · in reach', risky, cost: '100 kcal' };
   }
+  // What is in hand now, and what would be after wearing itemId in slot
+  // (stow: the melee slot emptied too). The hand reads melee, then ranged,
+  // then the old weapon slot (equippedWeapon, outside a fight).
+  function handNow() { try { return (G.equippedWeapon() || {}).itemId || null; } catch (e) { warn('hand', e); return null; } }
+  function handAfter(slot, itemId, stow) {
+    const eq = Object.assign({}, G.state.scholar.equipped || {});
+    eq[slot] = { itemId };
+    if (stow) delete eq.melee;
+    const w = eq.melee || eq.ranged || eq.weapon;
+    return (w && w.itemId) || null;
+  }
   // A weapon in the pack, or a bow worn behind a melee weapon: ready it.
   function weaponChoices(a, r) {
     const out = [];
@@ -326,7 +338,18 @@
       if (rng <= curR && !(r.known && !(def.method || []).includes(curM))) return;
       let slot = 'weapon';
       try { slot = (S.equipment && S.equipment.slotForItem(idef)) || 'weapon'; } catch (e) { warn('slot', e); }
-      out.push({ id: 'ready:' + i + ':' + slot, label: 'Ready the ' + String(idef.name).toLowerCase(), promise: 'Reaches ' + rng + (rng === 1 ? ' pace.' : ' paces.') });
+      // A worn item is no choice (w13's busy-work audit, 2026-12-18: "Ready
+      // the phase sling" stayed on the card with the sling worn, and 96% of
+      // its presses changed nothing). The hand reads melee before ranged
+      // (equippedWeapon), so a ranged weapon readied behind a blade in hand
+      // would change nothing in hand: readying it stows the blade (the same
+      // press "Hunt with the bow" makes), and the card says so. Offered only
+      // when the press would change what is in hand.
+      if (((s.equipped || {})[slot] || {}).itemId === it.itemId) return; // like for like: nothing changes
+      const stow = slot === 'ranged' && !!(s.equipped || {}).melee;
+      if (handAfter(slot, it.itemId, stow) === handNow()) return;
+      const away = stow ? '; the ' + String(s.equipped.melee.name || 'weapon in hand').toLowerCase() + ' to your pack.' : (rng === 1 ? ' pace.' : ' paces.');
+      out.push({ id: 'ready:' + i + ':' + slot + (stow ? ':stow' : ''), label: 'Ready the ' + String(idef.name).toLowerCase(), promise: 'Reaches ' + rng + (stow ? ' paces' : '') + away });
     });
     // Bare-handed with a blade or club in the pack: the grid let you take it
     // in hand. Offered only where it is surely better (huntAnimal): big game
@@ -717,7 +740,7 @@
     if (busy()) return { ok: false, why: 'not now' };
     const ch = findChoice(id);
     if (!ch) return { ok: false, why: 'not offered' };
-    const [head, rest, slot] = id.split(':');
+    const [head, rest, slot, also] = id.split(':');
     const xy = (rest || '').split(',').map(Number);
     try {
       switch (head) {
@@ -732,7 +755,10 @@
           const want = it && it.itemId;
           G.equip(+rest, slot || 'weapon');
           const worn = (G.state.scholar.equipped || {})[slot || 'weapon'];
-          return { ok: !!(want && worn && worn.itemId === want), ran: 'equip' };
+          const on = !!(want && worn && worn.itemId === want);
+          // readied behind a blade in hand: the blade goes to the pack
+          if (on && also === 'stow' && (G.state.scholar.equipped || {}).melee) G.unequip('melee');
+          return { ok: on && handNow() === want, ran: 'equip' };
         }
         case 'unready': { G.unequip(rest); return { ok: true, ran: 'unequip' }; }
         case 'snare': return { ok: G.setTrap('snare') != null, ran: 'setTrap' };
