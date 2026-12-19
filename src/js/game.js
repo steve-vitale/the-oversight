@@ -24839,7 +24839,43 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let seeds = [];
       // Best food per bed-day first (what you know), then the quickest.
       try { seeds = (this.sowOptions() || []).slice().sort((a, b) => (!!a.notFood - !!b.notFood) || ((b.perDay ?? -1) - (a.perDay ?? -1)) || ((a.growthDays || 0) - (b.growthDays || 0))); } catch (e) { console.warn('[garden] seeds', e); }
-      return { status: gs, choices, seeds, keepers, keeper: v.gardenKeeper || null };
+      // THE HONEST CARD (w13 2026-12-18): what a bed is worth, by the garden
+      // magic the player knows of, the glass and the season (gardenBedWorth,
+      // gardenOutlook), on the choices it decides: the best known seed on Sow,
+      // a plain bed's little on New bed, what a light is for on Glaze.
+      let outlook = null, best = null;
+      try {
+        outlook = this.gardenOutlook();
+        // The magic counts where it brings the crop in inside the sowing
+        // horizon (in the cold outside glass it waits for the spring).
+        const horizon = (this.data.gardening || {}).sowHorizonDays || 120;
+        for (const o of seeds) {
+          if (o.notFood || o.guided) continue;
+          const w = this.gardenBedWorth(o.pid, o.form), val = this.gardenSowValue(o.pid, o.form);
+          const withMagic = !!(w.magic && w.magic.ripeIn <= horizon && w.magic.kcal > (o.kcalHarvest || 0));
+          const k = withMagic ? w.magic.kcal : (o.kcalHarvest || 0);
+          // best by food a day to the first harvest, as the seeds are sorted
+          const rate = k / Math.max(1, withMagic ? w.magic.ripeIn : (Number.isFinite(val.ripeIn) ? val.ripeIn : Infinity));
+          if (!best || rate > best.rate) best = { o, w, k, rate, withMagic, plainPerLabour: val.laborDays > 0 ? (o.kcalHarvest || 0) / val.laborDays : 0 };
+        }
+        const who = this.gardenMagicWho(outlook.magic);
+        for (const c of choices) {
+          if (c.id === 'sow' && best) c.note = `Best: ${best.o.name}, a harvest worth ${this.gardenForageWords(best.k, best.w.forageDay)}${best.withMagic ? ` with ${who} magic` : ''}`;
+          if (c.id === 'make' && !outlook.magic) c.note = 'Without garden magic a bed gives little';
+          if (c.id === 'glaze') c.note = outlook.magic ? `Under it ${who} garden magic grows in the cold` : 'Nothing grows under it without garden magic';
+        }
+      } catch (e) { console.warn('[garden] outlook', e); }
+      // Worth sowing: the best seed's plain harvest pays its labour at least
+      // a forage day a person-day (the bar a resident sows by without magic,
+      // gardenSowChoice), or garden magic the player knows brings it on.
+      const sowWorth = best ? best.plainPerLabour / Math.max(1, best.w.forageDay) : 0;
+      const sowMagic = !!(best && best.withMagic);
+      // The card comes up by itself only for a decision (playloop.js gardenCard):
+      // a ripe bed, a dead bed to clear, weeds with nobody keeping the beds, or
+      // an empty bed and seed worth sowing. A plain bed that would give little
+      // waits for the Garden action.
+      const raise = !!(gs.ripe || gs.dead || (gs.needsTend && !v.gardenKeeper) || (gs.empty && seeds.length && (sowMagic || sowWorth >= 1)));
+      return { status: gs, choices, seeds, keepers, keeper: v.gardenKeeper || null, outlook, sowWorth, sowMagic, raise };
     },
     // gardenDo(id, arg): run a garden choice (the classic gardenTap's calls).
     gardenDo(id, arg) {
@@ -24865,10 +24901,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // know the plant, and how often.
     gardenSeedNote(o, units) {
       const bits = [`2 of ${units}`, o.ripeDay != null ? `ripe on day ${o.ripeDay}` : 'the cold kills it before it ripens'];
-      if (o.kcalHarvest) bits.push(`about ${o.kcalHarvest} kcal a harvest`);
+      // Against a day's foraging, and with the garden magic the player knows
+      // of (under glass when the bed it goes in is): gardenBedWorth.
+      let w = null;
+      try { w = this.gardenBedWorth ? this.gardenBedWorth(o.pid, o.form) : null; } catch (e) { console.warn('[garden] worth', e); }
+      if (o.kcalHarvest) bits.push(`about ${o.kcalHarvest} kcal a harvest${w ? ', ' + this.gardenForageWords(o.kcalHarvest, w.forageDay) : ''}`);
       bits.push(o.singleHarvest ? 'replant after' : `again every ${o.regrowDays} days`);
       if (o.longWait) bits.push('a long wait');
       if (o.notFood) bits.push('not food');
+      if (w && w.magic) {
+        const m = w.magic, today = (this.state.scholar || {}).day || 0;
+        bits.push(`with ${this.gardenMagicWho(m)} magic${w.glass ? ' under glass' : ''}: ` + (Number.isFinite(m.ripeIn)
+          ? `ripe on day ${today + m.ripeIn}${o.guided || o.notFood ? '' : ', ' + this.gardenForageWords(m.kcal, w.forageDay)}`
+          : 'the cold stops it'));
+      }
       return bits.join(' · ');
     },
 
