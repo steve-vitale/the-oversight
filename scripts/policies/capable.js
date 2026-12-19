@@ -1348,6 +1348,61 @@ function deliverCapstoneIfLast(Game, ctx, missing) {
   }
   return false;
 }
+// CAPSTONE WORK (w5's r4 Table oracle, 2026-12-18: 4 of 8 fight-averse
+// sittings were lesser seats short only of the capstone; the bot delivered
+// one only when it was already ready). When the full seat wants nothing but
+// the capstone, the bot works toward a non-combat one, whichever its state
+// is closer to, read from the game's own capstone read
+// (ladderCapstoneReady) and Haven's links:
+//   feast_embassy: steps = no bundle feast yet (1) + live stage under 3 (1);
+//     the bundle is bought out at Haven (feastBundleBuyOut, 8,000 kcal, the
+//     Haven row) when the pantry keeps CAPSTONE_KEEP_DAYS after paying;
+//   trade_charter: steps = trade bonds short of 3 + the charter not sealed
+//     (1) + scale short of national (1); the bot courts trade peers
+//     (competent's tradePeerVerb reads ctx.capCapstoneWork) and the court's
+//     trade beat is answered 'sign' (competent COURT_ANSWERS).
+// A tie goes to the feast. holdsForFullSeat holds the lesser seat while the
+// target is at most CAPSTONE_HOLD_STEPS away. CAPABLE_CAPSTONE_WORK=0 is the
+// old bot.
+const CAPSTONE_KEEP_DAYS = 8, CAPSTONE_BUYOUT_KCAL = 8000, CAPSTONE_HOLD_STEPS = 1;
+function capstoneOnly(missing) { return missing.length > 0 && missing.every(m => /capstone/.test(m)); }
+function capstoneTarget(Game) {
+  if (typeof Game.ladderCapstoneReady !== 'function') return null;
+  const live = r => r && r.reason !== 'delivered' && r.reason !== 'unknown-capstone' && r.reason !== 'read-error';
+  const out = [];
+  const f = Game.ladderCapstoneReady('feast_embassy');
+  if (live(f)) out.push({ kind: 'feast_embassy', steps: (f.bundle ? 0 : 1) + ((f.stage | 0) >= (f.needStage || 3) ? 0 : 1), rd: f });
+  const t = Game.ladderCapstoneReady('trade_charter');
+  if (live(t)) {
+    let bonds = 0;
+    try { bonds = Game._peerLinks ? Game._peerLinks('trade').length : 0; } catch (e) { bonds = 0; }
+    const sealed = (t.charteredLinks | 0) > 0;
+    out.push({ kind: 'trade_charter', steps: (sealed ? 0 : Math.max(0, 3 - bonds) + 1) + (t.reason === 'scale-short' ? 1 : 0), rd: t, bonds });
+  }
+  if (!out.length) return null;
+  return out.sort((a, b) => a.steps - b.steps || (a.kind === 'feast_embassy' ? -1 : 1))[0];
+}
+function buyBundle(Game, ctx) {
+  if (typeof Game.feastBundleBuyOut !== 'function') return false;
+  let pk = 0, pd = 0;
+  try { pk = Game.pantryKcal ? Game.pantryKcal() : 0; pd = Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : 0; } catch (e) { note(ctx, 'buyBundle pantry: ' + e.message); return false; }
+  const per = pd > 0 ? pk / pd : 0;
+  if (!(per > 0) || pk < CAPSTONE_BUYOUT_KCAL || (pk - CAPSTONE_BUYOUT_KCAL) / per < CAPSTONE_KEEP_DAYS) { bump(ctx, 'capCapstoneBuyoutShort'); return false; }
+  const r = Game.feastBundleBuyOut();
+  if (r && r.ok) { bump(ctx, 'capCapstoneBuyout'); return true; }
+  bump(ctx, 'capCapstoneBuyoutRefused');
+  return false;
+}
+function workCapstone(Game, ctx, missing) {
+  ctx.capCapstoneWork = null;
+  if (process.env.CAPABLE_CAPSTONE_WORK === '0' || !capstoneOnly(missing)) return null;
+  const tg = capstoneTarget(Game);
+  if (!tg || tg.rd.ready) return tg;
+  ctx.capCapstoneWork = tg.kind;
+  bump(ctx, 'capCapstoneWork_' + tg.kind);
+  if (tg.kind === 'feast_embassy' && !tg.rd.bundle) buyBundle(Game, ctx);
+  return tg;
+}
 // holdsForFullSeat: wait for the full seat only when it is realistically
 // within reach inside the horizon: everything but the late waves and the
 // capstone is done, the late-wave work has visibly started (a wave-5
@@ -1365,7 +1420,11 @@ function holdsForFullSeat(Game, pv, missing) {
   const w5 = /only (\d+) of 2 different wave-5/.exec(missing.join(';'));
   const vets = livingVeterans(Game);
   if (w5) return +w5[1] >= 1 || vets >= 2;
-  return vets >= 1; // only the capstone is missing and none is ready yet: a second veteran is one fight away
+  if (vets >= 1) return true; // only the capstone is missing and none is ready yet: a second veteran is one fight away
+  // A non-combat capstone within CAPSTONE_HOLD_STEPS (capstoneTarget).
+  if (process.env.CAPABLE_CAPSTONE_WORK === '0' || !capstoneOnly(missing)) return false;
+  const tg = capstoneTarget(Game);
+  return !!(tg && tg.steps <= CAPSTONE_HOLD_STEPS);
 }
 // GREEDY (CAPABLE_GREEDY=1, diagnosis-endgame 2026-10-15): Steve's Overtime
 // is "a cost- but also an opportunity for the truly powerful". The default
@@ -1424,6 +1483,7 @@ function tableRoad(Game, ctx) {
         // What the full seat still wants, as the invitation prints it.
         const missing = String(pv.fullShortfall || '').replace(/^[^:]*:\s*/, '').replace(/\.$/, '').split(';').map(x => x.trim()).filter(Boolean);
         let seatKind = pv.seat;
+        if (pv.ready && !pv.fullReady) workCapstone(Game, ctx, missing);
         if (pv.ready && !pv.fullReady && deliverCapstoneIfLast(Game, ctx, missing)) {
           try { seatKind = (Game.tablePreview() || pv).seat; } catch (e) { note(ctx, 'tableRoad preview: ' + e.message); }
         }
@@ -1971,4 +2031,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };

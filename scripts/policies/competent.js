@@ -1076,7 +1076,10 @@ function retendLinks(Game, ctx) {
 // plus the engine courtshipDeclined stamp). Best peer =
 // highest opinion, tie by id. Prereg:
 // evidence/2026-12-06/journey-scale-r337-prereg.md.
-function tradePeerOn() { return process.env.TRADEPEER === '1'; }
+// capable's capstone work (capable.js workCapstone) turns it on for a run
+// whose full seat wants only the capstone and whose closer one is the
+// trade charter (ctx.capCapstoneWork).
+function tradePeerOn(ctx) { return process.env.TRADEPEER === '1' || !!(ctx && ctx.capCapstoneWork === 'trade_charter'); }
 // CHARTERCOURT=1 (sim-chartercourt-b 2026-12-12, opt-in,
 // default OFF): early third-fire courtship. TRADEPEER's
 // regional+ gate opens d29-35, after the lead road has
@@ -1149,7 +1152,7 @@ function tradePeerEligible(Game, ctx) {
 }
 
 function tradePeerVerb(Game, ctx) {
-  if (!tradePeerOn()) return null; // zero reads when off
+  if (!tradePeerOn(ctx)) return null; // zero reads when off
   ctx = ctx || {};
   try {
     ctx.tradePeerChecks = (ctx.tradePeerChecks || 0) + 1;
@@ -6215,6 +6218,7 @@ module.exports.counterPlay = counterPlay; // playloop.js staffHaven
 module.exports.workWater = workWater; // playloop.js staffHaven
 module.exports.hearthShort = hearthShort;
 module.exports.cisternLow = cisternLow;
+module.exports._tradePeerOn = tradePeerOn; // test-capable-capstone-work.js
 module.exports.HEARTH_WOOD_HANDS = HEARTH_WOOD_HANDS;
 module.exports.COOK_ASK_KCAL = COOK_ASK_KCAL;
 module.exports.assignAnother = assignAnother;

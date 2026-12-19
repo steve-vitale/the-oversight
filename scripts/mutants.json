@@ -13446,6 +13446,84 @@
      "cmd": "scripts/test-playloop-refusals.js"
     }
    ]
+  },
+  {
+   "id": "instruments-capable-capstone-work-unwired",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5's r4 Table oracle): tableRoad works toward a capstone when the full seat wants only it",
+   "file": "scripts/policies/capable.js",
+   "find": "        if (pv.ready && !pv.fullReady) workCapstone(Game, ctx, missing);",
+   "replace": "        // (no capstone work)",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-capstone-work.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-capstone-no-buyout",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5's r4 Table oracle): the feast bundle is bought out at Haven when it is the step the feast embassy lacks",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (tg.kind === 'feast_embassy' && !tg.rd.bundle) buyBundle(Game, ctx);",
+   "replace": "  // (no buy-out)",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-capstone-work.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-capstone-always-feast",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5's r4 Table oracle): the capstone worked toward is the closer one, a tie to the feast",
+   "file": "scripts/policies/capable.js",
+   "find": "  return out.sort((a, b) => a.steps - b.steps || (a.kind === 'feast_embassy' ? -1 : 1))[0];",
+   "replace": "  return out[0];",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-capstone-work.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-capstone-buyout-starves",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5's r4 Table oracle): the buy-out leaves the pantry CAPSTONE_KEEP_DAYS of food",
+   "file": "scripts/policies/capable.js",
+   "find": "pk < CAPSTONE_BUYOUT_KCAL || (pk - CAPSTONE_BUYOUT_KCAL) / per < CAPSTONE_KEEP_DAYS)",
+   "replace": "pk < CAPSTONE_BUYOUT_KCAL)",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-capstone-work.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-capstone-no-hold",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5's r4 Table oracle): the lesser seat is held while a non-combat capstone is one step away",
+   "file": "scripts/policies/capable.js",
+   "find": "  return !!(tg && tg.steps <= CAPSTONE_HOLD_STEPS);",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-capstone-work.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-tradepeer-capstone-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5's r4 Table oracle): competent courts trade peers for a run whose capstone target is the trade charter",
+   "file": "scripts/policies/competent.js",
+   "find": "function tradePeerOn(ctx) { return process.env.TRADEPEER === '1' || !!(ctx && ctx.capCapstoneWork === 'trade_charter'); }",
+   "replace": "function tradePeerOn(ctx) { return process.env.TRADEPEER === '1'; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-capstone-work.js"
+    }
+   ]
   }
  ]
 }
