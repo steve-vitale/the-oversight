@@ -208,3 +208,13 @@ remain CAPDAMP's cleanest marginal metric.
   d75 empty first seen, voiced d76; census d74 already
   empty) — future absolute empty-lag=0 organic bars
   must price dawn/census offset or judge at dawn.
+
+Post-run note: rebased onto master c15396ea0 (courtprice-b
++ askwarm-b merged during this arm); proof re-run 8/8
+green post-rebase. Disclosure: sim-askwarm-b (Loop B,
+merged mid-arm) used band 276101-276116, overlapping
+this arm's organic 276101-108 — at prereg time the band
+was whole-token grep-free and live claims named no seed
+bands; overlap is cross-arm seed reuse on a different
+substrate/question, disclosed here, verdict unaffected
+(identity/spam/truth bars are within-arm paired).
