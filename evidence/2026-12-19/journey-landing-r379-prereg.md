@@ -170,7 +170,25 @@ Reachable / fun / winnable for landing, plain words. No
 convergence claim from this leg.
 
 ## Metric review (filled after the run)
-- (pending)
+- Full verdicts: evidence/2026-12-19/journey-landing-r379.md.
+- M-PR1 0, M-PR2 0 scoped.
+- Diagnostic: Hassan death does not reproduce under
+  current defaults; r375 autopsy numbers proven d27
+  successor-snapshot artifact; eating path works in
+  replay; no src change. deathTrace + snapDay/deathBody
+  stamp landed as instrument.
+- Q1 NOT GO on Q3 outcome-derail (1/3) + Q5. All Q1
+  stay-green watches PASS: scholar deaths 0, starvation
+  0, zero-DMG refused 0, R66 NOT-HUNGRY.
+- Q2 binding 0.0% (0/9) PASS.
+- Q3 supply 3/127, menu PASS, outcome FAIL 1/3 (flip).
+- Q4 literal bars PASS 0/10, speak_back leak 0;
+  interpreter 1/1 present.
+- Q5 double-goodbye 6/21 + buried 9/21 FAIL, eleventh
+  band; smiling-on-grief 0 clear.
+- Q6-roster (a) unexplained 0 PASS, (b) silent 0 PASS
+  with exile path walked (2 voiced exiles 280106).
+  People FAIL. Telemetry quiet, baseline not rolled.
 
 ## Tooling
 Driver: scripts/journey-landing-r379-20261219.js (r375
