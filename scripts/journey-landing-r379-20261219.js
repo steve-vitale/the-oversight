@@ -4489,8 +4489,14 @@ async function runSeed(seed) {
         const p = (Game.state.village && Game.state.village.pantry) || [];
         pantryEdible = Math.round(p.reduce((t, i) => t + (i.units || i.count || 0) * (i.kcalEach || i.kcal || 0), 0));
       } catch (e) {}
+      // R379: stamp WHICH snapshot these fields came from (r375 Hassan:
+      // autopsy fields were the d27 successor snap, death was d25) and
+      // attach the death-moment body from deathTrace when present.
+      const _dt = (typeof deathTrace !== 'undefined' ? deathTrace : [])
+        .filter(r => r.fn === 'playerDeath' && r.before && r.before.day === d.day);
       starvAutopsies.push({
         who: d.who, day: d.day, cause: d.cause,
+        snapDay: snap.day, deathBody: _dt.length ? _dt[_dt.length - 1].before : null,
         loc: snap.loc, scholarKcal: snap.scholarKcal, packKcal: snap.packKcal,
         pantryEdible, pop: snap.pop,
         seriesTail: series.slice(-3).map(x => ({ day: x.day, scholarKcal: x.scholarKcal, pantryKcal: x.pantryKcal, loc: x.loc })),
