@@ -34411,6 +34411,156 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return false;
     },
 
+    // MEDADMIN (sim-medadmin-b, opt-in MEDADMIN=1): deposited medicine
+    // was never administered when no duty holder existed (cabinet
+    // 253187: antibiotics + wound fever, no eligible villager any
+    // day), ease kinds were never given at all, and only the single
+    // sickest patient was ever attempted. Flag on: a deterministic
+    // administration pass over ALL sick villagers runs before
+    // tenders tend — duty holder, else eligible/occupation medic at
+    // Haven, else any healthy villager at Haven reads the label and
+    // hands the dose over (folk-tier work, DISEASES.md cure tiers).
+    // Cure matches first, then ease; ease-only kinds given freely,
+    // cure-capable kinds reserved for cures unless severity>=2
+    // (stewardship: antibiotics easing sev1 tick fever would burn
+    // the bottle before wound fever needs it). Wrong-kind doses are
+    // never burned; a patient the duty holder could cure by ability
+    // is skipped so hands save pills. Stash pharmacy only — the
+    // scholar's pack is not raided (deposit-is-consent). Absent/=0:
+    // no pass, no stats, no voice — exact current behavior.
+    medAdminOn() {
+      try { return typeof process !== 'undefined' && process.env && process.env.MEDADMIN === '1'; } catch (e) { return false; }
+    },
+    medAdminPass(nm) {
+      if (!this.medAdminOn()) return 0;
+      const v = this.state.village || {};
+      const sick = v.sick || {};
+      const pids = Object.keys(sick);
+      if (!pids.length) return 0;
+      let st = null;
+      try { st = this.stashState ? this.stashState() : null; } catch (e) {}
+      const meds = (st && st.medicine) || [];
+      if (!meds.some(m => m && m.medType && (m.doses || 0) > 0)) return 0;
+      const KINDS = [
+        { kind: 'antibiotics', cls: 'bacterial', label: 'antibiotics', easeOnly: false },
+        { kind: 'antiparasitic', cls: 'parasitic', label: 'antiparasitic', easeOnly: false },
+        { kind: 'antimalarial', cls: 'fever', label: 'antimalarials', easeOnly: false },
+        { kind: 'cold_remedy', cls: 'fever', label: 'cold remedy', easeOnly: true },
+        { kind: 'bandage', cls: 'bacterial', label: 'bandage', easeOnly: true },
+        { kind: 'ors', cls: 'parasitic', label: 'ORS', easeOnly: true },
+      ];
+      const day = (this.state.scholar || {}).day || 0;
+      const duty = (() => { try { return this.medicDutyHolder(); } catch (e) { return null; } })();
+      let haven = [];
+      try { haven = this.campPeopleIds ? (this.campPeopleIds('haven') || []) : []; } catch (e) {}
+      const adminFor = (pid) => {
+        const okAdmin = (id) => {
+          if (!id || id === pid || id === this.villagerId) return false;
+          if (!haven.includes(id)) return false;
+          let p = null;
+          try { p = this.getPerson(id); } catch (e) {}
+          if (!p || p.dead) return false;
+          const ms = sick[id];
+          if (ms && (ms.severity || 1) >= 2) return false;
+          return true;
+        };
+        if (okAdmin(duty)) return { id: duty, tier: 'duty' };
+        for (const id of (v.roster || [])) {
+          if (!okAdmin(id)) continue;
+          let elig = false;
+          try { elig = !!(this.isMedicDutyEligible && this.isMedicDutyEligible(id)); } catch (e) {}
+          if (elig) return { id, tier: 'medic' };
+        }
+        for (const id of (v.roster || [])) if (okAdmin(id)) return { id, tier: 'folk' };
+        return null;
+      };
+      // Candidate (patient, kind, eff) rows, cure before ease.
+      const rows = [];
+      for (const pid of pids) {
+        const rec = sick[pid];
+        if (!rec || rec.medAdminDay === day) continue;
+        const did = this.villagerDiseaseId ? this.villagerDiseaseId(rec) : null;
+        if (!did) continue; // unnamed vector — no mapping invented
+        let def = null;
+        try { def = this.seDef(did); } catch (e) {}
+        if (!def || def.pool === 'alien') continue; // two pools, never mix
+        // Hands first: duty holder ability-cure saves the dose.
+        if (duty && duty !== pid) {
+          const diagnosed = !!rec.diagnosed || (this.villageKnowsDisease && this.villageKnowsDisease(did));
+          let abilityCure = false;
+          for (const ab of ['herbal_remedy', 'field_medicine', 'triage']) {
+            if (!this.npcHasAbility || !this.npcHasAbility(duty, ab)) continue;
+            let eff = 'no';
+            try { eff = this.cureEffectFor(did, ab); } catch (e) {}
+            if (eff === 'cure' && (!def.cure.needsDiagnosis || diagnosed)) { abilityCure = true; break; }
+          }
+          if (abilityCure) continue;
+        }
+        for (const k of KINDS) {
+          let eff = 'no';
+          try { eff = this.cureEffectFor(did, k.kind); } catch (e) {}
+          if (eff !== 'cure' && eff !== 'ease') continue;
+          if (!(def['class'] === k.cls || def['class'] === 'fever')) continue;
+          if (eff === 'ease') {
+            if ((rec.daysLeft || 0) <= 1) continue; // last day: tend, don't burn
+            if (!k.easeOnly && (rec.severity || 1) < 2) continue; // reserve cure-capable kinds
+          }
+          rows.push({ pid, rec, did, def, k, eff,
+            sev: rec.severity || 1, daysLeft: rec.daysLeft || 0 });
+        }
+      }
+      rows.sort((a, b) => ((a.eff === 'cure' ? 0 : 1) - (b.eff === 'cure' ? 0 : 1)) ||
+        (b.sev - a.sev) || (b.daysLeft - a.daysLeft));
+      let given = 0;
+      const donePatients = new Set();
+      for (const r of rows) {
+        if (donePatients.has(r.pid) || !sick[r.pid]) continue;
+        const entry = meds.find(m => m && m.medType === r.k.kind && (m.doses || 0) > 0);
+        if (!entry) continue;
+        const admin = adminFor(r.pid);
+        if (!admin) continue;
+        entry.doses -= 1;
+        if (entry.doses <= 0) {
+          const ix = meds.indexOf(entry);
+          if (ix >= 0) meds.splice(ix, 1);
+        }
+        try { if (this.stashLog) this.stashLog('take', entry.name || r.k.label, 1, admin.id); } catch (e) {}
+        const hName = nm(admin.id), pName = nm(r.pid);
+        const give = admin.tier === 'folk'
+          ? `${hName} reads the label twice, then gives ${pName} the ${r.k.label} from the pharmacy stores.`
+          : `${hName} gives ${pName} the ${r.k.label} from the pharmacy stores.`;
+        v.medAdminStats = v.medAdminStats || { administrations: 0, cures: 0, eases: 0, byKind: {}, byAdminTier: {}, events: [] };
+        const ms = v.medAdminStats;
+        ms.administrations++;
+        ms.byKind[r.k.kind] = (ms.byKind[r.k.kind] || 0) + 1;
+        ms.byAdminTier[admin.tier] = (ms.byAdminTier[admin.tier] || 0) + 1;
+        if (ms.events.length < 1000) ms.events.push({ day, admin: admin.id, tier: admin.tier, patient: r.pid, kind: r.k.kind, eff: r.eff, did: r.did });
+        if (r.eff === 'cure') {
+          ms.cures++;
+          delete sick[r.pid];
+          try { if (r.did === 'radiation_sickness' && this.pelletRadiationCured) this.pelletRadiationCured(r.pid); } catch (e) {}
+          try { if (this.markDiseaseKnown) this.markDiseaseKnown(r.did); } catch (e) {}
+          try { if (this.remember) this.remember(admin.id, 'cured', 'cured ' + pName + ' of ' + (r.def.name || r.did), { patient: r.pid }); } catch (e) {}
+          try { if (this.remember) this.remember(r.pid, 'cured_by', 'cured of ' + (r.def.name || r.did) + ' by ' + hName, { medic: admin.id }); } catch (e) {}
+          try { if (this.bondAdd) this.bondAdd(admin.id, r.pid, 3, 'treated'); } catch (e) {}
+          v.medicDutyCures = v.medicDutyCures || { ability: 0, medicine: 0 };
+          v.medicDutyCures.medicine = (v.medicDutyCures.medicine || 0) + 1;
+          this.say(`${give} The ${(r.def.name || r.did).toLowerCase()} breaks within the day. (${pName} is going to make it.)`);
+        } else {
+          ms.eases++;
+          r.rec.daysLeft = Math.max(1, (r.rec.daysLeft || 3) - 2);
+          r.rec.severity = Math.max(1, (r.rec.severity || 1) - 1);
+          r.rec.medAdminDay = day;
+          try { if (this.remember) this.remember(admin.id, 'tended', 'gave ' + pName + ' the ' + r.k.label + ' from the pharmacy stores', { patient: r.pid }); } catch (e) {}
+          try { if (this.remember) this.remember(r.pid, 'tended_by', 'given the ' + r.k.label + ' by ' + hName, { medic: admin.id }); } catch (e) {}
+          this.say(`${give} It takes the edge off, but doesn't end it. (${pName} rests easier.)`);
+        }
+        donePatients.add(r.pid);
+        given++;
+      }
+      return given;
+    },
+
     // villagerCareTick(nm): medical villagers tend the sick — the division of
     // knowledge at work. Quiet, mostly: the remember() keeps the books.
     // ABILITY (parity 2026-10-10, Worker A): a medic holding triage (the
@@ -34421,6 +34571,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const v = this.state.village || {};
       const sickIds = Object.keys(v.sick || {});
       if (!sickIds.length) return;
+      // MEDADMIN (sim-medadmin-b): administration pass first — it must
+      // fire even when no occupation medic exists (the early return
+      // below is exactly the 253187 gate). Absent/=0: no-op.
+      try { if (this.medAdminPass) this.medAdminPass(nm); } catch (e) {}
       // HAVEN MEDIC DUTY (sim-medicduty-a): the duty holder tends FIRST.
       // (sim-wideduty-a): a trained holder is not an occupation medic, so
       // they would never enter the tenders list below — include the
