@@ -153,17 +153,37 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     ok('after its days of work the light stands and its wood and glazing are spent', v.greenhouse.lights === 1 && v.wood === 0 && st.hide === 0, JSON.stringify({ gh: v.greenhouse, wood: v.wood, hide: st.hide }));
     v.wood = R.greenhouse.wood; st.fiber = 12;
     ok('fiber woven on the spot glazes too, a day more', (G.gardenGlazeGate(keeper).mat || {}).work === R.greenhouse.work + 1);
-    // The player's choice.
+    // The player's choice: one decision, not presses (Steve 2026-12-18:
+    // "Make sure there's no busy work"; changed on purpose from a press per
+    // day of work, evidence/2026-12-18/busy-work-audit).
     v.greenhouse = { lights: 0, work: 0 }; st.hide = 2; st.fiber = 0; v.wood = R.greenhouse.wood;
-    v.gardenKeeper = null; v.gardenKeeperDeclined = true; v.npcAbilities[caster] = []; // the player's own day, nobody else's
-    s.abilities = (s.abilities || []).concat([{ id: 'green_thumb', level: 1 }]);
+    v.gardenKeeper = null; v.gardenKeeperDeclined = true; v.npcAbilities[caster] = [];
+    s.abilities = (s.abilities || []).filter(a => !['green_thumb', 'green_whisper'].includes(a && (a.id || a)));
     G.map.px = G.gardenHome().x; G.map.py = G.gardenHome().y; s.insideHaven = false;
-    const gc = G.gardenChoices();
-    const choice = (gc.choices || []).find(c => c.id === 'glaze');
-    ok('the garden offers the player a light to glaze', !!choice && choice.ok, JSON.stringify(choice));
+    const glazeOf = () => ((G.gardenChoices() || {}).choices || []).find(c => c.id === 'glaze');
+    // a. If you don't know, it doesn't show: with nobody at Haven working
+    // garden magic a light grows nothing, so the card offers none (the old
+    // card offered it whenever a bed could be roofed).
+    ok('with nobody at Haven working garden magic, the card offers no light', !glazeOf() && !G.gardenGate('glaze').ok, JSON.stringify(glazeOf()));
+    s.abilities = (s.abilities || []).concat([{ id: 'green_thumb', level: 1 }]);
+    // b. With nobody to finish it, the choice says so rather than asking a
+    // press a day.
+    const alone = glazeOf();
+    ok('with nobody free to finish it, the light is not begun and the card says why', !!alone && !alone.ok && /nobody at Haven is free/.test(alone.reason || ''), JSON.stringify(alone));
+    // c. A keeper: one press gives the player's day, and the keeper finishes.
+    v.gardenKeeperDeclined = false; v.gardenKeeper = keeper;
+    const offer = glazeOf();
+    ok('with a keeper, the card offers the light and names who finishes it', !!offer && offer.ok && offer.reason.indexOf(G.displayName(keeper)) >= 0, JSON.stringify(offer));
+    v.gardenKeeperDay = s.day; // the keeper's own garden day is already spent today: the press is seen on its own
     const t0 = s.dayTicks || 0, d0 = s.day;
     G.gardenDo('glaze');
-    ok('the player\'s day on the light is a day\'s work', v.greenhouse.work === 1 && (s.day > d0 || (s.dayTicks || 0) > t0), JSON.stringify({ gh: v.greenhouse, d0, day: s.day }));
+    ok('the player\'s press is a day\'s work on the light', v.greenhouse.work === 1 && (s.day > d0 || (s.dayTicks || 0) > t0), JSON.stringify({ gh: v.greenhouse, d0, day: s.day }));
+    ok('one press: while the keeper is on it, the card offers nothing more to press', !glazeOf() && !G.gardenGate('glaze').ok, JSON.stringify(glazeOf()));
+    ok('the light\'s first day set its wood and glazing aside', v.wood === 0 && st.hide === 0 && !!v.greenhouse.mat, JSON.stringify({ wood: v.wood, hide: st.hide, gh: v.greenhouse }));
+    v.wood = 0; st.hide = 0; // the hearth burns whatever wood is left: a begun frame is not on the pile
+    for (const p of plots()) { p.lastTend = s.day; p.weeds = 0; }
+    G.resolveOneAssignment(keeper, { task: 'garden' });
+    ok('the keeper finishes the light on their own garden day', v.greenhouse.lights === 1 && v.greenhouse.work === 0, JSON.stringify(v.greenhouse));
   }
 
   // 5. Worth a day: a resident sows only what pays better than foraging,

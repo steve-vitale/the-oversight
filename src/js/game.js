@@ -24747,7 +24747,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (action === 'make') return this.gardenMakeGate();
       if(action==='reclaim')return {ok:deadBedReady(),short:'no dead bed',reason:'No dead bed needs clearing.'};
       if(action==='cultivate'){const g=this.gardenMagicGate();return {ok:g.ok,short:'not ready',reason:g.why};}
-      if(action==='glaze'){const g=this.gardenGlazeGate();return {ok:g.ok,short:g.short||'',reason:g.reason||''};}
+      if(action==='glaze'){const o=this.gardenGlazeOffer();return o.hidden?{ok:false,short:'not now',reason:o.why}:{ok:o.ok,short:o.ok?'':'not now',reason:o.ok?'':o.reason};}
       function deadBedReady(){return plots.some(p=>p.dead);}
       if (action === 'sow') {
         if (!empty.length)
@@ -24803,9 +24803,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (gs.dead) choices.push(choice('reclaim', 'Clear a dead bed · 40 kcal'));
         const magic = this.gardenMagicPlan ? this.gardenMagicPlan() : null;
         if (magic && gs.live) choices.push(choice('cultivate', `Cultivate · ${magic.costKcal} kcal · ${magic.growth}d growth`));
-        // The greenhouse: a glazed light over the next bed, a day's work at a
-        // time (gardenGlaze). Offered while Haven can roof another bed.
-        if (gs.count && this.gardenLights() < this.gardenGlassCap()) choices.push(choice('glaze', `Glaze a light over bed ${this.gardenLights() + 1} · a day's work`));
+        // The greenhouse: one decision, not presses (gardenGlazeOffer):
+        // shown where someone at Haven works garden magic; you give today's
+        // work and whoever keeps the garden finishes the light.
+        try { const o = this.gardenGlazeOffer(); if (!o.hidden) choices.push({ id: o.id, label: o.label, ok: o.ok, reason: o.reason || '' }); } catch (e) { console.warn('[garden] glaze offer', e); }
         // The pantry and stores are in the hall (havenStoresAccess): the play
         // loop has no door, so the garden always offers the way back in.
         choices.push({ id: 'inside', label: 'Back into the hall', ok: true, reason: '' });

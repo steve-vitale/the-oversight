@@ -10370,8 +10370,8 @@
    "area": "gardens",
    "why": "the player is never offered a light to glaze",
    "file": "src/js/game.js",
-   "find": "if (gs.count && this.gardenLights() < this.gardenGlassCap()) choices.push(",
-   "replace": "if (false) choices.push(",
+   "find": "try { const o = this.gardenGlazeOffer(); if (!o.hidden) choices.push(",
+   "replace": "try { const o = this.gardenGlazeOffer(); if (false) choices.push(",
    "checks": [
     {
      "cmd": "scripts/test-garden-wild-glass.js"
@@ -12614,6 +12614,71 @@
    "checks": [
     {
      "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "glaze-offered-without-magic",
+   "area": "gardens",
+   "why": "the card offers a light where nobody works garden magic (it grows nothing)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!this.gardenMagicAtHaven()) return { hidden: true, why: 'Nobody at Haven works garden magic, and nothing grows under a light without it.' };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
+    }
+   ]
+  },
+  {
+   "id": "glaze-press-again-while-keeper-builds",
+   "area": "gardens",
+   "why": "the light asks a press a day while the keeper is finishing it (busy work)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if ((gh.work || 0) > 0 && hand) return { hidden: true, why: this.displayName(hand) + ' is finishing the light.' };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
+    }
+   ]
+  },
+  {
+   "id": "glaze-begun-with-nobody-to-finish",
+   "area": "gardens",
+   "why": "a light is begun with nobody to finish it, so it asks a press a day",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (left > 0 && !hand) return",
+   "replace": "      if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
+    }
+   ]
+  },
+  {
+   "id": "glaze-hand-ignores-keeper",
+   "area": "gardens",
+   "why": "the keeper is not the one who finishes the light",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      let vid = alive(v.gardenKeeper) ? v.gardenKeeper : null;",
+   "replace": "      let vid = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
+    }
+   ]
+  },
+  {
+   "id": "glaze-begun-makings-not-held",
+   "area": "gardens",
+   "why": "a begun light does not hold its makings: the keeper cannot finish once Haven burns its wood",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if ((gh0.work || 0) > 0 && gh0.mat) return { ok:true, mat: gh0.mat };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
     }
    ]
   }
