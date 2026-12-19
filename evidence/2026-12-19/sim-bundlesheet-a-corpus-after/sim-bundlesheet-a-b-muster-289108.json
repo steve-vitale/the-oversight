@@ -1,0 +1,304 @@
+{
+ "seed": 289108,
+ "arm": "B",
+ "muster": true,
+ "musterHold": "sitting",
+ "rows": [
+  {
+   "day": 64,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 8,
+   "bladesHaven": 2,
+   "called": true,
+   "committed": 2,
+   "committedVids": [
+    "gen_ecfnrgz",
+    "boris_kowalski"
+   ],
+   "held": null,
+   "council": {
+    "total": 10,
+    "need": 10,
+    "alliesProj": 8,
+    "havenProj": 2,
+    "ready": true
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 65,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 8,
+   "bladesHaven": 2,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": null,
+   "council": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 66,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 8,
+   "bladesHaven": 2,
+   "called": true,
+   "committed": 2,
+   "committedVids": [
+    "gen_ecfnrgz",
+    "boris_kowalski"
+   ],
+   "held": null,
+   "council": {
+    "total": 10,
+    "need": 10,
+    "alliesProj": 8,
+    "havenProj": 2,
+    "ready": true
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 67,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 8,
+   "bladesHaven": 2,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": null,
+   "council": null,
+   "ta": false,
+   "ts": false
+  }
+ ],
+ "titanEnd": {
+  "omens": {
+   "herald": {
+    "stage": 2,
+    "day": 64,
+    "warned": {}
+   },
+   "finale": {
+    "stage": 1,
+    "day": 81,
+    "warned": {}
+   }
+  },
+  "musters": {
+   "herald": null
+  },
+  "slain": {
+   "herald": true
+  },
+  "outcomes": [
+   {
+    "titan": "herald",
+    "day": 65,
+    "outcome": "fled",
+    "detail": {
+     "blades": 8
+    },
+    "endDay": 65,
+    "result": "routed"
+   },
+   {
+    "titan": "herald",
+    "day": 65,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 65,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 65,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 65,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 65,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 65,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 65,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 66,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 66,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 66,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 66,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 66,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 68,
+    "outcome": "slain",
+    "detail": {
+     "blades": 8
+    },
+    "endDay": 68,
+    "result": "won"
+   }
+  ]
+ },
+ "verbCalls": [
+  {
+   "day": 64,
+   "fn": "titanWarCouncil",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 64,
+   "fn": "soundTitanCall",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 64,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 64,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 66,
+   "fn": "soundTitanCall",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 66,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 66,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  }
+ ],
+ "verbErrors": []
+}
