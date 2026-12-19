@@ -13238,6 +13238,58 @@
      "cmd": "scripts/test-playloop-refusals.js"
     }
    ]
+  },
+  {
+   "id": "instruments-playloop-early-call-never",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w7 exam calendar): the play loop calls a mastered wave early when Haven can stand it (wave:call row)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  earlyCall(P, ctx, gs, days, go);",
+   "replace": "  // (no early call)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-early-call.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-early-call-unknown-kinds",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w7 exam calendar): the early call is passed when its price names more than one kind the bearer has never met",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (pr.kinds - pr.known > EARLY_CALL_UNKNOWN) return 'unknown-kinds';",
+   "replace": "  // (price not read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-early-call.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-early-call-stores-short",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w7 exam calendar): the early call is passed while Haven has fewer than EARLY_CALL_DAYS days of food",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (days < EARLY_CALL_DAYS) return 'stores';",
+   "replace": "  // (stores not read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-early-call.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-early-call-resident-hurt",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w7 exam calendar): the early call is passed while a resident is hurt",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (hurt) return 'hurt';",
+   "replace": "  // (hurt not read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-early-call.js"
+    }
+   ]
   }
  ]
 }

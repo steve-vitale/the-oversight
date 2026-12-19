@@ -1970,11 +1970,52 @@ function postWatch(P, ctx) {
   }
   return null;
 }
+// The early call (w7's exam calendar, Steve 2026-12-18: "A village that has
+// mastered its wave can call the next one early, for bigger rewards and the
+// audience"). The row ('wave:call') is shown only once the top wave is
+// mastered; its line names the price ("Price: 2 new kinds (Black Bear,
+// Hushwolf) hunt from tonight") before the prize. A player calls it when
+// Haven can stand a harder act now: the pantry holds EARLY_CALL_DAYS, the
+// bearer is fit (STRIKE_HP), Haven has its line of people (LINE_PEOPLE) and
+// none of them is hurt under EARLY_CALL_HP, no muster is on, and at most
+// EARLY_CALL_UNKNOWN of the kinds the price names are ones Haven does not
+// know (the line names the known ones). No coin. PL_EARLY_CALL=0 never calls.
+const EARLY_CALL_DAYS = 10, EARLY_CALL_HP = 60, EARLY_CALL_UNKNOWN = 1;
+function earlyCallPrice(sub) {
+  const m = /Price: (\d+) new kinds? (?:\(([^)]*)\) )?hunts? from tonight/.exec(String(sub || ''));
+  if (!m) return /the next act airs tonight/.test(String(sub || '')) ? { kinds: 0, known: 0 } : null;
+  const names = m[2] ? m[2].replace(/…$/, '').split(',').map(x => x.trim()).filter(Boolean) : [];
+  return { kinds: +m[1], known: names.length + (m[2] && /…$/.test(m[2]) ? 1 : 0) };
+}
+function earlyCallReads(P, row, days) {
+  const v = P.st().village || {}, H = havenView(P);
+  if (days < EARLY_CALL_DAYS) return 'stores';
+  if (H.hp < STRIKE_HP) return 'bearer';
+  if (H.roster < LINE_PEOPLE) return 'people';
+  if (v.shelterMustered) return 'muster';
+  const hurt = (v.roster || []).some(id => id !== P.st().villagerId && (v.health || {})[id] != null && v.health[id] < EARLY_CALL_HP);
+  if (hurt) return 'hurt';
+  const pr = earlyCallPrice(row.sub);
+  if (!pr) return 'price-unread';
+  if (pr.kinds - pr.known > EARLY_CALL_UNKNOWN) return 'unknown-kinds';
+  return 'call';
+}
+function earlyCall(P, ctx, gs, days, go) {
+  const row = gs.find(x => x.id === 'wave:call' && x.ok !== false);
+  if (!row) return false;
+  bump(ctx, 'plEarlyCallSeen');
+  const why = process.env.PL_EARLY_CALL === '0' ? 'arm-off' : earlyCallReads(P, row, days);
+  if (why !== 'call') { bump(ctx, 'plEarlyCallPassed_' + why); return false; }
+  const r = go(row);
+  if (r && r.ok) bump(ctx, 'plEarlyCall');
+  return !!(r && r.ok);
+}
 const GRAIN_DAYS = 10, ARREARS_CALL_DAYS = 8, FORGIVE_DAYS = 16, BUYOUT_KCAL = 8000, PROPOSE_GAP = 14;
 function gatherings(P, ctx, days) {
   const gs = P.havenGatherings() || [];
   const g = id => gs.find(x => x.id === id && x.ok !== false);
   const go = (x) => { const r = P.havenGatherDo(x.id); const k = x.id.split(':')[0]; bump(ctx, 'plGather_' + k); if (r && r.ok) bump(ctx, 'plGatherOk_' + k); return r; };
+  earlyCall(P, ctx, gs, days, go);
   for (const x of gs.filter(y => /^respects:/.test(y.id) && y.ok !== false)) go(x);
   for (const x of gs.filter(y => /^tribute:/.test(y.id) && y.ok !== false)) go(x);
   const last = ctx.plFeastDay == null ? -99 : ctx.plFeastDay, d = (P.st().scholar || {}).day || 0;
@@ -2143,4 +2184,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
