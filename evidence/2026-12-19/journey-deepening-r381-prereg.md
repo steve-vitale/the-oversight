@@ -1,0 +1,133 @@
+# Journey deepening r381 — prereg (frozen before pilot)
+
+Lane A leg 2 deepening (days 40–80; driver horizon carried verbatim
+from r377/r373/r369, DAYCAP 100). Base `875bc8da6` (master HEAD at
+registration; journey-deepening worktree registered to
+oversight-playtest-loop, lock journey-deepening-20261219T0545Z).
+Registration saga: first attempt timed out (partial tree reaped,
+branch deleted); a VM restart ~06:01Z killed the second attempt
+(partial removed); third registered cleanly. Canon read:
+docs/CANON.md manifest (MONSTER-WAVES/CONVERSATIONS relevant; no
+system touched unless a blank forces it, canon first then), repo
+AGENTS.md. r377 prereg + run note read fully; r380 establishment
+note skimmed for regime.
+
+Seeds **FRESH 285101–285108**, probe seed 285109 (RUN_PROBE=0, so
+the probe does not run). Freshness: coordinator's 284101–284109
+band was claimed by a sibling between assignment and worker start
+(sim-bundle-a prereg/note + scripts/bundle-*.js, word-boundary
+git grep hit), so the worker shifted to the next free band per
+assignment. 28510[1-9] word-boundary `git grep -l -w` over
+`evidence/**/*.md` + `scripts/*.js` returned zero files (exit 1);
+286/287/288 also free; hidden_files/evidence/2026-12-19 filenames
+carry no 28510x. Pilot 285101–285103 first; expand to
+285104–285108 only if the pilot is clean (exit 0, seed JSON +
+transcripts written, no crash/softlock). Policy: competent. Driver
+is an r377 clone verbatim except run tag, default seeds/probe seed
+(diff-verified 4 lines, 3399 lines; node --check clean). Analyzer
+is an r377 clone except run-tag regexes (diff-verified 6 lines,
+3793 lines; node --check clean). EVIDIR env points at
+hidden_files/evidence/2026-12-19 (the driver's designed override).
+env -i, no game env levers set; defaults as shipped. Fresh-band
+descriptive read, not a paired A/B.
+
+Regime since r377 (278101–108: national reached-ever 4/8, down
+7→5→4 across r369/r373/r377, final global 2/8 + regional 6/8,
+survival 8/8, wave-5 faced 0/8 NO-GO, kills 0, unlocked 2/8 both
+d96, wins 0/8, trios 3, people FAIL improving double-goodbye 7 /
+circled-back 5 / finished-farewell 7 / settled-goodbye 4 per 114,
+telemetry baseline re-seeded w3fights 24 / engaged.w3 50 /
+fightsTotal 124 / fightsByWave.3 24): capflip was already default
+ON at r377, so this is the second deepening under capflip. Since
+r377: crisis-voice fix landed (fresh raid stamp outranks stale
+resume, conversation.js, r375 adoption f49beda20 [needs-eyes]) —
+this is the FIRST deepening with that fix; landing r379 driver
+stamp fix (no src); establishment r380 people PASS 3/3, arrivals
+acceptance gate attributed; askneed/fullprice/thirdfire/
+meddepart/shapecommit/medsupply/restraintrelease/delaythird all
+opt-in NO-GO/census, NO flips. Question: does wave-5 facing/killing
+recover from 0/8, does national recover or keep falling, does
+survival hold, and does the people closing family move (the
+crisis stamp may affect resume shapes)?
+
+## Questions / frozen bars (r377 carried verbatim, plus r377 metric-review item 1 adopted)
+
+- **Q1 PRIMARY — wave-5 FACED:** GO iff ≥2/8 seeds fight ≥1 wave-5
+  fight in-window. 1/8 = QUIET. 0/8 = NO-GO on facing. Report
+  wave-5 kills alongside faced. Also report unlock count + unlock
+  days, wave-4 fights/kills, banked2 as leading indicator,
+  scholar/player deaths, survival (survival rides alongside
+  reached-ever); party size at the door, encountered-vs-fought cls
+  split descriptive. Also report national reached-ever + final
+  scale + oscillation + national-choice answers emitted, and any
+  win/seat surface — ordinary unshaped convergence numbers, named
+  as such; convergence headline leads the run note.
+- **Q1-COMPANION — faced-and-killed (NEW, adopted from r377 metric
+  review item 1):** GO iff ≥2/8 seeds faced wave 5 AND ≥1 wave-5
+  kill panel-wide. The faced bar (Q1) stays primary; the companion
+  is reported alongside, never instead. (r377: faced 0/8, kills 0;
+  r373: faced 3/8, kills 1 — companion would have read GO; r369:
+  faced+killed 4/8, kills 6 — GO.)
+- **Q1b holder-death moot-close (descriptive):** report
+  mootedCloses/strandedDays counts; wild UNTESTED is not a failure.
+- **Q2 bearer-end stranded close regression:** 0 stranded dawns
+  panel-wide = GO; exactly 1 stranded dawn = QUIET (named seed);
+  ≥2 stranded dawns or any streak >1 dawn past its ready ending =
+  NO-GO. **If no favor-end sittings arise, a 0 is labelled
+  GO-without-opportunity, not fresh proof.**
+- **Q3 growth-line honesty:** GO iff badLines=0 AND
+  harvestMismatch=0 AND havenMismatch=0. Any nonzero = NO-GO, named
+  seed/day.
+- **Q4 descriptive/watches:** trios/quads, departures (incl. any
+  zero-departure quiet village named), party fights, bows equipped,
+  coalition reached10/stuck79, exile count, warn-heed,
+  parting/double-goodbye count with the circled-back resume shape
+  counted exactly, final scale/national reached-ever + oscillation,
+  second links + seasoning, win-plan ignited x/8 AND launched
+  (departures>0) x/8 with unignited/unlaunched seeds named AND min
+  departures reported alongside AND thin-launch flag: any launched
+  seed with departures ≤2 named as thin, standing-pin watch: count
+  pinned-at-exactly-199 last-living deeds split into
+  pinned-and-regional vs pinned-and-diverging, persistence across
+  d70+d85 deed snapshots, each pinned seed named with final scale,
+  deed/final-scale divergence watch: any seed whose last-living deed
+  scale and final scale disagree, named both ways, court/national
+  answers if emitted (if absent, say so), any table/seat/SITVERB
+  surface that actually appears.
+- **Q5 people check:** read ≥3 (aim 6–12) full transcripts for sense:
+  NPC wants something, options engage/deflect, endings
+  resolve/plant/owe; no fabricated shared history, filler loops,
+  static menus. Panel-wide counts, same method as r377, all
+  descriptive: double-goodbye, circled-back exact shape,
+  finished-farewell (want-close then mood parting), fabricated
+  settled claims (engine declares a thread settled the sitting
+  never touched), smiling grief closer. Watches: outing-lure
+  betrayal menu without sitting context, mismatched field answer
+  (Wanda-class), warn-heed loop repetition. Crisis-voice watch:
+  any resume shape naming a raid/crisis — does the fresh stamp read
+  sensibly, or does a stale resume still win?
+- **Q6 census + reachable/fun/winnable** in plain words.
+
+Metric review required in run note.
+
+## Telemetry plan (frozen)
+
+Run telemetry-check read-only vs the deepening.json baseline at
+hidden_files/telemetry-baselines/deepening.json (re-seeded at
+r377: w3fights 24, engaged.w3 50, fightsTotal 124,
+fightsByWave.3 24), metrics
+`w3fights,engaged.w3,fightsTotal,fightsByWave.3`, current =
+this band's per-seed JSONs, NO --update-baseline. Report the
+check verdict (quiet or LOUD, with numbers) and adjudicate any
+LOUD in-run (explained vs real bug). Default is report-only this
+band — the baseline was just re-seeded at r377; rolling is a
+coordinator closeout call only if a LOUD line is adjudicated
+stale/variance with reasons stated.
+
+No game change unless a senseless/dead-end blank is found fixable
+in-worktree with a proof test (old code fails, new code passes,
+staged like the encounter — average gear/party at that content).
+Balance is not tuned off one fresh band. The people
+closing-machinery family (double-goodbye / circled-back /
+finished-farewell / fabricated settled) is an open Steve-call —
+document, do not unilaterally fix.
