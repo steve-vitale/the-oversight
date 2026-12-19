@@ -10031,7 +10031,19 @@
         ? `${first} speaks only ${def.icon} ${def.name}. You hear them in English — your extended mind translating live, cheerful and slightly off. They hear only your English, and understand none of it. Eyes, hands, and patience — one direction only.`
         : `${first} speaks only ${def.icon} ${def.name}. No shared words at all — just eyes, hands, and patience.`;
       this.say(barrier);
-      const ph = this.foreignLine(vid, 'openers');
+      // NV FIRST-CONTACT RESET (journey-endgame r384 2026-12-19): the
+      // 'openers' pool is first-contact by design ("what's your
+      // name?", "where are we?"), but nvOpen drew from it at every
+      // sitting — day-90 villagers with trust ~90 and 21+ prior
+      // sittings greeted the scholar as a stranger (3/3 NV sittings,
+      // r384 band; r361 named it, r369 had no NV denominator). The
+      // verbal path got this gate in r365 (convoStrangerLinesOk);
+      // reuse it here: once stranger lines stop being honest, open
+      // from the 'warm' pool (every language carries one, and its
+      // lines are familiarity-true) instead.
+      const ph = this.convoStrangerLinesOk(vid)
+        ? this.foreignLine(vid, 'openers')
+        : (this.foreignLine(vid, 'warm') || this.foreignLine(vid, 'openers'));
       const r = this.renderForeign(vid, ph);
       let spoken = r ? r.text : 'They speak. You understand none of it.';
       const frag = this.maybeEnglishFragment(vid);
