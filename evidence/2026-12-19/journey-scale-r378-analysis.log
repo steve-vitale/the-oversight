@@ -1,0 +1,238 @@
+=== journey-scale r378 arm B — Q3 GUARD: VETBAR ===
+seed 279101: vetbarRows=90 disagree4=0 disagree5=0 phantomDays4=[] phantomDays5=[] maxR4=7 maxL3=7 maxR5=2 maxL4=2 bloodedDays=16
+seed 279102: vetbarRows=90 disagree4=0 disagree5=0 phantomDays4=[] phantomDays5=[] maxR4=5 maxL3=5 maxR5=2 maxL4=2 bloodedDays=23
+seed 279103: vetbarRows=95 disagree4=0 disagree5=0 phantomDays4=[92,93,94,95,96] phantomDays5=[92,93,94,95,96] maxR4=6 maxL3=6 maxR5=2 maxL4=2 bloodedDays=35
+seed 279104: vetbarRows=90 disagree4=0 disagree5=0 phantomDays4=[59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90] phantomDays5=[59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90] maxR4=8 maxL3=8 maxR5=2 maxL4=2 bloodedDays=38
+seed 279105: vetbarRows=90 disagree4=0 disagree5=0 phantomDays4=[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90] phantomDays5=[40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90] maxR4=4 maxL3=4 maxR5=2 maxL4=2 bloodedDays=3
+seed 279106: vetbarRows=92 disagree4=0 disagree5=0 phantomDays4=[] phantomDays5=[] maxR4=4 maxL3=4 maxR5=1 maxL4=1 bloodedDays=4
+seed 279107: vetbarRows=95 disagree4=0 disagree5=0 phantomDays4=[] phantomDays5=[] maxR4=5 maxL3=5 maxR5=1 maxL4=1 bloodedDays=30
+seed 279108: vetbarRows=90 disagree4=0 disagree5=0 phantomDays4=[] phantomDays5=[] maxR4=2 maxL3=2 maxR5=0 maxL4=0 bloodedDays=0
+Q3 VETBAR GUARD: GO (total disagreements 0)
+
+=== journey-scale r378 arm B — Q3 TRAJECTORY SHAPE ===
+lived-days mean 92.1 (total 737 over 8 seeds) vs control per-seed mean 92 (0.1%; guardrail +/-25%)
+Q3 lived-days guardrail: HOLD
+lesser seat priced: 8/8 (bar >=4/8): HOLD
+
+=== journey-scale r378 arm B — Q1 NATIONAL ON-RAMP (measurement, not a gate) ===
+seed 279101: national days=22 (first d69) maxRank=global lastDay=d90 lead=3/3 cov=0/0 trade=0/0 belongGood=0 pend=-@-
+seed 279102: national days=29 (first d62) maxRank=global lastDay=d90 lead=5/6 cov=0/0 trade=0/0 belongGood=0 pend=-@-
+seed 279103: national days=0 maxRank=regional lastDay=d96 lead=2/4 cov=0/0 trade=0/0 belongGood=0 pend=-@- — BLOCKER: SAT-LESSER — village sat and won d96 before national (final: LEAD 2/3 seasoned, COV 0/3, TRADE 0/3)
+seed 279104: national days=33 (first d58) maxRank=global lastDay=d90 lead=4/7 cov=0/0 trade=0/0 belongGood=0 pend=-@-
+seed 279105: national days=29 (first d62) maxRank=global lastDay=d90 lead=4/6 cov=0/0 trade=0/0 belongGood=0 pend=-@-
+seed 279106: national days=8 (first d85) maxRank=global lastDay=d92 lead=3/4 cov=0/0 trade=0/0 belongGood=0 pend=-@-
+seed 279107: national days=0 maxRank=regional lastDay=d97 lead=2/4 cov=0/0 trade=0/0 belongGood=0 pend=-@- — BLOCKER: SAT-LESSER — village sat and won d97 before national (final: LEAD 2/3 seasoned, COV 0/3, TRADE 0/3)
+seed 279108: national days=0 maxRank=regional lastDay=d92 lead=2/2 cov=0/0 trade=0/0 belongGood=0 pend=-@- — BLOCKER: SAT-LESSER — village sat and won d92 before national (final: LEAD 2/3 seasoned, COV 0/3, TRADE 0/3)
+Q1 NATIONAL: GO — on-ramp open (5/8 seeds reached national)
+
+=== journey-scale r378 arm B — Q5 CENSUS ===
+seed 279101: days=90 over=true won=true pop=8/8 rank=global peakStage=3 stage3=d31 lesser=d55 full=- ready={"trade_charter":null,"feast_embassy":null,"military_tribute":87} delivered=- fights=20 byWave={"2":2,"3":4,"4":14} w4kills=3 deaths=4 byCause={"The Eater":1,"Gavel":1,"dehydration":1,"a stranger":1} booksClose=true unattributed=0 teleOnly=0
+seed 279102: days=90 over=true won=true pop=7/7 rank=global peakStage=3 stage3=d30 lesser=d37 full=- ready={"trade_charter":null,"feast_embassy":null,"military_tribute":72} delivered=- fights=25 byWave={"1":3,"2":1,"3":4,"4":16,"5":1} w4kills=4 deaths=9 byCause={"ambush":1,"sickness":1,"a wound that wouldn't close":2,"the wild":2,"starvation":1,"Gavel":1,"experiment":1} booksClose=true unattributed=0 teleOnly=0
+seed 279103: days=96 over=true won=true pop=8/8 rank=regional peakStage=3 stage3=d27 lesser=d45 full=- ready={"trade_charter":null,"feast_embassy":null,"military_tribute":91} delivered=military_tribute@d92 fights=17 byWave={"1":6,"2":3,"3":4,"4":3,"5":1} w4kills=3 deaths=2 byCause={"ambush":1,"a stranger":1} booksClose=true unattributed=0 teleOnly=0
+seed 279104: days=90 over=true won=true pop=9/9 rank=global peakStage=3 stage3=d20 lesser=d33 full=- ready={"trade_charter":null,"feast_embassy":null,"military_tribute":72} delivered=military_tribute@d73 fights=12 byWave={"1":3,"2":3,"3":3,"4":3} w4kills=3 deaths=2 byCause={"a stranger":1,"contest":1} booksClose=true unattributed=0 teleOnly=0
+seed 279105: days=90 over=true won=true pop=9/9 rank=global peakStage=3 stage3=d19 lesser=d32 full=- ready={"trade_charter":null,"feast_embassy":null,"military_tribute":39} delivered=military_tribute@d40 fights=9 byWave={"1":5,"2":1,"3":2,"4":1} w4kills=2 deaths=3 byCause={"a stranger":2,"contest":1} booksClose=true unattributed=0 teleOnly=0
+seed 279106: days=92 over=true won=true pop=6/6 rank=global peakStage=3 stage3=d33 lesser=d46 full=- ready={"trade_charter":null,"feast_embassy":null,"military_tribute":null} delivered=- fights=17 byWave={"1":6,"2":3,"3":2,"4":6} w4kills=1 deaths=7 byCause={"a stranger":2,"the wild":4,"Gavel":1} booksClose=true unattributed=0 teleOnly=0
+seed 279107: days=97 over=true won=true pop=4/4 rank=regional peakStage=3 stage3=d32 lesser=d36 full=- ready={"trade_charter":null,"feast_embassy":null,"military_tribute":null} delivered=- fights=17 byWave={"1":5,"2":2,"3":3,"4":7} w4kills=3 deaths=13 byCause={"monster":5,"Gavel":1,"the wild":2,"a stranger":3,"the arena":1,"thirst":1} booksClose=true unattributed=0 teleOnly=0
+seed 279108: days=92 over=true won=true pop=8/8 rank=regional peakStage=3 stage3=d26 lesser=d42 full=- ready={"trade_charter":null,"feast_embassy":null,"military_tribute":null} delivered=- fights=6 byWave={"1":1,"2":2,"3":1,"4":2} w4kills=0 deaths=4 byCause={"monster":1,"lockjaw":1,"a stranger":1,"the arena":1} booksClose=true unattributed=0 teleOnly=0
+
+=== journey-scale r378 arm B — Q1 SPOKEN-RAISE (not-offered split) ===
+raise talks: 1 (properly-answered 1, counter 0, not-offered-spoken 0 [DEFECT], not-offered-unspoken 0 [correct hold], failed/error 0, defect 0)
+Q1 SPOKEN-RAISE VERDICT: GO (zero not-offered-spoken AND >=1 properly-answered talk)
+
+=== journey-scale r378 arm B — Q4 GUARD: TRAP-LINE (r133 fix still live) ===
+  journey-scale-r378-b-transcript-279101-day90-nv.txt: mime shown, offered=yes, answered=yes
+trap-line sittings (driver transcripts): 1 (answered 1, defect 0); mimes anywhere in the say-capture: 11
+Q4 TRAP-LINE GUARD: HOLD (zero defect sittings AND >=1 answered sitting)
+
+=== journey-scale r378 arm B — Q2 DAILY-PLAY MIME (read-only) ===
+daily-play mimes (capture minus driver sittings with mimes): 10 (capture 11, driver sittings with mimes 1)
+driver-sitting accepts (betray watch): 3; accept events on non-driver days: 0
+resolveInvite walk lines in capture: 45; daily-play accept LOWER bound (walk lines minus driver accepts): 42
+comm-'none' villagers seen in driver transcripts: 2
+  Omar (omar_farouk): mime shown=yes, answered=yes
+  Hoa (visjoin_83): mime shown=no, answered=no
+Q2 DAILY-PLAY MIME: RECORDED (read-only — daily mimes 10, daily accepts proven 42 by the capture lower bound, 0 off-day events in the betray watch; lane decision owed: teach the shared chooser to take betrayal:accept + nv:accept when offered, or keep proving fixes only where the driver looks)
+
+=== journey-scale r378 arm B — Q4 GUARD: BETRAYAL SIBLING (invite label in the opening) ===
+betrayal turn-0 offers: 0 (defect 0)
+Q4 BETRAYAL GUARD: HOLD (no live defect; Thabo verdict stands)
+
+=== journey-scale r378 arm B — Q2 GUARD: NOD-LOOP (r132 fix re-proof) ===
+  journey-scale-r378-b-transcript-279101-day90-nv.txt: max identical nv: react streak=3 (nv:nod)
+  journey-scale-r378-b-transcript-279101-day90.txt: max identical nv: react streak=0
+  journey-scale-r378-b-transcript-279102-day90.txt: max identical nv: react streak=0
+  journey-scale-r378-b-transcript-279103-day90.txt: max identical nv: react streak=0
+  journey-scale-r378-b-transcript-279104-day90.txt: max identical nv: react streak=0
+  journey-scale-r378-b-transcript-279105-day90.txt: max identical nv: react streak=0
+  journey-scale-r378-b-transcript-279106-day90-nv.txt: max identical nv: react streak=3 (nv:nod)
+  journey-scale-r378-b-transcript-279106-day90.txt: max identical nv: react streak=0
+  journey-scale-r378-b-transcript-279107-day90.txt: max identical nv: react streak=0
+Q2 NOD-LOOP GUARD: HOLD (0 sittings with a >=4 identical nv: react streak; worst 3x)
+
+=== journey-scale r378 arm B — TRIBUTE PAYABILITY (M23 metric revision, measurement only) ===
+seed 279101: tribute READY-UNPAYABLE (ready=d87 payableAtReady=1 attempts=4 delivered=0 reasons={"veterans-short":3,"over":1})
+seed 279102: tribute READY-UNPAYABLE (ready=d72 payableAtReady=1 attempts=6 delivered=0 reasons={"veterans-short":6})
+seed 279103: tribute DELIVERED (ready=d91 payableAtReady=2 attempts=1 delivered=1 reasons={"none":1})
+seed 279104: tribute DELIVERED (ready=d72 payableAtReady=1 attempts=1 delivered=1 reasons={"none":1})
+seed 279105: tribute DELIVERED (ready=d39 payableAtReady=2 attempts=1 delivered=1 reasons={"none":1})
+seed 279106: tribute NEVER-READY (ready=- payableAtReady=- attempts=0 delivered=0 reasons={})
+seed 279107: tribute NEVER-READY (ready=- payableAtReady=- attempts=0 delivered=0 reasons={})
+seed 279108: tribute NEVER-READY (ready=- payableAtReady=- attempts=0 delivered=0 reasons={})
+
+=== journey-scale r378 arm B — Q5 SPOTTER (r139 wiring — d90 + end reads, measurement only) ===
+seed 279101 d90: roster 8 (alive 8) — foodXp.spotter>0: 1 (Charlotte:6); spotter skill>=1: 2 (Charlotte, Ines)
+seed 279101 end: roster 8 (alive 8) — foodXp.spotter>0: 1 (Charlotte:6); spotter skill>=1: 2 (Charlotte, Ines)
+seed 279102 d90: roster 7 (alive 7) — foodXp.spotter>0: 1 (Grace:5); spotter skill>=1: 2 (Grace, Dana)
+seed 279102 end: roster 7 (alive 7) — foodXp.spotter>0: 1 (Grace:5); spotter skill>=1: 2 (Grace, Dana)
+seed 279103 d90: roster 10 (alive 10) — foodXp.spotter>0: 1 (Heinrich:5); spotter skill>=1: 2 (Heinrich, Sofia)
+seed 279103 end: roster 8 (alive 8) — foodXp.spotter>0: 1 (Heinrich:5); spotter skill>=1: 2 (Heinrich, Sofia)
+seed 279104 d90: roster 9 (alive 9) — foodXp.spotter>0: 1 (Theo:8); spotter skill>=1: 4 (Carolina, Hailu, Manaaki, Theo)
+seed 279104 end: roster 9 (alive 9) — foodXp.spotter>0: 1 (Theo:8); spotter skill>=1: 4 (Carolina, Hailu, Manaaki, Theo)
+seed 279105 d90: roster 9 (alive 9) — foodXp.spotter>0: 1 (Wyatt:13); spotter skill>=1: 1 (Wyatt)
+seed 279105 end: roster 9 (alive 9) — foodXp.spotter>0: 1 (Wyatt:13); spotter skill>=1: 1 (Wyatt)
+seed 279106 d90: roster 7 (alive 7) — foodXp.spotter>0: 0; spotter skill>=1: 1 (Ines)
+seed 279106 end: roster 6 (alive 6) — foodXp.spotter>0: 0; spotter skill>=1: 0
+seed 279107 d90: roster 4 (alive 4) — foodXp.spotter>0: 1 (Milagros:10); spotter skill>=1: 1 (Milagros)
+seed 279107 end: roster 4 (alive 4) — foodXp.spotter>0: 1 (Milagros:12); spotter skill>=1: 1 (Milagros)
+seed 279108 d90: roster 0 (alive 0) — foodXp.spotter>0: 0; spotter skill>=1: 0
+seed 279108 end: roster 8 (alive 8) — foodXp.spotter>0: 1 (Emma:17); spotter skill>=1: 1 (Emma)
+
+=== journey-scale r378 arm B — SORTIE (r215-owed: the sortie ledger — measurement only) ===
+seed 279101: arm=B lingerer days=0 (wave-5 seen on 0) sorties called=0 cleared=0 broke=0 held={}
+seed 279102: arm=B lingerer days=0 (wave-5 seen on 0) sorties called=0 cleared=0 broke=0 held={}
+seed 279103: arm=B lingerer days=0 (wave-5 seen on 0) sorties called=0 cleared=0 broke=0 held={}
+seed 279104: arm=B lingerer days=0 (wave-5 seen on 0) sorties called=0 cleared=0 broke=0 held={}
+seed 279105: arm=B lingerer days=0 (wave-5 seen on 0) sorties called=0 cleared=0 broke=0 held={}
+seed 279106: arm=B lingerer days=0 (wave-5 seen on 0) sorties called=0 cleared=0 broke=0 held={}
+seed 279107: arm=B lingerer days=0 (wave-5 seen on 0) sorties called=0 cleared=0 broke=0 held={}
+seed 279108: arm=B lingerer days=0 (wave-5 seen on 0) sorties called=0 cleared=0 broke=0 held={}
+SORTIE band: lingerer days=0 (wave-5 seen on 0) sorties called=0 held={}
+
+=== journey-scale r378 arm B — W5-INSTANCE (r207-owed: one Editor or successive Editors — measurement only) ===
+seed 279101: wave-5 fights 0 — UNANSWERED (no wave-5 fights; live wave-5 entities: max 0/day on 0/90 days)
+seed 279102: wave-5 fights 16 (1 scholar, 15 field) — UNANSWERED — distinct lingerKeys 1 (recurring 0: none; wild fingerprints 10 (wild:timeslot:hp?/? x2, wild:rerun:hp?/? x2, wild:timeslot:hp1400/1400 x1, wild:timeslot:hp1272/1400 x1, wild:timeslot:hp851/1400 x1, wild:spoiler:hp975/1300 x1, wild:network_note:hp?/? x1, wild:editor:hp?/? x3, wild:spoiler:hp831/1300 x1, wild:spoiler:hp594/1300 x2); fresh full-HP fights 1/16; live wave-5 entities max 3/day on 17/90 days; live-span timeslot d74-d90 (17d), spoiler d80-d90 (11d), editor d85-d90 (6d))
+  timeslot hp trajectory: d74:?/? (field:vFlee) -> d79:1400/1400 (field:vFlee) -> d80:1272/1400 (field:vFlee) -> d81:851/1400 (field:vFlee) -> d86:?/? (field:evade)
+  rerun hp trajectory: d75:?/? (field:vFlee) -> d81:?/? (field:evade)
+  spoiler hp trajectory: d81:975/1300 (field:vFlee) -> d88:831/1300 (field:vFlee) -> d88:594/1300 (field:vFlee) -> d89:594/1300 (field:vFlee)
+  network_note hp trajectory: d82:?/? (field:vFlee)
+  hushwolf hp trajectory: d83:37/50 [ling7]
+  editor hp trajectory: d83:?/? (field:vFlee) -> d85:?/? (field:vFlee) -> d89:?/? (field:vFlee)
+seed 279103: wave-5 fights 1 (1 scholar, 0 field) — UNANSWERED — distinct lingerKeys 1 (recurring 0: none; wild fingerprints 0 (none); fresh full-HP fights 0/1; live wave-5 entities max 1/day on 1/95 days; live-span editor d96-d96 (1d))
+  redactor hp trajectory: d95:130/260 [ling10]
+seed 279104: wave-5 fights 0 — UNANSWERED (no wave-5 fights; live wave-5 entities: max 2/day on 9/90 days)
+seed 279105: wave-5 fights 0 — UNANSWERED (no wave-5 fights; live wave-5 entities: max 0/day on 0/90 days)
+seed 279106: wave-5 fights 0 — UNANSWERED (no wave-5 fights; live wave-5 entities: max 0/day on 0/92 days)
+seed 279107: wave-5 fights 0 — UNANSWERED (no wave-5 fights; live wave-5 entities: max 0/day on 0/95 days)
+seed 279108: wave-5 fights 0 — UNANSWERED (no wave-5 fights; live wave-5 entities: max 0/day on 0/90 days)
+
+=== journey-scale r378 arm B — Q1 ANSWERMAIL (mechanism) ===
+seed 279101: armed=0 tends=0 renegAnswers=0 accordAnswers=0 demandAnswers=0 tendsBlockedPantry=0 tendsPaidKcal=0 renegGiftKcal=0 errors=0
+seed 279102: armed=0 tends=0 renegAnswers=0 accordAnswers=0 demandAnswers=0 tendsBlockedPantry=0 tendsPaidKcal=0 renegGiftKcal=0 errors=0
+seed 279103: armed=0 tends=0 renegAnswers=0 accordAnswers=0 demandAnswers=0 tendsBlockedPantry=0 tendsPaidKcal=0 renegGiftKcal=0 errors=0
+seed 279104: armed=0 tends=0 renegAnswers=0 accordAnswers=0 demandAnswers=0 tendsBlockedPantry=0 tendsPaidKcal=0 renegGiftKcal=0 errors=0
+seed 279105: armed=0 tends=0 renegAnswers=0 accordAnswers=0 demandAnswers=0 tendsBlockedPantry=0 tendsPaidKcal=0 renegGiftKcal=0 errors=0
+seed 279106: armed=0 tends=0 renegAnswers=0 accordAnswers=0 demandAnswers=0 tendsBlockedPantry=0 tendsPaidKcal=0 renegGiftKcal=0 errors=0
+seed 279107: armed=0 tends=0 renegAnswers=0 accordAnswers=0 demandAnswers=0 tendsBlockedPantry=0 tendsPaidKcal=0 renegGiftKcal=0 errors=0
+seed 279108: armed=0 tends=0 renegAnswers=0 accordAnswers=0 demandAnswers=0 tendsBlockedPantry=0 tendsPaidKcal=0 renegGiftKcal=0 errors=0
+ANSWERMAIL arm B: firedSeeds=0/8 tends=0 renegAnswers=0 accordAnswers=0 demandAnswers=0 tendsBlockedPantry=0 missing=0
+
+=== journey-scale r378 arm B — SUBCAP GUARD (control behavior — lever OFF this run) ===
+seed 279101: seen=0 answered=0 linked=0 passedSubCapOff=0 skippedSubCap=0 notReady=0 leadActive=3/3 fired=0
+seed 279102: seen=0 answered=0 linked=0 passedSubCapOff=0 skippedSubCap=0 notReady=0 leadActive=6/5 fired=0
+seed 279103: seen=1 answered=1 linked=1 passedSubCapOff=0 skippedSubCap=0 notReady=0 leadActive=4/2 fired=0
+seed 279104: seen=3 answered=0 linked=0 passedSubCapOff=0 skippedSubCap=3 notReady=0 leadActive=7/4 fired=0
+seed 279105: seen=0 answered=0 linked=0 passedSubCapOff=0 skippedSubCap=0 notReady=0 leadActive=6/4 fired=0
+seed 279106: seen=0 answered=0 linked=0 passedSubCapOff=0 skippedSubCap=0 notReady=0 leadActive=4/3 fired=0
+seed 279107: seen=1 answered=0 linked=0 passedSubCapOff=0 skippedSubCap=1 notReady=0 leadActive=4/2 fired=0
+seed 279108: seen=3 answered=0 linked=0 passedSubCapOff=0 skippedSubCap=3 notReady=0 leadActive=2/2 fired=0
+SUBCAP arm B: firedSeeds=0/8 linked=1 passedSubCapOff=0 skippedSubCap=7 seen=8 missing=0
+
+=== journey-scale r378 arm B — Q2 BLOCKER TAXONOMY ===
+seed 279101: BLOCKER NATIONAL (national from d69)
+seed 279102: BLOCKER NATIONAL (national from d62)
+seed 279103: BLOCKER SAT-LESSER (village sat and won d96)
+seed 279104: BLOCKER NATIONAL (national from d58)
+seed 279105: BLOCKER NATIONAL (national from d62)
+seed 279106: BLOCKER NATIONAL (national from d85)
+seed 279107: BLOCKER SAT-LESSER (village sat and won d97)
+seed 279108: BLOCKER SAT-LESSER (village sat and won d92)
+BLOCKER arm B: {"NATIONAL":5,"SAT-LESSER":3}
+
+=== journey-scale r378 — Q1 MUSTER (the r223-owed lever — measurement only) ===
+seed 279101 arm B: titan days=22 called=1 readyDays=7 held={"short:2":6,"short:3":1,"tbfight":2,"short:1":1,"fruitless-cooldown":4,"over":1} outcomes slain=0 fought=0 refused=11 fled=0 committed=2 committedDeaths=0 verbCalls={"titanWarCouncil":1,"soundTitanCall":1,"titanCommitOwn":2} verbErr=0
+seed 279102 arm B: titan days=34 called=2 readyDays=4 held={"stood-down":1,"absent":28,"over":1} outcomes slain=0 fought=1 refused=11 fled=1 committed=0 committedDeaths=0 verbCalls={"titanWarCouncil":1,"soundTitanCall":2,"titanCommitOwn":2} verbErr=0
+seed 279103 arm B: titan days=37 called=1 readyDays=7 held={"short:6":4,"short:4":2,"short:5":3,"short:3":3,"short:2":2,"tbfight":1,"fruitless-cooldown":14,"over":1} outcomes slain=0 fought=0 refused=0 fled=0 committed=3 committedDeaths=0 verbCalls={"titanWarCouncil":1,"soundTitanCall":1,"titanCommitOwn":2} verbErr=0
+seed 279104 arm B: titan days=5 called=1 readyDays=1 held={"absent":3,"over":1} outcomes slain=1 fought=1 refused=0 fled=0 committed=0 committedDeaths=0 verbCalls={"titanWarCouncil":1,"soundTitanCall":1,"titanCommitOwn":1} verbErr=0
+seed 279105 arm B: titan days=32 called=1 readyDays=7 held={"fruitless-cooldown":24,"over":1} outcomes slain=0 fought=0 refused=0 fled=0 committed=2 committedDeaths=0 verbCalls={"titanWarCouncil":1,"soundTitanCall":1,"titanCommitOwn":2} verbErr=0
+seed 279106 arm B: titan days=34 called=0 readyDays=0 held={"short:8":1,"short:7":14,"short:5":4,"short:6":13,"tbfight":1,"over":1} outcomes slain=0 fought=0 refused=1 fled=0 committed=0 committedDeaths=0 verbCalls={"titanWarCouncil":1} verbErr=0
+seed 279107 arm B: titan days=2 called=1 readyDays=1 held={"short:1":1} outcomes slain=1 fought=1 refused=0 fled=0 committed=3 committedDeaths=1 (caleb_jones d66 thirst) verbCalls={"titanWarCouncil":1,"soundTitanCall":1,"titanCommitOwn":2} verbErr=0
+seed 279108 arm B: titan days=30 called=0 readyDays=0 held={"short:6":6,"short:5":2,"short:3":13,"short:2":7,"short:1":1,"over":1} outcomes slain=0 fought=0 refused=0 fled=0 committed=0 committedDeaths=0 verbCalls={"titanWarCouncil":1} verbErr=0
+MUSTER band B: titan days=196 called=7 readyDays=27 slain=2 fought=3 refused=23 fled=1 committed=10 committedDeaths=1 held={"short:2":15,"short:3":17,"tbfight":4,"short:1":3,"fruitless-cooldown":42,"over":7,"stood-down":1,"absent":31,"short:6":23,"short:4":2,"short:5":9,"short:8":1,"short:7":14} verbCalls={"titanWarCouncil":8,"soundTitanCall":7,"titanCommitOwn":11} verbErr=0 missing=0
+band wave-4 fights (ladder count, refused meetings included): B=52
+band wave-4 kills (killAttr w4total): B=19
+band titan fights started (outcomes log, authoritative): B=3; refused meetings: B=23
+band living-veteran peak (readiness w4): B=8; national: B=5/8
+band tribute: B=READY-UNPAYABLE,READY-UNPAYABLE,DELIVERED,DELIVERED,DELIVERED,NEVER-READY,NEVER-READY,NEVER-READY
+COST READ B: lived-days total=737 mean=92.1/seed; collapses: none; starvation deaths 1
+COST READ B: committed Haven blades who died: B=1 (the price, read against the kill gain — not gated)
+Q1 MUSTER VERDICT B: MOVED — the muster slew 2 titan(s); wave-4 fights 52 / kills 19, living-veteran peak 8, national 5/8
+
+=== journey-scale r378 — Q1 MARCH (the r227-owed lever — measurement only) ===
+seed 279101 arm B: march days=8 arrived=7 onTile=2 pending=0 held={"tbfight":1,"fruitless-standdown":1} fights on-march=0 slain-on-march=0 fights off-march=0 slain-off-march=0
+seed 279102 arm B: march days=4 arrived=4 onTile=0 pending=0 held={} fights on-march=1 slain-on-march=0 fights off-march=0 slain-off-march=0
+seed 279103 arm B: march days=7 arrived=7 onTile=6 pending=0 held={"fruitless-standdown":1} fights on-march=0 slain-on-march=0 fights off-march=0 slain-off-march=0
+seed 279104 arm B: march days=1 arrived=1 onTile=0 pending=0 held={} fights on-march=1 slain-on-march=1 fights off-march=0 slain-off-march=0
+seed 279105 arm B: march days=7 arrived=7 onTile=0 pending=0 held={"fruitless-standdown":1} fights on-march=0 slain-on-march=0 fights off-march=0 slain-off-march=0
+seed 279106 arm B: march days=0 arrived=0 onTile=0 pending=0 held={} fights on-march=0 slain-on-march=0 fights off-march=0 slain-off-march=0
+seed 279107 arm B: march days=1 arrived=1 onTile=0 pending=0 held={} fights on-march=1 slain-on-march=1 fights off-march=0 slain-off-march=0
+seed 279108 arm B: march days=0 arrived=0 onTile=0 pending=0 held={} fights on-march=0 slain-on-march=0 fights off-march=0 slain-off-march=0
+MARCH band B: march days=28 arrived=27 onTile=8 pending=0 fought-on-march=3 slain-on-march=2 fought-off-march=0 slain-off-march=0 held={"tbfight":1,"fruitless-standdown":3} missing=0
+Q1 MARCH VERDICT B: MOVED — a march-completed fight slew 2 titan(s); wave-4 fights 52 / kills 19
+
+=== journey-scale r378 — Q1 PLAYTEST PANEL VERDICT (the leg verdict) ===
+PANEL national: B=5/8 tableOffered(lesser)=8/8 fullSeat=0/8
+PANEL fights: wave-4 fights=52 wave-4 kills=19 wave-5 faced=2/8
+PANEL stall: standing-199 stall seeds=3/8 stallDays=88 survival=8/8
+PANEL stall split (seed-level, peak-based — r249: INVALID as written, kept for continuity): stalled-while-otherwise-ready 88d on 3/8 seeds; stalled-while-not-ready 0d on 0/8 seeds
+PANEL stall split (r276 per-day revision): stalled-while-ready (r5>=2 on the stalled day) 1d on 1/8 seeds; stalled-while-not-ready 87d on 3/8 seeds
+PANEL blockers B: ["279101:NATIONAL","279102:NATIONAL","279103:SAT-LESSER","279104:NATIONAL","279105:NATIONAL","279106:NATIONAL","279107:SAT-LESSER","279108:SAT-LESSER"]
+Q1 PLAYTEST PANEL VERDICT: INTERESTING — national reached on 5/8 seeds (bar >=3/8); table offered 8/8, full seat 0/8, wave-5 faced 2/8
+Q2-WINPLAN PANEL: planSeeds=104 on 8/8 seeds partyDepartures=149 on 8 seeds (trios=3 quads=0) partyFights=539 reseeds=0 expiries=0 -> WINPLAN-LAUNCHES
+   Q2-WINPLAN-SEED seed=279101 ignited=true storeWoken=true plans=[Charlotte:party/eater, Juan:party, Omar:party] planSeeds=2 invites=1 departures=18 trios=1 quads=0 fights=80 reseeds=0 expiries=0 stageAdv=1 gearHolds=0
+   Q2-WINPLAN-SEED seed=279102 ignited=true storeWoken=true plans=[Marcus:hunt/rerun party1, Dana:party, Petra:hunt party1] planSeeds=3 invites=2 departures=9 trios=0 quads=0 fights=24 reseeds=0 expiries=0 stageAdv=4 gearHolds=0
+   Q2-WINPLAN-SEED seed=279103 ignited=true storeWoken=true plans=[Heinrich:hunt party1, Adaeze:party] planSeeds=19 invites=0 departures=16 trios=0 quads=0 fights=70 reseeds=0 expiries=0 stageAdv=3 gearHolds=0
+   Q2-WINPLAN-SEED seed=279104 ignited=true storeWoken=true plans=[Theo:hunt/eater party1, Aki:hunt/congregation party1, Manaaki:hunt party1, Thabo:party, Hudson:hunt party1, Victor:hunt party1, Carolina:hunt party1] planSeeds=13 invites=2 departures=49 trios=2 quads=0 fights=148 reseeds=0 expiries=0 stageAdv=8 gearHolds=0
+   Q2-WINPLAN-SEED seed=279105 ignited=true storeWoken=true plans=[none] planSeeds=60 invites=0 departures=27 trios=0 quads=0 fights=77 reseeds=0 expiries=0 stageAdv=3 gearHolds=0
+   Q2-WINPLAN-SEED seed=279106 ignited=true storeWoken=true plans=[none] planSeeds=3 invites=0 departures=10 trios=0 quads=0 fights=50 reseeds=0 expiries=0 stageAdv=9 gearHolds=0
+   Q2-WINPLAN-SEED seed=279107 ignited=true storeWoken=true plans=[none] planSeeds=2 invites=0 departures=6 trios=0 quads=0 fights=31 reseeds=0 expiries=0 stageAdv=2 gearHolds=0
+   Q2-WINPLAN-SEED seed=279108 ignited=true storeWoken=true plans=[Emma:party] planSeeds=2 invites=0 departures=14 trios=0 quads=0 fights=59 reseeds=0 expiries=0 stageAdv=2 gearHolds=0
+Q2-DEPARTNAME PANEL: beats=149 depart=149 descriptors=0 (r276 baseline 2/98) -> DEPARTNAME-GO
+   Q2-DEPARTNAME-SEED seed=279101 beats=18 depart=18 reseedLaunch=0 reseedExpiry=0 descriptors=0
+   Q2-DEPARTNAME-SEED seed=279102 beats=9 depart=9 reseedLaunch=0 reseedExpiry=0 descriptors=0
+   Q2-DEPARTNAME-SEED seed=279103 beats=16 depart=16 reseedLaunch=0 reseedExpiry=0 descriptors=0
+   Q2-DEPARTNAME-SEED seed=279104 beats=49 depart=49 reseedLaunch=0 reseedExpiry=0 descriptors=0
+   Q2-DEPARTNAME-SEED seed=279105 beats=27 depart=27 reseedLaunch=0 reseedExpiry=0 descriptors=0
+   Q2-DEPARTNAME-SEED seed=279106 beats=10 depart=10 reseedLaunch=0 reseedExpiry=0 descriptors=0
+   Q2-DEPARTNAME-SEED seed=279107 beats=6 depart=6 reseedLaunch=0 reseedExpiry=0 descriptors=0
+   Q2-DEPARTNAME-SEED seed=279108 beats=14 depart=14 reseedLaunch=0 reseedExpiry=0 descriptors=0
+GATES: REARM_CELLS unset (re-arm takes 0 by construction), CELLGATE unset (no hold line possible) — not measured, see prereg correction
+GATES: DEPARTTEACH vacuous on this driver — the teach calls revealName(tVid, 'overheard'), which returns false once systemArrived (game.js revealName guard; win-plan.js: the teach can only fire in the pre-System window), and the scale window (d80–140) is post-System, so no teach count is printed — the fix's read is its own staged panel + pre-System legs, see prereg correction
+Q5-GUNS PANEL: band total=3 over 8/8 seeds (descriptive — no r279 control number)
+   Q5-GUNS-SEED seed=279101 day=90 total=0 byLoc={}
+   Q5-GUNS-SEED seed=279102 day=90 total=0 byLoc={}
+   Q5-GUNS-SEED seed=279103 day=96 total=1 byLoc={"equipped":1}
+   Q5-GUNS-SEED seed=279104 day=90 total=1 byLoc={"corpse":1}
+   Q5-GUNS-SEED seed=279105 day=90 total=0 byLoc={}
+   Q5-GUNS-SEED seed=279106 day=92 total=1 byLoc={"corpse":1}
+   Q5-GUNS-SEED seed=279107 day=97 total=0 byLoc={}
+   Q5-GUNS-SEED seed=279108 day=92 total=0 byLoc={}
+TRADE WATCH B: tradeSeasoned3of3=0/8 nationalViaTrade=0/5 national
+Q2-LINKCOUNT PANEL: seedsWithSecondLink=8/8 maxSimultaneousMax=7 formedTotal=36 (scalerank ceiling: exactly 1 link/village on competent verbatim without linkraise — descriptive, no bar)
+   Q2-LINKCOUNT-SEED seed=279101 formed=3 secondLink=d24 primary-sub village_1 maxSimultaneous=3 activeEnd=3
+   Q2-LINKCOUNT-SEED seed=279102 formed=6 secondLink=d13 primary-sub village_1 maxSimultaneous=6 activeEnd=6
+   Q2-LINKCOUNT-SEED seed=279103 formed=4 secondLink=d13 primary-sub village_0 maxSimultaneous=4 activeEnd=4
+   Q2-LINKCOUNT-SEED seed=279104 formed=7 secondLink=d10 primary-sub village_3 maxSimultaneous=7 activeEnd=7
+   Q2-LINKCOUNT-SEED seed=279105 formed=6 secondLink=d12 primary-sub village_0 maxSimultaneous=6 activeEnd=6
+   Q2-LINKCOUNT-SEED seed=279106 formed=4 secondLink=d33 primary-sub village_1 maxSimultaneous=4 activeEnd=4
+   Q2-LINKCOUNT-SEED seed=279107 formed=4 secondLink=d16 primary-sub village_1 maxSimultaneous=4 activeEnd=4
+   Q2-LINKCOUNT-SEED seed=279108 formed=2 secondLink=d26 primary-sub village_0 maxSimultaneous=2 activeEnd=2
