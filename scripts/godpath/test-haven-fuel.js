@@ -84,10 +84,12 @@ const K = require('./lib'), T = K.reporter('haven-fuel');
   const askAct = () => (G.havenPersonActs(a) || []).find(x => x.id === 'ask');
   const opt = id => ((askAct() || {}).opts || []).find(o => o.id === id) || {};
   const wo = opt('wood');
-  T.ok('the wood choice stays open and says it waits on a crew, naming the woodlot and the fuel left', wo.ok === true && /woodlot/.test(wo.sub || '') && /nerve/.test(wo.sub || '') && /log/.test(wo.sub || ''), JSON.stringify(wo));
+  // Read through why/sub, not the map's shape (w13's r4 adds a `now` state for
+  // the task a person already does; lead's merge note 2026-12-18).
+  T.ok('the wood choice stays open and says it waits on a crew, naming the woodlot and the fuel left', wo.ok !== false && !wo.why && /woodlot/.test(wo.sub || '') && /nerve/.test(wo.sub || '') && /log/.test(wo.sub || ''), JSON.stringify(wo));
   const wa = opt('water');
   T.ok('the water choice is blocked, with the reason', wa.ok === false && /creek/.test(wa.why || ''), JSON.stringify(wa));
-  T.ok('a choice beyond the yard is not touched by the yard rule', opt('forage').ok !== false && !/reach/.test(opt('forage').sub || ''), JSON.stringify(opt('forage')));
+  T.ok('a choice beyond the yard is not touched by the yard rule', !opt('forage').why && !/reach/.test(opt('forage').sub || ''), JSON.stringify(opt('forage')));
   heard.length = 0;
   const r = G.havenPersonDo(a, 'ask', 'water');
   T.ok('pressing water anyway: refused, with the reason said, no ask stands', r && r.ok === false && !(v.assignments || {})[a] && heard.some(t => /creek/.test(t)), JSON.stringify({ r, asg: v.assignments, heard }));
@@ -101,7 +103,9 @@ const K = require('./lib'), T = K.reporter('haven-fuel');
   v.assignments = { [a]: { task: 'water', assignedDay: s.day, assignedPart: 0, standing: true } };
   T.ok('a standing water ask says it is held, in one short line', (askAct() || {}).sub === 'Each day: fetch water (held: muster)', (askAct() || {}).sub);
   place(2);
-  T.ok('control: the monster beyond the yard\'s reach, the choices read as usual', opt('water').ok === true && !/reach/.test(opt('wood').sub || '') && (askAct() || {}).sub === 'Each day: fetch water', JSON.stringify([opt('water'), opt('wood'), (askAct() || {}).sub]));
+  const rowFar = (askAct() || {}).sub;
+  v.assignments = {};
+  T.ok('control: the monster beyond the yard\'s reach, the choices read as usual', !opt('water').why && opt('water').ok !== false && !/reach/.test(opt('wood').sub || '') && rowFar === 'Each day: fetch water', JSON.stringify([opt('water'), opt('wood'), rowFar]));
   v.assignments = {};
 
   T.section('3. Haven\'s fuel: the pile, then the stash\'s logs and branches');
