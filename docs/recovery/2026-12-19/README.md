@@ -35,8 +35,11 @@ production push, or shipping decision is part of this recovery.
 
 This is unfinished development work, not release clearance. Claude's final
 reports explicitly note stale measurement/phone proofs and a failing garden
-attainment test. Fresh quick and full checks are being run on this recovery
-checkout; their results are reported in the recovery task. The separate agent
+attainment test. Fresh `node scripts/check.js --quick` on the recovered source passed 549
+scripts and failed four in 131 seconds: measurement-proof-update,
+measurement-workflow, phone-frame-proof, and living-garden-deed-attainment.
+The full `node scripts/check.js` was also invoked; its completed results are
+reported in the recovery task. The separate agent
 tips have not received fresh full-suite verification in this recovery task.
 
 The original root checkout and its dirty files remain untouched. Its ontology
