@@ -15,6 +15,7 @@
 //   - havenBurnLogs(n) -> {logs, pile, stash, branches}: burns the pile first, then the stash's logs, then its branches
 //   - havenBranchesPerLog(), havenStashMats()
 //   - havenYardHeld(vid, task) -> why a yard ask is not worked now (a muster with the monster within the yard's reach), or ''
+//   - havenYardHold(vid, task) -> null | {why, short}: the same, with a short form for the ask row
 // rules:
 //   - one_carry: a villager's own water run and an assigned run carry by the same rule and both arrive as creek water in the cistern's dirty side (code: waterCarryL; villager-objectives.js objReturnEffect; game.js resolveOneAssignment water)
 //   - full_stops: no WATER errand is picked while the cistern has no room for a load (code: villager-objectives.js WATER candidate, cisternRoomL)
@@ -185,8 +186,14 @@
     },
     // A yard ask under a muster with the monster in the yard's reach is not
     // worked (resolveAssignments: musterPlan holds yard tasks then). The ask
-    // card says so instead of accepting it silently. -> why, or '' when the
-    // ask would be worked.
+    // card says so instead of accepting it silently.
+    // havenYardHold -> null when the ask would be worked, else {why, short}:
+    // why for the blocked choice and the refusal, short for the one-line row.
+    havenYardHold(vid, task) {
+      const why = this.havenYardHeld(vid, task);
+      return why ? { why, short: 'held: muster' } : null;
+    },
+    // -> why, or '' when the ask would be worked.
     havenYardHeld(vid, task) {
       const v = this.state.village || {};
       if (!v.shelterMustered) return '';

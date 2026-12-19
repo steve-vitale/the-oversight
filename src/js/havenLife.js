@@ -420,8 +420,10 @@
         // Under a muster with the monster in the yard's reach a yard ask is
         // held (havenWork.js havenYardHeld): the row and the choice say why.
         const held = tid => { try { return G.havenYardHeld ? G.havenYardHeld(vid, tid) : ''; } catch (e) { console.warn('[havenLife] yard held', e && e.message); return ''; } };
-        const heldNow = standing ? held(standing.task) : '';
-        const now = standing && tasks[standing.task] ? 'Each day: ' + tasks[standing.task].name.toLowerCase() + (heldNow ? ' (held: ' + heldNow.split(':')[0].replace(/^The /, 'the ') + ')' : '') : keeps ? 'Keeps the garden' : '';
+        let holdNow = null;
+        try { holdNow = standing && G.havenYardHold ? G.havenYardHold(vid, standing.task) : null; } catch (e) { console.warn('[havenLife] yard hold', e && e.message); }
+        // One line at 390px: the short form; the reason is on the choice.
+        const now = standing && tasks[standing.task] ? 'Each day: ' + tasks[standing.task].name.toLowerCase() + (holdNow ? ' (' + holdNow.short + ')' : '') : keeps ? 'Keeps the garden' : '';
         out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (Need 20+ trust.)' : '',
           opts: Object.entries(tasks).map(([tid, t]) => { const why = held(tid); return { id: tid, label: `"${phr[tid] || t.name}"`, ok: !why, why, sub: (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : ''; } catch (e) { return ''; } })() }; }) });
       } catch (e) { console.warn('[havenLife] ask', e && e.message); }

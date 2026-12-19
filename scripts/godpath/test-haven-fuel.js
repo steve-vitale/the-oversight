@@ -80,7 +80,7 @@ const K = require('./lib'), T = K.reporter('haven-fuel');
   T.ok('assignTask refuses it the same way', r2 && r2.ok === false && r2.held && !(v.assignments || {})[a], JSON.stringify(r2));
   v.assignments = { [a]: { task: 'wood', assignedDay: s.day, assignedPart: 0, standing: true } };
   const row = askAct() || {};
-  T.ok('a standing wood ask held by the muster says so on the row', /Each day: gather wood \(held: /.test(row.sub || ''), row.sub);
+  T.ok('a standing wood ask held by the muster says so on the row, in one short line', row.sub === 'Each day: gather wood (held: muster)', row.sub);
   place(2);
   T.ok('control: the monster beyond the yard\'s reach, the choice is open', (woodOpt() || {}).ok === true, JSON.stringify(woodOpt()));
   v.assignments = {};

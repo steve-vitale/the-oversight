@@ -285,6 +285,8 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pl-commentary p { margin: 0; font-size: 13px; line-height: 1.35; color: var(--pl-body); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 /* With a counter or garden card up, the evening's line keeps to two lines. */
 .pl-evening.has-card .pl-line { -webkit-line-clamp: 2; }
+/* A list that scrolls keeps each row its full height: a two-line row (the shelter row refused) was squeezed by its neighbours. */
+.pl-choices.scroll > .pl-choice { flex-shrink: 0; }
 .pl-garden .pl-choices.scroll { max-height: 30dvh; }
 .pl-garden-beds { margin: -4px 0 8px; font-size: 13px; color: var(--pl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A card up at Haven: the scene gives it room (one phone screen at 736). */
