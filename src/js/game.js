@@ -32992,6 +32992,32 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return { contributions, count: contributions.length, complete: contributions.length >= 6, slots: filled };
       } catch (e) { return { contributions: [], count: 0, complete: false, slots: {} }; }
     },
+    // feastBundleSheet(bundle): the bundle sheet in plain words
+    // (sim-bundlesheet-a 2026-12-19 — bundle-a sense FAIL: plan.bundle
+    // was computed and rendered nowhere, so the 6-of-12 requirement was
+    // unknowable in play). PURE: reads only the feastBundleCheck result
+    // + def labels; no RNG, no state writes, no gate/price change.
+    // filled/missing are in def order and match the engine sheet
+    // exactly. Wording truth: feast_embassy needs the bundle AND
+    // National Standing (ladder.js), so the sheet says "counts toward".
+    feastBundleSheet(bundle) {
+      const defs = this.feastBundleDefs();
+      const have = {};
+      for (const id of ((bundle && bundle.contributions) || [])) have[id] = true;
+      const filledIds = defs.filter(d => have[d.id]).map(d => d.id);
+      const missingIds = defs.filter(d => !have[d.id]).map(d => d.id);
+      const labelOf = {}; for (const d of defs) labelOf[d.id] = d.label;
+      const filled = filledIds.map(id => labelOf[id]);
+      const missing = missingIds.map(id => labelOf[id]);
+      const count = filledIds.length;
+      const complete = count >= 6;
+      const plannerLine = complete
+        ? `🍖 The bundle sheet: tonight's table fills all 6 gifts a bundle needs (any 6 of 12 kinds) — light the fire and the bundle is served.`
+        : `🍖 The bundle sheet: tonight's table fills ${count} of the 6 gifts a bundle needs (any 6 of 12 kinds).`;
+      const plannerDetail = `On the sheet: ${filled.join(', ') || 'nothing yet'}. Still missing: ${missing.join(', ')}. Serve a feast with 6 different gifts — or buy the bundle out with pantry stores — and it counts toward the feast-embassy deed (National Standing is the other half).`;
+      const servedLine = `🍖 The bundle sheet: ${count} of 6 gifts on the table (${filled.join(', ') || 'nothing on the sheet yet'}). Still missing kinds: ${missing.join(', ')} — any 6 of the 12 kinds complete the bundle.`;
+      return { count, needed: 6, total: defs.length, complete, filledIds, missingIds, filled, missing, plannerLine, plannerDetail, servedLine };
+    },
     // feastBundleBuyOut(): the Joja path (leg 2, brief §b.5). Pay 8000 kcal
     // straight from the pantry — no feast held, no guests needed — and the
     // bundle counts as complete (grants the +4, once-per-stage rule
@@ -33408,6 +33434,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const servedWords = Object.values(bundle.slots || {}).join(', ');
           if (already) this.say(`🍖 THE BUNDLE — six different gifts on one table (${servedWords}). The deed stands — but this stage already banked its bundle bonus, so the climb counts it once.`);
           else this.say(`🍖 THE BUNDLE — six different gifts on one table (${servedWords}). The village did not just eat — it showed what it can do. (+4 ladder points to the climb.)`);
+        } else if (bundle) {
+          // SHEET VOICE (sim-bundlesheet-a): an incomplete table names
+          // its sheet — count, filled, missing kinds — so the player
+          // can learn why no bundle completed (bundle-a sense FAIL:
+          // post-feast lines named the menu, never the sheet). One
+          // line per served feast; the 1-feast/day cap is the throttle.
+          // Pure read of the served sheet: no RNG, no state write.
+          try { this.say(this.feastBundleSheet(bundle).servedLine); } catch (e2) {}
         }
       } catch (e) {}
       // UNLOCK BEAT: STANDING PATH — BREAD (sim-unlockbeat 2026-10-15): the

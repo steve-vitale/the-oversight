@@ -17470,9 +17470,22 @@
       const showedBit = (r.showed || []).map(vid => { try { return esc(Game.displayName(vid)); } catch (e) { return 'someone'; } }).join(', ');
       const skippedBit = (r.skipped || []).map(k => `${esc(k.name)} <span style="opacity:.7">(${esc(k.why)})</span>`).join(', ');
       const beatsBit = (r.beats || []).slice(-3).map(b => `<p class="small" style="opacity:.85">📺 ${esc(b)}</p>`).join('');
+      // BUNDLE SHEET (sim-bundlesheet-a): the served sheet on the report
+      // card — count + filled/missing kinds from the actual served
+      // bundle (r.bundle), same words as the post-feast say-line.
+      let sheetBit = '';
+      try {
+        if (r.bundle && typeof Game.feastBundleSheet === 'function') {
+          const sh = Game.feastBundleSheet(r.bundle);
+          sheetBit = sh.complete
+            ? `<p class="small">🍖 <b>The bundle sheet:</b> all 6 gifts served (${esc(sh.filled.join(', '))}) — the bundle is complete.</p>`
+            : `<p class="small">${esc(sh.servedLine)}</p>`;
+        }
+      } catch (e) {}
       slot.innerHTML = `<div class="inlinecard">${inlineHead(`${qEmoji} ${esc(r.qualityName)}`)}
         <div class="inline-body">
           <p class="small"><b>On the table:</b> ${servedBit} <span style="opacity:.7">(−${(r.spent || 0).toLocaleString()} kcal)</span></p>
+          ${sheetBit}
           <p class="small"><b>Showed up:</b> ${showedBit || '—'}</p>
           ${skippedBit ? `<p class="small"><b>Didn't make it:</b> ${skippedBit}</p>` : ''}
           ${beatsBit}
@@ -17509,12 +17522,24 @@
       ? plan.menu.slice(0, 5).map(m => `${m.units}× ${esc(m.name)} <span style="opacity:.6">(${m.kcal.toLocaleString()} kcal)</span>`).join('<br>')
       : '<span style="opacity:.6">The shelves are bare.</span>';
     const afford = plan.have >= plan.cost;
+    // BUNDLE SHEET (sim-bundlesheet-a): render plan.bundle — tonight's
+    // preview sheet (count of 6, filled/missing kinds, 6-of-12 rule).
+    // Knowledge-gating: only tonight's actual preview draw + the
+    // player's own state facts; nothing hidden is shown.
+    let sheetBit = '';
+    try {
+      if (plan.bundle && typeof Game.feastBundleSheet === 'function') {
+        const sh = Game.feastBundleSheet(plan.bundle);
+        sheetBit = `<p class="small">${esc(sh.plannerLine)}<br><span style="opacity:.85">${esc(sh.plannerDetail)}</span></p>`;
+      }
+    } catch (e) {}
     slot.innerHTML = `<div class="inlinecard">${inlineHead('🍖 Plan the feast')}
       <div class="inline-body">
         ${view.result && !view.result.ok ? `<p class="inline-result">✕ ${esc(view.result.why)}</p>` : ''}
         <p class="small">Opens the pantry: <b>~${plan.cost.toLocaleString()} kcal</b> of real food, one evening, for ${view.invited.length} guest${view.invited.length === 1 ? '' : 's'} + you. The pantry holds ${plan.have.toLocaleString()} kcal.</p>
         ${afford ? '' : `<p class="small">⚠️ The pantry can't carry this feast — uninvite guests or come back after a good haul.</p>`}
         <p class="small"><b>The pantry offers:</b><br>${menuBit}${plan.menuShort ? '<br><span style="opacity:.6">(the pantry runs thin past this)</span>' : ''}</p>
+        ${sheetBit}
         <p class="small"><b>Guest list</b> <span style="opacity:.6">(tap to invite / uninvite)</span><br>${chips}</p>
         ${awayBit}
         ${plan.armed ? `<p class="small">◈ A channeled keepsake is ARMED — this feast will carry it into the fight. <span style="opacity:.6">(First real combat use spends it — a feast that warms no blades spends no devotion.)</span></p>` : ''}
