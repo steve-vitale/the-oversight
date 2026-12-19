@@ -23,6 +23,7 @@
 //   - objOnHuntReturn(vid)
 //   - objOnTeachLesson(vid, lesson)
 //   - medSupplyOn() / medSupplyNotice(vid, nx, ny) / medSupplyCandidate(vid, hx, hy, maxD, goal) (MEDSUPPLY=1 opt-in)
+//   - medDepartOn() / medDepartFate(vid, o, gate, dg, voice) / medDepartDefer(...) / medDepartMaybeDepart(...) (MEDDEPART=1 + MEDSUPPLY=1 opt-in)
 // rules:
 //   - duty_objective_practice: DUTY-aligned teach/patrol/scout/hunt accrue one villagerPractice rep on real objective completion (lesson.taught / explore return / hunt return that was not an empty-tile drop) — never writes assignTask; honor objDisableDutyPractice failing control (code: objAccrueDutyPractice, objOnTeachLesson, objOnExploreReturn, objOnHuntReturn, VILLAGER-BRAIN OVE-74)
 //   - objectives_drive_departures: npcNodeTravel's old dice triggers are replaced by objMaybeDepart (code: villager-objectives.js)
@@ -38,6 +39,7 @@
 //   - rally_guard: on a 'go'-verdict departure within 3 days of raid gossip, a protect/prove/lead villager at haven may volunteer as GUARD via objAskCompanion (rallyOnly) — the danger check alone would send the principal out solo. Same solo/HUNT exclusions and heal gates as the 'ask' path; rallyOnly commits the top volunteer via objCommitGuardOffer with no invite lottery (no new RNG — win-drives bit-identity). Ordinary 'ask' still uses npcInviteDecision. (code: villager-objectives.js, win-drives 2026-11-03)
 //   - companion_no_cross_write: objAskCompanion never writes another villager's objective — ordinary asks advertise a GUARD offer and let npcInviteDecision (kind 'lure') accept or refuse; only on accept does objCommitGuardOffer write the companion's OWN objective. rallyOnly volunteers skip the lure lottery but still self-commit. (code: objAskCompanion, objCommitGuardOffer, VILLAGER-BRAIN Phase 4)
 //   - companion_shared_score: door companion ranking uses companionScore / companionRank — same formula as party path and favor-company (code: objAskCompanion, companion-score.js, VILLAGER-BRAIN Phase 4)
+//   - meddepart_committed_drive: MEDDEPART=1 (requires MEDSUPPLY=1) only — every MEDSUPPLY pick records exactly one fate (departed or the named gate that converted it: danger-ask/tighten/defer, companion, duty, align-override, heal-sitout, expedition, repick, dead); the errand is a committed drive (survives soft DUTY/EXPEDITION align overrides, high-commitment searchers depart despite tighten danger, high/mid depart solo at ask with no companion, all defer voiced at defer-level danger or duty/heal hard blocks) with bounded next-dawn retry (<=5 retry picks, <=5 dawns). Absent/=0 exact MEDSUPPLY-only behavior. (code: medDepartFate/Defer/MaybeDepart, sim-meddepart-b)
 //   - medsupply_known_ruin: MEDSUPPLY=1 only — a villager who personally stood on a ruin/building tile remembers it; when sick are in the hall and the pharmacy holds no cure-kind doses, a non-duty ranging villager may be offered the search errand to THEIR known site, takes medicine from its loot, deposits it to the pharmacy on return (deposit-is-consent), empty sites reported to the hall once and never re-searched. Absent/=0 exact old behavior. (code: medSupplyNotice/Candidate/SearchAt, objReturnEffect medsupply, sim-medsupply-b)
 // consumes:
 //   - village.roster, village.away, village.nodePos, village.gossip
@@ -297,6 +299,180 @@
     medSupplyOn() {
       try { return typeof process !== 'undefined' && process.env && process.env.MEDSUPPLY === '1'; } catch (e) { return false; }
     },
+    // ---------- MEDDEPART (sim-meddepart-b, opt-in MEDDEPART=1) ----------
+    // Departure conversion: medsupply picks died silently at the
+    // door (1/18 departed) and the corpus never said which gate.
+    // MEDDEPART instruments every pick's fate and makes the errand
+    // a committed drive: soft align overrides cannot eat it,
+    // committed searchers walk despite tighten-level danger,
+    // deferrals are voiced truthfully with bounded dawn retry.
+    // Requires MEDSUPPLY=1; absent/=0 exact MEDSUPPLY-only behavior.
+    medDepartOn() {
+      try { return this.medSupplyOn() && typeof process !== 'undefined' && process.env && process.env.MEDDEPART === '1'; } catch (e) { return false; }
+    },
+    medDepartStats() {
+      var v = this.state.village;
+      if (!v.medDepartStats) v.medDepartStats = { picks: 0, fates: [], byGate: {}, alignProtected: 0, retries: 0, deferVoices: 0 };
+      return v.medDepartStats;
+    },
+    // Commitment tier mirrors candidate weights: high = heal goal
+    // or medic-eligible, mid = feed/protect, low = else.
+    medDepartTier(vid) {
+      var goal = null;
+      try { goal = this.npcGoal(vid); } catch (e) {}
+      try { if (goal === 'heal' || (this.isMedicDutyEligible && this.isMedicDutyEligible(vid))) return 'high'; } catch (e) {}
+      if (goal === 'feed' || goal === 'protect') return 'mid';
+      return 'low';
+    },
+    // Exactly one fate per pick. Returns the record or null when
+    // flag off / no pick / fate already recorded (departed picks
+    // keep their fate through search/return/expedition noise).
+    medDepartFate(vid, o, gate, dg, voice) {
+      if (!this.medDepartOn() || !o || !o.medPickId || o.medFate) return null;
+      o.medFate = gate;
+      var nm = 'Someone';
+      try { nm = this.displayName(vid); } catch (e) {}
+      var rec = { pickId: o.medPickId, gate: gate, day: this.medSupplyDay(), vid: vid, name: nm,
+        x: o.medSite ? o.medSite.x : o.tx, y: o.medSite ? o.medSite.y : o.ty,
+        tier: this.medDepartTier(vid),
+        dangerScore: dg && typeof dg.score === 'number' ? dg.score : null,
+        dangerVerdict: dg && dg.verdict ? dg.verdict : null,
+        attempts: o.medAttempts || 0, voice: voice || null };
+      try {
+        var st = this.medDepartStats();
+        st.fates.push(rec);
+        st.byGate[gate] = (st.byGate[gate] || 0) + 1;
+      } catch (e) {}
+      return rec;
+    },
+    // Truthful deferral voice: only facts perceived at Haven —
+    // sick in the hall (seen), pharmacy bare (candidate gate),
+    // and the gate in plain words. No unperceived monster named.
+    medDepartVoice(vid, gate) {
+      var v = this.state.village || {};
+      var sickOthers = Object.keys(v.sick || {}).filter(function (id) { return id !== vid; });
+      var who = 'sick kin';
+      if (sickOthers.length) {
+        try { who = this.displayName(sickOthers[0]).split(' ')[0] + (sickOthers.length > 1 ? ' and ' + (sickOthers.length - 1) + ' more' : ''); } catch (e) {}
+      }
+      var why = {
+        'danger-ask': 'no one can walk with me and the road is not safe alone today',
+        'danger-tighten': 'the road is too dangerous today',
+        'danger-defer': 'the road is far too dangerous today — nobody walks into that',
+        'companion': 'the one who would walk with me is in no shape to go',
+        'duty': 'the duty holds me here with the sick',
+        'heal-sitout': 'I am in no shape to walk it today',
+        'align-override': 'the hall needs me on other work today',
+      }[gate] || 'I cannot go today';
+      var nm = 'Someone';
+      try { nm = this.displayName(vid); } catch (e) {}
+      return nm + ' stays from the medicine errand — ' + who + ' sick in the hall and the pharmacy bare, but ' + why + '. "I have not forgotten. I will try again at dawn."';
+    },
+    // Defer a pick at a named gate: fate + voice + bounded retry,
+    // then the same indoor-chore conversion the door always did.
+    medDepartDefer(vid, o, hx, hy, gate, dg, playerAtHaven) {
+      var voice = this.medDepartVoice(vid, gate);
+      this.medDepartFate(vid, o, gate, dg, voice);
+      try {
+        var st = this.medDepartStats(); st.deferVoices++;
+        var v = this.state.village;
+        v.medDepartRetry = v.medDepartRetry || {};
+        var attempts = o.medAttempts || 0;
+        if (attempts < 5 && o.medSite) {
+          v.medDepartRetry[vid] = { x: o.medSite.x, y: o.medSite.y, attempts: attempts,
+            deferDay: this.medSupplyDay(), nextDay: this.medSupplyDay() + 1,
+            expiresDay: this.medSupplyDay() + 5 };
+        } else if (v.medDepartRetry[vid]) delete v.medDepartRetry[vid];
+      } catch (e) {}
+      if (playerAtHaven) { try { this.say(voice); } catch (e) {} }
+      o.kind = 'HAVEN_CHORE'; o.purpose = 'chore'; o.indoor = true; o.state = 'indoor';
+      o.tx = hx; o.ty = hy; o.tightness = 0; o.partsLeft = 2 + Math.floor(R() * 2);
+      o.chore = pick(['fire', 'repair', 'sweep', 'cook']);
+      o.targetVid = null; o.companion = null;
+      return o;
+    },
+    // Align guard for finishLottery: 'protected' (soft override
+    // skipped), 'converted' (hard override converted + fate +
+    // voiced deferral), 'pass' (not a MEDDEPART pick).
+    medDepartAlignGuard(vid, obj, hx, hy) {
+      if (!this.medDepartOn() || !obj || obj.kind !== 'MEDSUPPLY' || !obj.medPickId) return 'pass';
+      var log = null;
+      try { log = this.vbrainLastLog ? this.vbrainLastLog(vid) : null; } catch (e) {}
+      var ov = log && log.override;
+      if (ov === 'duty_top_score' || ov === 'expedition_hash') {
+        try { this.medDepartStats().alignProtected++; } catch (e) {}
+        return 'protected';
+      }
+      if (typeof this.vbrainAlignObjective === 'function')
+        obj = this.vbrainAlignObjective(vid, obj, hx, hy) || obj;
+      if (obj.kind !== 'MEDSUPPLY') {
+        var pah = false;
+        try { pah = (this.map.px === hx && this.map.py === hy); } catch (e) {}
+        this.medDepartDefer(vid, obj, hx, hy, 'align-override', null, pah);
+        return 'converted';
+      }
+      return 'pass';
+    },
+    // Committed-drive departure decision for a ready MEDSUPPLY
+    // objective under MEDDEPART. Every exit departs or defers at
+    // a named gate — no silent conversion.
+    medDepartMaybeDepart(rid, o, hx, hy, playerAtHaven) {
+      var self = this;
+      var departSolo = function (dg) {
+        var ok = false;
+        try { ok = !!self.objDepart(rid, o, hx, hy, playerAtHaven); } catch (e) {}
+        if (!ok && o.kind === 'MEDSUPPLY' && o.state === 'ready')
+          self.medDepartDefer(rid, o, hx, hy, 'heal-sitout', dg, playerAtHaven);
+        return ok;
+      };
+      var departWith = function (cid, dg) {
+        var co = self.objOf(cid);
+        var ridOk = self.objHealGate(rid, o, hx, hy, playerAtHaven);
+        if (!ridOk) { self.medDepartDefer(rid, o, hx, hy, 'heal-sitout', dg, playerAtHaven); return false; }
+        var cidOk = self.objHealGate(cid, co, hx, hy, playerAtHaven);
+        if (!cidOk) return null; // companion sit-out: caller decides by tier
+        self.objDepart(rid, o, hx, hy, playerAtHaven);
+        self.objDepart(cid, co, hx, hy, playerAtHaven);
+        try { self.bumpTrust(rid, 1, 'they walk out with me'); self.bumpTrust(cid, 1, 'heading out together'); } catch (e) {}
+        return true;
+      };
+      // Duty hard block: the camp healer stays with the sick.
+      try {
+        if (this.medicDutyHolder && this.medicDutyHolder() === rid) {
+          this.medDepartDefer(rid, o, hx, hy, 'duty', null, playerAtHaven);
+          try { var vv = this.state.village; vv.medicDutyBlocked = (vv.medicDutyBlocked || 0) + 1; } catch (e) {}
+          return;
+        }
+      } catch (e) {}
+      var dg = this.objDanger(rid, o.tx, o.ty, hx, hy);
+      var tier = this.medDepartTier(rid);
+      if (dg.verdict === 'go') {
+        var rgCid = null;
+        if (!o.solo) {
+          try { rgCid = this.objAskCompanion(rid, o, hx, hy, { rallyOnly: true }); } catch (e) { rgCid = null; }
+        }
+        if (rgCid) {
+          var rg = departWith(rgCid, dg);
+          if (rg === null) departSolo(dg); // rally companion sat out: errand still goes
+        } else departSolo(dg);
+      } else if (dg.verdict === 'ask') {
+        var cid = o.solo ? null : this.objAskCompanion(rid, o, hx, hy);
+        if (cid) {
+          var dw = departWith(cid, dg);
+          if (dw === null) {
+            if (tier === 'low') this.medDepartDefer(rid, o, hx, hy, 'companion', dg, playerAtHaven);
+            else departSolo(dg);
+          }
+        } else if (tier === 'low') {
+          this.medDepartDefer(rid, o, hx, hy, 'danger-ask', dg, playerAtHaven);
+        } else departSolo(dg); // committed: fever in the hall, walk it alone
+      } else if (dg.verdict === 'tighten') {
+        if (tier === 'high') departSolo(dg); // most committed walk despite tighten
+        else this.medDepartDefer(rid, o, hx, hy, 'danger-tighten', dg, playerAtHaven);
+      } else {
+        this.medDepartDefer(rid, o, hx, hy, 'danger-defer', dg, playerAtHaven);
+      }
+    },
     medSupplyStats() {
       var v = this.state.village;
       if (!v.medSupplyStats) v.medSupplyStats = { notices: 0, picks: 0, departs: 0, searches: 0, emptySearches: 0, bottlesFound: 0, dosesFound: 0, deposits: 0, dosesDeposited: 0, byKind: {}, events: [] };
@@ -364,7 +540,31 @@
         if (goal === 'heal' || (this.isMedicDutyEligible && this.isMedicDutyEligible(vid))) w = 4.5;
         else if (goal === 'feed' || goal === 'protect') w = 3.5;
       } catch (e) {}
-      return { kind: 'MEDSUPPLY', w: w, site: { x: best.x, y: best.y, day: best.day, type: best.type }, dist: bestDist, sickN: sickOthers.length };
+      var retry = false;
+      if (this.medDepartOn()) {
+        // Bounded next-dawn retry priority: a deferred searcher
+        // re-bids for THEIR site at weight 9 while the need stands
+        // (all candidate gates above re-checked this dawn).
+        try {
+          var rt = ((v.medDepartRetry || {})[vid]) || null;
+          if (rt) {
+            var today = this.medSupplyDay();
+            if (today > rt.expiresDay || (rt.attempts || 0) >= 5) {
+              delete v.medDepartRetry[vid];
+            } else if (today >= rt.nextDay && !searched[rt.x + ',' + rt.y]) {
+              for (var ri = 0; ri < known.length; ri++) {
+                if (known[ri].x === rt.x && known[ri].y === rt.y) {
+                  var rd = this.objDist(rt.x, rt.y, hx, hy);
+                  if (rd >= 1 && rd <= maxD) { best = known[ri]; bestDist = rd; retry = true; }
+                  break;
+                }
+              }
+            }
+          }
+        } catch (e) {}
+        if (retry) w = 9;
+      }
+      return { kind: 'MEDSUPPLY', w: w, site: { x: best.x, y: best.y, day: best.day, type: best.type }, dist: bestDist, sickN: sickOthers.length, retry: retry };
     },
     medSupplyFromSite(vid, hx, hy, o, cand) {
       o.purpose = 'medsupply'; o.state = 'ready'; o.indoor = false;
@@ -375,10 +575,26 @@
       o.tightness = Math.max(1, d);
       o.partsLeft = 2 * d + 3;
       o.targetVid = null; o.companion = null;
+      o.medPickId = null; o.medFate = null; o.medAttempts = 0;
       try {
         var st = this.medSupplyStats(); st.picks++;
         st.events.push({ ev: 'pick', day: this.medSupplyDay(), vid: vid, x: cand.site.x, y: cand.site.y, knownDay: cand.site.day, sickN: cand.sickN });
       } catch (e) {}
+      if (this.medDepartOn()) {
+        try {
+          var dst = this.medDepartStats();
+          dst.picks++;
+          o.medPickId = dst.picks;
+          var v2 = this.state.village;
+          var rt2 = ((v2.medDepartRetry || {})[vid]) || null;
+          if (cand.retry && rt2 && rt2.x === cand.site.x && rt2.y === cand.site.y) {
+            rt2.attempts = (rt2.attempts || 0) + 1;
+            o.medAttempts = rt2.attempts;
+            dst.retries++;
+            if (rt2.attempts >= 5) delete v2.medDepartRetry[vid]; // bound: <=5 retry picks
+          }
+        } catch (e) {}
+      }
       return o;
     },
     // Search on arrival: medicine entries out of the tile's loot,
@@ -539,7 +755,15 @@
       o.tightened = false; // fresh pick: not a danger-tightened trip
       o.huntMid = null; o.huntTx = null; o.huntTy = null; o.huntDay = null; // fresh pick: a stale hunt provenance must not linger on a new errand
       o.huntEmptyDrop = false; // OVE-74: fresh pick clears empty-tile hunt mark
+      // MEDDEPART: a ready medicine pick overwritten by a fresh
+      // pick (emergency/dawn refresh) or death records its fate —
+      // never silently evaporates.
+      try {
+        if (this.medDepartOn && this.medDepartOn() && o.kind === 'MEDSUPPLY' && o.state === 'ready' && o.medPickId && !o.medFate)
+          this.medDepartFate(vid, o, vp.dead ? 'dead' : 'repick', null, null);
+      } catch (e) {}
       o.medSite = null; o.medCarried = null; o.medSearched = false; // MEDSUPPLY: fresh pick clears search provenance
+      o.medPickId = null; o.medFate = null; o.medAttempts = 0; // MEDDEPART: fresh pick, no fate yet
       o.practiceTask = null; // OVE-74: DUTY stamp only via vbrainAlignObjective
       o.chore = null; // fresh pick: a stale chore label must not linger on
       // non-chore objectives (longsim agency 2026-10-11: census showed
@@ -1099,6 +1323,15 @@
       // OVE-36: core materialization draws stay on `chosen`; then align the
       // live objective to the dawn commitment when an aimed override won.
       var finishLottery = function (obj) {
+        // MEDDEPART committed drive: a medicine pick survives soft
+        // vbrain overrides (DUTY top-score, EXPEDITION hash) — the
+        // errand was decided, a soft duty ad does not eat it. Hard
+        // overrides (win-plan, standing ASSIGN) still convert and
+        // record fate align-override with voiced deferral + retry.
+        try {
+          if (this.medDepartAlignGuard && this.medDepartAlignGuard(vid, obj, hx, hy) !== 'pass')
+            return obj;
+        } catch (e) {}
         try {
           if (typeof this.vbrainAlignObjective === 'function') {
             obj = this.vbrainAlignObjective(vid, obj, hx, hy) || obj;
@@ -1830,6 +2063,13 @@
           var _ms = this.medSupplyStats(); _ms.departs++;
           _ms.events.push({ ev: 'depart', day: this.medSupplyDay(), vid: vid, x: obj.tx, y: obj.ty, knownDay: obj.medSite ? obj.medSite.knownDay : null });
         } catch (e) {}
+        try {
+          if (this.medDepartOn && this.medDepartOn()) {
+            this.medDepartFate(vid, obj, 'departed', null, null);
+            var _v3 = this.state.village;
+            if (_v3.medDepartRetry && _v3.medDepartRetry[vid]) delete _v3.medDepartRetry[vid];
+          }
+        } catch (e) {}
       }
       obj.state = 'out';
       var nm = 'Someone';
@@ -1952,6 +2192,14 @@
       try { playerAtHaven = (this.map.px === hx && this.map.py === hy); } catch (e) {}
       // escape: the desperate don't do danger checks
       if (o.kind === 'LEAVE') { this.objDepart(rid, o, hx, hy, playerAtHaven); return; }
+      // MEDDEPART committed drive: medicine errand decides at its
+      // own door — every exit departs or defers at a named gate.
+      try {
+        if (o.kind === 'MEDSUPPLY' && this.medDepartOn && this.medDepartOn()) {
+          this.medDepartMaybeDepart(rid, o, hx, hy, playerAtHaven);
+          return;
+        }
+      } catch (e) {}
       // HAVEN MEDIC DUTY (sim-medicduty-a): the duty holder stays HOME.
       // A picked outdoor objective becomes indoor chore work and the
       // blocked departure is counted (voluntary only — LEAVE above is
@@ -2245,6 +2493,10 @@
           var ast2 = this.agencyState();
           if (ast2.exped && ast2.exped[rid]) {
             var ex = ast2.exped[rid];
+            try {
+              if (this.medDepartOn && this.medDepartOn() && o.kind === 'MEDSUPPLY' && o.state === 'ready' && o.medPickId && !o.medFate)
+                this.medDepartFate(rid, o, 'expedition', null, null);
+            } catch (e) {}
             o.kind = 'EXPLORE'; o.purpose = 'expedition'; o.state = 'out';
             // FRESH ERRAND (journey deepening r102): agency takes over
             // this villager, so the previous errand's goal annotation
