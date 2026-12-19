@@ -1,0 +1,58 @@
+goals: 15 goals, 136 runs, par 3, varied landing
+  20/136 runs, 308s
+  40/136 runs, 857s
+  60/136 runs, 1688s
+  80/136 runs, 2047s
+  100/136 runs, 2498s
+  120/136 runs, 2816s
+
+goal                         met   by policy
+food-limits                  NO    capable:no {"hungryShare":0.166,"residentDaysGain":-0.048,"lostSaved":0,"aliveGain":-0.687}  playloop:yes {"hungryShare":0.182,"residentDaysGain":0.065,"lostSaved":2,"aliveGain":3.125}
+food-solution-power          NO    capable:no {"spearman":-0.365,"meanIntakePerResidentDay":2098.074,"meanPowerPerResident":8.997}  playloop:no {"spearman":-0.174,"meanIntakePerResidentDay":2585.12,"meanPowerPerResident":8.167}
+skills-make-or-break         NO    capable:yes {"residentDaysLoss":0.246,"lostMore":6,"aliveLoss":5.688,"lostNone":3,"lostCut":9}  playloop:no {"residentDaysLoss":0.066,"lostMore":0,"aliveLoss":0.438,"lostNone":6,"lostCut":6}
+abilities-make-or-break      NO    capable:no {"residentDaysLoss":0.065,"lostMore":1,"aliveLoss":1,"lostNone":3,"lostCut":4}  playloop:yes {"residentDaysLoss":0.193,"lostMore":3,"aliveLoss":5.125,"lostNone":6,"lostCut":9}
+abilities-used               NO    capable:no {"playerUsedShare":0.69,"playerHeld":29,"villagerUsedShare":0.806,"villagerHeld":36,"playerNeverUsed":["bribe","iron_stomach","live_broadcast","long_table","molt","stoke","trophy_room","war_cry","water_breathing"],"villagerNeverUsed":["blink","freeze_tag","gravity_well","molt","second_wind","war_cry","water_breathing"]}  playloop:no {"playerUsedShare":0.741,"playerHeld":27,"villagerUsedShare":0.917,"villagerHeld":36,"playerNeverUsed":["blink","gravity_well","green_whisper","iron_stomach","rage","trade_of_blows","war_cry"],"villagerNeverUsed":["freeze_tag","unbreakable","war_cry"]}
+builds-gained                yes   capable:yes {"pathShare":1,"paths":10,"missing":[]}  playloop:yes {"pathShare":1,"paths":10,"missing":[]}
+villagers-own-paths          yes   capable:yes {"villagers":191,"grewShare":0.948,"topGoal":"record","topGoalShare":0.094,"villagers30to49":23,"grewShare30to49":0.783,"villagers50plus":168,"grewShare50plus":0.97}  playloop:yes {"villagers":274,"grewShare":0.861,"topGoal":"answers","topGoalShare":0.091,"villagers30to49":63,"grewShare30to49":0.841,"villagers50plus":211,"grewShare50plus":0.867}
+selfishness-by-personality   NO    capable:yes {"generous":66,"selfish":44,"generousWorkPerDay":583.172,"selfishWorkPerDay":463.088,"ratio":1.259}  playloop:no {"generous":126,"selfish":72,"generousWorkPerDay":772.496,"selfishWorkPerDay":701.889,"ratio":1.101}
+gardens-worth-it             NO    capable:unknown (5 runs cast garden magic, fewer than 8) {"investedRuns":5,"runs":16,"minRuns":8,"gardenKcal":1102805,"gardenWorkDays":39.924,"gardenKcalPerDay":27622.276,"forageKcalPerDay":7411.499,"ratio":3.727,"plainRuns":11,"plainGardenWorkDays":22.258,"plainRatio":0,"harvests":202,"bedsDiedToWeeds":0,"casts":{"player":132,"keeper":19,"other":86}}  playloop:yes {"investedRuns":12,"runs":16,"minRuns":8,"gardenKcal":6370341,"gardenWorkDays":309.339,"gardenKcalPerDay":20593.428,"forageKcalPerDay":5044.802,"ratio":4.082,"plainRuns":4,"plainGardenWorkDays":5.333,"plainRatio":0,"harvests":1372,"bedsDiedToWeeds":0,"casts":{"player":200,"keeper":136,"other":632}}
+info-both-ways               yes   playloop:yes {"runShare":1,"heardPer10":27.924,"toldPer10":24.028}
+run-length                   yes   capable:yes {"meanEndDay":109.625,"ended":8,"runs":8,"capped":0}
+waves-on-calendar            ?     capable:unknown (16 of 16 runs report no wave arrivals (waveArrivals, part A)) {"runs":16,"reported":0,"fought":{"1":106,"2":102,"3":82,"4":151,"5":8}}  playloop:unknown (16 of 16 runs report no wave arrivals (waveArrivals, part A)) {"runs":16,"reported":0,"fought":{"1":75,"2":47,"3":122,"4":108,"5":8}}
+dark-side-tempts             ?     capable:unknown (the game reports no dark turns, run road or Table walks (wentDarkIds, runRoad, tableWalkLog: part C)) {"runs":16}
+rivals-matter                ?     capable:unknown (the game reports no rival firsts (rivalFirsts, part B)) {"runs":16}  playloop:unknown (the game reports no rival firsts (rivalFirsts, part B)) {"runs":16}
+food-decisions-matter        ?     capable:unknown (no runs without food decisions (no policy plays the nofood arm, part D)) {"runs":16}  playloop:unknown (no runs without food decisions (no policy plays the nofood arm, part D)) {"runs":16}
+
+Varied landing, by start season and region (arm none): runs, Havens lost, won, mean last day, runs with a lean day
+  capable by season: dry 10 (lost 4, won 0, day 92, lean 4); wet 3 (lost 1, won 0, day 101, lean 0); summer 3 (lost 0, won 0, day 76, lean 1); fall 3 (lost 1, won 0, day 100, lean 3); spring 3 (lost 0, won 0, day 97, lean 1); cool 2 (lost 1, won 0, day 115, lean 2)
+  capable by region: sa_amazon 6 (lost 1, won 0, day 108, lean 0); africa_sahel_savanna 5 (lost 3, won 0, day 74, lean 4); south_asia 4 (lost 2, won 0, day 110, lean 2); na_eastern_woodlands 4 (lost 0, won 0, day 82, lean 1); east_asia 3 (lost 0, won 0, day 105, lean 2); eu_temperate 2 (lost 1, won 0, day 88, lean 2)
+  playloop by season: dry 6 (lost 3, won 0, day 112, lean 3); spring 3 (lost 1, won 0, day 126, lean 1); wet 2 (lost 0, won 0, day 126, lean 0); summer 2 (lost 0, won 0, day 109, lean 1); fall 2 (lost 2, won 0, day 99, lean 2); cool 1 (lost 0, won 0, day 142, lean 1)
+  playloop by region: africa_sahel_savanna 4 (lost 2, won 0, day 101, lean 3); sa_amazon 3 (lost 1, won 0, day 132, lean 0); na_eastern_woodlands 3 (lost 0, won 0, day 127, lean 1); south_asia 2 (lost 0, won 0, day 134, lean 1); east_asia 2 (lost 1, won 0, day 136, lean 1); eu_temperate 2 (lost 2, won 0, day 70, lean 2)
+
+MISSED on the screen, met in the baseline: food-limits (capable), food-solution-power (playloop), skills-make-or-break (playloop)
+
+confirming on 64 confirmation seeds: 256 runs
+  20/256 runs, 296s
+  40/256 runs, 619s
+  60/256 runs, 895s
+  80/256 runs, 1192s
+  100/256 runs, 1478s
+  120/256 runs, 1732s
+  140/256 runs, 2439s
+  160/256 runs, 3372s
+  180/256 runs, 4518s
+  200/256 runs, 5367s
+  220/256 runs, 5801s
+  240/256 runs, 6266s
+  food-limits (capable)                  screen {"hungryShare":0.166,"residentDaysGain":-0.048,"lostSaved":0,"aliveGain":-0.687}
+                                         confirm {"hungryShare":0.199,"residentDaysGain":0.004,"lostSaved":0,"aliveGain":0.141} met in 38.3% of resamples; confirmation baseline met
+                                         -> not confirmed: missed on the confirmation seeds, but met in 38.3% of resamples (interval reaches the threshold)
+  food-solution-power (playloop)         screen {"spearman":-0.174,"meanIntakePerResidentDay":2585.12,"meanPowerPerResident":8.167}
+                                         confirm {"spearman":-0.064,"meanIntakePerResidentDay":2627.092,"meanPowerPerResident":8.311} met in 0.4% of resamples; confirmation baseline not met
+                                         -> not confirmed: missed on the confirmation seeds, as in the confirmation baseline
+  skills-make-or-break (playloop)        screen {"residentDaysLoss":0.066,"lostMore":0,"aliveLoss":0.438,"lostNone":6,"lostCut":6}
+                                         confirm {"residentDaysLoss":0.104,"lostMore":19,"aliveLoss":4.047,"lostNone":16,"lostCut":35} met in 100% of resamples; confirmation baseline met
+                                         -> not confirmed: met on the confirmation seeds
+
+9892s
+final exit 0
