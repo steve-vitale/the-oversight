@@ -198,11 +198,24 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   ok(!M('waves-on-calendar', { none: n(4, () => wv(cal)), fightaverse: n(4, () => wv({ 2: 12 })) }, wb).met, 'waves: the fight-averse world never sees wave 3 (the clock waits for kills) -> not met');
   const wNoArm = M('waves-on-calendar', { none: n(4, () => wv(cal)) }, wb);
   ok(!wNoArm.met && wNoArm.unknown && /fightaverse/.test(wNoArm.note), 'waves: no policy plays the fightaverse arm -> unknown');
+  // pressure rises
+  const pz = (D, hp, fw, arr = cal) => run({ over: true, day: D, days: 90, pressure: pr({ waves: { arrivals: arr, fought: {}, foughtByDay: fw }, hpLostByDay: hp }) });
+  const rising = () => pz(60, { 5: 10, 40: 60 }, { 5: 1, 50: 3 });
+  const pzNone = M('pressure-rises', { none: n(4, () => run({})) });
+  ok(!pzNone.met && pzNone.unknown && /waveArrivals/.test(pzNone.note), 'pressure rises: no wave calendar (part A not landed) -> unknown');
+  const pzUnset = M('pressure-rises', { none: n(4, rising) });
+  ok(!pzUnset.met && pzUnset.unknown && pzUnset.metrics.riseRunShare === 1 && pzUnset.metrics.hpPerDay.late > pzUnset.metrics.hpPerDay.early, 'pressure rises: reported, the band unset -> unknown, the rise reported');
+  const pzb = withBand('pressure-rises', { riseRunShareMin: 0.5 });
+  ok(M('pressure-rises', { none: n(4, rising) }, pzb).met, 'pressure rises: more HP lost a day and a deadlier wave in the second half -> met');
+  ok(!M('pressure-rises', { none: n(4, () => pz(60, { 5: 60, 40: 10 }, { 5: 1, 50: 3 })) }, pzb).met, 'pressure rises: the HP lost falls over the run -> not met');
+  ok(!M('pressure-rises', { none: n(4, () => pz(60, { 5: 10, 40: 60 }, { 5: 3, 50: 3 })) }, pzb).met, 'pressure rises: the deadliest wave is the same all run -> not met');
+  const pzShort = M('pressure-rises', { none: n(4, () => pz(20, { 5: 10, 15: 60 }, { 5: 1, 15: 3 })) }, pzb);
+  ok(!pzShort.met && pzShort.unknown && pzShort.metrics.short === 4, 'pressure rises: runs shorter than a season are left out and counted');
   // dark side
-  const dk = (wentDark, road, won, walks) => run({ won, pressure: pr({ dark: { wentDark, road, tableWalks: walks } }) });
+  const dk = (wentDark, road, won, walks) => run({ won: won && road !== 'dark', runEnd: won ? 'table-won' : 'village-lost:scattered', pressure: pr({ dark: { wentDark, road, tableWalks: walks } }) });
   const dNone = M('dark-side-tempts', { none: n(4, () => run({})) });
-  ok(!dNone.met && dNone.unknown && /wentDarkIds/.test(dNone.note), 'dark: the game reports no dark turns (part C not landed) -> unknown');
-  const walksBoth = [{ road: 'light', path: 'beloved', outcome: 'lost' }, { road: 'dark', path: 'feared', outcome: 'lost' }, { road: 'dark', path: 'feared', outcome: 'won' }];
+  ok(!dNone.met && dNone.unknown && /wentDark/.test(dNone.note), 'dark: the game reports no dark turns (part C not landed) -> unknown');
+  const walksBoth = [{ road: 'light', path: 'beloved', outcome: 'downgraded' }, { road: 'dark', path: 'feared', outcome: 'downgraded' }, { road: 'dark', path: 'feared', outcome: 'won' }];
   const darkPanel = (winEvery) => n(MIN * 2, i => dk(i % 2, i % 2 ? 'dark' : 'light', i % winEvery === 1, walksBoth));
   const dUnset = M('dark-side-tempts', { none: darkPanel(2) });
   ok(!dUnset.met && dUnset.unknown && dUnset.metrics.wentDarkRunShare === 0.5, 'dark: reported, the went-dark band unset -> unknown, the share reported');
@@ -210,7 +223,7 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   const dHalf = n(MIN * 2, i => dk(i % 2, i % 2 ? 'dark' : 'light', i % 4 === 1, walksBoth));
   ok(M('dark-side-tempts', { none: dHalf }, db).met, 'dark: half the runs have someone gone dark, half the dark-road runs won, both walks lost once -> met');
   ok(!M('dark-side-tempts', { none: n(MIN * 2, i => dk(i % 2, i % 2 ? 'dark' : 'light', i % 2 === 1, walksBoth)) }, db).met, 'dark: every dark-road run won (outside the win band) -> not met');
-  ok(!M('dark-side-tempts', { none: n(MIN * 2, i => dk(i % 2, i % 2 ? 'dark' : 'light', i % 4 === 1, walksBoth.filter(w => w.road !== 'light' || w.outcome !== 'lost').concat([{ road: 'light', path: 'beloved', outcome: 'won' }]))) }, db).met, 'dark: the light walk is never lost -> not met');
+  ok(!M('dark-side-tempts', { none: n(MIN * 2, i => dk(i % 2, i % 2 ? 'dark' : 'light', i % 4 === 1, walksBoth.filter(w => w.road !== 'light' || w.outcome === 'won').concat([{ road: 'light', path: 'beloved', outcome: 'won' }]))) }, db).met, 'dark: the light walk is never lost -> not met');
   const dFew = M('dark-side-tempts', { none: n(MIN * 2, i => dk(i % 2, i === 1 ? 'dark' : 'light', false, walksBoth)) }, db);
   ok(!dFew.met && dFew.unknown, 'dark: fewer dark-road runs than minimumPairs -> unknown');
   // rivals

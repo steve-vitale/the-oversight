@@ -28,12 +28,19 @@
 //              asks it, and the goal reads unknown).
 // The pressure goals (part F) read what the game reports through named
 // functions, each absent until its part lands (readPressure, below):
-//   waveArrivals()   -> {wave: first day it arrived}      part A (w7)
-//   wentDarkIds()    -> [villager ids who went dark]      part C (w10, w12)
-//   runRoad()        -> 'light' | 'dark'                  part C
-//   tableWalkLog()   -> [{road, path, outcome}]           part C
+//   waveArrivals()   -> {wave: first day it aired}        part A (w7)
+//   earlyCalls()     -> [{wave, day, village, dueDay, by}]  part A (recorded,
+//                       not judged: no bot takes the early call yet)
+//   wentDark()       -> [ids of villagers who chose to kill a person while
+//                       not bearing the mantle]           part C (w10)
+//   runRoad()        -> 'light' | 'dark'                  part C (w10)
+//   tableWalkLog()   -> [{who, road, path, outcome, day, seat, branch}],
+//                       outcome 'won' | 'downgraded' | 'rockbottom' | 'died'
 //   rivalFirsts()    -> [{village, what: 'rung'|'seat', day}]  part B (w8)
 // A function that is not there reads null: the goal is unknown, never met.
+// pressure-rises also reads the HP lost by day (addHealth and hurtVillager
+// outside a fight, wrapped below, and the bearer across each fight from
+// combat telemetry) and the deadliest wave fought each day.
 // GARDEN_YIELD_SCALE (calibration only, scripts/garden-calibrate.js) sets
 // gardening.json yieldScale in the loaded copy. NEIGHBOURS_SETTLED=1
 // (calibration only) gives every neighbour a split deal so raids never stage.
@@ -52,17 +59,29 @@ const honorsArm = (policy, arm) => !POLICY_ARMS.includes(arm) || ((policy && pol
 // each named function's answer, or null when the game has none yet. The
 // waves fought come from the telemetry the game already writes (combat_start
 // carries the monster's wave).
-function readPressure(G, tel) {
+function readPressure(G, tel, hpLost) {
   const call = (fn) => {
     if (typeof G[fn] !== 'function') return null;
     try { const r = G[fn](); return r == null ? null : JSON.parse(JSON.stringify(r)); }
     catch (e) { console.warn('[goals-probe] ' + fn + ': ' + (e && e.message || e)); return null; }
   };
-  const fought = {};
-  for (const e of tel || []) if (e.type === 'combat_start' && e.wave != null) fought[e.wave] = (fought[e.wave] || 0) + 1;
-  const dark = call('wentDarkIds');
+  // Waves fought (combat_start carries the monster's wave), in all and by
+  // day (the deadliest each day); the bearer's HP across each fight, by day.
+  const fought = {}, foughtByDay = {}, lostByDay = Object.assign({}, hpLost || {});
+  let open = null;
+  for (const e of tel || []) {
+    if (e.type === 'combat_start') {
+      if (e.wave != null) { fought[e.wave] = (fought[e.wave] || 0) + 1; foughtByDay[e.day] = Math.max(foughtByDay[e.day] || 0, e.wave); }
+      open = e.php != null ? e : null;
+    } else if (e.type === 'combat_end' && open) {
+      if (e.php != null && open.php > e.php) lostByDay[open.day] = (lostByDay[open.day] || 0) + (open.php - e.php);
+      open = null;
+    }
+  }
+  const dark = call('wentDark');
   return {
-    waves: { arrivals: call('waveArrivals'), fought },
+    waves: { arrivals: call('waveArrivals'), earlyCalls: call('earlyCalls'), fought, foughtByDay },
+    hpLostByDay: hpLost ? lostByDay : null,
     dark: { wentDark: Array.isArray(dark) ? dark.length : null, road: call('runRoad'), tableWalks: call('tableWalkLog') },
     rivals: { firsts: call('rivalFirsts') },
   };
@@ -161,6 +180,38 @@ async function probe({ seed, policyName, days, arm }) {
       return r;
     };
   }
+  // HP lost, by day (pressure-rises): the bearer's and residents' HP lost
+  // through addHealth and hurtVillager outside a fight (the outermost call
+  // only, so a route through both counts once), and the bearer's HP across
+  // each fight from combat telemetry (readPressure). A direct HP write
+  // elsewhere is not seen.
+  const hpLost = {};
+  let hpDepth = 0;
+  const noteLoss = (n) => { if (n > 0) { const d = G.state.scholar.day || 0; hpLost[d] = (hpLost[d] || 0) + n; } };
+  const ah = G.addHealth;
+  if (ah) G.addHealth = function (n) {
+    const fight = this.inCombat && this.inCombat();
+    const b = this.state.scholar.health || 0;
+    hpDepth++;
+    try { return ah.apply(this, arguments); }
+    finally { hpDepth--; if (hpDepth === 0 && !fight && n < 0) noteLoss(b - (this.state.scholar.health || 0)); }
+  };
+  const hv = G.hurtVillager;
+  if (hv) G.hurtVillager = function (vid) {
+    const id = vid === 'player' ? this.villagerId : vid, vh = (this.state.village || {}).health || {};
+    const isP = id === this.villagerId, had = isP || vh[id] !== undefined;
+    const b = isP ? (this.state.scholar.health || 0) : (vh[id] !== undefined ? vh[id] : 100);
+    hpDepth++;
+    try { return hv.apply(this, arguments); }
+    finally {
+      hpDepth--;
+      if (hpDepth === 0) {
+        const vh2 = (this.state.village || {}).health || {};
+        const a = isP ? (this.state.scholar.health || 0) : (vh2[id] !== undefined ? vh2[id] : (had ? 0 : b));
+        noteLoss(b - a);
+      }
+    }
+  };
   const taken = G.gardenHarvestTaken;
   G.gardenHarvestTaken = function () { A.gardenHarvestEvents++; return taken.apply(this, arguments); };
   const ua = G.useAbility;
@@ -311,7 +362,7 @@ async function probe({ seed, policyName, days, arm }) {
     combat: count(e => e.type === 'combat_end', e => String(e.result)),
     playerUse: A.playerUse, playerUseFail: A.playerUseFail, heldDays: A.heldDays, npcHeldDays: A.npcHeldDays, npcUse: A.npcUse,
     told: A.told, heard, abilityDefs,
-    pressure: readPressure(G, tel),
+    pressure: readPressure(G, tel, hpLost),
     villagers: Object.keys(A.present).map(vid => {
       const p = G.getPerson ? G.getPerson(vid) : null, pers = (p && p.personality) || {};
       const end = ablOf(vid);

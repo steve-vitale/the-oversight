@@ -298,7 +298,7 @@
     "fightAverseReachShareMin": null
    },
    "band": {
-    "wave2": "A [first, last] day window for wave 2. Steve gave the shape (\"wave 2 around days 10-15, wave 3 around day 30, wave 4 around day 60, wave 5 around day 90\"; \"The exact days are set by simulation inside that shape.\"). How far \"around\" stretches (region and season shift the dates: \"a harsh land is harder sooner\") is set from the spread of arrival days part A's sims show on non-goal seeds under varied landing, recorded here with those seeds and the tree. Unset until then.",
+    "wave2": "A [first, last] day window for wave 2. Steve gave the shape (\"wave 2 around days 10-15, wave 3 around day 30, wave 4 around day 60, wave 5 around day 90\"; \"The exact days are set by simulation inside that shape.\"). How far \"around\" stretches (region and season shift the dates: \"a harsh land is harder sooner\") is set from the spread of arrival days part A's sims show on non-goal seeds under varied landing, recorded here with those seeds and the tree. w7's part A (waveLedger.js): base dates 12/30/60/90/120, a harsh land up to 15% sooner, and a wave called early records the day of the call. Unset until then.",
     "wave3": "As wave2: the window around day 30, set from the spread of part A sims on non-goal seeds. Unset until then.",
     "wave4": "As wave2: the window around day 60, set from the spread of part A sims on non-goal seeds. Unset until then.",
     "wave5": "As wave2: the window around day 90, set from the spread of part A sims on non-goal seeds. The 90-day screen sees it only in runs that last; the long panel (200 days) is capable only.",
@@ -313,11 +313,32 @@
    "ledger": null
   },
   {
+   "id": "pressure-rises",
+   "part": "A",
+   "source": "docs/PRESSURE-PROPOSAL.md",
+   "steve": "If you think of the game context, it should be roughly time based.",
+   "measure": "Across each run (its first half of days against its second): the HP lost per day (the bearer's and residents', through addHealth and hurtVillager outside a fight, and the bearer's across each fight) and the deadliest wave fought (combat_start). A run rises when both are higher in its second half. Judged once the waves come by date (waveArrivals, part A).",
+   "threshold": {
+    "minRunDays": 30,
+    "riseRunShareMin": null
+   },
+   "band": {
+    "minRunDays": "A run shorter than one 30-day season (the ladder's and the calendar's step: \"Waves come by date on the 30-day seasons the ladder already uses.\") has no \"across the run\" to rise over; those runs are left out and counted.",
+    "riseRunShareMin": "The proposal's F: \"HP lost per day and the deadliest wave met both rise across the run\", with \"early survival easier, later survival harder\" (2026-11-19). The share of runs that must rise is set from part A's sims on non-goal seeds under varied landing, against the share in the runs before part A, recorded with the seeds. Unset until then."
+   },
+   "rule": "of the runs lasting at least minRunDays, the share where HP lost per day and the deadliest wave fought are both higher in the second half >= riseRunShareMin. Unknown while the game reports no wave arrivals or the band is unset.",
+   "thresholdBy": "pending",
+   "arms": [
+    "none"
+   ],
+   "ledger": null
+  },
+  {
    "id": "dark-side-tempts",
    "part": "C",
    "source": "docs/PRESSURE-PROPOSAL.md",
    "steve": "What incentive should give any random villagers temptation to play the dark side?",
-   "measure": "The share of runs with a villager who went dark (the game's wentDarkIds(), part C); the share of dark-road runs won (runRoad() === \"dark\"); and the Table walks of each road (tableWalkLog(): {road, path, outcome}), each road with at least one walk lost.",
+   "measure": "The share of runs with a villager who went dark (the game's wentDark(): chose to kill a person while not bearing the mantle, part C); the share of dark-road runs won (runRoad() === \"dark\"); and the Table walks of each road (tableWalkLog(): {road, path, outcome}), each road with at least one walk not won (downgraded, rock bottom or died).",
    "threshold": {
     "wentDarkRunShareMin": null,
     "wentDarkRunShareMax": null,
@@ -330,7 +351,7 @@
     "wentDarkRunShareMax": "As wentDarkRunShareMin: \"A sated, trusted, watched village rarely produces one\", so not every run. Unset until part C's sims.",
     "darkWinShareMin": "Steve's win band, 35-60%, for the strong reference bot (STEVE-ANSWERS 2026-11-16: \"That target should probably apply to a strong player.\"). The dark road wins inside the same band (\"Evil is a legitimate path to power\", with a real price). Judged on capable only, with at least minimumPairs dark-road runs.",
     "darkWinShareMax": "The top of the same band.",
-    "lostWalksMin": "Losable means a walk of that road was lost at least once in the panel: both the light and the dark Table walks."
+    "lostWalksMin": "Losable means a walk of that road ended other than won (downgraded, rock bottom or died) at least once in the panel: both the light and the dark Table walks."
    },
    "rule": "wentDarkRunShareMin <= runs with a villager gone dark <= wentDarkRunShareMax; darkWinShareMin <= dark-road wins / dark-road runs <= darkWinShareMax (at least minimumPairs dark-road runs); for the light and the dark road, Table walks lost >= lostWalksMin. Unknown while the game does not report them or a band is unset.",
    "thresholdBy": "pending",

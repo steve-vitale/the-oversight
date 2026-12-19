@@ -12561,8 +12561,8 @@
    "proves": "waves-on-calendar",
    "why": "the goals probe is blind to the wave arrivals the game reports (part A), so waves-on-calendar reads unknown for ever; test-goals-pressure.js must see the arrival days read",
    "file": "scripts/goals-probe.js",
-   "find": "waves: { arrivals: call('waveArrivals'), fought },",
-   "replace": "waves: { arrivals: null, fought },",
+   "find": "waves: { arrivals: call('waveArrivals'), earlyCalls: call('earlyCalls'), fought, foughtByDay },",
+   "replace": "waves: { arrivals: null, earlyCalls: call('earlyCalls'), fought, foughtByDay },",
    "checks": [
     {
      "cmd": "scripts/test-goals-pressure.js"
@@ -12576,7 +12576,7 @@
    "proves": "dark-side-tempts",
    "why": "the goals probe is blind to who went dark (part C), so dark-side-tempts reads unknown for ever; test-goals-pressure.js must see the dark turns read",
    "file": "scripts/goals-probe.js",
-   "find": "const dark = call('wentDarkIds');",
+   "find": "const dark = call('wentDark');",
    "replace": "const dark = null;",
    "checks": [
     {
@@ -12608,6 +12608,36 @@
    "file": "scripts/goals-probe.js",
    "find": "const tellArm = c => { if (c) c.arm = arm; };",
    "replace": "const tellArm = c => {};",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pressure.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
+  },
+  {
+   "id": "instruments-goals-pressure-hp-blind",
+   "area": "instruments",
+   "proves": "pressure-rises",
+   "why": "the goals probe is blind to the HP lost by day, so pressure-rises reads unknown for ever; test-goals-pressure.js must see the HP lost outside fights and across a fight read by day",
+   "file": "scripts/goals-probe.js",
+   "find": "hpLostByDay: hpLost ? lostByDay : null,",
+   "replace": "hpLostByDay: null,",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pressure.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
+  },
+  {
+   "id": "instruments-goals-pressure-waves-by-day-blind",
+   "area": "instruments",
+   "proves": "pressure-rises",
+   "why": "the goals probe forgets which day each wave was fought, so the deadliest wave met can never be seen to rise; test-goals-pressure.js must see the deadliest wave of each day",
+   "file": "scripts/goals-probe.js",
+   "find": "foughtByDay[e.day] = Math.max(foughtByDay[e.day] || 0, e.wave);",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/test-goals-pressure.js"

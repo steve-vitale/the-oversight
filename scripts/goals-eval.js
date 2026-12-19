@@ -233,17 +233,40 @@ const MEASURE = {
     const judged = Object.values(reach).filter(Boolean);
     return { met: outside === 0 && judged.length > 0 && judged.every(x => x.share >= t.fightAverseReachShareMin), metrics };
   },
+  'pressure-rises'(R, g) {
+    const t = g.threshold, P = r => r.pressure || {};
+    const metrics = { runs: R.none.length };
+    if (R.none.some(r => ((P(r).waves || {}).arrivals) == null)) return pending('the game reports no wave arrivals (waveArrivals, part A): the calendar that makes pressure rise is not there', metrics);
+    if (R.none.some(r => P(r).hpLostByDay == null || !(P(r).waves || {}).foughtByDay)) return pending('runs without the HP lost or the waves fought by day', metrics);
+    const judged = R.none.filter(r => (r.over ? r.day : r.days) >= t.minRunDays);
+    const halves = judged.map(r => {
+      const D = r.over ? r.day : r.days, half = Math.floor(D / 2), hp = P(r).hpLostByDay, fw = P(r).waves.foughtByDay;
+      const hpIn = (a, b) => sum(Object.entries(hp).filter(([d]) => +d >= a && +d <= b).map(([, n]) => n));
+      const wIn = (a, b) => Math.max(0, ...Object.entries(fw).filter(([d]) => +d >= a && +d <= b).map(([, w]) => w));
+      const e = { hp: hpIn(0, half) / Math.max(1, half), wave: wIn(0, half) }, l = { hp: hpIn(half + 1, D) / Math.max(1, D - half), wave: wIn(half + 1, D) };
+      return { e, l, hpRise: l.hp > e.hp, waveRise: l.wave > e.wave };
+    });
+    Object.assign(metrics, { judged: judged.length, short: R.none.length - judged.length,
+      riseRunShare: judged.length ? r3(halves.filter(x => x.hpRise && x.waveRise).length / judged.length) : null,
+      hpRiseShare: judged.length ? r3(halves.filter(x => x.hpRise).length / judged.length) : null,
+      waveRiseShare: judged.length ? r3(halves.filter(x => x.waveRise).length / judged.length) : null,
+      hpPerDay: { early: r3(mean(halves.map(x => x.e.hp))), late: r3(mean(halves.map(x => x.l.hp))) },
+      deadliestWave: { early: r3(mean(halves.map(x => x.e.wave))), late: r3(mean(halves.map(x => x.l.wave))) } });
+    if (!judged.length) return pending('no run lasted ' + t.minRunDays + ' days', metrics);
+    if (t.riseRunShareMin == null) return pending('the rise band is unset (goals.json band)', metrics);
+    return { met: metrics.riseRunShare >= t.riseRunShareMin, metrics };
+  },
   'dark-side-tempts'(R, g) {
     const t = g.threshold, D = r => (r.pressure || {}).dark || {};
     const metrics = { runs: R.none.length };
-    if (R.none.some(r => D(r).wentDark == null || D(r).road == null || D(r).tableWalks == null)) return pending('the game reports no dark turns, run road or Table walks (wentDarkIds, runRoad, tableWalkLog: part C)', metrics);
+    if (R.none.some(r => D(r).wentDark == null || D(r).road == null || D(r).tableWalks == null)) return pending('the game reports no dark turns, run road or Table walks (wentDark, runRoad, tableWalkLog: part C)', metrics);
     metrics.wentDarkRunShare = r3(R.none.filter(r => D(r).wentDark > 0).length / Math.max(1, R.none.length));
     const darkRuns = R.none.filter(r => D(r).road === 'dark');
     metrics.darkRoadRuns = darkRuns.length;
-    metrics.darkWinShare = darkRuns.length ? r3(darkRuns.filter(r => r.won).length / darkRuns.length) : null;
+    metrics.darkWinShare = darkRuns.length ? r3(darkRuns.filter(runWon).length / darkRuns.length) : null;
     const walks = R.none.flatMap(r => D(r).tableWalks || []);
     metrics.walks = {};
-    for (const road of ['light', 'dark']) { const w = walks.filter(x => x && x.road === road); metrics.walks[road] = { walked: w.length, lost: w.filter(x => x.outcome === 'lost').length }; }
+    for (const road of ['light', 'dark']) { const w = walks.filter(x => x && x.road === road); metrics.walks[road] = { walked: w.length, lost: w.filter(x => x.outcome !== 'won').length }; }
     if (t.wentDarkRunShareMin == null || t.wentDarkRunShareMax == null) return pending('the went-dark band is unset (goals.json band)', metrics);
     if (darkRuns.length < MIN_RUNS()) return pending(`${darkRuns.length} dark-road runs, fewer than ${MIN_RUNS()}`, metrics);
     if (!metrics.walks.light.walked || !metrics.walks.dark.walked) return pending('a road with no Table walk in the panel', metrics);
@@ -284,6 +307,9 @@ function armPlayed(pol, arm) {
   const pmod = require(path.join(__dirname, 'policies', pol + '.js'));
   return P.honorsArm(pmod[pol] || pmod, arm);
 }
+// A run is won when the game says so or it ended at the Table, won (the
+// probe's won reads state.won, which a Table win does not always set).
+const runWon = r => !!r.won || /^table-won/.test(r.runEnd || '');
 // Unknown, never met: why, and what was seen.
 function pending(note, metrics) { return { met: false, unknown: true, note, metrics }; }
 function strip(R, g, arm) {
