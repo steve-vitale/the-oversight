@@ -12854,6 +12854,104 @@
     }
    ],
    "mustKill": "Steve 2026-12-18: \"Make sure there's no busy work.\" Steve (DIRECTIVES): \"Decisions, not chores.\" The busy-work audit (w13 r3): 35% of forage asks re-asked a standing task and changed nothing."
+  },
+  {
+   "id": "confront-known-only",
+   "area": "conversation",
+   "why": "a confront is offered for a story the player does not know this person carries",
+   "file": "src/js/game.js",
+   "find": "if (!g || g.confronted || !(g.pk && g.pk[vid]) || !(g.heard || []).includes(vid)) continue;",
+   "replace": "if (!g || g.confronted || !(g.heard || []).includes(vid)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-confront-causes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\" Steve (DIRECTIVES): \"Decisions, not chores.\" and \"If you don't know, it doesn't show.\" The busy-work audit (w13 r3): confront was a Math.random roll offered every evening, 952 presses in 9 bot runs."
+  },
+  {
+   "id": "confront-once",
+   "area": "conversation",
+   "why": "a story already confronted is offered again (the re-press loop)",
+   "file": "src/js/game.js",
+   "find": "if (!g || g.confronted || !(g.pk && g.pk[vid])",
+   "replace": "if (!g || !(g.pk && g.pk[vid])",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-confront-causes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\" Steve (DIRECTIVES): \"Decisions, not chores.\" and \"If you don't know, it doesn't show.\" The busy-work audit (w13 r3): confront was a Math.random roll offered every evening, 952 presses in 9 bot runs."
+  },
+  {
+   "id": "confront-no-roll",
+   "area": "conversation",
+   "why": "the confrontation is drawn from Math.random again instead of read from its causes",
+   "file": "src/js/game.js",
+   "find": "return { lean, clears: lean >= 0, honest,",
+   "replace": "return { lean, clears: Math.random() * 100 < lean + 50, honest,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-confront-causes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\" Steve (DIRECTIVES): \"Decisions, not chores.\" and \"If you don't know, it doesn't show.\" The busy-work audit (w13 r3): confront was a Math.random roll offered every evening, 952 presses in 9 bot runs."
+  },
+  {
+   "id": "confront-grown",
+   "area": "conversation",
+   "why": "how far the story has grown from what happened no longer counts",
+   "file": "src/js/game.js",
+   "find": "const grown = Math.min(C.grownCap, Math.max(0, ((g && g.distortion) || 0) - 1) * C.grownPer);",
+   "replace": "const grown = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-confront-causes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\" Steve (DIRECTIVES): \"Decisions, not chores.\" and \"If you don't know, it doesn't show.\" The busy-work audit (w13 r3): confront was a Math.random roll offered every evening, 952 presses in 9 bot runs."
+  },
+  {
+   "id": "confront-temper",
+   "area": "conversation",
+   "why": "the confronter's temperament no longer counts",
+   "file": "src/js/game.js",
+   "find": "const tm = C.temper[temper] || 0;",
+   "replace": "const tm = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-confront-causes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\" Steve (DIRECTIVES): \"Decisions, not chores.\" and \"If you don't know, it doesn't show.\" The busy-work audit (w13 r3): confront was a Math.random roll offered every evening, 952 presses in 9 bot runs."
+  },
+  {
+   "id": "confront-askabout-known",
+   "area": "conversation",
+   "why": "being told of a story (askAbout gossip) no longer lets the player know who carries it",
+   "file": "src/js/game.js",
+   "find": "          (g.pk = g.pk || {})[vid] = this.state.scholar.day;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-confront-causes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\" Steve (DIRECTIVES): \"Decisions, not chores.\" and \"If you don't know, it doesn't show.\" The busy-work audit (w13 r3): confront was a Math.random roll offered every evening, 952 presses in 9 bot runs."
+  },
+  {
+   "id": "confront-overheard-known",
+   "area": "conversation",
+   "why": "overhearing a story told at the fire no longer lets the player know who carries it",
+   "file": "src/js/game.js",
+   "find": "if (fragSubject === this.villagerId) { g.pk = g.pk || {}; g.pk[teller] = g.pk[listener] = this.state.scholar.day; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-confront-causes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"Very few things dice-driven.\" Steve (DIRECTIVES): \"Decisions, not chores.\" and \"If you don't know, it doesn't show.\" The busy-work audit (w13 r3): confront was a Math.random roll offered every evening, 952 presses in 9 bot runs."
   }
  ]
 }

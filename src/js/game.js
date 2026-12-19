@@ -2,6 +2,7 @@
 // system: game-core
 // description: Central game controller. Owns state, map, day loop, actions, encounters, combat, village simulation. UI renders from it.
 // provides:
+//   - confrontStory(vid) -> the unanswered story about you that you know vid carries, or null; confrontRead(vid, g) -> {lean, clears, words}: how confronting them would go, from causes; confrontCfg()
 //   - state (scholar, village, world)
 //   - tickAction(n)
 //   - doAction(actionId)
@@ -148,6 +149,7 @@
 //   - phoenix_link_beat: every trigger narrates before resolution -- who burns, who the fire chose, what happens next (code: phoenixLinkBeat)
 //   - phoenix_broadcast: the seen-crime rule's EXCEPTION (Steve 2026-10-09) -- the show airs every burn, so the whole village learns ACCURATELY (no distortion, replaces phoenix_burn gossip); roster-wide relationship-scaled trust hits, full fear for present witnesses / half for broadcast viewers (code: phoenixBroadcast)
 //   - seen_crime_rule: crimes aren't crimes unless people know or suspect them (Steve 2026-10-09) -- observe() witness-gates ALL punishment: no position data → party members are the witnesses (target always counts), never the whole village; gossip is seeded from actual witnesses only; gossip moves REP only, never trust; applyRep's trust ripple is witness-gated (code: observe/applyRep/spreadGossip)
+//   - confront_from_causes: confronting gossip is no roll (Steve 2026-12-17: "Very few things dice-driven."): only a story about you that you know the person carries (they told you, or you overheard them at the fire: gossip.pk), one confrontation per story (gossip.confronted), and it clears or hardens by its causes: how honest they think you are, their trust in you, your temperament, how far the story has grown (w13 r4, the busy-work audit) (code: confrontStory, confrontRead, confrontGossip; askAbout gossip; spreadGossip)
 //   - phoenix_volunteer: a villager with standing >= 40 may offer themselves, replacing the random pick -- willing sacrifice, honor not horror, no trust hit (code: phoenixVolunteer)
 //   - phoenix_protest: a chosen villager with standing <= 5 or fear >= 60 fights the pull -- a PLAYED 3-beat struggle (400 kcal + 1 trauma per beat, no RNG); breaking it kills the bearer true death (code: phoenixStartStruggle)
 //   - phoenix_bidirectional: a villager holding the clause (v.npcAbilities) triggers on death -- if you are the random pick you choose: give yourself (succession + life-debt) or pull away (struggle; win = bearer true death, lose = you burn + bearer trust collapse) (code: phoenixVillagerTrigger)
@@ -4977,6 +4979,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (negHeard.length) {
           const g = freshGossip(negHeard); // walk-down: don't re-serve the same scandal
           if (g) {
+          // KNOWN (w13 r4, confrontStory): they told you; you know they carry it.
+          (g.pk = g.pk || {})[vid] = this.state.scholar.day;
           this.say(`${first} lowers their voice. "People are saying things. About you. ...I'd watch how you act around the fire."`);
           return { ok: true, gossip: g, gossipSig: gossipSig(g) };
           }
@@ -6205,15 +6209,72 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // confrontGossip: you've heard gossip (about you, negative). Confront the
     // source. Can clear the air — or confirm their worst suspicions.
+    // CONFRONT, FROM CAUSES (w13 r4, 2026-12-18; Steve: "Very few things
+    // dice-driven." and "Decisions, not chores."). The busy-work audit found
+    // confront the biggest press in the play loop: a Math.random roll against
+    // a skill number, offered again every evening until the story faded (952
+    // presses in 9 bot runs, 154 of them repeats on the same day). Now:
+    // - you confront only a story about you that you KNOW this person carries:
+    //   they told you of it (askAbout gossip), or you overheard them at the
+    //   fire (spreadGossip's fragments line). gossip.pk[vid] records it.
+    // - one confrontation answers a story (gossip.confronted), with whoever
+    //   you chose: it clears or it hardens, and it is not offered again.
+    // - how it goes is read from causes, never drawn (confrontRead): how
+    //   honest they think you are, their trust in you, your own temperament,
+    //   and how far the story has grown from what happened. The numbers are
+    //   the old roll's own (base 30, honesty +20/-10, trust x0.3), read at
+    //   its even point (50) instead of rolled; temperament and the story's
+    //   growth are added from canon causes and are unmeasured [U].
+    confrontCfg() {
+      return {
+        base: 30 - 50, honestYes: 20, honestNo: -10, trustPer: 0.3,
+        // the confronter's temperament: a warm or gentle word is heard out;
+        // a hard one sounds like an accusation [U]
+        temper: { warm: 10, gentle: 10, cautious: 5, steady: 0, dry: 0, bold: -5, restless: -5, withdrawn: -5, prickly: -10, intense: -10 },
+        // each retelling past the first takes the story further from what
+        // happened, and makes it easier to call untrue [U]
+        grownPer: 5, grownCap: 15,
+      };
+    },
+    // confrontStory(vid): the story about you that you know vid carries and
+    // that no one has answered yet, the newest first; else null.
+    confrontStory(vid) {
+      const me = this.villagerId;
+      const gs = ((this.state.village || {}).gossip) || [];
+      for (let i = gs.length - 1; i >= 0; i--) {
+        const g = gs[i];
+        if (!g || g.confronted || !(g.pk && g.pk[vid]) || !(g.heard || []).includes(vid)) continue;
+        if (g.dims && g.dims.who && g.dims.who !== me) continue;
+        if (Object.entries(g.dims || {}).some(([k, val]) => typeof val === 'number' && val < -3)) return g;
+      }
+      return null;
+    },
+    // confrontRead(vid, g) -> {lean, clears, words}: how confronting vid
+    // about story g would go, from its causes. words are the card's reading
+    // of the causes (never the verdict, never a number).
+    confrontRead(vid, g) {
+      const C = this.confrontCfg();
+      const r = this.repOf(vid);
+      const trust = ((this.state.village.trust || {})[vid] || 10);
+      const temper = this.npcTemper ? this.npcTemper(this.villagerId) : 'steady';
+      const honest = r.honest >= 0 ? C.honestYes : C.honestNo;
+      const tm = C.temper[temper] || 0;
+      const grown = Math.min(C.grownCap, Math.max(0, ((g && g.distortion) || 0) - 1) * C.grownPer);
+      const lean = C.base + honest + trust * C.trustPer + tm + grown;
+      const words = [];
+      words.push(r.honest < 0 ? 'they doubt your word' : trust >= 50 ? 'they trust you' : trust < 25 ? 'they barely trust you' : 'they take you at your word');
+      words.push(grown >= 2 * C.grownPer ? 'the story has grown in the telling' : grown > 0 ? 'the story has grown a little' : "it is close to what happened");
+      if (tm < 0) words.push('you come on hard');
+      const said = words.join('; ');
+      return { lean, clears: lean >= 0, honest, trust: trust * C.trustPer, temper: tm, grown, words: said.charAt(0).toUpperCase() + said.slice(1) };
+    },
     confrontGossip(vid) {
-      const heard = (this.state.village.gossip || []).filter(g => (g.heard || []).includes(vid));
-      const neg = heard.find(g => Object.entries(g.dims || {}).some(([k, val]) => val < -3));
+      const neg = this.confrontStory(vid);
       if (!neg) { this.say("You haven't heard them spreading anything about you."); return null; }
       const first = this.displayName(vid);
-      const r = this.repOf(vid);
-      // honesty helps; if they already distrust you it goes badly
-      const skill = 30 + (r.honest >= 0 ? 20 : -10) + ((this.state.village.trust || {})[vid] || 10) * 0.3;
-      if (Math.random() * 100 < skill) {
+      const read = this.confrontRead(vid, neg);
+      neg.confronted = { vid, day: this.state.scholar.day, cleared: read.clears };
+      if (read.clears) {
         // clear the air: dampen that gossip's dims for this person
         for (const k of Object.keys(neg.dims || {})) if (neg.dims[k] < 0) neg.dims[k] = Math.round(neg.dims[k] * 0.4);
         this.say(`You pull ${first} aside. "I heard what you've been saying." They flush — then, slowly, nod. "Yeah. That wasn't fair. I'm sorry." The story loses its teeth.`);
@@ -6237,7 +6298,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.notePlaystyle('social');
       this.socialTick(vid);
       this.save();
-      return { ok: true };
+      return { ok: true, cleared: read.clears, why: read.words };
     },
 
     // integration: the System is learning you. you are learning it.
@@ -19526,6 +19587,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // only the scholar's overhearing waits for the fire.
               if (this.scholarAtHaven()) {
                 this.say(`You catch fragments by the fire — ${this.displayName(teller)} telling ${this.displayName(listener)} about ${aboutWho}. ${fragTail}`);
+                // KNOWN (w13 r4, confrontStory): you heard who tells it and who hears it.
+                if (fragSubject === this.villagerId) { g.pk = g.pk || {}; g.pk[teller] = g.pk[listener] = this.state.scholar.day; }
                 // TRIAL DEED (longsim abilities r4): you heard a rumor at the fire.
                 try { this.noteTrialDeed('hear_10_rumors', 1); } catch (e2) {}
               }

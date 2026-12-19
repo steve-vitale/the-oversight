@@ -450,9 +450,12 @@
         const v = G.state.village, heat = Object.keys(v.heat || {}).filter(id => (v.heat[id] || 0) > 0);
         if (free && (v.challenge || heat.length)) out.push({ id: 'support', label: 'Ask for support', sub: 'Stand with you', ok: true }, { id: 'rally', label: 'Rally the village', sub: 'Address everyone', ok: true });
       } catch (e) { console.warn('[havenLife] support', e && e.message); }
+      // CONFRONT (game.js confrontStory/confrontRead, w13 r4): only a story
+      // about you that you know they carry, once per story; the sub reads
+      // the causes of how it would go, never the verdict.
       try {
-        const heard = (G.state.village.gossip || []).filter(g => (g.heard || []).includes(vid));
-        if (free && heard.find(g => Object.entries(g.dims || {}).some(([k, val]) => val < -3))) out.push({ id: 'confront', label: 'Confront', sub: 'What they have been saying', ok: true });
+        const st = free && G.confrontStory ? G.confrontStory(vid) : null;
+        if (st) out.push({ id: 'confront', label: 'Confront what they have been saying', sub: G.confrontRead(vid, st).words, ok: true });
       } catch (e) { console.warn('[havenLife] confront', e && e.message); }
       return out;
     },

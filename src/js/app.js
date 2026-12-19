@@ -13766,8 +13766,8 @@
     // PROMISES are made in conversation now ("I could help with that."),
     // not via button. Discovered through talking about what they want.
     try {
-      const _heard = (Game.state.village.gossip || []).filter(g => (g.heard || []).includes(villagerId));
-      const _neg = _heard.find(g => Object.entries(g.dims || {}).some(([k, val]) => val < -3));
+      // only a story about you that you know they carry, once (game.js confrontStory)
+      const _neg = Game.confrontStory ? Game.confrontStory(villagerId) : null;
       if (_neg && !(Game.state.village.challenge || {}).cid) {
         btns += ' <button class="btn sm ghost" data-act="confront">\u26A1 Confront</button>';
       }
