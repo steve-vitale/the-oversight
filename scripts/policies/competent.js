@@ -1832,6 +1832,162 @@ function courtWarmVerb(Game, ctx) {
   } catch (e) { ctx.courtWarmErr = String(e && e.message).slice(0, 80); return null; }
 }
 
+// THIRDPACE=1 (sim-thirdpace-b 2026-12-19, opt-in,
+// default OFF, layered on THIRDSUPPLY=1): wave-5
+// pacing for the trade road. thirdsupply audit: both
+// converted seeds sat national with wave 5 never
+// UNLOCKED — raw standing 227/377, gated pinned 199
+// by the defer5 readiness hold, rd5 short =
+// ['veterans'] only (living wave-4 killers 0/0 vs
+// demand 2); courting had ended 40-65d before sit,
+// so pausing courting after seasoned3 is near-noop
+// (courtWarm already stops at bonds>=3/national).
+// Armed, once trade-committed (or bonds>=3) the
+// scholar deliberately seeks the next draft: while
+// unlockedWave==4 and living wave-4 veterans <2, or
+// unlockedWave==5 and distinct wave-5 faced <2, a
+// hunt every >=2d (healthy/fed/watered) travels to
+// revealed monster-country nodes and engages a
+// visible wave-4+ (uw4) / wave-5 (uw5) monster on
+// the detail grid — wave5reach-proven honest verbs,
+// re-implemented here in the court-trip region.
+// ctx._w5Commit holds while live (existing fight
+// read: wave-4+ walk-away overridden at hp>=50%,
+// 35% eject unchanged), cleared when not live.
+// Absent/=0/bogus, or THIRDSUPPLY!=1: zero reads
+// beyond env, exact identity, no new ctx fields.
+// Prereg: evidence/2026-12-19/sim-thirdpace-b-prereg.md.
+function thirdPaceOn() {
+  return process.env.THIRDPACE === '1' && thirdSupplyOn();
+}
+const THIRDPACE_SPACING = 2;
+const THIRDPACE_MAX_LEGS = 2;
+function thirdPaceVeterans(Game) {
+  try {
+    const rd = Game.waveCombatReadiness
+      ? Game.waveCombatReadiness(5) : null;
+    if (rd && rd.veterans != null) return rd.veterans | 0;
+  } catch (e) {}
+  try {
+    return Game.livingVeteranIds
+      ? Game.livingVeteranIds(5).length : null;
+  } catch (e) { return null; }
+}
+function thirdPaceFaced5(Game) {
+  try {
+    const faced = ((Game.deedState ? Game.deedState() : {})
+      .wavesFaced) || {};
+    let n = 0;
+    for (const id of Object.keys(faced))
+      if ((faced[id] | 0) === 5) n++;
+    return n;
+  } catch (e) { return null; }
+}
+function thirdPaceEngage(Game, ctx, minWave) {
+  try {
+    if (Game.over || Game.tbfight) return false;
+    const wm = Game.monsterAt &&
+      Game.monsterAt(Game.map.px, Game.map.py);
+    if (!wm || !wm.id) return false;
+    const def = ((Game.data || {}).monsters || [])
+      .find(d => d && d.id === wm.id);
+    if (((def && def.wave) || 1) < minWave) return false;
+    let steps = 0;
+    while (!Game.over && !Game.tbfight && steps++ < 12) {
+      const cur = Game.monsterAt(Game.map.px, Game.map.py);
+      if (!cur || cur.id !== wm.id) break;
+      const s = Game.state.scholar || {};
+      const sx = s.mx != null ? s.mx : 4, sy = s.my != null ? s.my : 4;
+      const cx = cur.mx != null ? cur.mx : 4, cy = cur.my != null ? cur.my : 4;
+      const dx = Math.sign(cx - sx), dy = Math.sign(cy - sy);
+      if (!dx && !dy) break;
+      let ok = false;
+      try { ok = Game.pathStep(sx + dx, sy + dy); } catch (e) { ok = false; }
+      if (!ok && dx && dy) {
+        try { ok = Game.pathStep(sx + dx, sy); } catch (e) { ok = false; }
+      }
+      if (!ok) break;
+      ctx.thirdPaceSteps = (ctx.thirdPaceSteps || 0) + 1;
+    }
+    if (Game.tbfight) {
+      ctx.thirdPaceEngaged = (ctx.thirdPaceEngaged || 0) + 1;
+      return true;
+    }
+    return false;
+  } catch (e) { return false; }
+}
+function thirdPaceVerb(Game, ctx) {
+  if (!thirdPaceOn()) return null; // zero reads when off
+  ctx = ctx || {};
+  try {
+    const st = Game.state || {};
+    const s = st.scholar || {};
+    const day = s.day | 0;
+    let uw = 1;
+    try { uw = (Game.unlockedWave ? Game.unlockedWave() : 1) | 0; }
+    catch (e) { uw = 1; }
+    const veterans = uw === 4 ? thirdPaceVeterans(Game) : null;
+    const faced5 = uw === 5 ? thirdPaceFaced5(Game) : null;
+    let bonds = 0;
+    try { bonds = Game._peerLinks ? Game._peerLinks('trade').length : 0; }
+    catch (e) { bonds = 0; }
+    const committed = !!((ctx.shapeCommit &&
+      ctx.shapeCommit.shape === 'trade') || bonds >= 3);
+    const live = committed && !Game.over && !Game.won &&
+      !Game.villageLost && !s.exiled && !s.joinedVillage &&
+      !st.pendingCounter &&
+      ((uw === 4 && veterans != null && veterans < 2) ||
+       (uw === 5 && faced5 != null && faced5 < 2));
+    ctx._w5Commit = !!live;
+    if (!live) return 0;
+    if (Game.tbfight) return 0;
+    if ((s.kcal || 0) < 800 || (s.hydration || 0) < 30) return 0;
+    const maxHp = s.maxHp || (Game.maxHealth ? Game.maxHealth() : 100);
+    const hp = s.hp != null ? s.hp : s.health;
+    if (hp != null && maxHp && hp < maxHp * 0.6) return 0;
+    if (ctx.thirdPaceLastDay != null &&
+        day - ctx.thirdPaceLastDay < THIRDPACE_SPACING) return 0;
+    const cands = [];
+    for (const tt of (Game.travelTargets ? Game.travelTargets() : [])) {
+      let t = null;
+      try { t = Game.tileAt(tt.x, tt.y); } catch (e) {}
+      if (!t || !t.revealed) continue;
+      if (t.type !== 'thicket' && t.type !== 'ruin' &&
+          t.type !== 'forest' && t.type !== 'grove') continue;
+      cands.push({ x: tt.x, y: tt.y, d: tt.d || 0, type: t.type });
+    }
+    if (!cands.length) return 0;
+    cands.sort((a, b) =>
+      ((a.type === 'thicket' ? 0 : 1) - (b.type === 'thicket' ? 0 : 1)) ||
+      (a.d - b.d));
+    ctx.thirdPaceLastDay = day;
+    ctx.thirdPaceHunts = (ctx.thirdPaceHunts || 0) + 1;
+    const home = { x: Game.map.px, y: Game.map.py };
+    const entry = { day, uw, veterans, faced5, bonds,
+      committed: true, legs: 0, engaged: false };
+    for (const leg of cands.slice(0, THIRDPACE_MAX_LEGS)) {
+      if (Game.over || Game.tbfight) break;
+      try { Game.travelTo(leg.x, leg.y); } catch (e) { break; }
+      entry.legs++;
+      ctx.thirdPaceLegs = (ctx.thirdPaceLegs || 0) + 1;
+      if (Game.over || Game.tbfight) break;
+      if (thirdPaceEngage(Game, ctx, uw === 5 ? 5 : 4)) {
+        entry.engaged = true; break;
+      }
+    }
+    if (Game.tbfight) entry.engaged = true;
+    (ctx.thirdPaceLog = ctx.thirdPaceLog || []).push(entry);
+    if (!Game.over && !Game.tbfight &&
+        (Game.map.px !== home.x || Game.map.py !== home.y)) {
+      try { Game.travelTo(home.x, home.y); } catch (e) {}
+    }
+    return entry;
+  } catch (e) {
+    ctx.thirdPaceErr = String(e && e.message).slice(0, 80);
+    return null;
+  }
+}
+
 // ---------- TAKE-SEAT VERB (sim-sitverb-a 2026-12-05) ----------
 // Default ON since sim-sitflip-a (2026-12-05, coordinator executive
 // flip — see evidence/2026-12-05/sim-sitflip-a.md; the sitverb arm
@@ -5909,6 +6065,7 @@ const competent = {
     retendLinks(Game, ctx); // RETEND/RETEND2=1 only (sim-retend-a/-retend2-a; flip NO-GO sim-retendflip-a); off = zero reads
     tradePeerVerb(Game, ctx); // TRADEPEER=1 only (journey-scale r337); off = zero reads
     courtWarmVerb(Game, ctx); // COURTWARM=1 only (sim-courtwarm-b); off = zero reads
+    thirdPaceVerb(Game, ctx); // THIRDPACE=1+THIRDSUPPLY=1 only (sim-thirdpace-b); off = zero reads
     capDeliverVerb(Game, ctx); // CAPDELIVER=1 only (sim-capdeliver-a); off = zero reads
     soleShortVerb(Game, ctx); // SOLESHORT=1 only (sim-soleshort-a); off = zero reads
     takeSeatVerb(Game, ctx); // default ON (sim-sitflip-a); SITVERB=0 = no reads
@@ -6672,4 +6829,4 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, feastVerb, feastVerbOn, FEASTVERB_BUYOUT_PANTRY_MIN, feastTimingOn, feastTimingGate, FEASTTIMING_W4_BAR, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, thirdSupplyOn, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS, restraintReleaseMode, currentCourtTargetId, RESTRAINTRELEASE_EXPIRY_DAYS, shapeCommitMode, shapeCommitActive, shapeCommitState, shapeUrgencyOn, shapeThirdCandidates, shapeGuardedMode, SHAPEDELAY_DEADLINE_DAYS, SHAPEDELAY35_DEADLINE_DAYS, SHAPECOMMIT_URGENCY_MAX_TRIPS, SHAPECOMMIT_URGENCY_MAX_ATTEMPTS, SHAPECOMMIT_URGENCY_SPACING, SHAPECOMMIT_URGENCY_OPINION_FLOOR, SHAPECOMMIT_URGENCY_THROTTLE_DAYS };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, feastVerb, feastVerbOn, FEASTVERB_BUYOUT_PANTRY_MIN, feastTimingOn, feastTimingGate, FEASTTIMING_W4_BAR, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, thirdSupplyOn, thirdPaceOn, thirdPaceVerb, THIRDPACE_SPACING, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS, restraintReleaseMode, currentCourtTargetId, RESTRAINTRELEASE_EXPIRY_DAYS, shapeCommitMode, shapeCommitActive, shapeCommitState, shapeUrgencyOn, shapeThirdCandidates, shapeGuardedMode, SHAPEDELAY_DEADLINE_DAYS, SHAPEDELAY35_DEADLINE_DAYS, SHAPECOMMIT_URGENCY_MAX_TRIPS, SHAPECOMMIT_URGENCY_MAX_ATTEMPTS, SHAPECOMMIT_URGENCY_SPACING, SHAPECOMMIT_URGENCY_OPINION_FLOOR, SHAPECOMMIT_URGENCY_THROTTLE_DAYS };
