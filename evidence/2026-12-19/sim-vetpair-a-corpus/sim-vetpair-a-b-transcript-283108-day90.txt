@@ -1,0 +1,26 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=27)
+=== seed 283108 day 90 — conversation with Donna (gen_xg5cywg) ===
+occupation=lawyer temperament=withdrawn trust=91 dead=false
+want: seek_comfort (stage 0)
+open thread: grief fromSeed=false
+picker: control
+
+THEM: "Don't mind me. Today's just heavy."
+(turn0 choices: goon, party_role, dlg:comfort, dlg:empathize, dlg:askwhy, dlg:subject, leave)
+YOU: [dlg:comfort] "Are you okay?"
+THEM: "Heh. Nobody's asked me that in a while. ...I'm alright. Getting there."
+YOU: [ask:gossip] "What are people saying? I hear less than I used to."
+THEM: "Huh. Let me think about that." "Dale headed out to forage."
+YOU: [dlg:more] "I’m listening."
+THEM: "People are talking about Riley. Take it for what it's worth."
+YOU: [dlg:react] (listen)
+THEM: "Lucas headed out for water."
+YOU: [dlg:more] "Go on."
+THEM: "That was me — headed out to forage."
+YOU: [dlg:react] (listen)
+THEM: "Word is you charged in like you couldn't die."
+YOU: [dlg:more] "Go on."
+THEM: "Word is you're doing right by people. Keep it up."
+YOU: (leave)
+pre-close: want seek_comfort stage 2 thread gossip
+(gossip picks this sitting: 1)

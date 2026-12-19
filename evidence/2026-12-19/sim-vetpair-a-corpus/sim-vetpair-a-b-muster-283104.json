@@ -1,0 +1,90 @@
+{
+ "seed": 283104,
+ "arm": "B",
+ "muster": true,
+ "musterHold": "sitting",
+ "rows": [
+  {
+   "day": 75,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 15,
+   "bladesHaven": 1,
+   "called": true,
+   "committed": 1,
+   "committedVids": [
+    "farid_ahmed"
+   ],
+   "held": null,
+   "council": {
+    "total": 16,
+    "need": 10,
+    "alliesProj": 15,
+    "havenProj": 1,
+    "ready": true
+   },
+   "ta": false,
+   "ts": false
+  }
+ ],
+ "titanEnd": {
+  "omens": {
+   "herald": {
+    "stage": 2,
+    "day": 75,
+    "warned": {}
+   }
+  },
+  "musters": {
+   "herald": null
+  },
+  "slain": {
+   "herald": true
+  },
+  "outcomes": [
+   {
+    "titan": "herald",
+    "day": 76,
+    "outcome": "slain",
+    "detail": {
+     "blades": 15
+    },
+    "endDay": 76,
+    "result": "won"
+   }
+  ]
+ },
+ "verbCalls": [
+  {
+   "day": 75,
+   "fn": "titanWarCouncil",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 75,
+   "fn": "soundTitanCall",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 75,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 75,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  }
+ ],
+ "verbErrors": []
+}

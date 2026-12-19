@@ -1,0 +1,113 @@
+{
+ "seed": 283105,
+ "arm": "B",
+ "muster": true,
+ "musterHold": "sitting",
+ "rows": [
+  {
+   "day": 73,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 12,
+   "bladesHaven": 0,
+   "called": true,
+   "committed": 0,
+   "committedVids": [],
+   "held": null,
+   "council": {
+    "total": 12,
+    "need": 10,
+    "alliesProj": 12,
+    "havenProj": 0,
+    "ready": true
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 74,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 12,
+   "bladesHaven": 0,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": null,
+   "council": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 75,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 12,
+   "bladesHaven": 0,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": null,
+   "council": null,
+   "ta": false,
+   "ts": false
+  }
+ ],
+ "titanEnd": {
+  "omens": {
+   "herald": {
+    "stage": 2,
+    "day": 73,
+    "warned": {}
+   }
+  },
+  "musters": {
+   "herald": null
+  },
+  "slain": {
+   "herald": true
+  },
+  "outcomes": [
+   {
+    "titan": "herald",
+    "day": 76,
+    "outcome": "slain",
+    "detail": {
+     "blades": 12
+    },
+    "endDay": 76,
+    "result": "won"
+   }
+  ]
+ },
+ "verbCalls": [
+  {
+   "day": 73,
+   "fn": "titanWarCouncil",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 73,
+   "fn": "soundTitanCall",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 73,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  }
+ ],
+ "verbErrors": []
+}

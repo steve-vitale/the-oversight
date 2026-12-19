@@ -1,0 +1,278 @@
+{
+ "seed": 283101,
+ "arm": "B",
+ "muster": true,
+ "musterHold": "sitting",
+ "rows": [
+  {
+   "day": 80,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 14,
+   "bladesHaven": 3,
+   "called": true,
+   "committed": 3,
+   "committedVids": [
+    "gen_770rgqs",
+    "sanne_bakker",
+    "priya_nair"
+   ],
+   "held": null,
+   "council": {
+    "total": 17,
+    "need": 10,
+    "alliesProj": 14,
+    "havenProj": 3,
+    "ready": true
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 81,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 14,
+   "bladesHaven": 3,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": null,
+   "council": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 82,
+   "titan": "herald",
+   "stage": null,
+   "present": false,
+   "ready": null,
+   "bladesAllied": 14,
+   "bladesHaven": 3,
+   "called": false,
+   "committed": 0,
+   "held": "stood-down",
+   "council": null
+  },
+  {
+   "day": 82,
+   "titan": "herald",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "absent",
+   "council": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 83,
+   "titan": "herald",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "absent",
+   "council": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 84,
+   "titan": "herald",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "absent",
+   "council": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 85,
+   "titan": "herald",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "absent",
+   "council": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 86,
+   "titan": "herald",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "absent",
+   "council": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 87,
+   "titan": "herald",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "absent",
+   "council": null,
+   "ta": true,
+   "ts": false
+  },
+  {
+   "day": 88,
+   "titan": "herald",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "absent",
+   "council": null,
+   "ta": true,
+   "ts": false
+  },
+  {
+   "day": 89,
+   "titan": "herald",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "absent",
+   "council": null,
+   "ta": true,
+   "ts": false
+  },
+  {
+   "day": 90,
+   "titan": "herald",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "absent",
+   "council": null,
+   "ta": true,
+   "ts": false
+  },
+  {
+   "day": 91,
+   "titan": "herald",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "over",
+   "council": null,
+   "ta": false,
+   "ts": false
+  }
+ ],
+ "titanEnd": {
+  "omens": {
+   "herald": {
+    "stage": 2,
+    "day": 80,
+    "warned": {}
+   }
+  },
+  "musters": {
+   "herald": null
+  },
+  "slain": {},
+  "outcomes": [
+   {
+    "titan": "herald",
+    "day": 82,
+    "outcome": "stood-down",
+    "detail": {
+     "haven": 3,
+     "allied": 3
+    }
+   }
+  ]
+ },
+ "verbCalls": [
+  {
+   "day": 80,
+   "fn": "titanWarCouncil",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 80,
+   "fn": "soundTitanCall",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 80,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 80,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  }
+ ],
+ "verbErrors": []
+}

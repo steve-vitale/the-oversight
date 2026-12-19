@@ -1,0 +1,24 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=41)
+=== seed 283102 day 90 — conversation with Gloria (gen_qdtw3lv) ===
+occupation=Wild food forager temperament=withdrawn trust=92 dead=false
+want: repay (stage 0)
+open thread: table fromSeed=false
+picker: control
+
+THEM: "You walked out of the light and came back breathing. Did it work? Is it done?"
+(turn0 choices: gq:yn:yes, gq:yn:no, gq:yn:unsure, gq:yn:honest_pass, silence, leave)
+YOU: [gq:yn:unsure] "I don't know."
+THEM: They nod, giving you room to think.
+YOU: [dlg:react] (listen)
+THEM: "Well." A breath. "That's where things stand."
+YOU: [dlg:react] (listen)
+THEM: "So." They look at the fire for a moment.
+YOU: [goon] "Yeah?"
+THEM: "Help me haul something back? Too much for one."
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: Gloria has been stockpiling where nobody looks. "Take half. You've got the hands for it." (+4 wood, +4 fiber to the village stash.)
+YOU: [goon] "Yeah?"
+THEM: "...I need to go be quiet for a while."
+YOU: (leave)
+pre-close: want repay stage 0 thread table
+(gossip picks this sitting: 0)
