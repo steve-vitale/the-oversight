@@ -188,3 +188,20 @@ Failed pilots of the recipe:
   finger lifts did.
 - **Not kept:** sbr-1. It swiped outside the pack list, so the list never
   scrolled. Its directory was deleted before the next run.
+
+## Goals eval
+
+Run as `goals-eval.js --par 2`, varied landing, on affe91f901: this round's
+fuel and ask fixes merged with the lead's ed311c4a03. It finished with no
+confirmed slip. Four goals missed on the 16-seed screen and were rerun on the
+64 confirmation seeds:
+- **food-limits (capable):** missed on the confirmation seeds, but met in
+  28% of resamples, so not confirmed. hungryShare 0.183, residentDaysGain
+  0.024, lostSaved -1. This weakening is the same one w5's r2 eval noted.
+- **food-solution-power (playloop):** missed, but the confirmation baseline
+  misses it too.
+- **skills-make-or-break (playloop):** met on the confirmation seeds.
+- **run-length (capable):** met on the confirmation seeds (mean end day 119.3).
+
+Not covered by this eval: the stash refusal and the `why` change came after
+it. Both are UI and engine refusals that no bot presses.
