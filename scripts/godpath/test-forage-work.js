@@ -208,6 +208,17 @@ const T = K.reporter('Work the ground');
     reset([[2, 2], [4, 2]], PER);
     const w10 = work();
     T.ok('8. patches that share cells count each cell once', !!w10 && w10.info.unfamiliar === 15 && plantCells() === 15, w10 && JSON.stringify([w10.promise, plantCells()]));
+    // more patches than the three rows show (the phone pass: a stay of 8
+    // patches under a card that counted the first three): the count looks
+    // ahead the whole stay, and the stay takes what it said
+    const five = [[1, 1], [4, 1], [7, 1], [1, 4], [7, 4]];
+    reset(five, PER);
+    const w11 = work();
+    T.ok('8. five patches, time for 7: the count is all 45 (the pack may end the stay sooner, and its account says so)', !!w11 && w11.promise === 'About 7 patches; 45 unfamiliar to sort', w11 && w11.promise);
+    reset(five, 3 * 17 + 1);
+    const w12 = work();
+    const r12 = G.fieldDo('work:1');
+    T.ok('8. time for 3 of the 5: the count is what 3 sweeps take, and they take it', !!w12 && w12.info.unfamiliar === 27 && !!r12 && r12.sweeps === 3 && plantCells() === 45 - 27, w12 && JSON.stringify([w12.promise, r12 && r12.sweeps, plantCells()]));
   }
 
   T.done();

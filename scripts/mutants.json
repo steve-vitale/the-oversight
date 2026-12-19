@@ -13220,8 +13220,8 @@
    "area": "food",
    "why": "w10 2026-12-18 busy-work audit: the count is on the patches the time allows",
    "file": "src/js/fieldChoices.js",
-   "find": "unfamiliarIn(safe.slice(0, Math.min(w.sweeps, safe.length)))",
-   "replace": "unfamiliarIn(safe)",
+   "find": "const unk = ahead[Math.min(w.sweeps, ahead.length - 1)];",
+   "replace": "const unk = ahead[ahead.length - 1];",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"
@@ -13233,8 +13233,8 @@
    "area": "food",
    "why": "w10 2026-12-18 busy-work audit: patches that share cells count each cell once",
    "file": "src/js/fieldChoices.js",
-   "find": "      if (seen[key]) continue;",
-   "replace": "      if (false) continue;",
+   "find": "        if (gone[key]) continue;",
+   "replace": "        if (false) continue;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"
@@ -13290,6 +13290,32 @@
    "checks": [
     {
      "cmd": "scripts/test-hunt-fish-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "stay-unfamiliar-first-three",
+   "area": "food",
+   "why": "w10 2026-12-18 phone pass: the count looks ahead the whole stay, not the three patch rows",
+   "file": "src/js/fieldChoices.js",
+   "find": "const unk = ahead[Math.min(w.sweeps, ahead.length - 1)];",
+   "replace": "const unk = ahead[Math.min(w.sweeps, 3, ahead.length - 1)];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "stay-unfamiliar-no-lookahead",
+   "area": "food",
+   "why": "w10 2026-12-18 phone pass: each look-ahead sweep takes the best patch of what is left",
+   "file": "src/js/fieldChoices.js",
+   "find": "      const q = patches(gone).find(p => !Object.keys(p.avoid).length);",
+   "replace": "      const q = patches().find(p => !Object.keys(p.avoid).length);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
     }
    ]
   }

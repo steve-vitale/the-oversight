@@ -29,7 +29,7 @@
 //   - one_decision_not_presses: working a place's green is one choice (how long to stay); its yield is the real sweeps the time and the ground allow, not repeated presses (decisions-not-grind 2026-12-17)
 //   - what_to_take: a stay's second decision is what to take, everything green or the known greens only (Steve's Q5 (c), 2026-12-18); the known card shows only where the two differ (code: forageChoices, workGround)
 //   - promise_first: a choice says what it does before it is pressed (distance kept or closed, what the patch holds as far as you know, what the line is for), and a test holds each promise
-//   - whole_tradeoff: the whole stay's card counts the unfamiliar green it will take, to be sorted at camp (w13's busy-work audit, 2026-12-18; code: forageChoices, unfamiliarIn)
+//   - whole_tradeoff: the whole stay's card counts the unfamiliar green it will take, to be sorted at camp (w13's busy-work audit, 2026-12-18; code: forageChoices, unfamiliarTaken)
 //   - worn_is_no_choice: "Ready the X" shows only when the press would change what is in hand; a ranged weapon readied behind a blade in hand stows the blade (code: weaponChoices, handAfter, fieldDo 'ready')
 //   - doesnt_show: an unknown animal's habits, an unknown plant's name and the wind's meaning to prey are not named until learned (Steve: "If you don't know, it doesn't show.")
 //   - no_free_steps: moving inside a place with an animal on it walks real microMove steps it answers (journeys.js areaPrepare, ledger C1 field-depth)
@@ -489,7 +489,8 @@
     }
     return { unknown: true, bush: c === 'bush' };
   }
-  function patches() {
+  // gone: cells to read as already picked (unfamiliarTaken looks ahead).
+  function patches(gone) {
     const t = G.playerTile();
     if (!t || /^(ruin|building|cache|street|plaza)$/.test(t.type)) return [];
     const d = detail();
@@ -499,12 +500,12 @@
       const c = d[cy] && d[cy][cx];
       if (c !== 'plant' && c !== 'bush') continue;
       const centre = cellKnowing(t, d, cx, cy);
-      if (!centre || centre.regrow) continue;
+      if (!centre || centre.regrow || (gone && gone[cx + ',' + cy])) continue;
       const names = {}, avoid = {};
       let unknown = 0, wood = 0, cells = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const k = cellKnowing(t, d, cx + dx, cy + dy);
-        if (!k || k.regrow) continue;
+        if (!k || k.regrow || (gone && gone[(cx + dx) + ',' + (cy + dy)])) continue;
         cells++;
         if (k.wood) { wood++; continue; }
         if (k.unknown) { unknown++; continue; }
@@ -525,19 +526,28 @@
     }
     return out;
   }
-  // Unfamiliar green cells under these patches' sweeps, each cell once
-  // (two patches' 3x3 sweeps can share a row).
-  function unfamiliarIn(qs) {
-    const t = G.playerTile(), d = detail(), seen = {};
+  // unfamiliarTaken(sweeps) -> [n after 0, 1, ... sweeps]: the unfamiliar
+  // green cells the whole stay takes, sweep by sweep, looked ahead the way
+  // workGround goes (the best safe patch of what is left, again and again);
+  // each cell once (two patches' 3x3 sweeps can share a row). The phone pass
+  // found the first three patches alone undercount a long stay.
+  function unfamiliarTaken(sweeps) {
+    const t = G.playerTile(), d = detail(), gone = {}, out = [0];
     let n = 0;
-    for (const q of qs) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const key = (q.cx + dx) + ',' + (q.cy + dy);
-      if (seen[key]) continue;
-      seen[key] = 1;
-      const k = cellKnowing(t, d, q.cx + dx, q.cy + dy);
-      if (k && !k.regrow && k.unknown) n++;
+    for (let i = 0; i < sweeps; i++) {
+      const q = patches(gone).find(p => !Object.keys(p.avoid).length);
+      if (!q) break;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const key = (q.cx + dx) + ',' + (q.cy + dy);
+        if (gone[key]) continue;
+        const k = cellKnowing(t, d, q.cx + dx, q.cy + dy);
+        if (!k || k.regrow || k.wood) continue;
+        gone[key] = 1;
+        if (k.unknown) n++;
+      }
+      out.push(n);
     }
-    return n;
+    return out;
   }
   function patchWords(q) {
     const bits = Object.keys(q.names).map(n => n);
@@ -635,6 +645,7 @@
     const safe = ps.filter(q => !Object.keys(q.avoid).length);
     if (safe.length >= 2) {
       const part = G.dayPart || 0;
+      const ahead = unfamiliarTaken(Math.min(24, workRead(part <= 1 ? 2 : 1).sweeps));
       const mixed = safe.some(q => Object.keys(q.names).length) && safe.some(q => q.unknown > 0);
       for (const n of part <= 1 ? [1, 2] : [1]) {
         const w = workRead(n);
@@ -642,8 +653,8 @@
         const cost = n === 1 ? 'The rest of the ' + w.now : 'The rest of the ' + w.now + ' and the next part';
         // The whole stay takes the unfamiliar too (w13's busy-work audit,
         // 2026-12-18: the card showed only half its tradeoff). Counted on
-        // the safe patches it works first, as many as the time allows.
-        const unk = unfamiliarIn(safe.slice(0, Math.min(w.sweeps, safe.length)));
+        // the patches it works, as many as the time allows.
+        const unk = ahead[Math.min(w.sweeps, ahead.length - 1)];
         const promise = unk ? 'About ' + w.sweeps + ' patches; ' + unk + ' unfamiliar to sort' : 'Time for about ' + w.sweeps + ' patches, best first';
         out.push({ id: 'work:' + n, group: 'forage', label: 'Work the ground until ' + w.until, promise: cap(promise), risky: false, cost, info: { sweeps: w.sweeps, until: w.until, parts: n, unfamiliar: unk } });
         // WHAT TO TAKE (Steve's Q5 (c), 2026-12-18): the same stay, known
