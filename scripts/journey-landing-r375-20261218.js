@@ -705,7 +705,7 @@ function plentyScan(line) {
 // R375 DEPARTURE instrument: narration lines that voice a leaving
 // (exile/fled/splinter/tribute/relay/departure naming lines), day-
 // attributed, for the Q6-roster silent-departure bar. Pure logging.
-const DEPARTURE_RE = /is exiled|exiled for|for exile|asking them to leave|Take what you can carry|watches them walk|watches until the trees|into the trees|packs a bag|walked out|walking out|They got away|doesn't answer\. They just|severed|tribute|relay|departure|left Haven|leaves Haven|gone from Haven|run mine|work under you|shouldering a pack/i;
+const DEPARTURE_RE = /is exiled|exiled for|for exile|asking them to leave|Take what you can carry|watches them walk|watches until the trees|into the trees|packs a bag|walked out|walking out|They got away|doesn't answer\. They just|severed|taken as tribute|sent as tribute|has left|walked away|left Haven|leaves Haven|gone from Haven|run mine|work under you|shouldering a pack/i;
 function departureScan(line) {
   const s = String(line || '');
   if (DEPARTURE_RE.test(s)) (MET.departureLines = MET.departureLines || []).push({ day: gday(), line: s.slice(0, 300) });
@@ -2151,8 +2151,9 @@ async function runSeed(seed) {
   const removalLog = [];
   let initialRoster = [];
   try {
-    initialRoster = ((Game.state.village && Game.state.village.roster) || [])
-      .map(id => ({ id, name: vname(id) }));
+    // NOTE: Game.state.village is null pre-setupGame; initialRoster is
+    // captured right after setupGame below. Wrap installs now so no
+    // removal can slip between setup and wrap.
     const _rm = Game.removeVillager.bind(Game);
     Game.removeVillager = function (vid, how) {
       const nm = vname(vid);
@@ -2561,6 +2562,8 @@ async function runSeed(seed) {
     } else { console.log('contestInterruption wrap NOTE: not a function — live participant watch disabled, telemetry ledger only'); }
   } catch (e) { console.log('contestInterruption wrap ERROR: ' + (e && e.message)); }
   await setupGame(Game);
+  try { initialRoster = ((Game.state.village && Game.state.village.roster) || [])
+    .map(id => ({ id, name: vname(id) })); } catch (e) {}
 
   const ctx = { policyId: 'competent-landing-R17' };
   // R112 Q1: d1 practice snapshot (seed start, after setup).
