@@ -974,6 +974,61 @@ function tradePeerOn() { return process.env.TRADEPEER === '1'; }
 // Prereg: evidence/2026-12-12/sim-chartercourt-b-prereg.md.
 function charterCourtOn() { return process.env.CHARTERCOURT === '1'; }
 const CHARTERCOURT_LEAD_LINKS_MIN = 2;
+// ASKATWARM=1 (sim-askwarm-b 2026-12-18, opt-in, default OFF):
+// charterready census: 7/7 warm fires warmed BEFORE the
+// leadLinks>=2 ask gate opened, 5/7 lead-absorbed 2-5d after
+// warming. When a fire the scholar has courted (arrived
+// courtWarm trip) is known + opinion>=10 + unlinked, the trade
+// ask may fire then, waiving the lead floor for that fire only.
+// Non-courted warm fires still wait. Off: zero extra reads.
+// LEADRESTRAINT=1 (same arm, opt-in, default OFF): while trade
+// bonds<3, restrain lead conversion (talk picker link:decline
+// over link:accept) for a KNOWN fire when leadLinks>=2 (cap;
+// first two lead links never cap-restrained) or the fire is
+// courted/warm (opinion>=10); never restrains a fire the
+// scholar has not perceived. Courtship caps raised only under
+// this flag (arrived 12, attempts 24) for sequential courtship
+// of up to three fires. Prereg:
+// evidence/2026-12-18/sim-askwarm-b-prereg.md.
+function askAtWarmOn() { return process.env.ASKATWARM === '1'; }
+function leadRestraintOn() { return process.env.LEADRESTRAINT === '1'; }
+const LEADRESTRAINT_MAX_TRIPS = 12;
+const LEADRESTRAINT_MAX_ATTEMPTS = 24;
+function courtedFireIds(ctx) {
+  const ids = new Set();
+  if (!ctx) return ids;
+  for (const e of (ctx.courtWarmLog || []))
+    if (e && e.arrived && e.id) ids.add(e.id);
+  if (ctx.courtWarmPendingId) ids.add(ctx.courtWarmPendingId);
+  return ids;
+}
+function leadRestraintDecision(Game, ctx, vid) {
+  if (!leadRestraintOn()) return null; // zero reads when off
+  try {
+    const pending = Game.pendingLinkRaise ? Game.pendingLinkRaise(vid) : null;
+    if (!pending || !pending.villageId) return null;
+    let bonds = 0;
+    try { bonds = Game._peerLinks ? Game._peerLinks('trade').length : 0; }
+    catch (e) { return null; }
+    if (bonds >= TRADEPEER_BONDS_MAX) return null;
+    const ov = ((Game.state || {}).otherVillages || [])
+      .find(o => o && o.id === pending.villageId);
+    if (!ov) return null;
+    let known = false;
+    try { known = !!Game.knowsVillage(ov, Game.playerKnowerId()); }
+    catch (e) { known = false; }
+    if (!known) return null; // never block an unperceived fire
+    const courted = courtedFireIds(ctx).has(ov.id);
+    const opinion = ov.opinion || 0;
+    const warm = opinion >= TRADEPEER_OPINION_MIN;
+    const leadLinks = charterCourtLeadLinks(Game);
+    if (leadLinks < CHARTERCOURT_LEAD_LINKS_MIN && !courted && !warm)
+      return null;
+    return { villageId: ov.id, name: ov.name || ov.id, known: true,
+      opinion, courted, warm, leadLinks, bonds,
+      reason: courted ? 'courted' : warm ? 'warm' : 'lead-cap' };
+  } catch (e) { return null; }
+}
 function charterCourtLeadLinks(Game) {
   try {
     const links = Game.hierarchyState ? Game.hierarchyState() : [];
@@ -998,11 +1053,14 @@ function tradePeerEligible(Game, ctx) {
   let rank = null;
   try { rank = Game.scaleRank(); } catch (e) { rank = null; }
   const regionalPlus = rank === 'regional' || rank === 'national' || rank === 'global';
-  let leadLinks = null, early = false;
+  let leadLinks = null, early = false, askAtWarmWaiver = false;
   if (!regionalPlus) {
     if (!charterCourtOn()) return null; // exact old gate
     leadLinks = charterCourtLeadLinks(Game);
-    if (leadLinks < CHARTERCOURT_LEAD_LINKS_MIN) return null;
+    if (leadLinks < CHARTERCOURT_LEAD_LINKS_MIN) {
+      if (!askAtWarmOn()) return null; // exact old floor
+      askAtWarmWaiver = true; // courted peers only, filtered below
+    }
     early = true;
   }
   let bonds = 0;
@@ -1025,10 +1083,14 @@ function tradePeerEligible(Game, ctx) {
     if (linked) continue;
     if (declined[ov.id] != null && day - declined[ov.id] < TRADEPEER_DECLINE_COOLDOWN) continue;
     if (ov.courtshipDeclined != null && day - ov.courtshipDeclined < TRADEPEER_DECLINE_COOLDOWN) continue;
-    peers.push({ id: ov.id, name: ov.name || ov.id, opinion: ov.opinion || 0 });
+    const peer = { id: ov.id, name: ov.name || ov.id, opinion: ov.opinion || 0 };
+    if (askAtWarmOn()) peer.courted = courtedFireIds(ctx).has(ov.id);
+    peers.push(peer);
   }
-  peers.sort((a, b) => (b.opinion - a.opinion) || (a.id < b.id ? -1 : 1));
-  return { bonds, peers, rank, leadLinks, early };
+  const askPeers = askAtWarmWaiver ? peers.filter(p2 => p2.courted) : peers;
+  askPeers.sort((a, b) => (b.opinion - a.opinion) || (a.id < b.id ? -1 : 1));
+  return { bonds, peers: askPeers, rank, leadLinks, early,
+    askAtWarmWaiver };
 }
 
 function tradePeerVerb(Game, ctx) {
@@ -1073,7 +1135,8 @@ function tradePeerVerb(Game, ctx) {
       { day, id: peer.id, name: peer.name, opinion: peer.opinion,
         bonds: elig.bonds, outcome, rank: elig.rank || null,
         leadLinks: elig.leadLinks != null ? elig.leadLinks : null,
-        early: !!elig.early });
+        early: !!elig.early, askAtWarm: !!elig.askAtWarmWaiver,
+        courted: !!peer.courted });
     if (outcome === 'link') ctx.tradePeerFormed = (ctx.tradePeerFormed || 0) + 1;
     else if (outcome === 'counter') {
       ctx.tradePeerCountered = (ctx.tradePeerCountered || 0) + 1;
@@ -1172,8 +1235,10 @@ function courtWarmVerb(Game, ctx) {
     if (s.exiled || s.joinedVillage) return 0;
     if (day < COURTWARM_DAY_MIN) return 0;
     if (st.pendingCounter) return 0;
-    const maxTrips = opinionWarmOn() ? OPINIONWARM_MAX_TRIPS : COURTWARM_MAX_TRIPS;
-    const maxAttempts = opinionWarmOn() ? OPINIONWARM_MAX_ATTEMPTS : COURTWARM_MAX_ATTEMPTS;
+    const maxTrips = leadRestraintOn() ? LEADRESTRAINT_MAX_TRIPS
+      : opinionWarmOn() ? OPINIONWARM_MAX_TRIPS : COURTWARM_MAX_TRIPS;
+    const maxAttempts = leadRestraintOn() ? LEADRESTRAINT_MAX_ATTEMPTS
+      : opinionWarmOn() ? OPINIONWARM_MAX_ATTEMPTS : COURTWARM_MAX_ATTEMPTS;
     const spacing = opinionWarmOn() ? OPINIONWARM_TRIP_SPACING : COURTWARM_TRIP_SPACING;
     if ((ctx.courtWarmTrips || 0) >= maxTrips) return 0;
     if ((ctx.courtWarmAttempts || 0) >= maxAttempts) return 0;
@@ -2376,6 +2441,19 @@ function rolefitScores(fit) {
   return sc;
 }
 function pickTalkChoice(choices, seen) {
+  // LEADRESTRAINT: a restrained raise is answered with the
+  // engine's own decline, never silently ignored. Stamp is
+  // set only under the flag (holdConversation); absent = exact
+  // old picker.
+  try {
+    if (seen && seen.__leadRestraint) {
+      const live = (choices || []).filter(c =>
+        c && c.id && !TALK_STRUCTURAL[String(c.id)] && !seen[String(c.id)]);
+      const decline = live.find(c => String(c.id) === 'link:decline');
+      const accept = live.find(c => String(c.id) === 'link:accept');
+      if (decline && accept) return decline;
+    }
+  } catch (e) {}
   const pick = pickTalkChoiceBase(choices, seen);
   try {
     if (rolefitOn() && pick && isRolepickChoice(pick.id)) {
@@ -2505,6 +2583,7 @@ function holdConversation(Game, ctx, vid) {
     // throwing pendingLinkRaise leaves it false — fail-open to exact
     // ACCEPTFLOOR promotion (prereg).
     if (acceptrationOn()) seen.__pendingRaise = false;
+    if (leadRestraintOn()) seen.__leadRestraint = null;
     // TRADEPRICE offer stamp (sim-tradeprice-b): refreshed every
     // turn below; only stamped when the gate is on. Absent/
     // throwing reads leave it null — fail-open to exact old
@@ -2518,6 +2597,9 @@ function holdConversation(Game, ctx, vid) {
         if (acceptrationOn()) {
           try { seen.__pendingRaise = !!(Game.pendingLinkRaise && Game.pendingLinkRaise(vid)); }
           catch (e) { seen.__pendingRaise = false; }
+        }
+        if (leadRestraintOn()) {
+          seen.__leadRestraint = leadRestraintDecision(Game, ctx, vid);
         }
         if (tradepriceOn()) {
           try { seen.__tradePrice = tradepriceContext(Game, vid); }
@@ -2561,6 +2643,14 @@ function holdConversation(Game, ctx, vid) {
           if (pending) ctx.endfillerGuarded = (ctx.endfillerGuarded || 0) + 1;
         }
         seen[String(pick.id)] = 1;
+        if (leadRestraintOn() && String(pick.id) === 'link:decline' &&
+            seen.__leadRestraint && !seen.__leadRestraintLogged) {
+          seen.__leadRestraintLogged = 1;
+          ctx.leadRestraintDeclines = (ctx.leadRestraintDeclines || 0) + 1;
+          (ctx.leadRestraintLog = ctx.leadRestraintLog || []).push(
+            Object.assign({ day: ((Game.state || {}).scholar || {}).day | 0,
+              vid }, seen.__leadRestraint));
+        }
         let result;
         try { result=Game.convoTurn(vid, pick.id); } catch (e) { console.warn('[policy/conversation]',e.message); break; }
         if(result&&!result.ignored&&!result.navigation)ctx.deepTurns = (ctx.deepTurns || 0) + 1;
@@ -6101,4 +6191,4 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS };
