@@ -1,0 +1,15 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=14)
+=== seed 288103 day 90 — conversation with Linh (gen_97cm100) ===
+occupation=aquarium keeper temperament=dry trust=90 dead=false
+want: seek_taken (stage 0)
+open thread: table fromSeed=false
+picker: control
+
+THEM: "You walked out of the light and came back breathing. Did it work? Is it done?"
+(turn0 choices: gq:yn:yes, gq:yn:no, gq:yn:unsure, gq:yn:honest_pass, silence, leave)
+YOU: [gq:yn:unsure] "I don't know."
+THEM: They nod, giving you room to think.
+YOU: (leave)
+pre-close: want seek_taken stage 0 thread table
+closing line: "Take care of yourself."
+(gossip picks this sitting: 0)

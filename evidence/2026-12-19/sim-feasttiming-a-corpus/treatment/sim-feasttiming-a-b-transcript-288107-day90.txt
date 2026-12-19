@@ -1,0 +1,15 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=55)
+=== seed 288107 day 90 — conversation with Tyler (gen_iaxmrer) ===
+occupation=Mushroom grower temperament=sardonic trust=90 dead=false
+want: share_news (stage 0)
+open thread: want fromSeed=false
+picker: control
+
+THEM: "We never finished talking about that warning — we got cut off. '...I keep seeing it. Whatever it was, out past the treeline. I don't want to be the one telling the fire you…'"
+(turn0 choices: goon, dlg:more, dlg:react, dlg:subject, leave, silence, party_role)
+YOU: [dlg:more] "Tell me more."
+THEM: "That's... pretty much all of it, honestly."
+YOU: (leave)
+pre-close: want share_news stage 0 thread want
+closing line: "Don't be a stranger."
+(gossip picks this sitting: 0)

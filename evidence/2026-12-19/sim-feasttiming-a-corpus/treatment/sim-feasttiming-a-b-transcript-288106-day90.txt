@@ -1,0 +1,26 @@
+(pre-talk seed: share_news planted d55; takenWantDay=0; convoCount=12)
+=== seed 288106 day 90 — conversation with Alejandro (gen_y6hb2gs) ===
+occupation=paramedic temperament=dry trust=79 dead=false
+want: curious (stage 0)
+open thread: grief fromSeed=false
+picker: control
+
+THEM: "Mm. Have you — sorry. I keep thinking about them."
+(turn0 choices: goon, party_role, dlg:comfort, dlg:empathize, dlg:askwhy, dlg:subject, leave)
+YOU: [dlg:comfort] "Hey — you alright?"
+THEM: "You're kind. Don't let this place change that. I mean it."
+YOU: [ask:lately] "How are you holding up — really?"
+THEM: "You want to know about that? Okay." "I dreamed Liam was still here. Woke up angry at the dream. Stupid."
+YOU: [dlg:more] "I’m listening."
+THEM: "I sharpen sticks down to nothing. It doesn't bring anyone back. It just keeps my hands from shaking."
+YOU: [dlg:react] (listen)
+THEM: "We bury, we grieve, we keep going. There's no step four."
+YOU: [dlg:more] "Tell me more."
+THEM: "I'm picking up Liam's share of the work. Someone should, and it might as well be me."
+YOU: [dlg:react] (listen)
+THEM: "So." They look at the fire for a moment.
+YOU: [dlg:more] "Tell me more."
+THEM: "Okay. We'll pick this up later."
+YOU: (leave)
+pre-close: want curious stage 0 thread lately
+(gossip picks this sitting: 0)

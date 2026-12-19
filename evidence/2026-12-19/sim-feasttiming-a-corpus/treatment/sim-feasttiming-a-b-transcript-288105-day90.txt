@@ -1,0 +1,18 @@
+(pre-talk seed: none; takenWantDay=87; convoCount=8)
+=== seed 288105 day 90 — conversation with Ishita (app_mgpspjzf859) ===
+occupation=carpenter temperament=dry trust=91 dead=false
+want: ask_favor (stage 0)
+open thread: table fromSeed=false
+picker: control
+
+THEM: "You walked out of the light and came back breathing. Did it work? Is it done?"
+(turn0 choices: gq:yn:yes, gq:yn:no, gq:yn:unsure, gq:yn:honest_pass, silence, leave)
+YOU: [gq:yn:unsure] "I don't know."
+THEM: They nod, giving you room to think.
+YOU: [dlg:help] "How can I help?"
+THEM: "We're down to 0 liters of clean water. I can't carry enough alone. First light, the creek, you and me?"
+YOU: [dlg:commit] "I’ll come back to help."
+THEM: "Wait — I'm away from Haven, out on the road. I can't promise a dawn meet while I'm out — find me when I'm back, and we'll set it then."
+YOU: (leave)
+pre-close: want ask_favor stage 3 thread want
+(gossip picks this sitting: 0)
