@@ -649,6 +649,80 @@ function surplusFeast(Game, ctx) {
   } catch (e) {}
 }
 
+// ---------- THE FEAST BUNDLE VERB (sim-feastverb-a 2026-12-19) ----------
+// Env gate FEASTVERB=1 enables; default OFF (off = env check only,
+// zero Game reads, zero ctx writes, exact old behavior).
+//
+// Census (sim-bundle-a): feast bundle supply-exists-never-assembled
+// 7/8 — pantry could fill >=6/12 slots 229 seed-days, draw sheet
+// complete 2/780d, served sheet 3 state facts + 1 food slot,
+// buy-out 0 attempts despite pantry >=8,000 kcal on 641 seed-days
+// (feastBundleBuyOut had no policy caller; app.js Haven button
+// only), hostFeast 0 in 5/8 seeds. A competent player who knows
+// the bundle road attempts assembly with the real verbs:
+// (1) SERVED FIRST: feastPlan's bundle preview complete + honest
+// buffer (have >= cost*1.5, eveningFeast's rule) -> hostFeast,
+// seizing the rare draw-complete table instead of paying 8,000.
+// (2) ELSE BUY-OUT: ladder stage >=3 (the flag makes feast_embassy
+// ready immediately), at Haven, not exiled/over, pantry >=16,000
+// kcal (2x the 8,000 cost — leaves >=8,000 behind, never buy into
+// famine), not starvingVillage() -> feastBundleBuyOut().
+// Only the FIRST assembly: once a bundle flag stands in feastLog
+// the capstone road is open; per-stage +4 farming is a separate
+// blank. Prereg: evidence/2026-12-19/sim-feastverb-a-prereg.md.
+function feastVerbOn() { return process.env.FEASTVERB === '1'; }
+const FEASTVERB_BUYOUT_PANTRY_MIN = 16000;
+
+function feastVerb(Game, ctx) {
+  if (!feastVerbOn()) return null; // zero reads when off
+  ctx = ctx || {};
+  try {
+    if (Game.over) return null;
+    const s = (Game.state || {}).scholar || {};
+    if (s.exiled) return null;
+    const log = (Game.state || {}).feastLog || [];
+    if (log.some(f => f && f.bundle === true)) return null; // assembled already
+    if (!Game.playerAtHaven || !Game.playerAtHaven()) return null;
+    // SERVED FIRST: a draw-complete table tonight beats paying.
+    let plan = null;
+    try { plan = Game.feastPlan ? Game.feastPlan() : null; } catch (e) {}
+    if (plan && plan.ok && plan.bundle && plan.bundle.complete &&
+        plan.have >= plan.cost * 1.5 && typeof Game.hostFeast === 'function') {
+      const rep = Game.hostFeast();
+      ctx.feastverbHostAttempts = (ctx.feastverbHostAttempts || 0) + 1;
+      if (rep && rep.ok) {
+        ctx.feastverbHosts = (ctx.feastverbHosts || 0) + 1;
+        if (rep.bundle && rep.bundle.complete) {
+          ctx.feastverbServedBundle = 1;
+          try { ctx.feastverbDay = s.day || null; } catch (e) {}
+          return 'served';
+        }
+        return 'hosted-incomplete';
+      }
+      ctx.feastverbHostFailed = (ctx.feastverbHostFailed || 0) + 1;
+      return null; // honest refusal stands this upkeep
+    }
+    // BUY-OUT: stage>=3 so the flag opens the embassy road at once.
+    const stage = (typeof Game.ladderStage === 'function') ? (Game.ladderStage() | 0) : 0;
+    if (stage < 3) return null;
+    if (typeof Game.feastBundleBuyOut !== 'function') return null;
+    let have = 0;
+    try { have = Game.pantryKcalLive ? Game.pantryKcalLive(Game.state.village) : 0; } catch (e) {}
+    if (have < FEASTVERB_BUYOUT_PANTRY_MIN) return null;
+    try { if (Game.starvingVillage && Game.starvingVillage()) return null; } catch (e) {}
+    const r = Game.feastBundleBuyOut();
+    ctx.feastverbBuyoutAttempts = (ctx.feastverbBuyoutAttempts || 0) + 1;
+    if (r && r.ok) {
+      ctx.feastverbBuyouts = (ctx.feastverbBuyouts || 0) + 1;
+      ctx.feastverbSpent = (ctx.feastverbSpent || 0) + (r.spent | 0);
+      try { ctx.feastverbDay = s.day || null; } catch (e) {}
+      return 'buyout';
+    }
+    ctx.feastverbBuyoutFailed = (ctx.feastverbBuyoutFailed || 0) + 1;
+    return null;
+  } catch (e) { ctx.feastverbErr = String(e && e.message).slice(0, 80); return null; }
+}
+
 // Talk: one real conversation a day. Relationships are the other economy.
 function talkRound(Game, ctx) {
   try {
@@ -5745,6 +5819,7 @@ const competent = {
     checkTicks(Game, ctx);
     workWater(Game, ctx);
     gearUp(Game, ctx); // equip best weapon/armor owned (longsim combat 2026-10-11)
+    feastVerb(Game, ctx); // FEASTVERB=1 only (sim-feastverb-a); off = zero reads
     eveningFeast(Game, ctx); // host the feast at dusk when honestly affordable (food r7)
     feastFightRoad(Game, ctx); // face the feast's draw / fight while feasted (food r7)
     surplusFeast(Game, ctx); // feast on surplus when nobody starves (blitz simpolicy 2026-10-13, COMPETENT_SURPLUS_FEAST=1)
@@ -6521,4 +6596,4 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS, restraintReleaseMode, currentCourtTargetId, RESTRAINTRELEASE_EXPIRY_DAYS, shapeCommitMode, shapeCommitActive, shapeCommitState, shapeUrgencyOn, shapeThirdCandidates, shapeGuardedMode, SHAPEDELAY_DEADLINE_DAYS, SHAPEDELAY35_DEADLINE_DAYS, SHAPECOMMIT_URGENCY_MAX_TRIPS, SHAPECOMMIT_URGENCY_MAX_ATTEMPTS, SHAPECOMMIT_URGENCY_SPACING, SHAPECOMMIT_URGENCY_OPINION_FLOOR, SHAPECOMMIT_URGENCY_THROTTLE_DAYS };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, feastVerb, feastVerbOn, FEASTVERB_BUYOUT_PANTRY_MIN, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS, restraintReleaseMode, currentCourtTargetId, RESTRAINTRELEASE_EXPIRY_DAYS, shapeCommitMode, shapeCommitActive, shapeCommitState, shapeUrgencyOn, shapeThirdCandidates, shapeGuardedMode, SHAPEDELAY_DEADLINE_DAYS, SHAPEDELAY35_DEADLINE_DAYS, SHAPECOMMIT_URGENCY_MAX_TRIPS, SHAPECOMMIT_URGENCY_MAX_ATTEMPTS, SHAPECOMMIT_URGENCY_SPACING, SHAPECOMMIT_URGENCY_OPINION_FLOOR, SHAPECOMMIT_URGENCY_THROTTLE_DAYS };
