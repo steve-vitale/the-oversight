@@ -6744,11 +6744,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!tasks[task]) return null;
       // A YARD ASK UNDER A MUSTER (w11 2026-12-18, w6's finding: a wood ask
       // was accepted and never worked): with the monster within the yard's
-      // reach nobody works the yard (shelter.js musterPlan), so the ask is
-      // not taken; the reason is said (havenWork.js havenYardHeld).
-      if (task !== 'rest' && this.havenYardHeld) {
-        let heldWhy = '';
-        try { heldWhy = this.havenYardHeld(vid, task); } catch (eY) { console.warn('[assign] yard held', eY); }
+      // reach nobody works the yard (shelter.js musterPlan), so a yard ask is
+      // not taken, and a wood ask is taken with what it waits on said: a crew
+      // with the nerve to walk out (havenWork.js havenYardHold).
+      let yardHold = null;
+      if (task !== 'rest' && this.havenYardHold) {
+        try { yardHold = this.havenYardHold(vid, task); } catch (eY) { console.warn('[assign] yard hold', eY); }
+        const heldWhy = yardHold && yardHold.block ? yardHold.why : '';
         if (heldWhy) { this.say(`${this.displayName(vid)} stays inside. ${heldWhy}`); return { ok: false, held: true, why: heldWhy }; }
       }
       // STANDING ASKS (w13 2026-12-18, lead: "an ask stands until the player
@@ -6832,7 +6834,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const comp = this.villagerCompetence(vid, task);
       const compNote = comp >= 1.3 ? ' (a natural — good pick)' : comp <= 0.8 ? ' (not their strength...) ' : '';
       const eager = (ob.trust >= 70) ? ` ${first} nods eagerly.` : '';
-      this.say(`📋 ${first} — ${tasks[task].icon} ${tasks[task].name}.${compNote}${eager} Each day, until you say otherwise.`);
+      this.say(`📋 ${first} — ${tasks[task].icon} ${tasks[task].name}.${compNote}${eager} Each day, until you say otherwise.${yardHold && !yardHold.block ? ' ' + yardHold.why : ''}`);
       // THE VILLAGE WATCHES: ordering people around is observed, and
       // contenders push back. Nothing you do is neutral.
       this.observe('order', { target: vid, task });

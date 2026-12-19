@@ -12516,12 +12516,12 @@
   {
    "id": "hf-wood-beyond-yard",
    "area": "brain",
-   "why": "the woodlot is Haven's yard (havenWoodlotOpen); here a wood ask under a muster is work beyond the yard again, so a lone asker is held while the yard is open and the hearth runs out of wood",
+   "why": "the woodlot is worked like the yard while it is open (muster.woodlotTasks); here a wood ask under a muster is only work beyond the yard, so a lone asker is held all muster long and the hearth runs out of wood",
    "edits": [
     {
      "file": "src/data/migration.json",
-     "find": "\"yardTasks\": [\"garden\", \"water\", \"wood\"],",
-     "replace": "\"yardTasks\": [\"garden\", \"water\"],"
+     "find": "\"woodlotTasks\": [\"wood\"],",
+     "replace": "\"woodlotTasks\": [],"
     }
    ],
    "checks": [
@@ -12537,8 +12537,8 @@
    "edits": [
     {
      "file": "src/js/havenLife.js",
-     "find": "return { id: tid, label: `\"${phr[tid] || t.name}\"`, ok: !why, why,",
-     "replace": "return { id: tid, label: `\"${phr[tid] || t.name}\"`, ok: true, why,"
+     "find": "return { id: tid, label: `\"${phr[tid] || t.name}\"`, ok: !(h && h.block),",
+     "replace": "return { id: tid, label: `\"${phr[tid] || t.name}\"`, ok: true,"
     }
    ],
    "checks": [
@@ -12607,6 +12607,57 @@
      "file": "src/js/havenWork.js",
      "find": "      return (v.wood || 0) + (m.wood || 0) + Math.floor((m.branch || 0) / this.havenBranchesPerLog());",
      "replace": "      return (v.wood || 0) + (m.wood || 0);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-woodlot-shut-held",
+   "area": "brain",
+   "why": "once the monster is within the yard's reach, cutting is work beyond the yard that a crew with the nerve still does; here the woodlot is held like the yard, so no wood comes in all muster long",
+   "edits": [
+    {
+     "file": "src/js/shelter.js",
+     "find": "      else if (yardOpen && lotT.includes(task)) yard.push(vid);",
+     "replace": "      else if (lotT.includes(task)) (yardOpen ? yard : held).push(vid);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-wood-ask-silent",
+   "area": "brain",
+   "why": "a wood ask taken under a muster with the woodlot in reach says it waits on a crew with the nerve; here it is accepted silently",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "Each day, until you say otherwise.${yardHold && !yardHold.block ? ' ' + yardHold.why : ''}`);",
+     "replace": "Each day, until you say otherwise.`);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-row-hold-unsaid",
+   "area": "brain",
+   "why": "the ask row says in one line what a standing ask waits on under a muster; here a wood ask's row says nothing",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "if (lot) return { block: false, short: 'only with a crew',",
+     "replace": "if (lot) return { block: false, short: '',"
     }
    ],
    "checks": [

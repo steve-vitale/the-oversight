@@ -14,8 +14,8 @@
 //   - havenFuelLogs() -> logs' worth Haven can burn: the woodpile, the stash's logs, its branches three to a log
 //   - havenBurnLogs(n) -> {logs, pile, stash, branches}: burns the pile first, then the stash's logs, then its branches
 //   - havenBranchesPerLog(), havenStashMats()
-//   - havenYardHeld(vid, task) -> why a yard ask is not worked now (a muster with the monster within the yard's reach), or ''
-//   - havenYardHold(vid, task) -> null | {why, short}: the same, with a short form for the ask row
+//   - havenYardHold(vid, task) -> null | {block, why, short}: under a muster with the monster within the yard's reach, a yard ask is held (block) and a wood ask waits on a crew with the nerve to walk out
+//   - havenYardHeld(vid, task) -> why a yard ask is refused now, or ''
 // rules:
 //   - one_carry: a villager's own water run and an assigned run carry by the same rule and both arrive as creek water in the cistern's dirty side (code: waterCarryL; villager-objectives.js objReturnEffect; game.js resolveOneAssignment water)
 //   - full_stops: no WATER errand is picked while the cistern has no room for a load (code: villager-objectives.js WATER candidate, cisternRoomL)
@@ -25,7 +25,7 @@
 //   - food_first: while Haven is hungry (havenHungerLevel above 0) the cistern and the carriers wait; wood and mending go on (code: havenUpkeepDay)
 //   - muster_reach: under a muster only work within the monster's reach stops (the lead's rule 2026-12-18, one rule with shelter.js musterYardOpen): wood is cut and the cistern dug, in pairs, unless the monster is within the yard's reach; then the fires burn what the pile holds and a cold night follows when it is gone, with no floor; while the yard is open a mustered Haven lays in fire.musterKeepDays of wood (code: havenWoodlotOpen, havenUpkeepDay)
 //   - haven_fuel: Haven's fuel is the woodpile, then the logs and branches in the hall's stash (ported from wayfarers.js _wfWood/_wfTakeWood and the field fire's feedFuel, a branch a third of a log); the hearth's boiling and the fires burn from it, so logs a bearer sets in the stash reach the hearth (code: havenFuelLogs, havenBurnLogs, havenUpkeepDay; game.js hearthBoil; storage.js donateMaterial)
-//   - yard_ask_said: a yard ask (migration.json muster.yardTasks, wood among them) under a muster with the monster within the yard's reach is not taken silently: the ask card blocks the choice with the reason and assignTask refuses it; a standing one says it is held (code: havenYardHeld; havenLife.js havenPersonActs; game.js assignTask)
+//   - yard_ask_said: under a muster with the monster within the yard's reach no ask is taken silently: a yard ask (migration.json muster.yardTasks) is blocked on the card with the reason and refused by assignTask, and a wood ask (muster.woodlotTasks) is taken with the reason said, worked only by a crew whose nerve takes them out; the ask row says which (code: havenYardHold, havenYardHeld; havenLife.js havenPersonActs; game.js assignTask; shelter.js musterPlan)
 //   - hall_cup: at the hall meal the bearer drinks clean cistern water, a litre for each 50 hydration short, none at 95 or more, never more than the cistern holds; no bottle is handed over (code: game.js hallCup, villageMeal)
 //   - each_job_matters: wood feeds the fire and the boiling, a cold night without it hurts; mending holds work speed; the cistern and the carriers cut hauling (code: havenUpkeepDay, toolsFactor, waterCarryL)
 // consumes:
@@ -185,29 +185,34 @@
       return out;
     },
     // A yard ask under a muster with the monster in the yard's reach is not
-    // worked (resolveAssignments: musterPlan holds yard tasks then). The ask
-    // card says so instead of accepting it silently.
-    // havenYardHold -> null when the ask would be worked, else {why, short}:
-    // why for the blocked choice and the refusal, short for the one-line row.
+    // worked (resolveAssignments: musterPlan holds yard tasks then), and a
+    // wood ask is worked only by a crew whose nerve takes them out (the
+    // woodlot is beyond the yard then). The ask card says so instead of
+    // accepting it silently.
+    // havenYardHold -> null when the ask is worked as usual, else
+    // {block, why, short}: block for a yard ask nobody works now (the choice
+    // is refused), why for the card and the refusal, short for the one-line
+    // ask row.
     havenYardHold(vid, task) {
-      const why = this.havenYardHeld(vid, task);
-      return why ? { why, short: 'held: muster' } : null;
-    },
-    // -> why, or '' when the ask would be worked.
-    havenYardHeld(vid, task) {
       const v = this.state.village || {};
-      if (!v.shelterMustered) return '';
+      if (!v.shelterMustered) return null;
       const mc = this.musterCfg ? this.musterCfg() : ((((this.data && this.data.migration) || {}).muster) || {});
-      if (!(mc.yardTasks || []).includes(task)) return '';
-      if (vid && this.isSheltered && !this.isSheltered(vid)) return '';
-      if (this.havenWoodlotOpen()) return '';
+      const yard = (mc.yardTasks || []).includes(task), lot = (mc.woodlotTasks || []).includes(task);
+      if (!yard && !lot) return null;
+      if (vid && this.isSheltered && !this.isSheltered(vid)) return null;
+      if (this.havenWoodlotOpen()) return null;
       let noun = 'something';
       try { const k = this.musterKnown ? this.musterKnown() : null; if (k && k.noun) noun = k.noun; } catch (e) { console.warn('[havenWork] known', e); }
       let it = noun;
       try { it = this.articlePhrase ? this.articlePhrase(noun, true) : noun; } catch (e) { console.warn('[havenWork] article', e); }
-      if (task === 'wood') return `${it} is within reach of the woodlot: nobody goes out to cut until it moves off. The hearth burns what the pile and the stash hold (${this.pluralize(this.havenFuelLogs(), 'log')}).`;
-      if (task === 'water') return `${it} is within reach of the yard: nobody walks to the creek until it moves off.`;
-      return `${it} is within reach of the yard: nobody works it until it moves off.`;
+      if (lot) return { block: false, short: 'only with a crew', why: `${it} is within reach of the woodlot: they cut only on a day two of them have the nerve to walk out. The hearth burns what the pile and the stash hold (${this.pluralize(this.havenFuelLogs(), 'log')}).` };
+      if (task === 'water') return { block: true, short: 'held: muster', why: `${it} is within reach of the yard: nobody walks to the creek until it moves off.` };
+      return { block: true, short: 'held: muster', why: `${it} is within reach of the yard: nobody works it until it moves off.` };
+    },
+    // -> why an ask is refused now (a held yard ask), or ''.
+    havenYardHeld(vid, task) {
+      const h = this.havenYardHold(vid, task);
+      return h && h.block ? h.why : '';
     },
     havenStoresDays() {
       const v = this.state.village || {};
