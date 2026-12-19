@@ -1,0 +1,20 @@
+(pre-talk seed: none; takenWantDay=88; convoCount=67)
+=== seed 281103 day 90 — conversation with Lauren (gen_f8xhxq8) ===
+occupation=appliance repair tech temperament=cautious trust=91 dead=false
+want: ask_favor (stage 0)
+open thread: request fromSeed=false
+picker: control
+
+THEM: Lauren: "You. Yeah, you. What do you make of this?"
+(turn0 choices: gq:open:take, gq:open:unsure, gq:open:honest_pass, silence, leave)
+YOU: [gq:open:take] "I need a moment to think about that."
+THEM: "Take your time."
+YOU: [dlg:help] "What do you need?"
+THEM: "Water's almost gone — 6 liters. I need someone to haul water with me at first light. Two of us, half the trips. Will you come?"
+YOU: [dlg:commit] "I’ll come back to help."
+THEM: "Out on the road, away from Haven. A dawn meet's not something I can promise while I'm out — when I'm back, find me, and we'll set it then."
+YOU: [agency:ask_field] "What places have you found out there?"
+THEM: "a ridge with a view for miles — I'll mark it on your map when we're back. It's real, I've stood there."
+YOU: (leave)
+pre-close: want ask_favor stage 3 thread want
+(gossip picks this sitting: 0)

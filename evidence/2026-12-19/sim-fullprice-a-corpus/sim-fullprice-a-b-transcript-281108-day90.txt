@@ -1,0 +1,18 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=26)
+=== seed 281108 day 90 — conversation with Louie (gen_6uf1hi1) ===
+occupation=army medic temperament=mischievous trust=53 dead=false
+want: just_company (stage 0)
+open thread: want fromSeed=false
+picker: control
+
+THEM: "We never finished talking about that favor — we got cut off. '0 liters. That's today's drinking water, and then we're boiling creek water and hoping. We walk together and…' Does that make sense?"
+(turn0 choices: dlg:more, dlg:react, dlg:subject, leave, silence, party_role)
+YOU: [dlg:more] "I’m listening."
+THEM: "This is nice. Just — being around people. I forget how much I need it."
+YOU: [dlg:react] "Sure. Sit."
+THEM: "So." They look at the fire for a moment.
+YOU: [dlg:react] "Yeah. Hey."
+THEM: "Well." A breath. "That's where things stand."
+YOU: (leave)
+pre-close: want just_company stage 2 thread want
+(gossip picks this sitting: 0)

@@ -17,9 +17,9 @@ for (const seed of seeds) {
   const last = rows[rows.length-1] || {};
   const lesserSatDay = rows.some(r=>r.tableDone) && cls.fullDay==null ? (rows.find(r=>r.tableDone)||{}).day : null;
   out.seeds[seed] = { cls, rows: rows.length, finalRank: last.rank, finalSeat: last.seat,
-    day: c.day, popAlive: c.popAlive, deaths: (c.deathcensus||{}).deaths ?? null,
-    byCause: (c.deathcensus||{}).byCause || {}, won: !!c.won, over: !!c.over,
-    teleOnly: (c.deathcensus||{}).teleOnly, booksClose: (c.deathcensus||{}).booksClose,
+    day: c.day, popAlive: c.popAlive, deaths: (c.deathCensus||{}).deaths ?? null,
+    byCause: (c.deathCensus||{}).byCause || {}, won: !!c.won, over: !!c.over,
+    teleOnly: (c.deathCensus||{}).teleOnly, booksClose: (c.deathCensus||{}).booksClose,
     fightsByWave: tr.fightsByWave || {}, envUnset: Object.values(fp.envState||{}).every(v=>String(v).startsWith('unset')),
     ladderEnd: last.ladder, deedEnd: last.deed, capstonesEnd: last.capstones, delivered: cls.delivered,
     standingEnd: last.standing, veteransEnd: last.veterans, lesserSatDay };
@@ -29,7 +29,7 @@ for (const seed of seeds) {
   if (lesserSatDay!=null) lesserSat++;
   if (cls.verdict==='priced-full-sat') fullSat++;
   if (c.won) wins++;
-  people += c.popAlive||0; lost += (c.deathcensus||{}).deaths||0;
+  people += c.popAlive||0; lost += (c.deathCensus||{}).deaths||0;
   if (rows.some(r=>r.exiled)) exiled++;
   days.push(c.day||0); finalRank[last.rank]=(finalRank[last.rank]||0)+1;
   w4f += (tr.fightsByWave||{})['4']||0; w5f += (tr.fightsByWave||{})['5']||0;

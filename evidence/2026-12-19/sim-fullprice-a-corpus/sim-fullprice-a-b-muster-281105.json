@@ -1,0 +1,237 @@
+{
+ "seed": 281105,
+ "arm": "B",
+ "muster": true,
+ "musterHold": "sitting",
+ "rows": [
+  {
+   "day": 61,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": false,
+   "bladesAllied": 0,
+   "bladesHaven": 0,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "short:1",
+   "council": {
+    "total": 9,
+    "need": 10,
+    "alliesProj": 7,
+    "havenProj": 2,
+    "ready": false
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 62,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": false,
+   "bladesAllied": 0,
+   "bladesHaven": 0,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "short:1",
+   "council": {
+    "total": 9,
+    "need": 10,
+    "alliesProj": 7,
+    "havenProj": 2,
+    "ready": false
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 63,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 7,
+   "bladesHaven": 3,
+   "called": true,
+   "committed": 3,
+   "committedVids": [
+    "gen_zaoft7b",
+    "rafael_torres",
+    "meera_reddy"
+   ],
+   "held": null,
+   "council": {
+    "total": 10,
+    "need": 10,
+    "alliesProj": 7,
+    "havenProj": 3,
+    "ready": true
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 64,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": false,
+   "bladesAllied": 0,
+   "bladesHaven": 0,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "short:3",
+   "council": {
+    "total": 7,
+    "need": 10,
+    "alliesProj": 7,
+    "havenProj": 0,
+    "ready": false
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 65,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": false,
+   "bladesAllied": 0,
+   "bladesHaven": 0,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "short:2",
+   "council": {
+    "total": 8,
+    "need": 10,
+    "alliesProj": 7,
+    "havenProj": 1,
+    "ready": false
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 66,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 7,
+   "bladesHaven": 3,
+   "called": true,
+   "committed": 3,
+   "committedVids": [
+    "gen_zaoft7b",
+    "rafael_torres",
+    "meera_reddy"
+   ],
+   "held": null,
+   "council": {
+    "total": 10,
+    "need": 10,
+    "alliesProj": 7,
+    "havenProj": 3,
+    "ready": true
+   },
+   "ta": false,
+   "ts": false
+  }
+ ],
+ "titanEnd": {
+  "omens": {
+   "herald": {
+    "stage": 2,
+    "day": 61,
+    "warned": {}
+   }
+  },
+  "musters": {
+   "herald": null
+  },
+  "slain": {
+   "herald": true
+  },
+  "outcomes": [
+   {
+    "titan": "herald",
+    "day": 64,
+    "outcome": "fled",
+    "detail": {
+     "blades": 7
+    },
+    "endDay": 64,
+    "result": "lost"
+   },
+   {
+    "titan": "herald",
+    "day": 67,
+    "outcome": "slain",
+    "detail": {
+     "blades": 7
+    },
+    "endDay": 67,
+    "result": "won"
+   }
+  ]
+ },
+ "verbCalls": [
+  {
+   "day": 61,
+   "fn": "titanWarCouncil",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 63,
+   "fn": "soundTitanCall",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 63,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 63,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 66,
+   "fn": "soundTitanCall",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 66,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 66,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  }
+ ],
+ "verbErrors": []
+}
