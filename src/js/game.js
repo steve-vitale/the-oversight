@@ -5113,12 +5113,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const [mid, e] = cands[0];
         const mdef = (this.data.monsters || []).find(m => m.id === mid) || {};
         const votes = {};
+        // GONE DON'T VOTE (journey-landing r375 2026-12-18): proposals
+        // outlive their proposers — Hazel, exiled d12 (seed 265110),
+        // still rendered as the d14 backer of "The Loud Beast". The
+        // DEAD DON'T PUSH precedent (convoTopics r37) filters dead
+        // proposers from the render; exiled/fled proposers are gone
+        // the same way. Their proposal stands in the tally; it is not
+        // rendered as a present voter, and a name nobody present
+        // backs drops from the rendered options.
+        const _rosterNow = (this.state.village && this.state.village.roster) || [];
+        const _playerId = (this.state.scholar || {}).villagerId || 'player';
         for (const [pvid, name] of Object.entries(e.proposals || {})) {
           votes[name] = votes[name] || { n: 0, backers: [] };
-          votes[name].n += (pvid === ((this.state.scholar || {}).villagerId || 'player') || pvid === 'player') ? 2 : 1;
-          votes[name].backers.push(this.firstRef(pvid));
+          votes[name].n += (pvid === _playerId || pvid === 'player') ? 2 : 1;
+          if (pvid === _playerId || pvid === 'player' || _rosterNow.includes(pvid)) {
+            votes[name].backers.push(this.firstRef(pvid));
+          }
         }
-        const opts = Object.entries(votes).map(([name, v]) => ({ name, n: v.n, backers: v.backers }));
+        const opts = Object.entries(votes)
+          .map(([name, v]) => ({ name, n: v.n, backers: v.backers }))
+          .filter(o => o.backers.length > 0);
         // NAMEBEAST PUNCTUATION (journey landing r32 2026-10-20): some
         // unknown-descriptors end with a period ("...duck behavior.") and
         // the template adds its own — "behavior..". Strip the

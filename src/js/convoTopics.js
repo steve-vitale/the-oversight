@@ -1473,7 +1473,19 @@
           // villager's proposal stands in the vote count but isn't rendered
           // as present-tense campaigning.
           try {
-            props = props.filter(p => { try { const vp = this.vpOf(p[0]); return !vp || !vp.dead; } catch (e2) { return true; } });
+            // GONE DON'T PUSH (journey-landing r375 2026-12-18): exiled/
+            // fled proposers are gone like the dead (seed 265110 Hazel)
+            // — filter to current roster (player proposal kept).
+            const _rosterNow = (this.state.village && this.state.village.roster) || [];
+            const _playerId = (this.state.scholar || {}).villagerId || 'player';
+            props = props.filter(p => {
+              try {
+                if (p[0] === _playerId || p[0] === 'player') return true;
+                const vp = this.vpOf(p[0]);
+                if (vp && vp.dead) return false;
+                return _rosterNow.includes(p[0]);
+              } catch (e2) { return true; }
+            });
           } catch (e) {}
           const who = (p) => { try { return this.firstRef(p[0]); } catch (e) { return 'someone'; } };
           const p0 = props[0], p1 = props[1];
