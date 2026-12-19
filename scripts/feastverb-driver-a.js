@@ -92,7 +92,7 @@ const CAPSRENDER = require('./ladder-caps-render'); // r197: honest caps column 
 const TRINST = require('./traderoad-instrument-20261109'); // r122 Q1+Q2: trade-road trace + wild wave-4 watch (require, not a copy)
 const DCINST = require('./deathcensus-instrument-20261110'); // r125 Q2: death-cause census (require, not a copy)
 const SCINST = require('./scholarcount-a-driver'); // r130 Q1/Q3: scholar-counts census (require, not a copy; main() is require.main-guarded, so requiring it runs nothing)
-const KB = require('./killlootfeastverb-driver-a'); // r378 Q5: gun census (gunLocationsOf — read-only, require.main-guarded; requiring it runs nothing)
+const KB = require('./killlootbundle-driver-a'); // r378 Q5: gun census (gunLocationsOf — read-only, require.main-guarded; requiring it runs nothing)
 const FILL_ARM = process.env.FILL_ARM === '1'; // r105 Q1: select the r102 narrowed-fill policy variant; unset = r104 control policy
 // r122: SINGLE LEG (a BUILD + MEASURE of the trade road and the
 // wild-w4 question — the policy is the new lever, the ladder is the
