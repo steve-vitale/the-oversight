@@ -1538,9 +1538,20 @@
             // Bond/vet variants in multi-name stay open, not built here.
             try {
               const _relM = (typeof this.t2MournRel === 'function') ? this.t2MournRel(vid, ev) : null;
-              if (_relM && _relM.witnessed) mlines.push(
-                '"I was there when {mname} fell. I keep seeing it when I blink, and blinking doesn\'t help."',
-                '"I saw {mname} go down. I did what I could. It wasn\'t enough, and I carry that now."');
+              // REL-WEIGHT (journey-succession r379 2026-12-19): variant
+              // lines enter the pool 3x. At 1x a witness speaker served
+              // the witness line ~1 draw in 5 (2 of 11 single-name, 2 of
+              // 6 multi-name; r368 REL-WITNESS 0/3, r379 proof serve
+              // 60/300) — relationship grief was structurally inaudible
+              // in the 3-day acute window. convoPick dedupes by text, so
+              // weighting never re-serves a spoken variant; generics
+              // stay reachable. No-relationship pools are unchanged.
+              if (_relM && _relM.witnessed) {
+                const _witM = [
+                  '"I was there when {mname} fell. I keep seeing it when I blink, and blinking doesn\'t help."',
+                  '"I saw {mname} go down. I did what I could. It wasn\'t enough, and I carry that now."'];
+                mlines.push(..._witM, ..._witM, ..._witM);
+              }
             } catch (e) {}
           } else if (mnames.length === 1) {
             // MOURN-TEMPLATE (journey-succession r231 2026-11-17): the
@@ -1580,15 +1591,21 @@
             // death serves the generic five.
             try {
               const _rel = (typeof this.t2MournRel === 'function') ? this.t2MournRel(vid, ev) : null;
-              if (_rel && _rel.bondClose) mlines.push(
+              // REL-WEIGHT (r379, see multi-name branch): each variant
+              // kind enters 3x so a bonded / veteran / witness speaker
+              // usually leads with the relationship, not a generic.
+              // r379 band: REL-BOND 0 servings on 6 qualifying convos at
+              // 1x. Dedupe by text keeps no-repeat intact.
+              const _w3 = (arr) => { mlines.push(...arr, ...arr, ...arr); };
+              if (_rel && _rel.bondClose) _w3([
                 '"{mname} was my person at this fire. I keep turning to the wrong empty spot."',
-                '"I knew {mname}. Really knew them, not the fire\'s version. Mine. And now there\'s just the fire\'s."');
-              if (_rel && _rel.bothVet) mlines.push(
+                '"I knew {mname}. Really knew them, not the fire\'s version. Mine. And now there\'s just the fire\'s."']);
+              if (_rel && _rel.bothVet) _w3([
                 '"We both stood at the treeline. {mname} held it. I keep replaying my part, looking for the step I missed."',
-                '"{mname} killed the things that come at night. I did too. That\'s a small club, and it\'s smaller now."');
-              if (_rel && _rel.witnessed) mlines.push(
+                '"{mname} killed the things that come at night. I did too. That\'s a small club, and it\'s smaller now."']);
+              if (_rel && _rel.witnessed) _w3([
                 '"I was there when {mname} fell. I keep seeing it when I blink, and blinking doesn\'t help."',
-                '"I saw {mname} go down. I did what I could. It wasn\'t enough, and I carry that now."');
+                '"I saw {mname} go down. I did what I could. It wasn\'t enough, and I carry that now."']);
             } catch (e) {}
           } else {
             mlines = ['"We lost someone. I keep setting out an extra portion. Stupid."',
