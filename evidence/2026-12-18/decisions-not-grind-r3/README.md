@@ -146,4 +146,10 @@ The pass found three problems, now fixed:
   - `test-muster-partial.js`: 5 FAILs on hall and yard work under a muster;
   - `test-playloop-petition.js`: `ReferenceError: rnd is not defined` in `scripts/policies/playloop.js` petitionAnswer.
 - **Ontology and wiring:** validate-ontology passes; check-wired shows 0 unwired for gardenCultivation.js and havenLife.js.
-- **goals-eval:** see below.
+- **After merging garden-revamp-goals 053978696 (acc6b63d1):** `test-playloop-petition.js` passes 9/9 and `test-muster-partial.js` has no FAIL (the lead's fixes). The living-garden deed test still fails as on the base.
+- **goals-eval on acc6b63d1** (`node scripts/goals-eval.js --par 3`, 136 screen runs and 192 confirmation runs): **no confirmed slip.**
+  - The screen missed two goals that the baseline met: food-limits (capable) and food-solution-power (playloop).
+  - Neither is confirmed on the 64 confirmation seeds.
+  - food-limits (capable): missed there, but met in 38.3% of resamples; the interval reaches the threshold.
+  - food-solution-power (playloop): spearman -0.234 on the confirmation seeds. The confirmation baseline misses it too.
+  - The other goals are unchanged: skills-make-or-break, builds-gained, villagers-own-paths, selfishness-by-personality, info-both-ways and run-length are met; gardens-worth-it is met for playloop (ratio 8.76) and missed for capable (5 invested runs of the 8 needed).
