@@ -12721,6 +12721,40 @@
      "cmd": "scripts/test-wave-calendar.js"
     }
    ]
+  },
+  {
+   "id": "calendar-row-hides-price",
+   "area": "combat",
+   "why": "the early-call row shows only the prize and the date, not the price (w13 busy-work audit: one irreversible press must show both sides)",
+   "edits": [
+    {
+     "file": "src/js/havenLife.js",
+     "find": "sub: `Price: ${price}, ${o.inDays} days early (due day ${o.dueDay}). Prize: its headliner ×2, the audience`",
+     "replace": "sub: `Due day ${o.dueDay}, ${o.inDays} days off. Prize: its headliner ×2, the audience`"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
+  },
+  {
+   "id": "calendar-price-names-unknown",
+   "area": "combat",
+   "why": "the price names kinds Haven has never learned (If you don't know, it doesn't show)",
+   "edits": [
+    {
+     "file": "src/js/waveLedger.js",
+     "find": "if (k) known.push(this.monsterDisplayName ? this.monsterDisplayName(d.id) : d.id);",
+     "replace": "known.push(d.name || d.id);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
   }
  ]
 }

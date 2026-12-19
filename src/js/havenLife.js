@@ -529,7 +529,12 @@
         const o = G.waveEarlyCallOffer ? G.waveEarlyCallOffer() : null;
         if (o && o.ok) {
           const ord = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'][o.next] || ('wave ' + o.next);
-          out.push({ id: 'wave:call', group: 'wave', label: `Call the ${ord} draft early`, sub: `Due day ${o.dueDay}, ${o.inDays} days off; now: bigger prizes, the audience`, ok: true });
+          // Both sides before the one press (w13's busy-work audit): the
+          // price from the wave's real roster, then the prize.
+          const pr = o.price || { kinds: 0, known: [] };
+          const who = pr.known.length ? ` (${pr.known.slice(0, 2).join(', ')}${pr.known.length > 2 ? '…' : ''})` : '';
+          const price = pr.kinds ? `${pr.kinds} new kind${pr.kinds === 1 ? '' : 's'}${who} ${pr.kinds === 1 ? 'hunts' : 'hunt'} from tonight` : 'the next act airs tonight';
+          out.push({ id: 'wave:call', group: 'wave', label: `Call the ${ord} draft early`, sub: `Price: ${price}, ${o.inDays} days early (due day ${o.dueDay}). Prize: its headliner ×2, the audience`, ok: true });
         }
       } catch (e) { console.warn('[havenLife] early call', e && e.message); }
       // TITANS: the war council, Haven's commitment, arming the allies, the

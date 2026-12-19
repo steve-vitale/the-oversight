@@ -139,6 +139,10 @@ body.playloop #screen { padding: 0; margin: 0; }
 .pl-self .self-btn { border: 1.5px solid var(--pl-line); background: transparent; border-radius: 999px; padding: 8px 14px; min-height: 40px; font-size: 14px; font-weight: 600; color: var(--pl-text); cursor: pointer; }
 
 .pl-choices.scroll { max-height: 34dvh; overflow-y: auto; }
+/* A row in a scrolled list keeps its own height: flex-shrink squeezed a
+   two- or three-line row to min-height and its text spilled over the next
+   row (w7 2026-12-18, the early-call row at 390x736). */
+.pl-choices.scroll > * { flex-shrink: 0; }
 /* More here, opened at a place (twist-a-line phone pass, 2026-12-18): a
    fixed 34dvh list under a news card ran the page 39px past 390x736 and 63px
    past 390x844. The place is held to the screen and the opened list takes

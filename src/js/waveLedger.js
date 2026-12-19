@@ -9,13 +9,14 @@
 //   - waveLedgerPoints(wave)
 //   - ledgerProgressLine()
 //   - waveCalendarCfg() -> {arrivalDay, harsh, earlyCall}
-//   - waveCalendarState() -> state.waveCalendar {arrived:{w:day}, called:{w:day}, calls:[{wave, day, dueDay, by}], callSaid:{w:day}}
+//   - waveCalendarState() -> state.waveCalendar {arrived:{w:day}, called:{w:day}, calls:[{wave, day, dueDay, by, village}], callSaid:{w:day}}
 //   - waveCalendarShift() -> {frac, land, region}: how much sooner a harsh land brings the dates
 //   - waveCalendarDay(w) -> the day wave w airs by the calendar (1 for wave 1)
 //   - calendarWave(day?) -> the highest wave the calendar has aired by that day
 //   - waveCalledEarly(w) -> the day Haven called wave w early, or null
 //   - waveMastered(w) -> {ok, points, bar, heldLeft}: the ledger bar met and the wave's held places cleared
-//   - waveEarlyCallOffer() -> null | {wave, next, dueDay, inDays, ok, why}: the early call open to Haven now
+//   - waveEarlyCallOffer() -> null | {wave, next, dueDay, inDays, ok, why, price}: the early call open to Haven now
+//   - waveCallPrice(w) -> {kinds, known}: the call's price, the wave's wild kinds (named only when known)
 //   - callNextWaveEarly() -> {ok, wave?, why?}: Haven calls the next wave now (the Haven row)
 //   - waveCalendarDawn(): the dawn beats (the next date on the schedule, the call opening)
 //   - waveCalendarReport() -> {arrived, called, calls, shift, dates}: measurement read
@@ -333,8 +334,19 @@
         if (!(inDays >= lead)) return null;
         const m = this.waveMastered(top);
         const why = m.ok ? '' : (m.points < m.bar ? `The ledger shows ${m.points}/${m.bar} for this wave.` : `${m.heldLeft} held place${m.heldLeft === 1 ? '' : 's'} of this wave still stand${m.heldLeft === 1 ? 's' : ''}.`);
-        return { wave: top, next, dueDay, inDays, ok: m.ok, why, mastery: m };
+        return { wave: top, next, dueDay, inDays, ok: m.ok, why, mastery: m, price: this.waveCallPrice(next) };
       } catch (e) { console.warn('[waveCalendar] offer', e && e.message); return null; }
+    },
+    // waveCallPrice: the call's price, from the wave's real roster: how many
+    // kinds hunt from the day it airs (the wild pool's own rule: campaign
+    // kinds only once their wildFromWave is reached) and the names of those
+    // Haven already knows (monsterKnown); unknown kinds are only counted.
+    waveCallPrice(w) {
+      const L = (this.data && this.data.monsters) || [];
+      const kinds = L.filter(d => (d.wave | 0) === (w | 0) && (!d.campaignOnly || ((d.wildFromWave | 0) > 0 && (d.wildFromWave | 0) <= (w | 0))));
+      const known = [];
+      for (const d of kinds) { let k = false; try { k = !!(this.monsterKnown && this.monsterKnown(d.id)); } catch (e) { console.warn('[waveCalendar] price known', e && e.message); } if (k) known.push(this.monsterDisplayName ? this.monsterDisplayName(d.id) : d.id); }
+      return { kinds: kinds.length, known };
     },
     // callNextWaveEarly: Haven calls the next act now. The wave airs today
     // (unlockedWave reads the call), the System says so on air, the

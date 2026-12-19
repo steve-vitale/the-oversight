@@ -122,6 +122,15 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   ok('mastered, the date far off: the call is open for wave 2', o && o.ok && o.wave === 1 && o.next === 2 && o.dueDay === G.waveCalendarDay(2), JSON.stringify(o));
   const row = () => (G.havenGatherings() || []).find(x => x.id === 'wave:call');
   ok('  and Haven shows it as a row', !!row() && row().ok === true && /second draft/.test(row().label), JSON.stringify(row()));
+  {
+    // Both sides before the one press: the price from the wave's real roster.
+    const roster = (G.data.monsters || []).filter(d => (d.wave | 0) === 2 && !d.campaignOnly).length;
+    const sub = row().sub || '';
+    ok('  the row shows the price first: the wave\'s kinds hunt from tonight, days early', roster > 0 && o.price && o.price.kinds === roster && new RegExp('^Price: ' + roster + ' new kinds( \\([^)]*\\))? hunt from tonight, ' + o.inDays + ' days early').test(sub), sub + ' / roster ' + roster);
+    ok('  and then the prize', /Prize: its headliner ×2, the audience/.test(sub), sub);
+    const unknown = (G.data.monsters || []).filter(d => (d.wave | 0) === 2 && !d.campaignOnly && !G.monsterKnown(d.id));
+    ok('  a kind Haven has not learned is counted, never named', unknown.length > 0 && unknown.every(d => sub.indexOf(G.data.monsters.find(x => x.id === d.id).name) < 0), sub);
+  }
   S.scholar.day = G.waveCalendarDay(2) - (EC.minLeadDays | 0) + 1;
   ok('inside minLeadDays of the date the call closes (the wave is nearly here)', G.waveEarlyCallOffer() === null && !row());
   S.scholar.day = 3;
