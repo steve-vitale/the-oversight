@@ -175,7 +175,21 @@ Reachable / fun / winnable for landing, plain words. No
 convergence claim from this leg.
 
 ## Metric review (filled after the run)
-- (pending)
+- Full verdicts: evidence/2026-12-19/journey-landing-r383.md.
+- M-PR1 0, M-PR2 0 scoped (open siege d28 scoped out).
+- Q1 NOT GO on zero-DMG refused 2 (flip) + Q5 + silent
+  departure. Scholar deaths 1 PASS, starvation 0 PASS,
+  R66 NOT-HUNGRY.
+- Q2 binding 0.0% (0/9) PASS.
+- Q3 supply 2/126, menu PASS, outcome PASS 0/2 — supply
+  never rolled the derail state; mechanism fixed anyway
+  (secret replies speak plain, proof red 5/6 -> green 6/6).
+- Q4 literal bars PASS 0/4, speak_back leak 0;
+  interpreter absent 0/0.
+- Q5 double-goodbye 6/15 clear twelfth band + buried 6.
+- Q6-roster (a) unexplained 0 PASS, (b) silent 1 FAIL
+  (Karl fled d23 unnamed). People FAIL. Telemetry quiet,
+  baseline not rolled.
 
 ## Tooling
 Driver: scripts/journey-landing-r383-20261219.js (r379
