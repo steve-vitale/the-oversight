@@ -25,9 +25,10 @@
 //      known (or all unknown) there is no second card
 //   8. the whole stay shows its whole tradeoff (w13's busy-work audit,
 //      2026-12-18: the known card said what it leaves, the whole stay did not
-//      say it takes the unfamiliar too): its promise counts the unfamiliar
-//      green it takes, to sort, each cell once, on the patches the time
-//      allows; where it is all known it says nothing of the kind
+//      say it takes the unfamiliar too): its promise says it takes unknowns,
+//      to sort, when its sweeps take unfamiliar green; the count (info) is
+//      each cell once, looked ahead over the patches the time allows; where
+//      it is all known it says nothing of the kind
 // Usage: node scripts/godpath/test-forage-work.js [seed]
 'use strict';
 const K = require('./lib');
@@ -183,7 +184,7 @@ const T = K.reporter('Work the ground');
     // the contrast: the same ground, worked whole, takes the unfamiliar too
     reset(stand, PER); sow(mixedSow);
     const wm = work();
-    T.ok('8. mixed ground: the whole stay says it takes the 16 unfamiliar, to sort', !!wm && wm.promise === 'About 7 patches; 16 unfamiliar to sort' && wm.info.unfamiliar === 16, wm && wm.promise);
+    T.ok('8. mixed ground: the whole stay says it takes unknowns, to sort (16 unfamiliar cells)', !!wm && wm.promise === 'About 7 patches; unknowns to sort' && wm.info.unfamiliar === 16, wm && wm.promise);
     const rw = G.fieldDo('work:1');
     T.ok('8. and it does: the stay\'s account sends the unknowns to camp', !!rw && /Sort the unknowns at camp\./.test(rw.line || ''), rw && rw.line);
     T.ok('control: working it whole takes the unfamiliar too', !!rw && rw.ok && plantCells() === 0, JSON.stringify(rw));
@@ -200,10 +201,10 @@ const T = K.reporter('Work the ground');
   {
     reset(stand, PER);
     const w8 = work();
-    T.ok('8. all unfamiliar: the whole stay counts all 27 cells, in one line', !!w8 && w8.promise === 'About 7 patches; 27 unfamiliar to sort' && w8.promise.length <= 40, w8 && w8.promise);
+    T.ok('8. all unfamiliar: the whole stay counts all 27 cells, in one line', !!w8 && w8.promise === 'About 7 patches; unknowns to sort' && w8.info.unfamiliar === 27 && w8.promise.length <= 40, w8 && w8.promise);
     reset(stand, 2 * 17 + 1);
     const w9 = work();
-    T.ok('8. near the part\'s end: only the patches the time allows (2 of 3)', !!w9 && w9.promise === 'About 2 patches; 18 unfamiliar to sort', w9 && w9.promise);
+    T.ok('8. near the part\'s end: only the patches the time allows (2 of 3)', !!w9 && w9.promise === 'About 2 patches; unknowns to sort' && w9.info.unfamiliar === 18, w9 && w9.promise);
     // two patches whose sweeps share a column: 15 cells, not 18
     reset([[2, 2], [4, 2]], PER);
     const w10 = work();
@@ -214,7 +215,7 @@ const T = K.reporter('Work the ground');
     const five = [[1, 1], [4, 1], [7, 1], [1, 4], [7, 4]];
     reset(five, PER);
     const w11 = work();
-    T.ok('8. five patches, time for 7: the count is all 45 (the pack may end the stay sooner, and its account says so)', !!w11 && w11.promise === 'About 7 patches; 45 unfamiliar to sort', w11 && w11.promise);
+    T.ok('8. five patches, time for 7: the count is all 45 (the pack may end the stay sooner, and its account says so)', !!w11 && w11.promise === 'About 7 patches; unknowns to sort' && w11.info.unfamiliar === 45, w11 && JSON.stringify(w11.info));
     reset(five, 3 * 17 + 1);
     const w12 = work();
     const r12 = G.fieldDo('work:1');
