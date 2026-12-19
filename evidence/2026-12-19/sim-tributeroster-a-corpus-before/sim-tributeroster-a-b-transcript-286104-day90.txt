@@ -1,0 +1,24 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=1)
+=== seed 286104 day 90 — conversation with Viviana (visjoin_88) ===
+occupation=bike messenger temperament=fidgety trust=22 dead=false
+want: share_news (stage 0)
+open thread: want fromSeed=false
+picker: control
+
+THEM: "We never finished talking about that favor — we got cut off. 'We're down to 0 liters of clean water. Haul the creek with me at dawn? Two buckets each, there and back.'"
+(turn0 choices: dlg:more, dlg:react, dlg:invite, dlg:subject, leave, silence)
+YOU: [dlg:more] "Tell me more."
+THEM: "Have you been thinking about what I asked before? Because I have. A lot."
+YOU: [dlg:react] "Huh."
+THEM: "Okay, so — Raj talks to the garden. The garden listens. I've seen it. Don't say I told you."
+YOU: [dlg:more] "What happened?"
+THEM: "Nobody's saying it out loud, but everyone's thinking about Larry. The quiet ones worst."
+YOU: [dlg:react] "No kidding."
+THEM: "2 people are going hungry and acting like it's fine. It's not fine."
+YOU: [dlg:more] "What happened?"
+THEM: "The treeline, this morning — something moved out there, big. By the time I looked properly it was gone. But I saw it."
+YOU: [dlg:react] "No kidding."
+THEM: "Anyway — I should get going."
+YOU: (leave)
+pre-close: want share_news stage 2 thread want
+(gossip picks this sitting: 0)

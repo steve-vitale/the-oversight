@@ -1,0 +1,92 @@
+{
+ "seed": 286107,
+ "arm": "B",
+ "muster": true,
+ "musterHold": "sitting",
+ "rows": [
+  {
+   "day": 58,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 13,
+   "bladesHaven": 3,
+   "called": true,
+   "committed": 3,
+   "committedVids": [
+    "naran_tumen",
+    "gen_e3inxg6",
+    "oliver_moore"
+   ],
+   "held": null,
+   "council": {
+    "total": 16,
+    "need": 10,
+    "alliesProj": 13,
+    "havenProj": 3,
+    "ready": true
+   },
+   "ta": false,
+   "ts": false
+  }
+ ],
+ "titanEnd": {
+  "omens": {
+   "herald": {
+    "stage": 2,
+    "day": 58,
+    "warned": {}
+   }
+  },
+  "musters": {
+   "herald": null
+  },
+  "slain": {
+   "herald": true
+  },
+  "outcomes": [
+   {
+    "titan": "herald",
+    "day": 59,
+    "outcome": "slain",
+    "detail": {
+     "blades": 13
+    },
+    "endDay": 59,
+    "result": "won"
+   }
+  ]
+ },
+ "verbCalls": [
+  {
+   "day": 58,
+   "fn": "titanWarCouncil",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 58,
+   "fn": "soundTitanCall",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 58,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 58,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  }
+ ],
+ "verbErrors": []
+}

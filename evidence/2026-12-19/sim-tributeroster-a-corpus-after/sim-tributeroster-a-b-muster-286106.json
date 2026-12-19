@@ -1,0 +1,106 @@
+{
+ "seed": 286106,
+ "arm": "B",
+ "muster": true,
+ "musterHold": "sitting",
+ "rows": [
+  {
+   "day": 53,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 14,
+   "bladesHaven": 1,
+   "called": true,
+   "committed": 1,
+   "committedVids": [
+    "gen_5w17e51"
+   ],
+   "held": null,
+   "council": {
+    "total": 15,
+    "need": 10,
+    "alliesProj": 14,
+    "havenProj": 1,
+    "ready": true
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 54,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 14,
+   "bladesHaven": 1,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": null,
+   "council": null,
+   "ta": false,
+   "ts": false
+  }
+ ],
+ "titanEnd": {
+  "omens": {
+   "herald": {
+    "stage": 2,
+    "day": 53,
+    "warned": {}
+   }
+  },
+  "musters": {
+   "herald": null
+  },
+  "slain": {
+   "herald": true
+  },
+  "outcomes": [
+   {
+    "titan": "herald",
+    "day": 54,
+    "outcome": "slain",
+    "detail": {
+     "blades": 14
+    },
+    "endDay": 55,
+    "result": "won"
+   }
+  ]
+ },
+ "verbCalls": [
+  {
+   "day": 53,
+   "fn": "titanWarCouncil",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 53,
+   "fn": "soundTitanCall",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 53,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 53,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  }
+ ],
+ "verbErrors": []
+}

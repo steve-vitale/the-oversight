@@ -1,0 +1,25 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=28)
+=== seed 286103 day 90 — conversation with Betty (gen_ldkp891) ===
+occupation=lifeguard temperament=mischievous trust=94 dead=false
+want: pocketed (stage 0)
+open thread: goal fromSeed=false
+picker: control
+
+THEM: "So I had this idea — We never finished talking about wanting to be remembered — we got cut off, 4 days back. 'A good story needs a fool who went first. I've applied for the job.'"
+(opening: 2 THEM lines spoken at open)
+THEM: There's an ease between you now — the kind that takes weeks to build.
+(turn0 choices: dlg:more, dlg:react, recap, dlg:subject, leave, silence, party_role)
+YOU: [dlg:more] "I’m listening."
+THEM: "Everyone gets forgotten eventually. I'm negotiating for later rather than sooner."
+YOU: [dlg:react] (listen)
+THEM: "Someday kids will sit by a fire and hear what I did. I want it to be a good one."
+YOU: [dlg:more] "Tell me more."
+THEM: "I don't need a statue. I need one good story that outlives me."
+YOU: [dlg:react] (listen)
+THEM: They nod slowly, not quite done, not quite continuing.
+YOU: [dlg:more] "Go on."
+THEM: "I wish there was more to tell. That's it."
+YOU: (leave)
+pre-close: want pocketed stage 0 thread goal
+closing line: "Later."
+(gossip picks this sitting: 0)

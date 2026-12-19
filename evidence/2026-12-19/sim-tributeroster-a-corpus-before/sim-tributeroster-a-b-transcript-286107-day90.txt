@@ -1,0 +1,27 @@
+(pre-talk seed: curious planted d88; takenWantDay=0; convoCount=15)
+=== seed 286107 day 90 — conversation with Guadalupe (gen_dbjmazz) ===
+occupation=ESL teacher temperament=prickly trust=90 dead=false
+want: curious (stage 0)
+open thread: trade fromSeed=true
+picker: control
+
+THEM: My job is the space between them and whatever's out there. I live in that space.
+(opening: 2 THEM lines spoken at open)
+THEM: "...I should say, I trade in what I know. My knowledge for yours. Or food, if you're short on secrets."
+(turn0 choices: agency:ask_expedition, ask:others, ask:gossip, ask:spread_rumor, ask:lately, menu:more, leave)
+YOU: [ask:gossip] "Has anyone told you anything — about anyone?"
+THEM: "You want to know about that? Okay." "Naran talks to the garden. The garden listens. I've seen it."
+YOU: [dlg:more] "Tell me more."
+THEM: "Someone should talk to Naran. Not me, though."
+YOU: [dlg:react] (listen)
+THEM: "So." They look at the fire for a moment.
+YOU: [dlg:more] "Go on."
+THEM: "Patrick headed out to forage."
+YOU: [dlg:react] (listen)
+THEM: "Naran is back. Walked in like they'd never left."
+YOU: [dlg:more] "I’m listening."
+THEM: "People are talking about Owen. Take it for what it's worth."
+YOU: (leave)
+pre-close: want curious stage 0 thread gossip
+closing line: "Later."
+(gossip picks this sitting: 1)
