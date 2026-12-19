@@ -2018,7 +2018,9 @@ function postWatch(P, ctx) {
 // EARLY_CALL_UNKNOWN of the kinds the price names are ones Haven does not
 // know (the line names the known ones). No coin. PL_EARLY_CALL=0 never calls.
 // PL_EC_DAYS, PL_EC_PEOPLE, PL_EC_BEARER, PL_EC_HP and PL_EC_UNKNOWN set the
-// thresholds for a sweep (evidence/2026-12-18/early-call-sweep).
+// thresholds for a sweep (evidence/2026-12-18/early-call-sweep): on 16 matched
+// non-goal seeds every setting that called lost a village the control kept
+// and added bearer deaths; these values never called there.
 function ecEnv(k, d) { const x = process.env[k]; return x != null && x !== '' && isFinite(+x) ? +x : d; }
 const EARLY_CALL_DAYS = ecEnv('PL_EC_DAYS', 10), EARLY_CALL_HP = ecEnv('PL_EC_HP', 60), EARLY_CALL_UNKNOWN = ecEnv('PL_EC_UNKNOWN', 1);
 const EARLY_CALL_PEOPLE = ecEnv('PL_EC_PEOPLE', LINE_PEOPLE), EARLY_CALL_BEARER = ecEnv('PL_EC_BEARER', STRIKE_HP);
