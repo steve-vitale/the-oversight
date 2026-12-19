@@ -176,6 +176,11 @@ function buildHero(vid) {
     const fought = [];
     const realRWE = Game.resolveWildMonsterEncounter.bind(Game);
     Game.resolveWildMonsterEncounter = (vid, m) => { fought.push(vid); return realRWE(vid, m); };
+    // The scene is three wave-1 raiders. Day 140+ is wave 6 on the exam
+    // calendar (2026-12-18), whose roaming masts would join the raid; the
+    // scene holds the world at wave 1, as it was written.
+    const realUW = Game.unlockedWave;
+    Game.unlockedWave = () => 1;
     let fired = false;
     for (let t = 0; t < 60 && !fired; t++) {
       Game.state.scholar.day = (Game.state.scholar.day || 140) + 1;
@@ -184,6 +189,7 @@ function buildHero(vid) {
       if (fought.length > n0) fired = true;
     }
     Game.resolveWildMonsterEncounter = realRWE;
+    Game.unlockedWave = realUW;
     ok('T3a a raid fired and defenders fought', fired && fought.length > 0,
       `fired=${fired} fought=${fought.length}`);
     if (fired && fought.length) {
