@@ -7,6 +7,10 @@
 // - A person who said no to a task is not asked it again until their trust
 //   has moved (plAskRefusedSkip).
 // - A material the Stash refused once is not offered again (plStashSkip).
+// - A held ask (w11 r7: the card shows the choice blocked, with why, under a
+//   muster with the monster in the yard's reach) is not pressed while the
+//   card holds it (plAskHeld), and is not remembered as a no: once the hold
+//   lifts it is asked. A press answered held:true is not a no either.
 // PL_ASK_REPRESS=1 and PL_STASH_REPRESS=1 are the old bot.
 // Usage: node scripts/test-playloop-refusals.js
 'use strict';
@@ -66,6 +70,27 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
   ok('trust moved: asked again; another task is its own ask', pressed.length === 3 && !c3.plAskRefusedSkip, JSON.stringify({ pressed, c3 }));
   const c4 = run(null, (ctx) => { PL.staff.askThroughCard(Game, P2, ctx).assignTask(ids[2], 'fish'); });
   ok('a willing person is asked and takes it', pressed.length === 1 && c4.plStaffAskOk === 1 && ((v.assignments || {})[ids[2]] || {}).task === 'fish', JSON.stringify({ pressed, c4 }));
+
+  // Held asks: the card holds the creek for ids[3] while holdOn; ids[4]
+  // answers the press held:true.
+  let holdOn = true;
+  const [heldOne, heldAns] = [ids[3], ids[4]];
+  const P4 = Object.assign(Object.create(P2), {
+    havenPeople: () => (P.havenPeople() || []).map(pp => pp.vid !== heldOne || !holdOn ? pp : Object.assign({}, pp, { acts: (pp.acts || []).map(a => a.id !== 'ask' ? a : Object.assign({}, a, { opts: (a.opts || []).map(o => o.id === 'fish' ? Object.assign({}, o, { ok: false, why: 'It is within reach of the yard.' }) : o) })) })),
+    havenPersonDo: (vid, act, arg) => { if (vid === heldAns) { pressed.push(vid + ':' + arg); return { ok: false, held: true, why: 'held' }; } return P2.havenPersonDo(vid, act, arg); },
+  });
+  ok('the roster has the people this test asks', heldOne && heldAns, JSON.stringify(ids));
+  const h1 = run(null, (ctx) => { for (let i = 0; i < 3; i++) PL.staff.askThroughCard(Game, P4, ctx).assignTask(heldOne, 'fish'); });
+  ok('a held ask is not pressed while the card holds it', pressed.length === 0 && h1.plAskHeld === 3 && !((heldOne + ':fish') in (h1.plAskNo || {})), JSON.stringify({ pressed, h1 }));
+  const h1o = run('1', (ctx) => { for (let i = 0; i < 3; i++) PL.staff.askThroughCard(Game, P4, ctx).assignTask(heldOne, 'fish'); });
+  ok('PL_ASK_REPRESS=1: the held ask is pressed every time (the old bot)', pressed.length === 3, JSON.stringify(pressed));
+  const h2 = run(null, (ctx) => {
+    holdOn = true; PL.staff.askThroughCard(Game, P4, ctx).assignTask(heldOne, 'fish');
+    holdOn = false; PL.staff.askThroughCard(Game, P4, ctx).assignTask(heldOne, 'fish');
+  });
+  ok('the hold lifted: asked, and taken', pressed.length === 1 && h2.plAskHeld === 1 && h2.plStaffAskOk === 1, JSON.stringify({ pressed, h2 }));
+  const h3 = run(null, (ctx) => { for (let i = 0; i < 2; i++) PL.staff.askThroughCard(Game, P4, ctx).assignTask(heldAns, 'fish'); });
+  ok('a press answered held is not remembered as a no', pressed.length === 2 && h3.plAskHeldPressed === 2 && !h3.plAskRefusedSkip, JSON.stringify({ pressed, h3 }));
 
   // The Stash: bone has no place in it; it is refused once and not offered
   // again. Sticks go in.

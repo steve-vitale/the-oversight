@@ -1223,12 +1223,20 @@ function askThroughCard(Game, P, ctx) {
     if (!repress) {
       const ask = row(vid);
       if (ask && ask.ok === false) { bump(ctx, 'plAskRowClosed'); return { ok: false, refused: true, why: ask.why }; }
+      // A held ask (w11 r7, havenLife.js: under a muster with the monster in
+      // the yard's reach the card shows the yard choices blocked, with why):
+      // not pressed while the card holds it, and not remembered as a no,
+      // since the hold lifts when the monster moves off and the card reads
+      // open again (plAskHeld).
+      const opt = ask && (ask.opts || []).find(o => o && String(o.id) === String(task));
+      if (opt && opt.ok === false) { bump(ctx, 'plAskHeld'); return { ok: false, held: true, why: opt.why }; }
       const k = vid + ':' + task;
       if (k in no && no[k] === trustOf(vid)) { bump(ctx, 'plAskRefusedSkip'); return { ok: false, refused: true }; }
     }
     bump(ctx, 'plStaffAsk');
     const r = P.havenPersonDo(vid, 'ask', task);
     if (r && r.ok) { bump(ctx, 'plStaffAskOk'); delete no[vid + ':' + task]; return { ok: true }; }
+    if (r && r.held) { bump(ctx, 'plAskHeldPressed'); return { ok: false, held: true, why: r.why }; }
     if (task !== 'rest') no[vid + ':' + task] = trustOf(vid);
     return { ok: false, refused: true, why: r && r.why };
   };

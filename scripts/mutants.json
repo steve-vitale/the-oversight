@@ -13420,6 +13420,32 @@
      "cmd": "scripts/test-playloop-fightaverse.js"
     }
    ]
+  },
+  {
+   "id": "instruments-playloop-held-ask-pressed",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13's busy-work audit, w11 r7's held asks): a held ask (the card shows the choice blocked) is not pressed while it holds (185 no-op presses)",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (opt && opt.ok === false) { bump(ctx, 'plAskHeld'); return { ok: false, held: true, why: opt.why }; }",
+   "replace": "      // (held not read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-refusals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-held-answer-remembered",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13's busy-work audit, w11 r7's held asks): a press answered held:true is not remembered as a trust no, so it is asked again once the hold lifts",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (r && r.held) { bump(ctx, 'plAskHeldPressed'); return { ok: false, held: true, why: r.why }; }",
+   "replace": "    // (held read as a no)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-refusals.js"
+    }
+   ]
   }
  ]
 }
