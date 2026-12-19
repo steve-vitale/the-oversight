@@ -11,6 +11,10 @@
 //   - toolsFactor() -> 1 down to 1 - mend.slowMax as wear goes unmended
 //   - havenStoresDays() -> {water, wood} days at today's use
 //   - havenWoodlotOpen() -> true unless a muster holds and the monster is within the yard's reach (the woodlot is Haven's yard)
+//   - havenFuelLogs() -> logs' worth Haven can burn: the woodpile, the stash's logs, its branches three to a log
+//   - havenBurnLogs(n) -> {logs, pile, stash, branches}: burns the pile first, then the stash's logs, then its branches
+//   - havenBranchesPerLog(), havenStashMats()
+//   - havenYardHeld(vid, task) -> why a yard ask is not worked now (a muster with the monster within the yard's reach), or ''
 // rules:
 //   - one_carry: a villager's own water run and an assigned run carry by the same rule and both arrive as creek water in the cistern's dirty side (code: waterCarryL; villager-objectives.js objReturnEffect; game.js resolveOneAssignment water)
 //   - full_stops: no WATER errand is picked while the cistern has no room for a load (code: villager-objectives.js WATER candidate, cisternRoomL)
@@ -19,10 +23,12 @@
 //   - never_everyone: at most maxShare of the fit villagers at Haven work upkeep in a day (code: havenUpkeepDay)
 //   - food_first: while Haven is hungry (havenHungerLevel above 0) the cistern and the carriers wait; wood and mending go on (code: havenUpkeepDay)
 //   - muster_reach: under a muster only work within the monster's reach stops (the lead's rule 2026-12-18, one rule with shelter.js musterYardOpen): wood is cut and the cistern dug, in pairs, unless the monster is within the yard's reach; then the fires burn what the pile holds and a cold night follows when it is gone, with no floor; while the yard is open a mustered Haven lays in fire.musterKeepDays of wood (code: havenWoodlotOpen, havenUpkeepDay)
+//   - haven_fuel: Haven's fuel is the woodpile, then the logs and branches in the hall's stash (ported from wayfarers.js _wfWood/_wfTakeWood and the field fire's feedFuel, a branch a third of a log); the hearth's boiling and the fires burn from it, so logs a bearer sets in the stash reach the hearth (code: havenFuelLogs, havenBurnLogs, havenUpkeepDay; game.js hearthBoil; storage.js donateMaterial)
+//   - yard_ask_said: a yard ask (migration.json muster.yardTasks, wood among them) under a muster with the monster within the yard's reach is not taken silently: the ask card blocks the choice with the reason and assignTask refuses it; a standing one says it is held (code: havenYardHeld; havenLife.js havenPersonActs; game.js assignTask)
 //   - hall_cup: at the hall meal the bearer drinks clean cistern water, a litre for each 50 hydration short, none at 95 or more, never more than the cistern holds; no bottle is handed over (code: game.js hallCup, villageMeal)
 //   - each_job_matters: wood feeds the fire and the boiling, a cold night without it hurts; mending holds work speed; the cistern and the carriers cut hauling (code: havenUpkeepDay, toolsFactor, waterCarryL)
 // consumes:
-//   - worldMonsters(), musterYardOpen() (shelter.js, when present), curveAt(), isLeanSeason(), season(), seasonWaterFactor(), npcIds(), vpOf(), npcGoal(), isSheltered(), havenHungerLevel(), say(), playerAtHaven(), displayName(), creditDeed()
+//   - worldMonsters(), musterYardOpen(), musterCfg(), musterKnown() (shelter.js, when present), stashState(), FIRE_BRANCH_TICKS, FIRE_BURN_TICKS, articlePhrase(), pluralize(), curveAt(), isLeanSeason(), season(), seasonWaterFactor(), npcIds(), vpOf(), npcGoal(), isSheltered(), havenHungerLevel(), say(), playerAtHaven(), displayName(), creditDeed()
 (function () {
   'use strict';
   const S = globalThis.Scattering || {};
@@ -140,13 +146,69 @@
       }
       return true;
     },
+    // HAVEN'S FUEL (w11 2026-12-18, w6's finding: a muster closed the
+    // woodlot and the hearth stopped boiling with logs and branches lying in
+    // the hall's stash). Ported, not added: Haven's wood is the woodpile and
+    // the stash's logs, as the wayfarers' trades and the glazed lights already
+    // count it (wayfarers.js _wfWood, gardenCultivation.js); the pile burns
+    // first. Branches are firewood too (the field fire burns them, feedFuel):
+    // a branch burns FIRE_BRANCH_TICKS against a log's FIRE_BURN_TICKS, so
+    // three make a log. A log a player carries home and sets in the stash
+    // (donateMaterial) reaches the hearth this way.
+    havenBranchesPerLog() {
+      const b = this.FIRE_BRANCH_TICKS || 64, l = this.FIRE_BURN_TICKS || 192;
+      return Math.max(1, Math.round(l / b));
+    },
+    havenStashMats() {
+      try { return (this.stashState && this.stashState().materials) || {}; } catch (e) { console.warn('[havenWork] stash', e); return {}; }
+    },
+    havenFuelLogs() {
+      const v = this.state.village || {};
+      const m = this.havenStashMats();
+      return (v.wood || 0) + (m.wood || 0) + Math.floor((m.branch || 0) / this.havenBranchesPerLog());
+    },
+    // Burn n logs' worth: the pile, then the stash's logs, then its branches.
+    // -> {logs, pile, stash, branches} what was burned.
+    havenBurnLogs(n) {
+      const v = this.state.village || {};
+      const out = { logs: 0, pile: 0, stash: 0, branches: 0 };
+      let rest = Math.max(0, Math.floor(n || 0));
+      out.pile = Math.min(rest, v.wood || 0); v.wood = (v.wood || 0) - out.pile; rest -= out.pile;
+      if (rest > 0) {
+        const m = this.havenStashMats(), bpl = this.havenBranchesPerLog();
+        out.stash = Math.min(rest, m.wood || 0); if (out.stash) m.wood -= out.stash; rest -= out.stash;
+        const fromB = Math.min(rest, Math.floor((m.branch || 0) / bpl));
+        if (fromB) { out.branches = fromB * bpl; m.branch -= out.branches; rest -= fromB; }
+      }
+      out.logs = Math.max(0, Math.floor(n || 0)) - rest;
+      return out;
+    },
+    // A yard ask under a muster with the monster in the yard's reach is not
+    // worked (resolveAssignments: musterPlan holds yard tasks then). The ask
+    // card says so instead of accepting it silently. -> why, or '' when the
+    // ask would be worked.
+    havenYardHeld(vid, task) {
+      const v = this.state.village || {};
+      if (!v.shelterMustered) return '';
+      const mc = this.musterCfg ? this.musterCfg() : ((((this.data && this.data.migration) || {}).muster) || {});
+      if (!(mc.yardTasks || []).includes(task)) return '';
+      if (vid && this.isSheltered && !this.isSheltered(vid)) return '';
+      if (this.havenWoodlotOpen()) return '';
+      let noun = 'something';
+      try { const k = this.musterKnown ? this.musterKnown() : null; if (k && k.noun) noun = k.noun; } catch (e) { console.warn('[havenWork] known', e); }
+      let it = noun;
+      try { it = this.articlePhrase ? this.articlePhrase(noun, true) : noun; } catch (e) { console.warn('[havenWork] article', e); }
+      if (task === 'wood') return `${it} is within reach of the woodlot: nobody goes out to cut until it moves off. The hearth burns what the pile and the stash hold (${this.pluralize(this.havenFuelLogs(), 'log')}).`;
+      if (task === 'water') return `${it} is within reach of the yard: nobody walks to the creek until it moves off.`;
+      return `${it} is within reach of the yard: nobody works it until it moves off.`;
+    },
     havenStoresDays() {
       const v = this.state.village || {};
       const living = Math.max(1, this.npcIds ? this.npcIds().length : (v.roster || []).length);
       const w = v.water || {};
       const water = ((w.clean || 0) + (w.dirty || 0)) / (2 * living);
       const burn = this.havenFireBurn() + Math.ceil(((w.dirty || 0)) / 6 / 3);
-      const wood = burn > 0 ? (v.wood || 0) / burn : null;
+      const wood = burn > 0 ? this.havenFuelLogs() / burn : null;
       return { water, wood };
     },
     // Fit and at Haven today: those with no duty first, then those whose
@@ -272,9 +334,10 @@
           }
         }
       }
-      // The fires burn what the pile has; a cold night without it hurts.
-      out.burned = Math.min(v.wood || 0, burn);
-      v.wood = Math.max(0, (v.wood || 0) - out.burned);
+      // The fires burn what the pile has, then the stash's logs and
+      // branches (havenBurnLogs); a cold night without any hurts.
+      const fire = this.havenBurnLogs(burn);
+      out.burned = fire.logs; out.fromStash = fire.stash + fire.branches;
       if (cold && out.burned < burn) {
         out.cold = true;
         v.health = v.health || {};

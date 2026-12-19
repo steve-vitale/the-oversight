@@ -401,7 +401,9 @@
       const tGain = Math.max(0, Math.floor(netAfter / 10) - Math.max(Math.floor(netBefore / 10), 0));
       if (tGain > 0) v.trust[vid] = Math.min(100, (v.trust[vid] === undefined ? 15 : v.trust[vid]) + tGain);
       this.observe('donate');
-      this.say(`Set ${n} ${matName(mat, n)} in the village stash. The pile grows.`);
+      // Logs and branches are Haven's fuel too (havenWork.js havenFuelLogs):
+      // the hearth burns them when the woodpile runs short.
+      this.say(`Set ${n} ${matName(mat, n)} in the village stash. The pile grows.${mat === 'wood' || mat === 'branch' ? ' The hearth burns them when the woodpile runs short.' : ''}`);
       return this.tickAction(2) || this.status();
     },
     takeMaterial(mat, n) {

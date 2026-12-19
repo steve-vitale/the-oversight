@@ -12512,6 +12512,108 @@
      "cmd": "scripts/test-playloop-sense.js"
     }
    ]
+  },
+  {
+   "id": "hf-wood-beyond-yard",
+   "area": "brain",
+   "why": "the woodlot is Haven's yard (havenWoodlotOpen); here a wood ask under a muster is work beyond the yard again, so a lone asker is held while the yard is open and the hearth runs out of wood",
+   "edits": [
+    {
+     "file": "src/data/migration.json",
+     "find": "\"yardTasks\": [\"garden\", \"water\", \"wood\"],",
+     "replace": "\"yardTasks\": [\"garden\", \"water\"],"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-card-takes-held-ask",
+   "area": "brain",
+   "why": "a yard ask held by a muster is blocked on the card with its reason; here the card offers it as if it would be worked",
+   "edits": [
+    {
+     "file": "src/js/havenLife.js",
+     "find": "return { id: tid, label: `\"${phr[tid] || t.name}\"`, ok: !why, why,",
+     "replace": "return { id: tid, label: `\"${phr[tid] || t.name}\"`, ok: true, why,"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-assign-takes-held-ask",
+   "area": "brain",
+   "why": "assignTask refuses a yard ask the muster holds, saying why; here it accepts it silently and the ask is never worked",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "        if (heldWhy) { this.say(`${this.displayName(vid)} stays inside. ${heldWhy}`); return { ok: false, held: true, why: heldWhy }; }",
+     "replace": "        if (false && heldWhy) { this.say(`${this.displayName(vid)} stays inside. ${heldWhy}`); return { ok: false, held: true, why: heldWhy }; }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-hearth-pile-only",
+   "area": "food",
+   "why": "the hearth boils from Haven's fuel (the pile, then the stash's logs and branches); here it reads only the woodpile, so logs carried home and set in the stash never boil water",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "      const wood = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0);",
+     "replace": "      const wood = v.wood || 0;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-fires-pile-only",
+   "area": "food",
+   "why": "the hall's fires burn the stash's logs when the woodpile is gone; here they burn only the pile, so a shut woodlot means a cold night with logs in the hall",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "      const fire = this.havenBurnLogs(burn);",
+     "replace": "      const fire = (() => { const p = Math.min(v.wood || 0, burn); v.wood = (v.wood || 0) - p; return { logs: p, stash: 0, branches: 0 }; })();"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-branches-not-fuel",
+   "area": "food",
+   "why": "branches are firewood (the field fire burns them, three to a log); here the hearth leaves the stash's branches unburned",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "      return (v.wood || 0) + (m.wood || 0) + Math.floor((m.branch || 0) / this.havenBranchesPerLog());",
+     "replace": "      return (v.wood || 0) + (m.wood || 0);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
   }
  ]
 }

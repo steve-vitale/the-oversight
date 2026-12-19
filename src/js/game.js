@@ -6742,6 +6742,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (vid === this.villagerId) { this.say("You're the leader. Lead."); return null; }
       const tasks = this.delegateTasks();
       if (!tasks[task]) return null;
+      // A YARD ASK UNDER A MUSTER (w11 2026-12-18, w6's finding: a wood ask
+      // was accepted and never worked): with the monster within the yard's
+      // reach nobody works the yard (shelter.js musterPlan), so the ask is
+      // not taken; the reason is said (havenWork.js havenYardHeld).
+      if (task !== 'rest' && this.havenYardHeld) {
+        let heldWhy = '';
+        try { heldWhy = this.havenYardHeld(vid, task); } catch (eY) { console.warn('[assign] yard held', eY); }
+        if (heldWhy) { this.say(`${this.displayName(vid)} stays inside. ${heldWhy}`); return { ok: false, held: true, why: heldWhy }; }
+      }
       // STANDING ASKS (w13 2026-12-18, lead: "an ask stands until the player
       // changes it, the person refuses, or they can't"): asking again for
       // what they already do is not a new ask (no second obedience check, no
@@ -35265,14 +35274,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const vw = v.water = v.water || { clean: 0, dirty: 0 };
       const dirty = Math.floor(vw.dirty || 0);
       if (dirty <= 0) return;
-      const wood = v.wood || 0;
+      // HAVEN'S FUEL (havenWork.js havenFuelLogs, w11 2026-12-18): the
+      // woodpile, then the logs and branches in the hall's stash.
+      const wood = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0);
       const canBoil = Math.min(dirty, wood * 6);
       if (canBoil <= 0) {
-        this.say(`💧 The cistern holds ${dirty}L of creek water and no wood to boil it. Someone's drinking dirty tonight.`);
+        const shut = this.havenWoodlotOpen && !this.havenWoodlotOpen();
+        this.say(`💧 The cistern holds ${dirty}L of creek water and no wood to boil it${shut ? ': the beast is within reach of the woodlot, and nothing is left to burn in the hall' : ''}. Someone's drinking dirty tonight.`);
         return;
       }
       const woodUsed = Math.ceil(canBoil / 6);
-      v.wood = Math.max(0, wood - woodUsed);
+      if (this.havenBurnLogs) {
+        const b = this.havenBurnLogs(woodUsed);
+        if (b.stash || b.branches) this.say(`💧 The woodpile is short: the hearth burns ${[b.stash ? this.pluralize(b.stash, 'log') : '', b.branches ? this.pluralize(b.branches, 'branch', 'branches') : ''].filter(Boolean).join(' and ')} from the hall's stash to boil the creek water.`);
+      } else v.wood = Math.max(0, (v.wood || 0) - woodUsed);
       vw.dirty = Math.max(0, (vw.dirty || 0) - canBoil);
       vw.clean = (vw.clean || 0) + canBoil;
       if (canBoil < dirty) {
