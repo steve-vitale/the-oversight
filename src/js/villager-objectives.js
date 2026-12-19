@@ -22,6 +22,7 @@
 //   - objOnExploreReturn(vid)
 //   - objOnHuntReturn(vid)
 //   - objOnTeachLesson(vid, lesson)
+//   - medSupplyOn() / medSupplyNotice(vid, nx, ny) / medSupplyCandidate(vid, hx, hy, maxD, goal) (MEDSUPPLY=1 opt-in)
 // rules:
 //   - duty_objective_practice: DUTY-aligned teach/patrol/scout/hunt accrue one villagerPractice rep on real objective completion (lesson.taught / explore return / hunt return that was not an empty-tile drop) — never writes assignTask; honor objDisableDutyPractice failing control (code: objAccrueDutyPractice, objOnTeachLesson, objOnExploreReturn, objOnHuntReturn, VILLAGER-BRAIN OVE-74)
 //   - objectives_drive_departures: npcNodeTravel's old dice triggers are replaced by objMaybeDepart (code: villager-objectives.js)
@@ -37,6 +38,7 @@
 //   - rally_guard: on a 'go'-verdict departure within 3 days of raid gossip, a protect/prove/lead villager at haven may volunteer as GUARD via objAskCompanion (rallyOnly) — the danger check alone would send the principal out solo. Same solo/HUNT exclusions and heal gates as the 'ask' path; rallyOnly commits the top volunteer via objCommitGuardOffer with no invite lottery (no new RNG — win-drives bit-identity). Ordinary 'ask' still uses npcInviteDecision. (code: villager-objectives.js, win-drives 2026-11-03)
 //   - companion_no_cross_write: objAskCompanion never writes another villager's objective — ordinary asks advertise a GUARD offer and let npcInviteDecision (kind 'lure') accept or refuse; only on accept does objCommitGuardOffer write the companion's OWN objective. rallyOnly volunteers skip the lure lottery but still self-commit. (code: objAskCompanion, objCommitGuardOffer, VILLAGER-BRAIN Phase 4)
 //   - companion_shared_score: door companion ranking uses companionScore / companionRank — same formula as party path and favor-company (code: objAskCompanion, companion-score.js, VILLAGER-BRAIN Phase 4)
+//   - medsupply_known_ruin: MEDSUPPLY=1 only — a villager who personally stood on a ruin/building tile remembers it; when sick are in the hall and the pharmacy holds no cure-kind doses, a non-duty ranging villager may be offered the search errand to THEIR known site, takes medicine from its loot, deposits it to the pharmacy on return (deposit-is-consent), empty sites reported to the hall once and never re-searched. Absent/=0 exact old behavior. (code: medSupplyNotice/Candidate/SearchAt, objReturnEffect medsupply, sim-medsupply-b)
 // consumes:
 //   - village.roster, village.away, village.nodePos, village.gossip
 //   - npcNode, npcSetNode, npcInside, npcSetInside, npcTemper, npcGoal, npcNeeds
@@ -280,6 +282,141 @@
       return o[vid];
     },
 
+
+    // ---------- MEDSUPPLY (sim-medsupply-b, opt-in MEDSUPPLY=1) ----------
+    // Medicine supply: medbehind proved zero doses anywhere on the
+    // fragile substrate — ruin medicine exists (8% cabinet, one home
+    // ruin) but only the scholar ever searches ruins, and competent
+    // never brings a dose home. This lever gives villagers the errand
+    // a person would take: fever in the hall, pharmacy empty, a ruin
+    // THEY have stood in — go search its cupboards for medicine and
+    // deposit what they find. Perception throughout: site memory is
+    // personal (stood there), sick/pharmacy are read at Haven, the
+    // searched-empty report is hall talk from a returner. Absent/=0:
+    // no writes, no candidate, no RNG, no voice — exact old behavior.
+    medSupplyOn() {
+      try { return typeof process !== 'undefined' && process.env && process.env.MEDSUPPLY === '1'; } catch (e) { return false; }
+    },
+    medSupplyStats() {
+      var v = this.state.village;
+      if (!v.medSupplyStats) v.medSupplyStats = { notices: 0, picks: 0, departs: 0, searches: 0, emptySearches: 0, bottlesFound: 0, dosesFound: 0, deposits: 0, dosesDeposited: 0, byKind: {}, events: [] };
+      return v.medSupplyStats;
+    },
+    medSupplyDay() { try { return (this.state.scholar || {}).day || 0; } catch (e) { return 0; } },
+    // Notice: standing on a ruin/building tile, they know the place.
+    // Called from the walker step (mapmemNoticeNode moment). Flag-on
+    // only; records once per site per villager.
+    medSupplyNotice(vid, nx, ny) {
+      if (!this.medSupplyOn() || !vid || vid === this.villagerId) return null;
+      var t = null;
+      try { t = this.tileAt ? this.tileAt(nx, ny) : null; } catch (e) {}
+      if (!t || (t.type !== 'ruin' && t.type !== 'building')) return null;
+      var v = this.state.village;
+      v.medSupplyKnown = v.medSupplyKnown || {};
+      var list = v.medSupplyKnown[vid] || (v.medSupplyKnown[vid] = []);
+      for (var i = 0; i < list.length; i++) if (list[i].x === nx && list[i].y === ny) return list[i];
+      var entry = { x: nx, y: ny, day: this.medSupplyDay(), type: t.type };
+      list.push(entry);
+      try { this.medSupplyStats().notices++; } catch (e) {}
+      return entry;
+    },
+    // Pharmacy cure-kind doses as perceived at Haven (read as-is;
+    // never stashState() creation from a candidate read).
+    medSupplyPharmacyCureDoses() {
+      var v = this.state.village || {};
+      var meds = ((v.stash || {}).medicine) || [];
+      var cure = { antibiotics: 1, antiparasitic: 1, antimalarial: 1 };
+      var n = 0;
+      for (var i = 0; i < meds.length; i++) if (meds[i] && cure[meds[i].medType]) n += (meds[i].doses || 0);
+      return n;
+    },
+    // Candidate offer for objPick, or null. All gates perceived at
+    // Haven; site from the searcher's OWN memory only.
+    medSupplyCandidate(vid, hx, hy, maxD, goal) {
+      if (!this.medSupplyOn() || !vid || vid === this.villagerId) return null;
+      var v = this.state.village || {};
+      if ((v.sick || {})[vid]) return null; // the feverish stay home
+      var sickOthers = Object.keys(v.sick || {}).filter(function (id) { return id !== vid; });
+      if (!sickOthers.length) return null;
+      if (this.medSupplyPharmacyCureDoses() > 0) return null; // stocked: no redundant trip
+      try { if (this.medicDutyHolder && this.medicDutyHolder() === vid) return null; } catch (e) {}
+      // One trip at a time: a departure is voiced at Haven, the hall knows.
+      var objs = v.objectives || {};
+      for (var oid in objs) {
+        if (oid === vid) continue;
+        var oo = objs[oid];
+        if (oo && oo.kind === 'MEDSUPPLY' && (oo.state === 'ready' || oo.state === 'out')) return null;
+      }
+      var known = ((v.medSupplyKnown || {})[vid]) || [];
+      if (!known.length) return null;
+      var searched = v.medSupplySearched || {};
+      var best = null, bestDist = 1e9;
+      for (var i = 0; i < known.length; i++) {
+        var site = known[i];
+        if (!site || searched[site.x + ',' + site.y]) continue;
+        var d = this.objDist(site.x, site.y, hx, hy);
+        if (d < 1 || d > maxD) continue;
+        if (d < bestDist) { bestDist = d; best = site; }
+      }
+      if (!best) return null;
+      var w = 2.5;
+      try {
+        if (goal === 'heal' || (this.isMedicDutyEligible && this.isMedicDutyEligible(vid))) w = 4.5;
+        else if (goal === 'feed' || goal === 'protect') w = 3.5;
+      } catch (e) {}
+      return { kind: 'MEDSUPPLY', w: w, site: { x: best.x, y: best.y, day: best.day, type: best.type }, dist: bestDist, sickN: sickOthers.length };
+    },
+    medSupplyFromSite(vid, hx, hy, o, cand) {
+      o.purpose = 'medsupply'; o.state = 'ready'; o.indoor = false;
+      o.tx = cand.site.x; o.ty = cand.site.y;
+      o.medSite = { x: cand.site.x, y: cand.site.y, knownDay: cand.site.day, type: cand.site.type };
+      o.medCarried = null; o.medSearched = false;
+      var d = this.objDist(hx, hy, cand.site.x, cand.site.y);
+      o.tightness = Math.max(1, d);
+      o.partsLeft = 2 * d + 3;
+      o.targetVid = null; o.companion = null;
+      try {
+        var st = this.medSupplyStats(); st.picks++;
+        st.events.push({ ev: 'pick', day: this.medSupplyDay(), vid: vid, x: cand.site.x, y: cand.site.y, knownDay: cand.site.day, sickN: cand.sickN });
+      } catch (e) {}
+      return o;
+    },
+    // Search on arrival: medicine entries out of the tile's loot,
+    // cans/gear left where they lie. Honest empty when none.
+    medSupplySearchAt(vid) {
+      if (!this.medSupplyOn()) return null;
+      var o = this.objOf(vid);
+      if (!o || o.kind !== 'MEDSUPPLY' || o.medSearched) return null;
+      o.medSearched = true;
+      var t = null;
+      try { t = this.tileAt ? this.tileAt(o.tx, o.ty) : null; } catch (e) {}
+      var loot = (t && t.loot) || [];
+      var lootMedDoses = 0, taken = [], kept = [];
+      for (var i = 0; i < loot.length; i++) {
+        var item = null;
+        try { item = this.scavengeItem ? this.scavengeItem(loot[i]) : null; } catch (e) {}
+        if (item && item.medType) {
+          lootMedDoses += (item.doses || 2);
+          taken.push({ itemId: loot[i], name: item.name, medType: item.medType, doses: item.doses || 2, kg: item.kg || 0.1 });
+        } else kept.push(loot[i]);
+      }
+      if (t) t.loot = kept;
+      o.medCarried = taken;
+      o.state = 'returning';
+      try {
+        var st = this.medSupplyStats();
+        st.searches++;
+        if (!taken.length) st.emptySearches++;
+        st.bottlesFound += taken.length;
+        var doses = taken.reduce(function (a, x) { return a + x.doses; }, 0);
+        st.dosesFound += doses;
+        for (var j = 0; j < taken.length; j++) st.byKind[taken[j].medType] = (st.byKind[taken[j].medType] || 0) + taken[j].doses;
+        var nm = 'Someone'; try { nm = this.displayName(vid); } catch (e) {}
+        st.events.push({ ev: 'search', day: this.medSupplyDay(), vid: vid, name: nm, x: o.tx, y: o.ty, knownDay: o.medSite ? o.medSite.knownDay : null, lootMedDoses: lootMedDoses, taken: taken.map(function (x) { return { itemId: x.itemId, medType: x.medType, doses: x.doses }; }) });
+      } catch (e) {}
+      return taken;
+    },
+
     // OVE-74: one villagerPractice rep when DUTY-aligned objective work
     // really completes. Never writes assignTask. ASSIGN keeps practice on
     // resolveOneAssignment (skip when a standing assignment is present).
@@ -402,6 +539,7 @@
       o.tightened = false; // fresh pick: not a danger-tightened trip
       o.huntMid = null; o.huntTx = null; o.huntTy = null; o.huntDay = null; // fresh pick: a stale hunt provenance must not linger on a new errand
       o.huntEmptyDrop = false; // OVE-74: fresh pick clears empty-tile hunt mark
+      o.medSite = null; o.medCarried = null; o.medSearched = false; // MEDSUPPLY: fresh pick clears search provenance
       o.practiceTask = null; // OVE-74: DUTY stamp only via vbrainAlignObjective
       o.chore = null; // fresh pick: a stale chore label must not linger on
       // non-chore objectives (longsim agency 2026-10-11: census showed
@@ -805,6 +943,13 @@
       var huntSite = null;
       try { huntSite = this.objHuntCandidate ? this.objHuntCandidate(vid, hx, hy) : null; } catch (e) {}
       if (huntSite) cands.push({ kind: 'HUNT', w: 2.0, site: huntSite });
+      // MEDSUPPLY (sim-medsupply-b): fever in the hall, pharmacy empty
+      // of cure kinds, a ruin this villager personally knows — the
+      // search errand enters the same lottery. Flag-off: candidate
+      // function returns null before any read that could write.
+      var medCand = null;
+      try { medCand = this.medSupplyCandidate ? this.medSupplyCandidate(vid, hx, hy, maxD, goal) : null; } catch (e) {}
+      if (medCand) cands.push(medCand);
       // VISIT — go find someone specific. Social, uses real familiarity.
       // Tight goals: don't cross the world for a chat — the target must be
       // within this villager's range (homebodies visit at home, not abroad).
@@ -1008,6 +1153,9 @@
         return finishLottery(o);
       } else if (chosen.kind === 'HAUL') {
         this.objHaulFromSite(vid, hx, hy, o, chosen.site);
+        return finishLottery(o);
+      } else if (chosen.kind === 'MEDSUPPLY') {
+        this.medSupplyFromSite(vid, hx, hy, o, chosen);
         return finishLottery(o);
       } else if (chosen.kind === 'SEEK') {
         // DORMANT MOTIVATIONS (rogue P1): the knowledge-seeker's errand —
@@ -1677,6 +1825,12 @@
         nx: obj.tx, ny: obj.ty, purpose: obj.purpose,
         sinceDay: s.day, sincePart: this.dayPart, duration: obj.partsLeft,
       };
+      if (obj.purpose === 'medsupply' && this.medSupplyOn && this.medSupplyOn()) {
+        try {
+          var _ms = this.medSupplyStats(); _ms.departs++;
+          _ms.events.push({ ev: 'depart', day: this.medSupplyDay(), vid: vid, x: obj.tx, y: obj.ty, knownDay: obj.medSite ? obj.medSite.knownDay : null });
+        } catch (e) {}
+      }
       obj.state = 'out';
       var nm = 'Someone';
       try { nm = this.displayName(vid); } catch (e) {}
@@ -1736,6 +1890,7 @@
         // RETURN-TO-FIGHT (gap-routing 2026-10-27): the hunt line names
         // the beast the way the village knows it (monsterDisplayName:
         // descriptor or village name, never the true name pre-System).
+        medsupply: 'heads for the old ruin they know — fever in the hall and the pharmacy bare. "If there\'s medicine left out there, I\'ll find it."',
         hunt: 'sets out to hunt ' + (function () { try { var _mn = this.monsterDisplayName ? this.monsterDisplayName(obj.huntMid) : 'the beast'; return this.articlePhrase ? this.articlePhrase(_mn) : _mn; } catch (e) { return 'the beast'; } }.call(this)) + '. "It was there. Going back for it."',
       }[obj.purpose] || 'heads out.';
       }
@@ -2003,6 +2158,11 @@
       if (o && o.state === 'out' && o.kind === 'HAUL' && nx === o.tx && ny === o.ty) {
         try { this.mapmemHaulAt(rid); } catch (e) { o.state = 'returning'; }
       }
+      // MEDSUPPLY arrival: at their known ruin — search the cupboards
+      // for medicine, then head home with whatever there was.
+      if (o && o.state === 'out' && o.kind === 'MEDSUPPLY' && nx === o.tx && ny === o.ty) {
+        try { this.medSupplySearchAt(rid); } catch (e) { o.state = 'returning'; }
+      }
       // RETURN-TO-FIGHT arrival (gap-routing 2026-10-27): at the hunt tile
       // with the quarry gone, the memory is spent — they checked, it is
       // not there, so it must not keep offering hunts to an empty tile.
@@ -2024,6 +2184,9 @@
       // MAP MEMORY (villager-mapmem 2026-10-13): they notice what's on the
       // node they're standing on — fresh corpses become remembered sites.
       try { if (this.mapmemNoticeNode) this.mapmemNoticeNode(rid, nx, ny); } catch (e) {}
+      // MEDSUPPLY notice (flag-on only): standing in a ruin/building,
+      // they know the place from then on.
+      try { if (this.medSupplyNotice) this.medSupplyNotice(rid, nx, ny); } catch (e) {}
       // REARM-WITNESS (sim-rearm-witness-b): the same perception moment —
       // a wild corpse holding a loaded gun is a take for the walker
       // themself (shared transfer, REARM_CELLS=1, channel 'expedition').
@@ -2104,6 +2267,10 @@
               // the wild haul→pantry→test arc broke here.)
               if (o.state === 'returning' && o.purpose === 'haul' && this.objReturnEffect) {
                 try { this.objReturnEffect(rid, 'haul'); } catch (e) {}
+                o = this.objOf(rid);
+              }
+              if (o.state === 'returning' && o.purpose === 'medsupply' && this.objReturnEffect) {
+                try { this.objReturnEffect(rid, 'medsupply'); } catch (e) {}
                 o = this.objOf(rid);
               }
               if (!o.kind || o.kind === 'idle' || o.state === 'done' || o.state === 'returning') {
@@ -2498,6 +2665,44 @@
         // TRIGGER REGISTRY (rogue P0-5): the witness shuffle + seeding lives
         // in the npc-triggers.js registry row 'return'.
         try { if (this.npcTrigger) this.npcTrigger(vid, 'return'); } catch (e) {}
+      } else if (purpose === 'medsupply') {
+        // MEDSUPPLY return: deposit carried medicine to the pharmacy
+        // (deposit-is-consent — their errand, their gift), report the
+        // searched site to the hall so nobody re-searches it, voice
+        // honestly either way.
+        var mo = this.objOf(vid);
+        var carried = (mo && mo.medCarried) || [];
+        if (mo) mo.medCarried = null;
+        var siteKey = mo && mo.medSite ? (mo.medSite.x + ',' + mo.medSite.y) : null;
+        if (siteKey) {
+          v.medSupplySearched = v.medSupplySearched || {};
+          v.medSupplySearched[siteKey] = this.medSupplyDay ? this.medSupplyDay() : 0;
+        }
+        if (carried.length) {
+          var dosesIn = 0;
+          try {
+            var st2 = this.stashState();
+            for (var ci = 0; ci < carried.length; ci++) {
+              var citem = carried[ci];
+              st2.medicine.push({ itemId: citem.itemId, name: citem.name, kg: citem.kg || 0.1, units: 1, medType: citem.medType, doses: citem.doses });
+              dosesIn += citem.doses;
+              try { if (this.stashLog) this.stashLog('give', citem.name, 1, vid); } catch (e) {}
+            }
+          } catch (e) {}
+          try {
+            var mst = this.medSupplyStats();
+            mst.deposits += carried.length; mst.dosesDeposited += dosesIn;
+            mst.events.push({ ev: 'deposit', day: this.medSupplyDay(), vid: vid, name: nm, doses: dosesIn, kinds: carried.map(function (x) { return x.medType; }) });
+          } catch (e) {}
+          try { this.bumpTrust(vid, 1, 'brought medicine home for the sick'); } catch (e) {}
+          if (playerAtHaven) this.say(`🩹 ${nm} is back from the ruin with ${carried.map(function (x) { return x.name; }).join(', ')} — left in the pharmacy for whoever needs it. "Label says what it kills. Now we have some."`);
+        } else {
+          try {
+            var mst2 = this.medSupplyStats();
+            mst2.events.push({ ev: 'return-empty', day: this.medSupplyDay(), vid: vid, name: nm, x: mo && mo.medSite ? mo.medSite.x : null, y: mo && mo.medSite ? mo.medSite.y : null });
+          } catch (e) {}
+          if (playerAtHaven) this.say(`🩹 ${nm} is back from the ruin empty-handed. "Searched every cupboard. No medicine left in that place — don't send anyone else."`);
+        }
       } else if (purpose === 'haul') {
         // HAUL return (villager-mapmem 2026-10-13): the carried meat lands
         // in the pantry as safe food (only known-safe meat was hauled), and
