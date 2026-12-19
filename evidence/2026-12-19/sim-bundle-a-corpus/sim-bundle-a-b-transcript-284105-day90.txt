@@ -1,0 +1,14 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=29)
+=== seed 284105 day 90 — conversation with Franco (gen_cv6ma1o) ===
+occupation=ER nurse temperament=gentle trust=90 dead=false
+want: ask_favor (stage 1)
+open thread: want fromSeed=false
+picker: control
+
+THEM: "The cistern's nearly dry — 4 liters left. Haul the creek with me at dawn? Two buckets each, there and back."
+(turn0 choices: dlg:favor_requirements, dlg:details, dlg:cant, dlg:commit, dlg:subject, leave, silence)
+YOU: [dlg:commit] "I’ll come back to help."
+THEM: "I'm out on the road, away from Haven — no dawn meet while I'm out, I'm afraid. Catch me when I'm back and we'll set it then."
+YOU: (leave)
+pre-close: want ask_favor stage 3 thread want
+(gossip picks this sitting: 0)

@@ -1,0 +1,21 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=30)
+=== seed 284107 day 90 — conversation with Lena (lena_ruiz) ===
+occupation=ER nurse temperament=steady trust=93 dead=false
+want: repay (stage 0)
+open thread: table fromSeed=false
+picker: control
+
+THEM: "You walked out of the light and came back breathing. Did it work? Is it done?"
+(turn0 choices: gq:yn:yes, gq:yn:no, gq:yn:unsure, gq:yn:honest_pass, leave)
+YOU: [gq:yn:unsure] "I don't know."
+THEM: "Okay. You don't have to have an answer."
+YOU: [dlg:react] (listen)
+THEM: They nod slowly, not quite done, not quite continuing.
+YOU: [goon] "Go on. I'm listening."
+THEM: "Walk with me? I want another pair of eyes on something."
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: Lena shows you where they go to think. "Don't tell the others. Everyone needs one place."
+YOU: (leave)
+pre-close: want repay stage 0 thread table
+closing line: "Don't be a stranger."
+(gossip picks this sitting: 0)
