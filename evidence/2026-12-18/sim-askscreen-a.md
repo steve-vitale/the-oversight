@@ -5,7 +5,9 @@ adopting-finish by fleshout-20261219T0215Z after the
 original worker died post-corpus, pre-evidence/commit
 (no sims re-run, extension not spent, nothing flipped).
 Base 24099304a, prereg 0350e6128 (FROZEN), instruments
-ec1eb4768. Canon read: docs/CANON.md — no canon doc
+ec1eb4768 (hashes pre-rebase; branch rebased onto
+master 1a85d94c8 capflip merge, proof 17/17 re-run
+green post-rebase, worktree clean). Canon read: docs/CANON.md — no canon doc
 covers dawn-ask launch gates by name (prereg records
 this). Pool 276101-276148, competent, 150d death-aware.
 Corpus verified complete against prereg on adoption:
