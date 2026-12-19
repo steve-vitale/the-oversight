@@ -120,9 +120,18 @@
       }
       // OBJECTIVE: the headliner.
       const hl = this._castHeadliner(id, def, pool);
+      // THE EARLY CALL PAYS (exam calendar, 2026-12-18): a wave Haven called
+      // early casts its headliner at calendar.earlyCall.headlinerMult.
+      try {
+        const dw = (def.detect || {}).kind === 'wave' ? ((def.detect.n | 0) || 0) : 0;
+        if (hl && dw && typeof this.waveCalledEarly === 'function' && this.waveCalledEarly(dw) != null) {
+          const m = +((this.waveCalendarCfg().earlyCall || {}).headlinerMult) || 1;
+          if (m > (hl.mult || 1)) hl.mult = m;
+        }
+      } catch (e) { warn('early call prize', e); }
       if (hl) {
         const where = this._stageDirection(hl.tx, hl.ty);
-        const rw = this._rewardText(def.headliner.reward, 1);
+        const rw = this._rewardText(def.headliner.reward, hl.mult || 1);
         this.say(`🎯 HEADLINER — ${hl.name} has been cast for this stage of the show, ${where}. Kill it within ${hl.deadline - day} days${rw ? ' and the System pays ' + rw : ''}. Leave it be and it comes looking for Haven.`);
         try { if (this.journalNote) this.journalNote('village', 'stage', `${def.title || id}: ${hl.name} cast as headliner.`); } catch (e) {}
       }

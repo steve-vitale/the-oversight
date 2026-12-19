@@ -73,7 +73,7 @@
     try { gather = g.havenGatherings(); } catch (e) { console.warn('[playloop-haven] gatherings', e); }
     // The fire's own gatherings first, then the links, the neighbours, the
     // ladder and the relay, each under its own small heading.
-    const HEAD = { table: 'The Table', titan: 'The titan', fire: 'The fire', links: 'The links', neighbours: 'The neighbours', standing: 'Standing', relay: 'The relay' };
+    const HEAD = { table: 'The Table', titan: 'The titan', wave: 'The show', fire: 'The fire', links: 'The links', neighbours: 'The neighbours', standing: 'Standing', relay: 'The relay' };
     // The Table and a titan come first, above the people: they are the
     // run's standing choices (Steve 2026-12-17: the Table is "an option in
     // haven once unlocked", never an evening ask).
@@ -84,7 +84,7 @@
       rows.push(`<p class="pl-group">${HEAD[grp]}</p>`);
       for (const x of xs) rows.push(choiceBtn(`data-plh-gather="${esc(x.id)}"`, x));
     };
-    const FIRST = ['table', 'titan'];
+    const FIRST = ['table', 'titan', 'wave'];
     for (const grp of FIRST) group(grp);
     if (rows.length && people.length) rows.push('<p class="pl-group">At the fire</p>');
     for (const p of people) rows.push(btn(`data-plh-person="${esc(p.vid)}"`, p.name, p.line || p.tone));
@@ -238,7 +238,9 @@
     on('[data-plh-later]', el => { ui.aside[el.dataset.plhLater] = day(); ui.more = false; rr(); });
     on('[data-plh-ask]', el => { ui.more = false; run(() => g.havenAnswer(el.dataset.plhAsk, el.dataset.c)); });
     on('[data-plh-person]', el => { ui.open = 'person'; ui.vid = el.dataset.plhPerson; ui.result = null; rr(); });
-    on('[data-plh-gather]', el => run(() => { ui.result = null; return g.havenGatherDo(el.dataset.plhGather); }));
+    // The early call closes the list once taken: the System's on-air line is
+    // the answer, and it shows on the evening screen, not under a list.
+    on('[data-plh-gather]', el => run(() => { ui.result = null; const id = el.dataset.plhGather; const r = g.havenGatherDo(id); if (/^wave:/.test(id) && r && r.ok) ui.open = null; return r; }));
     on('[data-plh-do]', el => {
       const id = el.dataset.plhDo, arg = el.dataset.arg;
       const act = (g.havenPersonActs(ui.vid) || []).find(a => a.id === id);
