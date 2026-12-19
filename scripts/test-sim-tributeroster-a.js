@@ -86,7 +86,8 @@ function person(Game, vid) {
     assert.strictEqual(r.ok, true, JSON.stringify(r));
     assert.deepStrictEqual(r.veterans, [v1, v2]);
     assert.strictEqual(Game.progState().ladderCapstone, 'military_tribute');
-    assert(!/Someone/.test(tribLines()[0] || ''), tribLines().join(' | '));
+    assert(!/Someone|A person/.test(tribLines()[0] || ''), tribLines().join(' | '));
+    assert.deepStrictEqual(r.names, [v1, v2].map(vid => String(person(Game, vid).name).split(' ')[0]), JSON.stringify(r.names));
   });
   check('(c1) scholar+1 roster: ready, delivery refuses honestly', () => {
     stage([scholarId, v1]);

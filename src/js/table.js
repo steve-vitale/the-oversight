@@ -219,10 +219,25 @@
           // The price: 2 living wave-4 veterans, NEVER the scholar. Pick
           // them in waveKillLog order (first wave-4 kill first — the
           // longest-serving fighters go first), distinct killers only.
+          // ROSTER CHECK (sim-tributeroster-a, 2026-12-19): a payable
+          // veteran must be a living member of THIS village's roster —
+          // the same rule both counters use (ladder.js
+          // countLivingVeterans payable subset, standing.js
+          // livingVeteranIds). Without it, a non-roster foreign ally's
+          // wave-4 kill — which never counts toward readiness — could
+          // be PAID at delivery (seed 283103: "Ivan and Someone walk
+          // out of Haven"; Haven paid a person who never lived there,
+          // and removeVillager on a non-roster vid trivially passed
+          // the off-roster verify below). Whether ally kills should
+          // count anywhere consistently is a steve-call; this aligns
+          // delivery with the counters (nowhere), it does not broaden
+          // ally counting.
           const log = (this.state && this.state.waveKillLog) || [];
+          const rosterNow = ((this.state && this.state.village && this.state.village.roster) || []);
           const seen = [];
           const isLiving = (vid) => {
             if (!vid || vid === this.villagerId) return false;
+            if (rosterNow.indexOf(vid) < 0) return false; // not a villager of this village
             try { const vp = (typeof this.vpOf === 'function') ? this.vpOf(vid) : null; return !!(vp && !vp.dead); }
             catch (e) { return true; }
           };
@@ -236,6 +251,12 @@
           if (typeof this.removeVillager !== 'function') return { ok: false, kind, reason: 'read-error' };
           const names = [];
           for (const vid of seen) {
+            // Record name first (_capVoiceState precedent): the paid
+            // are roster villagers the table asked for "by name" —
+            // displayName's knowledge-gated "A person, maybe 30s" /
+            // "Someone" is the player's ignorance, not the ledger's.
+            const v = ((this.data && this.data.villagers) || []).find(x => x && x.id === vid);
+            if (v && v.name) { names.push(String(v.name).split(' ')[0]); continue; }
             try { names.push(String(this.displayName ? this.displayName(vid) : vid)); } catch (e) { names.push(vid); }
           }
           for (const vid of seen) this.removeVillager(vid, 'tribute');
