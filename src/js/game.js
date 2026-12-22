@@ -353,6 +353,9 @@
       // HAVEN'S WORK (havenWork.js, Steve 2026-12-17): water carriers, the
       // cistern, firewood and mending, worked by people.
       try { this.data.havenWork = await get('haven-work.json'); } catch (e) { console.warn('[havenWork] haven-work.json: ' + (e && e.message)); this.data.havenWork = null; }
+      // THE DARK PULLS (darkPulls.js, proposal part C, 2026-12-18): how
+      // Haven's people weigh the dark acts and the light ones.
+      try { this.data.darkPulls = await get('darkPulls.json'); } catch (e) { console.warn('[darkPulls] darkPulls.json: ' + (e && e.message)); this.data.darkPulls = null; }
       try {
         const S = globalThis.Scattering;
         if (S) S.GODPATHS = godpaths;
