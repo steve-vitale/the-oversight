@@ -1,0 +1,44 @@
+50104 base village-lost:scattered 47 | strong table-downgraded 47 sat d47 (forced) lesser predicted -10 door path:feared | searches 46:-10 47:-10
+50106 base village-lost:scattered 106 | strong village-lost:scattered 106 never sat | searches 
+50112 base table-downgraded 125 | strong table-downgraded 185 sat d185 (forced) full predicted -3 door path:feared | searches 88:-5 111:-4 129:-4 131:-5 149:-4 151:-5 169:-5 171:-6 185:-3
+50113 base table-downgraded 189 | strong table-downgraded 185 sat d185 (forced) lesser predicted -2 door path:feared | searches 185:-2
+50114 base village-lost:scattered 95 | strong table-downgraded 71 sat d71 (forced) lesser predicted -1 door path:feared | searches 67:-1 71:-1
+50120 base table-won 78 | strong table-won 64 sat d64 lesser predicted 0 door path:feared | searches 56:-2 64:0
+50121 base village-lost:scattered 104 | strong village-lost:scattered 104 never sat | searches 
+50122 base table-downgraded 125 | strong table-won 81 sat d81 lesser predicted 0 door path:witness | searches 81:0
+50124 base table-downgraded 125 | strong table-won 104 sat d104 lesser predicted 0 door path:beloved | searches 104:0
+50126 base table-won 109 | strong table-won 45 sat d45 lesser predicted 0 door path:beloved | searches 45:0
+50127 base table-won 113 | strong table-won 87 sat d87 lesser predicted 0 door path:beloved | searches 87:0
+50128 base village-lost:scattered 119 | strong table-downgraded 62 sat d62 (forced) lesser predicted -10 door path:feared | searches 54:-7 60:-15 62:-10
+50129 base table-downgraded 125 | strong table-downgraded 117 sat d117 (forced) full predicted -2 door path:indispensable | searches 72:-1 84:-5 92:-2 99:-8 104:-1 112:-2 117:-2
+50132 base table-downgraded 129 | strong table-downgraded 113 sat d113 (forced) lesser predicted -14 door path:assimilated | searches 108:-12 113:-14
+50134 base table-won 101 | strong table-won 101 sat d101 lesser predicted 0 door path:feared | searches 101:0
+50135 base table-downgraded 129 | strong table-downgraded 92 sat d92 (forced) lesser predicted -2 door path:feared | searches 67:-2 76:-9 91:-2 92:-2
+50136 base table-downgraded 125 | strong table-won 124 sat d124 lesser predicted 0 door path:feared | searches 116:-1 124:0
+50137 base village-lost:scattered 90 | strong table-won 89 sat d89 lesser predicted 0 door path:feared | searches 89:0
+50139 base village-lost:scattered 105 | strong table-downgraded 109 sat d109 (forced) full predicted -2 door path:feared | searches 57:-3 62:-11 63:-6 77:-7 82:-13 83:-7 97:-3 102:-9 103:-3 109:-2
+50140 base table-downgraded 140 | strong table-won 157 sat d157 lesser predicted 0 door path:feared | searches 140:-1 157:0
+50141 base table-downgraded 191 | strong table-won 191 sat d191 (forced) lesser predicted 0 door path:feared | searches 191:0
+50142 base table-downgraded 125 | strong table-won 92 sat d92 lesser predicted 0 door path:beloved | searches 92:0
+50144 base table-downgraded 125 | strong village-lost:scattered 109 never sat | searches 88:-1 108:-1
+50146 base village-lost:scattered 113 | strong village-lost:scattered 113 never sat | searches 
+50148 base table-downgraded 125 | strong table-won 100 sat d100 lesser predicted 0 door path:feared | searches 76:-2 100:0
+50149 base table-won 145 | strong table-won 145 sat d145 lesser predicted 0 door path:feared | searches 145:0
+50151 base village-lost:scattered 113 | strong village-lost:scattered 113 never sat | searches 
+50152 base table-downgraded 125 | strong table-won 143 sat d143 full predicted 0 door path:indispensable | searches 121:-1 122:-2 141:-1 142:-2 143:0
+50153 base table-downgraded 126 | strong table-won 65 sat d65 lesser predicted 0 door path:beloved | searches 65:0
+50160 base table-downgraded 161 | strong table-won 161 sat d161 lesser predicted 0 door path:feared | searches 161:0
+50161 base table-won 83 | strong table-won 72 sat d72 lesser predicted 0 door path:beloved | searches 65:-1 72:0
+50162 base table-won 98 | strong table-downgraded 89 sat d89 (forced) lesser predicted -7 door path:assimilated | searches 57:-1 75:-12 77:-5 89:-7
+50164 base table-won 102 | strong table-won 71 sat d71 lesser predicted 0 door path:beloved | searches 63:-1 66:-9 71:0
+strong: 18/33 won; base on the same seeds 8/33
+{
+  'village-lost -> table-downgraded': 4,
+  'village-lost -> village-lost': 4,
+  'table-downgraded -> table-downgraded': 5,
+  'table-won -> table-won': 7,
+  'table-downgraded -> table-won': 10,
+  'village-lost -> table-won': 1,
+  'table-downgraded -> village-lost': 1,
+  'table-won -> table-downgraded': 1
+}
