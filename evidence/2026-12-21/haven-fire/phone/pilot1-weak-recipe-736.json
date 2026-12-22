@@ -1,0 +1,861 @@
+{
+ "height": 736,
+ "seed": 4242,
+ "prepared": {
+  "key": "scattering-save-v1-gen_3uowwtn-1797909783452",
+  "bearer": "gen_3uowwtn",
+  "lit": false,
+  "fuel": 0,
+  "saidAtNight": [
+   "💧 A woman, maybe 20s is back from the creek with 12L for the hearth to boil.",
+   "You settle into the cold hall. Sleep takes you.",
+   "🔥 The hearth is lit again: cooking, smoking and boiling go on at Haven, and the hall sleeps warm.",
+   "🔥 Haven's upkeep today: A person, maybe 50s, with a gap-toothed grin cut and split wood (+13); A woman, maybe 20s dug at the cistern; A man, maybe 30s worked on a water carrier. A shoulder yoke is ready: a run brings more water. Woodpile: 3 days.",
+   "\"Hey.\" A person, maybe 60s settles near you, not too close. \"Day one. Everyone's pretending they're fine. ...Can we talk? Just talk — like people used to.\" (Talk to A person, maybe 60s.)",
+   "Dawn. You wake rested. (+0 health, energy restored. Your sleeping body burned less — 333 kcal conserved. The hearth is cold. Walls and a roof, no fire.)"
+  ]
+ },
+ "taps": [
+  "button[data-load=\"scattering-save-v1-gen_3uowwtn-1797909783452\"]",
+  "[data-sheetbtn]",
+  "[data-pl=\"stay\"]",
+  "[data-pl=\"counter-more\"]",
+  "swipe",
+  "blocked cook",
+  "[data-pl=\"counter-more\"]",
+  "[data-pl=\"fire\"]",
+  "[data-pl=\"sleep\"]",
+  "[data-pl=\"stay\"]"
+ ],
+ "trace": [
+  {
+   "label": "loaded",
+   "day": 1,
+   "part": 0,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [],
+   "more": false,
+   "says": [
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_3uowwtn-1797909783452\">"
+    },
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+   },
+   "touches": 2,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "cold counter",
+   "day": 1,
+   "part": 0,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [
+    {
+     "verb": "askcook",
+     "label": "Ask someone to cook it",
+     "small": "A man, maybe 40s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 347.46875,
+     "bottom": 403.46875
+    },
+    {
+     "verb": "asksmoke",
+     "label": "Ask someone to smoke it",
+     "small": "A man, maybe 30s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 411.46875,
+     "bottom": 467.46875
+    }
+   ],
+   "more": true,
+   "says": [
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_3uowwtn-1797909783452\">"
+    },
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button>"
+   },
+   "touches": 3,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "cold counter, more",
+   "day": 1,
+   "part": 0,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [
+    {
+     "verb": "askcook",
+     "label": "Ask someone to cook it",
+     "small": "A man, maybe 40s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 289.46875,
+     "bottom": 345.46875
+    },
+    {
+     "verb": "asksmoke",
+     "label": "Ask someone to smoke it",
+     "small": "A man, maybe 30s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 353.46875,
+     "bottom": 409.46875
+    },
+    {
+     "verb": "raw",
+     "label": "Eat raw now",
+     "small": "fast, no time · risky (35% sick) · 900/portion · spoils in 11d",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 417.46875,
+     "bottom": 490.46875
+    },
+    {
+     "verb": "cook",
+     "label": "Cook it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 498.46875,
+     "bottom": 554.46875
+    },
+    {
+     "verb": "smoke",
+     "label": "Smoke it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 562.46875,
+     "bottom": 618.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: by the season",
+     "small": "Meat cooked now, smoked when a hard season is coming",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 626.46875,
+     "bottom": 699.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: cook it",
+     "small": "Meat cooked, to eat soon",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 707.46875,
+     "bottom": 763.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: smoke it",
+     "small": "Meat smoked, to keep",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 771.46875,
+     "bottom": 827.46875
+    }
+   ],
+   "more": true,
+   "says": [
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text left\" data-pl=\"counter-more\">More at the co"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"counter-more\">More at the counter (6)<"
+   },
+   "touches": 4,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "cold cook in view",
+   "day": 1,
+   "part": 0,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [
+    {
+     "verb": "askcook",
+     "label": "Ask someone to cook it",
+     "small": "A man, maybe 40s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 172.46875,
+     "bottom": 228.46875
+    },
+    {
+     "verb": "asksmoke",
+     "label": "Ask someone to smoke it",
+     "small": "A man, maybe 30s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 236.46875,
+     "bottom": 292.46875
+    },
+    {
+     "verb": "raw",
+     "label": "Eat raw now",
+     "small": "fast, no time · risky (35% sick) · 900/portion · spoils in 11d",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 300.46875,
+     "bottom": 373.46875
+    },
+    {
+     "verb": "cook",
+     "label": "Cook it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 381.46875,
+     "bottom": 437.46875
+    },
+    {
+     "verb": "smoke",
+     "label": "Smoke it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 445.46875,
+     "bottom": 501.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: by the season",
+     "small": "Meat cooked now, smoked when a hard season is coming",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 509.46875,
+     "bottom": 582.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: cook it",
+     "small": "Meat cooked, to eat soon",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 590.46875,
+     "bottom": 646.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: smoke it",
+     "small": "Meat smoked, to keep",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 654.46875,
+     "bottom": 710.46875
+    }
+   ],
+   "more": true,
+   "says": [
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text left\" data-pl=\"counter-more\">More at the co"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button type=\"button\" class=\"pl-choice\" data-pl-stash=\"raw\" data-i=\"0\"><span>Eat raw now</"
+   },
+   "touches": 5,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "before blocked tap",
+   "day": 1,
+   "part": 0,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [
+    {
+     "verb": "askcook",
+     "label": "Ask someone to cook it",
+     "small": "A man, maybe 40s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 172.46875,
+     "bottom": 228.46875
+    },
+    {
+     "verb": "asksmoke",
+     "label": "Ask someone to smoke it",
+     "small": "A man, maybe 30s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 236.46875,
+     "bottom": 292.46875
+    },
+    {
+     "verb": "raw",
+     "label": "Eat raw now",
+     "small": "fast, no time · risky (35% sick) · 900/portion · spoils in 11d",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 300.46875,
+     "bottom": 373.46875
+    },
+    {
+     "verb": "cook",
+     "label": "Cook it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 381.46875,
+     "bottom": 437.46875
+    },
+    {
+     "verb": "smoke",
+     "label": "Smoke it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 445.46875,
+     "bottom": 501.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: by the season",
+     "small": "Meat cooked now, smoked when a hard season is coming",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 509.46875,
+     "bottom": 582.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: cook it",
+     "small": "Meat cooked, to eat soon",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 590.46875,
+     "bottom": 646.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: smoke it",
+     "small": "Meat smoked, to keep",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 654.46875,
+     "bottom": 710.46875
+    }
+   ],
+   "more": true,
+   "says": [
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text left\" data-pl=\"counter-more\">More at the co"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button type=\"button\" class=\"pl-choice\" data-pl-stash=\"raw\" data-i=\"0\"><span>Eat raw now</"
+   },
+   "touches": 5,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "after blocked tap",
+   "day": 1,
+   "part": 0,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [
+    {
+     "verb": "askcook",
+     "label": "Ask someone to cook it",
+     "small": "A man, maybe 40s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 172.46875,
+     "bottom": 228.46875
+    },
+    {
+     "verb": "asksmoke",
+     "label": "Ask someone to smoke it",
+     "small": "A man, maybe 30s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 236.46875,
+     "bottom": 292.46875
+    },
+    {
+     "verb": "raw",
+     "label": "Eat raw now",
+     "small": "fast, no time · risky (35% sick) · 900/portion · spoils in 11d",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 300.46875,
+     "bottom": 373.46875
+    },
+    {
+     "verb": "cook",
+     "label": "Cook it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 381.46875,
+     "bottom": 437.46875
+    },
+    {
+     "verb": "smoke",
+     "label": "Smoke it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 445.46875,
+     "bottom": 501.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: by the season",
+     "small": "Meat cooked now, smoked when a hard season is coming",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 509.46875,
+     "bottom": 582.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: cook it",
+     "small": "Meat cooked, to eat soon",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 590.46875,
+     "bottom": 646.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: smoke it",
+     "small": "Meat smoked, to keep",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 654.46875,
+     "bottom": 710.46875
+    }
+   ],
+   "more": true,
+   "says": [
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text left\" data-pl=\"counter-more\">More at the co"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button type=\"button\" class=\"pl-choice dim\" data-pl-stash=\"cook\" data-i=\"0\" disabled=\"\" da"
+   },
+   "touches": 6,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "night",
+   "day": 1,
+   "part": 2,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [],
+   "more": false,
+   "says": [
+    "A man, maybe 30s heads out to forage. \"Back before dark. Probably.\" The pantry won't fill itself.",
+    "A man, maybe 40s walks away from Haven. They don't look back.",
+    "A woman, maybe 30s, with a slouched posture heads out to forage. \"There's food out there. Going to find it.\" The pantry won't fill itself.",
+    "— MIDDAY — Honest work hours. Heat builds.",
+    "💧 A woman, maybe 20s is back from the creek with 12L for the hearth to boil.",
+    "— DUSK — Animals stir again. Shadows lengthen."
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text left\" data-pl=\"counter-more\">More at the co"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text left\" data-pl=\"counter-more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-primary\" data-pl=\"fire\">Go to the fire</button>"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"fire\">Go to the fire</button>"
+   },
+   "touches": 8,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "dawn",
+   "day": 2,
+   "part": 0,
+   "lit": true,
+   "fuel": 7,
+   "quality": "hall",
+   "counter": [],
+   "more": false,
+   "says": [
+    "The fire burns low. 9 new lines in the journal tonight — loudest: Spicebush — named and noted.",
+    "👀 When the others traded stories about Denver, the man in his 30s went quiet in a way that wasn't listening — more like realizing they had nothing true to trade.",
+    "📓 Journal: jotted down what they said (A man, maybe 30s).",
+    "A hard frost tonight. The ground rings hard underfoot.",
+    "Hunger gnaws. The pack is thin — work the green, haul it back, get it named at camp. That's the whole game.",
+    "Dawn. You wake rested. (+0 health, energy restored. Your sleeping body burned less — 333 kcal conserved. The hearth is cold. Walls and a roof, no fire.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text left\" data-pl=\"counter-more\">Fewer</button>"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-primary\" data-pl=\"fire\">Go to the fire</button>"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-primary\" data-pl=\"sleep\">Sleep</button>"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"sleep\">Sleep</button>"
+   },
+   "touches": 9,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "lit counter",
+   "day": 2,
+   "part": 0,
+   "lit": true,
+   "fuel": 7,
+   "quality": "hall",
+   "counter": [
+    {
+     "verb": "cook",
+     "label": "Cook it",
+     "small": "32 ticks · safe · ~720/portion · keeps ~5d",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 347.46875,
+     "bottom": 403.46875
+    },
+    {
+     "verb": "smoke",
+     "label": "Smoke it",
+     "small": "16 ticks · safe · ~684/portion · keeps ~30d",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 411.46875,
+     "bottom": 467.46875
+    }
+   ],
+   "more": true,
+   "says": [
+    "The fire burns low. 9 new lines in the journal tonight — loudest: Spicebush — named and noted.",
+    "👀 When the others traded stories about Denver, the man in his 30s went quiet in a way that wasn't listening — more like realizing they had nothing true to trade.",
+    "📓 Journal: jotted down what they said (A man, maybe 30s).",
+    "A hard frost tonight. The ground rings hard underfoot.",
+    "Hunger gnaws. The pack is thin — work the green, haul it back, get it named at camp. That's the whole game.",
+    "Dawn. You wake rested. (+0 health, energy restored. Your sleeping body burned less — 333 kcal conserved. The hearth is cold. Walls and a roof, no fire.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-primary\" data-pl=\"fire\">Go to the fire</button>"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-primary\" data-pl=\"sleep\">Sleep</button>"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button>"
+   },
+   "touches": 10,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  }
+ ],
+ "errors": [],
+ "failure": null
+}
