@@ -313,3 +313,19 @@ The phone proof was re-run: 390x736 passed with 20 touches and 390x844 with
 17 touches. Both receipts and shots 06-09 are replaced. In this run the
 confront hardened: "They doubt your word; the story has grown in the telling;
 you come on hard".
+
+### quick and goals-eval on the swept numbers (a15bb4c0a6)
+
+quick: 551 passed, 4 failed. The four are the same as before: the three
+stale proofs and test-living-garden-deed-attainment.
+
+goals-eval (`sweep/goals-eval-swept.log.gz`; 136 screen runs plus
+confirmation, exit 0): **no confirmed slip.**
+
+| Goal (policy) | Screen | Confirmation seeds |
+|---|---|---|
+| food-limits (capable) | missed | met (63.7% of resamples) |
+| food-solution-power (playloop) | missed | missed, as in the confirmation baseline |
+
+skills-make-or-break and abilities-make-or-break are met on this screen for
+both policies.
