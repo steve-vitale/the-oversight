@@ -143,7 +143,7 @@ Systems: 172. Reached from the play loop: 72. Classic screens only: 36. Engine o
 | standoff | `standoff.js` | play-loop | 6/10 | 0 |
 | statusEffects | `statusEffects.js` | classic | 0/24 | 4 |
 | systemFeed | `systemFeed.js` | play-loop | 4/8 | 0 |
-| table | `table.js` | play-loop | 4/49 | 0 |
+| table | `table.js` | play-loop | 4/51 | 0 |
 | table-assimilated | `table-assimilated.js` | unwired | 0/0 | 0 |
 | table-beloved | `table-beloved.js` | unwired | 0/0 | 0 |
 | table-defiant | `table-defiant.js` | unwired | 0/0 | 0 |
@@ -159,12 +159,12 @@ Systems: 172. Reached from the play loop: 72. Classic screens only: 36. Engine o
 | timeSettlement | `timeSettlement.js` | classic | 0/3 | 1 |
 | titans | `titans.js` | play-loop | 3/22 | 0 |
 | tools-stashes | `storage.js` | play-loop | 7/41 | 12 |
-| tracks | `tracks.js` | play-loop | 3/26 | 6 |
+| tracks | `tracks.js` | play-loop | 3/39 | 6 |
 | trial-deeds | `trial-deeds.js` | engine | 0/4 | 0 |
 | triggers | `engine/triggers.js` | play-loop | 1/6 | 1 |
 | truth | `truth.js` | engine | 0/13 | 0 |
 | ui | `app.js` | classic | 1/7 | 0 |
-| villageAgency | `villageAgency.js` | play-loop | 7/34 | 0 |
+| villageAgency | `villageAgency.js` | play-loop | 7/35 | 0 |
 | villagePressure | `villagePressure.js` | engine | 0/6 | 0 |
 | villager-agency | `villager-agency.js` | engine | 0/10 | 0 |
 | villager-brain | `villager-brain.js` | play-loop | 1/21 | 0 |
@@ -223,22 +223,22 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | 4. RIVER TRADER | 29139 | play-loop | 3 | 0 | 4 |
 | 5. TRIAL OF THE SYSTEM | 29269 | engine | 0 | 0 | 3 |
 | 6. STORM FRONT | 29412 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 30273 | play-loop | 1 | 4 | 18 |
-| ABILITY LANES | 31179 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 31444 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 31590 | play-loop | 3 | 4 | 58 |
-| THE FEAST BUNDLE | 34322 | play-loop | 2 | 1 | 30 |
-| TURN-BASED GRID COMBAT | 36697 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 38577 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 38635 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 38976 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 39582 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44033 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 44538 | classic | 0 | 6 | 21 |
-| BATCH 3 | 45458 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 45752 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 47019 | play-loop | 2 | 4 | 28 |
-| PHOENIX REWORK | 50736 | play-loop | 7 | 11 | 74 |
+| SYSTEM QUESTS | 30281 | play-loop | 1 | 4 | 18 |
+| ABILITY LANES | 31187 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 31452 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 31598 | play-loop | 3 | 4 | 58 |
+| THE FEAST BUNDLE | 34330 | play-loop | 2 | 1 | 30 |
+| TURN-BASED GRID COMBAT | 36705 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 38585 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 38643 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 38984 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 39590 | play-loop | 4 | 17 | 72 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44050 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 44555 | classic | 0 | 6 | 21 |
+| BATCH 3 | 45475 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 45769 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 47036 | play-loop | 2 | 4 | 29 |
+| PHOENIX REWORK | 50767 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 

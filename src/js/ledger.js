@@ -772,6 +772,11 @@
       // stopping. The choke point for every player death (combat, contest,
       // expedition, pit trap, hunt), so non-combat deaths are no longer silent.
       try { this.audioEvent('playerDeathSting'); } catch (e) {}
+      // A death mid-walk ends the walk to the Table: logged lost (died).
+      try {
+        const T0 = this.tableState ? this.tableState() : null;
+        if (T0 && T0.path && T0.phase && T0.phase !== 'done' && this.tableWalkEnded) this.tableWalkEnded('died');
+      } catch (e) { console.warn('[loss] table walk', e); }
       // THE JOINED VILLAGE IS THE STORY (Steve 2026-11-15): a bearer who was
       // voted in at another fire belongs to it. Saves from before adoption
       // existed can still hold a voted-in join on the old village object;
@@ -862,7 +867,12 @@
       // grief / gossip / funeral / audio gate in registerDeath behaves
       // exactly as before — the flag rides ONLY into the tele() record.
       try {
-        const rc = this.registerDeath({ kind: 'villager', villagerId: oldId, name: oldName, mx: s.mx, my: s.my, cause: cause || 'the wild', killerId: null, items: gearPack, player: true });
+        // KILL XP (2026-12-18): a person's blow that felled the bearer today
+        // (tbDamage keeps it) names the killer, who takes the harvest.
+        const _fell = this._bearerFellTo;
+        this._bearerFellTo = null;
+        const _killer = (_fell && _fell.id && _fell.id !== oldId && _fell.day === (s.day || 0)) ? _fell.id : null;
+        const rc = this.registerDeath({ kind: 'villager', villagerId: oldId, name: oldName, mx: s.mx, my: s.my, cause: cause || 'the wild', killerId: _killer, seenBy: _killer ? (_fell.seenBy || []) : undefined, items: gearPack, player: true });
         if (rc && rc.id) {
           v.pendingBurials = v.pendingBurials || [];
           v.pendingBurials.push({ corpseId: rc.id, villagerId: oldId, name: oldName, day: s.day || 0 });

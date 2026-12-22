@@ -29783,13 +29783,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // WOOD (Steve: every forageable has some use, even if minor):
             // pines and other trees with no food species still give deadfall —
             // branches for the fire, bark fiber for cordage. Never a dead end.
-            if (c === 'tree' || c === 'bigtree') {
+            if ((c === 'tree' || c === 'bigtree') && !(opts && opts.knownOnly)) {
               harvested.push({ x: cx, y: cy, cell: c, wood: true });
             }
             continue;
           }
           const plant = this.data.plants.find(pp => pp.id === pid);
           if (!plant) continue;
+          // KNOWN GREENS ONLY (Steve's Q5 (c), 2026-12-18: "what to take",
+          // known foods only, the stay's second choice): the sweep takes only
+          // what you know is food and leaves the rest standing: a species you
+          // know, a bush you have recognized, nothing marked avoid. No wood.
+          if (opts && opts.knownOnly) {
+            const known = this.plantKnown(pid) && (c !== 'bush' || (t.bushNotes || {})[dk] === pid) && plant.edibility !== 'avoid';
+            if (!known) continue;
+          }
           harvested.push({ x: cx, y: cy, cell: c, plantId: pid, plant });
         }
         if (!harvested.length) {
@@ -42678,9 +42686,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (t.kind === 'monster' && t.mdef && t.mdef.snake && t.snakeId) {
           this.tbSnakeSplit(t);
         }
-        if (t.kind === 'player') this.say('You go down.');
+        // KILL XP (2026-12-18): the person whose blow it was, if a person
+        // (tbPersonOf), is the killer registerDeath pays (tracks.js harvestKill).
+        const _byPerson = this.tbPersonOf ? this.tbPersonOf(sourceKey, sourceLabel) : null;
+        if (t.kind === 'player') {
+          this.say('You go down.');
+          // the bearer's death is registered later (playerDeath); the hand is kept for it
+          this._bearerFellTo = _byPerson && _byPerson !== this.villagerId ? { id: _byPerson, day: (this.state.scholar || {}).day || 0, seenBy: this.fightWitnesses(this.villagerId) } : null;
+        }
         else if (t.kind === 'villager') { this.say(`☠ ${t.name} falls.`); this.tbVillagerFalls(t);
-          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) {} }
+          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) {} }
         else if (t.kind === 'ally') {
           // ALLIED FACE FALLS (2026-10-13): person-honoring, never the
           // monster branch's loot glint. Haven's own go through
@@ -42690,7 +42705,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // keeps them in the Callback's face pool — they were people.
           this.say(`☠ ${t.name} falls.`);
           if (t.villageId === 'haven' && t.villagerId) this.tbVillagerFalls(t);
-          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) {}
+          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) {}
         }
         else if (t.kind === 'hostile') {
           // KILLING A PERSON: the text depends on who they were and why.
@@ -42736,7 +42751,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             }
             this.villageEvent('murder', { victim: t.villagerId, witnessed: wit > 0 });
           } catch (e) {}
-          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) {}
+          // harvestBy: the hand that struck (an ally's blow is the ally's harvest);
+          // justified: they came at you first (the self-defense price).
+          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) {}
         }
         else {
           // STRIKEFALL (sim-strikefall-a 2026-11-13, finding #2303): the
@@ -49869,6 +49886,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // Everything else still falls back to 'the arena' unchanged.
     // All death records (registerDeath, fallen, lineage, telemetry,
     // death line) derive from this one argument, so they agree.
+    // tbPersonOf(sourceKey, sourceLabel) -> the person id whose blow it was:
+    // the bearer for the player's key (or the player strike's 'you' label),
+    // a fighter's villagerId for a villager, ally or human hostile; null for
+    // a monster, an alien persona or no source.
+    tbPersonOf(sourceKey, sourceLabel) {
+      try {
+        if (sourceKey === 'p' || sourceKey === 'player' || (sourceKey == null && sourceLabel === 'you')) return this.villagerId || null;
+        if (!sourceKey) return null;
+        const o = this.tbFighter ? this.tbFighter(sourceKey) : null;
+        if (!o || o.alienPid || !o.villagerId) return null;
+        if (o.kind === 'villager' || o.kind === 'ally' || o.kind === 'hostile') return o.villagerId;
+      } catch (e) { console.warn('[tracks] tbPersonOf', e); }
+      return null;
+    },
     tbFightDeathCause(f) {
       try {
         if (this.state && this.state.arenaContest) return 'the arena';

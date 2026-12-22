@@ -82,3 +82,4 @@ manual. The fun is the role, not a power trip.
 - 2026-10-09: system created (Steve-directed). Trembles added to DISEASES.md
   mundane pool. `cannibal_frenzy` ability reworked from free-calorie button
   into a real-pipeline shortcut.
+- 2026-12-18: killing a person now pays (Steve's idea, PRESSURE-PROPOSAL.md C.1: the killer takes a large share of the victim's track XP, half by sim; tracks.json killHarvest, tracks.js harvestKill). Murder now has a corruption price on the killer, player or villager: 12 for a chosen killing, 4 for a justified one, +3 for each earlier killing up to +30 (the slope, as with cannibalism). Each person who saw it dreads the killer (+25) and their bond with the killer drops 12. A seen villager killing opens a murder case. Villagers weigh the harvest against this price by temperament, malice, hunger and the village's norm (harvestPull), with no roll. Red Hunger and Dread are tagged dark; the System leans them to anyone who chose to kill.

@@ -29,6 +29,8 @@
 //   - tableDoorFinalLine(surface, pathId, beat, beatsTotal, choiceId) — sitter answers opening/choice/finale templates in temperament (DOORFINAL default ON, =0 exact old, sim-doorfinal-a)
 //   - tableChoose(choiceId)
 //   - tableFail(reason)
+//   - tableWalkEnded(outcome) -> logs the walk's end once per sitting: {who, road, path, outcome, day, seat, branch} into state.tableWalks; called from tableSettle (won / downgraded / rockbottom) and ledger.js playerDeath (died) (Lead 2026-12-18, the goal dark-side-tempts)
+//   - tableWalkLog() -> [{road, path, outcome, who, day, seat, branch}] every walk to the Table that ended (the bearer or the seat taker who sat for them). Side-effect free
 //   - tableDowngradePick(pathId)
 //   - tableResolveFinal(choiceId)
 //   - tablePrompt(html, options, frame)
@@ -1256,6 +1258,7 @@
       T = T || this.tableState();
       const lost = ((T.failedDoors || []).length > 0) || !!rockBottom;
       T.result = rockBottom ? 'rockbottom' : (lost ? 'downgraded' : 'won');
+      try { this.tableWalkEnded(T.result); } catch (e) { console.warn('table walk log', e); }
       T.phase = 'done';
       try { this.progState().tableWaiting = false; } catch (e) { console.warn('table settle', e); }
       this.over = true; this.won = !lost;
@@ -1604,6 +1607,8 @@
       // A new sitting: no door has failed yet (the downgrade cycle-breaker
       // in tableFail tracks per-sitting failures here).
       T.failedDoors = [];
+      // the walk log writes once per sitting (tableWalkEnded)
+      T.walkLogged = false;
 
       // ENDINGS BY BUILD (Steve 2026-10-14): "The ending you can win is set
       // as you enter the table." The build half of the ending key locks
@@ -2588,6 +2593,26 @@
     // A failed challenge resolves the story — a lesser frame, tribute
     // paid, people lost — never a run deletion. The table offers the
     // remaining earned paths, weakened. The player picks.
+    // TABLE WALK LOG (Lead 2026-12-18, for w5's goal dark-side-tempts: both
+    // the light and the dark walk must be losable). One entry per sitting
+    // that ended: who sat (the bearer or the seat taker), the road they
+    // walked it on (tracks.js roadOf, by cause), the door, and how it ended.
+    tableWalkEnded(outcome) {
+      const T = this.tableState();
+      if (!T || !T.path || T.walkLogged) return null;
+      T.walkLogged = true;
+      const who = (T.seatTaker && T.seatTaker.id) || this.villagerId || null;
+      const e = {
+        who, road: this.roadOf ? this.roadOf(who) : 'light', path: T.path, outcome: String(outcome || 'ended'),
+        day: ((this.state.scholar || {}).day) || 0, seat: T.seat || null, branch: T.branch || null,
+      };
+      (this.state.tableWalks = this.state.tableWalks || []).push(e);
+      try { this.tele('table_walk', e); } catch (err) { console.warn('table walk tele', err); }
+      return e;
+    },
+    tableWalkLog() {
+      return ((this.state && this.state.tableWalks) || []).map(e => Object.assign({}, e));
+    },
     tableFail(reason) {
       const T = this.tableState();
       const def = pathDef(T.path);
