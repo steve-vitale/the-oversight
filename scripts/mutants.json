@@ -13576,6 +13576,32 @@
      "cmd": "scripts/test-capable-table-effects.js"
     }
    ]
+  },
+  {
+   "id": "instruments-playloop-people-stale-rows",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (w13's r4 audit, 112 no-change presses): after a press, each person's card rows are read again (a shared story spent on A leaves B no Confront)",
+   "file": "scripts/policies/playloop.js",
+   "find": "    const p = (stale || !pressed) ? p0 : (P.havenPeople() || []).find(x => x.vid === p0.vid);",
+   "replace": "    const p = p0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-people-reread.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-people-press-unmarked",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (w13's r4 audit, 112 no-change presses): a press marks the card as changed, so the next person is read again",
+   "file": "scripts/policies/playloop.js",
+   "find": "const r = P.havenPersonDo(p.vid, id, arg); pressed = true;",
+   "replace": "const r = P.havenPersonDo(p.vid, id, arg);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-people-reread.js"
+    }
+   ]
   }
  ]
 }

@@ -1911,10 +1911,21 @@ function people(P, ctx, days) {
   const quiet = ppl.filter(p => !who.includes(p)).sort((a, b) => (seenDay[a.vid] || 0) - (seenDay[b.vid] || 0))[0];
   if (quiet) who.push(quiet);
   for (const p of who) seenDay[p.vid] = (P.st().scholar || {}).day || 0;
-  for (const p of who) {
-    const acts = p.acts.filter(a => a.ok !== false);
+  // A press can change another person's card (w13's r4 audit: confronting A
+  // spends a story A and B both know, and B's Confront row is gone; 112
+  // presses a player could not make). Each person's rows are read again
+  // from the card after any press, as the screen redraws. PL_PEOPLE_STALE=1
+  // is the old bot, which acted on the first read.
+  const stale = process.env.PL_PEOPLE_STALE === '1';
+  let pressed = false;
+  for (const p0 of who) {
+    const p = (stale || !pressed) ? p0 : (P.havenPeople() || []).find(x => x.vid === p0.vid);
+    if (!p) { bump(ctx, 'plPersonGone'); continue; }
+    if (p !== p0) bump(ctx, 'plPersonReread');
+    let acts = p.acts.filter(a => a.ok !== false);
     const has = id => acts.find(a => a.id === id);
-    const act = (id, arg) => { const r = P.havenPersonDo(p.vid, id, arg); bump(ctx, 'plPerson_' + id); if (r && r.ok) bump(ctx, 'plPersonOk_' + id); return r; };
+    const reread = () => { if (stale) return; const q = (P.havenPeople() || []).find(x => x.vid === p.vid); acts = q ? q.acts.filter(a => a.ok !== false) : []; };
+    const act = (id, arg) => { const r = P.havenPersonDo(p.vid, id, arg); pressed = true; bump(ctx, 'plPerson_' + id); if (r && r.ok) bump(ctx, 'plPersonOk_' + id); return r; };
     if (has('comfort')) { const o = (has('comfort').opts || [])[0]; act('comfort', o && o.id); }
     else if (has('amends')) act('amends');
     else if (has('errand')) act('errand');
@@ -1923,7 +1934,8 @@ function people(P, ctx, days) {
       const r = act('usename');
       if (r && r.naming) act('usename', USE_NAMES[String(p.vid).split('').reduce((h, ch) => h + ch.charCodeAt(0), 0) % USE_NAMES.length]);
     } else if (has('confront')) act('confront');
-    else talk(P, ctx, p.vid);
+    else { talk(P, ctx, p.vid); pressed = true; }
+    reread();
     // Food for someone hungry when the pantry is deep; a hand with food when
     // it is short (the People row shows who is hungry, the meter the pantry).
     const hungry = (((P.st().village || {}).needs || {})[p.vid] || {}).hunger >= 40;
