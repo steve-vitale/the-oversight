@@ -1352,8 +1352,8 @@ The wording of the option is the lead's; the choice is Steve's.
 - `lateKills` becomes "the late war answered": each wave-4/5 threat Haven ended
   without loss, by a kill, a raid driven off with a neighbour's help, or an
   apex crisis turned by a runner. Wave 5 still doubles.
-- The full seat's "all wave bars (5/5/4/3/2 distinct fought)" is the same
-  question at the seat; it follows the same rule (a wave answered by a deed
-  counts as met), set by sim.
+- Lead's reading, to confirm with Steve when the form is shown: the full
+  seat's "all wave bars (5/5/4/3/2 distinct fought)" is the same question at
+  the seat, so a wave answered by a deed would count as met there too.
 - No threshold or bar moves to make it pass; points per deed are set by sim on
   non-goal seeds.
