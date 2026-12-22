@@ -7,6 +7,7 @@
 //   - doAction(actionId)
 //   - sleep()
 //   - eat()
+//   - settleBodyCaps() -> after the ability set changes, health and belly are held to the caps they now have
 //   - eatOne(idx)
 //   - hurtFromStarvation(personId, damage) -> unmitigated NPC meal/famine damage, personal refusals and one death announcement
 //   - hostFeast(opts) -> feast report (feast ritual: guest list, real pantry cost, quality formula, broadcast beats, grantFeastBuff contract)
@@ -166,6 +167,16 @@
   // The same six reserved cells serve plot interactions and door placement.
   const havenGardenIndex = (x, y) => x < 3 || x > 5 || y < 0 || y > 2 ? -1 : y === 0 ? 6 + x - 3 : (y - 1) * 3 + x - 3;
   const DAY_PARTS = ['dawn', 'midday', 'dusk', 'night'];
+  // Standing asks with a once-a-day shape (resolveAssignments): a hunt's stalk, the racks, the garden's keeping.
+  const STANDING_ONCE_A_DAY = ['hunt', 'cook', 'garden'];
+  // OBEY_REFUSE: obedienceReluctance at which a resident turns down a favour
+  // (dice census #8, 2026-12-17). 15 = a neutral temperament at trust 25, a
+  // prickly one at trust 33, a warm one at trust 17 (below the trust-20 gate).
+  const OBEY_REFUSE = 15;
+  // THEFT_SPEAK: theftNerve a witness needs to call your take out loud
+  // (dice census #8). 0 = a neutral temperament at trust 10 speaks; a
+  // cautious one speaks only if hungry; trust 50 quiets a steady one.
+  const THEFT_SPEAK = 0;
   const DAY_PART_HINT = {
     dawn: 'The world wakes. Animals are active.',
     midday: 'Honest work hours. Heat builds.',
@@ -1796,13 +1807,53 @@
     // species and they know it by sight; the village learns what its curious
     // members stare at. Teaching stays the fast path. Called from the assigned
     // forage resolution AND the ambient villageLives loop (policy-independent).
-    villagerCuriousExamine(vid) {
+    // foragerBringsSample(vid): a forager home from the land (you are at
+    // Haven) brings you a sample of a plant they know and your book lacks
+    // (the first such, by their own knowledge), or, knowing nothing new to
+    // you, says where a plant they know is holding. Moved from villageLives'
+    // roll (sense review 2026-12-17 #13): it follows a real forage trip.
+    // Returns the plant id given, or null.
+    foragerBringsSample(vid) {
+      const codex = ((this.state.codex || {}).plants) || {};
+      let known = [];
+      try { known = (typeof this.plantsKnownBy === 'function') ? (this.plantsKnownBy(vid) || []) : []; } catch (e) { console.warn('[forage] sample known', e); known = []; }
+      const first = this.displayName(vid);
+      const fresh = known.filter(pid => !codex[pid]);
+      for (const pid of fresh) {
+        // TEACH SOURCE HONESTY (longsim knowledge 2026-10-11): 'sample',
+        // teacher name in teacherName.
+        if (this.identifyPlant(pid, 'sample', first)) {
+          this.say(`${first} brought you a sample. The ${this.journalName()} grows.`);
+          return pid;
+        }
+      }
+      if (!known.length) return null;
+      // DISCOVERY ECHO (journey-scale-r2 2026-10-14): a known plant holding
+      // on the land, named by what you know (plantDisplayName). Which plant
+      // and which words follow the day and the person, not a roll.
+      const sid = String(vid) + ':' + (((this.state.scholar || {}).day) || 0);
+      let h = 0;
+      for (let i = 0; i < sid.length; i++) h = ((h << 5) - h + sid.charCodeAt(i)) | 0;
+      h = Math.abs(h);
+      const pn = this.plantDisplayName(known[h % known.length]);
+      const holds = [
+        `"${pn} is coming back thick on the damp slope. Not new — but it's holding."`,
+        `"Walked past a good stand of ${String(pn).toLowerCase()}. Worth remembering where."`,
+        `"The ${String(pn).toLowerCase()} patch is fruiting again. Somebody should get out there."`,
+      ];
+      this.say(`${first}: ${holds[Math.floor(h / 7) % holds.length]}`);
+      return null;
+    },
+    villagerCuriousExamine(vid, opts) {
       const v = this.state.village;
       if (!v || !vid) return;
       let personC = null;
       try { personC = this.getPerson ? this.getPerson(vid) : null; } catch (e) {}
       const curC = personC && personC.personality && personC.personality.curiosity;
-      if (!(curC === 'curious' || curC === 'hungry-to-learn')) return;
+      // opts.working: a forager back from the land looks at what grew
+      // there whatever their curiosity (sense review #13: working the land
+      // teaches); otherwise only the curious stop to look.
+      if (!(curC === 'curious' || curC === 'hungry-to-learn') && !(opts && opts.working)) return;
       if (!(this.data.plants || []).length) return;
       v.fieldNotes = v.fieldNotes || {};
       v.sharedKnowledge = v.sharedKnowledge || {};
@@ -6632,11 +6683,34 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         ];
         return { ok: false, reason: lines[Math.floor(Math.random() * lines.length)] };
       }
-      // the reluctant roll is for asking favors; food work is an offer, not an ask.
-      if (!isFoodWork && trust < 40 && Math.random() < 0.4) {
+      // the reluctant answer is for asking favors; food work is an offer, not an ask.
+      if (!isFoodWork && trust < 40 && this.obedienceReluctance(vid, trust, taskId) >= OBEY_REFUSE) {
         return { ok: false, reason: `${first} hesitates, then backs off. "Not today. Sorry." (Low trust — reluctant.)` };
       }
       return { ok: true, trust };
+    },
+    // obedienceReluctance(vid, trust, taskId): NO COIN (dice census #8,
+    // 2026-12-17; was a 40% refusal under trust 40). How much this person
+    // does not want to do your favour today: the trust you have not earned
+    // (40 - trust), their temperament, what they hold against you
+    // (grievanceBetween: grievances, feuds, crimes), an empty belly, fear
+    // when the work is dangerous, and how many favours you already asked of
+    // them today. checkObedience refuses at OBEY_REFUSE.
+    obedienceReluctance(vid, trust, taskId) {
+      const t = this.npcTemper(vid);
+      let r = Math.max(0, 40 - trust);
+      if (t === 'prickly' || t === 'restless' || t === 'intense' || t === 'withdrawn' || t === 'sardonic') r += 8;
+      if (t === 'warm' || t === 'earnest' || t === 'gentle' || t === 'steady') r -= 8;
+      try { r += Math.min(20, (this.grievanceBetween ? this.grievanceBetween(vid, this.villagerId) : 0) / 2); } catch (e) { console.warn('[obey] grievance', e); }
+      const n = (this.npcNeeds && this.npcNeeds(vid)) || {};
+      if ((n.hunger || 0) > 70) r += 5;
+      if ((n.fear || 0) > 70 && (taskId === 'patrol' || taskId === 'hunt' || taskId === 'scout')) r += 8;
+      const v = this.state.village;
+      const day = (this.state.scholar || {}).day || 0;
+      v.asksToday = (v.asksToday && v.asksToday.day === day) ? v.asksToday : { day, n: {} };
+      r += 5 * (v.asksToday.n[vid] || 0);
+      v.asksToday.n[vid] = (v.asksToday.n[vid] || 0) + 1;
+      return r;
     },
 
     trustTaskMult(vid) {
@@ -6676,6 +6750,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (vid === this.villagerId) { this.say("You're the leader. Lead."); return null; }
       const tasks = this.delegateTasks();
       if (!tasks[task]) return null;
+      // STANDING ASKS (w13 2026-12-18, lead: "an ask stands until the player
+      // changes it, the person refuses, or they can't"): asking again for
+      // what they already do is not a new ask (no second obedience check, no
+      // second order seen by the village).
+      if (task !== 'rest' && ((v.assignments || {})[vid] || {}).task === task) {
+        this.say(`${this.displayName(vid)} is already on it: ${tasks[task].name.toLowerCase()}, each day, until you say otherwise.`);
+        return { ok: true, standing: true };
+      }
       const vp = (this.data.villagers || []).find(x => x.id === vid)
         /* unified: getPerson */ || {};
       const first = this.displayName(vid);
@@ -6728,14 +6810,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           }
         }
       } catch (e) {}
-      v.assignments[vid] = { task, assignedDay: this.state.scholar.day, assignedPart: this.dayPart, via, buddy: (opts && opts.buddy) || null };
+      // A garden ask is the garden's keeping (w9 2026-12-18): the keeper works
+      // the beds once a day on days with garden work (gardenKeeperTurn), and
+      // their other food work otherwise, so it is not a second garden system.
+      if (task === 'garden') {
+        delete v.assignments[vid];
+        v.gardenKeeper = vid; v.gardenKeeperDeclined = false;
+        this.notePlaystyle('leader');
+        this.say(`📋 ${first} — 🌱 keeps the garden behind the hall: the beds once a day when they need it, until you say otherwise.`);
+        this.observe('order', { target: vid, task });
+        this.leadershipFriction(vid, task);
+        this.save();
+        this.socialTick(vid);
+        return { ok: true, keeper: true };
+      }
+      v.assignments[vid] = { task, assignedDay: this.state.scholar.day, assignedPart: this.dayPart, via, buddy: (opts && opts.buddy) || null, standing: true };
       // THE GAME NOTICES: leadership is a playstyle axis.
       this.notePlaystyle('leader');
       this.notePlaystyle('social');
       const comp = this.villagerCompetence(vid, task);
       const compNote = comp >= 1.3 ? ' (a natural — good pick)' : comp <= 0.8 ? ' (not their strength...) ' : '';
       const eager = (ob.trust >= 70) ? ` ${first} nods eagerly.` : '';
-      this.say(`📋 ${first} — ${tasks[task].icon} ${tasks[task].name}.${compNote}${eager} They'll report back by next part.`);
+      this.say(`📋 ${first} — ${tasks[task].icon} ${tasks[task].name}.${compNote}${eager} Each day, until you say otherwise.`);
       // THE VILLAGE WATCHES: ordering people around is observed, and
       // contenders push back. Nothing you do is neutral.
       this.observe('order', { target: vid, task });
@@ -6789,6 +6885,31 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // resolve all assignments at end of day-part. Each assigned villager
     // executes. Results reported. Danger is real.
+    // standingAskDue(a): is this standing ask worked this part turn? Each
+    // part, once (a part key); hunt, cook and garden once a day, at the turn
+    // into night.
+    // watchPosted(): who will stand watch this part (w5 2026-12-18): a
+    // posted patrol or the patrol lead, at home (not out on a trip of their
+    // own), not sheltered, fit for the treeline (40 HP, the fitness gate) and
+    // trusting enough to do it (20, the obedience gate). The nightfall line
+    // reads it; resolveAssignments drops the rest from the work the same way.
+    watchPosted() {
+      const v = this.state.village || {}, asg = v.assignments || {}, roster = v.roster || [];
+      const ids = Object.keys(asg).filter(id => (asg[id] || {}).task === 'patrol');
+      const lead = (v.taskLeads || {}).patrol;
+      if (lead && !asg[lead] && !ids.includes(lead)) ids.push(lead);
+      return ids.filter(id => id !== this.villagerId && roster.includes(id) && !(v.away || {})[id]
+        && !((this.vpOf && this.vpOf(id)) || {}).dead
+        && !(this.isSheltered && this.isSheltered(id))
+        && ((v.health || {})[id] == null ? 100 : v.health[id]) >= 40
+        && (((v.trust || {})[id]) || 10) >= 20);
+    },
+    standingAskDue(a) {
+      if (!a) return false;
+      const today = (this.state.scholar || {}).day || 0;
+      if (STANDING_ONCE_A_DAY.includes(a.task)) return this.dayPart >= 2 && a.lastDay !== today;
+      return a.lastPart !== today * 4 + (this.dayPart || 0);
+    },
     resolveAssignments() {
       const v = this.state.village;
       // Green hands first (strongest magic casts), then the caretaker's day.
@@ -6803,9 +6924,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // are deleted from assignments as they resolve).
       try {
         const asg0 = v.assignments || {};
+        // The crew is out together on the turns their standing asks are
+        // worked (below: each part, a hunt once a day).
         this._outdoorCrew = Object.keys(asg0).filter(rid =>
-          ['patrol', 'scout', 'hunt', 'forage'].includes((asg0[rid] || {}).task));
+          ['patrol', 'scout', 'hunt', 'forage'].includes((asg0[rid] || {}).task) && this.standingAskDue(asg0[rid]));
       } catch (e) { this._outdoorCrew = []; }
+      // THE PARTIAL MUSTER (shelter.js musterPlan, 2026-12-17): who of the
+      // sheltered works this part — hall work, the yard in pairs, and crews
+      // who choose to walk out. null when Haven is not mustered.
+      let musterWork = null;
+      try {
+        if (v.shelterMustered && this.musterPlan) {
+          const pairs = [];
+          for (const [task, leadVid] of Object.entries(v.taskLeads || {})) if (!(v.assignments || {})[leadVid]) pairs.push([leadVid, task]);
+          for (const [rid, a] of Object.entries(v.assignments || {})) pairs.push([rid, (a || {}).task]);
+          const plan = this.musterPlan(pairs);
+          musterWork = plan ? plan.work : null;
+        }
+      } catch (e) { console.warn('[shelter] muster plan', e && e.message); }
+      const shelteredIdle = (id) => !!(this.isSheltered && this.isSheltered(id)) && !(musterWork && musterWork.has(id));
+      // THE NIGHT WATCH (w5 2026-12-18; Lead from canon: "a posted watch sees
+      // most"): the night part resolves here, before the dawn that judges the
+      // night's thefts and threats (corruption.js psychoViolenceTick,
+      // onWatchIds). Who stood the night watch is kept: whoever actually
+      // walked the night's patrol (resolveOneAssignment, a posted patrol or
+      // the patrol lead). One posted but out on a trip of their own, too
+      // hurt, refusing or sheltered did not stand it.
+      this._nightPatrol = (this.dayPart || 0) === 3 ? [] : null;
       // TASK LEADS: domains you yielded run themselves. The lead works their
       // domain every part — building their own power base, on your behalf.
       // That's the trade you made.
@@ -6815,7 +6960,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!(v.roster || []).includes(leadVid)) { delete v.taskLeads[task]; continue; }
         if ((v.assignments || {})[leadVid]) continue;
         // SHELTER (2026-10-16): a mustered lead is inside, not working their domain.
-        if (this.isSheltered && this.isSheltered(leadVid)) continue;
+        if (shelteredIdle(leadVid)) continue;
         try { this.resolveOneAssignment(leadVid, { task }); } catch (e) {}
       }
       const asg = v.assignments || {};
@@ -6824,14 +6969,36 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // +1 per pair per part on the same outdoor task — this is how
       // newcomers earn their place beside veterans, not in front of them.
       try { if (this.noteCrewTogether) this.noteCrewTogether(this._outdoorCrew || []); } catch (e) {}
+      // STANDING ASKS (w13 2026-12-18, agreed with w9): an ask is the
+      // person's work each day until the player changes it (assignTask), the
+      // person refuses (their trust under the task's gate, a cause, never a
+      // roll) or they can't (gone, or too hurt for outdoor work). The brain
+      // binds them to it all day (villager-brain assignFeedCandFor), so it
+      // is worked each part, a part of work at the rate the per-part asks
+      // always had; work with a once-a-day shape (a hunt's stalk, the racks,
+      // the garden's keeping) once, at the turn into night. A part they
+      // spend out on a trip of their own is not worked here (that trip is
+      // the part's work, and it brings its own haul home); a once-a-day ask
+      // is not worked on a day they did that task as their own objective
+      // (v.workedToday, stamped when they commit to it: a hunt's stalk once).
+      // (Once a day for everything left Haven short: wood for the hearth's
+      // boiling and water came in at a third of the rate, and in the 16-seed
+      // panel the capable bearer was under 15% water on 39% of days against
+      // 16%. Skipping the whole day after one own water run still brought
+      // about half the water: one run is one carry.)
+      const today = this.state.scholar.day || 0;
+      const partKey = today * 4 + (this.dayPart || 0);
+      let workedN = 0;
       for (const vid of ids) {
         const a = asg[vid];
         // must be alive and still in roster
         if (!(v.roster || []).includes(vid)) { delete asg[vid]; continue; }
-        // SHELTER (2026-10-16): mustered villagers are inside, not working.
+        if (!this.standingAskDue(a)) continue;
+        // SHELTER (2026-10-16): mustered villagers are inside, not working —
+        // except whom the partial muster puts to work (musterWork above).
         // The assignment is KEPT (not deleted) — they resume it on release.
         // This is the verb's honest cost: shelter trades production for lives.
-        if (this.isSheltered && this.isSheltered(vid)) continue;
+        if (shelteredIdle(vid)) continue;
         // PARTY-BOND (2026-10-12): fitness gate at resolution too — wounds
         // happen mid-part, and task leads assign themselves. Under 40 HP,
         // outdoor work becomes rest. Honest, narrated.
@@ -6840,13 +7007,31 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (_outdoor2.indexOf(a.task) >= 0) {
             var _hp2 = ((v.health || {})[vid] !== undefined) ? v.health[vid] : 100;
             if (_hp2 < 40) {
-              this.say(`${this.displayName(vid)} is in no shape for the treeline (${Math.max(0, Math.round(_hp2))} HP) — they rest at Haven instead.`);
+              this.say(`${this.displayName(vid)} is in no shape for the treeline (${Math.max(0, Math.round(_hp2))} HP) — they rest at Haven instead, and stop the ${((this.delegateTasks()[a.task] || {}).name || a.task).toLowerCase()} until you ask again.`);
               delete asg[vid]; continue;
             }
           }
-        } catch (e2) {}
-        try { this.resolveOneAssignment(vid, a); } catch (e) { delete asg[vid]; }
-        delete asg[vid]; // one part per assignment — reassign to continue
+        } catch (e2) { console.warn('[assign] fitness', e2); }
+        // They refuse: trust fell under what the task asks (checkObedience's
+        // gate: food work 10, the rest 20).
+        const trustNow = ((v.trust || {})[vid]) || 10;
+        if (trustNow < ((a.task === 'fish' || a.task === 'garden') ? 10 : 20)) {
+          this.say(`${this.displayName(vid)} stops the ${((this.delegateTasks()[a.task] || {}).name || a.task).toLowerCase()}: "I'm not doing that for you any more." (Trust too low.)`);
+          delete asg[vid]; continue;
+        }
+        const wt = (v.workedToday || {})[vid];
+        if (STANDING_ONCE_A_DAY.includes(a.task) && wt && wt.day === today && wt.task === a.task) { if (a.lastDay !== today) workedN++; a.lastDay = today; a.lastPart = partKey; continue; }
+        if ((v.away || {})[vid]) continue; // out on a trip of their own: that is the part's work
+        // A copy: the resolver may redirect the day's work (prodThrottle),
+        // which must not rewrite the standing ask.
+        try { this.resolveOneAssignment(vid, Object.assign({}, a)); } catch (e) { console.warn('[assign] resolve', e); delete asg[vid]; continue; }
+        a.lastDay = today; a.lastPart = partKey;
+        workedN++;
+        if (a.task === 'cook') (v.homeCookDay = v.homeCookDay || {})[vid] = today;
+      }
+      if (this._nightPatrol) {
+        v.nightWatch = { day: (this.state.scholar || {}).day || 1, ids: this._nightPatrol.slice() };
+        this._nightPatrol = null;
       }
       // CHALLENGES AGE: ignore a contender's confrontation and they stop
       // asking. After ~2 days they just TAKE the domain. Agendas don't wait.
@@ -6874,7 +7059,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.spreadPlantKnowledge(); } catch (e) {}
       // PROMISES: doing the work counts. If you promised to help someone's
       // goal and tasks got done, that's keeping your word.
-      if (ids.length) try { this.checkPromises('task'); } catch (e) {}
+      if (workedN) try { this.checkPromises('task'); } catch (e) {}
     },
 
     // GRANT-RATE DIAL (establishment r128 2026-11-10): the first rung at
@@ -6952,17 +7137,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!best) {
         return { kcal: 0, msg: `🏹 ${first} works the grounds all day — the wild is hunted out. Nothing to bring home. The village needs new ground.` };
       }
-      // pick the animal, weighted by what's actually there
+      // THE ANIMAL, BY WHAT IS THERE (w9 2026-12-18; Steve 2026-12-17: "ver
+      // few things in this should be 'dice3 driven"): the hunter works the
+      // commonest game on that ground, as a hunter on a trip does
+      // (foodStore.js takeGameNear); a tie goes to the id's order. No draw.
       let animal = null, aid = null;
       try {
-        const bag = [];
-        for (const id of best.preyIds) {
-          const n = Math.min(6, best.wl[id] || 0);
-          for (let i = 0; i < n; i++) bag.push(id);
+        for (const id of best.preyIds.slice().sort()) {
+          const a = (this.data.animals || []).find(q => q.id === id);
+          if (!a) continue;
+          if (!animal || (best.wl[id] || 0) > (best.wl[aid] || 0)) { animal = a; aid = id; }
         }
-        if (bag.length) aid = bag[Math.floor(Math.random() * bag.length)];
-        animal = (this.data.animals || []).find(a => a.id === aid) || null;
-      } catch (e) {}
+      } catch (e) { console.warn('[hunt] animal', e); }
       if (!animal) {
         return { kcal: 0, at: { x: best.x, y: best.y }, msg: `🏹 ${first} finds sign but no game worth the stalk. Nothing to bring home.` };
       }
@@ -6999,7 +7185,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const chance = Math.min(0.95, (base + (isHunter ? 0.2 : 0) + wbonus * eff + trackBonus) * findMult);
       // Game Sense was in this hunt's roll: recorded as the villager's use.
       try { if (findMult > 1 && this.npcHasAbility && this.npcHasAbility(vid, 'game_sense')) this.villagerAbilityEffect(vid, 'game_sense', { hunt: true }); } catch (e) { console.warn('[ability] game_sense record', e); }
-      if (Math.random() >= chance) {
+      // THE STALK, NOT A ROLL (w9 2026-12-18): what was a chance is how much
+      // of a kill a day's stalking brings this hunter, by the same causes
+      // (the animal's difficulty, their trade, weapon, tracking and what they
+      // know). It carries from day to day (v.huntStalk: the trails, beds and
+      // habits they have learned), and the day it reaches a whole animal they
+      // take it. A hunter at 0.4 brings one home two days in five.
+      const vStalk = (this.state.village || {});
+      vStalk.huntStalk = vStalk.huntStalk || {};
+      const stalk = (vStalk.huntStalk[vid] || 0) + chance;
+      const whole = stalk >= 1 - 1e-9; // a whole animal (float sums of the day's parts)
+      vStalk.huntStalk[vid] = whole ? Math.max(0, stalk - 1) : stalk;
+      if (!whole) {
         // STALK-FAIL POOL (sim-stalkfail-beats-b 2026-10-21): the verbatim
         // x50 blank — one failure line fired ~50x across 60 days of hunt
         // beats while the kill case varied. Four variants, same quiet
@@ -7392,15 +7589,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           v.cisternOverflowHauls = (v.cisternOverflowHauls || 0) + 1;
           v.cisternOverflowL = (v.cisternOverflowL || 0) + (liters - added);
         }
+        // A full cistern pours nothing in: the water goes to the cook pot
+        // and the wash tubs, and the line says so (2026-12-18).
         this.say(added >= liters
           ? `💧 ${first} returns with ${liters}L of creek water. Risky until the hearth boils it.`
-          : `💧 ${first} returns with ${liters}L, but the cistern only holds ${added}L more.`);
+          : added <= 0
+            ? `💧 ${first} returns with ${liters}L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.`
+            : `💧 ${first} returns with ${liters}L, but the cistern only holds ${added}L more; the rest goes to the cook pot and the wash tubs.`);
         this.bumpTrust(vid, 1, 'fetched creek water');
       } else if (a.task === 'garden') {
         // GARDEN (depletion 2026-10-10): the farming build, worked by
-        // villagers. They tend every live plot (tending is the build's cost)
-        // and bring ripe harvests home at 0.8 efficiency. Sowing is the
-        // player's call — seed choice is knowledge, not labor.
+        // villagers. Older-save crops (cultivation version 1 and legacy)
+        // still come home at 0.8 x eff; version 2 harvests are what the bed
+        // grew, with no haircut (below).
         // GARDENS FROM REAL RATES (w9 2026-12-18; Steve: "Revamp garden
         // entirely."): a garden day is one person-day of real work, spent in
         // the order the beds need it: bring in what is ripe, clear a dead
@@ -7438,10 +7639,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         let tended = 0;
         if (budget > 0) { tended = this.gardenMaintain(vid); budget -= this.gardenLastWork || 0; }
         if (this.gardenMagicGate(vid).ok) this.cultivateGarden(vid);
+        // A day with nothing else in the beds goes to the next glazed light,
+        // when someone at Haven can work garden magic (gardenGlazeDue).
+        let glazed = false;
+        if (!n && !sown && !tended && !cleared && this.gardenGlazeDue(vid)) glazed = this.gardenGlaze(vid);
         if (kcal > 0) { try { if (this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought garden', eB); } }
         const did = [n ? `brings in ${n} bed${n === 1 ? '' : 's'} (+${kcal} kcal to the store)` : '', cleared ? `clears ${cleared} dead bed${cleared === 1 ? '' : 's'}` : '', tended ? `weeds ${tended} bed${tended === 1 ? '' : 's'}` : ''].filter(Boolean);
-        this.say(`🌱 ${first} works the garden${did.length ? ': ' + did.join(', ') : ''}.${bits.length ? ' ' + bits.join(' ') : ''}${!n && !sown && !tended && !cleared ? ' Nothing needed doing yet.' : ''}`);
-        if (n || sown || tended || cleared) {
+        if (!glazed) this.say(`🌱 ${first} works the garden${did.length ? ': ' + did.join(', ') : ''}.${bits.length ? ' ' + bits.join(' ') : ''}${!n && !sown && !tended && !cleared ? ' Nothing needed doing yet.' : ''}`);
+        if (n || sown || tended || cleared || glazed) {
           try { this.creditDeed && this.creditDeed(vid, 'gardening'); } catch (e) { console.warn('[tracks] deed', e); }
           this.bumpTrust(vid, 1, 'worked the garden');
         }
@@ -7897,6 +8102,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (revealed > 0) { try { this.creditDeed && this.creditDeed(vid, 'discovery'); } catch (eT) { console.warn('[tracks] scout deed', eT); } }
         this.bumpTrust(vid, 2, 'scouted and mapped new land');
       } else if (a.task === 'patrol') {
+        if (this._nightPatrol && !this._nightPatrol.includes(vid)) this._nightPatrol.push(vid);
         this.resolvePatrol(vid, first);
       }
       // PRACTICE (sim-drive-practice-a): the work just done teaches them.
@@ -9236,25 +9442,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     villageBriefing() {
       if (!this.state.systemArrived) return;
       const flowed = this.flowVillageKnowledge();
-      // VOICELESS-SHORTFALL (sim-voiceless-a, 2026-11-12): the morning
-      // briefing is where the village names what blocks it — the wave-5
-      // armed shortfall, in a living villager's voice. Guarded: fiction
-      // never breaks the briefing.
-      try { this._standingShortfallVoice(); } catch (e) {}
-      // DEFERVOICE (sim-defervoice-b, 2026-12-05): the defer4
-      // veterans bind (held at 99, demand 1 living wave-3 veteran)
-      // gets a villager voice too. Defer4 is the binding hold, so
-      // it speaks first; if it fires, the defer5 veteran voice
-      // does not speak the same briefing (no double-speak) and
-      // its cadence is not consumed.
-      let deferSpoke = false;
-      try { deferSpoke = !!this._standingDeferVoice(); } catch (e) {}
-      // VETVOICE (sim-vetvoice-b, 2026-12-05): the other half of the
-      // briefing's honesty — when fewer than two living wave-4
-      // veterans hold the fifth draft shut (the dominant 199 pin),
-      // a villager names that bind too. Mutually exclusive with the
-      // armed-shortfall voice above by construction.
-      if (!deferSpoke) { try { this._standingVeteranVoice(); } catch (e) {} }
+      // (The standing-hold voices that named what held a wave shut retired
+      // with the Standing gate: the exam calendar, 2026-12-18.)
       const asg = this.state.village.assignments || {};
       const ids = Object.keys(asg);
       if (ids.length && !this.state.village.briefingNoticed) {
@@ -14071,7 +14260,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // while saying "you get the berries" is a lie and a punishment.
         const pickedClean = t.detailRegrow && t.detailRegrow[key];
         if (!pickedClean && secret && secret.thorns) {
-          this.state.scholar.kcal -= 20; // thorns scratch
+          // KCAL FLOOR (w14 2026-12-18): a field cost spends what the belly
+          // holds and stops at empty, like every other paid action; hunger past
+          // empty is the night's starvation, never a negative bar.
+          this.state.scholar.kcal = Math.max(0, (this.state.scholar.kcal || 0) - 20); // thorns scratch
           this.say('Thorns. You get the berries, but they take a little blood. (-20 kcal)');
         }
         return this.doAction('forage', { cx, cy });
@@ -14093,7 +14285,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say('The rubble shifts under you. Careful.');
           // 20% chance of minor injury
           if (Math.random() < 0.2) {
-            this.state.scholar.kcal -= 50;
+            this.state.scholar.kcal = Math.max(0, (this.state.scholar.kcal || 0) - 50);
             this.say('A stone slips — your ankle twists. (-50 kcal)');
           }
         }
@@ -17292,16 +17484,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       v[dayKey] = v[dayKey] || {};
       if (v[dayKey][vid]) return;
       v[dayKey][vid] = true;
-      // who confronts? boldest witness, or the one who trusts you least
+      // who confronts? the witness with the most nerve to say it. NO COIN
+      // (dice census #8, 2026-12-17; the pick had a 0-20 coin and 35% of the
+      // time they let it slide): theftNerve weighs who they are, how hungry
+      // they are, what they hold against you, how much they trust you and
+      // whether they are afraid of you. If no witness has the nerve, they
+      // let it slide. This time.
       let confronter = null, best = -999;
       for (const id of present) {
-        const temp = this.npcTemper(id);
-        const trust = ((v.trust || {})[id]) || 10;
-        let score = (temp === 'bold' ? 30 : temp === 'prickly' ? 20 : 0) - trust;
-        score += Math.random() * 20;
+        const score = this.theftNerve(id, singleFire && totalKcal >= 2 * Math.min(4000, pantryKcal / 2));
         if (score > best) { best = score; confronter = id; }
       }
-      if (!confronter || Math.random() < 0.35) return; // they let it slide. this time.
+      if (!confronter || best < THEFT_SPEAK) return; // they let it slide. this time.
       const first = this.displayName(confronter);
       // the fiction matches the bar: one big grab reads as a grab; a week of
       // heavy takes reads as a pattern someone finally names aloud.
@@ -17320,6 +17514,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the whole village hears about this one
       try { this.observe('hoard', {}); } catch (e) {}
       try { this.remember(confronter, 'confronted_theft', 'called you out for taking too much'); } catch (e) {}
+    },
+
+    // theftNerve(id, blatant): how ready a witness is to call your take out
+    // loud. Temperament first (the bold and the prickly speak; the careful
+    // and the gentle swallow it), then hunger (food is on their mind),
+    // grievance against you, the trust that gives you the benefit of the
+    // doubt, fear of you, and a take too big to look away from.
+    theftNerve(id, blatant) {
+      const v = this.state.village || {};
+      const t = this.npcTemper(id);
+      const trust = ((v.trust || {})[id]) || 10;
+      let n = t === 'bold' ? 30 : t === 'prickly' ? 20 : (t === 'intense' || t === 'sardonic') ? 10 : (t === 'steady' || t === 'earnest') ? 5
+        : (t === 'cautious' || t === 'anxious' || t === 'withdrawn' || t === 'gentle') ? -10 : 0;
+      const nd = (this.npcNeeds && this.npcNeeds(id)) || {};
+      if ((nd.hunger || 0) > 60) n += 15;
+      if ((nd.fear || 0) > 70) n -= 15;
+      try { n += (this.grievanceBetween ? this.grievanceBetween(id, this.villagerId) : 0) / 2; } catch (e) { console.warn('[theft] grievance', e); }
+      n -= (trust - 10) / 4;
+      if (blatant) n += 10;
+      return n;
     },
 
     // pantryDaysEstimate: how long the pantry lasts at the MEASURED burn rate
@@ -18178,6 +18392,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // AWAY NPCs: check if they come back.
         if (away) {
           const partsAway = (s.day - (away.sinceDay || s.day)) * 4 + (this.dayPart - (away.sincePart || 0));
+          // THE WALK-OUT ENDS (sense review 2026-12-17 #6): a day past the
+          // watch, whoever walked away on their own escape goal is gone for
+          // good through membership's leave rule (leaverLands): home, another
+          // fire, or the road by name. Never home again, never a ghost on the
+          // roster. min(duration, 4): an old save's 999-part walk ends too.
+          if (away.purpose === 'leave' && this.leaverLands && partsAway >= Math.min(away.duration || 4, 4)) {
+            try { this.leaverLands(rid); } catch (eL) { console.warn('[membership] leaver lands', eL); }
+            continue;
+          }
           const hurtReturn = this.shouldHurtReturn ? !!this.shouldHurtReturn(rid) : false;
           const shouldReturn = partsAway >= (away.duration || 4) || hurtReturn;
           if (shouldReturn) {
@@ -18248,12 +18471,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 if (_fKind === 'greens') this.stockPantry(depKcalR, 'Foraged food', {harvestShares:this.harvestOrigin(rid), foodKind:'plant'});
                 else this.stockPantry(depKcalR, _fKind === 'fish' ? 'Fish catch' : 'Game meat', { foodKind: 'meat' });
               }
-              // Only announce if you're at Haven to see it.
-              if (this.map.px === hx && this.map.py === hy) {
-                if (dgEasedR > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${depKcalR} kcal to the pantry — the shelves are full, so ${dgEasedR} kcal is eaten at the fire instead.`);
-                else if (kcal > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${kcal} kcal to the pantry.`);
+              // Only announce if you're at Haven to see it. A haul of a
+              // thousand or more is the day of their life (the old ambient
+              // BIG DAY line, now from a real trip: sense review #13).
+              const fHome = this.map.px === hx && this.map.py === hy;
+              if (fHome) {
+                const bigDay = kcal >= 1000 ? ` ${first} had the day of their life out there.` : '';
+                if (dgEasedR > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${depKcalR} kcal to the pantry — the shelves are full, so ${dgEasedR} kcal is eaten at the fire instead.${bigDay}`);
+                else if (kcal > 0) this.say(`🌿 ${first} returns from ${_fDid}${_fWhat}: +${kcal} kcal to the pantry.${bigDay}`);
                 else this.say(`🌿 ${first} returns from ${_fDid} with nothing. The ground gave nothing today.`);
               }
+              // WORKING THE LAND TEACHES (moved from villageLives' roll, sense
+              // review #13): a forager looks hard at what grows on the ground
+              // they worked (villagerCuriousExamine, three looks to learn),
+              // and, if you are home, brings you a sample of a plant they
+              // know and your book lacks.
+              try { if (this.villagerCuriousExamine) this.villagerCuriousExamine(rid, { working: true }); } catch (eC) { console.warn('[objectives] forager examine', eC); }
+              if (fHome) { try { if (this.foragerBringsSample) this.foragerBringsSample(rid); } catch (eS) { console.warn('[objectives] forager sample', eS); } }
               this.bumpTrust(rid, 1, 'foraged the wilds for the village');
               // XP COVERAGE (2026-11-14): food carried home from the wilds
               // is the deed table's "foraging" for the one who carried it —
@@ -18280,11 +18514,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // an empty-tile quarry drop (objAwayStep marks huntEmptyDrop).
               try { if (this.objOnHuntReturn) this.objOnHuntReturn(rid); }
               catch (eP) { console.warn('[obj] hunt duty practice', eP); }
-            } else if (away.purpose === 'leave' && Math.random() < 0.3) {
-              // The 'escape' goal: some who leave come back changed. Most don't.
-              if (this.map.px === hx && this.map.py === hy) {
-                this.say(`${first} came back. They don't say where they went.`);
-              }
             } else if (away.purpose === 'water' || away.purpose === 'traps' || away.purpose === 'visit' || away.purpose === 'guard' || away.purpose === 'haul') {
               // OBJECTIVES (villager-objectives.js): new purposes from the
               // objective system. Effects + honest return lines live there.
@@ -18293,7 +18522,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // was dead code; completed carcass hauls never landed.)
               try { this.objReturnEffect(rid, away.purpose); } catch (e) {}
             }
-            // 'leave' purpose with no return: they're gone. The village notices.
+            // ('leave' never reaches here: the walk-out ends above, through
+            // leaverLands. Someone who took the road may come back one day as
+            // a road arrival, by name: scatter.js takeMigrant wrap.)
             continue;
           }
           // Still away: objective-driven movement (villager-objectives.js) —
@@ -19628,28 +19859,44 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       v.heat = v.heat || {};
       const contenders = (v.roster || []).filter(id =>
         id !== this.villagerId && id !== vid && this.npcGoal(id) === 'lead');
+      // WHAT THEY SAW (dice census #8, 2026-12-17; was a 40% coin per order):
+      // a contender bristles at every order they see you give (within
+      // sight of you, or both of you home at Haven, where the day's orders
+      // are given out in front of everyone): each one they watch adds to
+      // the heat. They say it, and it costs your standing with them, once
+      // a day; the rest of the day's orders sting in silence.
+      let seen = [];
+      try { seen = (this.witnesses && this.witnesses(6)) || []; } catch (e) { console.warn('[lead] friction witnesses', e); }
+      let atHome = false;
+      try { atHome = !!(this.mootAttends && this.mootAttends(this.villagerId)); } catch (e) { console.warn('[lead] friction home', e); }
+      const sawIt = (cid) => seen.includes(cid) || (atHome && this.mootAttends(cid));
+      const day = (this.state.scholar || {}).day || 0;
+      v.frictionDay = v.frictionDay || {};
       for (const cid of contenders) {
         const temp = this.npcTemper(cid);
         // TRUST r5 (escalation arc): a contender who grudgingly respects you
         // set the rivalry down — no more friction from them.
         try { if ((v.contendArc || {})[cid] && v.contendArc[cid].state === 'respect') continue; } catch (e) {}
-        if ((temp === 'bold' || temp === 'prickly' || temp === 'intense') && Math.random() < 0.4) {
+        if ((temp === 'bold' || temp === 'prickly' || temp === 'intense') && sawIt(cid)) {
           v.heat[cid] = (v.heat[cid] || 0) + 1;
           const d = this.displayName(cid);
-          const lines = [
-            `${d} watches you give the order. "Interesting. Nobody asked me."`,
-            `"Why are YOU giving orders?" ${d} doesn't raise their voice. That's worse.`,
-            `${d} folds their arms. "Sure. Your call. For now."`,
-            `${d} doesn't say a word. They just stand there, arms crossed, until you finish giving the order. The silence does the talking.`,
-            `"Got it," ${d} says flatly. "Orders are orders. Whoever gives them."`,
-            `${d} mutters something under their breath. You catch only the last word: "again."`,
-          ];
-          this.say(this.leadLine('friction', cid, lines));
-          // BREAK-IT (social r10 2026-10-10): (t[cid] || 10) resurrected a
-          // real-0 trust to 8 — watching you give orders made a hater like
-          // you. A penalty that pays. bumpTrust keeps a real 0 at 0 (same
-          // class as the standGround/declineInvite fixes this run).
-          this.bumpTrust(cid, -2, 'gave orders over a contender');
+          if (v.frictionDay[cid] !== day) {
+            v.frictionDay[cid] = day;
+            const lines = [
+              `${d} watches you give the order. "Interesting. Nobody asked me."`,
+              `"Why are YOU giving orders?" ${d} doesn't raise their voice. That's worse.`,
+              `${d} folds their arms. "Sure. Your call. For now."`,
+              `${d} doesn't say a word. They just stand there, arms crossed, until you finish giving the order. The silence does the talking.`,
+              `"Got it," ${d} says flatly. "Orders are orders. Whoever gives them."`,
+              `${d} mutters something under their breath. You catch only the last word: "again."`,
+            ];
+            this.say(this.leadLine('friction', cid, lines));
+            // BREAK-IT (social r10 2026-10-10): (t[cid] || 10) resurrected a
+            // real-0 trust to 8 — watching you give orders made a hater like
+            // you. A penalty that pays. bumpTrust keeps a real 0 at 0 (same
+            // class as the standGround/declineInvite fixes this run).
+            this.bumpTrust(cid, -2, 'gave orders over a contender');
+          }
           if (v.heat[cid] >= 3 && !v.challenge) {
             v.challenge = { cid, task, age: 0 };
             // TRUST r5: the challenge raise is a pool now — in-character for
@@ -20265,9 +20512,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } else if (r < 0.5 && cheer) {
         line = `${fa} got the fire going big ${tod}. There's almost a party feeling. Almost.`;
       } else if (r < 0.6) {
-        // practical: someone does something useful, visibly
-        this.stockPantry(100, 'Foraged food');
-        line = `${fa} came back with an armful of something edible, unprompted. (+100 kcal pantry)`;
+        // practical: someone does something useful, visibly. (Sense review
+        // 2026-12-17 #13: this used to add 100 kcal from nowhere to a
+        // randomly picked person's name. Food comes from real trips now;
+        // what is left here is the work of putting it away.)
+        line = `${fa} sorts what came in today into the store, unasked. Somebody has to.`;
       } else {
         line = [
           `${fa} is staring into the fire like it owes them answers.`,
@@ -21374,6 +21623,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       n = Math.max(0, Math.round(n || 1));
       if (!n) return undefined;
+      // BODY CAPS (w14 2026-12-18): a cap that fell since the last action
+      // by any road outside the ability set (a bonded relic's +10 max health
+      // gone with the relic) is settled here, by the same rule as an
+      // ability let go (settleBodyCaps: only a fallen cap trims health).
+      this.settleBodyCaps();
       if (!(opts && (opts.foraging || opts.moving)) && S.buildarounds) S.buildarounds.onForage(this, false);
       // GLASSWING TRAP: shadow grows on ANY action, not just movement
       if (s.gwTrap) this.gwTrapTick();
@@ -24500,7 +24754,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           }
         } catch (e) {}
         const thirsty = this.gardenNeedsWeeding(p, day) ? ' · thirsty' : '';
-        return `${name} (${state}${thirsty})`;
+        const glass = this.gardenUnderGlass && this.gardenUnderGlass(p) ? ' · under glass' : '';
+        return `${name} (${state}${thirsty}${glass})`;
       });
       let ripe = 0, needsTend = 0;
       for (const p of live) {
@@ -24508,7 +24763,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (this.gardenNeedsWeeding(p, day)) needsTend++;
       }
       return { capacity: this.gardenCapacity(), count: plots.length, live: live.length, empty: empty.length,
-               dead: dead.length, ripe, needsTend, lines };
+               dead: dead.length, ripe, needsTend, lines, lights: this.gardenLights ? this.gardenLights() : 0 };
     },
 
     // gardenGate(action): honest gates for the haven panel's garden buttons.
@@ -24524,6 +24779,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (action === 'make') return this.gardenMakeGate();
       if(action==='reclaim')return {ok:deadBedReady(),short:'no dead bed',reason:'No dead bed needs clearing.'};
       if(action==='cultivate'){const g=this.gardenMagicGate();return {ok:g.ok,short:'not ready',reason:g.why};}
+      if(action==='glaze'){const g=this.gardenGlazeGate();return {ok:g.ok,short:g.short||'',reason:g.reason||''};}
       function deadBedReady(){return plots.some(p=>p.dead);}
       if (action === 'sow') {
         if (!empty.length)
@@ -24579,6 +24835,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (gs.dead) choices.push(choice('reclaim', 'Clear a dead bed · 40 kcal'));
         const magic = this.gardenMagicPlan ? this.gardenMagicPlan() : null;
         if (magic && gs.live) choices.push(choice('cultivate', `Cultivate · ${magic.costKcal} kcal · ${magic.growth}d growth`));
+        // The greenhouse: a glazed light over the next bed, a day's work at a
+        // time (gardenGlaze). Offered while Haven can roof another bed.
+        if (gs.count && this.gardenLights() < this.gardenGlassCap()) choices.push(choice('glaze', `Glaze a light over bed ${this.gardenLights() + 1} · a day's work`));
         // The pantry and stores are in the hall (havenStoresAccess): the play
         // loop has no door, so the garden always offers the way back in.
         choices.push({ id: 'inside', label: 'Back into the hall', ok: true, reason: '' });
@@ -24597,7 +24856,43 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let seeds = [];
       // Best food per bed-day first (what you know), then the quickest.
       try { seeds = (this.sowOptions() || []).slice().sort((a, b) => (!!a.notFood - !!b.notFood) || ((b.perDay ?? -1) - (a.perDay ?? -1)) || ((a.growthDays || 0) - (b.growthDays || 0))); } catch (e) { console.warn('[garden] seeds', e); }
-      return { status: gs, choices, seeds, keepers, keeper: v.gardenKeeper || null };
+      // THE HONEST CARD (w13 2026-12-18): what a bed is worth, by the garden
+      // magic the player knows of, the glass and the season (gardenBedWorth,
+      // gardenOutlook), on the choices it decides: the best known seed on Sow,
+      // a plain bed's little on New bed, what a light is for on Glaze.
+      let outlook = null, best = null;
+      try {
+        outlook = this.gardenOutlook();
+        // The magic counts where it brings the crop in inside the sowing
+        // horizon (in the cold outside glass it waits for the spring).
+        const horizon = (this.data.gardening || {}).sowHorizonDays || 120;
+        for (const o of seeds) {
+          if (o.notFood || o.guided) continue;
+          const w = this.gardenBedWorth(o.pid, o.form), val = this.gardenSowValue(o.pid, o.form);
+          const withMagic = !!(w.magic && w.magic.ripeIn <= horizon && w.magic.kcal > (o.kcalHarvest || 0));
+          const k = withMagic ? w.magic.kcal : (o.kcalHarvest || 0);
+          // best by food a day to the first harvest, as the seeds are sorted
+          const rate = k / Math.max(1, withMagic ? w.magic.ripeIn : (Number.isFinite(val.ripeIn) ? val.ripeIn : Infinity));
+          if (!best || rate > best.rate) best = { o, w, k, rate, withMagic, plainPerLabour: val.laborDays > 0 ? (o.kcalHarvest || 0) / val.laborDays : 0 };
+        }
+        const who = this.gardenMagicWho(outlook.magic);
+        for (const c of choices) {
+          if (c.id === 'sow' && best) c.note = `Best: ${best.o.name}, a harvest worth ${this.gardenForageWords(best.k, best.w.forageDay)}${best.withMagic ? ` with ${who} magic` : ''}`;
+          if (c.id === 'make' && !outlook.magic) c.note = 'Without garden magic a bed gives little';
+          if (c.id === 'glaze') c.note = outlook.magic ? `Under it ${who} garden magic grows in the cold` : 'Nothing grows under it without garden magic';
+        }
+      } catch (e) { console.warn('[garden] outlook', e); }
+      // Worth sowing: the best seed's plain harvest pays its labour at least
+      // a forage day a person-day (the bar a resident sows by without magic,
+      // gardenSowChoice), or garden magic the player knows brings it on.
+      const sowWorth = best ? best.plainPerLabour / Math.max(1, best.w.forageDay) : 0;
+      const sowMagic = !!(best && best.withMagic);
+      // The card comes up by itself only for a decision (playloop.js gardenCard):
+      // a ripe bed, a dead bed to clear, weeds with nobody keeping the beds, or
+      // an empty bed and seed worth sowing. A plain bed that would give little
+      // waits for the Garden action.
+      const raise = !!(gs.ripe || gs.dead || (gs.needsTend && !v.gardenKeeper) || (gs.empty && seeds.length && (sowMagic || sowWorth >= 1)));
+      return { status: gs, choices, seeds, keepers, keeper: v.gardenKeeper || null, outlook, sowWorth, sowMagic, raise };
     },
     // gardenDo(id, arg): run a garden choice (the classic gardenTap's calls).
     gardenDo(id, arg) {
@@ -24614,6 +24909,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (id === 'harvest') return this.harvestGarden();
       if (id === 'reclaim') return this.reclaimGarden();
       if (id === 'cultivate') return this.cultivateGarden();
+      if (id === 'glaze') return this.gardenGlaze();
       return null;
     },
 
@@ -24622,10 +24918,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // know the plant, and how often.
     gardenSeedNote(o, units) {
       const bits = [`2 of ${units}`, o.ripeDay != null ? `ripe on day ${o.ripeDay}` : 'the cold kills it before it ripens'];
-      if (o.kcalHarvest) bits.push(`about ${o.kcalHarvest} kcal a harvest`);
+      // Against a day's foraging, and with the garden magic the player knows
+      // of (under glass when the bed it goes in is): gardenBedWorth.
+      let w = null;
+      try { w = this.gardenBedWorth ? this.gardenBedWorth(o.pid, o.form) : null; } catch (e) { console.warn('[garden] worth', e); }
+      if (o.kcalHarvest) bits.push(`about ${o.kcalHarvest} kcal a harvest${w ? ', ' + this.gardenForageWords(o.kcalHarvest, w.forageDay) : ''}`);
       bits.push(o.singleHarvest ? 'replant after' : `again every ${o.regrowDays} days`);
       if (o.longWait) bits.push('a long wait');
       if (o.notFood) bits.push('not food');
+      if (w && w.magic) {
+        const m = w.magic, today = (this.state.scholar || {}).day || 0;
+        bits.push(`with ${this.gardenMagicWho(m)} magic${w.glass ? ' under glass' : ''}: ` + (Number.isFinite(m.ripeIn)
+          ? `ripe on day ${today + m.ripeIn}${o.guided || o.notFood ? '' : ', ' + this.gardenForageWords(m.kcal, w.forageDay)}`
+          : 'the cold stops it'));
+      }
       return bits.join(' · ');
     },
 
@@ -25449,6 +25755,40 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.monsterNamingCheck(mid);
     },
     // monsterNamingCheck: majority of the roster agrees -> the name sticks.
+    // namingConverge(e, roster): the plurality name travels around the fire
+    // (CAMPAIGNING below). Called by endDay for each unnamed beast.
+    namingConverge(e, roster) {
+      const me = ((this.state.scholar || {}).villagerId || 'player');
+      const wtally = {};
+      for (const [pvid, pname] of Object.entries(e.proposals || {})) {
+        wtally[pname] = (wtally[pname] || 0) + ((pvid === me || pvid === 'player') ? 2 : 1);
+      }
+      const top = Object.entries(wtally).sort((a, b) => b[1] - a[1])[0];
+      if (top && top[0]) {
+        // NO COIN (dice census #8, 2026-12-17; was 8/22/32% a day by
+        // temperament): each holdout gives way after as many days of
+        // argument as their temperament holds out (the old coins' mean
+        // waits: bold 12, cautious 4, the rest 3), and in half that
+        // when someone they are close to (pairAffinity 25+, a group
+        // mate or a bond) already backs the leading name.
+        const dayN = (this.state.scholar || {}).day || 0;
+        if (e.argueSince == null) e.argueSince = dayN;
+        const argued = dayN - e.argueSince;
+        const backers = Object.keys(e.proposals).filter(p => e.proposals[p] === top[0]);
+        for (const vid of roster) {
+          const cur = e.proposals[vid];
+          if (!cur || cur === top[0]) continue;
+          let temp = 'steady';
+          try { temp = this.npcTemper ? this.npcTemper(vid) : 'steady'; } catch (e3) { console.warn('[naming] temper', e3); }
+          // bold hold their ground; the persuadable come around
+          let hold = temp === 'bold' ? 12 : temp === 'cautious' ? 4 : 3;
+          let friend = false;
+          try { friend = !!this.pairAffinity && backers.some(b => b !== vid && (b === me || b === 'player' ? ((this.state.village.trust || {})[vid] || 10) >= 50 : this.pairAffinity(vid, b) >= 25)); } catch (e3) { console.warn('[naming] friend', e3); }
+          if (friend) hold = Math.ceil(hold / 2);
+          if (argued >= hold) e.proposals[vid] = top[0];
+        }
+      }
+    },
     monsterNamingCheck(mid) {
       const e = (this.state.codex.monsters || {})[mid];
       if (!e || e.villageName) return;
@@ -27397,6 +27737,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say('The reactor does not come out. Choose something else to let go of.');
           return null;
         }
+        // A god who lets a piece of its own kit go: their choice, no fade and
+        // no price (broken-build search #4). It is logged, so a sim can see it.
+        try {
+          const ge = s.abilities[ri], gb = (ge && (ge.evolvedFrom || ge.id)) || ge;
+          if (this.buildGodKit && this.buildGodKit('player').has(gb)) this.tele('god_kit_shed', { who: 'player', id: gb, in: choice.id, gods: ((s.godhood || {}).active || []).slice() });
+        } catch (eK) { console.warn('[tracks] god kit log', eK); }
         const gone = s.abilities.splice(ri, 1)[0];
         const goneName = (gone && gone.name) || ((this.abilityDef && this.abilityDef(replaceId)) || {}).name || replaceId;
         this.say(`You let ${goneName} go. Its place is empty for a breath — then it isn't.`);
@@ -27673,7 +28019,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         s.bloodPriceWound = wound + cost;
         s.health = Math.min((s.health || 0) - cost, this.maxHealth());
         // HONESTY: eating clamps to the bank cap — blood kcal shouldn't bypass it.
-        s.kcal = Math.min(this.kcalCap(), (s.kcal || 0) + 500);
+        s.kcal = this.bellyAfter((s.kcal || 0) + 500);
         this.say(`BLOOD PRICE: -${cost} HP, +500 kcal. Your body eats itself. Efficient. Horrifying.${cost < 10 ? ' (Crimson Circuit: the circuit closes, the price drops.)' : ''}`);
       } else if (id === 'time_skip') {
         // TIME-SKIP GATE (Steve 2026-10-08, break-it food run): 1/day, never
@@ -28838,6 +29184,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar, v = this.state.village;
       const rt = s.riverTrader;
       if (!rt || rt.day !== (s.day || 1)) { this.say('The trader\'s gone — downriver, by the smell of it.'); return null; }
+      // One answer a visit (feed, trade or turn away all set greeted): a second
+      // press would feed, trade or snub again.
+      if (rt.greeted) { this.say('The trader already has your answer.'); return null; }
       const need = 600;
       const fromPantry = this._evTakePantryKcal(need);
       const fromPack = fromPantry < need ? this._evTakePlayerFoodKcal(need - fromPantry) : 0;
@@ -28875,6 +29224,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       const rt = s.riverTrader;
       if (!rt || rt.day !== (s.day || 1)) { this.say('The trader\'s gone — downriver, by the smell of it.'); return null; }
+      // One answer a visit (feed, trade or turn away all set greeted): a second
+      // press would feed, trade or snub again.
+      if (rt.greeted) { this.say('The trader already has your answer.'); return null; }
       const goods = [
         { id: 'knife', label: 'Steel knife', price: 400, blurb: 'Downriver steel. Holds an edge like a grudge.' },
         { id: 'salt', label: 'Downriver salt (a whole pouch)', price: 350, blurb: 'Salt. For preserving. The System asks if it is "angry sugar."' },
@@ -28934,6 +29286,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       const rt = s.riverTrader;
       if (!rt || rt.day !== (s.day || 1)) { this.say('The trader\'s gone — downriver, by the smell of it.'); return null; }
+      // One answer a visit (feed, trade or turn away all set greeted): a second
+      // press would feed, trade or snub again.
+      if (rt.greeted) { this.say('The trader already has your answer.'); return null; }
       rt.greeted = true;
       this._evTrustAll(-3);
       s.riverGrudge = (s.day || 1) + 30;
@@ -29352,7 +29707,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const gearDef = !item.medType && (this.data.items || []).find(i => i.id === lootId);
           if (gearDef) {
             scholar.inventory.push({ itemId: lootId, units: 1, kcalEach: 0, spoilDay: 9999, name: gearDef.name, unit: 'piece', kg: gearDef.kg || item.kg || 0.5 });
-            scholar.kcal -= 100;
+            scholar.kcal = Math.max(0, (scholar.kcal || 0) - 100);
             this.say(`You ${isCache ? 'dig out the stash' : 'pry open a ' + (isBld ? 'cabinet' : 'cupboard')}: ${gearDef.name}. ${item.text}` + (t.loot.length ? '' : (isCache ? ' That\'s everything. This cache is done.' : isBld ? ' That\'s everything. This building is done.' : ' That\'s everything. This house is done.')));
             this.tele('scavenge', { item: gearDef.name, kcal: 0, lootLeft: t.loot.length, packKg: Math.round(this.packWeight() * 10) / 10 });
             return this.tickAction(64) || this.status();
@@ -29391,7 +29746,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               this.say(`Taste vision: behind the loose panel — ${bonus.name}. The walls were right.`);
             } else if (bonus) t.loot.unshift(bonusId);
           }
-          scholar.kcal -= 100;
+          scholar.kcal = Math.max(0, (scholar.kcal || 0) - 100);
           msg = `You ${isCache ? 'dig out the stash' : 'pry open a ' + (isBld ? 'cabinet' : 'cupboard')}: ${item.name}${item.kcal ? ` (+${item.kcal} kcal)` : ''}. ${item.text}` + (t.loot.length ? '' : (isCache ? ' That\'s everything. This cache is done.' : isBld ? ' That\'s everything. This building is done.' : ' That\'s everything. This house is done.'));
           this.say(msg);
           this.tele('scavenge', { item: item.name, kcal: item.kcal, lootLeft: t.loot.length, packKg: Math.round(this.packWeight() * 10) / 10 });
@@ -29688,7 +30043,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             scholar.inventory.push({ plantId: 'rare_herb', harvestShares: this.harvestOrigin(this.villagerId), units: 1, kcalEach: 300, spoilDay: scholar.day + 4, name: this.plantKnown('rare_herb') ? rp.name : (rp.description || 'unfamiliar plant'), unit: 'bundle', prep: 'Potent. The Codex is interested.', kg: 0.3 });
           }
         }
-        scholar.kcal -= S.calories.ACTION_COSTS.forage;
+        // KCAL FLOOR (w14 2026-12-18): the sweep spends what the belly holds
+        // and stops at empty (fieldDo patch at 43 kcal read -17 before).
+        scholar.kcal = Math.max(0, (scholar.kcal || 0) - S.calories.ACTION_COSTS.forage);
         // THE MESSAGE: honest. Named hauls for what you knew; lumps for what
         // you didn't. Blind sweeps say so; deliberate ones feel it.
         const knownBits = [], unknownBits = [];
@@ -30076,6 +30433,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     eat() {
       const scholar = this.state.scholar;
       if (this.over) return;
+      const eatKcalBefore = scholar.kcal || 0;
       const eaterId = this.villagerId;
       this._packFullStreak = 0;
       // POWER NEEDS FOOD: the bar's cap scales with metabolic mult AND bank
@@ -30208,7 +30566,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         } catch (e) {}
       }
       // THE BANK: the bar is the reserve. Past "fed", every bite is war chest.
-      if (scholar.kcal > cap) scholar.kcal = cap;
+      // A belly a fallen cap left above it ate nothing here (the loop needs
+      // room) and keeps what it holds (bellyAfter, food.js).
+      if (scholar.kcal > cap) scholar.kcal = Math.max(cap, Math.min(scholar.kcal, eatKcalBefore));
       // TRIGGER BUS: you ate.
       if (ate > 0) {
         try { this.trig('onEat', { actor: 'p', kcal: ate }); } catch (e) { console.warn('[triggers] onEat', e); }
@@ -30242,7 +30602,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const plant = this.data.plants.find(p => p.id === pid);
             this.say(`Deeper knowledge: ${plant.name}. ${plant.knowledgeLevels['3']} (+5 health when eaten). All uses known: ${this.plantUsesText(pid) || '—'}.`);
             // level 3 benefit: eating gives health
-            scholar.kcal = Math.min(scholar.kcal + 50, this.kcalCap ? this.kcalCap() : 3000); // nourished
+            scholar.kcal = this.bellyAfter(scholar.kcal + 50); // nourished
             // L3 BENEFIT (break-it food r4): the level-up bite itself grants
             // the promised +5 — eatOne() does this because its level>=3 check
             // runs after the transition in the same bite. Bulk aggregates, so
@@ -30407,7 +30767,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const dkMult1 = this.diseaseDebuffs ? this.diseaseDebuffs('scholar').kcalAbsorbMult : 1;
       if (dkMult1 < 1) kcal = Math.round(kcal * dkMult1);
       const nourishment = Math.max(0, Math.min(kcal, cap - scholar.kcal));
-      scholar.kcal = Math.min(cap, scholar.kcal + kcal);
+      scholar.kcal = this.bellyAfter(scholar.kcal + kcal);
       this.recordHarvestIntake(intakeEater, [{item:it,kcal:it.kcalEach,
         nourishment:this.villagerId===eaterId && scholar.health>0 ? nourishment : 0}], 'pack');
       if (this.blendKcalQuality) this.blendKcalQuality(kcal, this.mealQuality ? this.mealQuality(it) : 1);
@@ -30483,7 +30843,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const kl2 = (adef.knowledgeLevels || {})['2'];
             if (kl2 && curAnimalLvl < 2) this.say(`Deeper knowledge: ${adef.name}. ${kl2}`);
             this._noteAnimalDepth(meatAid, 2, { type: 'tasted' });
-            scholar.kcal = Math.min(scholar.kcal + 50, this.kcalCap ? this.kcalCap() : 3000); // nourished
+            scholar.kcal = this.bellyAfter(scholar.kcal + 50); // nourished
           }
           // L3 — USES (Steve 2026-10-06): six tastings and you know what the
           // animal is FOR, not just what it's made of. knowledgeLevels[3]
@@ -30493,7 +30853,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const kl3 = (adef.knowledgeLevels || {})['3'];
             if (kl3 && curAnimalLvl < 3) this.say(`Deeper knowledge: ${adef.name}. ${kl3}`);
             this._noteAnimalDepth(meatAid, 3, { type: 'tasted' });
-            scholar.kcal = Math.min(scholar.kcal + 50, this.kcalCap ? this.kcalCap() : 3000); // nourished
+            scholar.kcal = this.bellyAfter(scholar.kcal + 50); // nourished
           }
           // L4 — MASTERY (Steve 2026-10-06): ten tastings. You've eaten this
           // a dozen ways, in every season. knowledgeLevels[4]. The
@@ -30503,7 +30863,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             const kl4 = (adef.knowledgeLevels || {})['4'];
             if (kl4 && curAnimalLvl < 4) this.say(`📚 MASTERY: ${adef.name}. ${kl4}`);
             this._noteAnimalDepth(meatAid, 4, { type: 'tasted' });
-            scholar.kcal = Math.min(scholar.kcal + 50, this.kcalCap ? this.kcalCap() : 3000); // nourished
+            scholar.kcal = this.bellyAfter(scholar.kcal + 50); // nourished
           }
           // MASTERY HONESTY (break-it food r4): the mastery copy promises "+5
           // health every time you eat it" — the deep-known +5 already delivers
@@ -30542,7 +30902,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               try { this.resolveWrongName(it.plantId, 'tasted'); } catch (err) {}
               const p3 = this.data.plants.find(x => x.id === it.plantId);
               this.say(`Deeper knowledge: ${p3.name}. ${p3.knowledgeLevels['3']} (+5 health when eaten). All uses known: ${this.plantUsesText(it.plantId) || '—'}.`);
-              scholar.kcal = Math.min(scholar.kcal + 50, this.kcalCap ? this.kcalCap() : 3000); // nourished
+              scholar.kcal = this.bellyAfter(scholar.kcal + 50); // nourished
             }
           }
           // L3 benefit, as announced: knowing a plant deeply means eating it
@@ -30640,7 +31000,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // (You're becoming a plant. The metabolic cost already took its cut.)
       // HONESTY: the bank cap applies — sunlight doesn't overfill the bar.
       if (this.hasAbility('photosynthesis') && this.dayPart < 3) {
-        this.state.scholar.kcal = Math.min(this.kcalCap(), this.state.scholar.kcal + 100);
+        this.state.scholar.kcal = this.bellyAfter(this.state.scholar.kcal + 100);
         this.say('Sunlight on your skin. You drink it. +100 kcal. (photosynthesis)');
       }
       // FUSION REACTOR (Steve 2026-10-12): fallback offer tick — if a pellet
@@ -30674,7 +31034,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.dayPart === 3) {
         try {
           const v = this.state.village;
-          const onWatch = Object.keys(v.assignments || {}).filter(id => v.assignments[id].task === 'patrol');
+          const onWatch = this.watchPosted();
           for (const rid of (v.roster || [])) {
             if (rid === this.villagerId) continue;
             try {
@@ -30758,201 +31118,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // LIVING WORLD: the village experiments on its own (longsim knowledge
       // 2026-10-11) — cautious testing of unknowns, in the open, by the fire.
       try { this.villagerExperimentBeat(present); } catch (e) {}
-      // UNIFIED PERSON SYSTEM (idle-village sim 2026-10-09): the old filter
-      // (!data.villagers.find) matched NOBODY after hydration moved every
-      // roster member into data.villagers — the home village silently stopped
-      // sending anyone out and the pantry starved with zero autonomous
-      // income. Any unassigned roster member (not the player) lives their day.
-      // DEAD IS DEAD (break-it travel r12, sibling): corpses don't live
-      // their day — a dead villager must never be picked to "come back
-      // with kcal".
-      const people = (v.roster || []).filter(id => id !== this.villagerId && !((this.getPerson(id) || {}).dead));
-      if (!people.length) return;
-      // LEADER: assigned villagers are out working — they don't do random things.
-      const asg = v.assignments || {};
-      const waterPartners = this.waterFavorCompanions?.() || [];
-      const free = people.filter(id => !asg[id] && !waterPartners.includes(id) && !this.companyFavorHolding?.(id));
-      if (!free.length) return;
-      const n = 1 + (Math.random() < 0.4 ? 1 : 0);
-      for (let i = 0; i < n; i++) {
-        const id = free[Math.floor(Math.random() * free.length)];
-        const person = this.getPerson(id);
-        if (!person) continue;
-        // CURIOSITY (Steve 2026-10-09): the curious examine as they live their
-        // day — policy-independent. Assignments aren't the only way villagers
-        // work, so the ambient loop carries it too.
-        try { this.villagerCuriousExamine(id); } catch (e) {}
-        // KNOWLEDGE GATING (dialog-gating 2026-10-11): ambient narration never
-        // leaks true names — displayName gives the earned name or a descriptor.
-        const first = this.displayName(id);
-        const r = Math.random();
-        const pers = person.personality || { sharing: 'pragmatic', temperament: 'steady' };
-        // PERSONALITY: selfish keeps more (shares 50%), generous shares all, pragmatic shares 80%.
-        // bold: bigger hauls, more wounds. cautious: smaller, safer.
-        // KEPT, NOT VANISHED (agent decision on Q25, 2026-12-16): they carry
-        // the whole haul home; their own share by sharing style and
-        // temperament (foodStore.js keepHaul) goes into their own store. The
-        // old flat share (selfish 50%, pragmatic 80%) let the rest vanish.
-        const shareMult = this.keepHaul ? 1 : (pers.sharing === 'selfish' ? 0.5 : pers.sharing === 'generous' ? 1.0 : 0.8);
-        const boldMult = pers.temperament === 'bold' ? 1.3 : pers.temperament === 'cautious' ? 0.7 : 1.0;
-        if (r < 0.05) {
-          // BIG DAY: someone has the day of their life.
-          const kcal = Math.round((1500 + Math.floor(Math.random() * 1001)) * boldMult * shareMult);
-          // COMPETITION: they depleted a real tile. the world is shared.
-          // (2026-10-05: was called without coords — a silent no-op. Home turf
-          // is the village's turf: pass haven so the depletion is real.)
-          // DEPLETION 2026-10-10: the take scales with the ground's health —
-          // even a great day on tired ground is a smaller great day.
-          const depBig = this.depleteRandomTile(Math.ceil(kcal / 200), v.px ?? 4, v.py ?? 4);
-          const kcalBig = Math.round(kcal * this.vigorYieldMult(depBig.avgVigor));
-          // DEPOSITGATE (2026-10-22, axis food-economy): the BIG DAY deposit
-          // eases when the pantry reads plentiful — half still lands in the
-          // pantry, half is eaten at the fire. Behavioral at the decision,
-          // never a post-hoc trim; the line names the true split.
-          const ckBig = this.catchKind ? this.catchKind(person, id, v) : null;
-          const keptBig = this.keepHaul ? this.keepHaul(id, kcalBig, ckBig) : 0;
-          const dgEasedBig = this._depositGateHoldback(id, kcalBig - keptBig, 'bighaul');
-          const depBigKcal = kcalBig - keptBig - dgEasedBig;
-          if (depBigKcal > 0) this.stockPantry(depBigKcal, 'Foraged food', ckBig ? { foodKind: ckBig.foodKind } : undefined);
-          // VILLAGER XP (Steve 2026-10-09): acting like a player earns.
-          try { this.creditDeed && this.creditDeed(id, 'foraging'); } catch (e) { console.warn('[tracks] deed', e); }
-          if (present) {
-            if (dgEasedBig > 0) this.say(`${first} had the day of their life — ${kcalBig} kcal. The pantry can't take it all: ${depBigKcal} kcal goes in, ${dgEasedBig} kcal is eaten at the fire.${keptBig > 0 ? ' (Kept some back too, you suspect.)' : ''}`);
-            else this.say(`${first} had the day of their life — ${kcalBig} kcal. Two days of food from one person.${keptBig > 0 ? ' (Kept some back, you suspect.)' : ''}`);
-          }
-        } else if (r < 0.35) {
-          // brings food: a real haul. from the world, not thin air.
-          const kcal = Math.round((400 + Math.floor(Math.random() * 401)) * boldMult * shareMult);
-          // DEPLETION 2026-10-10: tired ground, smaller haul.
-          const depH = this.depleteRandomTile(Math.ceil(kcal / 200), v.px ?? 4, v.py ?? 4);
-          const kcalH = Math.round(kcal * this.vigorYieldMult(depH.avgVigor));
-          // DEPOSITGATE (2026-10-22): same class as the BIG DAY — the routine
-          // haul eases when the pantry reads plentiful (half to the pantry,
-          // half eaten at the fire). The line names the true split.
-          const ckH = this.catchKind ? this.catchKind(person, id, v) : null;
-          const keptH = this.keepHaul ? this.keepHaul(id, kcalH, ckH) : 0;
-          const dgEasedH = this._depositGateHoldback(id, kcalH - keptH, 'bighaul');
-          const depHKcal = kcalH - keptH - dgEasedH;
-          if (depHKcal > 0) this.stockPantry(depHKcal, 'Foraged food', ckH ? { foodKind: ckH.foodKind } : undefined);
-          // VILLAGER XP (Steve 2026-10-09): acting like a player earns.
-          try { this.creditDeed && this.creditDeed(id, 'foraging'); } catch (e) { console.warn('[tracks] deed', e); }
-          if (present) {
-            if (dgEasedH > 0) this.say(`${first} came back with ${kcalH} kcal of something edible. The pantry can't take it all — ${depHKcal} kcal in, ${dgEasedH} kcal eaten at the fire.`);
-            else this.say(`${first} came back with ${kcalH} kcal of something edible. The pantry breathes.${keptH > 0 ? ' (Not all of it went in.)' : ''}`);
-          }
-          // KNOWLEDGE SPREAD (Steve 2026-10-09, tweak B): working the land
-          // teaches. A forager who brings food home learned SOMETHING about
-          // what grows where — and what they learn, the village can learn
-          // (sharedKnowledge feeds firesideTeaching).
-          try {
-            const known = this.plantsKnownBy(id, v);
-            if (known.length < 12 && Math.random() < 0.35 && (this.data.plants || []).length) {
-              const cands = this.data.plants.filter(pl => !known.includes(pl.id));
-              if (cands.length) {
-                const pl = cands[Math.floor(Math.random() * cands.length)];
-                if (this.villagerLearnsPlant(id, pl.id, 'foraging')) {
-                  v.sharedKnowledge = v.sharedKnowledge || {};
-                  if (!v.sharedKnowledge[pl.id]) {
-                    v.sharedKnowledge[pl.id] = { discoveredBy: id, day: this.state.scholar.day, level: 1 };
-                  }
-                }
-              }
-            }
-          } catch (e) {}
-        } else if (r < 0.5) {
-          // wounded: health bars. -15 to -28 per bad day.
-          // SURVIVAL-ATTRITION (2026-10-10): was -20 to -35 — a single bad
-          // roll plus a sick day killed villagers who never saw a fight.
-          // Wounds still hurt and still stack; they stop one-shotting the unlucky.
-          v.health = v.health || {};
-          const curH = v.health[id] !== undefined ? v.health[id] : 100;
-          const dmg = 15 + Math.floor(Math.random() * 14);
-          // leech: when an ally is hurt near you, you take half. They owe you. (They know it.)
-          let dmgTaken = dmg;
-          if (this.hasAbility('leech') && this.isSafeTile(this.map.px, this.map.py)) {
-            const half = Math.ceil(dmg / 2);
-            dmgTaken = dmg - half;
-            this.state.scholar.health = Math.max(1, this.state.scholar.health - half);
-            const vt = this.state.village.trust || {}; vt[id] = Math.min(100, (vt[id] || 10) + 5);
-            this.say(`You step in front of ${first}. You take ${half} of it. They owe you. (leech: trust +5)`);
-            this.noteAbilityUse('leech');
-          }
-          // KNOWLEDGE (2026-11-14): Wound Care L3 (unlock field_surgery) — a
-          // wound that would not close, closed. When you are at Haven and a
-          // villager's wound would take them to 0, you hold them at 1.
-          let _surgery = false;
-          if (dmgTaken > 0 && curH - dmgTaken <= 0 && curH > 0 && this.playerAtHaven() && this.hasKnowledgeUnlock('field_surgery')) {
-            dmgTaken = curH - 1; _surgery = true;
-          }
-          v.health[id] = Math.max(0, curH - dmgTaken);
-          if (_surgery) this.say(`${first}'s wound would not close — so you close it. Boiled thread, steady hands, an hour you will not forget. ${first} lives. (Field surgery: held at 1 health.)`);
-          if (v.health[id] <= 0) {
-            // DEAD IS DEAD (2026-10-08): wound deaths route through the real
-            // death pipeline — corpse, gossip, dead mark. No silent roster removals.
-            try { if (this.registerDeath) this.registerDeath({ kind: 'villager', villagerId: id, name: person.name, cause: 'a wound that wouldn\'t close', killerId: null }); } catch (e) {}
-            try { if (this.removeVillager) this.removeVillager(id, 'killed'); } catch (e) {}
-            try { if (this.seedGossip) this.seedGossip('death', { who: id }, []); } catch (e) {}
-            // MEMORIAL ROLL (journey-succession r34 2026-10-22): the dead mark.
-            // registerDeath makes the corpse; v.fallen is the memorial roll —
-            // without this push a wound death left no record (grief, gossip
-            // and the Codex page fired; the census undercounted). Mirrors the
-            // hurtVillager path's fallen push.
-            try { v.fallen = v.fallen || []; v.fallen.push({ villagerId: id, day: this.state.scholar.day, cause: 'a wound that wouldn\'t close', name: this.fallenName(id) }); } catch (e) {}
-            if (present) {
-              // DEATH-LITURGY (2026-10-21): grief coda, not a headcount.
-              this.say(this.griefLine(id, this.displayName(id), ' is gone. The wound was too much.'));
-            } else {
-              // you weren't there to mourn. They'll tell you when you're back.
-              const sch = this.state.scholar;
-              sch.awayNews = sch.awayNews || [];
-              if (sch.awayNews.length < 8) sch.awayNews.push(`💀 ${this.displayName(id)} died while you were gone — a wound that wouldn't close.`);
-            }
-            try { this.deathGriefBeat(id); } catch (e) {}
-            delete v.health[id];
-          } else {
-            if (present) this.say(`${first} is hurt — a fall, a thorn, a bad step. (health ${v.health[id]}/100)`);
-          }
-        } else if (r < 0.65) {
-          // discovers something (adds to codex if new!) — someone brings YOU a
-          // sample. Presence-gated: no samples delivered five nodes away.
-          if (present) {
-            const undiscovered = this.data.plants.filter(p => !this.state.codex.plants[p.id]);
-            if (undiscovered.length && Math.random() < 0.3) {
-              const p = undiscovered[Math.floor(Math.random() * undiscovered.length)];
-              // TEACH SOURCE HONESTY (longsim knowledge 2026-10-11): 'sample',
-              // teacher name in teacherName.
-              if (this.identifyPlant(p.id, 'sample', first)) {
-                this.say(`${first} brought you a sample. The ${this.journalName()} grows.`);
-              }
-            } else {
-              // DISCOVERY ECHO (journey-scale-r2 2026-10-14): person.line is
-              // not a real field — the old line rendered `Name: "undefined"`.
-              // The villager found something worth mentioning: a known plant
-              // holding on the land (name knowledge-gated via
-              // plantDisplayName), or a read of the ground itself.
-              let dline = null;
-              try {
-                const known = (typeof this.plantsKnownBy === 'function') ? (this.plantsKnownBy(id) || []) : [];
-                if (known.length) {
-                  const kp = known[Math.floor(Math.random() * known.length)];
-                  const pn = this.plantDisplayName(kp);
-                  const holds = [
-                    `"${pn} is coming back thick on the damp slope. Not new — but it's holding."`,
-                    `"Walked past a good stand of ${String(pn).toLowerCase()}. Worth remembering where."`,
-                    `"The ${String(pn).toLowerCase()} patch is fruiting again. Somebody should get out there."`,
-                  ];
-                  dline = holds[Math.floor(Math.random() * holds.length)];
-                }
-              } catch (e) {}
-              if (!dline) dline = `"Walked the far treeline. Nothing new, but the ground's talking — the good stuff keeps to the damp hollows."`;
-              this.say(`${first}: ${dline}`);
-            }
-          }
-        } else {
-          // barter/economy flavor
-          if (present) this.say(`${first} traded something with someone for something else. The barter economy stirs.`);
-        }
-      }
+      // ONE BRAIN (sense review 2026-12-17 #13; Steve 2026-12-17: "very few
+      // things in this should be dice driven"). This loop used to pick one
+      // or two unassigned villagers a day, away or not, and roll their day:
+      // 5% a big haul, 30% a haul, 15% a wound of 15-28, then a sample or a
+      // barter line. Nothing they chose or did decided it. Each beat now
+      // comes from the villager's own committed day (villager-objectives.js):
+      //   - hauls: the forage trip's return (npcNodeTravel, vbrainForageYield:
+      //     the ground they chose and what they know), voiced as the day of
+      //     their life when it is one;
+      //   - wounds: falls on the trip's own ground (objFooting: the ground,
+      //     the dark, their temperament and field skill), through
+      //     hurtVillager, with leech and field surgery when you are beside
+      //     them (villagerMishap);
+      //   - plants: a forager learns the ground they worked (curious examine
+      //     on the forage return), and brings you a sample of what they know
+      //     and you don't;
+      //   - barter: two people who sit together on a visit trade.
     },
 
     // village metabolism: every mouth eats, a few hands provide. the rates add up.
@@ -31959,6 +32141,41 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } catch (e) {}
       sch.activeSynergies = active;
+      // The ability set just changed: a body whose caps shrank holds no more
+      // than its caps (settleBodyCaps).
+      this.settleBodyCaps();
+    },
+
+    // settleBodyCaps (w14 2026-12-18): letting an ability or a synergy go can
+    // lower maxHealth (Survivor +10, Perfect Chrysalis +25) or the belly's
+    // cap (Deep Reserves x5, Extra Stomach, War Chest). Health past a fallen
+    // maximum is capacity that is gone: it is held to the new maximum, said
+    // aloud (it read 110 of 100). Food already in the belly is real and does
+    // not vanish (Steve: "go for realism without eing annoying", the lead's
+    // call 2026-12-18): a belly a fallen cap leaves above it keeps what it
+    // holds, burns it down by ordinary metabolism, and no intake raises it
+    // while it is over (bellyAfter in food.js). Out of a fight only: in a
+    // fight the fighter's own hp and max are the truth.
+    // Only a cap that shrank since the last settle holds the body down: a
+    // gained ability, or a cap that did not move, leaves the body as it is
+    // (the caps last seen are kept on Game in memory, never in the save; the
+    // load recompute sets them, so a save's own state is never trimmed).
+    settleBodyCaps() {
+      const sch = this.state && this.state.scholar;
+      if (!sch || (this.inCombat && this.inCombat())) return;
+      const mh = this.maxHealth();
+      const cap = this.kcalCap();
+      const seen = this._bodyCapsSeen;
+      this._bodyCapsSeen = { sch, mh, cap };
+      if (!seen || seen.sch !== sch) return;
+      if (mh < seen.mh && (sch.health || 0) > mh) {
+        sch.health = mh;
+        this.say(`Your body settles to what it can hold now: ${mh} health at most.`);
+      }
+      if (cap < seen.cap && (sch.kcal || 0) > cap) {
+        const over = Math.round(sch.kcal - cap);
+        this.say(`Your belly can't bank more than ${cap.toLocaleString()} kcal now. It still holds ${over.toLocaleString()} over that; you'll burn it down, and food won't add to it until you do.`);
+      }
     },
 
     // hasSynergy: is this synergy currently resonating?
@@ -32245,7 +32462,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // BANK CAP (break-it food r3 2026-10-08): the meal is a kcal source
         // like any other — kcalCap() is the one number, not a 3000 literal.
         const nourishment=Math.max(0,Math.min(meal,jvRoom));
-        scholar.kcal = Math.min((scholar.kcal || 0) + meal, this.kcalCap());
+        scholar.kcal = this.bellyAfter((scholar.kcal || 0) + meal);
         this.queueHarvestMeal(intakeEater,{taken:meal,items:[{item:{},units:1,effectiveKcal:meal}]},'guest-pantry',nourishment);
         this.say(`Village meal at ${jv.name}: +${Math.round(meal)} kcal.`);
         return;
@@ -32361,7 +32578,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal})))});
       }
       const nourishment=Math.max(0,Math.min(netBanked,room));
-      scholar.kcal = Math.min((scholar.kcal || 0) + netBanked, bankCap);
+      scholar.kcal = this.bellyAfter((scholar.kcal || 0) + netBanked);
       // Record the settled consumed portion, excluding CAPDRAW2's real return.
       const consumed=taken-excess;
       this.queueHarvestMeal(intakeEater,{taken:consumed,items:drawn.items.map(d=>({...d,
@@ -33952,8 +34169,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // the meal itself: consequences, tastes, and who cooked it
       if (pile.taken > 0) this.seasonMeal(v, vid, person, { exposure, prefs, cookId, items: pile.items });
-      // a fed villager is content; hunger eases with what they actually ate
-      n.hunger = Math.max(0, n.hunger - Math.round((ate / need) * 70));
+      // a fed villager is content; hunger eases with what they actually ate.
+      // A voted half-ration (safetynets.js rationing) halves what they draw,
+      // not what their body burns: hunger eases against the full need, so the
+      // vote stretches the bins at the price of hungry people (w12 2026-12-17).
+      const bodyNeed = person._rationHalf ? need * 2 : need;
+      n.hunger = Math.max(0, n.hunger - Math.round((ate / bodyNeed) * 70));
       // surplus: shared by trust, into the pantry as real items
       // CAP-DOOR GATE (sim-capdoor-b 2026-10-17, #453): refuse-with-voice
       // lever, default OFF. When ON the pantry cap refuses honestly — the
@@ -35931,25 +36152,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // villagers switch: gossip does the work the design always claimed.
           // Bold villagers hold out longer; the player's backed name attracts
           // (it already counts double in the tally — here too).
-          try {
-            const me = ((this.state.scholar || {}).villagerId || 'player');
-            const wtally = {};
-            for (const [pvid, pname] of Object.entries(e.proposals || {})) {
-              wtally[pname] = (wtally[pname] || 0) + ((pvid === me || pvid === 'player') ? 2 : 1);
-            }
-            const top = Object.entries(wtally).sort((a, b) => b[1] - a[1])[0];
-            if (top && top[0]) {
-              for (const vid of roster) {
-                const cur = e.proposals[vid];
-                if (!cur || cur === top[0]) continue;
-                let temp = 'steady';
-                try { temp = this.npcTemper ? this.npcTemper(vid) : 'steady'; } catch (e3) {}
-                // bold hold their ground; the persuadable come around
-                const sw = temp === 'bold' ? 0.08 : temp === 'cautious' ? 0.22 : 0.32;
-                if (Math.random() < sw) e.proposals[vid] = top[0];
-              }
-            }
-          } catch (e3) {}
+          try { this.namingConverge(e, roster); } catch (e3) { console.warn('[naming] converge', e3); }
           this.monsterNamingCheck(mid);
         }
       } catch (e2) {}
@@ -36039,7 +36242,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('A cold snap. Breath smokes. The woods go quiet.');
         if (this.hasAbility('cold_blooded')) {
           // HONESTY: the bank cap applies to refunds too.
-          scholar.kcal = Math.min(this.kcalCap(), scholar.kcal + 440); // 20% of the 2200 daily need, returned
+          scholar.kcal = this.bellyAfter(scholar.kcal + 440); // 20% of the 2200 daily need, returned
           this.say('Cold-blooded: your body budgets like an accountant. (-20% food need today)');
         }
       }
@@ -36677,41 +36880,36 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return Math.round(rating);
     },
 
-    // WAVE UNLOCK (Steve 2026-10-05, revised; waves 4-5 gated on STANDING
-    // 2026-10-13 — Steve's flexible-route call, replacing the 2026-10-10
-    // two-rung ledger+scale gates. The old gates were retired 2026-10-15
-    // after a 16-run audit (0/16 runs ever met both rungs of the old wave-4
-    // gate): unlockedWave() now reads villageStandingTotal() only. Waves
-    // 1-3 unchanged — day floors + wave-ledger kills, village-wide.
-    // reactive to deeds/kills/scale, never pure calendar. The show has a
-    // schedule, but you can't cheese it with a lucky weapon find — and it
-    // can't arrive before you've proven you can handle the last wave.
-    // Wave 1: always — hummice, moths, raccoons, toads
-    // Wave 2: day 8+ AND 5 wave-1 ledger points (kills only) — village-wide
-    // Wave 3 ("The Final Draft"): day 25+ AND 4 wave-2 ledger points (kills only)
-    // Wave 2 needs day >= wave2DayFloor; wave 3+ needs day >= dayFloor.
-    // Wave 4 ("The Mirror Draft"): w3 rung met AND villageStandingTotal() >= t4(100).
-    //   Earned by blood (+25 per wave-3+ ledger kill point), bonds (+34 per
-    //   seasoned regional+ link), or bread (+20 per major feast) — pure or
-    //   hybrid. Readiness gate v3 may HOLD the gated total at t4-1 until 3
-    //   distinct wave-3 kinds are faced blow-by-blow (named aloud, never silent).
-    // Wave 5 ("The Producers"): w3 rung met AND villageStandingTotal() >= t5(200)
-    //   AND wave-4 faced. Bread counts at most 100 toward the t5 bar (the
-    //   plenty cap — "not bought with bread alone"); peak ratchet floors the
-    //   total at the released wave's threshold forever.
-    // (Wave 5 is the apex; readiness win comes after proving yourself there.)
+    // WAVE UNLOCK: THE EXAM CALENDAR (Steve 2026-12-18, "Calendar, early
+    // call": "Waves come by date on the 30-day seasons the ladder already
+    // uses. Kills pay in XP, codex, standing and loot. A village that has
+    // mastered its wave can call the next one early, for bigger rewards and
+    // the audience."). unlockedWave() is the calendar's top wave
+    // (waveLedger.js calendarWave: wave 1 from the start, then each wave on
+    // its date, sooner in a harsh land) plus the waves Haven called early
+    // (callNextWaveEarly, a Haven row; a call opens only the wave after the
+    // top one, so the called waves run on from the calendar's).
+    //
+    // What the calendar replaced (recorded, 2026-12-18):
+    // - the kills-only clock: waves 2-3 waited on the wave ledger's bars
+    //   (5 wave-1 points, 4 wave-2 points) and the day floors 8 and 25. The
+    //   bars stay, as each wave's MASTERY bar (the early call's condition);
+    //   the floors went, the dates replace them.
+    // - the Standing gate (standing.js, 2026-10-13): waves 4-5 waited on
+    //   village Standing 100/200, the readiness deferral (design call #4)
+    //   and the plenty cap; wave 6 waited on the wave-5 bar. Steve's
+    //   calendar call says the wave arrives whether or not you grew, so
+    //   none of it gates a wave now. Standing's sources still count where
+    //   the run is priced: ledger kills feed the ladder's Fight track.
+    // - perTypeCap stays: breadth, not farming, on the ledger.
     //
     // WAVE LEDGER (Steve 2026-10-10) — kills only, cumulative across player
     // deaths (the ledger lives on state, not the scholar). Kill =
     // pointsPerKill (1); a kill executed with the monster's discovered counter
     // = pointsPerCounterKill (2, mastery bonus — LIVE since 2026-10-10, wave
     // 1-2 defs carry counter data). Per monster-type cap perTypeCap (2) per
-    // wave: breadth, not farming — and a pacing brake on escalation (cap 3
-    // rejected 2026-10-11: faster escalation killed villages). barsPerWave =
-    // {1:5,2:4,3:4,4:3,5:2} — point thresholds the ledger for wave N must
-    // reach to unlock wave N+1 (the pacing dial Steve will turn; see
-    // docs/PROGRESSION.md for every lever). Day floors: wave2DayFloor (8),
-    // dayFloor (25) for waves 3+.
+    // wave: breadth, not farming. barsPerWave = {1:5,2:4,3:4,4:3,5:2} — the
+    // mastery bars.
     //
     // REVERSAL of 8730921c (Steve 2026-10-10): villager wave experiences no
     // longer count toward UNLOCKS. Engagements (faced/fled) score nothing —
@@ -36739,46 +36937,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return n;
       } catch (e) { return 0; }
     },
-    // STANDING GATE (2026-10-13, Steve): waves 4-5 unlock on village Standing
-    // (standing.js) — not the old two-rung kill+scale gate (0/16 measured
-    // runs met both rungs, r17 tablerecon). The System escalates its
-    // attention as the village proves itself: by blood, bonds, or bread.
-    // Waves 1-3 UNCHANGED.
+    // unlockedWave(): the exam calendar's top wave, plus any wave Haven
+    // called early (see the WAVE UNLOCK note above). Kills never move it.
     unlockedWave() {
-      const day = this.state.scholar.day || 1;
-      let bar = { 1: 5, 2: 5, 3: 4, 4: 3, 5: 2 }, d2 = 8, dN = 25;
+      const day = (this.state && this.state.scholar && this.state.scholar.day) || 1;
+      let w = 1;
+      try { w = (typeof this.calendarWave === 'function') ? (this.calendarWave(day) | 0) || 1 : 1; } catch (e) { console.warn('[unlockedWave] calendar', e && e.message); w = 1; }
       try {
-        const cfg = (typeof this.waveLedgerCfg === 'function') ? this.waveLedgerCfg() : null;
-        if (cfg) {
-          if (cfg.barsPerWave) bar = cfg.barsPerWave;
-          if (cfg.wave2DayFloor != null) d2 = cfg.wave2DayFloor;
-          if (cfg.dayFloor != null) dN = cfg.dayFloor;
-        }
-      } catch (e) {}
-      const pts = (w) => ((typeof this.waveLedgerPoints === 'function') ? (this.waveLedgerPoints(w) | 0) : 0);
-      let standing = 0, t4 = 100, t5 = 200;
-      try {
-        standing = (typeof this.villageStandingTotal === 'function') ? this.villageStandingTotal() : 0;
-        const sc = (typeof this.standingCfg === 'function') ? this.standingCfg() : null;
-        if (sc) { t4 = (sc.t4 | 0) || 100; t5 = (sc.t5 | 0) || 200; }
-      } catch (e) {}
-      let w4faced = false;
-      try { w4faced = (typeof this.waveEngaged === 'function') ? this.waveEngaged(4) > 0 : false; } catch (e) {}
-      // The standing rungs sit ON TOP of the wave-3 rung (audit 2026-10-14):
-      // without this, high standing unlocked wave 4 before wave 3 ever had.
-      const w3 = day >= dN && pts(2) >= ((bar[2] | 0) || 5);
-      // WAVE 6 — THE LONG NIGHT (2026-11-15, Steve: "each progression is ...
-      // new objectives, gameplay, and monsters"): the first rung past the
-      // Producers. Blood only, like waves 2-3: the wave-5 ledger reaches its
-      // bar (barsPerWave[5], 2 points: two wave-5 kinds killed, or one with
-      // its counter). The network's masts and limbs walk the map from then.
-      const w5 = w3 && standing >= t5 && w4faced;
-      if (w5 && pts(5) >= ((bar[5] | 0) || 2)) return 6;
-      if (w5) return 5;
-      if (w3 && standing >= t4) return 4;
-      if (w3) return 3;
-      if (day >= d2 && pts(1) >= ((bar[1] | 0) || 5)) return 2;
-      return 1;
+        const cal = this.state && this.state.waveCalendar;
+        const called = (cal && cal.called) || {};
+        while (w < 6 && called[w + 1] != null) w++;
+        // A wave that has aired stays aired (arrived is written at dawn by
+        // waveCalendarDawn). A save from before the calendar keeps the wave
+        // it had reached (its last announced wave) until its first dawn
+        // records it.
+        let floor = 0;
+        if (cal && cal.arrived) { for (const k of Object.keys(cal.arrived)) floor = Math.max(floor, k | 0); }
+        else if (this.state && this.state._waveAnnounced != null) floor = this.state._waveAnnounced | 0;
+        w = Math.max(w, floor);
+      } catch (e) { console.warn('[unlockedWave] called', e && e.message); }
+      return Math.max(1, Math.min(6, w));
     },
     // scaleAtLeast: compare scale ranks on the village -> regional ->
     // national -> global ladder (DIRECTIVES.md). Unknown rank strings are
@@ -36947,7 +37125,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     scalePointerW4() {
       try {
         this.say('\u{1F4FA} "CLEARED THE BOARD! Every last one of them — ON CAMERA! The audience is still chanting your name, you beautiful violent overachievers!"');
-        this.say('\u{1F4FA} "But real talk? The next act needs a BIGGER STAGE. I can\'t stage it with ONE fire — there\'s not enough of you to REFLECT, you feel me? Get me STANDING — blood, bonds, or bread. Rack up the kills, season your alliances, or feast like legends. Make it worth escalating."');
+        this.say('\u{1F4FA} "But real talk? The next act airs ON SCHEDULE, ready or not, and ONE fire is a tiny stage for it. There\'s not enough of you to REFLECT, you feel me? Get bigger — season your alliances, feast like legends, rack up the kills. Or master this act and CALL for the next one early. The audience LOVES a volunteer."');
         const day = (this.state && this.state.scholar && this.state.scholar.day) || 1;
         this.state._scalePtrW4EchoDay = day + 1;
       } catch (e) {}
@@ -36958,7 +37136,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     scalePointerW5() {
       try {
         this.say('\u{1F4FA} "A REGION! Look at you! The ratings department is doing a little DANCE over here!"');
-        this.say('\u{1F4FA} "But finales — FINALES need a LEGEND, sweetheart. More STANDING — blood, bonds, or bread — and look the Mirror Draft in the eye. The producers are WAITING."');
+        this.say('\u{1F4FA} "But finales — FINALES need a LEGEND, sweetheart. The fifth draft airs on schedule whether you\'re a legend or a footnote. Look the Mirror Draft in the eye while you still can."');
       } catch (e) {}
     },
     // scalePointerEcho: the morning-after answer to the wave-4 pointer. One
@@ -37007,8 +37185,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ADOPT-ON-FIRST-SEEN (parity 2026-10-10): in-flight games may already
       // sit at wave 2+ with their beats played (wave 2's beat lives in
       // checkSystemArrival). Only NEW rises announce — never re-announce.
-      if (this.state._waveAnnounced == null) { this.state._waveAnnounced = waveAfter; return; }
-      if (waveAfter <= this.state._waveAnnounced) return;
+      // THE EXAM CALENDAR (2026-12-18): arrival days, the next date on the
+      // schedule and the early call's opening are said here too.
+      const calDawn = (risen) => { try { if (typeof this.waveCalendarDawn === 'function') this.waveCalendarDawn(risen); } catch (e) { console.warn('[waves] calendar dawn', e && e.message); } };
+      if (this.state._waveAnnounced == null) { this.state._waveAnnounced = waveAfter; calDawn(false); return; }
+      if (waveAfter <= this.state._waveAnnounced) { calDawn(false); return; }
       this.state._waveAnnounced = waveAfter;
       // HONESTY (break-it 2026-10-09): "talent released" is only true when
       // the new wave actually has monsters in the roster.
@@ -37025,6 +37206,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // village answers the drop — someone at the fire says a word.
       try { this.waveDropVillagerReactions(waveAfter); } catch (e) {}
       this.audioEvent('waveUnlock');
+      calDawn(true);
     },
     // Track kills by wave for unlock gates
     // killerVid (sim-taletell 2026-10-13): who landed it — a villager id, or
@@ -49315,13 +49497,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // through the campaign prize path, not carcass loot ("The Network
       // drops nothing. The key is the prize."). Do not "fix" the zero.
       if (!loot || !(loot.chance > 0)) return null;
-      // SEARCHED, NOT ROLLED (w5 2026-12-17): each carcass of a kind you
-      // open teaches where that kind keeps what it carries; the find comes
-      // when that practice adds up (loot.chance a carcass). A prize with
-      // no carcass (contest, event, trade) is the show paying its share
-      // of the wins it aired, counted per source. Which tier it is stays
-      // the variation below.
-      const lootKey = (mdef && mdef.id) || ('src:' + (loot.rewardSource || '?'));
+      // SEARCHED, NOT ROLLED (w5 2026-12-17): every carcass searched adds
+      // its kind's loot.chance to one search tally; the find comes when the
+      // searching adds up. One tally across every carcass (Lead, approved
+      // 2026-12-18): a tally per kind left each rarely-killed kind's share
+      // unpaid (64 holdouts: 1320 finds -> 1041); pooled, every carcass's
+      // share counts. The carcass that tips it gives its own kind's tier.
+      // A prize with no carcass (contest, event, trade) is the show paying
+      // its share of the wins it aired, counted per source. Which tier it
+      // is stays the variation below.
+      const lootKey = (mdef && mdef.id) ? 'carcass' : ('src:' + (loot.rewardSource || '?'));
       if (!this.tallyCause('loot', lootKey, loot.chance)) return null;
       const wave = mdef.wave || 1;
       let maxTier = loot.tier || 1;
@@ -50532,9 +50717,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const moltMax = this.hasSynergy('refuses_death') ? 2 : 1;
       if (this.hasAbility('molt') && moltUses < moltMax && s.health <= 0) {
         s.moltWeek = week; s.moltUses = moltUses + 1;
-        s.health = this.maxHealth();
         const eq = s.equipped || {};
         s.equipped = {};
+        // Whole in the new skin, which wears nothing: full is the maximum
+        // without the gear left behind (a bonded relic's +10 stays in the
+        // old skin; w14 2026-12-18, it read 110 of 100).
+        s.health = this.maxHealth();
         this.say('MOLT: your skin splits. You step out new, whole — and naked. All equipped gear lost in the old skin.');
         this.noteAbilityUse('molt');
         return true;
@@ -50705,6 +50893,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     },
     npcRevokeAbility(vid, id) {
       try {
+        // A villager god losing a piece of its kit is logged (broken-build #4).
+        try { if (this.buildGodKit && this.buildGodKit(vid).has(id)) this.tele('god_kit_shed', { who: vid, id, gods: ((((this.state.village || {}).npcGodhood || {})[vid] || {}).active || []).slice() }); } catch (eK) { console.warn('[godhood] god kit log', eK); }
         const m = (this.state.village || {}).npcAbilities || {};
         m[vid] = (m[vid] || []).filter(x => x !== id);
       } catch (e) {}

@@ -66,5 +66,21 @@ const _lean=G.seasonFoodFactor,_upk=G.villageUpkeepDue,_wf=G.data.characterGen.w
 try{G.endDay();}finally{BA.dayTick=original;G.seasonFoodFactor=_lean;G.villageUpkeepDue=_upk;G.data.characterGen.workFood.on=_wf;}
  T.ok('real endDay invokes the payoff once at the next dawn',calls===1&&s.day===86&&v.hoarderInterest?.day===86);
  T.ok('actual dawn food movement equals the clipped NPC interest',closing-opening===v.hoarderInterest?.paid[npc]?.kcal&&closing>opening);
+ { // THE CARD SAYS THE REAL RATE (2026-12-18; it said "5% per day" and deepened to 1.5%/2%, while the
+   // code pays 5% x assemblyMult capped at 10%, on the dawn's opening stock, per holder). Read the
+   // numbers off the card and check them against the payout rule, alone, at two and at the cap.
+ const def=G.data.abilities.find(a=>a.id==='hoarders_interest'),d=def.description;
+ const pct=re=>{const m=d.match(re);return m?Number(m[1])/100:NaN;};
+ const alone=pct(/([\d.]+)% of the pantry/),step=pct(/\+([\d.]+)% for each other miser ability/),ceil=pct(/up to ([\d.]+)%/);
+ const thr=Number(((d.match(/Needs ([\d,]+) kcal/)||[])[1]||'').replace(/,/g,''));
+ const rateAt=n=>{const cfg=G.data.godpaths.rules.assembly;return Math.min(0.1,0.05*Math.min(cfg.max,cfg.base+cfg.perAbility*(n-1)));};
+ const near=(x,y)=>Math.abs(x-y)<1e-9;
+ T.ok('the card\'s rate alone is the paid rate with one miser ability ('+alone+')',near(alone,rateAt(1)));
+ T.ok('the card\'s step is what each other miser ability adds ('+step+')',near(step,rateAt(2)-rateAt(1)));
+ T.ok('the card\'s ceiling is the cap ('+ceil+')',near(ceil,rateAt(20))&&near(ceil,0.1));
+ T.ok('the card\'s threshold is the payout\'s ('+thr+')',thr===1000);
+ T.ok('the card no longer claims a flat 5% or a level-up rate',!/\b5% per day/.test(d)&&!Object.values(def.deepening||{}).some(x=>/^[\d.]+% per day/.test(x)));
+ fresh();held(['hoarders_interest']);BA.onDayTick(G);
+ T.ok('and the real payout with one miser ability is the card\'s alone rate',G.pantryKcal()===10000+Math.round(10000*alone)); }
  T.done();
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

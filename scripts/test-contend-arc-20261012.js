@@ -159,8 +159,14 @@ function withRandom(seq, fn) {
       {
         const v2 = Game.state.village;
         const r2 = v2.roster.filter(id => id !== Game.villagerId && id !== cid);
+        // Design change (dice census #8, 2026-12-17): friction is no longer a 40%
+        // coin per order. A contender bristles when they SEE the order (within
+        // witnesses(6)), once a day. So the contender watches, and each
+        // provocation falls on a new day.
+        Game.witnesses = () => [cid];
         let sawHeat = false;
         for (let i = 0; i < 50; i++) {
+          Game.state.scholar.day += 1;
           try { Game.leadershipFriction(r2[i % r2.length], 'wood'); } catch (e) {}
           if (((v2.heat || {})[cid] || 0) > 0) { sawHeat = true; break; }
           v2.challenge = null;
@@ -174,6 +180,7 @@ function withRandom(seq, fn) {
       // friction suppression: 50 provocations, heat stays 0 for the respected contender
       const roster = v.roster.filter(id => id !== Game.villagerId && id !== cid);
       for (let i = 0; i < 50; i++) {
+        Game.state.scholar.day += 1; // the contender still watches (witnesses stub above)
         try { Game.leadershipFriction(roster[i % roster.length], 'wood'); } catch (e) {}
         v.challenge = null;
       }

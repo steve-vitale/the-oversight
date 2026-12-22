@@ -34,6 +34,12 @@ function resetLadderState(Game) {
   try { Game.deedState().contestsSurvived = 0; } catch (e) {}
   try { Game.state.codex = { plants: {}, monsters: {}, animals: {}, recipes: {}, techniques: {}, skills: {} }; } catch (e) {}
   try { const ls = Game.hierarchyState(); ls.length = 0; } catch (e) {}
+  // Sense review 2026-12-17 #4: the ladder ranks only once the System has
+  // arrived, and counts earned XP only (the occupation lean is taken back
+  // out). This rig sets XP as earned work: the System is here and no one
+  // starts with a lean (test-stage-pacing.js proves the lean rule).
+  Game.state.systemArrived = true;
+  if (!Game.__noLean) { Game.__noLean = true; Game.occupationLean = () => ({}); }
   delete Game.state._ladderPeakStage;
   delete Game.state._ladderCapBeat;
 }
@@ -41,6 +47,11 @@ function resetLadderState(Game) {
 async function main() {
   const T = K.reporter('test-ladder-cap');
   const Game = await K.load({ seed: 7 });
+  // Sense review 2026-12-17 #4: the live rung thresholds are set by
+  // simulation (ladderCfg; test-stage-pacing.js). This test proves the
+  // rung and cap arithmetic on the leg-1 numbers, pinned as a fixture.
+  const liveLadderCfg = Game.ladderCfg;
+  Game.ladderCfg = function () { return Object.assign(liveLadderCfg.call(this), { thresholds: [12, 26, 40] }); };
   K.newRun(Game);
   T.ok('ladder loaded via index.html order', typeof Game.villageLadder === 'function' && typeof Game.ladderStage === 'function');
   T.ok('endDay wrap installed (marker on Game)', Game._ladderEndDayWrapped === true);
@@ -126,7 +137,10 @@ async function main() {
 
   // --- config is the brief's numbers ---
   const cfg = Game.ladderCfg();
-  T.ok('cfg thresholds 12/26/40', JSON.stringify(cfg.thresholds) === '[12,26,40]', JSON.stringify(cfg.thresholds));
+  T.ok('fixture thresholds 12/26/40', JSON.stringify(cfg.thresholds) === '[12,26,40]', JSON.stringify(cfg.thresholds));
+  // The live rungs were set by simulation (sense review 2026-12-17 #4).
+  const live = liveLadderCfg.call(Game);
+  T.ok('live thresholds 30/64/96 (set by simulation)', JSON.stringify(live.thresholds) === '[30,64,96]', JSON.stringify(live.thresholds));
   T.ok('cfg cap fraction 0.6', cfg.capFrac === 0.6);
 
   // --- the wrap is LIVE: a real endDay() fires the stage beat ---

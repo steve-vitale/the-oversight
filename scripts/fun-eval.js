@@ -7,14 +7,15 @@
 //
 // Three arms, each a fixed list of (policy, seed, setting) runs, one run per
 // process (scripts/fun-probe.js), at most 3 at once:
-//   panel   SEEDS x POLICIES x LANDINGS (fixed, varied), to game day DAYS
+//   panel   SEEDS x POLICIES x LANDINGS (default varied: Steve 2026-12-18,
+//           "Sims should vary."; LANDINGS=fixed,varied for both), to game day DAYS
 //           (a harness day can be two game days on the play loop). Every
 //           law is read off these runs; the observer never changes them.
-//   dice    DICE_SEEDS x POLICIES x DICE_STREAMS, fixed landing: the same
+//   dice    DICE_SEEDS x POLICIES x DICE_STREAMS, at the first of LANDINGS: the same
 //           world and the same player, with the dice drawn differently
 //           after the start (DICE_BURN). With the panel's own run as stream
 //           0, the spread inside a seed is what the dice alone decide.
-//   branch  BRANCH_SEEDS x BRANCH_DAYS, fixed landing: at the first decision
+//   branch  BRANCH_SEEDS x BRANCH_DAYS, at the first of LANDINGS: at the first decision
 //           of a type on or after the day, each option in turn (the kind of
 //           day and the answer to a monster for the play loop, the System
 //           offer for both bots), HORIZON days on; plus one run that keeps
@@ -42,7 +43,7 @@ function config(env = process.env) {
   const c = {
     seeds: parseSeeds(env.SEEDS || '33001-33016'),
     policies: list(env.POLICIES, 'capable,playloop,naive'),
-    landings: list(env.LANDINGS, 'fixed,varied'),
+    landings: list(env.LANDINGS, 'varied'),
     days: Number(env.DAYS || 150),
     diceSeeds: parseSeeds(env.DICE_SEEDS || '33001-33008'),
     diceStreams: Number(env.DICE_STREAMS || 2),
@@ -56,7 +57,10 @@ function config(env = process.env) {
   const bad = [].concat(c.seeds, c.diceSeeds, c.branchSeeds).filter(HOLDOUT);
   if (bad.length) throw Error('goal and confirmation seeds are holdouts, never tuned on: ' + [...new Set(bad)].join(','));
   for (const s of c.diceSeeds.concat(c.branchSeeds)) if (!c.seeds.includes(s)) throw Error('dice and branch seeds must be panel seeds (the panel run is their stream 0 and own choice): ' + s);
-  if (!c.landings.includes('fixed')) throw Error('the dice and branch arms compare against the fixed-landing panel runs');
+  for (const l of c.landings) if (l !== 'fixed' && l !== 'varied') throw Error('LANDINGS are fixed and/or varied: ' + l);
+  // The dice and branch arms land as the first panel landing: the panel run
+  // of that seed and landing is their stream 0 and own choice.
+  c.armLanding = c.landings[0];
   return c;
 }
 
@@ -68,10 +72,10 @@ function cases(c, arms) {
   if (arms.includes('panel')) for (const seed of c.seeds) for (const policy of c.policies) for (const landing of c.landings)
     add('panel', `${policy}-${landing}-${seed}`, { SEED: seed, POLICY: policy, DAYS: c.days, STOP_DAY: c.days, SIM_LANDING: landing });
   if (arms.includes('dice')) for (const seed of c.diceSeeds) for (const policy of c.policies) for (let r = 1; r <= c.diceStreams; r++)
-    add('dice', `${policy}-dice${r}-${seed}`, { SEED: seed, POLICY: policy, DAYS: c.days, STOP_DAY: c.days, SIM_LANDING: 'fixed', DICE_BURN: 1009 * r });
+    add('dice', `${policy}-dice${r}-${seed}`, { SEED: seed, POLICY: policy, DAYS: c.days, STOP_DAY: c.days, SIM_LANDING: c.armLanding, DICE_BURN: 1009 * r });
   if (arms.includes('branch')) for (const seed of c.branchSeeds) for (const D of c.branchDays) for (const policy of c.branchPolicies) {
     const stop = D + c.horizon + 15;
-    const base = { SEED: seed, POLICY: policy, DAYS: stop, SIM_LANDING: 'fixed', STOP_DAY: stop };
+    const base = { SEED: seed, POLICY: policy, DAYS: stop, SIM_LANDING: c.armLanding, STOP_DAY: stop };
     const tag = `${policy}-${seed}-D${D}`;
     add('branch', `${tag}-noise`, Object.assign({ DICE_BURN: 997, DICE_AT: D }, base));
     for (let r = 0; r < 3; r++) add('branch', `${tag}-offer-rank${r}`, Object.assign({ BRANCH_OFFER: `${D}:${r}` }, base));

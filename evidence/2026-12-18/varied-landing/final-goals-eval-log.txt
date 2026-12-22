@@ -1,0 +1,54 @@
+goals: 11 goals, 136 runs, par 2, varied landing
+  20/136 runs, 491s
+  40/136 runs, 1232s
+  60/136 runs, 2313s
+  80/136 runs, 2780s
+  100/136 runs, 3354s
+  120/136 runs, 3745s
+
+goal                         met   by policy
+food-limits                  NO    capable:no {"hungryShare":0.187,"residentDaysGain":0.052,"lostSaved":1,"aliveGain":2.25}  playloop:yes {"hungryShare":0.151,"residentDaysGain":0.128,"lostSaved":-2,"aliveGain":3.188}
+food-solution-power          NO    capable:no {"spearman":0.029,"meanIntakePerResidentDay":2037.981,"meanPowerPerResident":8.772}  playloop:no {"spearman":-0.109,"meanIntakePerResidentDay":2497.539,"meanPowerPerResident":5.724}
+skills-make-or-break         yes   capable:yes {"residentDaysLoss":0.184,"lostMore":6,"aliveLoss":3.188,"lostNone":5,"lostCut":11}  playloop:yes {"residentDaysLoss":0.055,"lostMore":8,"aliveLoss":5.313,"lostNone":3,"lostCut":11}
+abilities-make-or-break      yes   capable:yes {"residentDaysLoss":0.168,"lostMore":3,"aliveLoss":2.063,"lostNone":5,"lostCut":8}  playloop:yes {"residentDaysLoss":0.092,"lostMore":4,"aliveLoss":3.438,"lostNone":3,"lostCut":7}
+abilities-used               NO    capable:no {"playerUsedShare":0.594,"playerHeld":32,"villagerUsedShare":0.743,"villagerHeld":35,"playerNeverUsed":["aegis_link","bribe","freeze_tag","gravity_well","green_thumb","green_whisper","iron_stomach","landslide","long_table","mending_hands","trade_of_blows","trophy_room","water_breathing"],"villagerNeverUsed":["aegis_link","blink","freeze_tag","gravity_well","molt","raise_earth","second_wind","war_cry","water_breathing"]}  playloop:no {"playerUsedShare":0.774,"playerHeld":31,"villagerUsedShare":0.917,"villagerHeld":36,"playerNeverUsed":["blink","freeze_tag","gravity_well","iron_stomach","molt","turncoat","war_cry"],"villagerNeverUsed":["freeze_tag","gravity_well","unbreakable"]}
+builds-gained                yes   capable:yes {"pathShare":1,"paths":10,"missing":[]}  playloop:yes {"pathShare":1,"paths":10,"missing":[]}
+villagers-own-paths          yes   capable:yes {"villagers":184,"grewShare":0.924,"topGoal":"lead","topGoalShare":0.082,"villagers30to49":19,"grewShare30to49":0.632,"villagers50plus":165,"grewShare50plus":0.958}  playloop:yes {"villagers":245,"grewShare":0.853,"topGoal":"record","topGoalShare":0.086,"villagers30to49":96,"grewShare30to49":0.771,"villagers50plus":149,"grewShare50plus":0.906}
+selfishness-by-personality   NO    capable:no {"generous":71,"selfish":37,"generousWorkPerDay":545.82,"selfishWorkPerDay":555.889,"ratio":0.982}  playloop:yes {"generous":140,"selfish":63,"generousWorkPerDay":730.462,"selfishWorkPerDay":410.437,"ratio":1.78}
+gardens-worth-it             yes   capable:yes {"gardenKcal":347638,"gardenWorkDays":31.898,"gardenKcalPerDay":10898.277,"forageKcalPerDay":6996.699,"ratio":1.558,"harvests":48,"bedsDiedToWeeds":0,"casts":{"player":0,"keeper":59,"other":83}}  playloop:yes {"gardenKcal":10940904,"gardenWorkDays":353.672,"gardenKcalPerDay":30935.183,"forageKcalPerDay":5884.674,"ratio":5.257,"harvests":1213,"bedsDiedToWeeds":0,"casts":{"player":314,"keeper":175,"other":701}}
+info-both-ways               yes   playloop:yes {"runShare":1,"heardPer10":26.188,"toldPer10":28.792}
+run-length                   NO    capable:no {"meanEndDay":126.125,"ended":7,"runs":8,"capped":1}
+
+Varied landing, by start season and region (arm none): runs, Havens lost, won, mean last day, runs with a lean day
+  capable by season: dry 10 (lost 6, won 0, day 96, lean 4); wet 3 (lost 0, won 0, day 129, lean 0); summer 3 (lost 1, won 0, day 93, lean 1); fall 3 (lost 2, won 0, day 96, lean 3); spring 3 (lost 1, won 0, day 82, lean 1); cool 2 (lost 1, won 0, day 113, lean 2)
+  capable by region: sa_amazon 6 (lost 3, won 0, day 107, lean 0); africa_sahel_savanna 5 (lost 3, won 0, day 82, lean 4); south_asia 4 (lost 1, won 0, day 130, lean 2); na_eastern_woodlands 4 (lost 1, won 0, day 94, lean 1); east_asia 3 (lost 1, won 0, day 101, lean 2); eu_temperate 2 (lost 2, won 0, day 69, lean 2)
+  playloop by season: dry 6 (lost 1, won 0, day 102, lean 3); spring 3 (lost 1, won 0, day 120, lean 1); wet 2 (lost 0, won 0, day 114, lean 0); summer 2 (lost 1, won 0, day 131, lean 1); fall 2 (lost 0, won 0, day 108, lean 2); cool 1 (lost 0, won 0, day 118, lean 1)
+  playloop by region: africa_sahel_savanna 4 (lost 1, won 0, day 95, lean 3); sa_amazon 3 (lost 0, won 0, day 113, lean 0); na_eastern_woodlands 3 (lost 2, won 0, day 117, lean 1); south_asia 2 (lost 0, won 0, day 118, lean 1); east_asia 2 (lost 0, won 0, day 130, lean 1); eu_temperate 2 (lost 0, won 0, day 113, lean 2)
+
+MISSED on the screen, met in the baseline: food-limits (capable), food-solution-power (playloop), run-length (capable)
+
+confirming on 64 confirmation seeds: 256 runs
+  20/256 runs, 508s
+  40/256 runs, 886s
+  60/256 runs, 1287s
+  80/256 runs, 1784s
+  100/256 runs, 2179s
+  120/256 runs, 2554s
+  140/256 runs, 3300s
+  160/256 runs, 3966s
+  180/256 runs, 4997s
+  200/256 runs, 5625s
+  220/256 runs, 6077s
+  240/256 runs, 6559s
+  food-limits (capable)                  screen {"hungryShare":0.187,"residentDaysGain":0.052,"lostSaved":1,"aliveGain":2.25}
+                                         confirm {"hungryShare":0.181,"residentDaysGain":0.045,"lostSaved":6,"aliveGain":1.141} met in 81.9% of resamples; confirmation baseline met
+                                         -> not confirmed: met on the confirmation seeds
+  food-solution-power (playloop)         screen {"spearman":-0.109,"meanIntakePerResidentDay":2497.539,"meanPowerPerResident":5.724}
+                                         confirm {"spearman":-0.121,"meanIntakePerResidentDay":2398.97,"meanPowerPerResident":5.238} met in 0% of resamples; confirmation baseline not met
+                                         -> not confirmed: missed on the confirmation seeds, as in the confirmation baseline
+  run-length (capable)                   screen {"meanEndDay":126.125,"ended":7,"runs":8,"capped":1}
+                                         confirm {"meanEndDay":113.406,"ended":60,"runs":64,"capped":4} met in 86.2% of resamples; confirmation baseline met
+                                         -> not confirmed: met on the confirmation seeds
+
+11182s
+final exit 0

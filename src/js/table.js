@@ -364,7 +364,7 @@
         const stage = (d.stage | 0);
         if (stage < 2) missing.push(`integration too shallow (stage ${stage} of 2 needed)`);
         // LADDER (leg 2, brief §b.4, Q10): the full seat also needs ladder
-        // peak stage >= National (40 counted points) AND a delivered
+        // peak stage >= National (ladderCfg thresholds[2]) AND a delivered
         // capstone deed. The cap is never silent: when the peak is short,
         // the ladder line is quoted — counted points, capped tracks, and
         // all. Prefer the seat detail's ladder fields (a live tableSeat()
@@ -380,7 +380,7 @@
         if (lad) {
           if (lad.peak < 3) {
             const names = ['Unranked', 'Village Standing', 'Regional Standing', 'National Standing'];
-            missing.push(`only ${lad.counted | 0} of 40 counted ladder points toward National Standing (highest climb: ${names[lad.peak] || 'Unranked'})${lad.line ? ' — ' + lad.line : ''}`);
+            missing.push(`only ${lad.counted | 0} of ${(((typeof this.ladderCfg === 'function') ? this.ladderCfg().thresholds : null) || [])[2]} counted ladder points toward National Standing (highest climb: ${names[lad.peak] || 'Unranked'})${lad.line ? ' — ' + lad.line : ''}`);
           }
           if (!lad.capstone) missing.push('no capstone deed delivered (military tribute, trade charter, or feast embassy)');
         }
@@ -435,7 +435,7 @@
         // stage) — name it when the village has never climbed that far.
         // A detail without ladder fields (old callers) names nothing here.
         if (typeof d.ladderPeakStage === 'number' && (d.ladderPeakStage | 0) < 1)
-          missing.push(`ladder standing too low (Village Standing needs 12 counted points; the village holds ${d.ladderCounted | 0})`);
+          missing.push(`ladder standing too low (Village Standing needs ${(((typeof this.ladderCfg === 'function') ? this.ladderCfg().thresholds : null) || [])[0]} counted points; the village holds ${d.ladderCounted | 0})`);
       } catch (e) {}
       return missing.length ? missing.join('; ') : 'the deeds are not all done';
     },

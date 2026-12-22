@@ -1,0 +1,149 @@
+// test-forage-work.js: WORKING A PLACE'S GREEN IS ONE DECISION
+// (decisions-not-grind 2026-12-17; w13's audit: away, the same place's
+// patches were pressed one after another until the place was empty, about
+// 0.85 presses a day. Steve: "We want the player making decisions, not just
+// grinding out resources constantly.").
+// Claims, on the real engine (fieldChoices / fieldDo / doAction forage):
+//   1. with two or more safe patches, the place offers "Work the ground
+//      until <next part>", and its promise says how many patches the time
+//      left allows
+//   2. one press sweeps patch after patch, best first, until the safe
+//      green is gone: every plant cell is picked (regrowing), the pack
+//      fills, and the clock moves a sweep's time per patch
+//   3. time sets the yield: near the end of a day part it stops when the
+//      part turns, leaving green unpicked; the longer stay (until the part
+//      after) works on and takes more
+//   1b. two lengths are offered: until the next part, or the one after
+//   4. ground with something you know to avoid is left alone
+//   5. one safe patch: no "work" choice (it would be one press anyway)
+//   6. not while something else holds you (an encounter): refused, and an
+//      encounter that comes up mid-work stops it there
+// Usage: node scripts/godpath/test-forage-work.js [seed]
+'use strict';
+const K = require('./lib');
+const T = K.reporter('Work the ground');
+
+(async () => {
+  const seed = Number(process.argv[2]) || 9101;
+  const G = await K.load({ seed });
+  K.newRun(G);
+  const s = G.state.scholar;
+  // a wild place to stand on
+  let wild = null;
+  for (let y = 0; y < G.map.tiles.length && !wild; y++) for (let x = 0; x < G.map.tiles[y].length; x++) {
+    const t = G.tileAt(x, y);
+    if (t && /^(forest|forest_floor|grove|meadow|field)$/.test(t.type) && !(G.isSafeTile && G.isSafeTile(x, y))) { wild = { x, y }; break; }
+  }
+  T.ok('a wild place to stand', !!wild);
+  G.map.px = wild.x; G.map.py = wild.y;
+  const t = G.playerTile();
+  const detail = G.genDetail(G.map.px, G.map.py);
+  const PER = (G.TIME && G.TIME.TICKS_PER_PART) || 128;
+  const reset = (clusters, ticksLeft) => {
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) detail[y][x] = 'dirt';
+    t.detailRegrow = {}; t.plantSpecies = {}; t.bushSpecies = {}; t.secrets = {}; t.modifiers = {};
+    for (const [cx, cy] of clusters) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) detail[cy + dy][cx + dx] = 'plant';
+    s.mx = 4; s.my = 4; s.kcal = 2400; s.health = 100; s.hydration = 100; s.energy = 100;
+    s.animal = null; G.pendingEncounter = null;
+    s.inventory = [];
+    // the clock: `ticksLeft` ticks before the part turns (part 0 or 1)
+    const part = Math.min(1, G.dayPart || 0);
+    s.dayTicks = part * PER + (PER - ticksLeft);
+    G.dayPart = part;
+  };
+  const plantCells = () => { let n = 0; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (detail[y][x] === 'plant') n++; return n; };
+  const work = (n) => (G.fieldChoices() || []).find(c => c.id === 'work:' + (n || 1));
+  const stand = [[2, 2], [6, 2], [2, 6]];
+
+  // 1. Offered, with what the time allows.
+  reset(stand, PER);
+  const w = work();
+  T.ok('two or more safe patches: the place offers to work the ground', !!w, JSON.stringify((G.fieldChoices() || []).map(c => c.id)));
+  const parts = G.DAY_PARTS || ['dawn', 'midday', 'dusk', 'night'];
+  T.ok('its label names when you stop', !!w && w.label === 'Work the ground until ' + parts[(G.dayPart + 1) % 4], w && w.label);
+  T.ok('its promise says how many patches the time allows', !!w && /about 7 patches/.test(w.promise), w && w.promise);
+  T.ok('the promise is one short line (the phone card is one line tall)', !!w && w.promise.length <= 40, w && w.promise);
+  const w2 = work(2);
+  T.ok('a longer stay is offered too, until the part after', !!w2 && w2.label === 'Work the ground until ' + parts[(G.dayPart + 2) % 4] && /about 15 patches/.test(w2.promise), w2 && (w2.label + ' / ' + w2.promise));
+
+  // 2. One press works the place until the safe green is gone.
+  {
+    const inv0 = s.inventory.length, ticks0 = s.dayTicks, green0 = plantCells();
+    const said = [], say0 = G.say;
+    G.say = function (t) { said.push(String(t)); return say0.apply(this, arguments); };
+    const r = G.fieldDo('work:1');
+    G.say = say0;
+    T.ok('one press sweeps patch after patch', !!r && r.ok && r.sweeps === 3 && r.stop === 'clean', JSON.stringify(r));
+    T.ok('every plant cell was picked (regrowing)', green0 === 27 && plantCells() === 0 && Object.keys(t.detailRegrow).length === 27, JSON.stringify([green0, plantCells(), Object.keys(t.detailRegrow).length]));
+    T.ok('the pack holds what the sweeps took', s.inventory.length > inv0, s.inventory.length + ' vs ' + inv0);
+    T.ok('the clock moved a sweep per patch', s.dayTicks - ticks0 >= 3 * 16, String(s.dayTicks - ticks0));
+    T.ok('worked out, it is no longer offered', !work());
+    // The stay's own account (the place's line on a phone): how many
+    // patches, what came into the bag, why it stopped; said once.
+    T.ok('the stay gives one account: patches, what came into the bag, why it stopped', !!r.line && /^You work 3 patches\. Into the bag: \d+ /.test(r.line) && /The safe green here is worked\.$/.test(r.line) && Array.isArray(r.got) && r.got.length > 0 && r.got.slice(0, 3).every(g => r.line.includes(g.n + ' ' + g.name)) && (r.got.length > 3) === / and more\./.test(r.line) && r.line.length <= 170, JSON.stringify({ line: r.line, got: r.got }));
+    T.ok('the account is said once, last', said.filter(t => t.includes(r.line)).length === 1 && said[said.length - 1].includes(r.line), JSON.stringify(said.slice(-2)));
+  }
+
+  // 3. Time sets the yield: near the end of the part it stops as it turns.
+  {
+    const many = [[2, 2], [6, 2], [2, 6], [6, 6]];
+    reset(many, 40);
+    const part0 = G.dayPart;
+    const w3 = work();
+    T.ok('near the part\'s end the promise is short', !!w3 && /about 2 patches/.test(w3.promise), w3 && w3.promise);
+    const r = G.fieldDo('work:1');
+    T.ok('it stops when the day part turns', !!r && r.stop === 'time' && G.dayPart === part0 + 1, JSON.stringify(r) + ' part ' + G.dayPart);
+    T.ok('its account says until when', !!r && new RegExp('^You work \\d+ patch(es)? until ' + parts[part0 + 1] + '\\.').test(r.line || ''), r && r.line);
+    T.ok('and leaves green it had no time for', plantCells() > 0 && r.sweeps < 4, plantCells() + ' cells, ' + (r && r.sweeps) + ' sweeps');
+    // the longer stay, from the same spot, works on through the next part
+    reset(many, 40);
+    const p2 = G.dayPart;
+    const said = []; const say0 = G.say; G.say = (m) => { said.push(String(m)); return say0.call(G, m); };
+    const cc0 = G.canCarry; G.canCarry = () => true; // room for it all: the pack is not what is measured here
+    const r2 = G.fieldDo('work:2');
+    G.say = say0; G.canCarry = cc0;
+    const pAfter = G.dayPart;
+    // and a full pack ends any stay
+    reset(many, PER);
+    const cc1 = G.canCarry; let room = 2; G.canCarry = () => room-- > 0;
+    const r3 = G.fieldDo('work:1');
+    G.canCarry = cc1;
+    T.ok('a full pack ends the stay', !!r3 && r3.sweeps === 2 && r3.stop === 'nothing', JSON.stringify(r3));
+    T.ok('and its account says the pack is full', !!r3 && /The pack is full\./.test(r3.line || ''), r3 && r3.line);
+    T.ok('staying on through the next part takes more of the same ground', !!r2 && r2.sweeps === 4 && r2.stop === 'clean' && r2.sweeps > r.sweeps && pAfter === p2 + 1, JSON.stringify([r, r2]) + ' part ' + p2 + '->' + pAfter + ' ' + JSON.stringify(said.slice(-2)));
+  }
+
+  // 4. Ground with something you know to avoid is left alone.
+  {
+    reset(stand, PER);
+    const pk0 = G.plantKnown;
+    G.plantKnown = (pid) => pid === 'yarrow' || pk0.call(G, pid);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) t.plantSpecies[(2 + dx) + ',' + (6 + dy)] = 'yarrow';
+    const r = G.fieldDo('work:1');
+    let left = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (detail[6 + dy][2 + dx] === 'plant') left++;
+    T.ok('the patch you know to avoid is not swept', !!r && r.ok && left === 9 && r.sweeps === 2, JSON.stringify(r) + ' left ' + left);
+    G.plantKnown = pk0;
+  }
+
+  // 5. One safe patch: one press anyway, so no work choice.
+  reset([[2, 2]], PER);
+  T.ok('one safe patch: no work choice (the patch row is the press)', !work() && (G.fieldChoices() || []).some(c => /^patch:/.test(c.id)));
+
+  // 6. Not while an encounter holds you.
+  reset(stand, PER);
+  G.pendingEncounter = { kind: 'test' };
+  const r6 = G.fieldDo('work:1');
+  T.ok('an encounter waiting: refused, nothing swept', !!r6 && !r6.ok && plantCells() === 27, JSON.stringify(r6));
+  G.pendingEncounter = null;
+  // ...and something that comes up mid-work stops it there.
+  reset(stand, PER);
+  const ci0 = G.cellInteract;
+  G.cellInteract = function () { const r = ci0.apply(this, arguments); G.pendingEncounter = { kind: 'test' }; return r; };
+  const r7 = G.fieldDo('work:1');
+  G.cellInteract = ci0; G.pendingEncounter = null;
+  T.ok('an encounter mid-work stops it after that patch', !!r7 && r7.sweeps === 1 && r7.stop === 'interrupted', JSON.stringify(r7));
+  T.ok('and its account says the work was cut short', !!r7 && /Something cuts the work short\./.test(r7.line || ''), r7 && r7.line);
+
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });

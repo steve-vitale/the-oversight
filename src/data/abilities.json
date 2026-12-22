@@ -3882,7 +3882,7 @@
   {
     "id": "hoarders_interest",
     "name": "Hoarder's Interest",
-    "description": "Your stored pantry resources generate 5% per day as bonus calories, compounding. Patience is an engine.",
+    "description": "Each dawn the stores earn interest into the bins: 2.5% of the pantry, +1.25% for each other miser ability you hold, up to 10%. Every holder earns on the same stores, and it compounds day on day. Needs 1,000 kcal stored; stops at the bins' room.",
     "flavor": "INTEREST! ON GRAIN! THE ECONOMY IS REAL AND IT IS HUNGRY FOR YOUR PATIENCE.",
     "role": "payoff",
     "slotRole": "sustain",
@@ -3898,8 +3898,8 @@
       "Thief: acquire capital by any means."
     ],
     "deepening": {
-      "2": "1.5% per day.",
-      "3": "2% per day."
+      "2": "The rate does not rise with practice; it rises with the miser abilities you hold.",
+      "3": "Still the miser count: seven miser abilities reach the 10% ceiling."
     },
     "lane": "magic",
     "rarity": "uncommon",
@@ -4925,7 +4925,7 @@
     "unlock": {
       "type": "system_offer"
     },
-    "description": "Share food with everyone in camp to reduce their hunger. Costs 300 kcal; once a day.",
+    "description": "Share the food you carry with everyone at the fire: your own 300 kcal and what is edible in your pack, as far as their hunger goes. Once a day.",
     "flavor": "There was enough. There is always enough when you're the one carrying it.",
     "modifiers": [],
     "metabolic": {
@@ -4941,13 +4941,12 @@
           "time_min": 30
         },
         "do": "feed_camp",
-        "hunger": 40,
         "perDay": 1,
-        "effect": "Spend 300 kcal of your food: every villager in camp loses 40 hunger."
+        "effect": "Share 300 kcal of your own and the edible food in your pack with the hungry at the fire (not those away): each 25 kcal shared eases one point of hunger, hungriest first, no one past full."
       }
     ],
     "deepening": {
-      "2": "Costs 220 kcal.",
+      "2": "Your own share is 220 kcal (the pack food goes in as before).",
       "3": "Also +1 trust with each."
     }
   }

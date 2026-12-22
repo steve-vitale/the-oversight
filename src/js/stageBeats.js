@@ -59,7 +59,10 @@
     _stageDetect(def) {
       const d = (def && def.detect) || {};
       try {
-        if (d.kind === 'wake') return !!this.state.systemArrived;
+        // Every stage is the System's show: none plays before it wakes
+        // (sense review 2026-12-17 #4: ladder beats fired on days 2-5).
+        if (!this.state.systemArrived) return false;
+        if (d.kind === 'wake') return true;
         if (d.kind === 'wave') return (typeof this.unlockedWave === 'function') && this.unlockedWave() >= (d.n | 0);
         if (d.kind === 'ladder') return (typeof this.ladderPeakStage === 'function') && this.ladderPeakStage() >= (d.n | 0);
         if (d.kind === 'rank') return (typeof this.scaleRank === 'function') && RANKS.indexOf(this.scaleRank()) >= RANKS.indexOf(d.rank);
@@ -117,9 +120,18 @@
       }
       // OBJECTIVE: the headliner.
       const hl = this._castHeadliner(id, def, pool);
+      // THE EARLY CALL PAYS (exam calendar, 2026-12-18): a wave Haven called
+      // early casts its headliner at calendar.earlyCall.headlinerMult.
+      try {
+        const dw = (def.detect || {}).kind === 'wave' ? ((def.detect.n | 0) || 0) : 0;
+        if (hl && dw && typeof this.waveCalledEarly === 'function' && this.waveCalledEarly(dw) != null) {
+          const m = +((this.waveCalendarCfg().earlyCall || {}).headlinerMult) || 1;
+          if (m > (hl.mult || 1)) hl.mult = m;
+        }
+      } catch (e) { warn('early call prize', e); }
       if (hl) {
         const where = this._stageDirection(hl.tx, hl.ty);
-        const rw = this._rewardText(def.headliner.reward, 1);
+        const rw = this._rewardText(def.headliner.reward, hl.mult || 1);
         this.say(`🎯 HEADLINER — ${hl.name} has been cast for this stage of the show, ${where}. Kill it within ${hl.deadline - day} days${rw ? ' and the System pays ' + rw : ''}. Leave it be and it comes looking for Haven.`);
         try { if (this.journalNote) this.journalNote('village', 'stage', `${def.title || id}: ${hl.name} cast as headliner.`); } catch (e) {}
       }

@@ -576,7 +576,11 @@
       const home = (v.roster || []).filter(id => id && id !== this.villagerId && living.has(id) && !(v.away && v.away[id]));
       const unsheltered = home.filter(id => !(this.isSheltered && this.isSheltered(id)));
       const able = unsheltered.filter(id => health[id] === undefined || health[id] > 40);
-      if (standing <= able.length) return null;
+      // THE SHELTERED HOLD THE HALL (coordinator 2026-12-17): raiders who
+      // reach Haven meet the barred hall, and everyone able behind its door
+      // defends it. The rout needs more raiders standing than all of them.
+      const hallAble = home.filter(id => health[id] === undefined || health[id] > 40);
+      if (standing <= hallAble.length) return null;
       // THE SCATTERING (Steve 2026-12-16: "if there's a monster or human
       // raid, we should give people a chance to basically scatter with a
       // couple villagers, get auto added to a party and hope they can find a

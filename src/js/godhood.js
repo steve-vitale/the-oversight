@@ -74,11 +74,37 @@
       const anyLane = new Set(abil.filter(onPath).map(a => a.id));
       const cores = Object.keys(p.subclasses || {}).map(k => p.subclasses[k].payoff).filter(Boolean);
       const synIds = new Set(g.deedSynergies || []);
+      // MAGIC WITH MAGIC (Lead on w10's ascension report, 2026-12-18, option
+      // (c); Steve: "If they learn and experiment enough, people can get
+      // there and it's scary good."): toward ascension a synergy counts only
+      // through a leg set whose every leg is a magic ability (or a synergy
+      // that is itself magic with magic). A human skill, technique or item
+      // leg that a person picks up in ordinary play no longer completes a
+      // god. rules.capstone.synergyLegs 'magic' turns it on; 'any' is the
+      // old count. The synergy itself, its discovery and its effect are
+      // unchanged.
+      const magicSets = {};
+      const synDef = new Map(syns.map(sy => [sy.id, sy]));
+      const abDef = new Map(abil.map(a => [a.id, a]));
+      const magicLeg = (l, depth) => {
+        l = String(l);
+        if (l.indexOf(':') >= 0) return false;
+        const a = abDef.get(l);
+        if (a) return a.lane === 'magic';
+        const sd = synDef.get(l);
+        return !!(sd && depth < 3 && [].concat(sd.requires_any || [sd.requires || []]).some(set => (set || []).every(x => magicLeg(x, depth + 1))));
+      };
       for (const sy of syns) {
         // a synergy with several leg sets (requires_any: the path-wide ones and
         // the god-path duos) uses this path when any of its legs is on it
         const legs = [].concat(sy.requires || [], ...(sy.requires_any || [])).map(l => String(l).split(':').pop());
         if (legs.some(l => anyLane.has(l))) synIds.add(sy.id);
+      }
+      for (const sid of synIds) {
+        const sy = synDef.get(sid);
+        if (!sy) continue;
+        const sets = [].concat(sy.requires_any || [sy.requires || []]).filter(set => (set || []).length && set.every(x => magicLeg(x, 0)));
+        if (sets.length) magicSets[sid] = sets.map(set => set.map(String));
       }
       out.push({
         id: g.id, name: g.name, path: pid, build, fantasy: g.fantasy, hint: g.hint,
@@ -91,6 +117,8 @@
           abilityPool: pool, coreAbilities: cores,
           abilitiesNeeded: rules.abilitiesNeeded || 4,
           synergies: Array.from(synIds),
+          magicSynergySets: magicSets,
+          synergyLegs: rules.synergyLegs === 'magic' ? 'magic' : 'any',
           deedAlt: g.deedAlt || null,
           deed: g.deed || null, // Authored outcomes replace legacy proxies for this god.
           // the lived-in deed (godpaths.json rules.capstone.deedClassDays):
@@ -268,12 +296,21 @@
     const open = (calendarOk == null && waveOk == null) || calendarOk === true || waveOk === true;
     return { dayOk: open, waveOk: waveOk !== false, calendarOk: calendarOk !== false };
   }
-  // pathSynergyCount(req, held): active synergies that use an ability of
-  // this path (req.synergies, derived from synergies.json legs, plus the
-  // god's deedSynergies). needSynergies(req): how many ascension needs.
-  function pathSynergyCount(req, held) {
+  // pathSynergyCount(req, held, abs): active synergies that use an ability
+  // of this path (req.synergies, derived from synergies.json legs, plus the
+  // god's deedSynergies). With req.synergyLegs 'magic' a held synergy counts
+  // only when the person holds one of its all-magic leg sets
+  // (synergyCountsToward). needSynergies(req): how many ascension needs.
+  function synergyCountsToward(req, sid, held, abs) {
+    if (!held.has(sid)) return false;
+    if (req.synergyLegs !== 'magic') return true;
+    const sets = (req.magicSynergySets || {})[sid];
+    if (!sets || !abs) return false;
+    return sets.some(set => set.every(l => abs.has(l) || held.has(l)));
+  }
+  function pathSynergyCount(req, held, abs) {
     let n = 0;
-    for (const x of (req.synergies || [])) if (held.has(x)) n++;
+    for (const x of (req.synergies || [])) if (synergyCountsToward(req, x, held, abs)) n++;
     return n;
   }
   function needSynergies(req) {
@@ -285,7 +322,7 @@
     const syns = scholarSynergies(sch);
     const pp = poolProgress(abs, gh);
     const req = gh.requires || {};
-    const synCount = pathSynergyCount(req, syns);
+    const synCount = pathSynergyCount(req, syns, abs);
     let synergy = synCount >= needSynergies(req);
     if (req.deedGates) {
       synergy = synCount > 0;
@@ -362,7 +399,7 @@
     const pp = poolProgress(abs, gh);
     const req = gh.requires || {};
     const day = ((game.state || {}).scholar || {}).day || (game.state || {}).day || 0;
-    const synCount = pathSynergyCount(req, syns);
+    const synCount = pathSynergyCount(req, syns, abs);
     let synergy = synCount >= needSynergies(req);
     if (req.deedGates) {
       synergy = synCount > 0;
@@ -969,7 +1006,9 @@
       }
       if (!close.synergy && !(req.deed && req.deedGates)) {
         const held = scholarSynergies(sch);
-        const synNames = (req.synergies || []).filter(sid => !held.has(sid)).map(sid => {
+        // Name only a resonance that would count (magic with magic when
+        // rules.capstone.synergyLegs is 'magic').
+        const synNames = (req.synergies || []).filter(sid => !synergyCountsToward(req, sid, held, scholarAbilities(sch)) && (req.synergyLegs !== 'magic' || (req.magicSynergySets || {})[sid])).map(sid => {
           try {
             const d = (game.data.synergies || []).find(s => s.id === sid);
             return (d && d.name) || sid;

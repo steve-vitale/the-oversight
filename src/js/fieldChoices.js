@@ -21,14 +21,17 @@
 //   - fieldWind() -> {from, to:[dx,dy], word}: today's wind (deterministic per day, no RNG drawn)
 //   - encWindRate(a, px, py) -> number: how the wind changes how fast an animal notices you (animalTurn reads it)
 //   - fieldHoldStill() -> true: stay still one beat; the world (monsters, the animal, villagers) takes its turn
+//   - fieldDo('twist') -> {ok, ran:'craft', line}: by water with no line and the recipe's materials in the pack, make the fishing line (Game.craft('fishing_line'): its own materials, odds and words; line is the craft's own outcome sentence)
+//   - fieldDo('work:1'|'work:2') -> {ok, sweeps, stop, got, line}: stay and work the ground: the best safe patch, sweep after sweep, until the next day part (or the one after) turns, the safe green is gone, the pack is full or something interrupts
 // rules:
 //   - real_engine: each choice is one engine call (or a path of microMove steps) the grid already made; nothing here rolls an outcome of its own
+//   - one_decision_not_presses: working a place's green is one choice (how long to stay); its yield is the real sweeps the time and the ground allow, not repeated presses (decisions-not-grind 2026-12-17)
 //   - promise_first: a choice says what it does before it is pressed (distance kept or closed, what the patch holds as far as you know, what the line is for), and a test holds each promise
 //   - doesnt_show: an unknown animal's habits, an unknown plant's name and the wind's meaning to prey are not named until learned (Steve: "If you don't know, it doesn't show.")
 //   - no_free_steps: moving inside a place with an animal on it walks real microMove steps it answers (journeys.js areaPrepare, ledger C1 field-depth)
 //   - wind_from_engine_numbers: the wind multiplies the animal's notice rate by the engine's own approach factors (1.25 closing, 0.85 drifting); fallback until a calibration sets it (evidence/2026-12-16/field-depth)
 // consumes:
-//   - Game.stalkAnimal, microMove, animalTurn, monsterTurn, villagerTurn, tickAction, huntAnimal, encStrikeReact, encAnimalDef, encAnimalLabel, encAnimalKnown, encAnimalCue, encWaterPrey, encWaterCell, encWeaponMethod, encMethodToolReady, encPreyPhaseBadge, equippedWeapon, equip, unequip, fish, setNet, setTrap, hasItem, fishKnown, cellInteract, examineCell, cleanCarcass, hasCuttingTool, stashClock, packWeight, packCapacity, plantKnown, plantCalledName, treeName, cellScorched, genDetail, cellProps, findPath, areaPrepare, standoffRead, abilityLevel, hasAbility
+//   - Game.stalkAnimal, microMove, animalTurn, monsterTurn, villagerTurn, tickAction, huntAnimal, encStrikeReact, encAnimalDef, encAnimalLabel, encAnimalKnown, encAnimalCue, encWaterPrey, encWaterCell, encWeaponMethod, encMethodToolReady, encPreyPhaseBadge, equippedWeapon, equip, unequip, fish, setNet, setTrap, craft, hasItem, fishKnown, cellInteract, examineCell, cleanCarcass, hasCuttingTool, stashClock, packWeight, packCapacity, plantKnown, plantCalledName, treeName, cellScorched, genDetail, cellProps, findPath, areaPrepare, standoffRead, abilityLevel, hasAbility
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -159,7 +162,10 @@
     return {
       id: a.id, name: G.encAnimalLabel(a), known, dist, dx: a.mx - p.x, dy: a.my - p.y, mood, moodWord: MOOD[mood], badge,
       water: G.encWaterPrey(a.id), hidden, reach: reach(), weapon: weaponWord(),
-      cue: known && G.encAnimalCue ? G.encAnimalCue(a.id) : null,
+      cue: G.encAnimalCue ? G.encAnimalCue(a.id) : null,
+      // Tracked (tracker.track): where it would bolt from where you stand,
+      // recomputed as you move (food.js preyBoltPreview). Untracked, unread.
+      bolt: a.tracked && G.preyBoltPreview ? G.preyBoltPreview(a) : null,
     };
   }
   function carryRead() {
@@ -291,6 +297,12 @@
     const unarmed = method === 'hands' && /hands/.test(r.weapon);
     if (unarmed && (def.calories || 0) >= 10000) { why = 'Too much animal for bare hands'; risky = true; }
     else if (r.known && (def.method || []).length && !(def.method || []).includes(method)) why += ' · wrong tool for it';
+    // A tracked line (tracker.track): where a dodge would send it.
+    const b = r.bolt;
+    if (b && !r.hidden && r.mood !== 'spent') {
+      if (b.boxed) why += ' · boxed in: nowhere to run';
+      else if (b.dir) why += ' · would bolt ' + b.dir + (b.edge ? ', to the edge' : '');
+    }
     return { id: 'strike', label: verb, promise: why + ' · in reach', risky, cost: '100 kcal' };
   }
   // A weapon in the pack, or a bow worn behind a melee weapon: ready it.
@@ -365,6 +377,42 @@
     for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (G.encWaterCell(d, x, y)) out.push({ x, y });
     return out;
   }
+  // TWIST A LINE (fishing-line gap, 2026-12-18): by water with no line, and
+  // the pack holds what the recipe takes, the line is made here (Game.craft,
+  // the recipe's own materials and odds). The promise is the recipe's own
+  // last words; the materials are named only to someone who knows the
+  // recipe (L2+). At L1 you have only seen one, and the card says so (the
+  // place card shows the promise, so the warning rides on it).
+  function packMaterial(mat) {
+    return (G.state.scholar.inventory || []).filter(i => i && i.material === mat).reduce((t, i) => t + (i.units || 0), 0);
+  }
+  function twistChoice() {
+    const r = (G.data.recipes || []).find(x => x.id === 'fishing_line');
+    if (!r) return null;
+    const lvl = (((G.state.codex || {}).recipes || {}).fishing_line || {}).level || 0;
+    if (lvl < 1) return null;
+    for (const [m, n] of Object.entries(r.materials || {})) if (packMaterial(m) < n) return null;
+    const words = String(r.description || '').split('.').map(x => x.trim()).filter(Boolean);
+    const last = words.length ? words[words.length - 1] : 'a line';
+    const said = last.charAt(0).toUpperCase() + last.slice(1) + '.';
+    const promise = lvl >= 2 ? said : said + ' From memory: it may fail.';
+    const cost = lvl >= 2
+      ? Object.entries(r.materials).map(([m, n]) => n + ' ' + m).join(', ')
+      : 'From memory: it may come apart';
+    return { id: 'twist', group: 'fish', label: 'Twist a line and hook', promise, cost };
+  }
+  // The craft's own words for what happened (made, or came apart) are the
+  // place's line; the "only seen it" preface stays in the log.
+  function twistLine() {
+    const said = [];
+    const say0 = G.say;
+    G.say = function (m) { said.push(String(m)); return say0.apply(this, arguments); };
+    let made = null;
+    try { made = G.craft('fishing_line'); } finally { G.say = say0; }
+    const ok = made != null && !!(G.hasItem && G.hasItem('fishing_line'));
+    const line = said.filter(l => !/^You've only SEEN/.test(l))[0] || '';
+    return { ok, ran: 'craft', line };
+  }
   function fishChoices() {
     const out = [];
     const d = detail();
@@ -379,6 +427,9 @@
     if (G.hasItem && G.hasItem('fishing_line')) {
       out.push({ id: 'cast:' + spot.x + ',' + spot.y, group: 'fish', label: 'Cast a line',
         promise: (running ? 'Running water' : 'Still water: small fish') + (reads ? ', and you read it' : '') + ' · an hour', cost: '60 kcal' });
+    } else {
+      const tw = twistChoice();
+      if (tw) out.push(tw);
     }
     if (G.hasItem && G.hasItem('gill_net') && /^(creek|wetland|pond)$/.test(t.type)) {
       out.push({ id: 'net:' + spot.x + ',' + spot.y, group: 'fish', label: 'Stake the gill net', promise: 'Checked at dawn. Fishes this water.', cost: 'A short job' });
@@ -457,6 +508,67 @@
     if (av.length) s += (s ? '. ' : '') + cap(av.join(' and ')) + ' among it';
     return s;
   }
+  // How long staying lasts: until the next day part turns (n = 1) or the
+  // one after (n = 2); the ticks left over a sweep's 16 ticks plus the
+  // tap's one (doAction forage, cellInteract).
+  const SWEEP_TICKS = 17;
+  function workRead(n) {
+    const parts = S.DAY_PARTS || ['dawn', 'midday', 'dusk', 'night'];
+    const per = (G.TIME && G.TIME.TICKS_PER_PART) || 128;
+    const dt = (G.state.scholar.dayTicks || 0) % per;
+    const part = G.dayPart || 0;
+    return { sweeps: Math.floor((per - dt + (n - 1) * per) / SWEEP_TICKS), now: parts[part] || 'day part', until: parts[(part + n) % parts.length] || 'later' };
+  }
+  // workGround: sweep the best safe patch, again and again, until the day
+  // part turns, the ground holds no safe green, the pack is full, or the
+  // world interrupts (a fight, an encounter, a monster seen). Each sweep is
+  // the engine's own forage (cellInteract -> doAction('forage')).
+  // What the pack holds, by name: the stay's account is what came into it.
+  function packCounts() {
+    const m = {};
+    for (const it of (G.state.scholar.inventory || [])) {
+      if (!it) continue;
+      const k = it.name || it.itemId || it.id;
+      m[k] = (m[k] || 0) + (it.units || 1);
+    }
+    return m;
+  }
+  // stayLine: one account of the stay, for the place's line (the play loop
+  // shows a choice's returned line; the sweeps' own lines stay in the log).
+  function stayLine(n, stop, until, got) {
+    // Four lines on a phone (the place line's clamp): the count, the three
+    // biggest takes, a word on unknowns, why it ended.
+    const head = n ? 'You work ' + n + (n === 1 ? ' patch' : ' patches') + (stop === 'time' ? ' until ' + until : '') + '.' : 'You look the ground over.';
+    const shown = got.slice(0, 3).map(g => g.n + ' ' + g.name);
+    const bag = got.length ? ' Into the bag: ' + shown.join(', ') + (got.length > 3 ? ' and more' : '') + '.' : (n ? ' Nothing came up.' : '');
+    const unk = got.some(g => /^unknown /i.test(g.name)) ? ' Sort the unknowns at camp.' : '';
+    let why = '';
+    if (stop === 'clean') why = n ? ' The safe green here is worked.' : ' There is no safe green to work here.';
+    else if (stop === 'nothing') { let full = false; try { full = G.canCarry ? !G.canCarry(0.1) : false; } catch (e) { warn('stay full', e); } why = full ? ' The pack is full.' : ' Nothing more comes up.'; }
+    else if (stop === 'interrupted') why = ' Something cuts the work short.';
+    return head + bag + unk + why;
+  }
+  function workGround(parts) {
+    const s = G.state.scholar;
+    const part0 = G.dayPart, day0 = s.day, end = part0 + (parts === 2 ? 2 : 1);
+    const until = workRead(parts === 2 ? 2 : 1).until;
+    const before = packCounts();
+    let n = 0, stop = 'clean';
+    for (let i = 0; i < 24; i++) {
+      if (busy()) { stop = 'interrupted'; break; }
+      if (G.dayPart >= end || s.day !== day0) { stop = 'time'; break; }
+      const q = patches().find(p => !Object.keys(p.avoid).length);
+      if (!q) { stop = 'clean'; break; }
+      if (!G.areaPrepare(q.cx, q.cy) || G.inCombat()) { stop = 'interrupted'; break; }
+      if (G.cellInteract(q.cx, q.cy) == null) { stop = 'nothing'; break; }
+      n++;
+    }
+    const after = packCounts();
+    const got = Object.keys(after).filter(k => after[k] > (before[k] || 0)).map(k => ({ name: k, n: after[k] - (before[k] || 0) })).sort((a, b) => b.n - a.n);
+    const line = stayLine(n, stop, until, got);
+    G.say(line);
+    return { ok: n > 0, ran: 'cellInteract', sweeps: n, stop, got, line };
+  }
   function forageChoices() {
     const out = [];
     const ps = patches();
@@ -465,6 +577,27 @@
       const label = named.length ? 'Gather ' + named.slice(0, 2).join(' and ') : i === 0 ? 'Forage the green' : 'Forage the other patch';
       out.push({ id: 'patch:' + q.cx + ',' + q.cy, group: 'forage', label, promise: cap(patchWords(q)), risky: Object.keys(q.avoid).length > 0, cost: 'A short job', info: q });
     });
+    // WORK THE GROUND (decisions-not-grind 2026-12-17, w13's audit: away,
+    // the same place's patches were pressed one after another until the
+    // place was empty, about 0.85 presses a day. Steve: "We want the player
+    // making decisions, not just grinding out resources constantly.").
+    // One decision: how long to stay. Stay until the day part turns and the
+    // sweeps run, best safe patch first, for as long as the time lasts and
+    // the ground holds; ground with something to avoid is left alone. The
+    // yield is the real sweeps (each a forage of 16 ticks on the real
+    // cells), so time spent and the place's real stock set it. The patch
+    // rows above stay: which green to take is the other decision. Two
+    // lengths: until the next part, or the one after (from dawn or midday;
+    // a longer stay, more green, a later walk home).
+    const safe = ps.filter(q => !Object.keys(q.avoid).length);
+    if (safe.length >= 2) {
+      const part = G.dayPart || 0;
+      for (const n of part <= 1 ? [1, 2] : [1]) {
+        const w = workRead(n);
+        if (w.sweeps < 2) continue;
+        out.push({ id: 'work:' + n, group: 'forage', label: 'Work the ground until ' + w.until, promise: cap('Time for about ' + w.sweeps + ' patches, best first'), risky: false, cost: n === 1 ? 'The rest of the ' + w.now : 'The rest of the ' + w.now + ' and the next part', info: { sweeps: w.sweeps, until: w.until, parts: n } });
+      }
+    }
     // A close look at a green you do not know (the grid's Examine).
     const t = G.playerTile();
     const d = detail();
@@ -575,12 +708,14 @@
         case 'cast':
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the water' };
           return { ok: G.fish() != null, ran: 'fish' };
+        case 'twist': return twistLine();
         case 'net':
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the water' };
           return { ok: G.setNet() != null, ran: 'setNet' };
         case 'patch':
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach the patch' };
           return { ok: G.cellInteract(xy[0], xy[1]) != null, ran: 'cellInteract' };
+        case 'work': return workGround(+rest);
         case 'look':
           if (!G.areaPrepare(xy[0], xy[1]) || G.inCombat()) return { ok: false, why: 'could not reach it' };
           G.examineCell(xy[0], xy[1]);

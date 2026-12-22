@@ -16,14 +16,14 @@
 //   every step, and the walk stops the moment it notices you more. The
 //   grid is only drawn once the fight starts, from exactly where you stood.
 // provides:
-//   - standoffRead() -> null | {mid, name, aware, label, shown, dist, dx, dy, moves, go, leave}
+//   - standoffRead() -> null | {mid, name, aware, label, shown, dist, dx, dy, moves, go, leave, fight}
 //   - standoffMoves() -> [{id:'cover'|'back'|'close'|'low', label, why, risky, steps}]: what each move would do, said before you press it; no side effects
 //   - standoffMove(id) -> {ok, stop:'done'|'seen'|'fight'|'gone'|'none', steps}: walks it through microMove (lie low waits the monster's turns)
 //   - standoffGoPlan() -> {ok, kind:'clean'|'edge'|'caught'|'walk'|'blocked', why, steps}: leaving, with the walk to the edge first when it is watching
 //   - standoffWalkOut() -> {ok, stop, atEdge}: walks to that edge; the leg then asks standoffTryLeave
 //   - standoffLeave() -> {ok, kind:'clean'|'edge'|'caught'|'raise'|'blocked', why}: no side effects
 //   - standoffTryLeave() -> {ok, caught, blocked}: journeyLeg calls it; blocked walks nothing, caught starts the fight
-//   - standoffStrike() -> starts the fight; a first strike when it has not seen you
+//   - standoffStrike() -> starts the fight; a first strike when it has not seen you; {ok:false, refused, why} when the fight cannot start, by fightRefusedHere
 //   - monsterNoticeAt(m, mdef) -> how close a grazing monster lets the player come before it notices (5; 4 when you move quietly; plus the group's noise reach)
 //   - monsterWarnAt(m, mdef) -> how near a territorial monster lets you come before it warns (4, plus the group's noise reach)
 // rules:
@@ -34,10 +34,12 @@
 //   - first_strike: unseen (it has not noticed you, or it cannot see you) = startCombat(mid, {unaware:true}): you act first and it hesitates one turn
 //   - one_space: the fight starts from the squares you and it stand on; the moves before it decide the opening distance
 //   - group_noise: a group with you is noticed and warned from farther, by party.js noiseReachOf (people, the ground's cover, the monster's senses; no roll) (code: monsterNoticeAt, monsterWarnAt, review 2026-12-17)
+//   - no_pin: a monster whose fight cannot begin, a titan, a Network piece or a finale node refusing a lone bearer (titanFightRefusal, networkFightRefusal, finaleFightRefusal), cannot cut you off. It does not hunt one person; at the edge you slip out, and the fight is not offered (code: fightRefusedHere, leaveOf, standoffRead fight, standoffStrike, standoffTryLeave)
 //   - stranger: a stranger on the place (alienPlayers.js strangerHere) is met through the same read, moves and leaving, plus talk; its fight is strangerFight; while their beam is raised at you, leaving is turning down their line and a walk stops at the raise (code: live, begin, leaveOf, walk)
 // consumes:
 //   - Game.strangerHere, strangerFight, strangerTalk, strangerName, strangerRaise (alienPlayers.js)
 //   - Game.noiseReachOf (party.js)
+//   - Game.titanFightRefusal (titans.js), networkFightRefusal (network-campaign.js), finaleFightRefusal (finale-campaign.js)
 //   - Game.playerMonster, stanceFor, canSee, sightBlocked, monsterDisplayName, monsterNoun, startCombat, modTarget, playerSpeed, isSafeTile, inCombat, tbGridMax, microMove, monsterTurn, animalTurn, villagerTurn, ensureVillagerPositions, tickAction, genDetail, cellProps
 (function () {
   'use strict';
@@ -77,6 +79,19 @@
   // How much farther the group with you carries (party.js).
   function reachOfNoise(mdef) {
     try { return G.noiseReachOf ? G.noiseReachOf(mdef || {}) : 0; } catch (e) { warn('noise', e); return 0; }
+  }
+
+  // Can its fight start now? A titan, a Network piece or a finale node
+  // refuses a lone bearer (no muster, out of order, too few blades): the
+  // same reads their startCombat wraps decide by. Returns why not, or null.
+  function fightRefusedHere(m) {
+    if (!m || m.stranger) return null;
+    try {
+      const r = (G.titanFightRefusal && G.titanFightRefusal(m.id))
+        || (G.networkFightRefusal && G.networkFightRefusal(m.id))
+        || (G.finaleFightRefusal && G.finaleFightRefusal(m.id));
+      return r ? (r.why || 'It cannot be fought alone') : null;
+    } catch (e) { warn('refusal', e); return null; }
   }
 
   // Where its attention is. Unaware and lost are the two states you can
@@ -139,6 +154,10 @@
     const edge = p.x === 0 || p.y === 0 || p.x === gm || p.y === gm;
     if (!edge) return { ok: false, kind: 'blocked', why: 'It is watching you. Reach the edge first' };
     const d = Math.max(Math.abs(p.x - m.mx), Math.abs(p.y - m.my));
+    // NO PIN: one whose fight cannot start cannot cut you off. It does not
+    // hunt one person (titans.js: it notices you "the way weather notices
+    // a field"); at the edge you get out of its way.
+    if (d <= reachOf(mdef) && fightRefusedHere(m)) return { ok: true, kind: 'edge', why: 'It does not stop one person. Slip out at the edge' };
     if (d <= reachOf(mdef)) return { ok: false, kind: 'caught', why: 'Close enough to cut you off' };
     return { ok: true, kind: 'edge', why: 'Slip out at the edge' };
   }
@@ -330,7 +349,14 @@
       }
       if (v.kind === 'caught') {
         this.say(L.m.raised ? `You turn to go, straight down the ${noun}'s line.` : `You turn to go — and the ${noun} is already there, cutting you off.`);
-        begin(L);
+        const fought = begin(L);
+        // Never a pin: a caught leave whose fight was refused (startCombat
+        // gave no fight) lets you go, said, and warned so sims count it.
+        if (!L.m.stranger && fought == null && !(this.inCombat && this.inCombat()) && !this.over) {
+          warn('caught, no fight', L.m.id);
+          this.say(`It does not follow it through. You get out of its way.`);
+          return { ok: true, uncaught: true };
+        }
         return { ok: false, caught: true };
       }
       if (v.kind === 'edge') this.say('You back out at the edge of the clearing and keep going. It lets you.');
@@ -344,6 +370,11 @@
     standoffStrike() {
       const L = live();
       if (!L) return { ok: false };
+      const no = fightRefusedHere(L.m);
+      if (no) {
+        begin(L); // the refusal is said and recorded where it is decided
+        return { ok: false, refused: true, why: no };
+      }
       const a = awareOf(L.m, L.mdef);
       const first = a === 'unaware' || a === 'lost';
       if (first) {
@@ -430,6 +461,8 @@
         moves: shown ? movesOf(L) : [],
         go: goOf(L),
         leave: leaveOf(L),
+        // Whether the fight can start: a refused one is not offered.
+        fight: (() => { const no = fightRefusedHere(m); return no ? { ok: false, why: no } : { ok: true, why: '' }; })(),
       };
     },
   });

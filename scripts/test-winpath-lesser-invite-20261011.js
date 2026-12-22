@@ -122,6 +122,11 @@ function resetArc() {
 
 (async () => {
   await Game.init();
+  // Sense review 2026-12-17 #4: the live rung thresholds are set by
+  // simulation (ladderCfg; test-stage-pacing.js). This test proves the
+  // rung and cap arithmetic on the leg-1 numbers, pinned as a fixture.
+  const liveLadderCfg = Game.ladderCfg;
+  Game.ladderCfg = function () { return Object.assign(liveLadderCfg.call(this), { thresholds: [12, 26, 40] }); };
   Game.genRoster('Columbus, Ohio');
   Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
   Game.depart();

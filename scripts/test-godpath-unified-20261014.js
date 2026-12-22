@@ -249,8 +249,15 @@ const ABIL = K.readJSON('src/data/abilities.json');
     s.kcal = 2000;
     const ids = (Game.state.village.roster || []).filter(id => id !== Game.villagerId);
     for (const id of ids) Game.npcNeeds(id).hunger = 80;
+    // Broken-build search 2026-12-17 #3: the pot is the food you carry, for
+    // the people at the fire, 25 kcal a point (it used to ease 40 hunger off
+    // everyone, away or not, for 300 kcal).
+    const inv0 = (s.inventory || []).reduce((t, it) => t + (it && it.kcalEach > 0 ? it.kcalEach * (it.units || 0) : 0), 0);
+    const away = Game.state.village.away || {};
     const ok = Game.useAbility('long_table', 'share_pot');
-    T.ok('Long Table: 300 kcal of yours eases the whole camp\'s hunger', ok === true && ids.every(id => Game.npcNeeds(id).hunger === 40), ids.map(id => Game.npcNeeds(id).hunger).join(','));
+    const inv1 = (s.inventory || []).reduce((t, it) => t + (it && it.kcalEach > 0 ? it.kcalEach * (it.units || 0) : 0), 0);
+    const eased = ids.reduce((t, id) => t + (80 - Game.npcNeeds(id).hunger), 0);
+    T.ok('Long Table: the food you carry eases the hunger at the fire, 25 kcal a point', ok === true && eased > 0 && Math.abs(eased * 25 - ((2000 - s.kcal) + (inv0 - inv1))) < 1 && ids.every(id => !away[id] || Game.npcNeeds(id).hunger === 80), JSON.stringify({ eased, belly: 2000 - s.kcal, pack: inv0 - inv1 }));
     T.ok('…once a day', Game.useAbility('long_table', 'share_pot') === false);
     const src = K.readSrc('src/js/game.js');
     T.ok('Harvest Table arms the feast surge in hostFeast (wired)', /HARVEST TABLE[\s\S]{0,400}hasAbility\('harvest_table'\)/.test(src));

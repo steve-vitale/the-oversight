@@ -92,6 +92,15 @@ const run = (policy, seed, o) => Object.assign({ policy, seed, days: 150, landin
   const ddice = [run('p', 1, { arm: { diceBurn: 1009 }, trace: days(20, d => ({ pantry: d < 6 ? 1000 * d : 7 })), outcome: { havenKept: false, days: 50 } })];
   const DS = FL.diceShare(dpanel, ddice);
   ok('dice arm: the panel run is stream 0; the dice change the pantry from day 6', DS.runs === 2 && DS.divergeDay.p === 6 && DS.all.days.dice === 1, J(DS));
+  // Varied by default (Steve 2026-12-18: "Sims should vary."): the panel
+  // lands varied, the dice and branch arms land as the panel does, and a
+  // dice run's stream 0 is the panel run of its own landing.
+  const C0 = FE.config({}), C2 = FE.config({ LANDINGS: 'fixed,varied' });
+  ok('fun-eval lands varied by default; the dice and branch arms land with the panel; LANDINGS=fixed,varied keeps the fixed arms', C0.landings.join() === 'varied' && FE.cases(C0, ['panel', 'dice', 'branch']).every(c => c.env.SIM_LANDING === 'varied') && FE.cases(C2, ['dice', 'branch']).every(c => c.env.SIM_LANDING === 'fixed') && FE.cases(C2, ['panel']).some(c => c.env.SIM_LANDING === 'fixed'), J([C0.landings, C2.landings]));
+  const vpanel = dpanel.concat([run('p', 1, { landingMode: 'varied', trace: days(20, d => ({ pantry: 500 * d })), outcome: { havenKept: false, days: 30 } })]);
+  const vdice = [run('p', 1, { landingMode: 'varied', arm: { diceBurn: 1009 }, trace: days(20, d => ({ pantry: d < 9 ? 500 * d : 7 })), outcome: { havenKept: false, days: 35 } })];
+  const VS = FL.diceShare(vpanel, vdice);
+  ok('dice arm: a varied dice run pairs with the varied panel run of its seed, never the fixed one', VS.runs === 2 && VS.divergeDay.p === 9, J(VS));
 
   // 4. Learnability.
   const lad = FL.ladder([1, 2, 3].flatMap(s => [run('naive', s, { outcome: { days: 50 } }), run('playloop', s, { outcome: { days: 80 + s } }), run('capable', s, { outcome: { days: 100 } })]));

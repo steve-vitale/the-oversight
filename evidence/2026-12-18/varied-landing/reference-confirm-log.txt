@@ -1,0 +1,51 @@
+goals: 11 goals, 576 runs, par 2, varied landing
+  20/576 runs, 237s
+  40/576 runs, 513s
+  60/576 runs, 818s
+  80/576 runs, 1050s
+  100/576 runs, 1335s
+  120/576 runs, 1668s
+  140/576 runs, 1878s
+  160/576 runs, 2070s
+  180/576 runs, 2278s
+  200/576 runs, 2477s
+  220/576 runs, 2676s
+  240/576 runs, 2870s
+  260/576 runs, 3016s
+  280/576 runs, 3216s
+  300/576 runs, 3414s
+  320/576 runs, 3627s
+  340/576 runs, 3725s
+  360/576 runs, 3824s
+  380/576 runs, 3951s
+  400/576 runs, 4174s
+  420/576 runs, 4357s
+  440/576 runs, 4567s
+  460/576 runs, 4733s
+  480/576 runs, 4924s
+  500/576 runs, 5088s
+  520/576 runs, 5294s
+  540/576 runs, 5554s
+  560/576 runs, 5889s
+
+goal                         met   by policy
+food-limits                  yes   capable:yes {"hungryShare":0.089,"residentDaysGain":0.026,"lostSaved":9,"aliveGain":1.828}  playloop:yes {"hungryShare":0.099,"residentDaysGain":0.174,"lostSaved":-1,"aliveGain":-0.031}
+food-solution-power          NO    capable:no {"spearman":-0.236,"meanIntakePerResidentDay":317.144,"meanPowerPerResident":5.895}  playloop:no {"spearman":0.255,"meanIntakePerResidentDay":68.421,"meanPowerPerResident":1.311}
+skills-make-or-break         yes   capable:yes {"residentDaysLoss":0.174,"lostMore":10,"aliveLoss":1.422,"lostNone":38,"lostCut":48}  playloop:yes {"residentDaysLoss":0.25,"lostMore":12,"aliveLoss":0.938,"lostNone":51,"lostCut":63}
+abilities-make-or-break      NO    capable:no {"residentDaysLoss":0.045,"lostMore":0,"aliveLoss":-0.203,"lostNone":38,"lostCut":38}  playloop:yes {"residentDaysLoss":0.023,"lostMore":6,"aliveLoss":0.484,"lostNone":51,"lostCut":57}
+abilities-used               NO    capable:no {"playerUsedShare":0.727,"playerHeld":33,"villagerUsedShare":0.167,"villagerHeld":36,"playerNeverUsed":["aegis_link","bribe","iron_stomach","long_table","molt","retribution","second_wind","trophy_room","water_breathing"],"villagerNeverUsed":["aegis_link","bird_strike","blink","bribe","cheese_wheel","coin_guard","foresight","freeze_tag","gravity_well","green_thumb","green_whisper","iron_stomach","landslide","leech","live_broadcast","long_table","mending_hands","molt","pack_hunt","raise_earth","retribution","second_wind","static_toss","stoke","switcheroo","the_crowd_moves","trophy_room","turncoat","unbreakable","water_breathing"]}  playloop:no {"playerUsedShare":0.6,"playerHeld":30,"villagerUsedShare":0.143,"villagerHeld":35,"playerNeverUsed":["gravity_well","iron_stomach","leech","long_table","mending_hands","retribution","second_wind","the_crowd_moves","trophy_room","turncoat","unbreakable","water_breathing"],"villagerNeverUsed":["aegis_link","bird_strike","blink","bribe","cheese_wheel","coin_guard","foresight","gravity_well","green_thumb","green_whisper","iron_stomach","landslide","leech","live_broadcast","long_table","mending_hands","molt","pack_hunt","raise_earth","retribution","second_wind","static_toss","stoke","switcheroo","the_crowd_moves","trophy_room","turncoat","unbreakable","war_cry","water_breathing"]}
+builds-gained                yes   capable:yes {"pathShare":1,"paths":10,"missing":[]}  playloop:yes {"pathShare":1,"paths":10,"missing":[]}
+villagers-own-paths          NO    capable:yes {"villagers":691,"grewShare":0.886,"topGoal":"lead","topGoalShare":0.077,"villagers30to49":154,"grewShare30to49":0.74,"villagers50plus":537,"grewShare50plus":0.927}  playloop:no {"villagers":484,"grewShare":0.517,"topGoal":"record","topGoalShare":0.085,"villagers30to49":229,"grewShare30to49":0.41,"villagers50plus":255,"grewShare50plus":0.612}
+selfishness-by-personality   NO    capable:no {"generous":284,"selfish":164,"generousWorkPerDay":441.755,"selfishWorkPerDay":481.43,"ratio":0.918}  playloop:no {"generous":287,"selfish":147,"generousWorkPerDay":355.292,"selfishWorkPerDay":359.14,"ratio":0.989}
+gardens-worth-it             yes   capable:yes {"gardenKcal":668586,"gardenWorkDays":689.479,"gardenKcalPerDay":969.697,"forageKcalPerDay":812.256,"ratio":1.194,"harvests":206,"bedsDiedToWeeds":274,"casts":{"player":926,"keeper":0,"other":0}}  playloop:yes {"gardenKcal":514451,"gardenWorkDays":563.688,"gardenKcalPerDay":912.653,"forageKcalPerDay":854.379,"ratio":1.068,"harvests":398,"bedsDiedToWeeds":1,"casts":{"player":1814,"keeper":0,"other":0}}
+info-both-ways               yes   playloop:yes {"runShare":0.984,"heardPer10":7.875,"toldPer10":12.398}
+run-length                   yes   capable:yes {"meanEndDay":90.906,"ended":63,"runs":64,"capped":1}
+
+Varied landing, by start season and region (arm none): runs, Havens lost, won, mean last day, runs with a lean day
+  capable by season: wet 26 (lost 16, won 0, day 100, lean 0); winter 22 (lost 20, won 0, day 63, lean 10); summer 18 (lost 8, won 0, day 109, lean 1); fall 18 (lost 16, won 0, day 82, lean 6); dry 16 (lost 15, won 0, day 69, lean 8); spring 12 (lost 7, won 0, day 84, lean 6); cool 8 (lost 5, won 0, day 94, lean 6); hot 6 (lost 5, won 0, day 67, lean 6); dry_cool 2 (lost 2, won 0, day 47, lean 2)
+  capable by region: eu_temperate 26 (lost 23, won 0, day 64, lean 23); east_asia 26 (lost 14, won 0, day 101, lean 0); south_asia 24 (lost 14, won 0, day 97, lean 12); sa_amazon 22 (lost 17, won 0, day 90, lean 0); na_eastern_woodlands 18 (lost 14, won 0, day 85, lean 0); africa_sahel_savanna 12 (lost 12, won 0, day 54, lean 10)
+  playloop by season: wet 13 (lost 9, won 0, day 83, lean 0); winter 11 (lost 11, won 0, day 55, lean 6); summer 9 (lost 4, won 0, day 95, lean 0); fall 9 (lost 9, won 0, day 60, lean 2); dry 8 (lost 8, won 0, day 38, lean 4); spring 6 (lost 3, won 0, day 70, lean 3); cool 4 (lost 3, won 0, day 89, lean 2); hot 3 (lost 3, won 0, day 45, lean 3); dry_cool 1 (lost 1, won 0, day 32, lean 1)
+  playloop by region: eu_temperate 13 (lost 11, won 0, day 51, lean 11); east_asia 13 (lost 9, won 0, day 85, lean 0); south_asia 12 (lost 7, won 0, day 83, lean 5); sa_amazon 11 (lost 11, won 0, day 68, lean 0); na_eastern_woodlands 9 (lost 7, won 0, day 73, lean 0); africa_sahel_savanna 6 (lost 6, won 0, day 26, lean 5)
+confirmation baseline written: D:\owtmp\w5\ref\scripts\goals-confirm-baseline-varied.json
+
+6174s

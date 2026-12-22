@@ -29,7 +29,7 @@
 //   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway | hands (i = season|cook|smoke|off, the standing choice): the counter's real engine calls
 //   - counterHandsTurn() -> {done:{butcher,cook,preserver,shell}, shelved, hands:[vid], held:[vid]}: at each part's turn (resolveAssignments), residents at Haven free this part do the counter's obvious work at their own skill; knife and fire work holds them their next part (a HAVEN_CHORE cook objective), shelling and shelving are done in passing
 //   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble
-//   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then the fire (placeLoreHearFire); each telling carries voice {shared} or {shared:false, lang, tongue, words}: a teller you share no words with tells it in their tongue and you hear it (langExposureGain)
+//   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then supper (at Haven's own fire the bearer drinks from the cistern, game.js hallCup, kept in scholar.supperCup for the night screen), then the fire (placeLoreHearFire); each telling carries voice {shared} or {shared:false, lang, tongue, words}: a teller you share no words with tells it in their tongue and you hear it (langExposureGain)
 //   - placeSkillActions() -> [{id, name, desc, context, available, why}]: the bearer's own actions out of a fight (the classic ability bar's explore/field/camp entries: occupation skills, learned skills, System abilities)
 //   - placeSkillDo(id) -> {ok, ran} | {ok:false, why}: use one through activateAbility, as the classic bar does
 //   - playerDeath wrap: a bearer's death clears state.journey and records state.lastFall {day,x,y,n}
@@ -98,7 +98,9 @@
   function lost() {
     try { return !!(G.scatterActive && G.scatterActive()); } catch (e) { console.warn('[journeys] scatterActive', e && e.message); return false; }
   }
-  function route(from, to, allowFogEnd, blind) {
+  // endOpen: the end itself may be a known blockage (a re-aim toward a
+  // journey's own end walks up to it and meets it as 'blocked').
+  function route(from, to, allowFogEnd, blind, endOpen) {
     const key = (x, y) => x + ',' + y;
     const prev = new Map([[key(from.x, from.y), null]]);
     const q = [from];
@@ -112,7 +114,7 @@
         if (!known(nx, ny) && !(isEnd && allowFogEnd) && !blind) continue;
         let blocked = null;
         try { blocked = G.travelBlockage(nx, ny, c.x, c.y); } catch (e) { blocked = null; }
-        if (blocked && known(nx, ny)) continue;
+        if (blocked && known(nx, ny) && !(isEnd && endOpen)) continue;
         prev.set(k, c);
         q.push({ x: nx, y: ny });
       }
@@ -547,7 +549,12 @@
         const end = j.path[j.path.length - 1];
         // Moved onto the end itself (a flee home): the journey is walked.
         if (G.map.px === end.x && G.map.py === end.y) { j.at = j.path.length; return { ok: true, done: true }; }
-        const p = route({ x: G.map.px, y: G.map.py }, end, j.kind === 'explore') || ((j.kind === 'home' || (j.kind === 'visit' && lost())) ? route({ x: G.map.px, y: G.map.py }, end, true, true) : null);
+        // The end found blocked since the plan (a creek seen from the step
+        // before, then a flee back): you are not lost, the way ends at it;
+        // walk up to it and meet it as blocked (playloop sim, seed 7 day 4,
+        // 2026-12-18).
+        const p = route({ x: G.map.px, y: G.map.py }, end, j.kind === 'explore') || ((j.kind === 'home' || (j.kind === 'visit' && lost())) ? route({ x: G.map.px, y: G.map.py }, end, true, true) : null)
+          || route({ x: G.map.px, y: G.map.py }, end, j.kind === 'explore', false, true);
         if (!p || !p.length) return { ok: false, interrupted: 'lost' };
         j.path = p; j.at = 0;
         return G.journeyLeg();
@@ -723,6 +730,17 @@
         }
       }
       for (const v of seen.values()) out.push(v);
+      // The quiet woods (evQuietWoods) asks a real question: spend a
+      // day-part tracking the pack (with flame you learn them; without, they
+      // rush you) or bar the door and learn nothing. The classic view lists
+      // it beside the cell actions (app.js); the play loop offers it the same
+      // way, while the event is open and the pack is still out there. Not
+      // pressing it is barring the door.
+      if (s.quietWoods && !seen.has('Investigate the quiet woods')) {
+        let pack = [];
+        try { pack = (G.worldMonsters ? G.worldMonsters() : []).filter(m => m.id === 'hushwolf'); } catch (e) { console.warn('[journeys] quiet woods pack', e); }
+        if (pack.length) out.push({ label: 'Investigate the quiet woods', raw: 'Investigate the quiet woods', cx: cx0, cy: cy0, d: 0, cell: (detail[cy0] || [])[cx0] });
+      }
       return out;
     },
 
@@ -1045,6 +1063,18 @@
       const day0 = G.state.scholar.day;
       for (let i = 0; i < 4 && (G.dayPart || 0) < 2 && !G.over && G.state.scholar.day === day0; i++) G.endDayPart();
       try { if (G.placeLoreHearFire) G.placeLoreHearFire(); } catch (e) { console.warn('[journeys] fire talk', e); }
+      // SUPPER (2026-12-18): at Haven's own fire the bearer drinks from the
+      // cistern, the hall's cup (game.js hallCup), so someone home from a
+      // night away is not sent to their bottles. Kept for the night screen,
+      // which says it only when it changed something.
+      try {
+        const s = G.state.scholar;
+        if (G.hallCup && G.pantryInReach && G.pantryInReach() && !s.joinedVillage) {
+          const cup = G.hallCup();
+          s.supperCup = { day: s.day, litres: cup.litres };
+          if (cup.litres > 0) G.say(`Supper at the hall fire: you drink ${cup.litres}L from the cistern.`);
+        }
+      } catch (e) { console.warn('[journeys] supper cup', e); }
       const heard = G.placeLoreHeardTonight ? G.placeLoreHeardTonight() : [];
       for (const h of heard) {
         if (h.voice) continue;

@@ -1469,7 +1469,7 @@
       this.say('Plus ' + kcal + ' kcal of fan-approved snacks.');
       try { var _cap = this.kcalCap ? this.kcalCap() : 2400;
         var _nourish=Math.max(0,Math.min(kcal,_cap-(this.state.scholar.kcal || 0)));
-        this.state.scholar.kcal = Math.min(_cap, (this.state.scholar.kcal || 0) + kcal);
+        this.state.scholar.kcal = this.bellyAfter((this.state.scholar.kcal || 0) + kcal);
         this.recordHarvestIntake(this.captureIntakeEater(this.villagerId),[{kcal:kcal,nourishment:_nourish}],'alien-food');
       } catch (e) { console.warn('[food] alien meal failed',e); }
       return true;
@@ -1582,7 +1582,7 @@
       this.say('(' + kcal + ' kcal of dried meat and clean water. Nothing traceable.)');
       try { var _cap = this.kcalCap ? this.kcalCap() : 2400;
         var _nourish=Math.max(0,Math.min(kcal,_cap-(this.state.scholar.kcal || 0)));
-        this.state.scholar.kcal = Math.min(_cap, (this.state.scholar.kcal || 0) + kcal);
+        this.state.scholar.kcal = this.bellyAfter((this.state.scholar.kcal || 0) + kcal);
         this.recordHarvestIntake(this.captureIntakeEater(this.villagerId),[{kcal:kcal,nourishment:_nourish}],'alien-food');
       } catch (e) { console.warn('[food] alien meal failed',e); }
       // WREN (break-it 2026-10-08 r4): she never fights, so she had no
@@ -1917,7 +1917,7 @@
         this.say('"Eat. Rest. They\'re watching the skies, not the ground. — a friend"');
         try { var _cap = this.kcalCap ? this.kcalCap() : 2400;
         var _nourish=Math.max(0,Math.min(kcal,_cap-(this.state.scholar.kcal || 0)));
-        this.state.scholar.kcal = Math.min(_cap, (this.state.scholar.kcal || 0) + kcal);
+        this.state.scholar.kcal = this.bellyAfter((this.state.scholar.kcal || 0) + kcal);
         this.recordHarvestIntake(this.captureIntakeEater(this.villagerId),[{kcal:kcal,nourishment:_nourish}],'alien-food');
       } catch (e) { console.warn('[food] alien meal failed',e); }
         return true;
@@ -1929,7 +1929,7 @@
         this.say('"Dear human, you are doing GREAT. Love, your biggest fan (you)." The snacks underneath are real, at least — re-filed from someone else\'s pantry, 100 kcal of them.');
         try { var _cap2 = this.kcalCap ? this.kcalCap() : 2400;
           var _nourish2=Math.max(0,Math.min(100,_cap2-(this.state.scholar.kcal || 0)));
-          this.state.scholar.kcal = Math.min(_cap2, (this.state.scholar.kcal || 0) + 100);
+          this.state.scholar.kcal = this.bellyAfter((this.state.scholar.kcal || 0) + 100);
           this.recordHarvestIntake(this.captureIntakeEater(this.villagerId),[{kcal:100,nourishment:_nourish2}],'alien-food');
         } catch (e) { console.warn('[food] alien snack failed',e); }
         return true;
@@ -1962,7 +1962,7 @@
         }
         try { var _cap3 = this.kcalCap ? this.kcalCap() : 2400;
           var _nourish3=Math.max(0,Math.min(400,_cap3-(this.state.scholar.kcal || 0)));
-          this.state.scholar.kcal = Math.min(_cap3, (this.state.scholar.kcal || 0) + 400);
+          this.state.scholar.kcal = this.bellyAfter((this.state.scholar.kcal || 0) + 400);
           this.recordHarvestIntake(this.captureIntakeEater(this.villagerId),[{kcal:400,nourishment:_nourish3}],'alien-food');
         } catch (e) { console.warn('[food] alien snack failed',e); }
         return true;
@@ -1978,7 +1978,7 @@
         this.say('Inside: snacks that taste like purple, a tiny flag, and a photo of ' + (_npk ? per.name : 'someone') + ' giving a thumbs-up.');
         try { var _cap = this.kcalCap ? this.kcalCap() : 2400;
           var _nourish=Math.max(0,Math.min(200,_cap-(this.state.scholar.kcal || 0)));
-          this.state.scholar.kcal = Math.min(_cap, (this.state.scholar.kcal || 0) + 200);
+          this.state.scholar.kcal = this.bellyAfter((this.state.scholar.kcal || 0) + 200);
           this.recordHarvestIntake(this.captureIntakeEater(this.villagerId),[{kcal:200,nourishment:_nourish}],'alien-food');
         } catch (e) { console.warn('[food] alien snack failed',e); }
         return true;

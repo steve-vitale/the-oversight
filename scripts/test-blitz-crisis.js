@@ -16,6 +16,11 @@
 // for the roster; the RALLY (second shift, +50% food yields 3d, paid in
 // bodies: speaker -12, workers -2/d (-4 hungry), blood price unity -1);
 // triage is a real choice (everyone / worst-first / hale-first).
+// 2026-12-17: no relief option makes food. The hunt that stocked two days of
+// food from nothing (hunt_scales) is gone: "hunt" asks the best hunters onto
+// the ordinary hunt duty; the rally works each food duty a second time; a
+// rationing vote halves the draw, not the body's need (test-relief-hunt.js).
+// This proof still asks only that crisis Havens can bend back.
 //
 // This proof: three crisis scenarios x N seeds, played by a crisis-driver
 // policy that works the recovery moves the way a desperate leader would —

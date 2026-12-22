@@ -36,7 +36,10 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const hunger = id => (G.npcNeeds(id) || {}).hunger || 0;
   const setHunger = (id, h) => { G.npcNeeds(id).hunger = h; };
   const card = (G.data.abilities.find(a => a.id === 'long_table').actions || []).find(a => a.do === 'feed_camp');
-  const pay = Math.round(card.cost.kcal / 25), ease = card.hunger;
+  // Broken-build search 2026-12-17 #3: the pot is the cook's own share
+  // (the card's kcal) and their own store, 25 kcal a point; the camp sets it
+  // out when someone at the fire is at 40 hunger or more.
+  const pay = Math.round(card.cost.kcal / 25), ease = 40;
   const tel = () => (G.state.telemetry || []).filter(e => e.type === 'godpath_verb' && e.ability === 'long_table' && e.who === cook).length;
   const reset = (style, trust, own, others) => {
     G.getPerson(cook).personality = Object.assign({}, G.getPerson(cook).personality, { sharing: style });
@@ -47,8 +50,10 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   // 1. A sharer feeds a hungry camp.
   reset('generous', 60, 20, 60);
   let t0 = tel();
+  const own0 = G.ownStoreKcal ? G.ownStoreKcal(cook) : 0;
   ok('a sharing holder sets out the pot for a hungry camp', GP.villagerFeedCamp(G) === 1);
-  ok('everyone else at Haven eats from it (the card\'s hunger)', rest.every(id => hunger(id) === 60 - ease), JSON.stringify(rest.map(hunger)));
+  const own = own0 - (G.ownStoreKcal ? G.ownStoreKcal(cook) : 0);
+  ok('everyone else at Haven eats from it: the cook\'s share and own store, 25 kcal a point', rest.every(id => hunger(id) <= 60) && rest.reduce((t, id) => t + (60 - hunger(id)), 0) === Math.floor((card.cost.kcal + own) / 25), JSON.stringify({ rest: rest.map(hunger), own }));
   ok('the cook pays from their own belly (the card\'s kcal)', hunger(cook) === 20 + pay, String(hunger(cook)));
   ok('the cast is on the record, as theirs', tel() === t0 + 1);
   ok('once a day', GP.villagerFeedCamp(G) === 0 && tel() === t0 + 1);

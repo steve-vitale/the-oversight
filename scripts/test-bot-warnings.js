@@ -57,6 +57,28 @@ function cardPress(o, st) {
     ok('card: after the step, the same turn does not close back in', second === 'end:done', String(second));
   }
   ok('card: "Out of" is still taken first when the card offers it', cardPress({ beam: true, choices: ['move:clear', 'move:side:left', 'act:strike:m_0'] }) === 'move:clear');
+  // The card at Haven (check.leavesHaven): a slow losing race is fought
+  // down, not handed to the people at home; a fast one is a run.
+  {
+    const race = (leaves, hps, env) => withEnv('FB_HAVEN_ANYWHERE', env, () => {
+      const st = FB.state({});
+      let last = null;
+      hps.forEach((hp, i) => {
+        const v = { mine: true, round: i + 1, moveLeft: 3, acted: false,
+          choices: [{ id: 'escape:haul', group: 'escape', label: 'Run', promise: '', check: { kind: 'escape', clear: true, blows: [], leavesHaven: leaves } },
+            { id: 'act:strike:m_0', group: 'act', label: 'Strike', promise: '' }, { id: 'end:done', group: 'end', label: 'Done', promise: '' }],
+          scene: { you: { hp, maxHp: 100, kcal: 2000 }, foes: [{ key: 'm_0', id: 'wild_boar', hp: 1 - 0.05 * i, dist: 1, dx: 1, dy: 0 }], allies: [], signs: [] } };
+        const pressed = [];
+        FB.turn({ fightChoices: () => v, fightChoose: (id) => { pressed.push(id); return { ok: true }; } }, st);
+        last = pressed[0] || null;
+      });
+      return last;
+    });
+    ok('card: a slow lost race away from Haven is run from', race(false, [90, 80, 70]) === 'escape:haul');
+    ok('card: the same race at Haven, the home would meet it: struck on', race(true, [90, 80, 70]) === 'act:strike:m_0');
+    ok('card: at Haven a race lost within three turns is run from', race(true, [90, 65, 40]) === 'escape:haul');
+    ok('card: FB_HAVEN_ANYWHERE=1 runs the slow race at Haven', race(true, [90, 80, 70], '1') === 'escape:haul');
+  }
 
   const Game = await K.load({ seed: 61901 });
   await K.H.quietLog(async () => {
@@ -135,44 +157,106 @@ function cardPress(o, st) {
       if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
     }
 
+    // ---- H2: the people at home meet what you leave ----
+    {
+      const NOTE = 'It stays at Haven: the people at home meet it without you.';
+      const stub = (note) => ({ state: {}, data: { monsters: [] }, havenLeaveNote: () => note });
+      const flee1 = (note, hp, env) => withEnv('CAP_HAVEN_ANYWHERE', env, () => {
+        const ctx = {}, st = { turn: 1, hpHist: [], fleeing: false };
+        const r = CAP.shouldFlee(stub(note), ctx, st, { fighters: [] }, { hp, maxHp: 100 }, [{ hp: 300, maxHp: 300 }]);
+        return { r, why: st.why || null, held: ctx.capHavenStayForHome || 0 };
+      });
+      const a = flee1('', 90), b = flee1(NOTE, 90), c = flee1(NOTE, 90, '1'), d = flee1(NOTE, 30);
+      ok('H2: a fight it outmatches, nothing at the door: run on the first look', a.r === true && a.why === 'outmatched', JSON.stringify(a));
+      ok('H2: the same fight at Haven, the people at home would meet it: fight it down', b.r === false && b.held === 1, JSON.stringify(b));
+      ok('H2: CAP_HAVEN_ANYWHERE=1 runs at Haven as anywhere', c.r === true && c.why === 'outmatched', JSON.stringify(c));
+      ok('H2: under the floor at Haven: run (a death leaves it at the door just the same)', d.r === true && d.why === 'low-hp', JSON.stringify(d));
+      // Wired: a fresh boar it outmatches on the Haven tile (the real
+      // engine's note), capable's fight turn holds for the home.
+      const H = C.DIR_FLEE_HAVEN;
+      K.newRun(Game);
+      const s = Game.state.scholar;
+      if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+      Game.tbfight = null;
+      Game.map.px = H.x; Game.map.py = H.y; Game.state.journey = null;
+      for (const m of Game.worldMonsters().filter(m => m.tx === H.x && m.ty === H.y)) Game.removeWorldMonster(m);
+      s.monster = null; s.health = 100;
+      const md = (Game.data.monsters || []).find(m => m.id === 'dustboar');
+      const wm = Game.spawnWorldMonster(md, H.x, H.y, { mx: 6, my: 4 });
+      Game.startCombat(wm.id);
+      const f0 = Game.tbfight;
+      let g = 0; while (f0 && Game.tbfight === f0 && !f0.over && !Game.tbIsPlayerTurn() && g++ < 40) Game.tbAdvance();
+      let w = { skip: true };
+      if (f0 && Game.tbfight === f0 && !f0.over && Game.tbIsPlayerTurn()) {
+        for (const x of f0.fighters) if (x.kind === 'monster') { x.maxHp = x.hp = 400; }
+        const note = Game.havenLeaveNote(f0);
+        const run = (env) => withEnv('CAP_HAVEN_ANYWHERE', env, () => { const ctx = { notes: [] }; const st = CAP.fightState(Game, ctx, f0); const p = Game.tbFighter('p'); st.turn = 1; return { flee: CAP.shouldFlee(Game, ctx, st, f0, p, f0.fighters.filter(x => x.kind === 'monster' && x.alive !== false)), held: ctx.capHavenStayForHome || 0 }; });
+        w = { note: !!note, home: run(undefined), anywhere: run('1') };
+      }
+      ok('H2, wired: the engine says the home meets it, and capable stays to fight it down', !w.skip && w.note && w.home.flee === false && w.home.held === 1, JSON.stringify(w));
+      ok('H2, wired: CAP_HAVEN_ANYWHERE=1 runs from the same fight', !w.skip && w.anywhere.flee === true, JSON.stringify(w));
+      if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
+      Game.tbfight = null;
+    }
+
+    // ---- R: a held take's food read from the place's lore (state) ----
+    {
+      K.newRun(Game);
+      const x = Game.map.px + 1, y = Game.map.py;
+      Game.map.px = x;
+      const k0 = CAP.heldKcalRead(Game);
+      Game.placeTellYield('forage', x, y, { kcal: 640, items: { berries: 4 } });
+      const k1 = CAP.heldKcalRead(Game);
+      Game.placeTellYield('forage', x, y, { units: 5, items: { leaves: 5 } });
+      const k2 = CAP.heldKcalRead(Game);
+      ok('R, wired: a take whose kcal the bearer could read files it in the place lore, and capable reads it there', k1 - k0 === 640, JSON.stringify({ k0, k1 }));
+      ok('R, wired: an unnamed take files no kcal', k2 === k1, JSON.stringify({ k1, k2 }));
+    }
+
     // ---- C: the blow a player has seen ----
     {
       const line = (t) => { const e = new String(t); e.text = t; return e; };
-      const G = { log: [line('Eulogy\'s Final Chapter hits you for 41.'), line('You hit Eulogy for 12.'), line('Shrapnel hits you for 9.')], state: {} };
+      // Before the first turn: the bar outside the fight against the bar at
+      // the first turn (an ambush). The narration is not read (sims silence it).
+      let barNow = 59;
+      const G = { tbFighter: () => ({ hp: barNow }), state: { scholar: { health: 100 } }, log: [line('Eulogy hits you for 90.')] };
       const ctx = {}, st = {};
-      ok('C: the log\'s hardest blow on you is read', CAP.readBlows(G, ctx, st) === 41);
-      G.log.push(line('Eulogy hits you for 30.'));
-      ok('C: a lighter blow after does not lower it', CAP.readBlows(G, ctx, st) === 41);
-      ok('C: lines already read are not read again', CAP.readBlows(G, ctx, {}) === 0);
-      const G2 = { log: [line('Eulogy hits you for 41.')], state: {} }, c2 = {};
-      CAP.forgetBlows(G2, c2);
-      ok('C: outside a fight the old blows are history', CAP.readBlows(G2, c2, {}) === 0);
+      CAP.forgetBlows(G, ctx);
+      ok('C: between fights the bar a fight starts from is kept', ctx._capHpOut === 100, JSON.stringify(ctx));
+      ok('C: the drop before the first turn is read as a blow, not the log line', CAP.readBlows(G, ctx, st) === 41, JSON.stringify(st));
+      barNow = 20;
+      ok('C: it is read once a fight (later drops are the turn reads)', CAP.readBlows(G, ctx, st) === 41);
+      const c2 = { _capHpOut: 50 };
+      barNow = 80;
+      ok('C: a heal before the fight is not a blow', CAP.readBlows(G, c2, {}) === 0);
       const f = { fighters: [] }, mons = [{ hp: 200, maxHp: 200 }];
       const flee = (hp, blow) => { const s = { turn: 2, hpHist: [100, hp], maxBlow: blow }; const r = CAP.shouldFlee({ state: {} }, {}, s, f, { hp, maxHp: 100 }, mons); return r && s.why; };
       ok('C: one more of that blow would put you under the running line: run', flee(71, 41) === 'one-blow');
       ok('C: healthy enough to take it once more: stay', flee(90, 41) === false);
       ok('C: CAP_NOBLOWREAD=1 stays', withEnv('CAP_NOBLOWREAD', '1', () => flee(71, 41)) === false);
-      // Wired: a real fight turn reads the blow from the game's own log (the
-      // kit silences say, so the line goes in as emit writes it) and from
-      // the HP bar between turns (what sims, with no log, still show).
+      // Wired: a real fight turn reads the blow from the HP bar before its
+      // first turn and between turns; a log line alone moves nothing.
       const wired = (how) => {
         K.newRun(Game);
         const mf = F.meet(Game, 'gallowdeer', { i: 0, known: false, kit: { weapon: 'hunting_spear' } });
         if (!(mf && Game.tbfight && Game.tbIsPlayerTurn())) return { skip: true };
         const ff = Game.tbfight, p = Game.tbFighter('p');
-        p.hp = Game.state.scholar.health = 80;
+        p.hp = Game.state.scholar.health = 100;
         const cx = { notes: [] };
         CAP.forgetBlows(Game, cx);
         const s = CAP.fightState(Game, cx, ff); s.turn = 1;
-        if (how === 'log') Game.log.push(line('The deer hits you for 60.'));
-        else { s.hpEnd = 100; p.hp = Game.state.scholar.health = 55; }
+        if (how === 'log') { p.hp = Game.state.scholar.health = 80; cx._capHpOut = 80; Game.log.push(line('The deer hits you for 60.')); }
+        else if (how === 'before') { p.hp = Game.state.scholar.health = 40; }
+        else { p.hp = Game.state.scholar.health = 80; cx._capHpOut = 80; s.outRead = true; s.hpEnd = 100; p.hp = Game.state.scholar.health = 55; }
         CAP.capable.fight(Game, cx);
         const w = { why: s.why, blow: s.maxBlow, end: s.hpEnd, notes: cx.notes };
         if (Game.tbfight && !Game.tbfight.over) Game.tbEnd('fled');
         return w;
       };
+      const wo = wired('before');
+      ok('C, wired: capable\'s fight turn reads the bar\'s drop before its first turn and runs', !wo.skip && wo.why === 'one-blow' && wo.blow === 60, JSON.stringify(wo));
       const wl = wired('log');
-      ok('C, wired: capable\'s fight turn reads the logged blow and runs', !wl.skip && wl.why === 'one-blow' && wl.blow === 60, JSON.stringify(wl));
+      ok('C, wired: a logged blow the bar never showed moves nothing (browser and sims read alike)', !wl.skip && !wl.blow, JSON.stringify(wl));
       const wb = wired('bar');
       ok('C, wired: the HP bar\'s drop between turns is read as a blow, and the turn end is kept', !wb.skip && wb.why === 'one-blow' && wb.blow === 45 && wb.end !== 100, JSON.stringify(wb));
       // Over our own turn: the bar's drop goes in, and starts the next read.
@@ -224,6 +308,29 @@ function cardPress(o, st) {
       s2.kcal = Game.kcalCap() * 0.1; s2.hydration = 80;
       const c2 = { notes: [] };
       const r2 = CAP.heedWarnings(Game, c2);
+      // Starved beside home with rubble across the way (33011, days 15-18):
+      // competent's walk will not clear it below 40 kcal; the game lets anyone
+      // clear it, and the food is on the other side.
+      {
+        const blocked = (kcal, env) => withEnv('CAP_NOHEEDCLEAR', env, () => {
+          const s3 = fresh();
+          const hx = C.DIR_FLEE_HAVEN.x, hy = C.DIR_FLEE_HAVEN.y;
+          const ht = Game.tileAt(hx - 1, hy), bf0 = ht.blockFrom;
+          ht.blockFrom = { type: 'rubble', dx: -1, dy: 0 };
+          Game.map.px = hx - 2; Game.map.py = hy;
+          s3.kcal = kcal; s3.hydration = 80;
+          const tw0 = C.thirstWalkHome; C.thirstWalkHome = () => {}; // competent's refusal at 0 kcal
+          const cx = { notes: [] };
+          let r;
+          try { r = CAP.heedWarnings(Game, cx); } finally { C.thirstWalkHome = tw0; }
+          const out = { r, home: Game.playerAtHaven(), at: [Game.map.px, Game.map.py], cleared: cx.capHeedCleared || 0, blocked: cx.capHeedHomeBlocked || 0, kcal: Math.round(s3.kcal), rubble: !!ht.blockFrom };
+          if (ht.blockFrom) ht.blockFrom = bf0; else if (bf0) ht.blockFrom = bf0;
+          return out;
+        });
+        const b0 = blocked(0), bn = blocked(0, '1');
+        ok('A: starving with rubble across the way home, the bearer clears it, gets home and eats', b0.cleared === 1 && b0.home && b0.r === 'home' && !b0.rubble && b0.kcal > 0, JSON.stringify(b0));
+        ok('A: CAP_NOHEEDCLEAR=1 leaves the bearer outside, blocked', !bn.home && bn.blocked === 1 && bn.rubble, JSON.stringify(bn));
+      }
       ok('A: warned away with food carried, the bearer eats it and stays out', r2 === 'ate' && !c2.capHeedHome && s2.kcal > Game.kcalCap() * 0.25, JSON.stringify({ r2, kcal: s2.kcal, c2 }));
     }
     {

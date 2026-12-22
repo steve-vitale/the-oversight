@@ -50,6 +50,15 @@ const K = require('./lib'), T = K.reporter('haven-work');
   v.water = { clean: 0, dirty: 0 }; v.waterCapL = 5;
   G.objReturnEffect(vid, 'water');
   T.ok('only what the cistern has room for goes in', v.water.dirty === 5, JSON.stringify(v.water));
+  // Back to a full cistern: nothing poured, and the line says where the
+  // water went (2026-12-18). (A sent run carries only what fits.)
+  const heard = []; const say0 = G.say; G.say = function (t) { heard.push(String(t)); return say0.apply(this, arguments); };
+  const mp = [G.map.px, G.map.py]; G.map.px = v.px ?? 4; G.map.py = v.py ?? 4;
+  v.water = { clean: 5, dirty: 0 }; v.waterCapL = 5;
+  G.objReturnEffect(vid, 'water');
+  const fullLines = heard.filter(t => /cistern is full/.test(t));
+  T.ok('back to a full cistern: nothing poured in, and the line says it went to the cook pot', v.water.dirty === 0 && v.water.clean === 5 && fullLines.length === 1 && /none goes in/.test(fullLines[0]) && /cook pot/.test(fullLines[0]) && !heard.some(t => /takes 0L/.test(t)), JSON.stringify({ w: v.water, heard }));
+  G.say = say0; [G.map.px, G.map.py] = mp;
 
   T.section('3. a full cistern stops the urge; some keep the water');
   let seen = null;
@@ -106,13 +115,32 @@ const K = require('./lib'), T = K.reporter('haven-work');
   const od = G.havenUpkeepDay();
   v.assignments = asg0;
   T.ok('all on duties: the mending is still done, by people on a duty', od.mended > 0 && od.workers.length > 0, JSON.stringify(od));
-  // Under a muster nobody walks the treeline: the sheltered mend inside the
-  // hall; nobody is sent out for wood.
-  const shel = G.isSheltered; G.isSheltered = () => true;
+  // A muster (the lead's rule 2026-12-18): only work within the monster's
+  // reach stops. Everyone at Haven is inside; a wave-4+ monster is beyond
+  // the yard's reach (two squares out) or in it (on Haven's own square).
+  const shel = G.isSheltered, wm = G.worldMonsters, mv = v.shelterMustered;
+  const hx0 = v.px ?? 4, hy0 = v.py ?? 4;
+  G.isSheltered = () => true; v.shelterMustered = { threat: 'test', day: s.day };
+  const monsterAt = d => { G.worldMonsters = () => [{ id: 'congregation', tx: hx0 + d, ty: hy0, hp: 50 }]; };
+  monsterAt(0);
   v.wood = 0; v.havenWork = { wear: 60 };
   const om = G.havenUpkeepDay();
+  T.ok('a muster with the monster in the yard: the sheltered mend inside, nobody cuts wood, the fires burn only what the pile held', om.mended > 0 && om.cut === 0 && om.burned === 0 && !G.havenWoodlotOpen(), JSON.stringify(om));
+  monsterAt(2);
+  v.wood = 0; v.havenWork = { wear: 0 };
+  const oo = G.havenUpkeepDay();
+  const cutters = oo.workers.length;
+  T.ok('a muster with the monster beyond the yard: wood is cut, in pairs', G.havenWoodlotOpen() && oo.cut > 0 && cutters >= 2, JSON.stringify(oo));
+  // Laying in: a pile of four days' burn is enough on an ordinary day and
+  // short for a siege while the yard is open.
+  const burn4 = G.havenFireBurn(s.day) * 4;
+  v.wood = burn4; v.havenWork = { wear: 0 };
+  const lay = G.havenUpkeepDay();
+  v.shelterMustered = mv; G.worldMonsters = wm;
+  v.wood = burn4; v.havenWork = { wear: 0 };
+  const calm = G.havenUpkeepDay();
   G.isSheltered = shel;
-  T.ok('a muster: the sheltered mend inside, nobody walks out to cut wood', om.mended > 0 && om.cut === 0, JSON.stringify(om));
+  T.ok('a muster called while the yard is open lays in wood; an ordinary day with the same pile does not', burn4 > 0 && lay.cut > 0 && calm.cut === 0, JSON.stringify({ burn4, lay: lay.cut, calm: calm.cut }));
   // A hungry Haven goes for food first: the cistern and the carriers wait;
   // wood and mending go on. Control: the same day fed builds.
   const hl = G.havenHungerLevel; G.havenHungerLevel = () => 1;
@@ -211,6 +239,15 @@ const K = require('./lib'), T = K.reporter('haven-work');
   const m5 = meal(30, 10);
   G.pantryInReach = pir;
   T.ok('away from the hall: no cup, the cistern is untouched', m5.h === 30 && m5.clean === 10, JSON.stringify(m5));
+  // Supper at the hall fire (fireEvening): someone home thirsty drinks from
+  // the cistern there, and the night screen's record says so; not thirsty,
+  // the record says nothing changed.
+  s.hydration = 30; s.water = []; v.water = { clean: 10, dirty: 0 };
+  G.fireEvening();
+  const sup = s.supperCup || {};
+  T.ok('supper at the fire: drinks from the cistern, kept for the night screen', s.hydration === 100 && v.water.clean === 8 && sup.litres === 2 && sup.day === s.day, JSON.stringify({ h: s.hydration, w: v.water, sup }));
+  s.hydration = 97; G.fireEvening();
+  T.ok('supper, not thirsty: nothing drunk, nothing to say', (s.supperCup || {}).litres === 0 && v.water.clean === 8, JSON.stringify(s.supperCup));
   // Whole nights at home through endDay, with no drink press at all: the
   // bearer wakes watered every day. Control: the same nights with no cup
   // run dry.

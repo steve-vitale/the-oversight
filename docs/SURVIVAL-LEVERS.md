@@ -1,5 +1,30 @@
 # Survival levers and investigation register
 
+## The body's ledgers held to their limits (2026-12-18, agent/w14)
+
+The broken-build search's exploit detector caught the player's own numbers
+past their limits (evidence/2026-12-17/broken-builds). Fixed at the source;
+proved by `scripts/test-food-body-caps.js` (quick) with failing controls and
+the `body-*` mutants.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| A field cost on an empty belly | game.js doAction('forage') sweep, cupboard and stash pry, cellInteract thorns and shifting rubble | the cost ran the bar negative (-50 from 10 kcal; -17 seen after fieldDo:patch), deepening the night's starvation deficit | spends what the belly holds and stops at 0, like every other paid action; hunger past empty is the night's starvation |
+| Letting an ability go that raised a cap | game.js recomputeActiveSynergies -> settleBodyCaps | Survivor let go left 110 of 100 health; Deep Reserves let go left 12,000 kcal on a 2,400 cap | only when a cap fell (a gained ability never trims a body already past a cap): health is held to the new maximum (lost capacity). The belly keeps the food already in it (the lead's call from canon, 2026-12-18; Steve: "go for realism without eing annoying"): the kcal over the new cap are said aloud, burn down by ordinary metabolism, and no intake raises a belly while it is over its cap (food.js bellyAfter, used by every intake that clamped to the cap; eat()'s own clamp no longer snaps it down). The detector flags a belly over its cap only when it rose |
+| A carcass past the pack's capacity | exploit-detector pack check | flagged over_cap (a 30 kg pirarucu on a 24 kg pack) | not a defect: a kill is never refused and its haul is paid by the burden tier (engine/calories.js burdenTier, 'straining' from 95%, Steve 2026-10-06 "weight is a calorie tax"); the detector leaves carcass weight out and still flags any other overload |
+
+Caps that fall outside the ability set (2026-12-18, agent/w14-r3): a bonded
+Come Home relic (+10 max health, relicEnhancements.json) unequipped rides in
+the pack and keeps its +10, so it cannot overflow. Molt, by hand or cheating
+death, healed to the maximum the shed relic gave (110 of 100); it now heals to
+the maximum of the skin that wears nothing. A relic gone by any other road is
+settled at the next action (tickAction calls settleBodyCaps; the Market God's
+Audit already recomputes). No status in statusEffects.json and no feast surge
+moves max health or the belly's cap, so no buff's expiry can leave the body
+over one. Proved in test-food-body-caps.js with controls and the body-molt-*,
+body-caps-not-settled-between-actions, body-relic-pack-loses-bonus and
+body-feast-raises-belly-cap mutants.
+
 ## Water and upkeep are people's work (2026-12-17, agent/w11)
 
 Steve 2026-12-17, verbatim: "yeah upkeep houldnt be numbers ut a refletion
@@ -22,7 +47,7 @@ this should be 'dice3 driven". Review items 5 and 18
 | Unmended wear | havenWork.js toolsFactor, villagerMealDay | none | wear is spread over everyone's kit: past 1 unit of unmended wear a head, every villager's work slows 10% a unit, at most 30%; a day's mending is worked once a worker-day's wear (14) has built up, or sooner once it slows hands |
 | An empty woodpile | havenUpkeepDay | none | a cold night: each resident at Haven loses 3 HP |
 | Hunger | havenUpkeepDay | none | while the pantry is under 2 days, the cistern and carriers wait; wood and mending go on |
-| Muster | havenUpkeepDay | none | the sheltered only mend and build inside; nobody is sent out for wood |
+| Muster | havenUpkeepDay, havenWoodlotOpen | none | (2026-12-18, the lead's call; the same rule as w12's partial muster) only work within the monster's reach stops. While no wave-4+ monster is within muster.yardReach (1) of Haven, wood is still cut: people lay in fire.musterKeepDays (6) days of burn, and at least muster.crewMin (2) go out. While one is in reach, nobody goes for wood and the hall burns the pile. There is no flat floor. The sheltered mend and build inside |
 | The bearer's water at home | game.js villageMeal, hallCup | the hall meal handed over a 1L bottle; drinking was a separate press | at the hall meal the bearer drinks clean cistern water, 1 L (+50) for each 50 short, none at 95+, never more than the cistern holds; no bottle, no tick, no roll. Drinking at Haven fell from about 1 press a game day to 0.02-0.12 (w13's press ledger, seeds 33001-33008). Steve 2026-12-17: "We want the player making decisions, not just grinding out resources constantly." |
 
 Set on tuning seeds 7201-7204 (play loop 100 days, capable 90 days; neither
@@ -46,9 +71,12 @@ reviewers' panel in the evidence, not here.
 
 On the reviewers' panel (evidence README) villages lost, pooled, went play
 loop 14/40 to 11/40 and capable 14/28 to 15/28; the villagers capable panel
-alone 4/16 to 8/16. Open: under the capable bot's long musters nobody is sent
-for wood, so a barred Haven can sit some 40 cold nights (vill/capable 7112,
-days 49-91). Not tuned yet; a taste call and a re-measure.
+alone 4/16 to 8/16. The open item here (no wood under long musters,
+vill/capable 7112) was answered on 2026-12-18 by the muster row above. Capable
+villages lost went from 14/28 to 13/28, and 7112 is now kept to the end. The 41
+cold nights left on 7112 all fall while a monster sits within one square of
+Haven (days 31-92). The 6-day lay-in is untuned; boiling burns most of it.
+Evidence: [evidence/2026-12-18/haven-muster](../evidence/2026-12-18/haven-muster/README.md).
 ## Food from work, refused food kept, bigger bins, fish by cause (2026-12-17, agent decisions)
 
 Steve 2026-12-17: "tie to work, but villagers are pursuing different path
@@ -80,8 +108,12 @@ decisions, not Steve's words; numbers set on non-goal seeds. Evidence:
 | Gardener practices | gardenPractices, gardenCareFactor (gardening.json practices) | none (the 0.8 x competence haircut stood in for skill) | spacing x1.15 and seed x1.3 from the sower, pest care x1.2 from whoever weeds, a dry spell unwatered costs up to 50%; from a farmer's or gardener's trade (botanist, herbalist: seed and pests) or from 1/3/5/8 harvests brought in |
 | Garden labour | gardenLabour, gardenWorkDue, gardenKeeperTurn, villager-brain garden_keeper / keeperHeld (gardening.json labour, laborDaysM2) | sow 16 ticks, tend 16 ticks a day for every bed, harvest 16; the keeper held at Haven every day | sow / weed / harvest 42 / 22 / 36% of the crop's person-days per m2 (the player in time, a keeper from one day); weeds due at 12-14 days; a keeper stays home only on a day the beds have work and forages like anyone otherwise |
 | Garden storage | stockPantry keepDays, gardenKeepDays, gardenWaitsInGround (gardening.json keepDays, groundKeepDays) | every garden harvest spoiled in 3 days in the store | a lifted crop keeps keepDays (sweet potato 120, yam 180, roots 30-60, greens 3); cassava and sunchoke wait in the ground while the store is full, up to groundKeepDays |
+| What the wild takes (w9 2026-12-18, Steve: "Growing things without garden magic should be basically pointless.") | gardenWildFactor, gardenTickBeds, gardenSowValue (gardening.json wild.takePerDay) | a crop lost nothing while it stood in the bed | each day a crop stands in the bed the wild takes 10% of it ((1 - 0.1)^days kept); a plain bed brings at most 1,515 kcal per person-day of its labour in its best month (trade gardener 2,718) against a forage day of 3,900; a daily level-1 Green Thumb cast brings it on in days, median month 13,473 |
+| Winter garden (w9 2026-12-18, Steve: "Garden magic is the only way to cultivate in winter.", "Greenhouse needed to grow in winter.") | gardenMagicTakes, gardenMagicGate, cultivateGarden, gardenTickBeds | garden magic grew any bed in any season | in a cold or frozen season magic takes only on a bed under a glazed light; nothing grows there without magic; a light keeps the frost off a tender crop |
+| Greenhouse (w9 2026-12-18) | gardenGlassCap, gardenGlazeGate, gardenGlaze, gardenGlazeDue; game.js garden keeper, gardenChoices glaze (gardening.json greenhouse) | none | a light over one bed takes 2 person-days, 6 wood and 2 rawhide or 4 oiled cloth (or 12 fiber woven on the spot, a day more); Haven roofs 1/2/3/4 beds by tier plus one per 8 people; a keeper builds on a day the beds need nothing, only when someone at Haven works garden magic |
+| Hunt duty (w9 2026-12-18, Steve 2026-12-17: "ver few things in this should be dice3 driven") | game.js villagerHuntResolve (v.huntStalk) | a random animal weighted by count; a kill on a roll against the hunter's chance | the commonest game on the nearest ground; a day adds the hunter's chance (difficulty, trade, weapon, tracking, knowledge) to a stalk carried day to day, and the day it reaches a whole animal they take it (the same expected kills, no draw) |
 | Refused surplus (CAPDOOR) | villagerMealDay | the share a full pantry refused vanished while the ledger recorded it given | on by default: it goes into the villager's own store, what that cannot hold is eaten at the fire; the ledger records only what the pantry took (CAPDOOR=0 restores the old leak) |
-| Bigger bins | havenLife.js 'storage', foodStore.js startStorageBuild (characterGen.json storageBuild) | the play loop had no door to storage | Build bigger bins: 24 day-parts of hands (+12 a tier; a builder halves, stash halves again), done by residents as their home chore; a tier is pantry cap x1.5 and +20 L cistern |
+| Bigger bins | havenLife.js 'storage', foodStore.js startStorageBuild (characterGen.json storageBuild) | the play loop had no door to storage | Build bigger bins: 24 day-parts of hands (+12 a tier; a builder halves, stash halves again), done by residents as their home chore; a tier is pantry cap x1.5 and +20 L cistern. Fixed w9 2026-12-18 (w14 broken-build search): a tier multiplied the cap read through pantryCapKcal(), which already holds the Longhouse x1.25, so tiers compounded at x1.875 (1.85M kcal by tier 5 on seed 9401); a tier now multiplies Haven's stored cap once (759k by tier 5) |
 | Preserved food and the cap | havenFoodNeed | | decided no: preserved food stays inside the fresh cap (capLost 0 in every work-food arm with bins and CAPDOOR) |
 | Lean season | villagePressure.js isLeanSeason (read by the lean warning, lean upkeep, hardSeasonAhead: winter put-by and winter-first) | softened food < leanBelow 0.85; temperate winters 0.85, so 0 lean days in 576 fixed runs (w5) | the land's own season food (before seasonSeverity softens it) at or under 0.85; eastern-woodland, temperate-Europe and east-Asian winter food 0.85 -> 0.7. Fixed landing: 0 -> 60 lean days in 100; villages lost playloop 6 -> 6, capable 7 -> 16; varied: playloop 9 -> 7, capable 9 -> 9 (71001-71024) |
 
@@ -2236,6 +2268,21 @@ Levers (`src/data/godpaths.json`):
 - `rules.capstone`: `synergiesNeeded` 2 (discovered synergies that use an
   ability of the path), `minWave` 0 and `minDay` 0 (no floor), `deedGates`
   false (the deeds are recorded but no longer gate). Same rule for every god.
+- `rules.capstone.synergyLegs` "magic" (Lead Q2 (c), 2026-12-18; before:
+  any leg). A synergy counts toward `synergiesNeeded` only when the person
+  holds one of its leg sets made entirely of magic-lane abilities (or of
+  synergies that are themselves magic with magic). Human-skill legs learned
+  in ordinary play no longer complete a god (godhood.js `magicSynergySets`,
+  `synergyCountsToward`). The reference bot drafts only magic legs.
+  Non-goal seeds, same observer:
+  - playloop bot, 9101-9108, 90 days: player gods 6/8 → 0/8, villager gods
+    49 → 2 (1,749 → 86 god-days);
+  - reference bot, 9101-9104: player gods 3/4 → 1/4, villager gods 23 → 1;
+  - w14's round-2 recipes, buildseek, 45 days: 6 of 6 ascended → 2 of 6.
+    The two that still ascend reach their own path's god: Unkillable at day
+    51, and at day 67 (was two gods from day 35).
+  - Warning: mean end day fell on the playloop seeds (110 → 92). See
+    `evidence/2026-12-18/ascension-magic-legs`.
 - Turn the Pain `painMult` 3; Take the Wound `reflect` 0.5; Raise Echo
   `rounds` 0 (until the fight ends); Phase Out `perFight` 0 (once a round,
   100 kcal each); Phoenix `riseHpFrac` 1 (rises whole, player and villager).

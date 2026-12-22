@@ -226,6 +226,8 @@ function comparePanels(before, after, options) {
       if (JSON.stringify(strip(before.options.flags)) !== JSON.stringify(strip(after.options.flags))) errors.push('Unmatched flags');
     } else if (JSON.stringify(before.options[field]) !== JSON.stringify(after.options[field])) errors.push('Unmatched ' + field);
   }
+  // Landing (2026-12-18): panels from before the field landed fixed.
+  if ((before.options.landing || 'fixed') !== (after.options.landing || 'fixed')) errors.push('Unmatched landing');
   // COMPARE-CONTRACT (sim-comparecontract-a, 2026-11-08): registration-only
   // harness churn is tolerated, and RECORDED — never silent. Two narrow
   // cases, both provable from the panels themselves:

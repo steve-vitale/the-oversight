@@ -8,6 +8,11 @@
 const K = require('./godpath/lib'), T = K.reporter('ladder-time-20261108');
 (async () => {
   const G = await K.load({ seed: 7 });
+  // Sense review 2026-12-17 #4: the live rung thresholds are set by
+  // simulation (ladderCfg; test-stage-pacing.js). This test proves the
+  // rung and cap arithmetic on the leg-1 numbers, pinned as a fixture.
+  const liveLadderCfg = G.ladderCfg;
+  G.ladderCfg = function () { return Object.assign(liveLadderCfg.call(this), { thresholds: [12, 26, 40] }); };
   K.newRun(G);
   const s = G.state.scholar, v = G.state.village, pg = G.progState();
   const says = K.captureSays(G);
@@ -32,6 +37,12 @@ const K = require('./godpath/lib'), T = K.reporter('ladder-time-20261108');
     try { G.deedState().contestsSurvived = 0; } catch (e) {}
     try { G.state.codex = { plants: {}, monsters: {}, animals: {}, recipes: {}, techniques: {}, skills: {} }; } catch (e) {}
     try { const ls = G.hierarchyState(); ls.length = 0; } catch (e) {}
+    // Sense review 2026-12-17 #4: the ladder ranks only once the System has
+    // arrived, and counts earned XP only (the occupation lean is taken back
+    // out). This rig sets XP as earned work: the System is here and no one
+    // starts with a lean (test-stage-pacing.js proves the lean rule).
+    G.state.systemArrived = true;
+    if (!G.__noLean) { G.__noLean = true; G.occupationLean = () => ({}); }
     delete G.state._ladderPeakStage; delete G.state._ladderCapBeat;
     delete pg.ladderCapstone; delete pg.ladderRewards;
     delete pg._ladderBanked;

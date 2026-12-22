@@ -13,6 +13,9 @@
 // (ratio >= target, both policies): a little better than foraging, never
 // tuned up to the magic garden. Magic then multiplies from there.
 //
+// Runs land varied, as goals-eval's do (Steve 2026-12-18: "Sims should
+// vary."); SIM_LANDING=fixed for the old landing.
+//
 // Usage: node scripts/garden-calibrate.js [--scales 1,2,3,4,6] [--days 90]
 //        [--target 1.0] [--par 10] [--out <dir>] [--write] [--settled]
 'use strict';
@@ -42,7 +45,7 @@ if (settled && args.includes('--write')) throw Error('--settled measures a world
 function probe(job, tmp) {
   return new Promise(resolve => {
     const out = path.join(tmp, `${job.policy}-${job.scale}-${job.seed}.json`);
-    const env = Object.assign({}, process.env, { SEED: String(job.seed), POLICY: job.policy, DAYS: String(days), ARM: 'ordinarygarden', GARDEN_YIELD_SCALE: String(job.scale), OUT: out }, settled ? { NEIGHBOURS_SETTLED: '1' } : {});
+    const env = Object.assign({}, process.env, { SEED: String(job.seed), POLICY: job.policy, DAYS: String(days), ARM: 'ordinarygarden', GARDEN_YIELD_SCALE: String(job.scale), OUT: out, SIM_LANDING: process.env.SIM_LANDING || 'varied' }, settled ? { NEIGHBOURS_SETTLED: '1' } : {});
     delete env.SIM_MUTANT;
     const c = spawn(process.execPath, [path.join(__dirname, 'goals-probe.js')], { cwd: ROOT, env, stdio: 'ignore' });
     c.on('close', code => resolve(code === 0 && fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : { error: code, job }));

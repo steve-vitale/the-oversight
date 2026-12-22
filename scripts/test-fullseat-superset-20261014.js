@@ -47,8 +47,9 @@ const K = require('./godpath/lib');
   Game.state.systemArrived = true; Game.state.scholar.integration = 45;
   Game.state.nationalLive = true;
   // LEG 2: Fight 24 (wave-3 ledger 48) + Forage 16 (scholar field XP 192) = 40.
-  Game.state.waveLedger = { 3: { points: 48, perType: {}, perTypeX: {} } };
-  Game.playerTracks().field.xp = 192;
+  // Sense review 2026-12-17 #4: the rung thresholds are set by simulation; the rig reads them
+  // (two tracks of half the threshold each, earned field XP over the bearer's occupation lean).
+  (function(){const half=Math.ceil(Game.ladderCfg().thresholds[2]/2);Game.state.waveLedger={3:{points:2*half,perType:{},perTypeX:{}}};Game.playerTracks().field.xp=12*half+Game._ladderLean(Game.villagerId,'field','player');})();
   pg.ladderCapstone = 'trade_charter';
   T.ok('setup: integration stage 2', Game.integrationStage() === 2);
   T.ok('setup: scaleRank national', Game.scaleRank() === 'national');

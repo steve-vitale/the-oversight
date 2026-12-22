@@ -2680,12 +2680,41 @@ function needTrip(Game, ctx) {
   } catch (e) { return false; }
 }
 
+// RELEASE A STANDING ASK (lead 2026-12-18, from w13's standing asks: an
+// ask is the person's work each day until the player changes it). The
+// leader asked for hands while a need was open; once the need is met the
+// extra hands are sent back to their own day with "You should rest."
+// (assignTask 'rest', the same ask card), least able at the work first.
+// Read from state only: the same pantry, pile and cistern numbers that
+// opened the ask. COMPETENT_KEEP_ASKS=1 is the old keep-them-forever arm.
+function releaseAsks(Game, task, keep, ctx) {
+  if (process.env.COMPETENT_KEEP_ASKS === '1') return 0;
+  const v = Game.state.village || {};
+  const asg = v.assignments || {};
+  const on = Object.keys(asg).filter(id => asg[id] && asg[id].task === task);
+  if (on.length <= keep) return 0;
+  const comp = (id) => {
+    try { return Game.villagerCompetence ? (Game.villagerCompetence(id, task) || 0) : 0; }
+    catch (e) { if (ctx) { ctx.askReleaseErr = (ctx.askReleaseErr || 0) + 1; ctx.askReleaseErrLast = String(e && e.message); } return 0; }
+  };
+  const order = on.map((id, i) => ({ id, i, c: comp(id) })).sort((a, b) => a.c - b.c || a.i - b.i);
+  let n = 0;
+  for (const o of order.slice(0, on.length - keep)) {
+    try { Game.assignTask(o.id, 'rest', { via: 'in-person' }); }
+    catch (e) { if (ctx) { ctx.askReleaseErr = (ctx.askReleaseErr || 0) + 1; ctx.askReleaseErrLast = String(e && e.message); } }
+    const a = (Game.state.village.assignments || {})[o.id];
+    if (!(a && a.task === task)) { n++; if (ctx) { ctx.askReleased = (ctx.askReleased || 0) + 1; ctx['askReleased_' + task] = (ctx['askReleased_' + task] || 0) + 1; } }
+  }
+  return n;
+}
+
 // WORK THE WATER (food-early 2026-10-09): a competent leader keeps the
 // cistern filled. Villagers drink 2L/day each; nobody fetches water
 // autonomously, so without assignments the village dies of thirst while
 // food is still on the table — 11/49 baseline deaths. Runs in upkeep (per
 // part); the already-assigned guard keeps it to one worker per need.
 // Assign in person (assignTask refuses remote).
+const WATER_RELEASE_PER_MOUTH = 8, WOOD_RELEASE = 16;
 function workWater(Game, ctx) {
   try {
     if (!Game.playerAtHaven || !Game.playerAtHaven()) return;
@@ -2708,6 +2737,10 @@ function workWater(Game, ctx) {
     };
     if (stored < mouths * 4 && !onTask('water')) assignOne('water');
     if ((v.wood || 0) < 8 && !onTask('wood')) assignOne('wood');
+    // The cistern full again (twice the line that opened the ask) and the
+    // woodpile likewise: the fetcher and the cutter go back to their day.
+    if (stored >= mouths * WATER_RELEASE_PER_MOUTH) releaseAsks(Game, 'water', 0, ctx);
+    if ((v.wood || 0) >= WOOD_RELEASE) releaseAsks(Game, 'wood', 0, ctx);
   } catch (e) {}
 }
 
@@ -3502,10 +3535,11 @@ function staffDeadfallDuty(Game, ctx) {
     if (!Game.playerAtHaven || !Game.playerAtHaven()) return 0;
     const v = Game.state.village || {};
     const have = Object.values(v.assignments || {}).filter(a => a && a.task === 'deadfall').length;
-    if (have >= DEADFALL_WANT) return 0;
     let sticks = 0;
     try { const st = Game.stashState ? Game.stashState() : null; sticks = (st && st.materials && st.materials.stick) || 0; } catch (e) {}
-    if (sticks >= DEADFALL_PILE_WANT) return 0;
+    // The pile is stocked: the deadfall crew goes back to its day.
+    if (sticks >= DEADFALL_PILE_WANT) { if (have) releaseAsks(Game, 'deadfall', 0, ctx); return 0; }
+    if (have >= DEADFALL_WANT) return 0;
     let staffed = 0;
     for (let i = have; i < DEADFALL_WANT; i++) {
       if (assignAnother(Game, 'deadfall', ['forager', 'lumberjack', 'carpenter', 'handyman', 'builder', 'farmer', 'gardener'], ctx)) {
@@ -3541,6 +3575,8 @@ function counterPlay(Game, ctx, opts) {
           ctx.fishStaffed = (ctx.fishStaffed || 0) + 1;
         else break;
       }
+      // The pantry recovered: the crew shrinks back to what it now calls for.
+      if (fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);
     } catch (e) {}
     // STAFF THE SMOKE RACKS (longsim food 2026-10-11): a competent leader
     // puts a cook on duty when fresh food is about to rot. Anyone can work
@@ -6139,5 +6175,6 @@ module.exports.DOORSTEP_HUNGER = DOORSTEP_HUNGER;
 module.exports.donateSurplus = donateSurplus;
 module.exports.counterPlay = counterPlay; // playloop.js staffHaven
 module.exports.workWater = workWater; // playloop.js staffHaven
-module.exports.assignAnother = assignAnother; // sim-fishfallback-b proof test
+module.exports.assignAnother = assignAnother;
+module.exports.releaseAsks = releaseAsks; // sim-fishfallback-b proof test
 module.exports.abilityPressPlay = abilityPressPlay; // test-keepsake-payoffs (2026-11-14)

@@ -14,11 +14,13 @@
 //             the ending mix, ended-run length, lean days, by start season
 //             and region (2026-12-17 review)
 //
-// LANDING=varied (or both) lands each run where and when its seed says
-// (sim-harness SIM_LANDING); the default stays the one woodland-fall landing.
+// Each run lands where and when its seed says (LANDING=varied, the default
+// since Steve 2026-12-18: "Sims should vary."; sim-harness SIM_LANDING).
+// LANDING=fixed lands every run on the one woodland-fall landing (A/B and
+// older panels); LANDING=both runs each seed both ways.
 // SV_ARM=<label> names an arm (e.g. bot switches such as TABLE_LATE_SIT=0
 // PL_TABLE_STRICT=1, recorded per run). --analyze takes several directories
-// (comma-separated); a run with a landing or arm other than the default is
+// (comma-separated); a run with a varied landing or an arm is
 // read as its own policy, <policy>@<variant>, so no read mixes them.
 //
 //   SEEDS=27001-27016 POLICIES=reference,capable,playloop,naive DAYS=150 JOBS=12 \
@@ -38,7 +40,7 @@ const ROOT = path.resolve(__dirname, '..');
 
 // The raw file of one run: <policy>-<seed>[@varied][#arm].json.
 const runFile = (raw, policy, seed, landing, arm) => path.join(raw, policy + '-' + seed + (landing === 'varied' ? '@varied' : '') + (arm ? '#' + arm : '') + '.json');
-function runPanel({ seeds, policies, days, jobs, out, timeout, landings = ['fixed'], arm = null }) {
+function runPanel({ seeds, policies, days, jobs, out, timeout, landings = ['varied'], arm = null }) {
   const raw = path.join(out, 'raw');
   fs.mkdirSync(raw, { recursive: true });
   const queue = [];
@@ -80,7 +82,7 @@ function loadRows(dirs) {
     const raw = path.join(dir, 'raw');
     for (const f of fs.readdirSync(raw).filter(f => /\.json$/.test(f))) {
       const r = JSON.parse(fs.readFileSync(path.join(raw, f), 'utf8'));
-      // A landing or arm other than the default is its own policy for every read.
+      // A varied landing or an arm is its own policy for every read.
       const v = L.variantOf(r);
       if (v !== 'fixed') { r.basePolicy = r.policy; r.policy = r.policy + '@' + v; }
       rows.push(r);
@@ -206,6 +208,13 @@ function report(S, which = 'all') {
   return out.join('\n');
 }
 
+// The landings a panel runs: LANDING=varied (the default), fixed or both.
+function landingsOf(env) {
+  const landing = env.LANDING || 'varied';
+  if (!/^(fixed|varied|both)$/.test(landing)) throw Error('LANDING must be fixed, varied or both');
+  return landing === 'both' ? ['fixed', 'varied'] : [landing];
+}
+
 async function main(argv = process.argv.slice(2)) {
   const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
   const which = opt('--report') || 'all';
@@ -216,9 +225,7 @@ async function main(argv = process.argv.slice(2)) {
     const seeds = parseSeeds(process.env.SEEDS || '27001-27016');
     const policies = (process.env.POLICIES || 'reference,capable,playloop,naive').split(',').map(s => s.trim()).filter(Boolean);
     const days = Number(process.env.DAYS || 150), jobs = Number(process.env.JOBS || 8), timeout = Number(process.env.CASE_TIMEOUT_SECONDS || 900);
-    const landing = process.env.LANDING || 'fixed';
-    if (!/^(fixed|varied|both)$/.test(landing)) throw Error('LANDING must be fixed, varied or both');
-    const landings = landing === 'both' ? ['fixed', 'varied'] : [landing];
+    const landings = landingsOf(process.env);
     const arm = process.env.SV_ARM || null;
     if (arm && !/^[\w.=-]+$/.test(arm)) throw Error('SV_ARM: letters, digits, . = - only');
     const knobs = Object.fromEntries(['TABLE_LATE_SIT', 'PL_TABLE_STRICT', 'TABLE_JUDGE'].filter(k => process.env[k] != null).map(k => [k, process.env[k]]));
@@ -240,5 +247,5 @@ async function main(argv = process.argv.slice(2)) {
   console.log(text);
 }
 
-module.exports = { analyze, report, loadRows, runPanel, runFile };
+module.exports = { analyze, report, loadRows, runPanel, runFile, landingsOf };
 if (require.main === module) main().catch(e => { console.error(e && e.stack || e); process.exitCode = 1; });

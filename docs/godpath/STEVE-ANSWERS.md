@@ -1232,3 +1232,128 @@ Steve, verbatim, chat 2026-12-18:
 - Garden magic (the gardening abilities, powered by food) is what makes a garden pay.
 - In winter, nothing grows without garden magic, and winter growing needs a greenhouse.
 - Runs must not get long to let a garden pay off. "Worth it" is judged inside a normal run, not by stretching runs.
+
+## Raid rarity and the round's other calls (2026-12-18)
+
+The question: after raids came only from monster dens with warnings, they fell
+from about 4-5 a run to 0.06-0.44, and applications from about 50 to 3-6. Also
+shown: gods by accident in 4 of 8 bot runs (to count only magic-with-magic
+synergies), and the Hoarder's Interest stacking left uncapped as a broken build.
+
+Steve, verbatim, chat 2026-12-18:
+
+> "Raids should be a little less rare. The rest are okay."
+
+### What follows directly
+
+- Raids become somewhat more common than 0.06-0.44 a run, still from causes (dens, hungry or desperate bands, warnings first), never a roll. The rate is set by simulation.
+- The other calls stand: fewer join requests, ascension counting only magic-with-magic synergies, Hoarder stacking left in as a broken build.
+
+## Pressure: waves, growth, the dark side (2026-12-18)
+
+Steve, verbatim, chat 2026-12-18:
+
+> "It feels like our wave scaling is weird. If you think of the game context,
+> it should be roughly time based. There needs to be pressure not only to
+> survive but to level, grow, work together or dominate all. What incentive
+> should give any random villagers temptation to play the dark side? Player
+> kills granting a lot of exp would be a good one. What are others? What else
+> is fundamentally missing from the game? Or is based on a bad assumption?"
+
+On the proposal that followed: "Yes write the proposal to fix all."
+
+### What follows directly
+
+- Wave scaling should be roughly time-based. The kills-only wave ledger (2026-10-10) is to be reworked; the form is in `docs/PRESSURE-PROPOSAL.md`, approved by Steve's four calls below.
+- The game needs pressure to level, grow, work together or dominate, not only to survive.
+- Random villagers need real incentives toward the dark side. Steve proposes that killing people grant a lot of XP.
+
+### Steve's calls on the proposal (2026-12-18, the options he chose)
+
+Asked in chat with options; these are the option labels Steve selected, and the
+option text he selected, verbatim:
+
+- **Waves: "Calendar, early call (Recommended)".** "Waves come by date on the
+  30-day seasons the ladder already uses. Kills pay in XP, codex, standing and
+  loot. A village that has mastered its wave can call the next one early, for
+  bigger rewards and the audience."
+- **Kill XP: "A large share (Recommended)".** "The killer takes a large share
+  of the victim's track XP, as the System harvesting a cultivated subject. The
+  victim's abilities and gear don't move. Corruption, trust drag, fear, exile
+  and the witness rule are the price." This overrules "XP weights
+  discovery/survival over kills" for the killing of people only.
+- **Rivals: "Yes, full rivals (Recommended)".** "Same XP rules as Haven
+  (parity). Their road comes from their leader. They can demand tribute, yoke
+  neighbours, court your allies, and take a Table seat first. Ground is
+  contested."
+- **Water: "Haven's job (Recommended)".** "Keep it as built. The cistern and
+  the haulers carry the pressure, and the body's thirst is the clock on every
+  trip away."
+
+The rough calendar asked about: wave 2 around days 10-15, wave 3 around day 30,
+wave 4 around day 60, wave 5 around day 90, then "truly ridiculous". The exact
+days are set by simulation inside that shape.
+
+### The round's recommendations accepted (2026-12-18)
+
+Steve, verbatim, chat 2026-12-18, after the merge report: "I mean I accept
+fixes to all as reccomended."
+
+What that accepted (the recommendations put to him that round; the wording below
+is the lead's, the acceptance is Steve's):
+
+- Gods stay earned: only magic-with-magic synergies count toward ascension, even
+  though player gods fell (playloop 6/8 to 0/8) and runs end sooner. The
+  wins-through-a-god count before and after is still to be reported.
+- Gardens-worth-it reads "unknown" when fewer than 8 runs invested in garden
+  magic; no threshold moves.
+- The forage stay gets a second card, "known greens only" (phone pass first).
+- A trial room turns raw only from real events (a killing or exile in the last
+  2 days); no wider window.
+- No bisect of the old skills-make-or-break slip; the merged tip meets the goal.
+- The sortie party's choice by fight skill and HP waits until the calendar
+  waves settle.
+
+## Wood and the fire: no busy work (2026-12-18)
+
+Steve, verbatim, chat 2026-12-18, after the report that a muster stalled the
+woodlot and the hearth:
+
+> "Make sure there's no busy work. Haven wood must give an actual benefit to
+> keep fire going. Maybe that's what lets you use haven features etc."
+
+### What follows directly
+
+- No busy work: wood, fire and every Haven upkeep verb must be a decision with a
+  felt payoff, never a chore pressed for its own sake (with "Decisions, not chores.").
+- Keeping Haven's fire going must give an actual benefit.
+- Steve's suggestion, not yet a form: the fire may be what lets you use Haven's
+  features. The form (which features, how the fire gates them) is to be audited,
+  proposed and agreed with Steve before it is built.
+
+## A Table win without fighting (2026-12-19)
+
+Steve chose, from the lead's question (chat, after w5's Table oracle showed
+that a run with no late-war kills opens at +4 at best while winning doors need
+about +6 to +8), the option labelled:
+
+> "Yes, deeds count (Recommended)": broaden the two combat-only price terms to
+> the late-war deeds. Kills still count; a careful non-combat run can win.
+> Numbers set by sim on non-goal seeds.
+
+The wording of the option is the lead's; the choice is Steve's.
+
+### What follows directly
+
+- `veterans` counts living people who came through the late war (waves 4-5)
+  with a deed: a kill; carrying someone out of a wave-4/5 fight; holding the
+  shelter through a muster; running for help and coming back; taking a held
+  place by creeping. Same bands, so killing stays one way in, not the only one.
+- `lateKills` becomes "the late war answered": each wave-4/5 threat Haven ended
+  without loss, by a kill, a raid driven off with a neighbour's help, or an
+  apex crisis turned by a runner. Wave 5 still doubles.
+- Lead's reading, to confirm with Steve when the form is shown: the full
+  seat's "all wave bars (5/5/4/3/2 distinct fought)" is the same question at
+  the seat, so a wave answered by a deed would count as met there too.
+- No threshold or bar moves to make it pass; points per deed are set by sim on
+  non-goal seeds.

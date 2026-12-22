@@ -7,6 +7,7 @@
 //   - corpseButcher(cid), eatCannibal(idx), humanMeatItem()
 //   - fearOf(vid, target), addFear(vid, target, n), avgFearOf(target), fearWeakness(target)
 //   - psychoIntro(char), mantleWatch()
+//   - onWatchIds(exclude) -> ids on watch at home now (a posted patrol, or who stood the night watch)
 //   - nightWakers(exclude) -> [{id, why}] who is up near the stores at night
 //   - corruptionTick() (per-part: cravings, fear decay, NPC drift, events)
 //   - npcCannibalTick(), temptTick(), darkShowBeat(kind)
@@ -291,7 +292,7 @@
       // eat it: the calories are real. So is everything else.
       const cap = this.kcalCap ? this.kcalCap() : 99999;
       const kcal = Math.min(it.kcalEach || 550, Math.max(0, cap - (s.kcal || 0)));
-      s.kcal = Math.min(cap, (s.kcal || 0) + (it.kcalEach || 550));
+      s.kcal = this.bellyAfter((s.kcal || 0) + (it.kcalEach || 550));
       this.recordHarvestIntake(intakeEater, [{item:it,kcal:it.kcalEach || 550,nourishment:this.villagerId===eaterId && s.health>0?kcal:0}], 'cannibal');
       it.units -= 1; if (it.units <= 0) s.inventory.splice(idx, 1);
       s.cannibalMeals = meals + 1;
@@ -444,21 +445,33 @@
       } catch (e) { return false; }
     },
     // temptTick: a corrupt villager tempts or pressures the player. Rare.
+    // NO COIN (dice census #8, 2026-12-17; was 5% a day): they offer when
+    // they SEE you hungry. A corrupt resident (corruption 55+) within sight
+    // of you, while your belly is under a quarter full, offers once for that
+    // hunger; eat past half full and the next hunger is a new chance. The
+    // most corrupt one present makes the offer.
     temptTick() {
       try {
         if (this.over) return;
-        if (R() > 0.05) return;
         const v = this.state.village || {};
+        const s = this.state.scholar || {};
+        let cap = 3000; try { cap = this.kcalCap ? this.kcalCap() : 3000; } catch (e) { console.warn('[corruption] tempt cap', e); }
+        const belly = (s.kcal || 0) / Math.max(1, cap);
+        if (belly >= 0.5) { s._temptedHunger = false; return; }
+        if (belly >= 0.25 || s._temptedHunger) return;
+        let near = [];
+        try { near = (this.witnesses && this.witnesses(6)) || []; } catch (e) { console.warn('[corruption] tempt witnesses', e); }
         const cands = (v.roster || []).filter(id => {
-          if (id === this.villagerId) return false;
+          if (id === this.villagerId || !near.includes(id)) return false;
           let vp = null; try { vp = this.vpOf(id); } catch (e) {}
           if (vp && vp.dead) return false;
           return clamp100((v.corruption || {})[id]) >= 55;
         });
         if (!cands.length) return;
-        const vid = cands[Math.floor(R() * cands.length)];
+        cands.sort((a, b) => clamp100((v.corruption || {})[b]) - clamp100((v.corruption || {})[a]));
+        const vid = cands[0];
+        s._temptedHunger = true;
         const nm = this.displayName ? this.displayName(vid).split(' ')[0] : 'Someone';
-        const s = this.state.scholar;
         // an offer: real meat, real choice. Take it or leave it — both are on you.
         const meat = this.humanMeatItem(1);
         s.inventory.push(meat);
@@ -559,6 +572,22 @@
           Math.max(Math.abs(c.mx - (s.mx ?? 4)), Math.abs(c.my - (s.my ?? 4))) <= 1) || null;
       } catch (e) { return null; }
     },
+    // onWatchIds(exclude): who is on watch at home now, in roster order (w5
+    // 2026-12-18): a patrol posted now, or whoever stood this night's watch
+    // (v.nightWatch, kept by game.js resolveAssignments from those who
+    // walked the night patrol). At dawn the night just ended is yesterday's.
+    // Not the player, not exclude, not the dead, not those away from home.
+    onWatchIds(exclude) {
+      var v = this.state.village || {};
+      var self = this;
+      var today = (this.state.scholar || {}).day || 1, nw = v.nightWatch || null;
+      var stood = nw && (nw.day === today || (nw.day === today - 1 && (this.dayPart || 0) === 0)) ? (nw.ids || []) : [];
+      return (v.roster || []).filter(function (id) {
+        if (id === exclude || id === self.villagerId || (v.away && v.away[id]) || ((self.vpOf && self.vpOf(id)) || {}).dead) return false;
+        var a = v.assignments && v.assignments[id];
+        return (a && a.task === 'patrol') || stood.indexOf(id) >= 0;
+      });
+    },
     // nightWakers(exclude): who is actually awake near the stores at night
     // (Lead from canon, 2026-12-17: 'anyone actually awake near the stores
     // at night sees'). Home, living, not away, not the excluded one; in the
@@ -575,7 +604,7 @@
       var out = [], seen = {};
       var add = function (id, why) { if (id && home.indexOf(id) >= 0 && !seen[id]) { seen[id] = 1; out.push({ id: id, why: why }); } };
       var task = function (id) { return (v.assignments && v.assignments[id] && v.assignments[id].task) || null; };
-      home.forEach(function (id) { if (task(id) === 'patrol') add(id, 'watch'); });
+      this.onWatchIds(exclude).forEach(function (id) { add(id, 'watch'); });
       home.forEach(function (id) { if (task(id) === 'tend') add(id, 'fire'); });
       var sickHome = home.filter(function (id) { return v.sick && v.sick[id]; });
       sickHome.forEach(function (id) { add(id, 'sick'); });
@@ -614,8 +643,12 @@
         if (!psychos.length) return;
 
         var day = (this.state.scholar || {}).day || 1;
-        var part = (this.state.scholar || {}).part || 0;
-        // Only check once per day (dawn part)
+        // Only check once per day, at dawn: the night just ended is when the
+        // night's acts happen, and who was up then is who sees. (This read
+        // state.scholar.part, which nothing sets, so it ran every part: four
+        // urges a day for the "per day" rates below, and night thefts judged
+        // at noon. w5 2026-12-18.)
+        var part = this.dayPart || 0;
         if (part !== 0) return;
 
         v._psychoState = v._psychoState || {};
@@ -637,9 +670,7 @@
           // hunger and corruption still drive it); the act comes when the
           // urge reaches 1. Who saw: whoever is on watch (a patrol
           // assignment), or you at the fire for a daytime act.
-          var watchers = Object.keys(v.assignments || {}).filter(function (id) {
-            return id !== psychoId && v.assignments[id] && v.assignments[id].task === 'patrol' && roster.indexOf(id) >= 0;
-          });
+          var watchers = this.onWatchIds ? this.onWatchIds(psychoId) : [];
           var youHome = !!(this.playerAtHaven && this.playerAtHaven());
           // The one they go for: the weakest (lowest health), then roster order.
           var weakest = function (ids) {

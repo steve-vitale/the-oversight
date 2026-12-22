@@ -482,11 +482,12 @@
   }
 
   // ---------- a place ----------
-  const ACTION_ORDER = ['Fight', 'Hunt', 'Stalk', 'Forage', 'Search', 'Drink', 'Fill water (1L)', 'Fish', 'Gather fallen', 'Use', 'Examine', 'Prune branches', 'Cut down (big job)', 'Clear brush (a while)', 'Start a fire (big job)', 'Pitch tent', 'Set up camp', 'Rest (a while)', 'Rest', 'Investigate the quiet woods'];
+  // The quiet woods asks now (evQuietWoods): it leads the place's actions.
+  const ACTION_ORDER = ['Investigate the quiet woods', 'Fight', 'Hunt', 'Stalk', 'Forage', 'Search', 'Drink', 'Fill water (1L)', 'Fish', 'Gather fallen', 'Use', 'Examine', 'Prune branches', 'Cut down (big job)', 'Clear brush (a while)', 'Start a fire (big job)', 'Pitch tent', 'Set up camp', 'Rest (a while)', 'Rest'];
   const ACTION_META = {
     Forage: 'Gather what grows', Drink: 'A few minutes', 'Fill water (1L)': 'A few minutes', Fish: 'An hour, line in', 'Gather fallen': 'Firewood',
     Search: 'Go through it', Examine: 'Look closely', Use: '', Hunt: 'Go after it', Stalk: 'Quietly', 'Rest (a while)': 'A while', Rest: 'A while',
-    'Start a fire (big job)': 'Big job', 'Pitch tent': 'Shelter', 'Set up camp': 'A camp out here', 'Cut down (big job)': 'Big job', 'Prune branches': 'Wood', 'Clear brush (a while)': 'A while',
+    'Investigate the quiet woods': 'A day-part, tracking them', 'Start a fire (big job)': 'Big job', 'Pitch tent': 'Shelter', 'Set up camp': 'A camp out here', 'Cut down (big job)': 'Big job', 'Prune branches': 'Wood', 'Clear brush (a while)': 'A while',
   };
   const LORE_ACT = { forage: 'forage', hunt: 'hunting', fish: 'fishing', salvage: 'salvage' };
   function actionLabel(a) {
@@ -566,7 +567,9 @@
     const encRows = [];
     if (enc) {
       const row = (id, label, why, risky) => `<button type="button" class="pl-choice${risky ? ' risky' : ''}" data-pl-sd="${id}"><span>${esc(label)}</span><small>${esc(why)}</small></button>`;
-      const byId = { strike: row('strike', unseen ? 'Strike first' : 'Fight', unseen ? 'It moves second' : enc.aware === 'fearful' ? 'Run it down' : 'It knows you are here', false) };
+      // A fight that cannot begin, a titan refusing a lone bearer
+      // (standoff.js fight), is not offered: every drawn choice does something.
+      const byId = (enc.fight && enc.fight.ok === false) ? {} : { strike: row('strike', unseen ? 'Strike first' : 'Fight', unseen ? 'It moves second' : enc.aware === 'fearful' ? 'Run it down' : 'It knows you are here', false) };
       for (const mv of enc.moves) byId[mv.id] = row(mv.id, mv.label, mv.why, mv.risky);
       const order = ({
         unaware: ['strike', 'close', 'cover', 'back'], lost: ['strike', 'low', 'close', 'back'],
@@ -744,7 +747,7 @@
   function gardenRows(choices) {
     const ordered = choices.filter(c => c.ok).concat(choices.filter(c => !c.ok));
     const list = ui.gardenMore ? ordered : ordered.slice(0, 2);
-    return list.map(c => `<button type="button" class="pl-choice${c.ok ? '' : ' dim'}" data-pl-garden="${c.id}"${c.ok ? '' : ' disabled'}><span>${esc(c.label)}</span>${c.reason ? `<small>${esc(c.reason)}</small>` : ''}</button>`);
+    return list.map(c => `<button type="button" class="pl-choice${c.ok ? '' : ' dim'}" data-pl-garden="${c.id}"${c.ok ? '' : ' disabled'}><span>${esc(c.label)}</span>${c.reason || c.note ? `<small>${esc([c.note, c.reason].filter(Boolean).join('. '))}</small>` : ''}</button>`);
   }
   function gardenCard() {
     const g = G();
@@ -755,10 +758,11 @@
       // close is the way back in (the pantry and stores are in the hall;
       // the play loop has no door).
       const outside = !!ui.gardenOut && !g.state.scholar.insideHaven;
-      // It comes up by itself when the beds need you: ripe, untended, seed
-      // to sow, or a dead bed (trampled or weeded over) to clear.
-      const gs0 = gc.status;
-      const needs = gs0.ripe || gs0.needsTend || gs0.dead || (gs0.empty && gc.seeds.length);
+      // It comes up by itself only when the beds need a decision: ripe, a
+      // dead bed to clear, weeds with nobody keeping the beds, or an empty bed
+      // and seed worth sowing (gardenChoices raise). A plain bed that would
+      // give little waits for the Garden action.
+      const needs = gc.raise;
       if (!ui.garden && !outside && !needs) return '';
       const gs = gc.status;
       const head = `${gs.count}/${gs.capacity} beds${gs.ripe ? ` · ${gs.ripe} ripe` : ''}${gs.empty ? ` · ${gs.empty} empty` : ''}${gs.dead ? ` · ${gs.dead} dead` : ''}`;
@@ -771,13 +775,16 @@
       if (!btns.length) return '';
       // What grows, as the classic strip says it (gardenStatus lines).
       const beds = (gs.lines || []).length ? `<div class="pl-garden-beds">${esc(gs.lines.join(' · '))}</div>` : '';
+      // What a bed is worth here, with the magic, glass and season known (gardenOutlook).
+      // The full list (More in the garden) was opened after the line was read: it takes the room.
+      const say = !ui.gardenMore && gc.outlook && gc.outlook.say ? `<div class="pl-garden-say">${esc(gc.outlook.say)}</div>` : '';
       const listing = ui.gardenSow || ui.gardenKeep;
       const more = !listing && gc.choices.filter(c => c.id !== 'inside').length > 2
         ? `<button type="button" class="pl-text left" data-pl="garden-more">${ui.gardenMore ? 'Fewer' : `More in the garden (${gc.choices.filter(c => c.id !== 'inside').length - 2})`}</button>` : '';
       // One row under the choices: more of them on the left, the way out on
       // the right ("Everyone at Haven" returns with the card closed, and is in the menu).
       const close = `<button type="button" class="pl-text" data-pl="garden-x">${listing ? 'Back' : outside ? 'Back inside' : 'Not now'}</button>`;
-      return `<div class="pl-card pl-decision pl-garden"><div class="pl-eyebrow">The garden · ${esc(head)}</div>${beds}
+      return `<div class="pl-card pl-decision pl-garden"><div class="pl-eyebrow">The garden · ${esc(head)}</div>${say}${beds}
         <div class="pl-choices${listing || ui.gardenMore ? ' scroll' : ''}">${btns.join('')}</div>
         <div class="pl-foot-row">${more || '<span></span>'}${close}</div></div>`;
     } catch (e) { console.warn('[playloop] garden', e); return ''; }
@@ -790,7 +797,9 @@
     const g = G();
     try {
       const rt = g.state.scholar && g.state.scholar.riverTrader;
-      if (!rt || rt.day !== (g.state.scholar.day || 1)) return '';
+      // Answered (fed, traded or turned away: rt.greeted), the trader's card
+      // is gone: it asked once, and a second answer would charge again.
+      if (!rt || rt.day !== (g.state.scholar.day || 1) || rt.greeted) return '';
       return `<div class="pl-card pl-decision"><div class="pl-eyebrow">At the gate</div><div class="pl-body"><p>A trader from the downriver village, pack heavy, smile practiced. Here till dusk.</p></div>
         <div class="pl-choices"><button type="button" class="pl-choice" data-pl-trader="feed"><span>Feed them</span><small>About 600 kcal from the stores</small></button>
         <button type="button" class="pl-choice" data-pl-trader="trade"><span>Trade a day-part</span><small>They size up what Haven needs</small></button>
@@ -834,7 +843,12 @@
     // An opened list (the counter's, the garden's seeds or caretakers) is a
     // management list: the line was already read.
     const listOpen = (ui.counterMore && /pl-counter/.test(counter)) || ((ui.gardenSow || ui.gardenKeep || ui.gardenMore) && /pl-garden/.test(counter));
-    const line = fallen || listOpen ? '' : (ui.msg || lastLine());
+    // Haven's people opened by the player (the list, a person, a talk), or an
+    // ask's "More choices", is a management list too: the line was already read, and the card needs its
+    // room to keep "Go to the fire" on one phone screen (w13, 2026-12-18: a
+    // person's card ran the page to 782-809 px at 736).
+    const plhOpen = !pre && !!(PLH() && PLH().ui && (PLH().ui.open || PLH().ui.more)) && !!plh;
+    const line = fallen || listOpen || plhOpen ? '' : (ui.msg || lastLine());
     // A villager's word on their own road takes the third row's room, so the
     // evening stays one phone screen (rows are already cut to the top three).
     const voice = pending || counter || listOpen ? '' : roadsLine();
@@ -886,6 +900,12 @@
     // Felt, never named (Steve 2026-12-14): no tracks, numbers or paths.
     let felt = [];
     try { felt = (g.nightIntuitions && g.nightIntuitions()) || []; } catch (e) { console.warn('[playloop] intuitions', e); }
+    // Supper at the hall fire (journeys.js fireEvening, game.js hallCup):
+    // said only when it changed something.
+    try {
+      const cup = g.state.scholar.supperCup;
+      if (cup && cup.day === st.day && cup.litres > 0) felt = [{ kind: 'meal', text: `You drink ${cup.litres}L from the cistern.` }].concat(felt);
+    } catch (e) { console.warn('[playloop] supper cup', e); }
     const learned = [];
     try {
       const places = g.state.places || {};
@@ -968,7 +988,11 @@
   function act(fn) {
     ui.msg = null; markLog();
     const run = UI().runCellAction;
-    try { if (run) run(fn); else { fn(); rerender(); } }
+    // A choice that gives its own one-line account (fieldDo 'work:N': the
+    // stay's summary) has that account as the place's line; the steps it
+    // took stay in the log.
+    const go = () => { const r = fn(); if (r && typeof r.line === 'string' && r.line) ui.msg = r.line; return r; };
+    try { if (run) run(go); else { go(); rerender(); } }
     catch (e) { console.warn('[playloop] action', e); rerender(); }
   }
   function walkOn(home) {

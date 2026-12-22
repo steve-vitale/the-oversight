@@ -111,6 +111,10 @@ check('combat action blocked out of combat', r === false);
 check('blocked with explanation', sayLog.length > 0 && /combat/i.test(sayLog[0]), sayLog[0]);
 
 // 6. Explore action works out of combat (read_sign costs time_min: 15)
+// Sense review 2026-12-17 #14 ("If you don't know, it doesn't show."):
+// Read Sign is only offered with an animal to read, so one stands two
+// squares off.
+Game.state.scholar.animal = { id: 'deer', mx: (Game.state.scholar.mx | 0) + 2, my: Game.state.scholar.my | 0, aware: 0, stamina: 3, pstate: 'graze', wild: true };
 sayLog = [];
 var clockBefore = Game.state.scholar.actionClock;
 r = Game.useAbility('game_sense', 'read_sign', null);

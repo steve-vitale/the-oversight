@@ -281,7 +281,9 @@ let shotN = 0;
   });
 
   // ---- the Table ----
-  await step('prepared: the Table set; tap "Take your seat"', async () => {
+  // The seat is a standing row in Haven's people once the Table is set, never
+  // an evening ask (Steve 2026-12-17).
+  await step('prepared: the Table set; Haven\'s people, tap "Take your seat at the Table"', async () => {
     await G(() => {
       const g = globalThis.Scattering.Game, s = g.state.scholar, pg = g.progState();
       g.state.journey = null; g.map.px = g.state.village.px ?? 4; g.map.py = g.state.village.py ?? 4; g.dayPart = 2;
@@ -293,15 +295,16 @@ let shotN = 0;
       g.state.pendingBeg = null;
     });
     await rerender();
-    // The Table can wait: the asks before it come first; put them off.
+    // The evening's asks first; put them off.
     for (let i = 0; i < 6; i++) {
       const eb = await G(() => (document.querySelector('.pl-ask .pl-eyebrow') || {}).innerText || '');
-      if (/table/i.test(eb)) break;
+      if (!eb) break;
       await tap('Not now');
     }
-    await control('Take your seat');
-    const f = await shot('table-ask');
-    await tap('Take your seat');
+    await tap("Haven's people");
+    await control('Take your seat at the Table');
+    const f = await shot('table-row');
+    await tap('Take your seat at the Table');
     const tc = await G(() => (globalThis.Scattering.Game.state.scholar.tableChoices || {}).options || []);
     if (!tc.some(o => /^seat:/.test(o.id))) throw Error('no seat-taker choice: ' + JSON.stringify(tc));
     const drawn = await G(() => !!document.querySelector('.pl-table') && !document.querySelector('.sheet:not(.hidden) [data-table-opt]'));

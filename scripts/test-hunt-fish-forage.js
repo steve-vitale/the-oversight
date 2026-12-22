@@ -321,6 +321,68 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
     t.type = type0;
   }
 
+  // ---- 8b. no line: twist one by the water from the recipe (Game.craft)
+  {
+    s.animal = null;
+    const recipe = (G.data.recipes || []).find(r => r.id === 'fishing_line');
+    const words = String(recipe.description).split('.').map(x => x.trim()).filter(Boolean);
+    const last = words[words.length - 1];
+    const wantPromise = last.charAt(0).toUpperCase() + last.slice(1) + '.';
+    const mats = (f, st) => [{ material: 'fiber', units: f, name: 'Plant fiber', kg: 0.1, kcalEach: 0, spoilDay: 9999 }, { material: 'stone', units: st, name: 'Stone', kg: 0.5, kcalEach: 0, spoilDay: 9999 }];
+    const twist = () => (G.fieldChoices() || []).find(c => c.id === 'twist') || null;
+    const wet = () => ground((x, y) => (x === 6 && y >= 2 && y <= 6) ? 'water' : 'dirt');
+    s.codex = s.codex || {};
+    const codexRec = () => G.state.codex.recipes;
+    wet(); s.mx = 4; s.my = 4; s.tools = []; s.inventory = mats(2, 1);
+    codexRec().fishing_line = { level: 1, via: 'background', learnedDay: 0 };
+    const t1 = twist();
+    check('Twist a line and hook: offered by water with no line and the recipe\'s fiber and stone', !!t1 && t1.label === 'Twist a line and hook' && t1.group === 'fish');
+    check('its promise is the recipe\'s own words ("' + (t1 && t1.promise) + '")', !!t1 && t1.promise.indexOf(wantPromise) === 0);
+    check('seen only (L1): the card names no materials and its promise says it may fail', !!t1 && /From memory/.test(t1.promise) && /From memory/.test(t1.cost) && !/fiber|stone/.test(t1.cost + t1.promise));
+    codexRec().fishing_line = { level: 2 };
+    const t2 = twist();
+    check('known (L2): the promise is the recipe\'s words alone, no warning', !!t2 && t2.promise === wantPromise);
+    check('the promise fits a one-line phone card (' + Math.max((t1 && t1.promise.length) || 99, (t2 && t2.promise.length) || 99) + ' chars <= 44)', !!t1 && !!t2 && t1.promise.length <= 44 && t2.promise.length <= 44);
+    check('known (L2): the card names the recipe\'s materials (' + (t2 && t2.cost) + ')', !!t2 && t2.cost === Object.entries(recipe.materials).map(([m, n]) => n + ' ' + m).join(', '));
+    s.inventory = mats(1, 1);
+    check('one fiber short: not offered', !twist());
+    s.inventory = mats(2, 0).slice(0, 1);
+    check('no stone: not offered', !twist());
+    s.inventory = mats(2, 1); ground();
+    check('no water here: not offered', !twist());
+    wet(); codexRec().fishing_line = { level: 0 };
+    check('a recipe never seen: not offered', !twist());
+    // Make it: the real craft, its materials, its time; then the line casts.
+    codexRec().fishing_line = { level: 2 };
+    s.inventory = mats(2, 1);
+    const R0 = Math.random; let crafts = 0; const craft0 = G.craft;
+    G.craft = function () { crafts++; return craft0.apply(this, arguments); };
+    Math.random = () => 0;
+    const d0 = (s.day * 512) + (s.dayTicks || 0);
+    const r1 = G.fieldDo('twist');
+    const dt = (s.day * 512) + (s.dayTicks || 0) - d0;
+    Math.random = R0;
+    const left = (m) => (s.inventory || []).filter(i => i.material === m).reduce((a, i) => a + (i.units || 0), 0);
+    check('pressed: Game.craft runs once and a line is in the pack', !!r1 && r1.ok === true && r1.ran === 'craft' && crafts === 1 && G.hasItem('fishing_line'));
+    check('the fiber and stone are spent and the work took its time (' + dt + ' ticks)', left('fiber') === 0 && left('stone') === 0 && dt >= 32);
+    check('with the line made: Cast a line is offered, the twist is not', (G.fieldChoices() || []).some(c => /^cast:/.test(c.id)) && !twist());
+    // A blind try (L1) that comes apart: the materials go, no line, and it says so.
+    s.inventory = mats(2, 1); codexRec().fishing_line = { level: 1 }; G.log = [];
+    Math.random = () => 0.99;
+    const r2 = G.fieldDo('twist');
+    Math.random = R0;
+    check('a blind try can come apart: no line, materials gone, ok false', !!r2 && r2.ok === false && !G.hasItem('fishing_line') && left('fiber') === 0);
+    check('its line is the craft\'s own outcome, not the "only seen" preface ("' + (r2 && r2.line) + '")', !!r2 && /comes apart/.test(r2.line) && !/only SEEN/.test(r2.line));
+    check('made: its line is the craft\'s own "You make" sentence ("' + (r1 && String(r1.line).slice(0, 40)) + '")', !!r1 && /^You make an? Fishing Line\./.test(r1.line) && r1.line.indexOf(recipe.description) > 0);
+    // Control: a craft that makes nothing is not reported as a line made.
+    s.inventory = mats(2, 1); codexRec().fishing_line = { level: 2 };
+    G.craft = function () { crafts++; return true; };
+    const r3 = G.fieldDo('twist');
+    check('control: a craft that makes no line is ok false (the check sees the pack)', !!r3 && r3.ok === false);
+    G.craft = craft0;
+    s.inventory = [];
+  }
+
   // ---- 9. snares and weapons
   {
     s.animal = null; ground(); s.mx = 4; s.my = 4; s.inventory = [{ itemId: 'snare_wire', name: 'Snare wire', units: 1, kg: 0.1, kcalEach: 0, spoilDay: 9999 }]; s.tools = [];

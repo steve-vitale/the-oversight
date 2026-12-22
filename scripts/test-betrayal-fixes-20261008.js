@@ -136,7 +136,7 @@ console.log('F2a: player-convened moot — player always votes');
 }
 
 // ---------- F2b: non-convened moots keep the 90% behavior ----------
-console.log('F2b: non-player-convened moot — 90% attendance preserved');
+console.log('F2b: non-player-convened moot — the player votes when at Haven');
 {
   Math.random = mulberry32(SEED);
   freshGame();
@@ -145,13 +145,20 @@ console.log('F2b: non-player-convened moot — 90% attendance preserved');
   const plot = { id: 'plot_t2_' + SEED, leader, accomplices: acc, target: roster[2], witnesses: [] };
   const c = Game.openCase(plot, 'ambush');
   c.playerConvened = false; // an NPC called this one
-  let yes = 0; const N = 2000;
-  for (let i = 0; i < N; i++) {
-    const t = Game.tallyVotes(c, false, mulberry32(SEED * 3 + i * 17));
-    if (t.playerVoter) yes++;
-  }
-  const rate = yes / N;
-  ok('non-convened player vote rate ≈ 0.90', rate > 0.87 && rate < 0.93, 'rate=' + rate.toFixed(4));
+  // Design change (dice census #8, 2026-12-17): attendance is no longer a
+  // 90% coin. The player votes when at Haven (inside, or on its tile) and
+  // not when out in the world. Was: rate ≈ 0.90 over 2000 seeded tallies.
+  const pt0 = Game.playerTile, ih0 = Game.state.scholar.insideHaven;
+  let yes = 0; const N = 200;
+  Game.state.scholar.insideHaven = true;
+  for (let i = 0; i < N; i++) if (Game.tallyVotes(c, false, mulberry32(SEED * 3 + i * 17)).playerVoter) yes++;
+  ok('non-convened: player at Haven votes on every seeded tally', yes === N, 'yes=' + yes + '/' + N);
+  Game.state.scholar.insideHaven = false;
+  Game.playerTile = () => ({ type: 'forest' });
+  yes = 0;
+  for (let i = 0; i < N; i++) if (Game.tallyVotes(c, false, mulberry32(SEED * 3 + i * 17)).playerVoter) yes++;
+  ok('non-convened: player out in the world never votes', yes === 0, 'yes=' + yes + '/' + N);
+  Game.playerTile = pt0; Game.state.scholar.insideHaven = ih0;
   // accused player still never votes, even when they convened
   const plot2 = { id: 'plot_t3_' + SEED, leader: Game.villagerId, accomplices: acc, target: roster[2], witnesses: [] };
   const c2 = Game.openCase(plot2, 'ambush');

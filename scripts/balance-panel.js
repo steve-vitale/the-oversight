@@ -341,6 +341,11 @@ function intakeSnapshot(v) {
 }
 async function child() {
   const root = path.resolve(arg('root', path.join(__dirname, '..'))), policy = arg('policy', 'capable'), observe = arg('observe', '1') !== '0';
+  // The case lands as the panel says; a root whose harness cannot vary the
+  // landing would silently land fixed, so it is refused.
+  const landing = arg('landing', 'fixed');
+  if (landing === 'varied' && !/SIM_LANDING/.test(fs.readFileSync(path.join(root, 'scripts/sim-harness.js'), 'utf8'))) throw Error('This root\'s harness cannot vary the landing; use --landing fixed');
+  process.env.SIM_LANDING = landing;
   const H = require(path.join(root, 'scripts/sim-harness')), { runComparison, POLICY_REGISTRY: registry } = require(path.join(root, 'scripts/sweep-compare'));
   const capabilities=require(path.join(root,'scripts/sweep-compare')).comparisonCapabilities;
   const occupation = arg('occupation', null);
@@ -358,8 +363,9 @@ async function child() {
     },
   });
   let report;
-  try { report = await H.quietLog(() => runComparison({ seeds: [Number(arg('seed', 7))], policies: [policy], days: Number(arg('days', 150)), ...(arg('region', null) ? { region: arg('region') } : {}), ...(occupation != null ? { occupation } : {}), origin: arg('origin', 'Columbus, Ohio') })); }
+  try { report = await H.quietLog(() => runComparison({ seeds: [Number(arg('seed', 7))], policies: [policy], days: Number(arg('days', 150)), ...(arg('region', null) ? { region: arg('region') } : {}), ...(occupation != null ? { occupation } : {}), origin: arg('origin', 'Columbus, Ohio'), landing })); }
   finally { registry[policy] = base; console.warn = warn; }
+  if (report.runs && report.runs[0] && report.runs[0].landing && report.runs[0].landing.mode !== landing) throw Error('Case asked for ' + landing + ' landing and landed ' + report.runs[0].landing.mode);
   if (report.exclusions?.length) {
     const row = report.exclusions[0];
     process.stdout.write('@@BALANCE@@' + JSON.stringify({ row, excluded: true, stateHashKind: 'selection', stateHash: digest(JSON.stringify(row.selection)), warnings }) + '\n');
@@ -381,6 +387,11 @@ async function run() {
     policies: arg('policies', 'capable,risk-aware,socialite,winseek').split(','), days: Number(arg('days', 150)), region: arg('region', null), origin: arg('origin', 'Columbus, Ohio'),
     nodeVersion: process.version, flags: require('./lib/simulation-flags').snapshot(root,sources,flagNames) };
   if (arg('occupation', null) != null) options.occupation = arg('occupation', null);
+  // Landing (Steve 2026-12-18: "Sims should vary."): varied by default, each
+  // seed landing where and when it says; --landing fixed (or SIM_LANDING=
+  // fixed) for the one woodland-fall landing. It is part of every case's
+  // identity and of the panel, so panels of different landings never compare.
+  options.landing = panelLanding(arg('landing', null), process.env);
   if (!options.seeds.length || options.seeds.some(s => !Number.isSafeInteger(s)) || new Set(options.seeds).size !== options.seeds.length || new Set(options.policies).size !== options.policies.length || !Number.isSafeInteger(options.days) || options.days < 1) throw new Error('Invalid/duplicate cases');
   if (process.env.REGION || process.env.ORIGIN || process.env.SEEDS || process.env.POLICIES || process.env.DAYS) throw new Error('Use explicit panel options; unset legacy sweep environment overrides');
   const observerRoot = path.resolve(__dirname,'..');
@@ -399,7 +410,7 @@ async function run() {
       const key = digest(JSON.stringify(identity)), file = path.join(cache, key + '.json');
       if (fs.existsSync(file)) { const value = read(file); if (value.key !== key || JSON.stringify(value.identity) !== JSON.stringify(identity) || value.resultDigest !== digest(JSON.stringify(value.result)) || value.result.row.policy !== job.policy || value.result.row.seed !== job.seed) throw new Error('Invalid cached case ' + key); results.push(value); reused++; continue; }
       const result = await new Promise((resolve, reject) => {
-        const args = [__filename, '--child', '--root', root, '--policy', job.policy, '--seed', String(job.seed), '--observe', job.observe, '--days', String(options.days), '--origin', options.origin, ...(options.region ? ['--region', options.region] : [])];
+        const args = [__filename, '--child', '--root', root, '--policy', job.policy, '--seed', String(job.seed), '--observe', job.observe, '--days', String(options.days), '--origin', options.origin, '--landing', options.landing, ...(options.region ? ['--region', options.region] : [])];
         if (options.occupation != null) args.push('--occupation', options.occupation);
         const p = cp.spawn(process.execPath, args, { cwd: root, env: process.env }); let stdout = '', stderr = '',timedOut=false;
         const timer=setTimeout(()=>{timedOut=true;p.kill('SIGKILL')},caseTimeoutSeconds*1000);
@@ -442,13 +453,19 @@ async function main() {
   }
   return run();
 }
+// The panel's landing: --landing, else SIM_LANDING, else varied.
+function panelLanding(value, env) {
+  const l = value || (env && env.SIM_LANDING) || 'varied';
+  if (l !== 'fixed' && l !== 'varied') throw new Error('--landing must be fixed or varied');
+  return l;
+}
 // An archive nested inside a checkout must not inherit its enclosing HEAD.
 function sourceHead(root) {
   if (!fs.existsSync(path.join(root, '.git'))) return null;
   return cp.execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 }
 function validateArguments(argv){
-  const values=new Set(['root','out','seeds','n','policies','days','region','origin','occupation','proof-seeds','par','case-timeout','before','after','intervention-flags','policy','seed','observe']);
+  const values=new Set(['root','out','seeds','n','policies','days','region','origin','occupation','landing','proof-seeds','par','case-timeout','before','after','intervention-flags','policy','seed','observe']);
   const seen=new Set();
   for(let i=0;i<argv.length;i++){
     const token=argv[i];if(i===0&&token==='compare')continue;
@@ -458,5 +475,5 @@ function validateArguments(argv){
     seen.add(token);i++;
   }
 }
-module.exports = { install, manifest, sourceHead, intakeSnapshot, observerIdentity, observerFiles, communityLossCoverage, deathMetrics, tableSitting, registrationNormalizedSource, registrationDigest,validateArguments };
+module.exports = { install, manifest, sourceHead, intakeSnapshot, observerIdentity, observerFiles, communityLossCoverage, deathMetrics, tableSitting, registrationNormalizedSource, registrationDigest,validateArguments, panelLanding };
 if (require.main === module) main().catch(e => { console.error(e.stack); process.exitCode = 1; });

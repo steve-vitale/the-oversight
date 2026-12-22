@@ -10,17 +10,19 @@
 //   - havenWorkProductionFactor(vid) -> 0 for a villager whose day went to Haven's upkeep, else the tools factor
 //   - toolsFactor() -> 1 down to 1 - mend.slowMax as wear goes unmended
 //   - havenStoresDays() -> {water, wood} days at today's use
+//   - havenWoodlotOpen() -> true unless a muster holds and the monster is within the yard's reach (the woodlot is Haven's yard)
 // rules:
 //   - one_carry: a villager's own water run and an assigned run carry by the same rule and both arrive as creek water in the cistern's dirty side (code: waterCarryL; villager-objectives.js objReturnEffect; game.js resolveOneAssignment water)
 //   - full_stops: no WATER errand is picked while the cistern has no room for a load (code: villager-objectives.js WATER candidate, cisternRoomL)
 //   - work_not_numbers: upkeep never draws kcal from the pantry; its cost is the workers' day, the wood and the stone (code: havenUpkeepDay; villagePressure.js pressureDaily)
 //   - zero_early: no wear and no extra burn while the curve's upkeepPer is 0, and none for a Haven at or under upkeepBase (code: upkeepScale)
 //   - never_everyone: at most maxShare of the fit villagers at Haven work upkeep in a day (code: havenUpkeepDay)
-//   - food_first: while Haven is hungry (havenHungerLevel above 0) the cistern and the carriers wait; wood and mending go on; under a muster the sheltered only mend and build inside (code: havenUpkeepDay)
+//   - food_first: while Haven is hungry (havenHungerLevel above 0) the cistern and the carriers wait; wood and mending go on (code: havenUpkeepDay)
+//   - muster_reach: under a muster only work within the monster's reach stops (the lead's rule 2026-12-18, one rule with shelter.js musterYardOpen): wood is cut and the cistern dug, in pairs, unless the monster is within the yard's reach; then the fires burn what the pile holds and a cold night follows when it is gone, with no floor; while the yard is open a mustered Haven lays in fire.musterKeepDays of wood (code: havenWoodlotOpen, havenUpkeepDay)
 //   - hall_cup: at the hall meal the bearer drinks clean cistern water, a litre for each 50 hydration short, none at 95 or more, never more than the cistern holds; no bottle is handed over (code: game.js hallCup, villageMeal)
 //   - each_job_matters: wood feeds the fire and the boiling, a cold night without it hurts; mending holds work speed; the cistern and the carriers cut hauling (code: havenUpkeepDay, toolsFactor, waterCarryL)
 // consumes:
-//   - curveAt(), isLeanSeason(), season(), seasonWaterFactor(), npcIds(), vpOf(), npcGoal(), isSheltered(), havenHungerLevel(), say(), playerAtHaven(), displayName(), creditDeed()
+//   - worldMonsters(), musterYardOpen() (shelter.js, when present), curveAt(), isLeanSeason(), season(), seasonWaterFactor(), npcIds(), vpOf(), npcGoal(), isSheltered(), havenHungerLevel(), say(), playerAtHaven(), displayName(), creditDeed()
 (function () {
   'use strict';
   const S = globalThis.Scattering || {};
@@ -117,6 +119,27 @@
       if (hw.day === today(this) && (hw.workers || []).includes(vid)) return 0;
       return this.toolsFactor();
     },
+    // The woodlot is Haven's yard (the lead's muster rule, 2026-12-18): open
+    // with no muster; under one, open unless the monster is within the
+    // yard's reach. shelter.js musterYardOpen is that rule; until it is on
+    // this tree the same test is made here (a wave-4+ monster within
+    // migration.json muster.yardReach of Haven).
+    havenWoodlotOpen() {
+      const v = this.state.village || {};
+      if (!v.shelterMustered) return true;
+      if (typeof this.musterYardOpen === 'function') return !!this.musterYardOpen();
+      const reach = (((this.data && this.data.migration) || {}).muster || {}).yardReach ?? 1;
+      const hx = v.px ?? 4, hy = v.py ?? 4;
+      let ms = [];
+      try { ms = this.worldMonsters ? this.worldMonsters() || [] : []; } catch (e) { console.warn('[havenWork] monsters', e); return false; }
+      for (const m of ms) {
+        if (!m || (m.hp != null && m.hp <= 0)) continue;
+        const def = ((this.data && this.data.monsters) || []).find(d => d.id === m.id) || {};
+        if ((def.wave || 1) < 4) continue;
+        if (Math.max(Math.abs((m.tx ?? hx) - hx), Math.abs((m.ty ?? hy) - hy)) <= reach) return false;
+      }
+      return true;
+    },
     havenStoresDays() {
       const v = this.state.village || {};
       const living = Math.max(1, this.npcIds ? this.npcIds().length : (v.roster || []).length);
@@ -146,7 +169,10 @@
         try { goal = this.npcGoal ? this.npcGoal(id) : null; } catch (e) { console.warn('[havenWork] goal', e); }
         // Someone on a duty can still mend or split wood at Haven; those with
         // no duty are asked first, so the duties hold when there are hands.
-        const duty = (v.assignments || {})[id] ? 1 : 0;
+        // Put to work today by a muster's plan (shelter.js musterPlan,
+        // village.musterWork): asked last, like someone on a duty.
+        const mw = v.musterWork && v.musterWork.day === day && (v.musterWork.ids || []).includes(id);
+        const duty = ((v.assignments || {})[id] || mw) ? 1 : 0;
         out.push({ id, duty, lean: lean.includes(goal) ? 0 : 1, r: rot(id, day) });
       }
       out.sort((a, b) => (a.duty - b.duty) || (a.lean - b.lean) || (a.r - b.r));
@@ -173,9 +199,20 @@
       // The work Haven needs today, in worker-days, most urgent first.
       const jobs = [];
       const cold = this.havenColdNow(day);
-      const woodWant = Math.max(0, burn * (f.keepDays || 3) + boilNeed - (v.wood || 0));
+      // THE MUSTER (the lead's rule 2026-12-18, one rule with shelter.js's
+      // partial muster): only work within the monster's reach stops. The
+      // woodlot is Haven's yard: wood is cut unless the monster is within
+      // the yard's reach; then the fires burn what the pile holds. While
+      // they still can, a mustered Haven lays in wood for a siege.
+      const mustered = !!v.shelterMustered;
+      const yardOpen = this.havenWoodlotOpen();
+      const keep = mustered && yardOpen ? (f.musterKeepDays || f.keepDays || 3) : (f.keepDays || 3);
+      const woodWant = Math.max(0, burn * keep + boilNeed - (v.wood || 0));
       const [clo, chi] = cut.logsPerWorkerDay || [10, 16];
-      const woodJobs = woodWant > 0 ? Math.ceil(woodWant / ((clo + chi) / 2)) : 0;
+      let woodJobs = woodWant > 0 ? Math.ceil(woodWant / ((clo + chi) / 2)) : 0;
+      // Under a muster the yard is worked in pairs (shelter.js crewMin).
+      const crewMin = (((this.data && this.data.migration) || {}).muster || {}).crewMin || 2;
+      if (mustered && woodJobs > 0 && woodJobs < crewMin) woodJobs = crewMin;
       // A day's mending once a day's worth has worn, and sooner once the
       // wear starts to slow hands.
       let mendJobs = Math.floor((hw.wear || 0) / (m.perWorkerDay || 6));
@@ -198,14 +235,15 @@
       const hands = this.havenUpkeepHands(day);
       const maxN = Math.floor(hands.length * (c.maxShare || 0.5));
       const names = { wood: [], mend: [], kit: [], cistern: [] };
-      // Under a muster nobody walks the treeline: the sheltered mend and
-      // build inside the hall, and only those outside cut wood or dig.
+      // Under a muster the sheltered mend and build inside the hall; they
+      // cut wood and dig in the yard only while the monster is beyond its
+      // reach (yardOpen).
       const inside = id => !!(this.isSheltered && this.isSheltered(id));
       const taken = new Set();
       for (let i = 0; i < jobs.length && out.workers.length < maxN; i++) {
         const job = jobs[i];
         const indoor = job === 'mend' || job === 'kit';
-        const id = hands.find(h => !taken.has(h) && (indoor || !inside(h)));
+        const id = hands.find(h => !taken.has(h) && (indoor || yardOpen || !inside(h)));
         if (!id) continue;
         taken.add(id);
         out.workers.push(id);

@@ -19,7 +19,7 @@ const path=require('path'),root=path.resolve(process.env.GARDEN_INTAKE_ROOT||pat
  T.ok('actual player meal records physical cultivated food and useful nourishment separately',book()?.kcal===50&&known('ordinary')===50&&close(book().nourishment,s.kcal)&&book().roles.player.origins.ordinary.kcal===50);
  const saved=JSON.stringify(book());G.save();const key=G.state.runKey;G.load(key);s=G.state.scholar;v=G.state.village;
  T.ok('actual Continue retains cumulative source intake without eating again',JSON.stringify(book())===saved);
- fresh();const magic=plot(4);K.giveAbility(G,'green_thumb');const before=s.kcal;G.cultivateGarden();
+ fresh();const magic=plot(4);/* day 85 of the fixed landing is winter: garden magic takes in the cold only under a glazed light (w9 2026-12-18, Steve: "Greenhouse needed to grow in winter."; changed on purpose) */v.greenhouse={lights:1,work:0};K.giveAbility(G,'green_thumb');const before=s.kcal;G.cultivateGarden();
  T.ok('real paid growth creates an assisted cycle before harvest',s.kcal===before-200&&magic.magicGrowth===4&&G.gardenHarvestOrigin(magic).assisted===1);
  G.harvestGarden();const boosted=s.inventory.find(i=>i.plantId==='lambs_quarters');
  T.ok('assisted food keeps the applied benefit after the bed resets its next cycle',boosted?.gardenShares?.assisted===1&&magic.magicGrowth===0&&magic.magicYield===1&&G.gardenHarvestOrigin(magic).ordinary===1);

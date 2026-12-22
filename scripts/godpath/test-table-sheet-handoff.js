@@ -17,8 +17,9 @@ const K = require('./lib'), T = K.reporter('table-sheet-handoff');
   s.integration=40;s.insideHaven=true;G.playerTile().type='haven';
   const pg=G.progState();pg.arc=4;pg.tableWaiting=true;pg.tableDone=false;pg.table={};
   pg.sentimentTaught=true;pg.feastSurgeUsed=true;pg.crises={raid:true,illness:true,fire:true};
-  G.state.waveLedger = { 3: { points: 48, perType: {}, perTypeX: {} } };
-  G.playerTracks().field.xp = 192;
+  // Sense review 2026-12-17 #4: the rung thresholds are set by simulation; the rig reads them
+  // (two tracks of half the threshold each, earned field XP over the bearer's occupation lean).
+  (function(){const half=Math.ceil(G.ladderCfg().thresholds[2]/2);G.state.waveLedger={3:{points:2*half,perType:{},perTypeX:{}}};G.playerTracks().field.xp=12*half+G._ladderLean(G.villagerId,'field','player');})();
   pg.ladderCapstone = 'trade_charter';
   pg.deeds={wavesFaced:{},contestsSurvived:3};
   for(const m of G.data.monsters.filter(m=>m.wave<=5))pg.deeds.wavesFaced[m.id]=m.wave;

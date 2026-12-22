@@ -80,7 +80,9 @@ function buildVillage() {
   // to be met by this seed's luck alone; any change to the RNG stream before
   // T4 (the raid's carry-on fights) left it at 11 and withdrew the Table.
   // The bar is the lever worker's territory, so it is rigged like the rest.
-  try { const tr = Game.playerTracks().field; tr.xp = Math.max(tr.xp || 0, 72); } catch (e) {}
+  // Sense review 2026-12-17 #4: the rung thresholds are set by simulation; the rig reads them
+  // (two tracks of half the threshold each, earned field XP over the bearer's occupation lean).
+  try { (function(){const half=Math.ceil(Game.ladderCfg().thresholds[0]/2);Game.state.waveLedger={3:{points:2*half,perType:{},perTypeX:{}}};Game.playerTracks().field.xp=12*half+Game._ladderLean(Game.villagerId,'field','player');})(); } catch (e) { console.warn('ladder rig', e); }
   Game.deedState().contestsSurvived = 3;
   Game.fireCrisis('breach'); Game.fireCrisis('first-grave');
   Game.state.networkLive = true;
@@ -178,6 +180,11 @@ function buildHero(vid) {
     const fought = [];
     const realRWE = Game.resolveWildMonsterEncounter.bind(Game);
     Game.resolveWildMonsterEncounter = (vid, m) => { fought.push(vid); return realRWE(vid, m); };
+    // The scene is three wave-1 raiders. Day 140+ is wave 6 on the exam
+    // calendar (2026-12-18), whose roaming masts would join the raid; the
+    // scene holds the world at wave 1, as it was written.
+    const realUW = Game.unlockedWave;
+    Game.unlockedWave = () => 1;
     let fired = false;
     for (let t = 0; t < 60 && !fired; t++) {
       Game.state.scholar.day = (Game.state.scholar.day || 140) + 1;
@@ -186,6 +193,7 @@ function buildHero(vid) {
       if (fought.length > n0) fired = true;
     }
     Game.resolveWildMonsterEncounter = realRWE;
+    Game.unlockedWave = realUW;
     ok('T3a a raid fired and defenders fought', fired && fought.length > 0,
       `fired=${fired} fought=${fought.length}`);
     if (fired && fought.length) {

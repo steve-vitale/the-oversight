@@ -68,6 +68,11 @@ async function main() {
   // ---------- (b) burn + narration ----------
   console.log('(b) useAbility burns kcal, narrates');
   grant('game_sense');
+  // Sense review 2026-12-17 #14 ("If you don't know, it doesn't show."):
+  // Read Sign is only offered with an animal to read, so one stands
+  // two squares off (a fresh one for each read: a read sign is read).
+  const animalHere = () => { s.animal = { id: (Game.data.animals || [])[0].id, mx: (s.mx | 0) + 2, my: s.my | 0, aware: 0, stamina: 3, pstate: 'graze', wild: true }; };
+  animalHere();
   s.kcal = 2000;
   lines.length = 0;
   const before = s.kcal;
@@ -81,6 +86,7 @@ async function main() {
   // ---------- (c) hunger gate ----------
   console.log('(c) hunger gate');
   s.kcal = 400;
+  animalHere();
   lines.length = 0;
   const r2 = Game.useAbility('game_sense', 'read_sign');
   if (!FP) {
@@ -181,6 +187,7 @@ async function main() {
   if (!FP) {
     const cap = Game.kcalCap();
     s.kcal = Math.ceil(cap * 0.8);
+    animalHere();
     const acts = Game.activatableAbilities().filter(a => a.abilityId === 'game_sense');
     ok(acts.length > 0, 'game_sense listed');
     ok(acts.every(a => /kcal/.test(a.desc || '')), 'kcal cost visible on button', (acts[0] && acts[0].desc || '').slice(0, 80));

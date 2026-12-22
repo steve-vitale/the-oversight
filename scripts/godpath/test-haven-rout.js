@@ -72,11 +72,13 @@ const K = require('./lib'), T = K.reporter('haven-rout');
     // DESIGN CHANGE ON PURPOSE (w8 2026-12-18; Steve 2026-12-17: "ver few
     // things in this should be 'dice3 driven"): no scatterChance roll. Of
     // those caught outside, the frightened (rout.runTempers) run; the bold
-    // hold. The same two people every night.
+    // hold. The same two people every night. Since 2026-12-17 the sheltered
+    // hold the hall (havenRout counts them as able defenders), so this raid
+    // outnumbers all 11 at home (was 8; test updated with the change).
     let broke = 0, right = 0;
     const nt = G.npcTemper;
     for (let i = 0; i < 20; i++) {
-      const S = scene({ raiders: 8, away: 0 });
+      const S = scene({ raiders: 12, away: 0 });
       const scared = S.npcs[0], brave = S.npcs[1];
       G.isSheltered = (id) => id !== scared && id !== brave;
       G.npcTemper = (id) => (id === scared ? R0.runTempers[0] : id === brave ? 'bold' : nt.call(G, id));
@@ -94,10 +96,16 @@ const K = require('./lib'), T = K.reporter('haven-rout');
   { const S = scene({ raiders: 1, away: 11 }); T.ok('CONTROL: one raider alone is not a rout', G.havenRout(S.raiders, S.hx, S.hy) === null); }
   { const S = scene({ raiders: 3, away: 9 }); S.raiders.forEach(m => { m.hp = 0; }); T.ok('CONTROL: raiders killed in the night rout no one', G.havenRout(S.raiders, S.hx, S.hy) === null); }
   {
-    const S = scene({ raiders: 5, away: 0, sheltered: true });
+    // The sheltered hold the hall (2026-12-17): 11 able behind the door
+    // against 5 is no rout; against 12 the stores are sacked, nobody
+    // scatters (was: 5 raiders sacked a fully sheltered Haven; test updated
+    // with the change).
+    const S0 = scene({ raiders: 5, away: 0, sheltered: true });
+    T.ok('CONTROL: everyone sheltered and able, 11 against 5: they hold the hall, no rout', G.havenRout(S0.raiders, S0.hx, S0.hy) === null);
+    const S = scene({ raiders: 12, away: 0, sheltered: true });
     const r0 = S.v.roster.length;
     const out = G.havenRout(S.raiders, S.hx, S.hy);
-    T.ok('everyone sheltered: the stores are sacked, nobody scatters', !!out && out.scattered.length === 0 && S.v.roster.length === r0);
+    T.ok('everyone sheltered but outnumbered: the stores are sacked, nobody scatters', !!out && out.scattered.length === 0 && S.v.roster.length === r0);
   }
 
   T.section('wired into the raid night');

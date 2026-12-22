@@ -407,7 +407,7 @@
       if (d.heal) { this.addHealth(d.heal); log.push('+' + d.heal + ' hp'); }
       if (d.kcal) {
         const before = s.kcal || 0;
-        s.kcal = Math.min(this.kcalCap(), Math.max(0, before + d.kcal));
+        s.kcal = this.bellyAfter(Math.max(0, before + d.kcal));
         log.push(sign(Math.round(s.kcal - before) || d.kcal) + ' kcal');
       }
       if (d.give) {

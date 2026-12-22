@@ -735,12 +735,23 @@
       // ~8), or survived a televised contest. The beat text is true again.
       if (pg.baseBreadth == null) pg.baseBreadth = breadth;
       const deedDone = (breadth - (pg.baseBreadth || 0)) >= 6 || (this.state.contestsHeld || 0) >= 1;
-      if (this.state.systemArrived && (s.day || 0) >= 7 && this.villageNotabilityScore() >= 10 && deedDone) want = 2;
+      // ARCS FOLLOW EARNED STANDING (sense review 2026-12-17 #4: Arc II
+      // passed on day 9 in every run, a timer again). The Show comes for a
+      // village the System has ranked (Village Standing); Engines for one
+      // whose name travels (Regional Standing). DIRECTIVES: transitions are
+      // never speedrunnable; they follow what the village did.
+      let ladPeak = 0;
+      try { ladPeak = (typeof this.ladderPeakStage === 'function') ? (this.ladderPeakStage() | 0) : 0; } catch (e) { ladPeak = 0; }
+      if (this.state.systemArrived && (s.day || 0) >= 7 && this.villageNotabilityScore() >= 10 && deedDone && ladPeak >= 1) want = 2;
       // ARC III CRUCIBLE (pacing build 2026-10-10): was crises>=1, but
       // first-grave fires in ~every run by day 13 — "someone died in week two"
       // read as attrition, not bonding. Two distinct crises = something the
       // village survived TOGETHER.
-      if (want >= 2 && stage >= 2 && breadth >= 12 && crises >= 2) want = 3;
+      // Engines waits for Regional Standing, or for a village that has
+      // already done a seat's deeds (the seat bars are not raised by the arc).
+      let seatNow = 'none';
+      try { seatNow = (((typeof this.tableSeat === 'function') ? this.tableSeat() : null) || {}).seat || 'none'; } catch (e) {}
+      if (want >= 2 && stage >= 2 && breadth >= 12 && crises >= 2 && (ladPeak >= 2 || seatNow !== 'none')) want = 3;
       // ARC IV DEED GATE (Steve 2026-10-10): the old breadth>=25 was a
       // KNOWLEDGE gate — knowledge is regional; some regions can't unlock
       // other regions' knowledge, so it gated the endgame on where you
@@ -764,8 +775,6 @@
       // keeps its richer terms (indispensable needs full; the audit names
       // the seat). Measured before/after on identical seeds via
       // scripts/sweep-winpath.js.
-      let seatNow = 'none';
-      try { seatNow = (((typeof this.tableSeat === 'function') ? this.tableSeat() : null) || {}).seat || 'none'; } catch (e) {}
       if (want >= 3 && (seatNow === 'full' || seatNow === 'lesser')) want = 4;
       // TABLE RE-FIRE (deed gate 2026-10-10; seat bar 2026-10-11): the
       // tableScene's defense-in-depth re-check can clear tableWaiting without
@@ -811,7 +820,7 @@
           // LADDER leg 2: the seat also needs ladder standing now — name it
           // when the village has never reached Village Standing (the seat
           // detail carries the peak stage + counted points).
-          if ((detail.ladderPeakStage | 0) < 1) miss.push(`ladder standing (Village Standing needs 12 counted points; the village holds ${detail.ladderCounted | 0})`);
+          if ((detail.ladderPeakStage | 0) < 1) miss.push(`ladder standing (Village Standing needs ${(((typeof this.ladderCfg === 'function') ? this.ladderCfg().thresholds : null) || [])[0]} counted points; the village holds ${detail.ladderCounted | 0})`);
           const missTxt = miss.length ? ' The ledger still wants: ' + miss.join('; ') + '.' : '';
           // PELLET QUOTE VARIANT (journey-endgame r74 2026-10-30): the
           // never-feasted quote contradicts the record for a bearer <redacted> feasted
@@ -851,7 +860,7 @@
           if ((detail.stage | 0) < 2) miss.push('deeper integration');
           if (!detail.foodDeeds) miss.push('the food-thesis deed (the keepsake lesson, not yet taught)');
           // LADDER leg 2: name the ladder bar too (see the reactor beat above).
-          if ((detail.ladderPeakStage | 0) < 1) miss.push(`ladder standing (Village Standing needs 12 counted points; the village holds ${detail.ladderCounted | 0})`);
+          if ((detail.ladderPeakStage | 0) < 1) miss.push(`ladder standing (Village Standing needs ${(((typeof this.ladderCfg === 'function') ? this.ladderCfg().thresholds : null) || [])[0]} counted points; the village holds ${detail.ladderCounted | 0})`);
           const missTxt = miss.length ? ' The ledger still wants: ' + miss.join('; ') + '.' : '';
           this.say('◈ THE TABLE — the ring of pale light flickers at the edge of the sky... and does not come. Not yet. The table is being set for those whose deeds are done, and yours are not done.' + missTxt + ' The climb is not over.');
           try { this.save(); } catch (e) {}

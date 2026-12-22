@@ -8,7 +8,8 @@
 //     worth of you since its last one, never on a roll;
 //   - a dead drop follows a day the watchers saw you go without;
 //   - a persona's package follows a new meeting, not a second time without;
-//   - alien loot from a carcass kind comes when the kind's chance adds up;
+//   - alien loot comes when the searching adds up: every carcass searched
+//     adds its kind's chance to one tally, so kinds killed once still pay;
 //   - aid comes after three hard days in a row; word of aid after five
 //     days of having a link.
 // Each case is run with Math.random pinned at 0 and near 1: same outcome.
@@ -143,17 +144,19 @@ function setTrust(G, t) { for (const id of G.state.village.roster || []) G.state
     T.ok('no second package without a new meeting', per[0].again === false && per[1].again === false, JSON.stringify(per));
     T.ok('a new meeting sends the next one', per[0].afterMeeting === true && per[1].afterMeeting === true, JSON.stringify(per));
 
-    T.section('alien loot adds up by carcass kind');
+    T.section('alien loot adds up across every carcass searched');
     const loot = await both(async () => {
       const G = await fresh();
       const mdef = { id: 'test_kind', wave: 1, loot: { chance: 0.25, tier: 1 } };
       const hits = [];
       for (let k = 1; k <= 8; k++) if (G.rollAlienLoot(mdef, null)) hits.push(k);
-      const other = G.rollAlienLoot({ id: 'other_kind', wave: 1, loot: { chance: 0.25, tier: 1 } }, null);
-      return { hits, other: !!other };
+      // Four more kinds, one carcass each, 0.25 each: one find between them.
+      const kinds = [];
+      for (const id of ['kind_a', 'kind_b', 'kind_c', 'kind_d']) if (G.rollAlienLoot({ id, wave: 1, loot: { chance: 0.25, tier: 1 } }, null)) kinds.push(id);
+      return { hits, kinds };
     });
     T.ok('a 0.25 kind gives its find on the 2nd and 6th carcass of 8', JSON.stringify(loot[0].hits) === '[2,6]', JSON.stringify(loot));
-    T.ok('each kind keeps its own tally (a first carcass of another kind finds nothing)', loot[0].other === false, JSON.stringify(loot));
+    T.ok('one tally across kinds: four kinds killed once each (0.25 each) give one find, on the second', JSON.stringify(loot[0].kinds) === '["kind_b"]', JSON.stringify(loot));
     T.ok('loot gives the same carcasses whatever Math.random returns', same(loot), JSON.stringify(loot));
 
     T.section('aid comes for hard days, word of it for days of contact');

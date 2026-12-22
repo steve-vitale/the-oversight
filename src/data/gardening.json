@@ -45,6 +45,18 @@
     "burdock": {"coolSeason": true, "maturityDays": 105, "regrowDays": 0, "units": 30, "singleHarvest": true, "kgM2": 1.0, "kcal100g": 72, "laborDaysM2": 0.03, "keepDays": 30},
     "groundnut": {"maturityDays": 365, "regrowDays": 0, "units": 30, "singleHarvest": true, "kgM2": 0.6, "kcal100g": 90, "laborDaysM2": 0.03, "keepDays": 30}
   },
+  "wild": {
+    "takePerDay": 0.1,
+    "_doc": "WHAT THE WILD TAKES (Steve 2026-12-18, verbatim: \"Growing things without garden magic should be basically pointless.\"). The beds lie open to a wild country: deer, rabbits, groundhogs, birds, slugs and insects take takePerDay of the standing crop each day it stands in the bed, growing or ripe, so a harvest keeps (1 - takePerDay)^days of what grew. A crop that takes a month to grow keeps a few percent; a crop garden magic brings on in days keeps most of it. Real-world pressure on unprotected plots is large (pests cost 50-80% of attainable yield without protection: Oerke 2006, J. Agric. Sci. 144:31) [V]; the daily rate is set by Steve's word that plain growing is basically pointless, not measured [U]. No roll: the share is the same every day."
+  },
+  "greenhouse": {
+    "lightsByTier": [1, 2, 3, 4],
+    "residentsPerLight": 8,
+    "work": 2,
+    "wood": 6,
+    "glazing": [{"hide": 2}, {"cloth": 4}, {"fiber": 12, "work": 1}],
+    "_doc": "WINTER NEEDS GLASS (Steve 2026-12-18, verbatim: \"Garden magic is the only way to cultivate in winter.\" and \"Greenhouse needed to grow in winter.\"). A light is a timber frame glazed over one bed, the first beds first: work person-days and wood logs from Haven's woodpile, glazed with scraped rawhide or oiled cloth from Haven's stash (or fiber woven into that cloth on the spot, a day more) (translucent rawhide windows and oiled-cloth hotbed lights were used where glass was not to be had [U]). A bed under a light takes no frost, and in a cold or frozen season garden magic takes only on a bed under a light. Nothing grows in the cold without magic, under glass or not (growth tables). Haven roofs lightsByTier[tier] beds, and one more for each residentsPerLight people living there, never more beds than it has."
+  },
   "magic": {
     "growthByLevel": [0, 4, 8, 12],
     "whisperSynergyByLevel": [0, 2, 4, 8],

@@ -291,6 +291,22 @@ for separate scenarios, or use separate child processes when comparing
 independent seeds. Choose a landing explicitly when a proof asserts regional
 species, parasites or resources; character origin does not fix later landings.
 
+## Landing: varied by default (2026-12-18)
+
+Steve, 2026-12-18: "Sims should vary." The sim runners land each seed where
+and when the seed says (sim-harness `landing: 'varied'`: a playable region
+with landing variants and a start date in the year, from the seed's own
+stream): goals-eval (`--landing`), balance-panel (`--landing`), sim-value
+(`LANDING`), fun-eval (`LANDINGS`) and sweep-compare (`SIM_LANDING` or
+`opts.landing`). `fixed` (the one eastern-woodland fall landing, Oct 14) stays
+available everywhere for A/B and for comparing with older runs; every run
+records its landing and a runner never mixes the two. Panels and baselines
+of different landings never compare (balance-panel: `Unmatched landing`;
+goals-eval: each landing has its own baselines). The harness itself and the
+proof tests keep `fixed` unless they ask: a test pins what it asserts.
+A root whose harness cannot vary the landing is refused for a varied panel,
+never silently run fixed.
+
 A learned craft still has failure odds. Control the roll when proving the
 successful craft/set/catch chain, and separately prove failed attempts consume
 materials without granting items or successful-action counters. Preserve one
