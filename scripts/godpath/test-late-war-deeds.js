@@ -38,22 +38,36 @@ const K = require('./lib'), T = K.reporter('late-war-deeds');
   const byWave = (w) => (G.data.monsters || []).find(m => (m.wave | 0) === w);
 
   // ---------- held the shelter through a muster ----------
-  let v = fresh();
-  G.spawnWorldMonster(byWave(4), v.px ?? 4, v.py ?? 4, {});
-  G.shelterMusterCheck();
-  const inside = G.shelteredVillagers();
-  T.ok('a wave-4 thing at the door musters Haven, and the muster knows its wave', !!v.shelterMustered && v.shelterMustered.wave === 4 && inside.length >= 2, JSON.stringify(v.shelterMustered));
+  // Only those who DID something to hold it count (Lead's ruling, 2026-12-21:
+  // sitting indoors is attendance): worked the partial muster (musterPlan's
+  // real musterWork), stood the watch (onWatchIds), tended the hurt.
+  // Prepared: assignments cleared, then one cook, one resting, one on patrol.
+  function musterWithDoers() {
+    const vv = fresh();
+    vv.assignments = {};
+    G.spawnWorldMonster(byWave(4), vv.px ?? 4, vv.py ?? 4, {});
+    G.shelterMusterCheck();
+    const ins = G.shelteredVillagers();
+    const [cook, rester, watcher, idle] = ins;
+    vv.assignments[rester] = { task: 'rest' };
+    vv.assignments[watcher] = { task: 'patrol' };
+    G.musterPlan([[cook, 'cook'], [rester, 'rest']]);
+    return { vv, ins, cook, rester, watcher, idle };
+  }
+  let m1 = musterWithDoers(), v = m1.vv;
+  T.ok('a wave-4 thing at the door musters Haven, and the muster knows its wave', !!v.shelterMustered && v.shelterMustered.wave === 4 && m1.ins.length >= 4, JSON.stringify(v.shelterMustered));
+  G.shelterMusterCheck(); // a day of it: the muster keeps who held it
   G.state.worldMonsters = [];
   G.shelterMusterCheck();
-  T.ok('the natural all-clear: everyone who was inside held the shelter', !v.shelterMustered && deeds('sheltered').length === inside.length && inside.every(id => deeds('sheltered').some(d => d.who === id && d.wave === 4)), JSON.stringify(deeds()));
+  const who = deeds('sheltered').map(d => d.who);
+  T.ok('the natural all-clear: the cook who worked the muster and the one on watch held the shelter', !v.shelterMustered && who.includes(m1.cook) && who.includes(m1.watcher), JSON.stringify(deeds()));
+  T.ok('control: resting or just sitting inside is not holding it', !who.includes(m1.rester) && !who.includes(m1.idle), JSON.stringify(deeds()));
   const vetsShelter = G.tableLateWarVeterans();
   const shelterAlone = (D.veteranDeeds.sheltered || 0) >= D.veteranNeeds;
-  T.ok(`sheltering alone ${shelterAlone ? 'makes' : 'does not make'} a veteran at the data's weights`, shelterAlone ? vetsShelter.ids.length >= inside.length : vetsShelter.ids.length === 0, JSON.stringify(vetsShelter));
+  T.ok(`holding the shelter alone ${shelterAlone ? 'makes' : 'does not make'} a veteran at the data's weights`, shelterAlone ? vetsShelter.ids.includes(String(m1.cook)) : vetsShelter.ids.length === 0, JSON.stringify(vetsShelter));
 
   // control: a stand-down earns nothing
-  v = fresh();
-  G.spawnWorldMonster(byWave(4), v.px ?? 4, v.py ?? 4, {});
-  G.shelterMusterCheck();
+  m1 = musterWithDoers(); v = m1.vv;
   G.shelterStandDown();
   G.state.worldMonsters = [];
   G.shelterMusterCheck();
@@ -62,18 +76,25 @@ const K = require('./lib'), T = K.reporter('late-war-deeds');
   // ---------- held the shelter through a crisis while the muster holds ----------
   // In play the muster can hold to the end of a run (its threat keeps hunting
   // the treeline); the crisis at the door ending is when they came through it.
-  v = fresh();
-  G.spawnWorldMonster(byWave(4), v.px ?? 4, v.py ?? 4, {});
-  G.shelterMusterCheck();
-  const inside2 = G.shelteredVillagers();
+  m1 = musterWithDoers(); v = m1.vv;
   G.raiseAidCrisis('Something at the door', 4);
+  G.shelterMusterCheck();
   G.resolveAidCrisis('moved-on');
-  T.ok('the door goes quiet while the muster holds: everyone inside held the shelter', !!v.shelterMustered && inside2.length >= 2 && inside2.every(id => deeds('sheltered').some(d => d.who === id && d.wave === 4)), JSON.stringify(deeds()));
-  v = fresh();
-  G.spawnWorldMonster(byWave(4), v.px ?? 4, v.py ?? 4, {});
-  G.shelterMusterCheck();
+  const who2 = deeds('sheltered').map(d => d.who);
+  T.ok('the door goes quiet while the muster holds: those who held it did a deed', !!v.shelterMustered && who2.includes(m1.cook) && who2.includes(m1.watcher), JSON.stringify(deeds()));
+  T.ok('control: the idle and the resting did not', !who2.includes(m1.idle) && !who2.includes(m1.rester), JSON.stringify(deeds()));
+  // tending the hurt: someone inside is wounded, the camp healer tends them
+  m1 = musterWithDoers(); v = m1.vv;
   G.raiseAidCrisis('Something at the door', 4);
-  { const gone = G.shelteredVillagers()[0]; G.vpOf(gone).dead = true; v.roster = v.roster.filter(id => id !== gone); }
+  v.health = v.health || {}; v.health[m1.idle] = 40;
+  const carer = G.campHealerId ? G.campHealerId('haven') : null;
+  G.shelterMusterCheck();
+  G.resolveAidCrisis('moved-on');
+  T.ok('tending the hurt inside holds the shelter too', !!carer && deeds('sheltered').some(d => d.who === carer && d.how === 'tended') && !deeds('sheltered').some(d => d.who === m1.idle), JSON.stringify({ carer, d: deeds() }));
+  m1 = musterWithDoers(); v = m1.vv;
+  G.raiseAidCrisis('Something at the door', 4);
+  G.shelterMusterCheck();
+  { const gone = m1.idle; G.vpOf(gone).dead = true; v.roster = v.roster.filter(id => id !== gone); }
   G.resolveAidCrisis('moved-on');
   T.ok('control: someone was lost, so nobody "came through" it', deeds('sheltered').length === 0, JSON.stringify(deeds()));
   v = fresh();
@@ -116,14 +137,14 @@ const K = require('./lib'), T = K.reporter('late-war-deeds');
   T.ok('a runner went for help in a wave-4 crisis', c.r === 'sent' && !!c.rid, JSON.stringify(c));
   T.ok('they came back: a runner deed for that person', deeds('runner').some(d => d.who === c.rid && d.wave === 4), JSON.stringify(deeds()));
   let a = G.tableLateWarAnswered();
-  T.ok(`the threat ended without loss, answered by ${c.help ? "a neighbour's help" : 'a runner'}: counted`, a.n === a.kills + a.deeds && a.deeds === (c.help ? D.answeredPoints.help : D.answeredPoints.runner) && a.kills === 0, JSON.stringify(a));
+  T.ok("the threat ended without loss, turned by the help the runner fetched: counted as the runner's", c.help > 0 && a.n === a.kills + a.deeds && a.deeds === D.answeredPoints.runner && a.by.runner === D.answeredPoints.runner && a.kills === 0, JSON.stringify(a));
   const answered4 = a.n;
   T.ok('the run facts read the late war answered (lateKills)', G.tableRunFacts('feared').lateKills === a.n && a.n > 0, JSON.stringify(G.tableRunFacts('feared')));
 
   c = runCrisis(4, 0);
   T.ok('a runner who was refused still ran for help and came back', c.r === 'sent' && c.help === 0 && deeds('runner').some(d => d.who === c.rid && d.help === false), JSON.stringify(deeds()));
   a = G.tableLateWarAnswered();
-  T.ok("refused, the runner's call still answered the threat without loss", a.deeds === D.answeredPoints.runner && a.by.runner === D.answeredPoints.runner, JSON.stringify(a));
+  T.ok("control: a refused runner turned nothing, so the threat that moved on is not answered", a.deeds === 0, JSON.stringify(a));
 
   c = runCrisis(5, 90);
   a = G.tableLateWarAnswered();

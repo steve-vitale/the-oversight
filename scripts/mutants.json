@@ -13392,6 +13392,91 @@
      "cmd": "scripts/godpath/test-late-war-deeds.js"
     }
    ]
+  },
+  {
+   "id": "latewar-held-rest-counts",
+   "area": "table",
+   "why": "resting through a muster is not holding it",
+   "edits": [
+    {
+     "file": "src/js/shelter.js",
+     "find": "        if (a && a.task === 'rest') continue;\n",
+     "replace": "\n"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-held-watch-gone",
+   "area": "table",
+   "why": "standing the watch holds the shelter",
+   "edits": [
+    {
+     "file": "src/js/shelter.js",
+     "find": "try { for (const id of (this.onWatchIds ? this.onWatchIds() : [])) add[id] = add[id] || 'watch'; }",
+     "replace": "try { }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-held-tend-gone",
+   "area": "table",
+   "why": "tending the hurt inside holds the shelter",
+   "edits": [
+    {
+     "file": "src/js/shelter.js",
+     "find": "      if (carer) add[carer] = add[carer] || 'tended';\n",
+     "replace": "\n"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-held-everyone-inside",
+   "area": "table",
+   "why": "sitting indoors is attendance, not a deed",
+   "edits": [
+    {
+     "file": "src/js/shelter.js",
+     "find": "    const m = v.shelterMustered.heldBy || (v.shelterMustered.heldBy = {});",
+     "replace": "    try { for (const id of this.shelteredVillagers()) add[id] = add[id] || 'inside'; } catch (e) { console.warn(e); }\n    const m = v.shelterMustered.heldBy || (v.shelterMustered.heldBy = {});"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-refused-runner-answers",
+   "area": "table",
+   "why": "a refused runner turned nothing",
+   "edits": [
+    {
+     "file": "src/js/comms.js",
+     "find": "var answeredBy = doors.length ? (runnerFetched ? 'runner' : 'help') : null;",
+     "replace": "var answeredBy = doors.length ? (runnerFetched ? 'runner' : 'help') : ((crisis.calls || []).some(function (c) { return c && c.tier === 'runner' && c.result === 'sent'; }) ? 'runner' : null);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
   }
  ]
 }

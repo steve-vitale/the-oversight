@@ -207,8 +207,11 @@
       if ((how === 'fought' || how === 'moved-on') && typeof this.lateWarAnswer === 'function') {
         try {
           var cw = crisis.wave | 0;
-          var sentRunner = (crisis.calls || []).some(function (c) { return c && c.tier === 'runner' && c.result === 'sent'; });
-          var answeredBy = doors.length ? 'help' : (sentRunner ? 'runner' : null);
+          // Turned means it worked (Lead's ruling on Steve's option, "an apex
+          // crisis turned by a runner"): help came to the door. Help fetched
+          // by a runner counts as the runner's; a refused runner turned nothing.
+          var runnerFetched = doors.some(function (h) { return (crisis.calls || []).some(function (c) { return c && c.tier === 'runner' && c.result === 'sent' && c.targetId === h.villageId; }); });
+          var answeredBy = doors.length ? (runnerFetched ? 'runner' : 'help') : null;
           var self2 = this, roster2 = ((this.state.village || {}).roster) || [];
           var lost = (crisis.rosterAt || []).some(function (id) {
             if (roster2.indexOf(id) < 0) return true;
@@ -222,13 +225,17 @@
           // The muster itself can hold for the rest of a run (its threat
           // still hunts the treeline; evidence/2026-12-21/late-war-deeds),
           // so the door going quiet is when they came through it.
+          // Only those who DID something to hold it during the crisis (Lead's
+          // ruling: sitting indoors is attendance, not a deed): stood the
+          // watch, worked the partial muster, tended the hurt. Kept by
+          // shelter.js musterHeldNote over the crisis's days (crisis.heldBy).
           var vm = this.state.village || {};
           if (cw >= 4 && !lost && vm.shelterMustered && this.lateWarNote) {
-            var held = (this.shelteredVillagers ? this.shelteredVillagers() : []).concat(Object.keys(vm.musterOut || {}).filter(function (id) { return roster2.indexOf(id) >= 0; }));
-            var seenH = {};
-            for (var hi = 0; hi < held.length; hi++) {
-              if (seenH[held[hi]]) continue; seenH[held[hi]] = 1;
-              this.lateWarNote(held[hi], 'sheltered', cw, { threat: crisis.name });
+            try { if (this.musterHeldNote) this.musterHeldNote(); } catch (e) { console.warn('[comms] held note', e && e.message); }
+            var hb = crisis.heldBy || {};
+            for (var hid in hb) {
+              if (roster2.indexOf(hid) < 0) continue;
+              this.lateWarNote(hid, 'sheltered', cw, { threat: crisis.name, how: hb[hid] });
             }
           }
         } catch (e) { console.warn('[comms] late-war answer', e && e.message); }
