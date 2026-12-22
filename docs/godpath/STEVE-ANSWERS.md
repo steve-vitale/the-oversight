@@ -1330,3 +1330,30 @@ woodlot and the hearth:
 - Steve's suggestion, not yet a form: the fire may be what lets you use Haven's
   features. The form (which features, how the fire gates them) is to be audited,
   proposed and agreed with Steve before it is built.
+
+## A Table win without fighting (2026-12-19)
+
+Steve chose, from the lead's question (chat, after w5's Table oracle showed
+that a run with no late-war kills opens at +4 at best while winning doors need
+about +6 to +8), the option labelled:
+
+> "Yes, deeds count (Recommended)": broaden the two combat-only price terms to
+> the late-war deeds. Kills still count; a careful non-combat run can win.
+> Numbers set by sim on non-goal seeds.
+
+The wording of the option is the lead's; the choice is Steve's.
+
+### What follows directly
+
+- `veterans` counts living people who came through the late war (waves 4-5)
+  with a deed: a kill; carrying someone out of a wave-4/5 fight; holding the
+  shelter through a muster; running for help and coming back; taking a held
+  place by creeping. Same bands, so killing stays one way in, not the only one.
+- `lateKills` becomes "the late war answered": each wave-4/5 threat Haven ended
+  without loss, by a kill, a raid driven off with a neighbour's help, or an
+  apex crisis turned by a runner. Wave 5 still doubles.
+- The full seat's "all wave bars (5/5/4/3/2 distinct fought)" is the same
+  question at the seat; it follows the same rule (a wave answered by a deed
+  counts as met), set by sim.
+- No threshold or bar moves to make it pass; points per deed are set by sim on
+  non-goal seeds.
