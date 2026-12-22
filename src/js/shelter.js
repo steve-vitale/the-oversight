@@ -169,7 +169,7 @@
       this.say(`📯 MUSTER — scouts report ${noun} hunting near Haven, and it is beyond us. Everyone inside. No one walks the treeline alone — the garden crews double up, the hunters stand down. We outlast it.`);
       let n = 0;
       try { n = this.shelterEveryoneBut([], { reason: 'muster', threatName: noun, quiet: true }); } catch (e) { n = 0; }
-      v.shelterMustered = { since: day, threat: noun };
+      v.shelterMustered = { since: day, threat: noun, wave: threat.wave | 0 };
       // The village remembers the muster — the lately system carries it
       // (convoTopics.js 'muster' kind). Every sheltered villager lived it.
       try {
@@ -179,7 +179,17 @@
       } catch (e) {}
       return { mustered: true, n };
     } else if (!threat && mustered) {
+      // LATE-WAR DEED (Steve 2026-12-19, "Yes, deeds count"): the ones who
+      // held the shelter through a wave-4/5 muster until the treeline went
+      // quiet. A stand-down (shelterStandDown) is not this; it earns nothing.
+      const heldIn = (() => { try { return this.shelteredVillagers(); } catch (e) { console.warn('[shelter] held in', e && e.message); return []; } })();
       try { this.shelterAllClear(); } catch (e) {}
+      const mw = (v.shelterMustered && v.shelterMustered.wave) | 0;
+      if (mw >= 4 && typeof this.lateWarNote === 'function') {
+        for (const vid of heldIn) {
+          try { this.lateWarNote(vid, 'sheltered', mw, { threat: v.shelterMustered.threat }); } catch (e) { console.warn('[shelter] late-war deed', e && e.message); }
+        }
+      }
       delete v.shelterMustered;
       delete v.musterWill; delete v.musterOut; delete v.musterWork; delete v.musterSaidDay; delete v.musterSortieDay;
       return { mustered: false };

@@ -13069,6 +13069,295 @@
      "cmd": "scripts/test-wave-calendar.js"
     }
    ]
+  },
+  {
+   "id": "latewar-veterans-kills-only",
+   "area": "table",
+   "why": "veterans reads late-war deeds, not only kills (Steve 2026-12-19)",
+   "edits": [
+    {
+     "file": "src/js/table.js",
+     "find": "rd('veterans', () => this.tableLateWarVeterans().ids.length);",
+     "replace": "rd('veterans', () => (this.livingVeteranIds(5) || []).length);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-latekills-kills-only",
+   "area": "table",
+   "why": "lateKills is the late war answered, not kills only (Steve 2026-12-19)",
+   "edits": [
+    {
+     "file": "src/js/table.js",
+     "find": "rd('lateKills', () => this.tableLateWarAnswered().n);",
+     "replace": "rd('lateKills', () => this.tableLateWarAnswered().kills);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-answer-no-wave5-double",
+   "area": "table",
+   "why": "wave 5 still counts double for a threat answered",
+   "edits": [
+    {
+     "file": "src/js/table.js",
+     "find": "* ((a.wave | 0) >= 5 ? 2 : 1);",
+     "replace": "* 1;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-price-says-no-deeds",
+   "area": "table",
+   "why": "the price line names the deeds people did",
+   "edits": [
+    {
+     "file": "src/js/table.js",
+     "find": "if (say.indexOf('{deeds}') >= 0) say = say.replace('{deeds}', this._lateWarDeedPhrase(t.fact));",
+     "replace": "if (say.indexOf('{deeds}') >= 0) say = say.replace('{deeds}', '{deeds}');"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-no-deed-line",
+   "area": "table",
+   "why": "the Table names who did which late-war deed",
+   "edits": [
+    {
+     "file": "src/js/table.js",
+     "find": "      if (lw) lines.push(lw);\n",
+     "replace": "      \n"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-shelter-hook-gone",
+   "area": "table",
+   "why": "holding the shelter through a wave-4/5 muster is a deed",
+   "edits": [
+    {
+     "file": "src/js/shelter.js",
+     "find": "if (mw >= 4 && typeof this.lateWarNote === 'function') {",
+     "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-shelter-any-wave",
+   "area": "table",
+   "why": "a muster below wave 4 is not the late war; the muster records its wave",
+   "edits": [
+    {
+     "file": "src/js/shelter.js",
+     "find": "v.shelterMustered = { since: day, threat: noun, wave: threat.wave | 0 };",
+     "replace": "v.shelterMustered = { since: day, threat: noun };"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-runner-accepted-gone",
+   "area": "table",
+   "why": "a runner who comes back with help did a deed",
+   "edits": [
+    {
+     "file": "src/js/comms.js",
+     "find": "try { if ((rn.wave | 0) >= 4 && this.lateWarNote) this.lateWarNote(rn.vid, 'runner', rn.wave, { to: rn.targetId, help: true }); }",
+     "replace": "try { }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-runner-back-gone",
+   "area": "table",
+   "why": "a runner who comes back refused still did a deed",
+   "edits": [
+    {
+     "file": "src/js/comms.js",
+     "find": "try { if ((rn.wave | 0) >= 4 && this.lateWarNote) this.lateWarNote(rn.vid, 'runner', rn.wave, { to: rn.targetId, help: false }); }",
+     "replace": "try { }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-answer-gone",
+   "area": "table",
+   "why": "a wave-4/5 threat ended without loss by help or a runner is the late war answered",
+   "edits": [
+    {
+     "file": "src/js/comms.js",
+     "find": "if (cw >= 4 && answeredBy && !lost && !killed) this.lateWarAnswer",
+     "replace": "if (false) this.lateWarAnswer"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-answer-ignores-loss",
+   "area": "table",
+   "why": "answered means without loss",
+   "edits": [
+    {
+     "file": "src/js/comms.js",
+     "find": "if (cw >= 4 && answeredBy && !lost && !killed)",
+     "replace": "if (cw >= 4 && answeredBy && !killed)"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-answer-double-counts-kill",
+   "area": "table",
+   "why": "a crisis ended by a late-war kill counts once, as the kill",
+   "edits": [
+    {
+     "file": "src/js/comms.js",
+     "find": "if (cw >= 4 && answeredBy && !lost && !killed)",
+     "replace": "if (cw >= 4 && answeredBy && !lost)"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-answer-on-flee",
+   "area": "table",
+   "why": "fleeing is not an answer",
+   "edits": [
+    {
+     "file": "src/js/comms.js",
+     "find": "if ((how === 'fought' || how === 'moved-on') && typeof this.lateWarAnswer === 'function') {",
+     "replace": "if (typeof this.lateWarAnswer === 'function') {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-carried-gone",
+   "area": "table",
+   "why": "carrying someone out of a wave-4/5 fight is a deed",
+   "edits": [
+    {
+     "file": "src/js/godpath.js",
+     "find": "if (fw >= 4) game.lateWarNote(actor, 'carried', fw, { patient, via });",
+     "replace": "if (false) game.lateWarNote(actor, 'carried', fw, { patient, via });"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-carried-any-wave",
+   "area": "table",
+   "why": "a rescue below wave 4 is not the late war",
+   "edits": [
+    {
+     "file": "src/js/godpath.js",
+     "find": "if (fw >= 4) game.lateWarNote(actor, 'carried', fw, { patient, via });",
+     "replace": "game.lateWarNote(actor, 'carried', Math.max(4, fw), { patient, via });"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-creep-gone",
+   "area": "table",
+   "why": "taking from a wave-4/5 held place unseen is a deed",
+   "edits": [
+    {
+     "file": "src/js/heldPlaces.js",
+     "find": "if (hw >= 4 && G.lateWarNote) G.lateWarNote(G.villagerId, 'creep', hw, { place: p.id });",
+     "replace": "if (false) G.lateWarNote(G.villagerId, 'creep', hw, { place: p.id });"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-held-places.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-veteran-dead-counts",
+   "area": "table",
+   "why": "only living people are veterans",
+   "edits": [
+    {
+     "file": "src/js/table.js",
+     "find": "          return !!(vp && !vp.dead);\n        };\n        const pts = {};",
+     "replace": "          return true;\n        };\n        const pts = {};"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
   }
  ]
 }

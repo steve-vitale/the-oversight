@@ -566,6 +566,12 @@
       H.log.creepKcal += r.kcal;
       file(p, r, false);
       G.say(`You keep to the cover and inch in behind it. It never turns. You come away with part of ${prizeName(p)}${r.seen ? ': ' + r.seen : ''}.`);
+      // LATE-WAR DEED (Steve 2026-12-19, "Yes, deeds count"): took from a
+      // place a wave-4/5 thing holds, by creeping, unseen.
+      try {
+        const hw = ((p.holder && p.holder.wave) | 0) || (G.lateWarMonsterWave ? G.lateWarMonsterWave(p.holder && p.holder.id) : 0);
+        if (hw >= 4 && G.lateWarNote) G.lateWarNote(G.villagerId, 'creep', hw, { place: p.id });
+      } catch (e) { console.warn('[held] late-war creep', e && e.message); }
       return { ok: true, alerted: false, kcal: r.kcal, p: a.p };
     }
     if (choice === 'take') {

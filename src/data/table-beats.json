@@ -28,14 +28,20 @@
       { "fact": "seat", "bands": [[2,2],[0,0]], "say": "a full seat" },
       { "fact": "bearers", "bands": [[10,-5],[8,-4],[6,-3],[4,-2],[2,-1],[1,0],[0,1]], "say": "{have} bearers lost on the way" },
       { "fact": "people", "bands": [[10,1],[7,0],[5,-1],[0,-2]], "say": "{have} people left in Haven" },
-      { "fact": "lateKills", "bands": [[10,3],[6,2],[3,1],[1,0],[0,-3]], "say": "{have} late-war kills (wave 5 counts double)" },
-      { "fact": "veterans", "bands": [[4,3],[2,1],[1,0],[0,-3]], "say": "{have} living veterans" },
+      { "fact": "lateKills", "bands": [[10,3],[6,2],[3,1],[1,0],[0,-3]], "say": "{have} late-war threats answered ({deeds}; wave 5 counts double)" },
+      { "fact": "veterans", "bands": [[4,3],[2,1],[1,0],[0,-3]], "say": "{have} living veterans ({deeds})" },
       { "fact": "discovered", "bands": [[16,2],[11,1],[7,0],[0,-2]], "say": "{have} synergies discovered" },
       { "fact": "practice", "bands": [[6,2],[3,1],[1,0],[0,-1]], "say": "{have} ability levels earned by practice" },
       { "fact": "keepsake", "bands": [[3,1],[2,0],[0,-1]], "say": "keepsake level {have}" }
     ],
     "_build2": "WHAT THE BUILD DID (Steve 2026-11-17, picked \"Both, war first\"): wave (highest wave faced), synergies (in play) and abilities (held) filled with time; at the door nearly every run had wave 5, 6 abilities and 6+ synergies (evidence/2026-11-17/war-comes-home). Replaced by lateKills (wave-4 kills, wave-5 kills double, by Haven's people), discovered (synergies found by use) and practice (ability levels above 1). The old facts are still read for the door reads.",
-    "barAdd": 8
+    "barAdd": 8,
+    "lateWar": {
+      "_doc": "THE LATE WAR, DEEDS NOT ONLY KILLS (Steve 2026-12-19, 'A Table win without fighting': \"Yes, deeds count (Recommended)\"; docs/godpath/STEVE-ANSWERS.md). veterans = living people whose wave-4/5 deeds weigh at least veteranNeeds, each kind of deed once per person: kill (waveKillLog), carried (a battle rescue in a wave-4/5 fight, godpath.js noteCareRescue), sheltered (held the shelter through a wave-4/5 muster to the all-clear, shelter.js; a stand-down earns nothing), runner (ran for help in a wave-4/5 crisis and came back, comms.js), creep (took from a wave-4/5 held place unseen, heldPlaces.js). lateKills = the late war answered: wave-4 kills 1, wave-5 kills 2, plus each wave-4/5 aid crisis Haven ended without losing anyone on the roster it had when the crisis began, by a neighbour's help (help) or a runner's call (runner), weighted by answeredPoints and doubled at wave 5; a crisis that ended in a late-war kill is counted as the kill only. The weights are set by simulation on non-goal seeds (evidence/2026-12-21/late-war-deeds). The term bands are unchanged.",
+      "veteranDeeds": { "kill": 1, "carried": 1, "sheltered": 0.5, "runner": 1, "creep": 1 },
+      "veteranNeeds": 1,
+      "answeredPoints": { "help": 1, "runner": 1 }
+    }
   },
   "paths": {
     "feared": {

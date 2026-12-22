@@ -170,6 +170,9 @@
         kind: 'monster', name: name || 'something with teeth', wave: wave || 1,
         sinceDay: _day(this), sincePart: _part(this),
         calls: [], helpAtDoor: [], attracted: 0, resolved: false,
+        // Who was home when the teeth came: the late war answered "without
+        // loss" is read against this (table.js lateWarAnswer, Steve 2026-12-19).
+        rosterAt: ((((this.state || {}).village) || {}).roster || []).slice(),
       };
       this.state.aidRunners = this.state.aidRunners || [];
       this.state.pendingHelp = this.state.pendingHelp || [];
@@ -196,6 +199,26 @@
       }
       crisis.resolved = true;
       var doors = crisis.helpAtDoor || [];
+      // LATE-WAR DEED (Steve 2026-12-19, "Yes, deeds count"): a wave-4/5
+      // threat Haven ended without loss by a neighbour's help or a runner's
+      // call is "the late war answered". A kill already counts as a kill
+      // (waveKillLog), so a crisis that ended in a late-war kill is not
+      // counted twice. Fleeing is not an answer.
+      if ((how === 'fought' || how === 'moved-on') && typeof this.lateWarAnswer === 'function') {
+        try {
+          var cw = crisis.wave | 0;
+          var sentRunner = (crisis.calls || []).some(function (c) { return c && c.tier === 'runner' && c.result === 'sent'; });
+          var answeredBy = doors.length ? 'help' : (sentRunner ? 'runner' : null);
+          var self2 = this, roster2 = ((this.state.village || {}).roster) || [];
+          var lost = (crisis.rosterAt || []).some(function (id) {
+            if (roster2.indexOf(id) < 0) return true;
+            var vp = null; try { vp = self2.vpOf(id); } catch (e) { console.warn('[comms] late-war vp', e && e.message); }
+            return !!(vp && vp.dead);
+          });
+          var killed = ((this.state.waveKillLog) || []).some(function (e) { return e && (e.w | 0) >= 4 && (e.d | 0) >= (crisis.sinceDay | 0); });
+          if (cw >= 4 && answeredBy && !lost && !killed) this.lateWarAnswer(answeredBy, cw, { name: crisis.name, raid: !!crisis.raiders });
+        } catch (e) { console.warn('[comms] late-war answer', e && e.message); }
+      }
       for (var i = 0; i < doors.length; i++) {
         var p = doors[i];
         this.say(_speakerName(this, p.villageId) + ' of ' + _vname(this, p.villageId) + ' heads home — the door is quiet. The debt stands.');
@@ -442,7 +465,7 @@
         }
       }
       this.state.aidRunners.push({
-        vid: vid, targetId: targetId, phase: 'out', parts: parts, partsLeft: partsLeft,
+        vid: vid, targetId: targetId, phase: 'out', parts: parts, partsLeft: partsLeft, wave: crisis.wave | 0,
         mishap: mishap, msg: { softened: route.decision === 'edited' }, route: route,
         lean: runnerLean > 0 ? runnerLean : 0,
       });
@@ -867,6 +890,10 @@
           var res = this.aidAskVillage(rn.targetId, 'runner', { runnerName: fn, softened: !!(rn.msg && rn.msg.softened) });
           if (res === 'accepted') {
             runners.splice(i, 1); // travels home with the party
+            // LATE-WAR DEED: ran for help in a wave-4/5 crisis and comes back
+            // with it (Steve 2026-12-19). A runner who died on the road never
+            // reaches this line.
+            try { if ((rn.wave | 0) >= 4 && this.lateWarNote) this.lateWarNote(rn.vid, 'runner', rn.wave, { to: rn.targetId, help: true }); } catch (e) { console.warn('[comms] late-war runner', e && e.message); }
           } else {
             rn.phase = 'back';
             rn.partsLeft = rn.parts;
@@ -887,6 +914,8 @@
           }
           this.say(fn + ' is back from ' + vn + ' — ' + news);
           runners.splice(i, 1);
+          // LATE-WAR DEED: ran for help and came back, even empty-handed.
+          try { if ((rn.wave | 0) >= 4 && this.lateWarNote) this.lateWarNote(rn.vid, 'runner', rn.wave, { to: rn.targetId, help: false }); } catch (e) { console.warn('[comms] late-war runner', e && e.message); }
         }
       }
       // MARCHING HELP

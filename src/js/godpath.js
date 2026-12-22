@@ -487,6 +487,21 @@
       const present = game.campPeopleIds ? game.campPeopleIds(scene === 'haven' ? 'haven' : 'here') : [];
       if (!present.includes(actor) || !present.includes(patient)) return;
     }
+    // LATE-WAR DEED (Steve 2026-12-19, "Yes, deeds count"): carried someone
+    // out of a fight with a wave-4/5 thing: a real battle rescue, read from
+    // the fight's own monsters. Before the care-road dedupe below, which is
+    // for the god path, not for the Table.
+    if (scene === 'battle' && typeof game.lateWarNote === 'function') {
+      try {
+        let fw = 0;
+        for (const f of (game.tbfight?.fighters || [])) {
+          if (!f || f.kind !== 'monster') continue;
+          const w = (f.mdef && f.mdef.wave) | 0 || (game.lateWarMonsterWave ? game.lateWarMonsterWave(f.monsterId) : 0);
+          if (w > fw) fw = w;
+        }
+        if (fw >= 4) game.lateWarNote(actor, 'carried', fw, { patient, via });
+      } catch (e) { warn('late-war carried', e); }
+    }
     if (v.godpathDeeds?.[actor]?.care_survived) return;
     const watches = v.godpathCareWatch || (v.godpathCareWatch = {}), pending = watches[actor] || (watches[actor] = []);
     if (!pending.some(r => r.patient === patient && r.day === s.day)) {
