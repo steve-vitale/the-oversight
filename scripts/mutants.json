@@ -14009,6 +14009,279 @@
      "cmd": "scripts/godpath/test-raid-sources.js"
     }
    ]
+  },
+  {
+   "id": "rivals-work-past-cap",
+   "area": "brain",
+   "why": "a rival person earns past the deed's own per-day cap, unlike Haven's people",
+   "file": "src/js/rivals.js",
+   "find": "const times = Math.min(per, num(dd.perDay, per));",
+   "replace": "const times = per;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-famine-keeps-trades",
+   "area": "brain",
+   "why": "a fire in famine works its usual trades instead of foraging",
+   "file": "src/js/rivals.js",
+   "find": "      if (ov.famine) return 'foraging';\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-bold-never-drill",
+   "area": "brain",
+   "why": "under a dominating leader the boldest do not drill",
+   "file": "src/js/rivals.js",
+   "find": "      if (road === 'domination' && t && BOLD[t] != null && BOLD[t] >= num(C.dominateBold, 0.85)) return 'patrol';\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-road-blind-to-leader",
+   "area": "brain",
+   "why": "the road ignores who leads the fire",
+   "file": "src/js/rivals.js",
+   "find": "      const bold = t && BOLD[t] != null ? BOLD[t] : 0.5;",
+   "replace": "      const bold = 0.5;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-ranked-before-system",
+   "area": "brain",
+   "why": "a rival holds rungs before the System has arrived",
+   "file": "src/js/rivals.js",
+   "find": "if (this.state.systemArrived) for (let s = 1; s <= 3; s++)",
+   "replace": "if (true) for (let s = 1; s <= 3; s++)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-ladder-uncapped",
+   "area": "brain",
+   "why": "one track alone carries a rival up the rungs (no per-track cap)",
+   "file": "src/js/rivals.js",
+   "find": "const capAt = s => Math.floor(num(L.capFrac, 0.6) * T[s - 1]);",
+   "replace": "const capAt = s => 1e9;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-first-despite-haven",
+   "area": "brain",
+   "why": "a rung Haven already holds is still counted a rival first",
+   "file": "src/js/rivals.js",
+   "find": "const taken = havenPeak >= s || this.rivalFirsts().some(f => f.what === 'rung' && f.stage === s);",
+   "replace": "const taken = this.rivalFirsts().some(f => f.what === 'rung' && f.stage === s);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-every-fire-first",
+   "area": "brain",
+   "why": "every fire to reach a rung before Haven is counted first, not only the first",
+   "file": "src/js/rivals.js",
+   "find": "const taken = havenPeak >= s || this.rivalFirsts().some(f => f.what === 'rung' && f.stage === s);",
+   "replace": "const taken = havenPeak >= s;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "table-rival-seat-after-haven-sat",
+   "area": "table",
+   "why": "a rival takes a seat first after Haven has sat",
+   "file": "src/js/rivals.js",
+   "find": "if (!sat && !this.rivalFirsts().some(f => f.what === 'seat')) {",
+   "replace": "if (!this.rivalFirsts().some(f => f.what === 'seat')) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-tribute-from-strangers",
+   "area": "brain",
+   "why": "a rival that does not know Haven demands its tribute",
+   "file": "src/js/rivals.js",
+   "find": "&& L.stage > havenPeak && knowsHaven) {",
+   "replace": "&& L.stage > havenPeak) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-refusal-free",
+   "area": "brain",
+   "why": "refusing a rival's tribute costs nothing: their raid resolve does not grow",
+   "file": "src/js/rivals.js",
+   "find": "s.intent = +(num(s.intent, 0) + num(cfg().refuseIntent, 0.3)).toFixed(4);",
+   "replace": "s.intent = num(s.intent, 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "food-tribute-vanishes",
+   "area": "food",
+   "why": "tribute paid leaves Haven's pantry and reaches nobody",
+   "file": "src/js/rivals.js",
+   "find": "        ov.pantryKcal = (ov.pantryKcal || 0) + took;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-lapse-forgiven",
+   "area": "brain",
+   "why": "an unanswered tribute lapses with no refusal",
+   "file": "src/js/rivals.js",
+   "find": "if (ov) this._rivalRefused(ov, q); else q.answered = 'lapsed';",
+   "replace": "q.answered = 'lapsed';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-yoke-strangers",
+   "area": "brain",
+   "why": "a dominating rival yokes fires it does not know",
+   "file": "src/js/rivals.js",
+   "find": "          if (!knows) continue;\n          if ((o.population | 0) >= (ov.population | 0)) continue;",
+   "replace": "          if ((o.population | 0) >= (ov.population | 0)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-yoke-pays-nothing",
+   "area": "brain",
+   "why": "a yoked fire sends its master nothing",
+   "file": "src/js/rivals.js",
+   "find": "            by.pantryKcal = (by.pantryKcal || 0) + take;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-not-run-daily",
+   "area": "brain",
+   "why": "the game's day never runs the rivals",
+   "file": "src/js/rivals.js",
+   "find": "      try { this.rivalsDaily(); } catch (e) { warn('daily', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-death-killer-dropped",
+   "area": "combat",
+   "why": "a death never records who killed them",
+   "file": "src/js/game.js",
+   "find": "            killerId: (damageContext && damageContext.killerId) || null,\n            // HURTID",
+   "replace": "            killerId: null,\n            // HURTID",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-raid-killer-unnamed",
+   "area": "combat",
+   "why": "a raider who kills at the treeline is not named on the death",
+   "file": "src/js/villageAgency.js",
+   "find": "{ killerId: foe.id || null, killerName: foe.name || null }",
+   "replace": "{}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-raid-champion-nameless",
+   "area": "combat",
+   "why": "the raiders' champion is never found on their roster, so its kills name nobody",
+   "file": "src/js/villageAgency.js",
+   "find": "          if (fp) foes[fx] = Object.assign({}, foes[fx], { id: fp.id, temperament: foes[fx].temperament || fp.temperament });",
+   "replace": "          if (false) foes[fx] = fp;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-raid-wrong-foe-dead",
+   "area": "combat",
+   "why": "the raider Haven felled is not the one marked dead",
+   "file": "src/js/villageAgency.js",
+   "find": "if (rec.outcome === 'vKill') { theirDead++; standing--; if (foe.id) fallenFoes.push(foe.id); }",
+   "replace": "if (rec.outcome === 'vKill') { theirDead++; standing--; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "brain-tribute-never-asked",
+   "area": "brain",
+   "why": "Haven is never asked about a rival's tribute",
+   "file": "src/js/havenLife.js",
+   "find": "many: G => { try { return G.rivalDemands ? G.rivalDemands() : []; }",
+   "replace": "many: G => { try { return []; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
   }
  ]
 }

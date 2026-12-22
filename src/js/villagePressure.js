@@ -145,7 +145,7 @@
         const ds = RS.dens[den.key];
         if (ds && rec.outcome === 'vDie') ds.fedToday = (ds.fedToday || 0) + ((((this.data.migration || {}).raids) || {}).killKcal || 6000);
       } catch (e) { console.warn('awayRaid den fed', e); }
-      try { this.hurtVillager(vid, rec.vTaken, 'monster', rec); } catch (e) { console.warn('awayRaid hurt', e); }
+      try { this.hurtVillager(vid, rec.vTaken, 'monster', rec, { monsterId: m.id, monsterName: mName, killerId: 'monster:' + m.id }); } catch (e) { console.warn('awayRaid hurt', e); }
       if (rec.outcome === 'vKill') {
         try { this.recordWaveKill(m.id, vid, 'away', null); } catch (e) { console.warn('awayRaid ledger', e); }
         try { this.removeWorldMonster(m); } catch (e) { console.warn('awayRaid remove', e); }

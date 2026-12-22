@@ -2,7 +2,7 @@
 // system: haven-life
 // description: Haven's social life as the play loop's evening decisions (ledger C12, Steve 2026-12-15: "So many social mechanics."; and C13, the Table seat and titans' musters). The classic screens reach these through "Everyone at Haven" (the beats row, the Haven panel, the person card, the chat box, the feast sheet, the grave markers). This layer gathers the same decisions, with the classic's own authored words, as data the play loop draws one at a time and the play-loop bot answers: what Haven is waiting on you for (asks), the people at Haven and what you can do with each (people), and what you can call the whole fire to (gatherings). Every choice runs the game's own function, the one the classic button runs. Nothing here decides an outcome.
 // provides:
-//   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, a justice confrontation
+//   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor), a rival's tribute (rivals.js), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, a justice confrontation
 //   - havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice
 //   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each
 //   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, amends, mediate, support, rally, confront, their request, a use-name)
@@ -79,6 +79,19 @@
       ask: (G, w) => ({ eyebrow: 'Coming for Haven', text: w.text,
         choices: w.choices.map(c => ch(c.id, c.label, '', c.ok, c.why)) }),
       answer: (G, w, c) => G.raidCheck(w.key, c) },
+    // A RIVAL'S TRIBUTE (rivals.js): a neighbour the System ranks above
+    // Haven, led toward domination, wants its share. Refusing feeds their
+    // resolve to raid (the warned raid ladder), never a raid at once.
+    { kind: 'tribute', many: G => { try { return G.rivalDemands ? G.rivalDemands() : []; } catch (e) { return []; } },
+      key: q => q.villageId,
+      ask: (G, q) => {
+        let have = 0;
+        try { have = G.pantryKcalLive ? G.pantryKcalLive() : 0; } catch (e) { console.warn('[havenLife] tribute stores', e && e.message); }
+        const can = have >= q.kcal;
+        return { eyebrow: 'A rival\'s envoy', text: `${q.name} ranks above Haven now and wants ~${num(q.kcal)} kcal a week.`,
+          choices: [ch('pay', 'Pay it', '', can, can ? '' : `Haven holds ~${num(have)} kcal`), ch('refuse', 'Send them home', 'They will remember it')] };
+      },
+      answer: (G, q, c) => G.answerRivalDemand(q.villageId, c) },
     { kind: 'raiddef', when: G => G.state.pendingRaidDefense,
       ask: (G, p) => ({ eyebrow: 'At the treeline', text: `${p.champion || 'Raiders'} at the treeline — ~${num(p.demand || 2000)} kcal or blood.`,
         choices: [ch('give', 'Pay'), ch('hold', 'Hold the line'), ch('fight', 'Fight them')].concat(buildChoices(G, 'raid')) }),

@@ -9090,7 +9090,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             || (this.data.background_survivors || []).find(x => x.id === vid) || {};
           let nm = rec.name || 'Someone';
           try { nm = this.displayName ? this.displayName(vid) : nm; } catch (e) {}
-          if (this.registerDeath) this.registerDeath({ kind: 'villager', villagerId: vid, name: nm, cause: cause || 'injuries', killerId: null,
+          if (this.registerDeath) this.registerDeath({ kind: 'villager', villagerId: vid, name: nm, cause: cause || 'injuries',
+            // WHO KILLED THEM (docs/PRESSURE-PROPOSAL.md part B and C: raid
+            // deaths carry their killer, a person's id or 'monster:<id>', so
+            // a killing can be paid and counted): damageContext.killerId.
+            killerId: (damageContext && damageContext.killerId) || null,
             // HURTID (2026-10-22, #788): thread the fight record's monster
             // through the optional damageContext 5th arg — unthreaded paths
             // pass nothing and land nulls (registerDeath nulls missing opts),
@@ -9103,6 +9107,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         v.fallen = v.fallen || [];
         v.fallen.push({ villagerId: vid, day: this.state.scholar.day, cause,
           name: this.fallenName(vid),
+          killerId: (damageContext && damageContext.killerId) || null,
           monsterId: (damageContext && damageContext.monsterId) || null,
           monsterName: (damageContext && damageContext.monsterName) || null });
         delete (v.positions || {})[vid];
@@ -22596,7 +22601,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // real wounds from the real fight — the win cost blood too.
         // (2026-10-08: these were silently dropped; villagers fought for
         // free and the gossip lied about wounds that never landed.)
-        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec, { monsterId: m.id, monsterName: mName }); } catch (e) {}
+        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec, { monsterId: m.id, monsterName: mName, killerId: 'monster:' + m.id }); } catch (e) {}
         // WAVE GATE (break-it 2026-10-09): the design promises village-wide
         // kill minimums ("village-wide, not just player") — a villager's real
         // kill proves the village can handle it, same as yours.
@@ -22646,7 +22651,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { if (this.stampKillWitnesses) this.stampKillWitnesses(vid, mName, wAllyVids); } catch (e) {}
       } else if (rec.outcome === 'mFlee') {
         // standing it down still cost whatever the record says it cost
-        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec, { monsterId: m.id, monsterName: mName }); } catch (e) {}
+        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec, { monsterId: m.id, monsterName: mName, killerId: 'monster:' + m.id }); } catch (e) {}
         const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].sort(() => Math.random() - 0.5);
         for (const d of dirs) {
           const nx = m.tx + d[0], ny = m.ty + d[1];
@@ -22660,7 +22665,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { this.bumpTrust(vid, 2, 'stood down a monster and walked home'); } catch (e) {}
       } else if (rec.outcome === 'vFlee') {
         // real wounds from the real fight — not a scaled table number
-        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec, { monsterId: m.id, monsterName: mName }); } catch (e) {}
+        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec, { monsterId: m.id, monsterName: mName, killerId: 'monster:' + m.id }); } catch (e) {}
         // Got away: it has lost them for today (party.js villagersHeard).
         try { m.lostVids = m.lostVids || {}; m.lostVids[vid] = (this.state.scholar || {}).day || 0; } catch (e) { console.warn('[noise] lost', e); }
         // POST-FLEE REST: fled at or below 25% of max (and not an aid-crisis
@@ -22674,7 +22679,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         } catch (e) {}
         tell(`🩸 ${summary}` + (_pfRest ? ' — staying out of sight for the rest of the day — too hurt to meet it again' : ''));
       } else if (rec.outcome === 'vDie') {
-        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec, { monsterId: m.id, monsterName: mName }); } catch (e) {}
+        try { this.hurtVillager(vid, rec.vTaken, 'monster', rec, { monsterId: m.id, monsterName: mName, killerId: 'monster:' + m.id }); } catch (e) {}
         tell(`💀 ${summary}`);
         try { this.deathGriefBeat(vid); } catch (e) {}
       }
