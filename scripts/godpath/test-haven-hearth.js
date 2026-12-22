@@ -105,7 +105,19 @@ const K = require('./lib'), T = K.reporter('haven-hearth');
   const pb = G.getPerson(people[2]); const occB = pb.formerOccupation; pb.formerOccupation = 'butcher';
   v.counterHands = { mode: 'cook' };
   const cr = G.counterHandsTurn();
-  T.ok('the counter\'s hands still clean the carcass, and cook nothing', ps.every(it => it.foodState !== 'carcass') && ps.some(it => it.plantId === 'meat_deer' && it.foodState === 'cleaned'), JSON.stringify({ cr, ps: ps.map(it => it.plantId + ':' + it.foodState) }));
+  T.ok('the counter\'s hands still clean the carcass, cook nothing, and no cook gives a part to it', (cr.done.butcher || 0) >= 1 && !(cr.done.cook || cr.done.preserver) && !(cr.hands || []).includes(chef) && !(cr.held || []).includes(chef) && ps.some(it => it.plantId === 'meat_deer' && it.foodState === 'cleaned'), JSON.stringify({ cr, ps: ps.map(it => it.plantId + ':' + it.foodState) }));
+  // The counter keeps the meat in the bearer's view: no hand takes it to
+  // a cold hearth (counterOptions hides what the hands will see to).
+  ps.length = 0; ps.push(meat());
+  const co = G.counterOptions();
+  T.ok('the counter still shows the meat, its cooking blocked by the cold hearth', co && co.item && co.item.plantId === 'meat_deer' && (co.options || []).some(o => /hearth is cold/.test(String(o.blocked || ''))), JSON.stringify(co && { item: co.item && co.item.plantId, options: co.options }));
+  // Control: the same counter with the hearth lit, the cook hand cooks it.
+  const hc0 = v.hearth, wood0 = v.wood;
+  v.hearth = { cold: false, owed: 0 }; v.wood = 5;
+  ps.length = 0; ps.push(meat());
+  const cl = G.counterHandsTurn();
+  T.ok('control: with the hearth lit the counter\'s hands cook the meat', (cl.done.cook || 0) >= 1, JSON.stringify({ cl, ps: ps.map(it => it.plantId + ':' + it.foodState) }));
+  v.hearth = hc0; v.wood = wood0; ps.length = 0;
   // The boiling, without a nightly line.
   v.water = { clean: 0, dirty: 30 };
   heard.length = 0;
