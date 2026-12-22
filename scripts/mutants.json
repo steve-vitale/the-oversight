@@ -13238,6 +13238,20 @@
      "cmd": "scripts/test-garden-wild-glass.js"
     }
    ]
+  },
+  {
+   "id": "playloop-nofood-arm-unplayed",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the play loop lists the nofood arm but never plays it: a nofood run is the attentive player, and food-decisions-matter compares a panel with itself",
+   "file": "scripts/policies/playloop.js",
+   "find": " || ((playloop.lastCtx || {}).arm === 'nofood')",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
   }
  ]
 }

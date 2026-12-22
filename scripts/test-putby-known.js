@@ -45,6 +45,17 @@ const check = (name, ok, info) => { if (ok) pass++; else fail++; console.log(`${
   const card = (G.havenAsks() || []).find(a => a.id === 'putby');
   const subOf = id => ((card && card.choices || []).find(c => c.id === id) || {}).sub || '';
   check('the card names the cost of putting by (hands off wood, water, stone) and of not', /wood/.test(subOf('putby')) && /nothing put by/i.test(subOf('later')), JSON.stringify(card && card.choices));
+  // The play loop plays the goals probe's nofood arm (part D): told its arm,
+  // it answers the no; as itself, it tells the hall.
+  {
+    const PL = require('./policies/playloop.js');
+    const P = PL.field.surface(G);
+    PL.playloop.lastCtx = { arm: 'nofood' };
+    const off = PL.sense.askChoice(P, card, PL.playloop.lastCtx);
+    PL.playloop.lastCtx = {};
+    const on = PL.sense.askChoice(P, card, PL.playloop.lastCtx);
+    check('the play loop in the nofood arm answers the no; as itself it puts food by', !!off && off.id === 'later' && !!on && on.id === 'putby', JSON.stringify({ off: off && off.id, on: on && on.id }));
+  }
   const inDays = G.hardSeasonAhead().inDays;
   G.havenAnswer('putby', 'later');
   check('hands to other work: Haven still does not know, and the ask is gone', G.havenKnowsLean() == null && G.putByAskDue() == null);
