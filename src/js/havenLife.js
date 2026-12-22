@@ -446,9 +446,15 @@
         // do each day until you change it ("You should rest." ends it).
         const standing = ((G.state.village || {}).assignments || {})[vid];
         const keeps = (G.state.village || {}).gardenKeeper === vid;
-        const now = standing && tasks[standing.task] ? 'Each day: ' + tasks[standing.task].name.toLowerCase() : keeps ? 'Keeps the garden' : '';
+        // Under a muster with the monster in the yard's reach a yard ask is
+        // held (havenWork.js havenYardHeld): the row and the choice say why.
+        const hold = tid => { try { return G.havenYardHold ? G.havenYardHold(vid, tid) : null; } catch (e) { console.warn('[havenLife] yard hold', e && e.message); return null; } };
+        let holdNow = null;
+        try { holdNow = standing && G.havenYardHold ? G.havenYardHold(vid, standing.task) : null; } catch (e) { console.warn('[havenLife] yard hold', e && e.message); }
+        // One line at 390px: the short form; the reason is on the choice.
+        const now = standing && tasks[standing.task] ? 'Each day: ' + tasks[standing.task].name.toLowerCase() + (holdNow ? ' (' + holdNow.short + ')' : '') : keeps ? 'Keeps the garden' : '';
         out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (Need 20+ trust.)' : '',
-          opts: Object.entries(tasks).map(([tid, t]) => ({ id: tid, label: `"${phr[tid] || t.name}"`, sub: (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : ''; } catch (e) { return ''; } })() })) });
+          opts: Object.entries(tasks).map(([tid, t]) => { const h = hold(tid); return { id: tid, label: `"${phr[tid] || t.name}"`, ok: !(h && h.block), why: h && h.block ? h.why : '', sub: h && !h.block ? h.why : (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : ''; } catch (e) { return ''; } })() }; }) });
       } catch (e) { console.warn('[havenLife] ask', e && e.message); }
       if (comm.level !== 'none' && free) {
         const topics = [['goal', '"What do you want?"'], ['gossip', '"Heard anything?"'], ['village', '"How\'s everyone?"']];
@@ -484,6 +490,9 @@
       const act = this.havenPersonActs(vid).find(a => a.id === actId);
       if (!act) return { ok: false, why: 'not now' };
       if (act.ok === false) { if (act.why) this.say(act.why); return { ok: false, why: act.why }; }
+      // A choice the card shows blocked (a held yard ask) is refused with its reason.
+      const opt = act.opts && arg != null ? act.opts.find(o => String(o.id) === String(arg)) : null;
+      if (opt && opt.ok === false) { if (opt.why) this.say(opt.why); return { ok: false, why: opt.why }; }
       L.acts[actId] = (L.acts[actId] || 0) + 1;
       if (actId === 'talk') return this.havenTalk(vid);
       if (actId === 'errand') { const st = G.villageQuestStatus(vid); const r = G.completeVillageQuest(vid, st && st.quest || G.state.scholar.activeQuest); return { ok: !!(r && r.ok), result: r }; }

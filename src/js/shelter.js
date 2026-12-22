@@ -22,7 +22,7 @@
 //   - engine_honest_movement: sheltering moves real node state (npcSetNode) and the real door sub-state (npcSetInside) — never narration alone (code: shelter.js — shelterVillagers)
 //   - protection_is_mechanical: the wild jump, raid draft, and duty loops each exclude sheltered villagers by flag read, not by beat text (code: shelter.js — isSheltered; game.js — villagerMonsterTick; havenGrowth.js — havenRaidTick; game.js — duty loops)
 //   - shelter_has_cost: a muster costs the work beyond Haven's yard (only crews who choose to walk out do it) and the yard's work while the monster is within its reach; hall work goes on (code: shelter.js — musterPlan; game.js — resolveAssignments)
-//   - muster_is_partial: hall tasks go on inside, yard tasks on Haven's own tile go on in pairs unless the monster is within muster.yardReach, and work beyond the yard goes on only for villagers whose nerve takes them out that day (temperament, an emptying pantry, their wounds, how close the monster is and what is known of it; no roll), as a crew of at least muster.crewMin who leave the shelter for the day (code: shelter.js — musterPlan, musterWillGo; game.js — resolveAssignments; gardenCultivation.js — keeper, garden magic)
+//   - muster_is_partial: hall tasks go on inside, yard tasks on Haven's own tile go on in pairs unless the monster is within muster.yardReach, the woodlot (muster.woodlotTasks) is worked the same way while the yard is open and is work beyond the yard once the monster is within its reach, and work beyond the yard goes on only for villagers whose nerve takes them out that day (temperament, an emptying pantry, their wounds, how close the monster is and what is known of it; no roll), as a crew of at least muster.crewMin who leave the shelter for the day (code: shelter.js — musterPlan, musterWillGo; game.js — resolveAssignments; gardenCultivation.js — keeper, garden magic)
 //   - sheltered_hold_the_hall: when raiders reach Haven, the able sheltered count as the hall's defenders in the rout test (code: havenGrowth.js — havenRout)
 //   - muster_has_answers: the mustered card offers a sortie (real fighters, rations, neighbours at the door, one played fieldFight; killed or driven past muster.outsideAt the muster stands down) and a call for a neighbour's help (the comms aid chain), beside stand-down, and shows what the village knows of the monster (code: shelter.js — shelterSortie, shelterCallHelp, musterKnown; havenLife.js — shelter ask)
 //   - latecomers_brought_in: while a muster holds, anyone on the roster at Haven and not yet inside (a newcomer, someone back from away) is brought inside at the daily check; the away are brought in when they return (code: shelter.js — shelterMusterCheck)
@@ -332,7 +332,7 @@
     const day = (this.state.scholar || {}).day || 0;
     const health = v.health || {};
     const fit = id => health[id] === undefined || health[id] >= 40;
-    const hall = c.hallTasks || [], yardT = c.yardTasks || [];
+    const hall = c.hallTasks || [], yardT = c.yardTasks || [], lotT = c.woodlotTasks || [];
     const crewMin = c.crewMin || 2;
     const work = new Set(), yard = [], outWant = [], held = [];
     const yardOpen = this.musterYardOpen();
@@ -340,6 +340,9 @@
       if (!this.isSheltered(vid)) continue;
       if (hall.includes(task)) work.add(vid);
       else if (yardT.includes(task)) (yardOpen ? yard : held).push(vid);
+      // The woodlot is worked like the yard while the monster is beyond its
+      // reach; within it, cutting is work beyond the yard (a crew by nerve).
+      else if (yardOpen && lotT.includes(task)) yard.push(vid);
       else if (fit(vid) && this.musterWillGo(vid)) outWant.push(vid);
       else held.push(vid);
     }

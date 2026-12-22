@@ -92,7 +92,12 @@ async function main() {
   ok(!w.has(a) && G.isSheltered(a), 'one willing forager does not walk out alone');
   temper[b] = 'bold';
   delete v.musterSaidDay; delete v.musterWork; // the fire tells the day's work once a day; a fresh day's tally
-  assign({ [a]: 'forage', [b]: 'fish', [c]: 'wood' });
+  // The cautious one's ask is beyond the yard: a scout. (Re-pinned 2026-12-18,
+  // w11, by design: the woodlot is worked like the yard while it is open,
+  // migration.json muster.woodlotTasks, as havenWork.js havenWoodlotOpen has
+  // it; a wood ask is worked in pairs then, so it no longer shows a cautious
+  // villager staying in.)
+  assign({ [a]: 'forage', [b]: 'fish', [c]: 'scout' });
   w = run();
   ok(w.has(a) && w.has(b) && !w.has(c), 'two bold ones walk out together; the cautious one stays in');
   ok(!G.isSheltered(a) && !G.isSheltered(b) && G.isSheltered(c), 'the crew leaves the shelter for the day');
