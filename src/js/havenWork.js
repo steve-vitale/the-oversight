@@ -14,20 +14,32 @@
 //   - havenFuelLogs() -> logs' worth Haven can burn: the woodpile, the stash's logs, its branches three to a log
 //   - havenBurnLogs(n) -> {logs, pile, stash, branches}: burns the pile first, then the stash's logs, then its branches
 //   - havenBranchesPerLog(), havenStashMats()
+//   - havenHearthBurn(day) -> {hearths, heat, cook, logs}: the hearth's night heat and day's cooking in logs, at the field fire's rate (Form A 2026-12-21)
+//   - havenHearthLit() / havenHearthCold() -> the hearth burns while Haven has fuel; cold from a night the fuel ran short until wood reaches Haven
+//   - havenHearthRelight() -> lights a cold hearth that has wood again, said once
+//   - havenHearthCause(o) -> {cause, text}: muster, no-hands, hands-busy or short
+//   - havenHearthSay(line) -> said at Haven, else kept for the bearer's return
+//   - havenCutTool(vid) -> {tier, mult}: the best woodcut edge the cutter or the hall's stash has
+//   - havenCutLogs(vid, parts, eff) -> logs a person cuts in some parts of axe work, no roll
 //   - havenYardHold(vid, task) -> null | {block, why, short}: under a muster with the monster within the yard's reach, a yard ask is held (block) and a wood ask waits on a crew with the nerve to walk out
 //   - havenYardHeld(vid, task) -> why a yard ask is refused now, or ''
 // rules:
 //   - one_carry: a villager's own water run and an assigned run carry by the same rule and both arrive as creek water in the cistern's dirty side (code: waterCarryL; villager-objectives.js objReturnEffect; game.js resolveOneAssignment water)
 //   - full_stops: no WATER errand is picked while the cistern has no room for a load (code: villager-objectives.js WATER candidate, cisternRoomL)
 //   - work_not_numbers: upkeep never draws kcal from the pantry; its cost is the workers' day, the wood and the stone (code: havenUpkeepDay; villagePressure.js pressureDaily)
-//   - zero_early: no wear and no extra burn while the curve's upkeepPer is 0, and none for a Haven at or under upkeepBase (code: upkeepScale)
+//   - zero_early: no wear while the curve's upkeepPer is 0, and none for a Haven at or under upkeepBase (code: upkeepScale); the hearth burns from day 1 (havenHearthBurn)
+//   - hearth_is_the_burn: there is no separate upkeep burn; the hearth burns the night's heat and the day's cooking at the field fire's rate (FIRE_BURN_TICKS a log), one hearth for every fire.seatsPerHearth people, and the boiling burns its own (Form A, Steve 2026-12-21: "Warm work needs it but don't let this get tedious. We don't want this game to feel like a grind.") (code: havenHearthBurn, havenUpkeepDay; game.js hearthBoil)
+//   - cold_hearth_stops_fire_work: while the hearth is cold nothing cooks or smokes at Haven (the counter's fire work, the cook duty, the counter hands, a specialist), nothing boils and the hall sleeps cold, the bearer too; talk and gatherings never read it (code: havenHearthLit; game.js nearFire, sleepQuality, resolveOneAssignment cook, hearthBoil; food.js askSpecialist; journeys.js handsPlan)
+//   - hearth_said_once: the hearth's going cold is said once with its cause and its relighting once; a warning comes fire.warnDays ahead when nobody can cut, never a nightly line (code: havenUpkeepDay, havenHearthRelight, havenHearthCause)
+//   - villagers_keep_the_fire: under a day's fuel the wood is cut first in any season, and a lone fit hand at home still cuts it (code: havenUpkeepDay)
+//   - one_cut: a wood ask and the upkeep cut are one rule, the cut's midpoint a part by skill, body and the best edge, with no roll (code: havenCutLogs; game.js resolveOneAssignment wood)
 //   - never_everyone: at most maxShare of the fit villagers at Haven work upkeep in a day (code: havenUpkeepDay)
 //   - food_first: while Haven is hungry (havenHungerLevel above 0) the cistern and the carriers wait; wood and mending go on (code: havenUpkeepDay)
 //   - muster_reach: under a muster only work within the monster's reach stops (the lead's rule 2026-12-18, one rule with shelter.js musterYardOpen): wood is cut and the cistern dug, in pairs, unless the monster is within the yard's reach; then the fires burn what the pile holds and a cold night follows when it is gone, with no floor; while the yard is open a mustered Haven lays in fire.musterKeepDays of wood (code: havenWoodlotOpen, havenUpkeepDay)
 //   - haven_fuel: Haven's fuel is the woodpile, then the logs and branches in the hall's stash (ported from wayfarers.js _wfWood/_wfTakeWood and the field fire's feedFuel, a branch a third of a log); the hearth's boiling and the fires burn from it, so logs a bearer sets in the stash reach the hearth (code: havenFuelLogs, havenBurnLogs, havenUpkeepDay; game.js hearthBoil; storage.js donateMaterial)
 //   - yard_ask_said: under a muster with the monster within the yard's reach no ask is taken silently: a yard ask (migration.json muster.yardTasks) is blocked on the card with the reason and refused by assignTask, and a wood ask (muster.woodlotTasks) is taken with the reason said, worked only by a crew whose nerve takes them out; the ask row says which (code: havenYardHold, havenYardHeld; havenLife.js havenPersonActs; game.js assignTask; shelter.js musterPlan)
 //   - hall_cup: at the hall meal the bearer drinks clean cistern water, a litre for each 50 hydration short, none at 95 or more, never more than the cistern holds; no bottle is handed over (code: game.js hallCup, villageMeal)
-//   - each_job_matters: wood feeds the fire and the boiling, a cold night without it hurts; mending holds work speed; the cistern and the carriers cut hauling (code: havenUpkeepDay, toolsFactor, waterCarryL)
+//   - each_job_matters: wood feeds the hearth and the boiling, a cold night without it hurts in a cold season; mending holds work speed; the cistern and the carriers cut hauling (code: havenUpkeepDay, toolsFactor, waterCarryL)
 // consumes:
 //   - worldMonsters(), musterYardOpen(), musterCfg(), musterKnown() (shelter.js, when present), stashState(), FIRE_BRANCH_TICKS, FIRE_BURN_TICKS, articlePhrase(), pluralize(), curveAt(), isLeanSeason(), season(), seasonWaterFactor(), npcIds(), vpOf(), npcGoal(), isSheltered(), havenHungerLevel(), say(), playerAtHaven(), displayName(), creditDeed()
 (function () {
@@ -98,14 +110,92 @@
         return !!se && (se.temp === 'cold' || se.temp === 'freezing' || se.id === 'winter');
       } catch (e) { console.warn('[havenWork] season', e); return false; }
     },
-    // Logs the fires burn today for Haven's size above the base.
-    havenFireBurn(day) {
-      const c = cfg().fire || {};
+    // HAVEN'S HEARTH (Form A; Steve 2026-12-21, verbatim: "Warm work needs
+    // it but don't let this get tedious. We don't want this game to feel
+    // like a grind."). There is no separate upkeep burn: the hearth burns
+    // what it does, the night's heat and the day's cooking, at the field
+    // fire's own rate (a log burns FIRE_BURN_TICKS), one hearth for every
+    // fire.seatsPerHearth people, twice the heat in a cold season. The
+    // boiling burns its own wood (game.js hearthBoil).
+    // -> {hearths, heat, cook, logs} logs' worth a day.
+    havenHearthBurn(day) {
+      const f = cfg().fire || {};
       const v = this.state.village || {};
-      const living = this.npcIds ? this.npcIds().length : (v.roster || []).length;
-      const base = this.havenUpkeepBase();
-      const extra = Math.max(0, living - base);
-      return Math.ceil(extra * (c.logsPerHead || 0.5) * this.upkeepScale(day) * (this.havenColdNow(day) ? (c.coldMult || 2) : 1));
+      const living = Math.max(1, this.npcIds ? this.npcIds().length : (v.roster || []).length);
+      const hearths = Math.max(1, Math.ceil(living / (f.seatsPerHearth || 12)));
+      const logT = this.FIRE_BURN_TICKS || 192;
+      const heat = hearths * (f.nightTicks || 256) / logT * (this.havenColdNow(day) ? (f.coldMult || 2) : 1);
+      const cook = hearths * (f.cookTicks || 96) / logT;
+      return { hearths, heat, cook, logs: heat + cook };
+    },
+    // The hearth is lit while it has fuel: it goes cold on a night the pile
+    // and the stash cannot feed (havenUpkeepDay) and is lit again by the
+    // first log that reaches Haven. Cold, nothing cooks or smokes at Haven,
+    // nothing boils, and the hall sleeps cold (game.js nearFire,
+    // sleepQuality, resolveOneAssignment cook; food.js askSpecialist;
+    // journeys.js handsPlan). Talk and gatherings never read it.
+    havenHearthLit() {
+      const h = (this.state.village || {}).hearth;
+      if (!h || !h.cold) return true;
+      return this.havenFuelLogs() >= 1;
+    },
+    havenHearthCold() { return !this.havenHearthLit(); },
+    // Said where the bearer is: aloud at Haven, else in the news they come
+    // home to.
+    havenHearthSay(line) {
+      try {
+        if (this.playerAtHaven && this.playerAtHaven()) this.say(line);
+        else { const sch = this.state.scholar; sch.awayNews = sch.awayNews || []; if (sch.awayNews.length < 8) sch.awayNews.push(line); }
+      } catch (e) { console.warn('[havenWork] hearth voice', e); }
+    },
+    // Wood reached a cold hearth: it is lit again, and it is said once.
+    havenHearthRelight() {
+      const v = this.state.village || {};
+      const h = v.hearth;
+      if (!h || !h.cold || this.havenFuelLogs() < 1) return false;
+      h.cold = false; h.warned = false; h.litDay = today(this);
+      this.havenHearthSay('🔥 The hearth is lit again: cooking, smoking and boiling go on at Haven, and the hall sleeps warm.');
+      return true;
+    },
+    // The best wood-cutting edge a cutter has: their own, or one in the
+    // hall's stash (items.json tool.woodcut, the tiers storage.js
+    // woodcutTier reads for the bearer). -> {tier, mult}
+    havenCutTool(vid) {
+      const tm = (cfg().cut || {}).toolMult || {};
+      const rank = { none: 0, whittle: 1, brush: 2, prune: 3, fell: 4 };
+      let best = 'none';
+      const items = (this.data && this.data.items) || [];
+      const idOf = x => x && (typeof x === 'string' ? x : (x.itemId || x.id));
+      const consider = id => {
+        if (!id) return;
+        const def = items.find(i => i.id === id);
+        const t = def && def.tool && def.tool.woodcut;
+        if (t && (rank[t] || 0) > (rank[best] || 0)) best = t;
+      };
+      try {
+        const p = this.getPerson ? this.getPerson(vid) : null;
+        if (p) {
+          for (const x of (p.items || []).concat(p.stashed || [])) consider(idOf(x));
+          for (const x of Object.values(p.equipped || {})) consider(idOf(x));
+        }
+      } catch (e) { console.warn('[havenWork] cutter gear', e); }
+      try {
+        const st = this.stashState ? this.stashState() : null;
+        for (const t of ((st && st.tools) || [])) if ((t.units == null ? 1 : t.units) > 0) consider(t.itemId);
+      } catch (e) { console.warn('[havenWork] stash tools', e); }
+      return { tier: best, mult: typeof tm[best] === 'number' ? tm[best] : 1 };
+    },
+    // Logs one person cuts in some parts of axe work, no roll (Steve
+    // 2026-12-17, verbatim: "ver few things in this should be 'dice3
+    // driven"): the cut's midpoint a part, by their skill (eff), their body
+    // and their edge. The wood ask and the upkeep cut both use it.
+    havenCutLogs(vid, parts, eff) {
+      const c = cfg().cut || {};
+      const [lo, hi] = c.logsPerWorkerDay || [10, 16];
+      const per = (lo + hi) / 2 / (c.partsPerWorkerDay || 2);
+      const e = typeof eff === 'number' && isFinite(eff) ? eff : 1;
+      const p = typeof parts === 'number' && parts > 0 ? parts : 1;
+      return Math.max(1, Math.round(per * p * e * this.havenBody(vid) * this.havenCutTool(vid).mult));
     },
     havenUpkeepBase() {
       try { const p = ((this.data.difficultyCurve || {}).pressure || {}); return typeof p.upkeepBase === 'number' ? p.upkeepBase : 6; } catch (e) { return 6; }
@@ -219,7 +309,7 @@
       const living = Math.max(1, this.npcIds ? this.npcIds().length : (v.roster || []).length);
       const w = v.water || {};
       const water = ((w.clean || 0) + (w.dirty || 0)) / (2 * living);
-      const burn = this.havenFireBurn() + Math.ceil(((w.dirty || 0)) / 6 / 3);
+      const burn = this.havenHearthBurn().logs + Math.ceil(((w.dirty || 0)) / 6 / 3);
       const wood = burn > 0 ? this.havenFuelLogs() / burn : null;
       return { water, wood };
     },
@@ -267,7 +357,9 @@
       // rain and cold; the gear the Scattering left them ages over the run
       // (the curve's upkeepPer, 0 while it is new).
       hw.wear = (hw.wear || 0) + extra * (m.wearPerHead || 1) * scale * this.havenWeatherWear();
-      const burn = this.havenFireBurn(day);
+      const hb = this.havenHearthBurn(day);
+      const burn = hb.logs;
+      const hearth = v.hearth = v.hearth || { cold: false, owed: 0 };
       const w = v.water || {};
       const boilNeed = Math.ceil((w.dirty || 0) / 6);
       // The work Haven needs today, in worker-days, most urgent first.
@@ -281,9 +373,12 @@
       const mustered = !!v.shelterMustered;
       const yardOpen = this.havenWoodlotOpen();
       const keep = mustered && yardOpen ? (f.musterKeepDays || f.keepDays || 3) : (f.keepDays || 3);
-      const woodWant = Math.max(0, burn * keep + boilNeed - (v.wood || 0));
+      const woodWant = Math.max(0, Math.ceil(burn * keep + boilNeed - (v.wood || 0)));
       const [clo, chi] = cut.logsPerWorkerDay || [10, 16];
       let woodJobs = woodWant > 0 ? Math.ceil(woodWant / ((clo + chi) / 2)) : 0;
+      // Under a day's fuel the wood comes first in any season: a cold
+      // hearth stops the cooking and the boiling.
+      const fuelShort = this.havenFuelLogs() < burn + boilNeed;
       // Under a muster the yard is worked in pairs (shelter.js crewMin).
       const crewMin = (((this.data && this.data.migration) || {}).muster || {}).crewMin || 2;
       if (mustered && woodJobs > 0 && woodJobs < crewMin) woodJobs = crewMin;
@@ -296,9 +391,10 @@
       let hungry = false;
       try { hungry = !!(this.havenHungerLevel && this.havenHungerLevel() > 0); } catch (e) { console.warn('[havenWork] hunger', e); }
       out.hungry = hungry;
-      if (cold) for (let i = 0; i < woodJobs; i++) jobs.push('wood');
+      const woodFirst = cold || fuelShort;
+      if (woodFirst) for (let i = 0; i < woodJobs; i++) jobs.push('wood');
       for (let i = 0; i < mendJobs; i++) jobs.push('mend');
-      if (!cold) for (let i = 0; i < woodJobs; i++) jobs.push('wood');
+      if (!woodFirst) for (let i = 0; i < woodJobs; i++) jobs.push('wood');
       // Projects: the next carrier Haven is big enough to need, the cistern
       // while a full one holds under targetDays of drinking.
       const kitNext = KIT_ORDER[KIT_ORDER.indexOf(this.waterKit()) + 1];
@@ -307,7 +403,9 @@
       const cap = this.waterCapL ? this.waterCapL() : 40;
       if (!hungry && extra > 0 && cap / (2 * Math.max(1, living)) < (cis.targetDays || 3)) jobs.push('cistern');
       const hands = this.havenUpkeepHands(day);
-      const maxN = Math.floor(hands.length * (c.maxShare || 0.5));
+      // At most maxShare of the hands; a lone fit hand at home still keeps
+      // the fire when it is short.
+      const maxN = Math.max(Math.floor(hands.length * (c.maxShare || 0.5)), fuelShort && woodJobs > 0 && hands.length ? 1 : 0);
       const names = { wood: [], mend: [], kit: [], cistern: [] };
       // Under a muster the sheltered mend and build inside the hall; they
       // cut wood and dig in the yard only while the monster is beyond its
@@ -325,7 +423,7 @@
         if (job === 'wood') {
           let comp = 1;
           try { comp = this.villagerCompetence ? this.villagerCompetence(id, 'wood') : 1; } catch (e) { console.warn('[havenWork] competence', e); }
-          const n = Math.max(1, Math.round((clo + chi) / 2 * comp * this.havenBody(id)));
+          const n = this.havenCutLogs(id, cut.partsPerWorkerDay || 2, comp);
           v.wood = (v.wood || 0) + n; out.cut += n;
         } else if (job === 'mend') {
           const used = Math.min(v.wood || 0, m.woodPerWorkerDay || 1);
@@ -346,17 +444,57 @@
           }
         }
       }
-      // The fires burn what the pile has, then the stash's logs and
-      // branches (havenBurnLogs); a cold night without any hurts.
-      const fire = this.havenBurnLogs(burn);
+      // A cold hearth that has wood again is lit (said once).
+      this.havenHearthRelight();
+      // The hearth burns the night's heat and the day's cooking from the
+      // pile, then the stash's logs and branches (havenBurnLogs); the part
+      // of a log left over carries to tomorrow. Short, the hearth goes
+      // cold: said once, with the cause; in a cold season the night hurts
+      // everyone at home, the bearer too.
+      hearth.owed = (hearth.owed || 0) + burn;
+      const want = Math.floor(hearth.owed + 1e-9);
+      const fire = this.havenBurnLogs(want);
       out.burned = fire.logs; out.fromStash = fire.stash + fire.branches;
-      if (cold && out.burned < burn) {
+      hearth.owed = Math.max(0, hearth.owed - fire.logs);
+      if (fire.logs < want) {
         out.cold = true;
-        v.health = v.health || {};
-        for (const id of (this.npcIds ? this.npcIds() : [])) {
-          if ((v.away || {})[id]) continue;
-          const cur = v.health[id] !== undefined ? v.health[id] : 100;
-          v.health[id] = Math.max(1, cur - (f.coldHurt || 3));
+        hearth.owed = 0;
+        const why = this.havenHearthCause({ mustered, yardOpen, hands, woodJobs, cutters: names.wood.length, cut: out.cut, burn });
+        out.coldCause = why.cause;
+        const log = v.hearthLog = v.hearthLog || [];
+        log.push({ day, cause: why.cause });
+        if (log.length > 120) log.splice(0, log.length - 120);
+        if (!hearth.cold) {
+          hearth.cold = true; hearth.since = day; hearth.cause = why.cause;
+          this.havenHearthSay(`🔥 The hearth has gone cold: ${why.text}. No cooking or smoking at Haven, no boiling, and the hall sleeps cold until there is wood.`);
+        }
+        hearth.cause = why.cause;
+        if (cold) {
+          v.health = v.health || {};
+          for (const id of (this.npcIds ? this.npcIds() : [])) {
+            if ((v.away || {})[id]) continue;
+            const cur = v.health[id] !== undefined ? v.health[id] : 100;
+            v.health[id] = Math.max(1, cur - (f.coldHurt || 3));
+          }
+          try {
+            const sch = this.state.scholar;
+            if (sch && this.playerAtHaven && this.playerAtHaven()) { sch.health = Math.max(1, Math.round(sch.health || 0) - (f.coldHurt || 3)); hearth.bearerColdNights = (hearth.bearerColdNights || 0) + 1; }
+          } catch (e) { console.warn('[havenWork] bearer cold', e); }
+        }
+      } else {
+        // A day or more ahead, while there is still a choice: the fuel
+        // will not last fire.warnDays and nobody can cut it now.
+        const next = this.havenHearthBurn(day + 1).logs + Math.ceil(((v.water || {}).dirty || 0) / 6);
+        const left = this.havenFuelLogs();
+        if (left >= (f.warnDays || 2) * next) hearth.warned = false;
+        else if (!hearth.warned) {
+          const stuck = mustered && !yardOpen ? 'muster' : (!hands.length ? 'no-hands' : '');
+          if (stuck) {
+            hearth.warned = true;
+            const nights = Math.max(0, Math.floor(left / Math.max(0.1, next)));
+            const why = this.havenHearthCause({ mustered, yardOpen, hands, woodJobs, cutters: 0, cut: 0, burn });
+            this.havenHearthSay(`🔥 The hearth has wood for ${nights <= 1 ? 'about a night' : 'about ' + nights + ' nights'}, and ${why.text}. Logs or branches in the stash burn too.`);
+          }
         }
       }
       out.slow = Math.round((1 - this.toolsFactor()) * 100);
@@ -364,13 +502,39 @@
       const led = v.upkeepWork = v.upkeepWork || { workerDays: 0, cut: 0, burned: 0, mended: 0, built: {}, coldNights: 0, slowDays: 0 };
       led.workerDays += out.workers.length; led.cut += out.cut; led.burned += out.burned; led.mended += out.mended;
       for (const b of out.built) led.built[b] = (led.built[b] || 0) + 1;
-      if (out.cold) led.coldNights++;
+      if (out.cold) { led.coldNights++; led.coldCauses = led.coldCauses || {}; led.coldCauses[out.coldCause] = (led.coldCauses[out.coldCause] || 0) + 1; }
       if (out.slow > 0) led.slowDays++;
       this.havenWorkVoice(out, names, burn);
       return out;
     },
+    // Why the hearth is short tonight, from who could cut: the muster's
+    // reach, nobody fit at home (and where they are), hands on other work,
+    // or a cut too small. -> {cause, text}
+    havenHearthCause(o) {
+      const v = this.state.village || {};
+      if (o.mustered && !o.yardOpen) {
+        let noun = 'something';
+        try { const k = this.musterKnown ? this.musterKnown() : null; if (k && k.noun) noun = k.noun; } catch (e) { console.warn('[havenWork] known', e); }
+        let it = noun;
+        try { it = this.articlePhrase ? this.articlePhrase(noun, false) : noun; } catch (e) { console.warn('[havenWork] article', e); }
+        return { cause: 'muster', text: `${it} is within reach of the woodlot, and nobody can cut` };
+      }
+      if (!o.hands.length) {
+        const ids = (this.npcIds ? this.npcIds() : []).filter(id => id !== this.villagerId);
+        let away = 0, party = 0, sick = 0;
+        for (const id of ids) {
+          if ((v.away || {})[id]) away++;
+          else if ((v.party || []).includes(id)) party++;
+          else if ((v.sick || {})[id] || (((v.health || {})[id]) ?? 100) < 40) sick++;
+        }
+        const bits = [away ? `${away} away` : '', party ? `${party} with you` : '', sick ? `${sick} sick or hurt` : ''].filter(Boolean);
+        return { cause: 'no-hands', text: `nobody fit is home to cut wood${bits.length ? ' (' + bits.join(', ') + ')' : ''}` };
+      }
+      if (!o.cutters) return { cause: 'hands-busy', text: 'the hands at home were on other work' };
+      return { cause: 'short', text: `they cut ${o.cut} and the night needed more` };
+    },
     havenWorkVoice(out, names, burn) {
-      if (!out.workers.length && !out.cold && !out.built.length && !out.slow) return;
+      if (!out.workers.length && !out.built.length && !out.slow) return;
       const nm = id => { try { return this.displayName(id); } catch (e) { return 'someone'; } };
       const list = ids => ids.length <= 2 ? ids.map(nm).join(' and ') : `${ids.slice(0, 2).map(nm).join(', ')} and ${ids.length - 2} more`;
       const bits = [];
@@ -383,8 +547,8 @@
         if (b === 'cistern') line += ` The cistern is deeper: it holds ${this.waterCapL()}L now.`;
         else line += ` ${(((cfg().kit || {})[b] || {}).name || b).replace(/^./, s => s.toUpperCase())} is ready: a run brings more water.`;
       }
-      if (out.cold) line += ` The woodpile ran out: a cold night by a small fire.`;
-      else if (burn > 0) {
+      // A cold hearth is said once, when it goes (havenUpkeepDay), not here.
+      if (!out.cold && burn > 0) {
         const d = this.havenStoresDays();
         if (d.wood != null) line += ` Woodpile: ${Math.floor(d.wood)} day${Math.floor(d.wood) === 1 ? '' : 's'}.`;
       }

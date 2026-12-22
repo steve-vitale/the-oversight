@@ -2,6 +2,7 @@
 // system: food
 // description: Food reality system. Food must be known-edible AND in edible state. Processing changes net calories.
 // provides:
+//   - fireBlockWhy() -> why there is no fire to cook on: 'the hearth is cold' at a cold Haven (havenWork.js havenHearthLit), else 'needs fire'
 //   - blendHarvestShares(parts) / mergeHarvestShares(target, incoming, units)
 //   - blendGardenShares(parts) / recordGardenIntake(eater, portions)
 //   - harvestOrigin(id) / captureIntakeEater(id)
@@ -923,7 +924,7 @@
 
     // PRESERVE: smoking/drying. Needs fire + knowing how. ~a month of safety.
     preserveFood(idx, container) {
-      if (!this.nearFire()) { this.say('Need a fire to smoke meat.'); return null; }
+      if (!this.nearFire()) { this.say(this.fireBlockWhy() === 'needs fire' ? 'Need a fire to smoke meat.' : 'The hearth is cold: nothing smokes at Haven until there is wood.'); return null; }
       const inv = container || this.state.scholar.inventory;
       const day = this.state.scholar.day;
       // SPOILAGE: rot can't be smoked back into food. Discard honestly.
@@ -1349,6 +1350,12 @@
     // the resident named by vid works the item at their own skill as their
     // part's work. Same transforms, no cost in your time, nothing for you to
     // watch, no narration (the hands' turn says what was done).
+    // Why there is no fire to cook on: Haven's hearth gone cold (havenWork.js
+    // havenHearthLit), or no fire here at all.
+    fireBlockWhy() {
+      try { if (this.havenHearthCold && this.playerAtHaven && this.playerAtHaven() && this.havenHearthCold()) return 'the hearth is cold'; } catch (e) { console.warn('[food] hearth', e); }
+      return 'needs fire';
+    },
     askSpecialist(vid, idx, container, forceTask, opts) {
       const inv = container || this.state.scholar.inventory;
       const hands = !!(opts && opts.hands);
@@ -1361,6 +1368,12 @@
         : (it.rawKcal || it.needsCooking || (it.foodKind === 'meat' && it.foodState === 'cleaned')) ? 'cook'
         : null);
       if (!task) { say('Nothing a specialist would do with that.'); return null; }
+      // A COLD HEARTH (Form A 2026-12-21, havenWork.js havenHearthLit):
+      // nobody cooks or smokes at Haven until there is wood.
+      if ((task === 'cook' || task === 'preserver') && this.havenHearthCold && this.playerAtHaven && this.playerAtHaven() && this.havenHearthCold()) {
+        say('The hearth is cold: nothing cooks or smokes at Haven until there is wood.');
+        return null;
+      }
       let spec = null;
       if (hands) {
         const hp = this.villagePeople().find(p => p.id === vid);
@@ -3144,13 +3157,13 @@
           id: 'cook',
           label: this.knowsTechnique('cook') ? 'Cook it' : 'Cook it (you\'re learning)',
           detail: `${this.nearFire() ? '' : 'NEEDS FIRE · '}${this.pluralize(cookTicks, 'tick')}${this.nearFire() ? '' : ''} · safe · ~${cookKcal}/portion · keeps ~5d`,
-          blocked: !this.nearFire() ? 'needs fire' : null,
+          blocked: !this.nearFire() ? this.fireBlockWhy() : null,
         });
         opts.push({
           id: 'smoke',
           label: this.knowsTechnique('preserve') ? 'Smoke it' : 'Smoke it (you\'re learning)',
           detail: `${this.nearFire() ? '' : 'NEEDS FIRE · '}16 ticks · safe · ~${smokeKcal}/portion · keeps ~${this.knowsTechnique('preserve') ? 30 : 15}d`,
-          blocked: !this.nearFire() ? 'needs fire' : null,
+          blocked: !this.nearFire() ? this.fireBlockWhy() : null,
         });
       } else if (it.foodKind === 'meat' && it.foodState === 'cooked') {
         const fire = this.nearFire();
@@ -3175,7 +3188,7 @@
           id: 'cook',
           label: 'Cook it',
           detail: `${this.nearFire() ? '' : 'NEEDS FIRE · '}safe · full calories · keeps longer`,
-          blocked: !this.nearFire() ? 'needs fire' : null,
+          blocked: !this.nearFire() ? this.fireBlockWhy() : null,
         });
       }
       return meatOptions(this, it, opts);
@@ -3241,13 +3254,14 @@
           // correct"). These cook/preserver/shell branches are unwired from
           // the UI today (only 'butcher' renders) — the copy must be true if
           // they ever get wired.
-          blocked: !this.nearFire() ? 'needs fire' : null,
+          blocked: !this.nearFire() ? this.fireBlockWhy() : null,
         });
         if (spec) {
           opts.push({
             id: 'spec:' + spec.id,
             label: `Ask ${spec.name}`,
             detail: `8 ticks of your time · ${task === 'cook' ? 'guaranteed perfect, safer' : 'keeps longer'}${this.specOccLabel(spec)}`,
+            blocked: (this.havenHearthCold && this.playerAtHaven && this.playerAtHaven() && this.havenHearthCold()) ? 'the hearth is cold' : null,
           });
         } else {
           opts.push({ id: 'nospec', label: 'Ask a specialist', detail: `no ${task === 'cook' ? 'cook' : 'preserver'} here`, blocked: 'none here' });
@@ -3559,7 +3573,7 @@
     // UNDERCOOKED RE-COOK (break-it disease r10): undercooked meat can go
     // back on the fire to finish the job — otherwise it's a dead-end item.
     if (item && item.foodKind === 'meat' && (item.foodState === 'cleaned' || item.undercooked)) {
-      if (!this.nearFire()) { this.say('Need a fire to cook.'); return null; }
+      if (!this.nearFire()) { this.say(this.fireBlockWhy() === 'needs fire' ? 'Need a fire to cook.' : 'The hearth is cold: nothing cooks at Haven until there is wood.'); return null; }
       const units = item.units || 1;
       const knows = this.knowsTechnique('cook');
       // MONSTER FOOD SAFETY: cooking doesn't teach. Unknown flesh stays
@@ -3627,7 +3641,7 @@
       return null;
     }
     if (item && item.needsCooking && item.diseaseRisk) {
-      if (!this.nearFire()) { this.say('Need a fire to cook.'); return null; }
+      if (!this.nearFire()) { this.say(this.fireBlockWhy() === 'needs fire' ? 'Need a fire to cook.' : 'The hearth is cold: nothing cooks at Haven until there is wood.'); return null; }
       const knowsP = this.knowsTechnique('cook');
       const clsP = this.cookClassFor(item) || {};
       const timeP = clsP.time || 16;

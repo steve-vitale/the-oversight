@@ -48,6 +48,7 @@
 //   - modProjectField(m, r, type) (suppression field projection, follows the monster)
 //   - sleepQuality()
 //   - sleepPreview()
+//   - havenHearthCellCold(x, y) -> true for one of Haven's own fire cells while its hearth is cold (havenWork.js havenHearthLit); nearFire and fireLastsTillDawn skip it (Form A, w11 2026-12-21)
 //   - playerAtHaven() (drifter presence gate for home-village narration)
 //   - kcalCap() (delegates to food.js)
 //   - hydrateSeed(seed) -> full person (unified person system: seed -> genCharacter depth)
@@ -7497,13 +7498,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // the village staffing wood duty for the fire. The tier-1 bar (14)
         // sits at the maintenance ceiling: reachable on a good haul, not
         // day-1 trivial.
-        const wood = Math.max(2, Math.round(R(5, 9) * eff));
+        // NO ROLL (Form A, the lead 2026-12-21: "the yield comes from the
+        // person (skill, strength, tool, hours)"): one part of the cut
+        // havenWork.js havenCutLogs gives the upkeep, by the cutter's
+        // skill and nerve (eff), body and edge. Its midpoint, 6.5 a part,
+        // is the old R(5,9)'s mean.
+        const wood = this.havenCutLogs ? this.havenCutLogs(vid, 1, eff) : Math.max(2, Math.round(7 * eff));
         // VILLAGE WOODPILE (Steve 2026-10-08): village work stocks the village
         // pile — the hearth boils creek water at 6L/wood. (Your own construction
         // wood comes from your harvest, or take from the pile with takeWood.)
         const vv = this.state.village;
         vv.wood = (vv.wood || 0) + wood;
         this.say(`🪵 ${first} hauls back ${wood} wood. The pile grows. (${this.pluralize(vv.wood, 'log')} now.)`);
+        try { if (this.havenHearthRelight) this.havenHearthRelight(); } catch (eH) { console.warn('[hearth] relight', eH); }
         this.bumpTrust(vid, 1, 'hauled wood for the pile');
       } else if (a.task === 'stone') {
         // STONE (haven growth 2026-10-10): building stone for the palisade.
@@ -7696,6 +7703,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // (the fishing deed is credited by takeGameNear when a fish is landed)
           this.bumpTrust(vid, 1, 'worked the creek for fish');
         }
+      } else if (a.task === 'cook' && this.havenHearthCold && this.havenHearthCold()) {
+        // A COLD HEARTH (Form A 2026-12-21): nothing to cook or smoke on.
+        // Said once a day; no meals stretched, no racks worked.
+        const vc = this.state.village;
+        const dc = (this.state.scholar || {}).day || 1;
+        if (this._coldCookSaid !== dc) { this._coldCookSaid = dc; this.say(`🍲 ${first} has no fire to cook on: the hearth is cold until there is wood.`); }
+        const hc = vc.hearth; if (hc) hc.cookCold = (hc.cookCold || 0) + 1;
       } else if (a.task === 'cook') {
         // HAVEN ROLES (Steve 2026-10-09): haven work is contribution. The
         // credit lands in v.gives so the ledger — and the freeloader pipeline
@@ -17152,11 +17166,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return this.tickAction(32) || this.status();
     },
     // nearFire: is there a fire in the current detail grid?
+    // HAVEN'S HEARTH (Form A, Steve 2026-12-21: "Warm work needs it but
+    // don't let this get tedious."): Haven's own fire cells, the hall's
+    // hearth and the grounds' fires, burn only while Haven has fuel
+    // (havenWork.js havenHearthLit); a fire the bearer lit there is theirs.
+    havenHearthCellCold(x, y) {
+      const t = this.map && this.map.tiles[this.map.py] && this.map.tiles[this.map.py][this.map.px];
+      if (!t || t.type !== 'haven' || !this.havenHearthLit) return false;
+      if (this.havenHearthLit()) return false;
+      return !(this.state.fires || []).some(f => !f.inside && f.tx === this.map.px && f.ty === this.map.py && f.cx === x && f.cy === y);
+    },
     nearFire() {
       this.sweepDeadFires(); // player-made fires go cold when their fuel runs out
       const detail = this.genDetail(this.map.px, this.map.py);
       for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
-        if (detail[y] && detail[y][x] === 'fire') return true;
+        if (detail[y] && detail[y][x] === 'fire' && !this.havenHearthCellCold(x, y)) return true;
       }
       return false;
     },
@@ -17171,7 +17195,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const detail = this.genDetail(this.map.px, this.map.py);
       let anyFire = false, lasts = false;
       for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
-        if (detail[y] && detail[y][x] === 'fire') {
+        if (detail[y] && detail[y][x] === 'fire' && !this.havenHearthCellCold(x, y)) {
           anyFire = true;
           const pf = (this.state.fires || []).find(f => f.tx === this.map.px && f.ty === this.map.py && f.cx === x && f.cy === y);
           if (!pf || pf.till >= dawn) lasts = true; // map fire, or yours fed to last
@@ -23024,6 +23048,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       };
       let atHaven = this.location === 'haven';
       try { const t = this.playerTile(); if (t && t.type === 'haven') atHaven = true; } catch (e) {}
+      // A cold hearth (havenWork.js havenHearthLit): the hall sleeps cold,
+      // bunks and all.
+      if (atHaven && this.havenHearthCold && this.havenHearthCold()) return 'coldhall';
       if (atHaven && near('bunk')) return 'bunk';
       if (near('tent')) return 'tent';
       if (atHaven) return 'hall';
@@ -23074,9 +23101,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // substantially restore: hall +30 vs -18 attrition = +12/night net,
         // ~3 nights to recover from a wolf mauling. The ladder order is
         // unchanged; crisis/cold/nightmare still bite first.
-        heal: { bunk: 44, tent: 33, hall: 30, fireside: 24, ground: 16 }[q] || 16,
-        name: { bunk: 'a bunk', tent: 'a tent', hall: 'the hall floor', fireside: 'your fireside', ground: 'the cold ground' }[q] || 'the ground',
-        note: { bunk: 'Best rest. Deep sleep, real healing.', tent: 'Sheltered. Decent rest.', hall: 'By the fire. Good enough.', fireside: 'Warm by your own fire. Better than cold ground.', ground: 'Exposed. You\'ll wake stiff.' }[q] || '',
+        // coldhall (Form A 2026-12-21): the hall with its hearth cold,
+        // walls and a roof but no fire: between your own fireside and the
+        // cold ground.
+        heal: { bunk: 44, tent: 33, hall: 30, fireside: 24, coldhall: 20, ground: 16 }[q] || 16,
+        name: { bunk: 'a bunk', tent: 'a tent', hall: 'the hall floor', fireside: 'your fireside', coldhall: 'the cold hall', ground: 'the cold ground' }[q] || 'the ground',
+        note: { bunk: 'Best rest. Deep sleep, real healing.', tent: 'Sheltered. Decent rest.', hall: 'By the fire. Good enough.', fireside: 'Warm by your own fire. Better than cold ground.', coldhall: 'The hearth is cold. Walls and a roof, no fire.', ground: 'Exposed. You\'ll wake stiff.' }[q] || '',
         warn,
       };
     },
@@ -35335,6 +35365,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // woodpile, then the logs and branches in the hall's stash.
       const wood = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0);
       const canBoil = Math.min(dirty, wood * 6);
+      // A cold hearth was said once when it went (havenWork.js
+      // havenUpkeepDay): no nightly line on top of it.
+      if (canBoil <= 0 && this.havenHearthCold && this.havenHearthCold()) return;
       if (canBoil <= 0) {
         const shut = this.havenWoodlotOpen && !this.havenWoodlotOpen();
         this.say(`💧 The cistern holds ${dirty}L of creek water and no wood to boil it${shut ? ': the beast is within reach of the woodlot, and nothing is left to burn in the hall' : ''}. Someone's drinking dirty tonight.`);
