@@ -63,6 +63,11 @@
 //   - gardenGlaze(vid)
 //   - gardenGlazeDue(vid)
 //   - gardenMagicAtHaven()
+//   - gardenMagicKnown() -> [{vid, self, plan}]
+//   - gardenBedWorth(pid, form, vid) -> {bed, glass, forageDay, plain:{ripeIn, kcal, frost}, magic}
+//   - gardenForageWords(kcal, forageDay)
+//   - gardenMagicWho(known)
+//   - gardenOutlook() -> {say, cold, lights, magic}
 // rules:
 //   - owned_magic: cultivation uses the actual player's or resident's own held abilities and food; per-bed daily limits survive replanting (code: gardenMagicPlan, gardenMagicGate, cultivateGarden)
 //   - care_not_chores: weeds cost yield, never a crop within days: a bed weeded within care.weedGraceDays loses nothing, each weedy growing day after takes care.weedLossPerDay of the harvest down to care.weedFloor, and only care.untendedDeathDays of neglect kills it; Steve: "Decisions, not chores" (code: gardenWeedFactor, gardenTickBeds)
@@ -82,6 +87,7 @@
 //   - greenhouse_is_work: a light is built by days of a person's work and Haven's wood and glazing (rawhide, oiled cloth, or fiber woven on the spot), up to what Haven's size and people can roof; the keeper builds one only on a day the beds need nothing and someone at Haven works garden magic (code: gardenGlassCap, gardenGlazeGate, gardenGlaze, gardenGlazeDue, gardenWorkDue; game.js resolveOneAssignment garden, gardenChoices glaze)
 //   - worth_a_day: a resident sows only a crop whose harvest pays its labour better than a day of foraging (workFood.kcalPerPart x 3), unless someone at Haven works garden magic; otherwise they forage (code: gardenSowChoice, gardenMagicAtHaven)
 //   - saved_cycles: planted legacy crops retain their timing; new crop profiles and growth magic persist on the actual Haven plots (code: gardenCropProfile, gardenPlant, gardenHarvestTaken)
+//   - honest_card: the garden card says what a bed is worth against a day's foraging, plain and with the strongest garden magic the player knows of (their own, or a resident whose cast they saw), under the glass of the bed it goes in and through the seasons ahead; a resident's unseen magic does not show; Steve: "If you don't know, it doesn't show." (code: gardenMagicKnown, gardenBedWorth, gardenOutlook, game.js gardenChoices and gardenSeedNote, playloop.js gardenCard)
 // consumes:
 //   - state.village
 //   - state.scholar
@@ -382,6 +388,91 @@
       return { units, kcalHarvest, ripeDay: Number.isFinite(fc.days) ? day() + fc.days : null, ripeIn: fc.days, frost: fc.frost,
         perDay: Number.isFinite(fc.days) ? Math.round(n * kcalHarvest / H) : 0, again: p.singleHarvest ? 0 : p.regrowDays,
         longWait: !Number.isFinite(fc.days) || fc.days > rules().sowHorizonDays, laborDays: Math.round(100 * (p.laborDaysM2 || 0) * (rules().plot?.m2 || 0)) / 100 };
+    },
+    // THE HONEST BED (w13 2026-12-18; Steve: "Growing things without garden
+    // magic should be basically pointless.", "Garden magic is the only way to
+    // cultivate in winter.", "Greenhouse needed to grow in winter."). The
+    // garden magic the player knows is at Haven: their own, and each living
+    // resident whose cast they have seen (the codex keeps who showed it them;
+    // the beds keep a cast made while the player stood by). Strongest first.
+    // A resident's magic the player never saw does not show.
+    gardenMagicKnown() {
+      const v = this.state.village || {}, seen = v.gardenMagicSeen || {}, out = [];
+      const ab = ((this.state.codex || {}).abilities) || {};
+      const mine = this.gardenMagicPlan(this.villagerId);
+      if (mine) out.push({ vid: this.villagerId, self: true, plan: mine });
+      for (const id of v.roster || []) {
+        if (id === this.villagerId) continue;
+        const p = this.getPerson(id);
+        if (!p || p.dead) continue;
+        const plan = this.gardenMagicPlan(id);
+        if (!plan) continue;
+        const src = (ab[plan.source] || {}).sources || [];
+        if (!seen[id] && !src.includes('witnessed:' + id) && !src.includes('observed:' + id)) continue;
+        out.push({ vid: id, self: false, plan });
+      }
+      return out.sort((a, b) => (b.plan.growth - a.plan.growth) || (b.plan.yield - a.plan.yield));
+    },
+    // What one bed of this crop gives a harvest, sown today in the bed it
+    // would go in (the first empty bed, else the next one made; under glass
+    // when that bed is under a light): plain, by the seasons ahead and the
+    // wild's daily take; and with the strongest garden magic the player knows,
+    // cast each day it takes (in the cold only under glass). A tender crop
+    // the cold kills outside glass dies. -> {bed, glass, forageDay,
+    // plain:{ripeIn, kcal, frost}, magic:{ripeIn, kcal, frost, vid, self}|null}
+    gardenBedWorth(pid, form, vid = this.villagerId) {
+      const p = this.gardenProfile(pid, form), plant = this.data.plants.find(x => x.id === pid) || {};
+      const plots = this.gardenPlots(), empty = plots.findIndex(x => !x.pid && !x.dead);
+      const bed = empty >= 0 ? empty : plots.length, glass = bed < this.gardenLights(), from = day();
+      const prac = this.gardenPractices(vid);
+      const kcalOf = (stand, yieldBy) => Math.round(this.gardenHarvestUnits({ pid, cultivation:{ version:2, ...p }, weeds:0, magicYield:yieldBy, wildDays:stand,
+        practices:{ spacing:!!prac.spacing, seed:!!prac.seed, pests:!!prac.pests } }) * Math.max(0, plant.caloriesPerUnit || 0));
+      const walk = plan => {
+        let acc = 0;
+        for (let i = 0; i < 3000; i++) {
+          const d = from + i;
+          if (!glass && this.gardenFrostKills(p, d)) return { ripeIn: Infinity, kcal: 0, frost: true };
+          acc += this.gardenGrowthBetween(d, d + 1, p);
+          if (plan && (glass || !this.gardenColdDay(d))) acc += plan.growth;
+          if (acc >= p.maturityDays - 1e-9) return { ripeIn: i + 1, kcal: kcalOf(i + 1, plan ? plan.yield : 1), frost: false };
+        }
+        return { ripeIn: Infinity, kcal: 0, frost: false };
+      };
+      const known = this.gardenMagicKnown()[0] || null;
+      const magic = known ? { ...walk(known.plan), vid: known.vid, self: known.self } : null;
+      return { bed, glass, forageDay: (((this.data.characterGen || {}).workFood || {}).kcalPerPart || 0) * 3, plain: walk(null), magic };
+    },
+    // A harvest set against a day's foraging, in words ("about a quarter of
+    // a day's foraging", "about 3 days' foraging").
+    gardenForageWords(kcal, forageDay) {
+      if (!(forageDay > 0)) return '';
+      const x = Math.max(0, kcal || 0) / forageDay;
+      if (x < 0.05) return 'next to nothing beside a day\'s foraging';
+      if (x < 0.17) return 'about a tenth of a day\'s foraging';
+      if (x < 0.37) return 'about a quarter of a day\'s foraging';
+      if (x < 0.62) return 'about half a day\'s foraging';
+      if (x < 0.9) return 'most of a day\'s foraging';
+      const n = Math.max(1, Math.round(x));
+      return `about ${n} day${n === 1 ? '\'s' : 's\''} foraging`;
+    },
+    // Whose garden magic, in words: "your" or "Mara's".
+    gardenMagicWho(m) {
+      if (!m) return '';
+      return m.self ? 'your' : `${this.displayName(m.vid)}'s`;
+    },
+    // The garden in one honest line for the card: what a bed is worth with
+    // the magic, glass and season the player knows of.
+    gardenOutlook() {
+      const known = this.gardenMagicKnown(), cold = this.gardenColdDay(), lights = this.gardenLights();
+      const who = this.gardenMagicWho(known[0]), Who = who.charAt(0).toUpperCase() + who.slice(1);
+      let say;
+      if (cold) {
+        if (!known.length) say = 'The cold has come: nothing grows now without garden magic, and that only under glass.';
+        else if (!lights) say = `The cold has come: ${who} garden magic grows a bed only under glass. Glaze a light first.`;
+        else say = `The cold has come: only ${lights === 1 ? 'the bed under glass grows' : 'the ' + lights + ' beds under glass grow'}, by ${who} garden magic.`;
+      } else if (!known.length) say = 'Without garden magic a bed gives little: the wild takes most of a crop that grows for weeks.';
+      else say = `${Who} garden magic brings a bed on in days, before the wild takes it.`;
+      return { say, cold, lights, magic: known[0] || null };
     },
     gardenHarvestOrigin(plot) {
       if (!plot?.pid || plot.dead) return {};
@@ -757,7 +848,11 @@
         const held=(this.state.village.npcAbilities[vid]||[]).find(a=>a&&typeof a==='object'&&(a.id===plan.source||a.evolvedFrom===plan.source));
         if(held){if(this.advanceAbilityPractice(held,2))this.say(`${this.displayName(vid)}'s ${plan.source.replace(/_/g,' ')} deepens to level ${held.level}.`);}
         else this.creditDeed?.(vid,'gardening');
-        if(this.map.px===this.gardenHome().x&&this.map.py===this.gardenHome().y&&!this.state.scholar.insideHaven)this.noteVillagerAbilityUse(vid,plan.source);
+        if(this.map.px===this.gardenHome().x&&this.map.py===this.gardenHome().y&&!this.state.scholar.insideHaven){
+          this.noteVillagerAbilityUse(vid,plan.source);
+          // The player stood by: they know this person works garden magic (gardenMagicKnown).
+          (this.state.village.gardenMagicSeen=this.state.village.gardenMagicSeen||{})[vid]=day();
+        }
       }
       this.say(`${npc?this.displayName(vid):'You'} coax ${n} growing bed${n===1?'':'s'} forward by ${plan.growth} days. The next harvest carries the growth magic.`);
       if(!npc){this.tickAction(16);this.save();}

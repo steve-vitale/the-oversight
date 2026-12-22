@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadGame, setupGame, quietLog, runDays } = require('./sim-harness.js');
+const { runOutcome } = require('./goals-probe.js'); // won is Game.won (state.won is never written)
 const BS = require('./lib/build-space');
 const XD = require('./lib/exploit-detector');
 
@@ -123,8 +124,8 @@ async function probe({ seed, days, plan }) {
   return {
     seed, days, plan: refName ? null : plan, planId: refName ? 'policy-' + refName : BS.planId(plan), cell: refName ? 'reference/' + refName : BS.cell(plan), policyName: refName || 'buildseek',
     landing: { region: G.state.region, regionSet, season, occupation: (G.getPerson && (G.getPerson(G.villagerId) || {}).occupationId) || null, occupationPlayed: !!(occ && occ.status === 'played') },
-    day: S().day, over: !!G.over, won: !!G.state.won, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null,
-    playerDead: !!(G.over && !G.state.won && (S().health || 0) <= 0),
+    day: S().day, over: runOutcome(G).over, won: runOutcome(G).won, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null,
+    playerDead: !!(G.over && !runOutcome(G).won && (S().health || 0) <= 0),
     villageLost, roster: villageLost ? 0 : residents(), roster0: M.roster0, rosterMax: M.rosterMax,
     pantry0: Math.round(M.pantry0), pantryEnd: Math.round(G.pantryKcal ? G.pantryKcal() : 0), pantryMin: M.pantryMin === Infinity ? null : Math.round(M.pantryMin),
     class: cls ? { path: cls.path, subclass: cls.subclass } : null, classDay: M.classDay, godDay: M.godDay, gods: ((S().godhood || {}).active || []).slice(),

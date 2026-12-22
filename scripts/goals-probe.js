@@ -20,6 +20,27 @@
 //   nogarden   no garden can exist (capacity 0, beds cleared)
 //   ordinarygarden  nobody can cast on the beds (calibration: the garden
 //              without invested gardening magic)
+//   fightaverse  the policy avoids fights (docs/PRESSURE-PROPOSAL.md F,
+//              part A); nofood  the policy makes no food decision (part D).
+//              These two are played by the policy, not by this probe: the
+//              policy object lists them in honorsArms and reads ctx.arm. A
+//              policy that does not list one is refused (goals-eval never
+//              asks it, and the goal reads unknown).
+// The pressure goals (part F) read what the game reports through named
+// functions, each absent until its part lands (readPressure, below):
+//   waveArrivals()   -> {wave: first day it aired}        part A (w7)
+//   earlyCalls()     -> [{wave, day, village, dueDay, by}]  part A (recorded,
+//                       not judged: no bot takes the early call yet)
+//   wentDark()       -> [ids of villagers who chose to kill a person while
+//                       not bearing the mantle]           part C (w10)
+//   runRoad()        -> 'light' | 'dark'                  part C (w10)
+//   tableWalkLog()   -> [{who, road, path, outcome, day, seat, branch}],
+//                       outcome 'won' | 'downgraded' | 'rockbottom' | 'died'
+//   rivalFirsts()    -> [{village, what: 'rung'|'seat', day}]  part B (w8)
+// A function that is not there reads null: the goal is unknown, never met.
+// pressure-rises also reads the HP lost by day (addHealth and hurtVillager
+// outside a fight, wrapped below, and the bearer across each fight from
+// combat telemetry) and the deadliest wave fought each day.
 // GARDEN_YIELD_SCALE (calibration only, scripts/garden-calibrate.js) sets
 // gardening.json yieldScale in the loaded copy. NEIGHBOURS_SETTLED=1
 // (calibration only) gives every neighbour a split deal so raids never stage.
@@ -29,7 +50,52 @@ const fs = require('fs');
 const path = require('path');
 const { loadGame, setupGame, quietLog, runDays, landingOf } = require('./sim-harness.js');
 
-const ARMS = ['none', 'skills', 'abilities', 'fed', 'nogarden', 'ordinarygarden'];
+// How the run ended, as the game says it (w5 2026-12-18): won is Game.won,
+// which the game sets when the run ends (table.js tableSettle: won only when
+// the chosen door was walked to its end; a downgraded or rock-bottom Table
+// ending is not a win). Nothing in the game writes state.won: the probe read
+// it until 2026-12-18, so every run it recorded read won false, Table wins
+// included. buildseek-probe.js reads the same.
+function runOutcome(G) {
+  const runEnd = (G.state && G.state.runEnd) || null;
+  return { over: !!G.over, won: !!G.won, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null };
+}
+const POLICY_ARMS = ['fightaverse', 'nofood'];
+const ARMS = ['none', 'skills', 'abilities', 'fed', 'nogarden', 'ordinarygarden'].concat(POLICY_ARMS);
+// Does this policy play this arm? The probe's own arms always; a policy arm
+// only when the policy object lists it in honorsArms.
+const honorsArm = (policy, arm) => !POLICY_ARMS.includes(arm) || ((policy && policy.honorsArms) || []).includes(arm);
+// What the game reports for the pressure goals (docs/PRESSURE-PROPOSAL.md F):
+// each named function's answer, or null when the game has none yet. The
+// waves fought come from the telemetry the game already writes (combat_start
+// carries the monster's wave).
+function readPressure(G, tel, hpLost) {
+  const call = (fn) => {
+    if (typeof G[fn] !== 'function') return null;
+    try { const r = G[fn](); return r == null ? null : JSON.parse(JSON.stringify(r)); }
+    catch (e) { console.warn('[goals-probe] ' + fn + ': ' + (e && e.message || e)); return null; }
+  };
+  // Waves fought (combat_start carries the monster's wave), in all and by
+  // day (the deadliest each day); the bearer's HP across each fight, by day.
+  const fought = {}, foughtByDay = {}, lostByDay = Object.assign({}, hpLost || {});
+  let open = null;
+  for (const e of tel || []) {
+    if (e.type === 'combat_start') {
+      if (e.wave != null) { fought[e.wave] = (fought[e.wave] || 0) + 1; foughtByDay[e.day] = Math.max(foughtByDay[e.day] || 0, e.wave); }
+      open = e.php != null ? e : null;
+    } else if (e.type === 'combat_end' && open) {
+      if (e.php != null && open.php > e.php) lostByDay[open.day] = (lostByDay[open.day] || 0) + (open.php - e.php);
+      open = null;
+    }
+  }
+  const dark = call('wentDark');
+  return {
+    waves: { arrivals: call('waveArrivals'), earlyCalls: call('earlyCalls'), fought, foughtByDay },
+    hpLostByDay: hpLost ? lostByDay : null,
+    dark: { wentDark: Array.isArray(dark) ? dark.length : null, road: call('runRoad'), tableWalks: call('tableWalkLog') },
+    rivals: { firsts: call('rivalFirsts') },
+  };
+}
 const FED_FLOOR = 2000; // fed arm: the pantry is kept at least this full (about two days of its measured draw)
 
 // Villagers' casts, by ability, from the telemetry the game writes when one
@@ -52,6 +118,7 @@ async function probe({ seed, policyName, days, arm }) {
   if (!ARMS.includes(arm)) throw Error('unknown arm ' + arm);
   const pmod = require(path.join(__dirname, 'policies', policyName + '.js'));
   const policy = pmod[policyName] || pmod;
+  if (!honorsArm(policy, arm)) throw Error('policy ' + policyName + ' does not play the ' + arm + ' arm (honorsArms)');
   const { Game: G, manifest: man } = await loadGame({ seed, fullTelemetry: true });
   await quietLog(() => setupGame(G, 'Columbus, Ohio'));
   // Where and when the run landed (SIM_LANDING=varied: goals-eval --landing).
@@ -123,6 +190,38 @@ async function probe({ seed, policyName, days, arm }) {
       return r;
     };
   }
+  // HP lost, by day (pressure-rises): the bearer's and residents' HP lost
+  // through addHealth and hurtVillager outside a fight (the outermost call
+  // only, so a route through both counts once), and the bearer's HP across
+  // each fight from combat telemetry (readPressure). A direct HP write
+  // elsewhere is not seen.
+  const hpLost = {};
+  let hpDepth = 0;
+  const noteLoss = (n) => { if (n > 0) { const d = G.state.scholar.day || 0; hpLost[d] = (hpLost[d] || 0) + n; } };
+  const ah = G.addHealth;
+  if (ah) G.addHealth = function (n) {
+    const fight = this.inCombat && this.inCombat();
+    const b = this.state.scholar.health || 0;
+    hpDepth++;
+    try { return ah.apply(this, arguments); }
+    finally { hpDepth--; if (hpDepth === 0 && !fight && n < 0) noteLoss(b - (this.state.scholar.health || 0)); }
+  };
+  const hv = G.hurtVillager;
+  if (hv) G.hurtVillager = function (vid) {
+    const id = vid === 'player' ? this.villagerId : vid, vh = (this.state.village || {}).health || {};
+    const isP = id === this.villagerId, had = isP || vh[id] !== undefined;
+    const b = isP ? (this.state.scholar.health || 0) : (vh[id] !== undefined ? vh[id] : 100);
+    hpDepth++;
+    try { return hv.apply(this, arguments); }
+    finally {
+      hpDepth--;
+      if (hpDepth === 0) {
+        const vh2 = (this.state.village || {}).health || {};
+        const a = isP ? (this.state.scholar.health || 0) : (vh2[id] !== undefined ? vh2[id] : (had ? 0 : b));
+        noteLoss(b - a);
+      }
+    }
+  };
   const taken = G.gardenHarvestTaken;
   G.gardenHarvestTaken = function () { A.gardenHarvestEvents++; return taken.apply(this, arguments); };
   const ua = G.useAbility;
@@ -215,9 +314,13 @@ async function probe({ seed, policyName, days, arm }) {
     }
     for (const a of (G.state.scholar.abilities || [])) { const id = a && (a.id || a); A.heldDays[id] = (A.heldDays[id] || 0) + 1; }
   };
+  // The policy hears which arm it is in on every call (ctx.arm): the
+  // harness gives the policy its own ctx (sim-harness runDays).
+  const tellArm = c => { if (c) c.arm = arm; };
   const wrapped = Object.assign({}, policy, {
-    upkeep(Gm, ctx) { applyArm(); const r = policy.upkeep ? policy.upkeep.call(policy, Gm, ctx) : undefined; applyArm(); return r; },
+    upkeep(Gm, ctx) { tellArm(ctx); applyArm(); const r = policy.upkeep ? policy.upkeep.call(policy, Gm, ctx) : undefined; applyArm(); return r; },
     daily(Gm, ctx) {
+      tellArm(ctx);
       applyArm();
       const r = policy.daily ? policy.daily.call(policy, Gm, ctx) : undefined;
       applyArm();
@@ -225,7 +328,7 @@ async function probe({ seed, policyName, days, arm }) {
       return r;
     },
   });
-  if (policy.setup) wrapped.setup = policy.setup.bind(policy);
+  if (policy.setup) wrapped.setup = function (Gm, c) { tellArm(c); return policy.setup.call(policy, Gm, c); };
   const ctx = {};
   A.startRoster = residents().length;
   try { if (wrapped.setup) wrapped.setup(G, ctx); } catch (e) { warn('setup', e); }
@@ -252,7 +355,7 @@ async function probe({ seed, policyName, days, arm }) {
   const heard = (() => { let n = 0; for (const list of Object.values(G.state.placeGains || {})) for (const r of (list || [])) if (r && r.who && r.who !== G.villagerId && r.heard) n++; return n; })();
   const out = {
     seed, policy: policyName, arm, days,
-    day: G.state.scholar.day, over: !!G.over, won: !!G.state.won,
+    day: G.state.scholar.day, over: runOutcome(G).over, won: runOutcome(G).won,
     alive, startRoster: A.startRoster, maxRoster: A.maxRoster, communityLost: alive === 0 || villageLost, aliveRaw, runEnd: runEnd ? (runEnd.reason + (runEnd.why ? ':' + runEnd.why : '')) : null,
     humanDeaths: human.length, deathCauses: count(e => e.type === 'death' && (e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player'), e => String(e.cause || '?')),
     hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays,
@@ -269,6 +372,7 @@ async function probe({ seed, policyName, days, arm }) {
     combat: count(e => e.type === 'combat_end', e => String(e.result)),
     playerUse: A.playerUse, playerUseFail: A.playerUseFail, heldDays: A.heldDays, npcHeldDays: A.npcHeldDays, npcUse: A.npcUse,
     told: A.told, heard, abilityDefs,
+    pressure: readPressure(G, tel, hpLost),
     villagers: Object.keys(A.present).map(vid => {
       const p = G.getPerson ? G.getPerson(vid) : null, pers = (p && p.personality) || {};
       const end = ablOf(vid);
@@ -288,4 +392,4 @@ if (require.main === module) {
     .then(out => { const s = JSON.stringify(out); if (process.env.OUT) fs.writeFileSync(process.env.OUT, s); else process.stdout.write(s + '\n'); })
     .catch(e => { console.error(e && e.stack || e); process.exit(1); });
 }
-module.exports = { probe, ARMS, npcUses };
+module.exports = { probe, runOutcome, ARMS, POLICY_ARMS, honorsArm, readPressure, npcUses };

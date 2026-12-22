@@ -11,7 +11,11 @@
 //     with nobody out there no one saw;
 //   - a malicious psycho (psychoViolenceTick): the urge adds up (the old
 //     chance a day) to the theft; the watch sees it or nobody does; the
-//     threat goes to the weakest, and the attack to the one threatened.
+//     threat goes to the weakest, and the attack to the one threatened;
+//   - the watch (w5 2026-12-18): who walked the night patrol stands it at
+//     dawn (v.nightWatch, onWatchIds) for the theft and the threat; the
+//     nightfall line says a watch is posted only if someone will stand it
+//     (watchPosted: a patrol at home, or the patrol lead).
 // Usage: node scripts/godpath/test-villager-loss-causes.js
 const K = require('./lib'), T = K.reporter('villager-loss-causes');
 
@@ -158,13 +162,18 @@ function wild(G, from, minD) {
     T.ok('the night line names the one on watch and who they saw', P.line.includes(P.wName + ', on watch, saw ' + P.pName), P.line);
     const bt = blind.crimes.find(c => c.type === 'theft');
     T.ok('no watch posted and nobody up: the theft is unseen and the line names nobody', bt && bt.seen === false && /nobody saw who/.test(blind.line) && !blind.line.includes(blind.pName), JSON.stringify({ bt, line: blind.line }));
-    // The real order (w6's finding, 2026-12-18): the night part's patrol
-    // resolves and its assignment is deleted (resolveAssignments) before the
-    // dawn that judges the night (advancePart -> endDay -> corruptionTick ->
-    // psychoViolenceTick). The urge is primed to the eve of the theft (day
-    // 49), then the clock runs for real through one part boundary with a
-    // patrol posted in the given part.
-    const nightRun = async (postPart) => {
+    // The real order (w6's finding, 2026-12-18): the night part resolves
+    // (resolveAssignments) before the dawn that judges the night
+    // (advancePart -> endDay -> corruptionTick -> psychoViolenceTick). Who
+    // walked the night patrol is kept (v.nightWatch) and is on watch at
+    // dawn. The urge is primed to the eve of the theft (day 49), then the
+    // clock runs for real from midday of day 49 to dawn of day 50.
+    //   night:    a patrol posted (standing) and walked;
+    //   lead:     no ask, the patrol lead walks it (taskLeads), the only
+    //             trace at dawn is who stood the watch;
+    //   none:     no ask and no lead: nobody walked;
+    //   away:     posted, but out on a trip of their own all night.
+    const nightRun = async (mode) => {
       const G = await fresh();
       const v = G.state.village;
       const [p, w] = npcs(G);
@@ -174,24 +183,32 @@ function wild(G, from, minD) {
       G.playerAtHaven = () => false;
       G.resolvePatrol = () => {}; // the watch walks; no monster in this case
       v.hungryDays = 0; v.corruption = {}; v.assignments = {}; v.sick = {}; v.away = {}; v.taskLeads = {};
+      (v.trust = v.trust || {})[w] = 60; // trusts you enough to take the ask
       for (const id of npcs(G)) { const vp = G.vpOf(id); vp.personality = Object.assign({}, vp.personality, { temperament: 'steady' }); }
       const s = G.state.scholar;
       G.dayPart = 0;
       for (let d = 1; d <= 49; d++) { s.day = d; G.psychoViolenceTick(); }
       const before = crimes.length;
-      // Day 49: the watch is posted in postPart; the parts run to dawn of day 50.
-      G.dayPart = postPart;
-      v.assignments[w] = { task: 'patrol' };
+      // From midday of day 49: the dawn check runs once a day, so nothing
+      // is judged before dawn of day 50. The watch is set for the night part.
+      G.dayPart = 1;
+      G.npcNodeTravel = () => {}; // trips of their own are the brain's; the case sets them
+      const post = () => { if (mode === 'lead') v.taskLeads.patrol = w; else if (mode !== 'none') v.assignments[w] = { task: 'patrol' }; };
+      const awayNow = () => (mode === 'away' ? { [w]: { purpose: 'forage', sinceDay: 49 } } : {});
       let guard = 0;
-      while (s.day === 49 && guard++ < 6) { v.hungryDays = 0; v.corruption = {}; v.sick = {}; v.away = {}; G.advancePart(); }
-      return { before, theft: crimes.find(c => c.type === 'theft') || null, day: s.day, watch: v.nightWatch || null, w };
+      while (s.day === 49 && guard++ < 6) { v.hungryDays = 0; v.corruption = {}; v.sick = {}; v.away = awayNow(); if (G.dayPart === 3) post(); G.advancePart(); }
+      return { before, theft: crimes.find(c => c.type === 'theft') || null, day: s.day, watch: v.nightWatch || null, w, asg: Object.keys(v.assignments) };
     };
-    const night = await nightRun(3);
+    const night = await nightRun('night');
     T.ok('real clock: no theft before the night of day 49', night.before === 0, JSON.stringify(night));
-    T.ok('real clock: the theft is judged at dawn of day 50, after the night patrol resolved', night.theft && night.theft.day === 50 && night.theft.part === 0, JSON.stringify(night));
-    T.ok('real clock: the patrol posted for the night is still on watch at dawn, and saw it', night.theft && night.theft.seen === true && night.watch && night.watch.ids.includes(night.w), JSON.stringify(night));
-    const morning = await nightRun(1);
-    T.ok('real clock: a patrol posted for midday was not up at night: the theft is unseen', morning.theft && morning.theft.day === 50 && morning.theft.seen === false, JSON.stringify(morning));
+    T.ok('real clock: the theft is judged at dawn of day 50, after the night part resolved', night.theft && night.theft.day === 50 && night.theft.part === 0, JSON.stringify(night));
+    T.ok('real clock: the patrol posted for the night walked it, and saw the theft', night.theft && night.theft.seen === true && night.watch && night.watch.ids.includes(night.w), JSON.stringify(night));
+    const lead = await nightRun('lead');
+    T.ok('real clock: the patrol lead walked the night with no ask: stood the watch, and saw the theft at dawn', lead.theft && lead.theft.day === 50 && lead.theft.seen === true && lead.watch && lead.watch.ids.includes(lead.w) && !lead.asg.includes(lead.w), JSON.stringify(lead));
+    const withdrawn = await nightRun('none');
+    T.ok('real clock: nobody walked the night: the theft is unseen', withdrawn.theft && withdrawn.theft.day === 50 && withdrawn.theft.seen === false && withdrawn.watch && withdrawn.watch.ids.length === 0, JSON.stringify(withdrawn));
+    const away = await nightRun('away');
+    T.ok('real clock: posted but out on a trip of their own all night: did not stand the watch, the theft is unseen', away.theft && away.theft.seen === false && away.watch && !away.watch.ids.includes(away.w), JSON.stringify(away));
     // Who else is up near the stores at night (nightWakers): fire, the sick and their carer, light sleepers.
     const W = await fresh();
     const wv = W.state.village, [wp, wa, wb, wc, wd] = npcs(W);
@@ -214,6 +231,63 @@ function wild(G, from, minD) {
     T.ok('the attack comes 7 + 20 urge days later (0.05 a day: day 92)', P.attackDay === 92, JSON.stringify(P));
     T.ok('the attack goes to the one they threatened', attack && attack.victim === P.x, JSON.stringify(attack));
     T.ok('the psycho\'s acts are the same whatever Math.random returns', same(psy), JSON.stringify(psy));
+    T.section('the watch at dawn and at nightfall: who walked it, who is home');
+    // The threat is judged at dawn too (psychoViolenceTick): whoever stood
+    // the night's watch is up and sees the psycho corner someone; one
+    // posted but away from home sees nothing.
+    const threatRun = async (mode) => {
+      const G = await fresh();
+      const v = G.state.village;
+      const [p, w, x] = npcs(G);
+      G.npcDark = (id) => (id === p ? { kind: 'malicious' } : null);
+      const crimes = [];
+      G.recordCrime = (type, o) => crimes.push({ type, victim: o.victim || null, seen: !!o.witnessed, day: G.state.scholar.day });
+      G.playerAtHaven = () => false;
+      v.hungryDays = 0; v.corruption = {}; v.sick = {}; v.away = {}; v.taskLeads = {};
+      v.health = v.health || {}; for (const id of npcs(G)) v.health[id] = 90;
+      v.health[x] = 20;
+      v._psychoState = { [p]: { stage: 1, lastActDay: -999 } };
+      const s = G.state.scholar;
+      G.dayPart = 0;
+      for (let d = 1; d <= 20 && !crimes.length; d++) {
+        s.day = d;
+        v.assignments = {}; v.away = {}; v.nightWatch = null;
+        if (mode === 'stood') v.nightWatch = { day: d - 1, ids: [w] };
+        if (mode === 'away') { v.assignments[w] = { task: 'patrol' }; v.away[w] = { purpose: 'forage', sinceDay: d }; }
+        G.psychoViolenceTick();
+      }
+      return crimes.find(c => c.type === 'threat') || null;
+    };
+    const tStood = await threatRun('stood'), tNone = await threatRun('none'), tAway = await threatRun('away');
+    T.ok('the threat at dawn is seen by whoever stood the night watch', tStood && tStood.seen === true, JSON.stringify(tStood));
+    T.ok('no watch stood: the threat at dawn is unseen (you were away)', tNone && tNone.seen === false, JSON.stringify(tNone));
+    T.ok('a patrol posted but away from home did not see the threat', tAway && tAway.seen === false, JSON.stringify(tAway));
+    // Nightfall: the line says a watch is posted only if someone will stand
+    // it (watchPosted): a posted patrol at home, or the patrol lead.
+    const POSTED = /Watches are posted|The watch takes the treeline|Someone feeds the fire without being asked|The night shift nods/;
+    const NONE = /No watches posted|No watches tonight|The fire burns lower than it should|The treeline is just a sound now/;
+    const nightfall = async (mode) => {
+      const G = await fresh();
+      const v = G.state.village;
+      const w = npcs(G)[0];
+      v.assignments = {}; v.taskLeads = {}; v.away = {};
+      (v.trust = v.trust || {})[w] = 60;
+      if (mode === 'posted' || mode === 'away') v.assignments[w] = { task: 'patrol' };
+      if (mode === 'lead') v.taskLeads.patrol = w;
+      G.dayPart = 2;
+      const lines = [];
+      const say0 = G.say;
+      G.say = function (m) { if (POSTED.test(String(m)) || NONE.test(String(m))) lines.push(String(m)); return say0.apply(this, arguments); };
+      // Trips of their own are the brain's (npcNodeTravel); here the case sets them.
+      G.npcNodeTravel = function () { v.away = mode === 'away' ? { [w]: { purpose: 'forage', sinceDay: G.state.scholar.day, duration: 9 } } : {}; };
+      G.advancePart();
+      return { part: G.dayPart, line: lines[0] || '', posted: G.watchPosted() };
+    };
+    const nfPosted = await nightfall('posted'), nfAway = await nightfall('away'), nfLead = await nightfall('lead'), nfNone = await nightfall('none');
+    T.ok('nightfall with a patrol posted at home: the watch is posted', nfPosted.part === 3 && POSTED.test(nfPosted.line), JSON.stringify(nfPosted));
+    T.ok('nightfall with the patroller out on a trip: no watch is posted', nfAway.part === 3 && NONE.test(nfAway.line) && nfAway.posted.length === 0, JSON.stringify(nfAway));
+    T.ok('nightfall with only the patrol lead: the lead stands the watch', nfLead.part === 3 && POSTED.test(nfLead.line), JSON.stringify(nfLead));
+    T.ok('nightfall with no patrol and no lead: no watch', nfNone.part === 3 && NONE.test(nfNone.line), JSON.stringify(nfNone));
   } catch (e) {
     console.error(e);
     T.ok('test ran without throwing', false, String(e && e.stack || e));

@@ -8,6 +8,7 @@
 //   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, amends, mediate, support, rally, confront, their request, a use-name)
 //   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName)
 //   - havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter, bigger bins (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); the Table (its seat, standing once the Table is set, and backing someone for it); a located titan (the war council, Haven's commitment, arming the allies, the chaos road)
+//   - havenShelterRow() -> {id, label, sub, ok, why}|null the shelter row: only while someone needs a bed (sleeping rough, walking here, asking to join, or every bed taken), naming them and the 10 wood, refused with the woodpile it has
 //   - havenGatherDo(id, arg) -> {ok, why}
 //   - havenTalk(vid) -> {ok}: opens the conversation (startConvo)
 //   - havenTalkState(vid) -> {active, name, line, last, choices} (convoUI)
@@ -21,10 +22,11 @@
 //   - adults_only: naming is a use-name for a living adult resident, through useNameAvailable and bestowUseName; there are no newborns (code: havenPersonActs 'usename')
 //   - doesnt_show: people show as Haven knows them (displayName), trust as the game's own bands (trustTone), never numbers (code: havenPeople)
 //   - table_never_gates_on_godhood: the seat is offered exactly when tablePreview says it is ready; nothing here reads godhood (code: havenGatherings table)
+//   - early_call_row: the exam calendar's early call (Steve 2026-12-18) is a standing row ('wave:call') shown only while waveEarlyCallOffer says it is open; choosing it runs callNextWaveEarly (code: havenGatherings, havenGatherDo 'wave')
 //   - standing_not_asked: the Table's seat and a located titan's verbs are standing rows at the fire, never an evening ask (Steve 2026-12-17: "It will get annoying if we ask them about the table every morning after it's available. Make it an option in haven once unlocked."); the classic keeps them in the Haven panel and the camp bar the same way (code: havenGatherings table, titan)
 // consumes:
 //   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
-//   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, reliefHuntPlan, aidRunnerPreview, monsterNoun, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo, storageBuildOffer, startStorageBuild
+//   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, reliefHuntPlan, aidRunnerPreview, monsterNoun, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo, storageBuildOffer, startStorageBuild, waveEarlyCallOffer, callNextWaveEarly
 //   - startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, npcMood, npcNeeds, trustTone, personActivityLine
 //   - hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink
 //   - callInArrears, forgiveArrears, repayAidDebt, aidRequestable, requestAid, renegotiateLink, bidForPrimacy, breakLink, leaguePool, drawLeaguePool, villageLinks, knowsVillage, proposeLink, proposeCovenant, proposeTrade, raidVillage, proposeAlliance, isAllied, feudPairs, foreignPolities, linkWith, sowFeud, aidVillage
@@ -503,6 +505,38 @@
     },
 
     // ---- the whole fire ----
+    // The shelter row: null while there are beds to spare and nobody waits
+    // on one. Otherwise who needs the roof (sleeping rough, walking here,
+    // asking to join, or the next to come), what it takes (10 wood, from the
+    // woodpile first, then the pack: membership.js buildShelter) and, short
+    // of the wood, why not. The sub keeps "used/cap housed" first.
+    havenShelterRow() {
+      const G = this, v = G.state.village || {};
+      const gs = G.growthStatus ? G.growthStatus() : null;
+      if (!gs) return null;
+      const m = G.mshipState ? G.mshipState() : {};
+      const walking = (m.arrivals || []).filter(a => a && a.status === 'accepted');
+      const asking = m.applications || [];
+      const over = gs.used - gs.housing;
+      const free = gs.housing - gs.used - walking.length;
+      let who = '';
+      const name = a => a.name || 'someone';
+      const more = (list, verb) => `${name(list[0])}${list.length > 1 ? ` and ${list.length - 1} more` : ''} ${verb}`;
+      if (over > 0) who = `${over} sleep${over === 1 ? 's' : ''} rough; it frays trust`;
+      else if (walking.length && free < 0) who = `${more(walking, walking.length > 1 ? 'are walking here' : 'is walking here')}, no bed for them`;
+      else if (asking.length && free < asking.length) who = `${more(asking, asking.length > 1 ? 'ask to join' : 'asks to join')}, ${free > 0 ? `room for ${free}` : 'no bed for them'}`;
+      else if (free <= 0) who = 'every bed taken; the next to join sleeps rough';
+      else return null;
+      let pack = 0;
+      try { for (const it of (G.state.scholar.inventory || [])) if (it.itemId === 'wood' || it.id === 'wood') { pack = it.units || 0; break; } } catch (e) { console.warn('[havenLife] shelter wood', e && e.message); }
+      let home = false;
+      try { home = G.playerAtHaven ? !!G.playerAtHaven() : false; } catch (e) { console.warn('[havenLife] shelter home', e && e.message); }
+      const pile = home ? Math.max(0, v.wood || 0) : 0, ok = pile + pack >= 10;
+      const sub = `${gs.used}/${gs.housing} housed · ${who}`;
+      return { id: 'shelter', label: 'Raise a shelter: beds for 2, 10 wood', sub, ok,
+        // refused, the row still says who needs the bed (the card shows why, not sub)
+        why: ok ? '' : `${sub}; the woodpile has ${pile}${pack ? `, your pack ${pack},` : ''} of the 10 wood` };
+    },
     havenGatherings() {
       const G = this, out = [];
       // THE TABLE SEAT (Steve 2026-10-14): an option at Haven once the table
@@ -519,6 +553,23 @@
           out.push({ id: 'table:seat', group: 'table', label: 'Take your seat at the Table', sub, ok: !!tp.ready, why: tp.why || '' });
         }
       } catch (e) { console.warn('[havenLife] table', e && e.message); }
+      // THE EARLY CALL (exam calendar, Steve 2026-12-18): once Haven has
+      // mastered its top wave, the next one can be called early, for
+      // bigger prizes and the audience (waveLedger.js waveEarlyCallOffer /
+      // callNextWaveEarly). A standing row like the seat: shown only while
+      // the call is open, never asked.
+      try {
+        const o = G.waveEarlyCallOffer ? G.waveEarlyCallOffer() : null;
+        if (o && o.ok) {
+          const ord = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'][o.next] || ('wave ' + o.next);
+          // Both sides before the one press (w13's busy-work audit): the
+          // price from the wave's real roster, then the prize.
+          const pr = o.price || { kinds: 0, known: [] };
+          const who = pr.known.length ? ` (${pr.known.slice(0, 2).join(', ')}${pr.known.length > 2 ? '…' : ''})` : '';
+          const price = pr.kinds ? `${pr.kinds} new kind${pr.kinds === 1 ? '' : 's'}${who} ${pr.kinds === 1 ? 'hunts' : 'hunt'} from tonight` : 'the next act airs tonight';
+          out.push({ id: 'wave:call', group: 'wave', label: `Call the ${ord} draft early`, sub: `Price: ${price}, ${o.inDays} days early (due day ${o.dueDay}). Prize: its headliner ×2, the audience`, ok: true });
+        }
+      } catch (e) { console.warn('[havenLife] early call', e && e.message); }
       // TITANS: the war council, Haven's commitment, arming the allies, the
       // chaos road (titans.js titanSelfActions; the classic camp bar's verbs).
       try {
@@ -536,10 +587,13 @@
         }
         if ((G.graves ? G.graves() : []).length) out.push({ id: 'markers', label: 'Look at the grave markers', sub: 'Who lies by the fire', ok: true });
       } catch (e) { console.warn('[havenLife] graves', e && e.message); }
-      try {
-        const gs = G.growthStatus ? G.growthStatus() : null;
-        out.push({ id: 'shelter', label: 'Build shelter (+2, 10 wood)', sub: gs ? `${gs.used}/${gs.housing} housed` : '', ok: true });
-      } catch (e) { console.warn('[havenLife] shelter', e && e.message); }
+      // A SHELTER WHEN THE ROOF IS A QUESTION (w13 2026-12-18; audit item 7:
+      // the row stood every evening with one answer, and failed silently
+      // without the wood). It shows when a person needs the bed: someone
+      // sleeping rough, someone walking here or asking to join with no bed
+      // for them, or every bed taken. It names them, and says the wood it
+      // takes (havenShelterRow).
+      try { const row = G.havenShelterRow ? G.havenShelterRow() : null; if (row) out.push(row); } catch (e) { console.warn('[havenLife] shelter', e && e.message); }
       // BIGGER BINS (foodStore.js storageBuildOffer, 2026-12-17): Haven's
       // people build the storage, at the cost of their hands' time.
       try {
@@ -698,6 +752,7 @@
       if (k === 'back') { const r = G.tableFacilitate(a, b); return { ok: !(r && r.ok === false), result: r }; }
       if (k === 'table') { const r = G.tableOfferSeatTaker ? G.tableOfferSeatTaker() : G.tableTakeSeat(); if (r && !r.ok && r.msg) G.say(r.msg); return { ok: !(r && r.ok === false), result: r }; }
       if (k === 'titan') { const r = G.titanSelfDo(id); return { ok: !(r && r.ok === false), result: r }; }
+      if (k === 'wave') { const r = G.callNextWaveEarly(); if (r && !r.ok && r.why) G.say(r.why); return { ok: !!(r && r.ok), result: r }; }
       const said = r => ({ ok: !(r == null || r === false || (r && r.ok === false)), result: r });
       if (k === 'arrears') return said(G.callInArrears(a));
       if (k === 'forgive') return said(G.forgiveArrears(a));
