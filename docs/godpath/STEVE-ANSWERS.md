@@ -1357,3 +1357,25 @@ The wording of the option is the lead's; the choice is Steve's.
   the seat, so a wave answered by a deed would count as met there too.
 - No threshold or bar moves to make it pass; points per deed are set by sim on
   non-goal seeds.
+
+## Haven's fire: warm work needs it, never tedious (2026-12-21)
+
+Steve, verbatim, answering the lead's question on w11's fire audit (option
+"Warm work needs the fire": the hearth burns from the woodpile then stash
+logs; when it is cold, Haven's cooking, smoking and rendering stop, creek
+water is not boiled and the hall sleeps cold; talk and gatherings stay):
+
+> "Warm work needs it but don't let this get tedious. We don't want this game
+> to feel like a grind. Are villagers properly learning about all the
+> different types of crafting and other skills?"
+
+### What follows directly
+
+- Form A is chosen: Haven's warm work (the counter's fire work, the boiling,
+  the hall's warmth on a cold night) runs on the hearth's fuel.
+- It must not be tedious: villagers keep the fire by their own paths, so a
+  player who leads Haven sensibly never presses anything to keep it lit. A cold
+  hearth is a consequence of real choices (hands sent elsewhere, a long
+  muster), never a chore. Busy presses must fall, measured.
+- His question, to be answered from an audit, not from memory: are villagers
+  properly learning every kind of crafting and the other skills?
