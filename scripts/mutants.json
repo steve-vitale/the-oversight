@@ -13602,6 +13602,32 @@
      "cmd": "scripts/test-playloop-people-reread.js"
     }
    ]
+  },
+  {
+   "id": "instruments-capable-table-reads-acts",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (Table-effects gain check): reading a Table answer never runs an act (a Defiant tribute, a Relay button): computed effects are read only on the pure-rule paths",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (!readsComputed(T.path)) return null;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-table-rules-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (Table-effects gain check): computed answers that are pure rules over the beat (the Indispensable cage check) are still read",
+   "file": "scripts/policies/capable.js",
+   "find": "process.env.CAPABLE_READ_EFFECTS === 'acts' || RULE_PATHS.indexOf(path) >= 0",
+   "replace": "process.env.CAPABLE_READ_EFFECTS === 'acts'",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
   }
  ]
 }

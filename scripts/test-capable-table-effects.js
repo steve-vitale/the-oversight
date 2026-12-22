@@ -59,6 +59,31 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
   ok('Beloved 2 under its bar: "the quiet ones" (+3) over "the headliner" (+1)', be.pick === 'beat:quiet', JSON.stringify(be.scored));
   const be0 = at('beloved', 2, -2, '0');
   ok('control (words only): keeps the slot for the headliner', be0.pick === 'beat:keep', JSON.stringify(be0.scored));
+  // Rules, not acts (2026-12-21): the Defiant's "A full harvest" answer
+  // ships a real tribute from the pantry when run. Reading it must not run
+  // it: the answer is unread (an act) and the pantry is untouched. The
+  // control CAPABLE_READ_EFFECTS=acts is the reading that ran it.
+  const tribute = (env) => {
+    Game.tableStartPath('defiant');
+    const T = Game.tableState();
+    T.branch = 'light'; T.beat = 0; T.meters = {};
+    const v = Game.state.village;
+    v.pantry = [{ id: 'grain', name: 'grain', kcalEach: 1000, units: 25 }];
+    Game.tableRunBeat();
+    const tc = Game.state.scholar.tableChoices || {};
+    const ctx = {};
+    withEnv('CAPABLE_READ_EFFECTS', env, () => (tc.options || []).forEach(o => CAP.scoreTableOption(Game, o, Game.tableState(), tc.prompt, ctx)));
+    return { ids: (tc.options || []).map(o => o.id), units: (v.pantry[0] || {}).units | 0, ctx };
+  };
+  const tr = tribute(null);
+  ok('Defiant tribute beat: reading the answers ships nothing (pantry 25 units kept)', tr.ids.indexOf('beat:harvest') >= 0 && tr.units === 25, JSON.stringify(tr));
+  const ta = tribute('acts');
+  ok('control CAPABLE_READ_EFFECTS=acts: the reading itself ships the tribute', ta.units < 25, JSON.stringify(ta));
+  // The Indispensable's answers are computed (the cage check) but pure rules
+  // over the beat: still read. Its leverage door is the most common miss.
+  const ix = at('indispensable', 1, -2);
+  ok('Indispensable computed cage rules are still read', (ix.ctx.capTableEffectRead | 0) >= 2, JSON.stringify(ix.scored));
+  ok('the act paths are named: Defiant and Relay are not read as rules', CAP.RULE_PATHS.indexOf('defiant') < 0 && CAP.RULE_PATHS.indexOf('relay') < 0);
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

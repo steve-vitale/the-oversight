@@ -1309,6 +1309,21 @@ function watchBeatRules(Game) {
   };
   Game._capBeatRulesWrapped = true;
 }
+// RULES, NOT ACTS (w6 2026-12-21, gain check on 73001-73016): some answers
+// are not printed rules over the beat's meters but acts on the world. A Relay
+// answer pushes the switchboard button (probe, deepen: real backfires, real
+// grounding, real rolls). A Defiant answer names a person who leaves, or
+// ships a real tribute from the pantry. Running those to "read" them did
+// them, unasked: two averse relay runs were quarantined after three backfires
+// the bot never pressed. A player who has sat before knows a rule (the
+// audience turns at -3) but cannot know an act's result without doing it.
+// A plain-object effect is read on any path. A computed effect is read only on
+// the paths whose computed effects are pure rules over the beat (checked by
+// reading each path's source: they write only the beat copy). On any other
+// path the answer is unread and falls back to the words.
+// CAPABLE_READ_EFFECTS=acts restores the reading that ran them (the control).
+const RULE_PATHS = ['feared', 'beloved', 'witness', 'indispensable', 'assimilated', 'storm'];
+function readsComputed(path) { return process.env.CAPABLE_READ_EFFECTS === 'acts' || RULE_PATHS.indexOf(path) >= 0; }
 function answerEffect(Game, o, T) {
   const R = Game && Game._capBeatRules;
   const id = String(o.id || '');
@@ -1316,7 +1331,10 @@ function answerEffect(Game, o, T) {
   const ch = R.list.find(c => c && 'beat:' + c.id === id);
   if (!ch || ch.effects == null) return null;
   let eff = ch.effects;
-  if (typeof eff === 'function') eff = eff.call(Game, JSON.parse(JSON.stringify(T)));
+  if (typeof eff === 'function') {
+    if (!readsComputed(T.path)) return null;
+    eff = eff.call(Game, JSON.parse(JSON.stringify(T)));
+  }
   eff = Object.assign({}, eff || {});
   if (T.abilMods) for (const k of Object.keys(eff)) if (typeof eff[k] === 'number' && eff[k] > 0 && T.abilMods[k + 'Mult']) eff[k] = Math.max(0, Math.floor(eff[k] * T.abilMods[k + 'Mult']));
   return eff;
@@ -2085,4 +2103,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
