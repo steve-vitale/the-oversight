@@ -95,3 +95,43 @@ and per-run rows:
 - field presses.
 
 Raw output stays on D:.
+
+## Extension to 64 pairs (seeds 9301-9364; Lead Q2 (a), 2026-12-21)
+
+Seeds 9333-9364 use the same trees, the same probe and the same settings as the
+first 32.
+
+| | capable A | capable B | playloop A | playloop B |
+|---|---|---|---|---|
+| villages lost | 20 | 21 | 18 | 20 |
+| wins | 1 | 1 | 11 | 7 |
+| mean end day | 85.6 | 84.6 | 117.9 | 117.9 |
+| plots armed | 182 | 152 | 222 | 192 |
+| expired by the clock (all against the player in B) | 83 | 57 | 109 | 82 |
+| stood down (nerve) | 0 | 8 | 0 | 8 |
+| lure refusals | 0 | 92 | 0 | 120 |
+| moot cases | 100 | 85 | 109 | 94 |
+| acquitted | 85 | 66 | 82 | 66 |
+| convicted | 14 | 18 | 27 | 28 |
+| repeat acquittals of the same accused | 31 | 15 | 22 | 10 |
+| ambush deaths | 10 | 11 | 18 | 17 |
+| "Ready" presses (that changed the hand) | 0 | 0 | 1741 (8) | 83 (83) |
+
+No villager plot expired by the clock in B.
+
+**Paired outcomes**
+
+- Lost-only pairs: capable 2 before / 3 after; playloop 3 / 5. Sign p is 1.0 and 0.73.
+- End-day difference: capable -0.98 (90% interval -2.6 to +0.6); playloop -0.08 (-5.1 to +5.0).
+
+**Playloop wins fell from 11 to 7.** Discordant pairs: 5 won only before, 1 won
+only after (sign p 0.22). In the six discordant seeds:
+
+- 9338: the plots are identical in both arms. The ready fix is the only difference, because the sling now really comes to hand.
+- 9309 and 9301: the ready presses differ.
+- 9312 and 9345: plots diverge, with no ready presses in either arm.
+- 9328: won only after, with plots diverging.
+
+Two causes are involved, and the effect is not significant on 64 pairs. I made no
+change. Taste question for Steve: is the play bot's Table win sensitive to
+holding a sling in hand rather than a blade?
