@@ -1,0 +1,260 @@
+{
+ "height": 736,
+ "seed": 4242,
+ "choice": "refuse",
+ "prep": {
+  "village": {
+   "id": "village_0",
+   "name": "Emberhold"
+  },
+  "demand": {
+   "villageId": "village_0",
+   "name": "Emberhold",
+   "kcal": 4800,
+   "day": 1,
+   "until": 4,
+   "answered": null
+  },
+  "key": "scattering-save-v1-gen_3uowwtn-1797902047623",
+  "rivalStage": 3,
+  "havenPeak": 0
+ },
+ "trace": [
+  {
+   "label": "dawn",
+   "screen": "dawn",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "ask": null,
+   "controls": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "pl=other",
+     "text": "Another way (1/3)",
+     "disabled": false
+    },
+    {
+     "data": "plKind=forage",
+     "text": "Forage What grows",
+     "disabled": false
+    },
+    {
+     "data": "plKind=hunt",
+     "text": "Hunt What runs",
+     "disabled": false
+    },
+    {
+     "data": "plKind=explore",
+     "text": "Explore Nothing known",
+     "disabled": true
+    },
+    {
+     "data": "plKind=visit",
+     "text": "Visit Emberhold",
+     "disabled": false
+    },
+    {
+     "data": "pl=setout",
+     "text": "Set out",
+     "disabled": false
+    },
+    {
+     "data": "pl=stay",
+     "text": "Stay and tend Haven",
+     "disabled": false
+    }
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "evening tribute card",
+   "screen": "evening",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "ask": {
+    "id": "tribute:village_0",
+    "text": "A rival's envoy Emberhold ranks above Haven now and wants ~4,800 kcal a week. Pay it Send them home They will remember it Not now",
+    "rect": {
+     "y": 269.96875,
+     "bottom": 555.46875,
+     "h": 285.5
+    }
+   },
+   "controls": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plhAsk=tribute:village_0,c=pay",
+     "text": "Pay it",
+     "disabled": false
+    },
+    {
+     "data": "plhAsk=tribute:village_0,c=refuse",
+     "text": "Send them home They will remember it",
+     "disabled": false
+    },
+    {
+     "data": "plhLater=tribute:village_0",
+     "text": "Not now",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "after refuse",
+   "screen": "evening",
+   "viewport": [
+    390,
+    736
+   ],
+   "scroll": [
+    0,
+    0,
+    736
+   ],
+   "ask": null,
+   "controls": [
+    {
+     "data": "pl=menu",
+     "text": "",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Forage,cx=6,cy=6",
+     "text": "Forage Gather what grows",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Clear brush (a while),cx=6,cy=6",
+     "text": "Clear brush A while",
+     "disabled": false
+    },
+    {
+     "data": "plAct=Garden,cx=4,cy=0",
+     "text": "Garden",
+     "disabled": false
+    },
+    {
+     "data": "plh=list",
+     "text": "Haven's people 11 at the fire · talk, help, the fire's business",
+     "disabled": false
+    },
+    {
+     "data": "pl=again",
+     "text": "Set out again",
+     "disabled": false
+    },
+    {
+     "data": "pl=fire",
+     "text": "Go to the fire",
+     "disabled": false
+    }
+   ],
+   "phone": {
+    "touch": 5,
+    "coarse": true,
+    "hover": false
+   }
+  }
+ ],
+ "taps": [
+  "button[data-load=\"scattering-save-v1-gen_3uowwtn-1797902047623\"]",
+  "[data-sheetbtn]",
+  "[data-pl-kind=\"forage\"]",
+  "[data-pl=\"setout\"]",
+  "[data-pl=\"home\"]",
+  ".pl-ask[data-ask=\"tribute:village_0\"] [data-c=\"refuse\"]"
+ ],
+ "after": {
+  "answered": "refuse",
+  "stores": 107250,
+  "intent": 0.3,
+  "theirs": 22686,
+  "stillAsked": false,
+  "touches": [
+   {
+    "trusted": true,
+    "x": 195,
+    "y": 520.71875,
+    "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_3uowwtn-1797902047623\">Continue</button>"
+   },
+   {
+    "trusted": true,
+    "x": 195,
+    "y": 453.140625,
+    "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark stopped bothering you days ag"
+   },
+   {
+    "trusted": true,
+    "x": 105,
+    "y": 452,
+    "control": "<button type=\"button\" class=\"pl-kind on\" data-pl-kind=\"forage\" aria-pressed=\"true\">\n        <svg width=\"22\" height=\"22\" "
+   },
+   {
+    "trusted": true,
+    "x": 195,
+    "y": 637,
+    "control": "<button type=\"button\" class=\"pl-primary\" data-pl=\"setout\">Set out</button>"
+   },
+   {
+    "trusted": true,
+    "x": 326.53125,
+    "y": 692,
+    "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"home\">Head home</button>"
+   },
+   {
+    "trusted": true,
+    "x": 195,
+    "y": 457.46875,
+    "control": "<button type=\"button\" class=\"pl-choice\" data-plh-ask=\"tribute:village_0\" data-c=\"refuse\"><span>Send them home</span><sma"
+   }
+  ],
+  "before": {
+   "stores": 107250,
+   "intent": 0,
+   "theirs": 22686
+  }
+ },
+ "errors": [],
+ "failure": null
+}
