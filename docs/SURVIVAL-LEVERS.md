@@ -101,8 +101,9 @@ Measured on seeds 62001-62016, base ae4c4ad5d4 against 2d311a4a7d:
 
 Before, a cold night was counted only in a cold season. Now any cold night
 counts, though all of them fell in a cold season. No cold night came from
-an ordinary day. No survival gain or loss is claimed on 16 seeds. Not tuned:
-musterKeepDays decides how long a shut muster runs warm.
+an ordinary day. No survival gain or loss is claimed on 16 seeds. musterKeepDays at 10
+instead of 6 moved capable's cold nights only from 108 to 105, because the
+shut stretches last weeks. It stays at 6.
 
 
 

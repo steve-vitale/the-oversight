@@ -123,8 +123,11 @@ scatters here. Sixteen seeds cannot tell a small effect from divergence.
   raised famine or loss. It did not raise them here, and the only cold
   nights trace to a long muster, a cause the lead names as a real choice.
   So nothing was tuned on these panels.
-- **Open question for the lead:** whether a mustered Haven should lay in
-  more wood while the yard is open (`musterKeepDays`).
+- **musterKeepDays was tried at 10 against 6** (capable, 90 days, the same
+  16 seeds, tree candK). Cold nights went 108 to 105, upkeep worker-days
+  0.36 to 0.37 a day, and losses were unchanged. The shut stretches last
+  weeks, so a few more days laid in barely reach them. It stays at 6.
+  `panel90.json.gz` holds A and B; the K runs stay in scratch.
 
 ## Phone pass, trusted touch, 390x736 and 390x844 (`phone/`)
 
