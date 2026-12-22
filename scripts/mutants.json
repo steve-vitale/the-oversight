@@ -11358,8 +11358,8 @@
    "area": "food",
    "why": "working the ground leaves ground you know to avoid alone",
    "file": "src/js/fieldChoices.js",
-   "find": "const q = patches().find(p => !Object.keys(p.avoid).length);",
-   "replace": "const q = patches()[0];",
+   "find": "const q = patches().find(p => !Object.keys(p.avoid).length && (!known || Object.keys(p.names).length));",
+   "replace": "const q = patches().find(p => !known || Object.keys(p.names).length);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"
