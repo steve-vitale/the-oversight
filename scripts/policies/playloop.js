@@ -34,7 +34,7 @@
 //          is here (the pack sheet's Drink)
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
-const { capable, chooseOffers, scoreTableOption, capableTalk, heldReadsWinning, wearKeepsakes, kcalFiled } = require('./capable');
+const { capable, chooseOffers, scoreTableOption, watchBeatRules, capableTalk, heldReadsWinning, wearKeepsakes, kcalFiled } = require('./capable');
 const { priceReady: tablePriceReady } = require('./table-judgment');
 const FB = require('../lib/fight-choice-bot');
 const { counterPlay, workWater, releaseAsks } = require('./competent');
@@ -2152,7 +2152,7 @@ const playloop = {
   // The probe arms this policy plays itself (goals-probe.js POLICY_ARMS):
   // fightaverse, read from ctx.arm (averse, above).
   honorsArms: ['fightaverse'],
-  setup(Game, ctx) { playloop.lastCtx = ctx; },
+  setup(Game, ctx) { playloop.lastCtx = ctx; watchBeatRules(Game); },
   upkeep(Game, ctx) {
     const P = surface(Game);
     try {

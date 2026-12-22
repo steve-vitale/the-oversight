@@ -13524,6 +13524,58 @@
      "cmd": "scripts/test-capable-capstone-work.js"
     }
    ]
+  },
+  {
+   "id": "instruments-capable-table-effect-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (w5's r4 Table oracle; the lead's call (b)): a Table beat answer is judged by its effect on the main meter, read from the rules",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (et != null) { if (ctx) bump(ctx, 'capTableEffectRead'); return sc + et; }",
+   "replace": "  // (effect not read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-table-spends-at-bar",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (w5's r4 Table oracle; the lead's call (b)): at or over the bar, an answer that would drop the main meter under it is never taken",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (st.have >= st.bar) return after < st.bar ? -20 : 4 + d;",
+   "replace": "  if (st.have >= st.bar) return 4 + d;",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-table-under-bar-flat",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (w5's r4 Table oracle; the lead's call (b)): under the bar, the answer that raises the main meter most",
+   "file": "scripts/policies/capable.js",
+   "find": "  return 3 * d + (after >= st.bar ? 6 : 0);",
+   "replace": "  return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-table-rules-unwatched",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (w5's r4 Table oracle; the lead's call (b)): capable keeps the list the game builds for the beat screen, to read its rules",
+   "file": "scripts/policies/capable.js",
+   "find": "  const orig = Game.tableBeatChoices;\n  Game.tableBeatChoices = function (beat, T) {",
+   "replace": "  const orig = Game.tableBeatChoices;\n  Game._capBeatRulesUnused = function (beat, T) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
   }
  ]
 }
