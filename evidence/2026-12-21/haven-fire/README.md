@@ -173,3 +173,27 @@ Mutants:
 - 15 new `hh-*` mutants (area food), all killed by test-haven-hearth.
 - `hw-all-hands` and `hf-fires-pile-only` were moved to the rewritten lines;
   both are killed.
+
+## goals-eval (`goals-eval.log.gz`)
+
+Run as `goals-eval.js --par 3` on the merged head c5cfc0cf3e (varied
+landing, goal seeds as the tool runs them; nothing tuned on them).
+
+**No confirmed slip.** Two goals were missed on the screen and met in the
+baseline; neither is confirmed:
+- **food-limits (playloop):** met on the 64 confirmation seeds, in 73.8% of
+  resamples.
+- **food-solution-power (playloop):** missed on the confirmation seeds, as
+  the confirmation baseline also misses it.
+
+`run-length` (capable) is met.
+
+## quick
+
+**561 passed, 3 failed.** The three are the stale proofs:
+- measurement-proof-update
+- measurement-workflow
+- phone-frame-proof
+
+These need balance-proof-update.js and phone-frame-proof-update.js, which
+this lane does not run.
