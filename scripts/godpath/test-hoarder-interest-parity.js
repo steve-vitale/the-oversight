@@ -80,7 +80,16 @@ try{G.endDay();}finally{BA.dayTick=original;G.seasonFoodFactor=_lean;G.villageUp
  T.ok('the card\'s ceiling is the cap ('+ceil+')',near(ceil,rateAt(20))&&near(ceil,0.1));
  T.ok('the card\'s threshold is the payout\'s ('+thr+')',thr===1000);
  T.ok('the card no longer claims a flat 5% or a level-up rate',!/\b5% per day/.test(d)&&!Object.values(def.deepening||{}).some(x=>/^[\d.]+% per day/.test(x)));
- fresh();held(['hoarders_interest']);BA.onDayTick(G);
- T.ok('and the real payout with one miser ability is the card\'s alone rate',G.pantryKcal()===10000+Math.round(10000*alone)); }
+ fresh();held(['hoarders_interest']);
+ // ONE MISER ABILITY, MADE SURE (w10 2026-12-21): the bearer newRun draws can know a miser skill-lane
+ // ability through their skills (thief): on the merge of agent/w10-moot-memory with 26df60ce5b the
+ // second fresh() bearer (gen_1gi80kh) knew thief, so two miser abilities paid 3.75%. Each tree alone
+ // drew a bearer without one. The fixture holds the bearer's miser lanes out; the assertion is unchanged.
+ const _sl=G.skillLaneEntries;G.skillLaneEntries=function(){return _sl.call(this).filter(e=>{const d=G.data.abilities.find(a=>a.id===e.id);return !(d&&(d.path==='miser'||d.alsoPath==='miser'));});};
+ try{
+ T.ok('the holder holds exactly one miser ability',G.ownedAbilityIds().filter(id=>{const d=G.data.abilities.find(a=>a.id===id);return d&&(d.path==='miser'||d.alsoPath==='miser');}).length===1);
+ BA.onDayTick(G);
+ T.ok('and the real payout with one miser ability is the card\'s alone rate',G.pantryKcal()===10000+Math.round(10000*alone),String(G.pantryKcal()));
+ }finally{G.skillLaneEntries=_sl;} }
  T.done();
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});
