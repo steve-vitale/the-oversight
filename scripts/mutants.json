@@ -13358,6 +13358,40 @@
      "cmd": "scripts/godpath/test-late-war-deeds.js"
     }
    ]
+  },
+  {
+   "id": "latewar-crisis-shelter-gone",
+   "area": "table",
+   "why": "holding the shelter through a wave-4/5 crisis while the muster holds is a deed",
+   "edits": [
+    {
+     "file": "src/js/comms.js",
+     "find": "if (cw >= 4 && !lost && vm.shelterMustered && this.lateWarNote) {",
+     "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
+  },
+  {
+   "id": "latewar-crisis-shelter-ignores-loss",
+   "area": "table",
+   "why": "came through it means nobody was lost",
+   "edits": [
+    {
+     "file": "src/js/comms.js",
+     "find": "if (cw >= 4 && !lost && vm.shelterMustered && this.lateWarNote) {",
+     "replace": "if (cw >= 4 && vm.shelterMustered && this.lateWarNote) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-late-war-deeds.js"
+    }
+   ]
   }
  ]
 }

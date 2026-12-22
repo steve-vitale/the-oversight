@@ -182,7 +182,8 @@
       // LATE-WAR DEED (Steve 2026-12-19, "Yes, deeds count"): the ones who
       // held the shelter through a wave-4/5 muster until the treeline went
       // quiet. A stand-down (shelterStandDown) is not this; it earns nothing.
-      const heldIn = (() => { try { return this.shelteredVillagers(); } catch (e) { console.warn('[shelter] held in', e && e.message); return []; } })();
+      // The muster's crews out on today's yard work (musterOut) held it too.
+      const heldIn = (() => { try { const r = v.roster || []; return Array.from(new Set(this.shelteredVillagers().concat(Object.keys(v.musterOut || {}).filter(id => r.includes(id))))); } catch (e) { console.warn('[shelter] held in', e && e.message); return []; } })();
       try { this.shelterAllClear(); } catch (e) {}
       const mw = (v.shelterMustered && v.shelterMustered.wave) | 0;
       if (mw >= 4 && typeof this.lateWarNote === 'function') {

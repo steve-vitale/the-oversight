@@ -59,6 +59,28 @@ const K = require('./lib'), T = K.reporter('late-war-deeds');
   G.shelterMusterCheck();
   T.ok('control: a stand-down is not holding the shelter', deeds('sheltered').length === 0, JSON.stringify(deeds()));
 
+  // ---------- held the shelter through a crisis while the muster holds ----------
+  // In play the muster can hold to the end of a run (its threat keeps hunting
+  // the treeline); the crisis at the door ending is when they came through it.
+  v = fresh();
+  G.spawnWorldMonster(byWave(4), v.px ?? 4, v.py ?? 4, {});
+  G.shelterMusterCheck();
+  const inside2 = G.shelteredVillagers();
+  G.raiseAidCrisis('Something at the door', 4);
+  G.resolveAidCrisis('moved-on');
+  T.ok('the door goes quiet while the muster holds: everyone inside held the shelter', !!v.shelterMustered && inside2.length >= 2 && inside2.every(id => deeds('sheltered').some(d => d.who === id && d.wave === 4)), JSON.stringify(deeds()));
+  v = fresh();
+  G.spawnWorldMonster(byWave(4), v.px ?? 4, v.py ?? 4, {});
+  G.shelterMusterCheck();
+  G.raiseAidCrisis('Something at the door', 4);
+  { const gone = G.shelteredVillagers()[0]; G.vpOf(gone).dead = true; v.roster = v.roster.filter(id => id !== gone); }
+  G.resolveAidCrisis('moved-on');
+  T.ok('control: someone was lost, so nobody "came through" it', deeds('sheltered').length === 0, JSON.stringify(deeds()));
+  v = fresh();
+  G.raiseAidCrisis('Something at the door', 4);
+  G.resolveAidCrisis('moved-on');
+  T.ok('control: no muster, no one held the shelter', deeds('sheltered').length === 0, JSON.stringify(deeds()));
+
   // ---------- ran for help and came back; the late war answered ----------
   function linked(trust) {
     const ovs = G.state.otherVillages || [];

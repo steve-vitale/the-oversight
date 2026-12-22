@@ -217,6 +217,20 @@
           });
           var killed = ((this.state.waveKillLog) || []).some(function (e) { return e && (e.w | 0) >= 4 && (e.d | 0) >= (crisis.sinceDay | 0); });
           if (cw >= 4 && answeredBy && !lost && !killed) this.lateWarAnswer(answeredBy, cw, { name: crisis.name, raid: !!crisis.raiders });
+          // Held the shelter through it: the wave-4/5 thing at the door went
+          // away while Haven stayed inside, mustered, and nobody was lost.
+          // The muster itself can hold for the rest of a run (its threat
+          // still hunts the treeline; evidence/2026-12-21/late-war-deeds),
+          // so the door going quiet is when they came through it.
+          var vm = this.state.village || {};
+          if (cw >= 4 && !lost && vm.shelterMustered && this.lateWarNote) {
+            var held = (this.shelteredVillagers ? this.shelteredVillagers() : []).concat(Object.keys(vm.musterOut || {}).filter(function (id) { return roster2.indexOf(id) >= 0; }));
+            var seenH = {};
+            for (var hi = 0; hi < held.length; hi++) {
+              if (seenH[held[hi]]) continue; seenH[held[hi]] = 1;
+              this.lateWarNote(held[hi], 'sheltered', cw, { threat: crisis.name });
+            }
+          }
         } catch (e) { console.warn('[comms] late-war answer', e && e.message); }
       }
       for (var i = 0; i < doors.length; i++) {
