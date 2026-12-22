@@ -12832,8 +12832,8 @@
    "area": "conversation",
    "why": "the task a person already does each day is offered again as an open ask choice instead of the state \"Doing it each day\"",
    "file": "src/js/havenLife.js",
-   "find": "opts: Object.entries(tasks).map(([tid, t]) => (standing && standing.task === tid && tid !== 'rest'",
-   "replace": "opts: Object.entries(tasks).map(([tid, t]) => (false",
+   "find": "if (standing && standing.task === tid && tid !== 'rest') return { id: tid, label:",
+   "replace": "if (false) return { id: tid, label:",
    "checks": [
     {
      "cmd": "scripts/godpath/test-ask-now-state.js"
