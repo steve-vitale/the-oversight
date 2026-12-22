@@ -136,7 +136,14 @@ const T = K.reporter('Kill XP: the System harvests a person for whoever kills th
     seedXP(vic3, 4);
     const n0 = cs.length, ck2 = G.corruptionOf(killer);
     G.registerDeath({ kind: 'person', villagerId: vic3, name: 'q', cause: 'combat', killerId: killer, witnesses: [] });
-    T.ok('an unseen killing opens no case, but corrupts (and more: the slope)', (G.betrayalState().cases || []).length === n0 && G.corruptionOf(killer) - ck2 === R.corruption.chosen + R.corruption.perPrior);
+    // Re-pinned 2026-12-21 (w12's dark pulls merged with kill XP): a killer
+    // alone with the body may go through the pack (darkPulls.js darkLootPack),
+    // a second act with its own corruption. Both prices are read exactly; the
+    // killing's own price is unchanged.
+    const looted = ((v.dark || {}).acts || []).filter(a => a.kind === 'loot' && a.vid === killer && a.target === vic3);
+    const lootPrice = looted.length * G.data.darkPulls.price.loot.corruption;
+    T.ok('an unseen killing opens no case, but corrupts (and more: the slope)', (G.betrayalState().cases || []).length === n0 && G.corruptionOf(killer) - ck2 - lootPrice === R.corruption.chosen + R.corruption.perPrior, JSON.stringify([G.corruptionOf(killer) - ck2, lootPrice]));
+    T.ok('and the pack they went through is priced as its own act', looted.length === 1 && lootPrice > 0, JSON.stringify(looted));
     T.ok('villagerKills counts their people', G.villagerKills(killer).people === 2 && G.villagerKills(killer).chosen === 2);
     T.ok('wentDark names the villager, not the bearer', G.wentDark().indexOf(killer) >= 0 && G.wentDark().indexOf(G.villagerId) < 0, JSON.stringify(G.wentDark()));
     const snap = JSON.stringify(G.state.killHarvest);
