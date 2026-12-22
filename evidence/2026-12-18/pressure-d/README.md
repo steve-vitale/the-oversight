@@ -318,6 +318,34 @@ The no-busy-work commits change only:
 
 No goal bot ever declines the put-by or builds a light by the card. A begun light now holds its makings: the keeper builds lights in the goal runs too, so this is the one change that reaches them. It spends the same total, earlier, and quick covers it. See the report for whether a fresh eval is wanted.
 
+## After merging the lead tip 26df60ce5b (tree 1431145230)
+
+**The nofood arm.** w5's goals probe has a policy-played arm, `nofood`, for goal food-decisions-matter. The play loop now plays it (`honorsArms ['nofood']`, read from `ctx.arm`); it is the same neglectful player as `PL_NOFOODCALLS`. Mutant playloop-nofood-arm-unplayed is killed. The goal reads unknown until w5 sets its band.
+
+**Famine endings on non-goal seeds 77001-77032.** playloop, 100 days, varied landing, the arm as itself (none) against nofood:
+
+| arm | Havens lost to famine | famine-loss days (median) | starvation deaths | resident-days | mean last day |
+|---|---|---|---|---|---|
+| as itself | 12 | 28-106 (about 90) | 7 | 39,865 | 111.8 |
+| nofood | 12 | 33-97 (about 70) | 18 | 34,974 | 104.7 |
+
+- Paired by seed: famine lost only without food calls on 4 seeds, and only with them on 4.
+- Before the merge, the same seeds gave 19 against 11 (pd2, panel above).
+- On the merged tip the count of famine losses no longer separates the arms. A neglected Haven still falls about 20 days sooner, starves 2.6 times as many people and lives 12% fewer resident-days.
+
+**Why the count closed: w12's triage card.** Both arms answer w12's triage card on the empty-bins relief, 168 times as itself against 106 in nofood. The nofood arm does not withhold that answer, and it is a food decision: who eats. So on the merged tip the nofood arm is not fully without food decisions. Whether triage belongs to part D's nofood player is for w5 and w12 to settle; this branch has not changed it.
+
+The phone passes were re-run on 1431145230.
+- The light: the bearer has seen the keeper cast. The card reads "Under it [the keeper]'s garden magic grows in the cold. You start it; they finish it (1 more day)". After the one press the keeper finished it that same day, and no enabled press remains.
+- The put-by card: unchanged.
+- Both passes: 0 page errors, and every loaded src file matches HEAD.
+
+After the merge, the light goes by the garden magic the player knows (the lead's gardenMagicKnown), so the card never offers a light while saying nothing grows under it. The keeper builds by what is true.
+
+goals-eval on 1431145230, 16 goals with confirmation: no confirmed slip. Three screen misses were not confirmed: food-limits (capable) and skills-make-or-break (playloop) were met on the confirmation seeds, and food-solution-power (playloop) was missed as in its confirmation baseline. food-decisions-matter reads unknown: the band is unset. playloop shows lostMore 1 on the goal seeds.
+
+`summary.json.gz` now also holds `mergedTip` (the rows above), and the re-run phone receipts and recipes.
+
 ## Files
 
 `summary.json.gz` holds:
