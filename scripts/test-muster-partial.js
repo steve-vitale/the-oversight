@@ -53,6 +53,9 @@ async function main() {
   ok(people.length >= want, `${people.length} people at Haven`);
   v.health = v.health || {};
   for (const id of people) v.health[id] = 100;
+  // Trusting enough to take an ask (standing asks refuse under trust 20 for
+  // hall and yard work, game.js resolveAssignments); unset trust reads 10.
+  v.trust = v.trust || {}; for (const id of people) v.trust[id] = 50;
   const place = (dx, dy) => { G.state.worldMonsters = []; return G.spawnWorldMonster(w4, hx + dx, hy + dy, {}); };
   const mon = () => (G.worldMonsters() || [])[0];
 
@@ -66,7 +69,11 @@ async function main() {
   const worked = [];
   G.resolveOneAssignment = function (vid, a) { worked.push([vid, a && a.task]); return null; };
   const assign = (map) => { v.assignments = {}; v.taskLeads = {}; for (const [id, t] of Object.entries(map)) v.assignments[id] = { task: t, assignedDay: G.state.scholar.day, assignedPart: G.dayPart }; };
-  const run = () => { worked.length = 0; v.musterWill = {}; G.resolveAssignments(); return new Set(worked.map(w => w[0])); };
+  // Standing asks (w13 2026-12-18, game.js standingAskDue): hunt, cook and
+  // garden are worked once a day, at the turn into night, and every ask once
+  // a part. Each turn here is the dusk turn of its own day, so every fresh
+  // ask is due once, as the game would work it.
+  const run = () => { worked.length = 0; v.musterWill = {}; G.dayPart = 2; G.resolveAssignments(); return new Set(worked.map(w => w[0])); };
   const [a, b, c, d, e] = people;
   assign({ [a]: 'cook', [b]: 'garden', [c]: 'water' });
   let w = run();

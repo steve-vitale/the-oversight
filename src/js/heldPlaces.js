@@ -21,7 +21,7 @@
 //   - heldKnown(x, y) -> null | {state:'held'|'clear'|'open', mid, name, prize, how, who, day}: what the player knows of it
 //   - heldHereActions() -> [{held, id, label, why, ok, risky, alert, odds}]: the choices this held place offers (creep in, fight for it, take, scout the next stop); a fight carries what you can tell before it starts (odds: allies with you, whether you know how it fights, its feel, your combat abilities, your health)
 //   - heldAct(heldId, choiceId) -> {ok, ...}: creep | fight | take | scout
-//   - heldAlert(mode) -> {p, priced, word}: the chance the holder here hears you ('creep' in, or 'slip' past)
+//   - heldAlert(mode, holder?) -> {p, priced, word}: the chance the holder here hears you ('creep' in, or 'slip' past)
 //   - heldScout(x, y) -> {ok, state}: look over a neighbouring place from here
 //   - heldRouteNote(plan) -> text | '': what you know of held ground on a route
 //   - heldMapMarks() -> [{x, y, state, name}]: known held and cleared places, for the map
@@ -251,9 +251,17 @@
   // The awareness check fieldFights.js runs for villagers (speed, notice
   // range, size, behaviour against tracking), for the bearer: quiet (Soft
   // Step, Stalk), tracking, the holder's off hours, and cover.
-  function heldAlert(mode) {
+  function heldAlert(mode, holder) {
     const C = cfg();
-    const m = G.playerMonster && G.playerMonster();
+    // The holder of this place, not whichever monster stands first on it:
+    // a wild one that wandered onto held ground is met by the standoff,
+    // but the creep and the slip are priced against the holder (holdout
+    // 73158: a wanderer first on the tile left this null).
+    let m = holder && holder.holds ? holder : null;
+    if (!m) {
+      const pm = G.playerMonster && G.playerMonster();
+      m = pm && pm.holds ? pm : (G.map ? liveHolder(placeAt(G.map.px, G.map.py)) : null);
+    }
     if (!C || !m || !m.holds) return null;
     const mdef = mdefOf(m.id) || {};
     const T = C.stealth;
@@ -479,7 +487,7 @@
           // title says Held, and the threat bar how it sees you.
           const sd = readSd();
           const hidden = sd && (sd.aware === 'unaware' || sd.aware === 'lost');
-          const a = heldAlert('creep');
+          const a = heldAlert('creep', m) || { p: 0, word: '', priced: false };
           if (p.prize.left > 0) out.push({ held: p.id, id: 'creep', label: 'Creep in for it', why: hidden ? a.word : 'It sees you · hide first', ok: !!hidden, risky: true, alert: a.p, priced: a.priced });
           const odds = fightRead(m);
           const side = odds.allies ? `${odds.allies} with you` : 'alone';
@@ -542,7 +550,8 @@
     }
     if (choice === 'creep') {
       const m = liveHolder(p);
-      const a = heldAlert('creep');
+      const a = heldAlert('creep', m);
+      if (!a) return { ok: false };
       const u = roll(); // drawn as you start in: its senses against your approach
       H.log.creeps++;
       G.tickAction(C.creep.ticks);

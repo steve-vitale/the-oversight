@@ -1156,7 +1156,9 @@ function answerOffer(Game, P, ctx) {
 // decisions move Haven's famine losses (PRESSURE-PROPOSAL.md D, F).
 // PL_PUTBY_NO=1 (measurement only): the attentive player who answers the
 // season's put-by with "Hands to other work" and nothing else changed.
-const NOFOODCALLS = () => !!process.env.PL_NOFOODCALLS;
+// The goals probe's nofood arm (part D, goal food-decisions-matter) is this
+// player: the policy plays it (honorsArms) and hears it on ctx.arm.
+const NOFOODCALLS = () => !!process.env.PL_NOFOODCALLS || ((playloop.lastCtx || {}).arm === 'nofood');
 function staffHaven(Game, P, ctx) {
   if (process.env.PL_NOSTAFF || P.over() || P.inCombat()) return;
   if (NOFOODCALLS()) { try { workWater(askThroughCard(Game, P, ctx), ctx); } catch (e) { note(ctx, 'staff water: ' + e.message); } return; }
@@ -1659,7 +1661,11 @@ function petitionAnswer(P, a, ctx) {
   if (open.some(x => /^vote:accept$/.test(x.id)) && !open.some(x => x.id === 'moot')) return askChoice(P, a, ctx);
   const qs = open.filter(x => /^q:/.test(x.id));
   if (qs.length >= 4) {
-    const q = qs[Math.floor(rnd() * qs.length)];
+    // Which question is judged from what Haven needs, not a coin (w6 r4
+    // removed the bot's coins): what they bring when the stores are short,
+    // otherwise why they came.
+    const short = (havenView(P).days || 0) < AFFORD_DAYS;
+    const q = qs.find(x => x.id === (short ? 'q:bring' : 'q:why')) || qs[0];
     const r = P.havenAnswer(a.id, q.id);
     bump(ctx, 'plPetQuestion');
     if (!(r && r.ok)) return null;
@@ -2024,6 +2030,7 @@ const playloop = {
   id: 'playloop',
   desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the fight\'s choices, the counter at home, the fire (Haven fights, contest cards and talk at Haven via capable)',
   SURFACE,
+  honorsArms: ['nofood'],
   setup(Game, ctx) { playloop.lastCtx = ctx; },
   upkeep(Game, ctx) {
     const P = surface(Game);

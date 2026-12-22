@@ -6880,6 +6880,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // standingAskDue(a): is this standing ask worked this part turn? Each
     // part, once (a part key); hunt, cook and garden once a day, at the turn
     // into night.
+    // watchPosted(): who will stand watch this part (w5 2026-12-18): a
+    // posted patrol or the patrol lead, at home (not out on a trip of their
+    // own), not sheltered, fit for the treeline (40 HP, the fitness gate) and
+    // trusting enough to do it (20, the obedience gate). The nightfall line
+    // reads it; resolveAssignments drops the rest from the work the same way.
+    watchPosted() {
+      const v = this.state.village || {}, asg = v.assignments || {}, roster = v.roster || [];
+      const ids = Object.keys(asg).filter(id => (asg[id] || {}).task === 'patrol');
+      const lead = (v.taskLeads || {}).patrol;
+      if (lead && !asg[lead] && !ids.includes(lead)) ids.push(lead);
+      return ids.filter(id => id !== this.villagerId && roster.includes(id) && !(v.away || {})[id]
+        && !((this.vpOf && this.vpOf(id)) || {}).dead
+        && !(this.isSheltered && this.isSheltered(id))
+        && ((v.health || {})[id] == null ? 100 : v.health[id]) >= 40
+        && (((v.trust || {})[id]) || 10) >= 20);
+    },
     standingAskDue(a) {
       if (!a) return false;
       const today = (this.state.scholar || {}).day || 0;
@@ -6920,19 +6936,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[shelter] muster plan', e && e.message); }
       const shelteredIdle = (id) => !!(this.isSheltered && this.isSheltered(id)) && !(musterWork && musterWork.has(id));
       // THE NIGHT WATCH (w5 2026-12-18; Lead from canon: "a posted watch sees
-      // most"): the night part's patrol resolves here and its assignment is
-      // deleted, before the dawn that judges the night's thefts (corruption.js
-      // psychoViolenceTick, nightWakers). Who stood the night watch is kept:
-      // the patrols posted for this night part and the patrol lead, if any.
-      try {
-        if ((this.dayPart || 0) === 3) {
-          const asgW = v.assignments || {};
-          const ids = Object.keys(asgW).filter(rid => (asgW[rid] || {}).task === 'patrol');
-          const lead = (v.taskLeads || {}).patrol;
-          if (lead && lead !== this.villagerId && (v.roster || []).includes(lead) && !ids.includes(lead) && !(this.isSheltered && this.isSheltered(lead))) ids.push(lead);
-          v.nightWatch = { day: (this.state.scholar || {}).day || 1, ids };
-        }
-      } catch (eW) { console.warn('[watch] night watch', eW); }
+      // most"): the night part resolves here, before the dawn that judges the
+      // night's thefts and threats (corruption.js psychoViolenceTick,
+      // onWatchIds). Who stood the night watch is kept: whoever actually
+      // walked the night's patrol (resolveOneAssignment, a posted patrol or
+      // the patrol lead). One posted but out on a trip of their own, too
+      // hurt, refusing or sheltered did not stand it.
+      this._nightPatrol = (this.dayPart || 0) === 3 ? [] : null;
       // TASK LEADS: domains you yielded run themselves. The lead works their
       // domain every part — building their own power base, on your behalf.
       // That's the trade you made.
@@ -7010,6 +7020,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         a.lastDay = today; a.lastPart = partKey;
         workedN++;
         if (a.task === 'cook') (v.homeCookDay = v.homeCookDay || {})[vid] = today;
+      }
+      if (this._nightPatrol) {
+        v.nightWatch = { day: (this.state.scholar || {}).day || 1, ids: this._nightPatrol.slice() };
+        this._nightPatrol = null;
       }
       // CHALLENGES AGE: ignore a contender's confrontation and they stop
       // asking. After ~2 days they just TAKE the domain. Agendas don't wait.
@@ -8080,6 +8094,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (revealed > 0) { try { this.creditDeed && this.creditDeed(vid, 'discovery'); } catch (eT) { console.warn('[tracks] scout deed', eT); } }
         this.bumpTrust(vid, 2, 'scouted and mapped new land');
       } else if (a.task === 'patrol') {
+        if (this._nightPatrol && !this._nightPatrol.includes(vid)) this._nightPatrol.push(vid);
         this.resolvePatrol(vid, first);
       }
       // PRACTICE (sim-drive-practice-a): the work just done teaches them.
@@ -9419,25 +9434,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     villageBriefing() {
       if (!this.state.systemArrived) return;
       const flowed = this.flowVillageKnowledge();
-      // VOICELESS-SHORTFALL (sim-voiceless-a, 2026-11-12): the morning
-      // briefing is where the village names what blocks it — the wave-5
-      // armed shortfall, in a living villager's voice. Guarded: fiction
-      // never breaks the briefing.
-      try { this._standingShortfallVoice(); } catch (e) {}
-      // DEFERVOICE (sim-defervoice-b, 2026-12-05): the defer4
-      // veterans bind (held at 99, demand 1 living wave-3 veteran)
-      // gets a villager voice too. Defer4 is the binding hold, so
-      // it speaks first; if it fires, the defer5 veteran voice
-      // does not speak the same briefing (no double-speak) and
-      // its cadence is not consumed.
-      let deferSpoke = false;
-      try { deferSpoke = !!this._standingDeferVoice(); } catch (e) {}
-      // VETVOICE (sim-vetvoice-b, 2026-12-05): the other half of the
-      // briefing's honesty — when fewer than two living wave-4
-      // veterans hold the fifth draft shut (the dominant 199 pin),
-      // a villager names that bind too. Mutually exclusive with the
-      // armed-shortfall voice above by construction.
-      if (!deferSpoke) { try { this._standingVeteranVoice(); } catch (e) {} }
+      // (The standing-hold voices that named what held a wave shut retired
+      // with the Standing gate: the exam calendar, 2026-12-18.)
       const asg = this.state.village.assignments || {};
       const ids = Object.keys(asg);
       if (ids.length && !this.state.village.briefingNoticed) {
@@ -24825,7 +24823,43 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let seeds = [];
       // Best food per bed-day first (what you know), then the quickest.
       try { seeds = (this.sowOptions() || []).slice().sort((a, b) => (!!a.notFood - !!b.notFood) || ((b.perDay ?? -1) - (a.perDay ?? -1)) || ((a.growthDays || 0) - (b.growthDays || 0))); } catch (e) { console.warn('[garden] seeds', e); }
-      return { status: gs, choices, seeds, keepers, keeper: v.gardenKeeper || null };
+      // THE HONEST CARD (w13 2026-12-18): what a bed is worth, by the garden
+      // magic the player knows of, the glass and the season (gardenBedWorth,
+      // gardenOutlook), on the choices it decides: the best known seed on Sow,
+      // a plain bed's little on New bed, what a light is for on Glaze.
+      let outlook = null, best = null;
+      try {
+        outlook = this.gardenOutlook();
+        // The magic counts where it brings the crop in inside the sowing
+        // horizon (in the cold outside glass it waits for the spring).
+        const horizon = (this.data.gardening || {}).sowHorizonDays || 120;
+        for (const o of seeds) {
+          if (o.notFood || o.guided) continue;
+          const w = this.gardenBedWorth(o.pid, o.form), val = this.gardenSowValue(o.pid, o.form);
+          const withMagic = !!(w.magic && w.magic.ripeIn <= horizon && w.magic.kcal > (o.kcalHarvest || 0));
+          const k = withMagic ? w.magic.kcal : (o.kcalHarvest || 0);
+          // best by food a day to the first harvest, as the seeds are sorted
+          const rate = k / Math.max(1, withMagic ? w.magic.ripeIn : (Number.isFinite(val.ripeIn) ? val.ripeIn : Infinity));
+          if (!best || rate > best.rate) best = { o, w, k, rate, withMagic, plainPerLabour: val.laborDays > 0 ? (o.kcalHarvest || 0) / val.laborDays : 0 };
+        }
+        const who = this.gardenMagicWho(outlook.magic);
+        for (const c of choices) {
+          if (c.id === 'sow' && best) c.note = `Best: ${best.o.name}, a harvest worth ${this.gardenForageWords(best.k, best.w.forageDay)}${best.withMagic ? ` with ${who} magic` : ''}`;
+          if (c.id === 'make' && !outlook.magic) c.note = 'Without garden magic a bed gives little';
+          if (c.id === 'glaze') c.note = outlook.magic ? `Under it ${who} garden magic grows in the cold` : 'Nothing grows under it without garden magic';
+        }
+      } catch (e) { console.warn('[garden] outlook', e); }
+      // Worth sowing: the best seed's plain harvest pays its labour at least
+      // a forage day a person-day (the bar a resident sows by without magic,
+      // gardenSowChoice), or garden magic the player knows brings it on.
+      const sowWorth = best ? best.plainPerLabour / Math.max(1, best.w.forageDay) : 0;
+      const sowMagic = !!(best && best.withMagic);
+      // The card comes up by itself only for a decision (playloop.js gardenCard):
+      // a ripe bed, a dead bed to clear, weeds with nobody keeping the beds, or
+      // an empty bed and seed worth sowing. A plain bed that would give little
+      // waits for the Garden action.
+      const raise = !!(gs.ripe || gs.dead || (gs.needsTend && !v.gardenKeeper) || (gs.empty && seeds.length && (sowMagic || sowWorth >= 1)));
+      return { status: gs, choices, seeds, keepers, keeper: v.gardenKeeper || null, outlook, sowWorth, sowMagic, raise };
     },
     // gardenDo(id, arg): run a garden choice (the classic gardenTap's calls).
     gardenDo(id, arg) {
@@ -24851,10 +24885,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // know the plant, and how often.
     gardenSeedNote(o, units) {
       const bits = [`2 of ${units}`, o.ripeDay != null ? `ripe on day ${o.ripeDay}` : 'the cold kills it before it ripens'];
-      if (o.kcalHarvest) bits.push(`about ${o.kcalHarvest} kcal a harvest`);
+      // Against a day's foraging, and with the garden magic the player knows
+      // of (under glass when the bed it goes in is): gardenBedWorth.
+      let w = null;
+      try { w = this.gardenBedWorth ? this.gardenBedWorth(o.pid, o.form) : null; } catch (e) { console.warn('[garden] worth', e); }
+      if (o.kcalHarvest) bits.push(`about ${o.kcalHarvest} kcal a harvest${w ? ', ' + this.gardenForageWords(o.kcalHarvest, w.forageDay) : ''}`);
       bits.push(o.singleHarvest ? 'replant after' : `again every ${o.regrowDays} days`);
       if (o.longWait) bits.push('a long wait');
       if (o.notFood) bits.push('not food');
+      if (w && w.magic) {
+        const m = w.magic, today = (this.state.scholar || {}).day || 0;
+        bits.push(`with ${this.gardenMagicWho(m)} magic${w.glass ? ' under glass' : ''}: ` + (Number.isFinite(m.ripeIn)
+          ? `ripe on day ${today + m.ripeIn}${o.guided || o.notFood ? '' : ', ' + this.gardenForageWords(m.kcal, w.forageDay)}`
+          : 'the cold stops it'));
+      }
       return bits.join(' · ');
     },
 
@@ -30957,7 +31001,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.dayPart === 3) {
         try {
           const v = this.state.village;
-          const onWatch = Object.keys(v.assignments || {}).filter(id => v.assignments[id].task === 'patrol');
+          const onWatch = this.watchPosted();
           for (const rid of (v.roster || [])) {
             if (rid === this.villagerId) continue;
             try {
@@ -36803,41 +36847,36 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return Math.round(rating);
     },
 
-    // WAVE UNLOCK (Steve 2026-10-05, revised; waves 4-5 gated on STANDING
-    // 2026-10-13 — Steve's flexible-route call, replacing the 2026-10-10
-    // two-rung ledger+scale gates. The old gates were retired 2026-10-15
-    // after a 16-run audit (0/16 runs ever met both rungs of the old wave-4
-    // gate): unlockedWave() now reads villageStandingTotal() only. Waves
-    // 1-3 unchanged — day floors + wave-ledger kills, village-wide.
-    // reactive to deeds/kills/scale, never pure calendar. The show has a
-    // schedule, but you can't cheese it with a lucky weapon find — and it
-    // can't arrive before you've proven you can handle the last wave.
-    // Wave 1: always — hummice, moths, raccoons, toads
-    // Wave 2: day 8+ AND 5 wave-1 ledger points (kills only) — village-wide
-    // Wave 3 ("The Final Draft"): day 25+ AND 4 wave-2 ledger points (kills only)
-    // Wave 2 needs day >= wave2DayFloor; wave 3+ needs day >= dayFloor.
-    // Wave 4 ("The Mirror Draft"): w3 rung met AND villageStandingTotal() >= t4(100).
-    //   Earned by blood (+25 per wave-3+ ledger kill point), bonds (+34 per
-    //   seasoned regional+ link), or bread (+20 per major feast) — pure or
-    //   hybrid. Readiness gate v3 may HOLD the gated total at t4-1 until 3
-    //   distinct wave-3 kinds are faced blow-by-blow (named aloud, never silent).
-    // Wave 5 ("The Producers"): w3 rung met AND villageStandingTotal() >= t5(200)
-    //   AND wave-4 faced. Bread counts at most 100 toward the t5 bar (the
-    //   plenty cap — "not bought with bread alone"); peak ratchet floors the
-    //   total at the released wave's threshold forever.
-    // (Wave 5 is the apex; readiness win comes after proving yourself there.)
+    // WAVE UNLOCK: THE EXAM CALENDAR (Steve 2026-12-18, "Calendar, early
+    // call": "Waves come by date on the 30-day seasons the ladder already
+    // uses. Kills pay in XP, codex, standing and loot. A village that has
+    // mastered its wave can call the next one early, for bigger rewards and
+    // the audience."). unlockedWave() is the calendar's top wave
+    // (waveLedger.js calendarWave: wave 1 from the start, then each wave on
+    // its date, sooner in a harsh land) plus the waves Haven called early
+    // (callNextWaveEarly, a Haven row; a call opens only the wave after the
+    // top one, so the called waves run on from the calendar's).
+    //
+    // What the calendar replaced (recorded, 2026-12-18):
+    // - the kills-only clock: waves 2-3 waited on the wave ledger's bars
+    //   (5 wave-1 points, 4 wave-2 points) and the day floors 8 and 25. The
+    //   bars stay, as each wave's MASTERY bar (the early call's condition);
+    //   the floors went, the dates replace them.
+    // - the Standing gate (standing.js, 2026-10-13): waves 4-5 waited on
+    //   village Standing 100/200, the readiness deferral (design call #4)
+    //   and the plenty cap; wave 6 waited on the wave-5 bar. Steve's
+    //   calendar call says the wave arrives whether or not you grew, so
+    //   none of it gates a wave now. Standing's sources still count where
+    //   the run is priced: ledger kills feed the ladder's Fight track.
+    // - perTypeCap stays: breadth, not farming, on the ledger.
     //
     // WAVE LEDGER (Steve 2026-10-10) — kills only, cumulative across player
     // deaths (the ledger lives on state, not the scholar). Kill =
     // pointsPerKill (1); a kill executed with the monster's discovered counter
     // = pointsPerCounterKill (2, mastery bonus — LIVE since 2026-10-10, wave
     // 1-2 defs carry counter data). Per monster-type cap perTypeCap (2) per
-    // wave: breadth, not farming — and a pacing brake on escalation (cap 3
-    // rejected 2026-10-11: faster escalation killed villages). barsPerWave =
-    // {1:5,2:4,3:4,4:3,5:2} — point thresholds the ledger for wave N must
-    // reach to unlock wave N+1 (the pacing dial Steve will turn; see
-    // docs/PROGRESSION.md for every lever). Day floors: wave2DayFloor (8),
-    // dayFloor (25) for waves 3+.
+    // wave: breadth, not farming. barsPerWave = {1:5,2:4,3:4,4:3,5:2} — the
+    // mastery bars.
     //
     // REVERSAL of 8730921c (Steve 2026-10-10): villager wave experiences no
     // longer count toward UNLOCKS. Engagements (faced/fled) score nothing —
@@ -36865,46 +36904,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return n;
       } catch (e) { return 0; }
     },
-    // STANDING GATE (2026-10-13, Steve): waves 4-5 unlock on village Standing
-    // (standing.js) — not the old two-rung kill+scale gate (0/16 measured
-    // runs met both rungs, r17 tablerecon). The System escalates its
-    // attention as the village proves itself: by blood, bonds, or bread.
-    // Waves 1-3 UNCHANGED.
+    // unlockedWave(): the exam calendar's top wave, plus any wave Haven
+    // called early (see the WAVE UNLOCK note above). Kills never move it.
     unlockedWave() {
-      const day = this.state.scholar.day || 1;
-      let bar = { 1: 5, 2: 5, 3: 4, 4: 3, 5: 2 }, d2 = 8, dN = 25;
+      const day = (this.state && this.state.scholar && this.state.scholar.day) || 1;
+      let w = 1;
+      try { w = (typeof this.calendarWave === 'function') ? (this.calendarWave(day) | 0) || 1 : 1; } catch (e) { console.warn('[unlockedWave] calendar', e && e.message); w = 1; }
       try {
-        const cfg = (typeof this.waveLedgerCfg === 'function') ? this.waveLedgerCfg() : null;
-        if (cfg) {
-          if (cfg.barsPerWave) bar = cfg.barsPerWave;
-          if (cfg.wave2DayFloor != null) d2 = cfg.wave2DayFloor;
-          if (cfg.dayFloor != null) dN = cfg.dayFloor;
-        }
-      } catch (e) {}
-      const pts = (w) => ((typeof this.waveLedgerPoints === 'function') ? (this.waveLedgerPoints(w) | 0) : 0);
-      let standing = 0, t4 = 100, t5 = 200;
-      try {
-        standing = (typeof this.villageStandingTotal === 'function') ? this.villageStandingTotal() : 0;
-        const sc = (typeof this.standingCfg === 'function') ? this.standingCfg() : null;
-        if (sc) { t4 = (sc.t4 | 0) || 100; t5 = (sc.t5 | 0) || 200; }
-      } catch (e) {}
-      let w4faced = false;
-      try { w4faced = (typeof this.waveEngaged === 'function') ? this.waveEngaged(4) > 0 : false; } catch (e) {}
-      // The standing rungs sit ON TOP of the wave-3 rung (audit 2026-10-14):
-      // without this, high standing unlocked wave 4 before wave 3 ever had.
-      const w3 = day >= dN && pts(2) >= ((bar[2] | 0) || 5);
-      // WAVE 6 — THE LONG NIGHT (2026-11-15, Steve: "each progression is ...
-      // new objectives, gameplay, and monsters"): the first rung past the
-      // Producers. Blood only, like waves 2-3: the wave-5 ledger reaches its
-      // bar (barsPerWave[5], 2 points: two wave-5 kinds killed, or one with
-      // its counter). The network's masts and limbs walk the map from then.
-      const w5 = w3 && standing >= t5 && w4faced;
-      if (w5 && pts(5) >= ((bar[5] | 0) || 2)) return 6;
-      if (w5) return 5;
-      if (w3 && standing >= t4) return 4;
-      if (w3) return 3;
-      if (day >= d2 && pts(1) >= ((bar[1] | 0) || 5)) return 2;
-      return 1;
+        const cal = this.state && this.state.waveCalendar;
+        const called = (cal && cal.called) || {};
+        while (w < 6 && called[w + 1] != null) w++;
+        // A wave that has aired stays aired (arrived is written at dawn by
+        // waveCalendarDawn). A save from before the calendar keeps the wave
+        // it had reached (its last announced wave) until its first dawn
+        // records it.
+        let floor = 0;
+        if (cal && cal.arrived) { for (const k of Object.keys(cal.arrived)) floor = Math.max(floor, k | 0); }
+        else if (this.state && this.state._waveAnnounced != null) floor = this.state._waveAnnounced | 0;
+        w = Math.max(w, floor);
+      } catch (e) { console.warn('[unlockedWave] called', e && e.message); }
+      return Math.max(1, Math.min(6, w));
     },
     // scaleAtLeast: compare scale ranks on the village -> regional ->
     // national -> global ladder (DIRECTIVES.md). Unknown rank strings are
@@ -37073,7 +37092,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     scalePointerW4() {
       try {
         this.say('\u{1F4FA} "CLEARED THE BOARD! Every last one of them — ON CAMERA! The audience is still chanting your name, you beautiful violent overachievers!"');
-        this.say('\u{1F4FA} "But real talk? The next act needs a BIGGER STAGE. I can\'t stage it with ONE fire — there\'s not enough of you to REFLECT, you feel me? Get me STANDING — blood, bonds, or bread. Rack up the kills, season your alliances, or feast like legends. Make it worth escalating."');
+        this.say('\u{1F4FA} "But real talk? The next act airs ON SCHEDULE, ready or not, and ONE fire is a tiny stage for it. There\'s not enough of you to REFLECT, you feel me? Get bigger — season your alliances, feast like legends, rack up the kills. Or master this act and CALL for the next one early. The audience LOVES a volunteer."');
         const day = (this.state && this.state.scholar && this.state.scholar.day) || 1;
         this.state._scalePtrW4EchoDay = day + 1;
       } catch (e) {}
@@ -37084,7 +37103,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     scalePointerW5() {
       try {
         this.say('\u{1F4FA} "A REGION! Look at you! The ratings department is doing a little DANCE over here!"');
-        this.say('\u{1F4FA} "But finales — FINALES need a LEGEND, sweetheart. More STANDING — blood, bonds, or bread — and look the Mirror Draft in the eye. The producers are WAITING."');
+        this.say('\u{1F4FA} "But finales — FINALES need a LEGEND, sweetheart. The fifth draft airs on schedule whether you\'re a legend or a footnote. Look the Mirror Draft in the eye while you still can."');
       } catch (e) {}
     },
     // scalePointerEcho: the morning-after answer to the wave-4 pointer. One
@@ -37133,8 +37152,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ADOPT-ON-FIRST-SEEN (parity 2026-10-10): in-flight games may already
       // sit at wave 2+ with their beats played (wave 2's beat lives in
       // checkSystemArrival). Only NEW rises announce — never re-announce.
-      if (this.state._waveAnnounced == null) { this.state._waveAnnounced = waveAfter; return; }
-      if (waveAfter <= this.state._waveAnnounced) return;
+      // THE EXAM CALENDAR (2026-12-18): arrival days, the next date on the
+      // schedule and the early call's opening are said here too.
+      const calDawn = (risen) => { try { if (typeof this.waveCalendarDawn === 'function') this.waveCalendarDawn(risen); } catch (e) { console.warn('[waves] calendar dawn', e && e.message); } };
+      if (this.state._waveAnnounced == null) { this.state._waveAnnounced = waveAfter; calDawn(false); return; }
+      if (waveAfter <= this.state._waveAnnounced) { calDawn(false); return; }
       this.state._waveAnnounced = waveAfter;
       // HONESTY (break-it 2026-10-09): "talent released" is only true when
       // the new wave actually has monsters in the roster.
@@ -37151,6 +37173,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // village answers the drop — someone at the fire says a word.
       try { this.waveDropVillagerReactions(waveAfter); } catch (e) {}
       this.audioEvent('waveUnlock');
+      calDawn(true);
     },
     // Track kills by wave for unlock gates
     // killerVid (sim-taletell 2026-10-13): who landed it — a villager id, or
