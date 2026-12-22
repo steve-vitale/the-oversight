@@ -13179,7 +13179,7 @@
    "area": "gardens",
    "why": "the card offers a light where nobody works garden magic (it grows nothing)",
    "file": "src/js/gardenCultivation.js",
-   "find": "      if (!this.gardenMagicAtHaven()) return { hidden: true, why: 'Nobody at Haven works garden magic, and nothing grows under a light without it.' };",
+   "find": "      if (!known) return { hidden: true, why: 'You know of no garden magic at Haven, and nothing grows under a light without it.' };",
    "replace": "",
    "checks": [
     {
@@ -13250,6 +13250,19 @@
    "checks": [
     {
      "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "glaze-offer-shows-unknown-magic",
+   "area": "gardens",
+   "why": "the light is offered for a resident's garden magic the player never saw (If you don't know, it doesn't show)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "const known = knownList ? knownList.length > 0 : this.gardenMagicAtHaven();",
+   "replace": "const known = this.gardenMagicAtHaven();",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
     }
    ]
   }

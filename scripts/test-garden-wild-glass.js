@@ -165,6 +165,13 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     // garden magic a light grows nothing, so the card offers none (the old
     // card offered it whenever a bed could be roofed).
     ok('with nobody at Haven working garden magic, the card offers no light', !glazeOf() && !G.gardenGate('glaze').ok, JSON.stringify(glazeOf()));
+    // A resident's garden magic the player never saw does not show the light
+    // either; once seen, it does (the lead's gardenMagicKnown).
+    v.npcAbilities[caster] = ['green_thumb']; v.gardenMagicSeen = {};
+    ok('a resident\'s garden magic the player never saw: no light on the card', !glazeOf(), JSON.stringify(glazeOf()));
+    v.gardenMagicSeen[caster] = true;
+    ok('once the player has seen it cast, the card offers the light', !!glazeOf(), JSON.stringify(glazeOf()));
+    v.npcAbilities[caster] = []; v.gardenMagicSeen = {};
     s.abilities = (s.abilities || []).concat([{ id: 'green_thumb', level: 1 }]);
     // b. With nobody to finish it, the choice says so rather than asking a
     // press a day.
