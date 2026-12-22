@@ -892,11 +892,13 @@
           else if (o.id === 'cook') {
             opt('cook', 'Cook it', o.detail, null, o.blocked || null);
             const sp = (G.specialistsHere && G.specialistsHere('cook')) || [];
-            if (sp.length) opt('askcook', 'Ask someone to cook it', sp[0].name, sp[0].id);
+            // A cold hearth (Form A 2026-12-21): nobody cooks at Haven, so the
+            // ask is offered blocked with the same reason.
+            if (sp.length) opt('askcook', 'Ask someone to cook it', sp[0].name, sp[0].id, o.blocked === 'the hearth is cold' ? o.blocked : null);
           } else if (o.id === 'smoke') {
             opt('smoke', 'Smoke it', o.detail, null, o.blocked || null);
             const sp = (G.specialistsHere && G.specialistsHere('preserver')) || [];
-            if (sp.length) opt('asksmoke', 'Ask someone to smoke it', sp[0].name, sp[0].id);
+            if (sp.length) opt('asksmoke', 'Ask someone to smoke it', sp[0].name, sp[0].id, o.blocked === 'the hearth is cold' ? o.blocked : null);
           }
         }
       }

@@ -110,7 +110,7 @@ const K = require('./lib'), T = K.reporter('haven-hearth');
   // a cold hearth (counterOptions hides what the hands will see to).
   ps.length = 0; ps.push(meat());
   const co = G.counterOptions();
-  T.ok('the counter still shows the meat, its cooking blocked by the cold hearth', co && co.item && co.item.plantId === 'meat_deer' && (co.options || []).some(o => /hearth is cold/.test(String(o.blocked || ''))), JSON.stringify(co && { item: co.item && co.item.plantId, options: co.options }));
+  T.ok('the counter still shows the meat, its cooking and smoking, by you or someone asked, blocked by the cold hearth', co && co.item && co.item.plantId === 'meat_deer' && (co.options || []).filter(o => /^(ask)?(cook|smoke)$/.test(o.verb)).length >= 2 && (co.options || []).filter(o => /^(ask)?(cook|smoke)$/.test(o.verb)).every(o => /hearth is cold/.test(String(o.blocked || ''))), JSON.stringify(co && { item: co.item && co.item.plantId, options: co.options }));
   // Control: the same counter with the hearth lit, the cook hand cooks it.
   const hc0 = v.hearth, wood0 = v.wood;
   v.hearth = { cold: false, owed: 0 }; v.wood = 5;

@@ -14265,6 +14265,23 @@
      "cmd": "scripts/godpath/test-haven-hearth.js"
     }
    ]
+  },
+  {
+   "id": "hh-counter-ask-cold",
+   "area": "food",
+   "why": "at a cold hearth the counter offers asking someone to cook blocked, with the reason; here it is offered as if it would be done, and the press is refused",
+   "edits": [
+    {
+     "file": "src/js/journeys.js",
+     "find": "if (sp.length) opt('askcook', 'Ask someone to cook it', sp[0].name, sp[0].id, o.blocked === 'the hearth is cold' ? o.blocked : null);",
+     "replace": "if (sp.length) opt('askcook', 'Ask someone to cook it', sp[0].name, sp[0].id);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
   }
  ]
 }
