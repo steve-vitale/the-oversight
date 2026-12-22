@@ -7274,7 +7274,7 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "const maxN = Math.floor(hands.length * (c.maxShare || 0.5));",
+     "find": "const maxN = Math.max(Math.floor(hands.length * (c.maxShare || 0.5)), fuelShort && woodJobs > 0 && hands.length ? 1 : 0);",
      "replace": "const maxN = hands.length;"
     }
    ],
@@ -13899,8 +13899,8 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "      const fire = this.havenBurnLogs(burn);",
-     "replace": "      const fire = (() => { const p = Math.min(v.wood || 0, burn); v.wood = (v.wood || 0) - p; return { logs: p, stash: 0, branches: 0 }; })();"
+     "find": "      const fire = this.havenBurnLogs(want);",
+     "replace": "      const fire = (() => { const p = Math.min(v.wood || 0, want); v.wood = (v.wood || 0) - p; return { logs: p, stash: 0, branches: 0 }; })();"
     }
    ],
    "checks": [

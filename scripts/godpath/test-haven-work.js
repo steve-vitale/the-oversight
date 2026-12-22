@@ -86,7 +86,10 @@ const K = require('./lib'), T = K.reporter('haven-work');
   T.section('4. upkeep is work, never kcal');
   s.day = 90; G.state.weather = 'clear';
   v.water = { clean: 50, dirty: 0 }; v.wood = 0; v.waterKit = 'cart'; v.waterCapL = 100000;
-  v.havenWork = { wear: 60 };
+  // 2026-12-21 (Form A): the hearth's own burn needs less wood than the old
+  // upkeep burn, so wear enough for more jobs than half the hands, or the
+  // half-the-hands cap is never reached here.
+  v.havenWork = { wear: 200 };
   v.pantry = (v.pantry || []).concat([{ id: 't_grain', name: 'grain', kcalEach: 500, units: 400 }]);
   const k0 = G.pantryKcalLive(v);
   const hands = G.havenUpkeepHands(90);
