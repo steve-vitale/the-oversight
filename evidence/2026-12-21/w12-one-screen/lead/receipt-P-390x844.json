@@ -1,0 +1,79 @@
+{
+ "viewport": "390x844",
+ "steps": [
+  {
+   "step": "the person card fits one screen with Go to the fire on it",
+   "ok": true
+  },
+  {
+   "step": "Stand up to ... and Confront are both whole on screen, no hunting",
+   "ok": true
+  },
+  {
+   "step": "Stand up tapped by touch: the hold ends",
+   "ok": true
+  }
+ ],
+ "prepP": {
+  "a": "gen_r1hgzme",
+  "b": "gen_kormci9",
+  "acts": [
+   "standup",
+   "confront",
+   "talk",
+   "give",
+   "ask(x)",
+   "askabout"
+  ],
+  "story": false
+ },
+ "P": {
+  "scrollH": 844,
+  "innerH": 844,
+  "fire": 822,
+  "rows": [
+   {
+    "t": "Stand up to the person in their 50s",
+    "top": 350,
+    "bottom": 423,
+    "inList": true
+   },
+   {
+    "t": "Confront",
+    "top": 431,
+    "bottom": 487,
+    "inList": true
+   },
+   {
+    "t": "Talk",
+    "top": 495,
+    "bottom": 551,
+    "inList": true
+   },
+   {
+    "t": "Give food",
+    "top": 559,
+    "bottom": 611,
+    "inList": true
+   },
+   {
+    "t": "Ask about…",
+    "top": 619,
+    "bottom": 675,
+    "inList": false
+   },
+   {
+    "t": "Ask for help",
+    "top": 683,
+    "bottom": 756,
+    "inList": false
+   }
+  ],
+  "listScroll": true,
+  "after": {
+   "hold": false
+  }
+ },
+ "shotP": "fit-person-390x844.png",
+ "pageErrors": []
+}

@@ -1,0 +1,100 @@
+{
+ "viewport": "390x844",
+ "steps": [
+  {
+   "step": "the mustered evening fits one screen with Go to the fire on it",
+   "ok": true
+  },
+  {
+   "step": "its first two choices are whole on screen",
+   "ok": true
+  }
+ ],
+ "prepM": {
+  "mustered": true,
+  "known": {
+   "noun": "the church where the hymns are static, choir and all",
+   "feel": "it feels like death, and the air goes thin and sour when it turns",
+   "trick": null,
+   "slain": false,
+   "dist": 1,
+   "days": 0,
+   "help": 2,
+   "called": true,
+   "monster": {
+    "id": "congregation",
+    "tx": 5,
+    "ty": 4,
+    "wave": 4,
+    "mx": 5,
+    "my": 5,
+    "size": 2,
+    "hp": 900,
+    "maxHp": 900,
+    "stance": null,
+    "fearTurns": 0,
+    "veteran": false,
+    "variant": null,
+    "lostSight": 0
+   }
+  },
+  "asks": [
+   "aid",
+   "shelter"
+  ]
+ },
+ "M": {
+  "scrollH": 844,
+  "innerH": 844,
+  "fire": 822,
+  "rows": [
+   {
+    "t": "Send a sortie (3 go, rations each)",
+    "top": 477,
+    "bottom": 529,
+    "inList": true
+   },
+   {
+    "t": "Stand down (release everyone)",
+    "top": 537,
+    "bottom": 589,
+    "inList": true
+   },
+   {
+    "t": "Ask for help (a call is out)",
+    "top": 597,
+    "bottom": 649,
+    "inList": true
+   }
+  ],
+  "listScroll": false,
+  "card": {
+   "eyebrow": "Mustered",
+   "text": "Mustered\n\nThe church where the hymns are static, choir and all hunts the treeline: it feels like death, and the air goes thin and sour when it turns; nobody knows what works on it; 2 parties of neighbours at the door. 11 inside; it is at the fence, only the hall works.\n\nSend a sortie (3 go, rations each)\nStand down (release everyone)\nAsk for help (a call is out)\nNot now",
+   "buttons": [
+    {
+     "t": "Send a sortie (3 go, rations each)",
+     "dis": false,
+     "y": 529
+    },
+    {
+     "t": "Stand down (release everyone)",
+     "dis": false,
+     "y": 589
+    },
+    {
+     "t": "Ask for help (a call is out)",
+     "dis": true,
+     "y": 649
+    },
+    {
+     "t": "Not now",
+     "dis": false,
+     "y": 703
+    }
+   ]
+  }
+ },
+ "shotM": "fit-muster-long-390x844.png",
+ "pageErrors": []
+}
