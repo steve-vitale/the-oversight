@@ -72,8 +72,8 @@ async function dice(seed, control) {
   setTemper('steady');
 
   // 1. known only, through askAbout
-  const a = ids[0]; cause(a, 50, 0);
-  const ga = story(a, { known: false });
+  const a = ids[0]; cause(a, 90, 0);
+  const ga = story(a, { known: false, distortion: 6 });
   T.ok('a story you do not know they carry offers no confront', !G.confrontStory(a) && !card(a), JSON.stringify(card(a)));
   let told = false;
   for (let i = 0; i < 40 && !told; i++) { const r = G.askAbout(a, 'gossip'); told = !!(r && r.gossip === ga); }
@@ -90,7 +90,7 @@ async function dice(seed, control) {
 
   // 6 and 7. once; cleared loses its teeth
   const r1 = G.confrontGossip(a);
-  T.ok('honest standing and trust 50: it clears, and the story loses its teeth (x0.4)', r1 && r1.cleared && ga.dims.honest === -6, JSON.stringify({ r1, dims: ga.dims }));
+  T.ok('honest standing, trust 90, a story grown in the telling: it clears, and the story loses its teeth (x0.4)', r1 && r1.cleared && ga.dims.honest === -6, JSON.stringify({ r1, dims: ga.dims }));
   const snap = JSON.stringify(ga), t0 = v.trust[a];
   const r2 = G.confrontGossip(a);
   T.ok('one confrontation per story: not offered again, a second press changes nothing', !card(a) && r2 == null && JSON.stringify(ga) === snap && v.trust[a] === t0);
@@ -108,18 +108,22 @@ async function dice(seed, control) {
   // 4. each cause moves it (fresh people, fresh stories)
   const run = (vid, trust, honest, temper, distortion) => { setTemper(temper); cause(vid, trust, honest); const g = story(vid, { distortion }); const r = G.confrontGossip(vid); return { cleared: !!(r && r.cleared), dims: g.dims.honest }; };
   const p = ids.slice(3);
-  const doubt = run(p[0], 20, -5, 'steady', 0);
-  T.ok('they doubt your word and barely trust you: it hardens, and the story grows (x1.3)', !doubt.cleared && doubt.dims === Math.round(-15 * 1.3), JSON.stringify(doubt));
-  const trusted = run(p[1], 100, -5, 'steady', 0);
-  T.ok('the same doubt with full trust: it clears (trust is a cause)', trusted.cleared, JSON.stringify(trusted));
-  const grown = run(p[2], 50, -5, 'steady', 4);
-  const close = run(p[3], 50, -5, 'steady', 0);
-  T.ok('the same doubt and trust: a story grown in the telling clears, one close to what happened hardens', grown.cleared && !close.cleared, JSON.stringify({ grown, close }));
-  const hard = run(p[4], 10, 0, 'prickly', 0);
-  const warm = run(p[5], 10, 0, 'warm', 0);
+  // (the swept numbers: base -50, view +10/-10, trust x0.4, temperament
+  // +15..-15, growth 2 a retelling up to 20; each pair differs in one cause)
+  const doubt = run(p[0], 90, -5, 'steady', 6);
+  const believed = run(p[1], 90, 0, 'steady', 6);
+  T.ok('they doubt your word: it hardens, and the story grows (x1.3); the same with your word believed clears (honest standing is a cause)', !doubt.cleared && doubt.dims === Math.round(-15 * 1.3) && believed.cleared, JSON.stringify({ doubt, believed }));
+  const stranger = run(p[2], 20, 0, 'steady', 6);
+  const trusted = run(p[3], 100, 0, 'steady', 6);
+  T.ok('the same standing and story: barely trusted hardens, full trust clears (trust is a cause)', !stranger.cleared && trusted.cleared, JSON.stringify({ stranger, trusted }));
+  const grown = run(p[4], 90, 0, 'steady', 11);
+  const close = run(p[5], 90, 0, 'steady', 0);
+  T.ok('the same standing and trust: a story grown in the telling clears, one close to what happened hardens', grown.cleared && !close.cleared, JSON.stringify({ grown, close }));
+  const hard = run(p[6], 90, 0, 'prickly', 1);
+  const warm = run(p[7], 90, 0, 'warm', 1);
   T.ok('the same standing and trust: a prickly confronter hardens it, a warm one clears it', !hard.cleared && warm.cleared, JSON.stringify({ hard, warm }));
   // 1b (last: spreading moves everyone's view). known by overhearing them at the fire (spreadGossip's fragments line)
-  const o = ids[6]; const go = story(o, { known: false, distortion: 2 });
+  const o = ids[11] || ids[ids.length - 1]; const go = story(o, { known: false, distortion: 2 });
   const atHaven = G.scholarAtHaven();
   { const mr = Math.random; Math.random = () => 0; try { G.spreadGossip(); } finally { Math.random = mr; } }
   const lst = go.heard.find(x => x !== o);

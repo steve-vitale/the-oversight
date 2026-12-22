@@ -46,19 +46,23 @@ A story about someone else, or one you never heard, gives no Confront row.
 
 **The verdict is read from causes, with no roll:**
 
-- lean = -20
-- plus their honest view of you (+20 if positive, -10 if negative)
-- plus trust x 0.3
-- plus their temperament (warm and gentle +10 ... prickly and intense -10)
-- plus how far the story has grown (distortion, up to +15)
+- lean = -50
+- plus their honest view of you (+10 if positive, -10 if negative)
+- plus trust x 0.4
+- plus the confronter's temperament (warm, gentle, earnest +15; cautious,
+  stoic, anxious +8; steady, dry, fidgety 0; bold, restless, withdrawn,
+  mischievous -8; prickly, intense, sardonic -15)
+- plus how far the story has grown (2 a retelling past the first, up to +20)
 
 It clears when lean >= 0.
 
 - Cleared: the story's dims are multiplied by 0.4 and trust rises by 4.
 - Not cleared: the dims are multiplied by 1.3.
 
-Every number is proposed and has not been set by simulation. Simulation
-should set them in the play-loop conversion.
+These are the swept values (see "The confront sweep" below). The first
+commit (43b377446) had base -20, view +20/-10, trust x0.3, temperament
++10..-10 on 10 temperaments, growth 5 a retelling up to 15. They are still
+proposed; the outcome sizes (x0.4, trust +4, x1.3) were not swept.
 
 **The card says why, without numbers.** For example: "They doubt your word;
 the story has grown in the telling". The row shows no digits and no verdict
@@ -201,3 +205,111 @@ gardens-worth-it (playloop), info-both-ways and run-length.
 
 The goals still reported unknown (waves, pressure, dark side, rivals, food
 decisions) are the parts other lanes are building.
+
+## The confront sweep (the lead's condition before merging)
+
+The lead's condition: "a confront is a real decision: neither always clearing
+nor always hardening for a typical asker, with the outcome following the
+causes". Non-goal seeds only: playloop and capable, 34001-34016, 150 days.
+No goal seed (5001-5016) or confirm seed (50101-50164) was used.
+
+### Method (`sweep/`)
+
+1. `confront-collect.js` runs a bot game. Every evening, for each person whose
+   card offers Confront, it records the causes confrontRead uses: the raw
+   honest view, trust, the confronter's temperament and the story's
+   distortion. Each story counts once per teller, on its first evening. It
+   also records every press.
+2. The verdict is a plain sum of these causes, so the recorded offers give
+   any setting's exact clear rate. `confront-sweep.js` reads 5,832 settings
+   (base, view, trust weight, temperament scale, growth per retelling and its
+   cap) and scores each:
+   - nearness to 55% overall and 60% for the typical asker;
+   - a margin for every cause: honest view, trust, growth, warm over prickly;
+   - a penalty for any cause bin or temperament that always or never clears.
+3. `confront-verify.js` reads the offers through the game's own confrontCfg.
+4. A second panel (same seeds) re-collects under the new numbers. This checks
+   the feedback: outcomes change later views and trust.
+
+Panel 1 had 1,027 offers. Among them, trust was q10 52, median 90 and q90 92.
+Distortion was median 9 and q90 15. The honest view was positive in 81%.
+
+### Three faults in the first numbers
+
+- They cleared 97% of offers (as played; 97% across temperaments too). The
+  typical asker cleared 100%, and honest-view-negative cleared 85%. The press
+  was not a decision.
+- Growth, at 5 a retelling capped at 15, was full by distortion 4. Real
+  stories run to median 9, so nearly every story got the full +15.
+- The temperament table named 10 of the game's 16 temperaments. Earnest,
+  stoic, anxious, fidgety, mischievous and sardonic counted as 0. These
+  six were 43% of the confronters in panel 1 (sardonic did not occur). The new values follow each one's
+  pairing in game.js `tempSec` (earnest like warm, stoic and anxious like
+  cautious, sardonic like prickly, mischievous like bold, fidgety 0).
+
+### Clear rate by cause
+
+Values are panel 1 / panel 2. The panel-2 numbers are measured under the new
+values themselves.
+
+| Cause | Offers (p2) | Old numbers | New numbers, as played | New numbers, any temperament |
+|---|---|---|---|---|
+| all | 1,082 | 0.97 | 0.57 / 0.58 | 0.58 / 0.59 |
+| typical asker (honest view, trust 75-90) | 468 | 1.00 | 0.73 / 0.73 | 0.75 / 0.76 |
+| honest view positive | 889 | 1.00 | 0.66 / 0.66 | 0.68 / 0.69 |
+| honest view negative | 193 | 0.85 | 0.19 / 0.20 | 0.17 / 0.16 |
+| trust < 75 | 256 | 0.92 | 0.32 / 0.32 | 0.32 / 0.32 |
+| trust 75-90 | 557 | 0.98 | 0.65 / 0.66 | 0.65 / 0.68 |
+| trust 91+ | 269 | 1.00 | 0.66 / 0.64 | 0.67 / 0.68 |
+| distortion <= 5 | 273 | 0.94 | 0.32 / 0.31 | 0.36 / 0.35 |
+| distortion 6-11 | 460 | 0.98 | 0.57 / 0.59 | 0.55 / 0.58 |
+| distortion 12+ | 349 | 0.99 | 0.78 / 0.77 | 0.80 / 0.80 |
+
+By policy (panel 2, as played): playloop 0.59 (902 offers), capable 0.48
+(180).
+
+### Clear rate by the confronter's temperament (panel 1, all offers)
+
+| Temperament | Clear rate |
+|---|---|
+| warm, gentle, earnest | 0.89 |
+| cautious, stoic, anxious | 0.82 |
+| steady, dry, fidgety | 0.63 |
+| bold, restless, withdrawn, mischievous | 0.40 |
+| prickly, intense, sardonic | 0.22 |
+
+No temperament always or never clears, and every cause leads:
+- honest view: 0.66 against 0.19;
+- trust: 0.32 under 75 against 0.65 or more above;
+- growth: 0.32 against 0.78;
+- temperament: 0.89 warm against 0.22 prickly.
+
+The bot's presses cleared 78% in panel 2 (436 of 561). It presses when trust
+has grown since the first evening, and it does not read the words. A player
+reading "They doubt your word" can wait.
+
+Nearby settings score about the same, for example base -35, view +10/-10,
+trust x0.3, temperament x1.5, growth 1 up to 15. The grid top 15 and the
+current setting's rank (5,502 of 5,832 before the change) are in
+`sweep/confront-sweep.json.gz` (gridTop).
+
+### The test follows the numbers
+
+`test-confront-causes.js` was rewritten so each pair differs in one cause
+under the new numbers. With honest view 0 unless stated:
+- doubt against believed: trust 90, distortion 6;
+- barely trusted (20) against full trust (100): distortion 6;
+- grown (distortion 11) against close (0): trust 90;
+- prickly against warm: trust 90, distortion 1.
+
+It passes 13/13 on seeds default, 7 and 42. The 7 confront mutants are
+re-run (see below).
+
+The card's "grown in the telling" now reads at half the cap (distortion 6 or
+more). The phone proof's known story is set to distortion 8 to keep that
+line.
+
+The phone proof was re-run: 390x736 passed with 20 touches and 390x844 with
+17 touches. Both receipts and shots 06-09 are replaced. In this run the
+confront hardened: "They doubt your word; the story has grown in the telling;
+you come on hard".

@@ -6226,14 +6226,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     //   its even point (50) instead of rolled; temperament and the story's
     //   growth are added from canon causes and are unmeasured [U].
     confrontCfg() {
+      // Proposed values, set by the w13 r4 sweep (evidence/2026-12-18/
+      // decisions-not-grind-r4, 1,027 offered confronts on non-goal seeds):
+      // about 58% clear overall, a typical asker (honest view, median trust)
+      // about 75%, and every cause leads; no temperament always or never.
       return {
-        base: 30 - 50, honestYes: 20, honestNo: -10, trustPer: 0.3,
-        // the confronter's temperament: a warm or gentle word is heard out;
+        base: -50, honestYes: 10, honestNo: -10, trustPer: 0.4,
+        // the confronter's temperament: a warm or earnest word is heard out;
         // a hard one sounds like an accusation [U]
-        temper: { warm: 10, gentle: 10, cautious: 5, steady: 0, dry: 0, bold: -5, restless: -5, withdrawn: -5, prickly: -10, intense: -10 },
+        temper: { warm: 15, gentle: 15, earnest: 15, cautious: 8, stoic: 8, anxious: 8, steady: 0, dry: 0, fidgety: 0, bold: -8, restless: -8, withdrawn: -8, mischievous: -8, prickly: -15, intense: -15, sardonic: -15 },
         // each retelling past the first takes the story further from what
         // happened, and makes it easier to call untrue [U]
-        grownPer: 5, grownCap: 15,
+        grownPer: 2, grownCap: 20,
       };
     },
     // confrontStory(vid): the story about you that you know vid carries and
@@ -6263,7 +6267,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const lean = C.base + honest + trust * C.trustPer + tm + grown;
       const words = [];
       words.push(r.honest < 0 ? 'they doubt your word' : trust >= 50 ? 'they trust you' : trust < 25 ? 'they barely trust you' : 'they take you at your word');
-      words.push(grown >= 2 * C.grownPer ? 'the story has grown in the telling' : grown > 0 ? 'the story has grown a little' : "it is close to what happened");
+      words.push(grown >= C.grownCap / 2 ? 'the story has grown in the telling' : grown > 0 ? 'the story has grown a little' : "it is close to what happened");
       if (tm < 0) words.push('you come on hard');
       const said = words.join('; ');
       return { lean, clears: lean >= 0, honest, trust: trust * C.trustPer, temper: tm, grown, words: said.charAt(0).toUpperCase() + said.slice(1) };

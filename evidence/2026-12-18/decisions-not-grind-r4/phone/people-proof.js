@@ -136,7 +136,7 @@ function serve() {
       const [a, b] = ppl; v.trust = v.trust || {}; v.trust[a] = 90; v.trust[b] = 50; G.repOf(b).honest = 0;
       v.gossip = v.gossip || [];
       v.gossip.push({ action: 'theft', dims: { honest: -15 }, heard: [a], distortion: 0, day: d, partKey: 'prep:a', noTrust: true });
-      v.gossip.push({ action: 'theft', dims: { honest: -15 }, heard: [b], distortion: 3, day: d, partKey: 'prep:b', noTrust: true, pk: { [b]: d } });
+      v.gossip.push({ action: 'theft', dims: { honest: -15 }, heard: [b], distortion: 8, day: d, partKey: 'prep:b', noTrust: true, pk: { [b]: d } });
       return { a, b, names: [G.displayName(a), G.displayName(b)], temper: G.npcTemper(G.villagerId) };
     });
     await tap('[data-pl="menu"]'); await tap('[data-pl="menu-x"]'); // a touch redraws
