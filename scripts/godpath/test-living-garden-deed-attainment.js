@@ -157,9 +157,19 @@ async function runSeed(seed) {
   };
 
   // Wiring + failing control (deed removed).
+  // DESIGN CHANGE ON PURPOSE (ascension counts magic with magic, Steve's call
+  // Q2 (c), 2026-12-18; rules.capstone.synergyLegs "magic"): a synergy opens
+  // the gate only when its legs are magic abilities the holder holds. The
+  // four gardener abilities complete no magic-with-magic set of this god, so
+  // the deed-removed control could never open. The control now holds
+  // Photosynthesis too, so Sun Garden (Green Thumb + Photosynthesis) is a
+  // whole magic set: removing the deed opens it, and the armed deed blocks it.
   {
     fresh(2);
+    s.abilities.push({ id: 'photosynthesis', level: 1 });
     s.activeSynergies = (god.requires.synergies || []).slice();
+    row.wiring.magicSetHeld = ((god.requires.magicSynergySets || {}).sun_garden || [])
+      .some(set => set.every(id => s.abilities.some(a => a.id === id)));
     const armedClose = GH.godhoodCloseness(s, god, s.day);
     row.wiring.armedBlocksSynergyProxy = !armedClose.synergy && !armedClose.complete && !status().complete;
 
@@ -172,7 +182,7 @@ async function runSeed(seed) {
       const open = GH.godhoodCloseness(s, stripped, s.day);
       row.wiring.removalControlOpensSynergy = stripped.requires.deed === null && !!open.synergy;
       row.wiring.failingControlWouldFailIfUnwired =
-        row.wiring.armedBlocksSynergyProxy && row.wiring.removalControlOpensSynergy;
+        row.wiring.magicSetHeld && row.wiring.armedBlocksSynergyProxy && row.wiring.removalControlOpensSynergy;
     } finally {
       S.GODPATHS = prevPaths; G.data.godpaths = prevPaths;
     }

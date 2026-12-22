@@ -108,9 +108,22 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   ok('a hoarder bonded to someone stays', r.slipped === 0 && v.roster.indexOf(b) >= 0, JSON.stringify(r));
 
   // 6. The dead leave their kept food to Haven.
+  // DESIGN CHANGE 2026-12-18 (w12, proposal part C, darkPulls.js): on the
+  // night of a death a hungry resident may take what the dead kept before
+  // Haven brings it in, unless something holds them back. This case is the
+  // homecoming itself, so the people at home are steady and loved the dead
+  // (a bond is the brake); the take is test-dark-pulls.js's. The assertion
+  // is unchanged.
   fill(); setPantry(0);
   const keptA = G.ownStoreKcal(a);
+  const tempers = {};
+  for (const id of v.roster) {
+    if (id === a || id === G.villagerId) continue;
+    G.bondAdd(id, a, 6, 'test'); v.bonds[G.bondKey(id, a)].v = 80;
+    const p = G.getPerson(id); if (p) { tempers[id] = p.personality; p.personality = Object.assign({}, p.personality, { temperament: 'steady' }); }
+  }
   G.removeVillager(a, 'killed');
+  for (const id of Object.keys(tempers)) G.getPerson(id).personality = tempers[id];
   ok('a dead keeper\'s store comes home to the pantry', Math.abs(pk() - keptA) < 1 && !(v.ownStores || {})[a], JSON.stringify({ keptA, pk: pk() }));
 
   // 7. Wired into the real evening: villageEats runs the share before the

@@ -595,12 +595,18 @@
                 // invariant as tbDamage/addHealth.
                 if (target.hp <= 0 && target.alive) {
                   target.alive = false;
+                  // KILLER NAMED (Lead 2026-12-18): a bleed that finishes
+                  // someone was put there by st.by, the fighter who applied it.
+                  var byPerson = null;
+                  try { byPerson = (st.by && self.tbPersonOf) ? self.tbPersonOf(st.by, null) : null; } catch (eB) { console.warn('[status] tick killer', eB); }
                   try {
-                    if (target.kind === 'player') self.say('You go down.');
-                    else if (target.kind === 'villager') {
+                    if (target.kind === 'player') {
+                      self.say('You go down.');
+                      self._bearerFellTo = (byPerson && byPerson !== self.villagerId) ? { id: byPerson, day: (self.state.scholar || {}).day || 0, seenBy: self.fightWitnesses ? self.fightWitnesses(self.villagerId) : [] } : null;
+                    } else if (target.kind === 'villager') {
                       self.say(`☠ ${target.name} falls.`);
                       if (self.tbVillagerFalls) self.tbVillagerFalls(target);
-                      if (self.registerDeath) self.registerDeath({ kind: 'person', villagerId: target.villagerId, name: target.name, mx: target.mx, my: target.my, cause: 'combat', witnesses: self.fightWitnesses ? self.fightWitnesses(target.villagerId) : [] });
+                      if (self.registerDeath) self.registerDeath({ kind: 'person', villagerId: target.villagerId, name: target.name, mx: target.mx, my: target.my, cause: 'combat', killerId: byPerson, witnesses: self.fightWitnesses ? self.fightWitnesses(target.villagerId) : [] });
                     }
                   } catch (e2) {}
                   // TRIGGER BUS: a status tick dropped them — credit whoever applied it.

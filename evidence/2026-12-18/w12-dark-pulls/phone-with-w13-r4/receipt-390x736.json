@@ -1,0 +1,276 @@
+{
+ "viewport": "390x736",
+ "steps": [
+  {
+   "step": "people sheet: the payer and the taker rows say \"Each day: ...\"",
+   "ok": true
+  },
+  {
+   "step": "people sheet fits one screen with Go to the fire on it",
+   "ok": true
+  },
+  {
+   "step": "the payer's card offers Stand up to ..., on screen",
+   "ok": true
+  },
+  {
+   "step": "the card fits one screen with Go to the fire on it",
+   "ok": true
+  },
+  {
+   "step": "with Confront on the same card, Stand up is on screen or one swipe of the list away",
+   "ok": true
+  },
+  {
+   "step": "the card with both still fits one screen with Go to the fire on it",
+   "ok": true
+  },
+  {
+   "step": "Stand up tapped by touch: the hold ends and the line goes",
+   "ok": true
+  },
+  {
+   "step": "the mouths ask shows Haven feeds everyone with its cost, on screen",
+   "ok": true
+  },
+  {
+   "step": "Haven feeds everyone tapped: they stay, the choice is recorded",
+   "ok": true
+  },
+  {
+   "step": "the merit ask shows both answers, on screen",
+   "ok": true
+  },
+  {
+   "step": "Let them run it tapped: the lead changes on merit",
+   "ok": true
+  }
+ ],
+ "prep1": {
+  "a": "gen_fng11nr",
+  "b": "gen_cao9p4g",
+  "an": "A woman, maybe 40s, with a wiry build",
+  "bn": "A person, maybe 30s",
+  "lineB": "Each day: pays the woman in her 40s, with a wiry build a share of their food, out of fear",
+  "lineA": "Each day: takes food from the person in their 30s, who is afraid of them"
+ },
+ "prepCombo": {
+  "story": true
+ },
+ "list": {
+  "a": "A woman, maybe 40s, with a wiry build\nEach day: takes food from the person in their 30s, who is afraid of them",
+  "b": "A person, maybe 30s\nEach day: pays the woman in her 40s, with a wiry build a share of their food, out of fear"
+ },
+ "listFits": {
+  "scrollH": 736,
+  "innerH": 736
+ },
+ "listFire": {
+  "top": 660,
+  "bottom": 714
+ },
+ "shotList": "dark-people-390x736.png",
+ "card": {
+  "text": "A person, maybe 30s · Distrustful.\n\nEach day: pays the woman in her 40s, with a wiry build a share of their food, out of fear\n\nTalk\n10 kcal\nGive food\nAsk about…\nWhat they want, what they have heard\nStand up to the woman in her 40s, with a wiry build\nThe person in their 30s stops paying; they will hold it against you\nConfront what they have been saying\nThey barely trust you; the story has grown a little\nAsk for help\n\"I don't take orders from strangers.\" (Need 20+ trust.)\nEveryone here\nClose",
+  "btns": [
+   {
+    "t": "Talk",
+    "bottom": 367
+   },
+   {
+    "t": "Give food",
+    "bottom": 427
+   },
+   {
+    "t": "Ask about…",
+    "bottom": 491
+   },
+   {
+    "t": "Stand up to the woman in her 40s, with a wiry build",
+    "bottom": 593
+   },
+   {
+    "t": "Confront what they have been saying",
+    "bottom": 657
+   },
+   {
+    "t": "Ask for help",
+    "bottom": 738
+   }
+  ]
+ },
+ "cardFits": {
+  "scrollH": 736,
+  "innerH": 736
+ },
+ "cardFire": {
+  "top": 660,
+  "bottom": 714
+ },
+ "shotCard": "dark-card-390x736.png",
+ "combo": {
+  "confront": {
+   "inside": false,
+   "top": 601,
+   "bottom": 657,
+   "boxTop": 311,
+   "boxBottom": 547
+  },
+  "standup": {
+   "inside": false,
+   "top": 499,
+   "bottom": 593,
+   "boxTop": 311,
+   "boxBottom": 547
+  },
+  "standupAfterSwipe": {
+   "inside": true,
+   "top": 318,
+   "bottom": 412,
+   "boxTop": 311,
+   "boxBottom": 547
+  },
+  "confrontAfterSwipe": {
+   "inside": true,
+   "top": 420,
+   "bottom": 476,
+   "boxTop": 311,
+   "boxBottom": 547
+  }
+ },
+ "shotCombo": "dark-combo-card-390x736.png",
+ "shotComboSwiped": "dark-combo-swiped-390x736.png",
+ "cardFitsCombo": {
+  "scrollH": 736,
+  "innerH": 736
+ },
+ "cardFireCombo": {
+  "top": 660,
+  "bottom": 714
+ },
+ "standupTap": true,
+ "after1": {
+  "hold": false,
+  "line": "",
+  "light": {
+   "day": 1,
+   "kind": "standup",
+   "by": "gen_hci43uu",
+   "doer": "gen_fng11nr",
+   "victim": "gen_cao9p4g"
+  }
+ },
+ "shotAfter1": "dark-stoodup-390x736.png",
+ "prep2": {
+  "by": "gen_4jm1cwl",
+  "mouth": "gen_jroc23y"
+ },
+ "mouths": {
+  "eyebrow": "A hungry Haven",
+  "text": "A hungry Haven\n\nAria says Haven can't carry the person in their 60s, with a crooked nose through this: \"They eat about 2,200 kcal a day and bring in about 300.\"\n\nHaven feeds everyone\nAbout 2,200 kcal a day from the stores, and a grudge against you\nSend them away\nInto the hunger. You carry it, and their friends trust you less\nNot now",
+  "buttons": [
+   {
+    "t": "Haven feeds everyone\nAbout 2,200 kcal a day from the stores, and a grudge against you",
+    "dis": false,
+    "y": 464
+   },
+   {
+    "t": "Send them away\nInto the hunger. You carry it, and their friends trust you less",
+    "dis": false,
+    "y": 545
+   },
+   {
+    "t": "Not now",
+    "dis": false,
+    "y": 599
+   }
+  ]
+ },
+ "mouthsFits": {
+  "scrollH": 736,
+  "innerH": 736
+ },
+ "shotMouths": "dark-mouths-390x736.png",
+ "after2": {
+  "fed": {
+   "day": 1,
+   "by": "gen_4jm1cwl",
+   "mouth": "gen_jroc23y"
+  },
+  "stays": true,
+  "pending": false
+ },
+ "prep3": {
+  "by": "luis_fernandez",
+  "holder": "gen_2n1j8rb"
+ },
+ "merit": {
+  "eyebrow": "A place on merit: the forage",
+  "text": "A place on merit: the forage\n\nThe man in his 50s asks to run it. \"I'm better at it than the person in their 60s, with a limp. Ask anyone who's worked beside us.\"\n\nLet them run it\nThe one running it now goes back to the crews\nKeep it as it is\nThey were passed over\nNot now",
+  "buttons": [
+   {
+    "t": "Let them run it\nThe one running it now goes back to the crews",
+    "dis": false,
+    "y": 447
+   },
+   {
+    "t": "Keep it as it is\nThey were passed over",
+    "dis": false,
+    "y": 511
+   },
+   {
+    "t": "Not now",
+    "dis": false,
+    "y": 565
+   }
+  ]
+ },
+ "meritFits": {
+  "scrollH": 736,
+  "innerH": 736
+ },
+ "shotMerit": "dark-merit-390x736.png",
+ "after3": {
+  "lead": "luis_fernandez",
+  "light": {
+   "day": 1,
+   "kind": "merit",
+   "by": "luis_fernandez",
+   "doer": null,
+   "victim": "gen_2n1j8rb"
+  }
+ },
+ "fitsAll": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "pageErrors": [],
+ "loaded": {
+  "src/js/darkPulls.js": {
+   "sha256_16": "6f1a8e8dfdae0705",
+   "matchesDisk": true
+  },
+  "src/js/havenLife.js": {
+   "sha256_16": "dc7e8bba2330c00b",
+   "matchesDisk": true
+  },
+  "src/data/darkPulls.json": {
+   "sha256_16": "70e1573aefc60c9c",
+   "matchesDisk": true
+  },
+  "src/js/app.js": {
+   "sha256_16": "956f031ed7ccc554",
+   "matchesDisk": true
+  },
+  "src/css/playloop.css": {
+   "sha256_16": "4b2ed7f2713013f4",
+   "matchesDisk": true
+  },
+  "src/js/playloop-haven.js": {
+   "sha256_16": "fe414e946f9cb906",
+   "matchesDisk": true
+  }
+ }
+}

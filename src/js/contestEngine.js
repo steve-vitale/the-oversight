@@ -2,8 +2,8 @@
 // system: contest-engine
 // description: Real off-screen contest resolution for villager contestants. Every category resolves through a real process with the contestant's real stats — fights are fought (fieldFights.js), moots are argued (social stats, rounds), ordeals are endured (costs paid from real reserves). Never a single outcome table. (Steve 2026-10-08: "contests are to be played, not as RNG.")
 // provides:
-//   - contestResolveVillager(pid, contest, opts) -> {outcome, detail, log[]}
-//   - contestResolveGroup(pids, contest, opts) -> {pid: {outcome, detail, log[]}}
+//   - contestResolveVillager(pid, contest, opts) -> {outcome, detail, log[], killedBy?} (killedBy: the duel opponent whose blow killed them)
+//   - contestResolveGroup(pids, contest, opts) -> {pid: {outcome, detail, log[], killedBy?}}
 //   - duelFight(a, b, opts) -> villager-vs-villager rounds
 //   - contestBeastFor(wave, targetThreat) -> threat-matched beast (DPR x HP x pack); _cxThreat(pid) / _cxBeastThreat(m) are the two sides of the match
 // rules:
@@ -343,10 +343,12 @@
       }[rec.outcome] || ['lost', 'the judges decide'];
       if (rec.outcome === 'bDied') {
         // The partner died on camera: real removal, real news.
-        try { if (typeof this._cxKillContestant === 'function') this._cxKillContestant(partner, (contest || {}).id); } catch (e) {}
+        // KILLER NAMED (Lead 2026-12-18): the one who struck the blow is the
+        // opponent; a System-made duel is killed-to-live, not murder.
+        try { if (typeof this._cxKillContestant === 'function') this._cxKillContestant(partner, (contest || {}).id, pid); } catch (e) {}
         try { if (typeof this._cxGossip === 'function') this._cxGossip('died', partner, (contest || {}).name); } catch (e2) {}
       }
-      return { outcome: map[0], detail: `dueled ${pnm}: ${map[1]}`, log: L };
+      return { outcome: map[0], detail: `dueled ${pnm}: ${map[1]}`, log: L, killedBy: rec.outcome === 'aDied' ? partner : null };
     },
 
     // ---- BLOOD ----
@@ -964,8 +966,8 @@
             apply(pids[0], rec.aTaken); apply(pids[1], rec.bTaken);
             if (rec.outcome === 'aWon') { results[pids[0]] = { outcome: 'won', detail: rec.rounds + ' rounds', log: rec.log }; results[pids[1]] = { outcome: 'lost', detail: 'yielded', log: [] }; }
             else if (rec.outcome === 'bWon') { results[pids[1]] = { outcome: 'won', detail: rec.rounds + ' rounds', log: rec.log }; results[pids[0]] = { outcome: 'lost', detail: 'yielded', log: [] }; }
-            else if (rec.outcome === 'aDied') { results[pids[0]] = { outcome: 'died', detail: 'terrible blow', log: rec.log }; results[pids[1]] = { outcome: 'won', detail: 'accident', log: [] }; }
-            else if (rec.outcome === 'bDied') { results[pids[1]] = { outcome: 'died', detail: 'terrible blow', log: rec.log }; results[pids[0]] = { outcome: 'won', detail: 'accident', log: [] }; }
+            else if (rec.outcome === 'aDied') { results[pids[0]] = { outcome: 'died', detail: 'terrible blow', log: rec.log, killedBy: pids[1] }; results[pids[1]] = { outcome: 'won', detail: 'accident', log: [] }; }
+            else if (rec.outcome === 'bDied') { results[pids[1]] = { outcome: 'died', detail: 'terrible blow', log: rec.log, killedBy: pids[0] }; results[pids[0]] = { outcome: 'won', detail: 'accident', log: [] }; }
             else { results[pids[0]] = { outcome: 'lost', detail: 'double yield', log: rec.log }; results[pids[1]] = { outcome: 'lost', detail: 'double yield', log: [] }; }
             return results;
           }

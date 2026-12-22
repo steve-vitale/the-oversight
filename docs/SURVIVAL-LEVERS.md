@@ -77,6 +77,31 @@ villages lost went from 14/28 to 13/28, and 7112 is now kept to the end. The 41
 cold nights left on 7112 all fall while a monster sits within one square of
 Haven (days 31-92). The 6-day lay-in is untuned; boiling burns most of it.
 Evidence: [evidence/2026-12-18/haven-muster](../evidence/2026-12-18/haven-muster/README.md).
+### Haven's fuel and asks under a muster (2026-12-18, agent/w11 round 7)
+
+These fix four defects w6 found (seeds 62001-62008). Evidence:
+[evidence/2026-12-18/haven-fuel](../evidence/2026-12-18/haven-fuel/README.md).
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| A wood ask under a muster | shelter.js musterPlan, migration.json muster.woodlotTasks | wood was work beyond the yard. A lone or anxious asker was held every day, and the card had said "Each day: gather wood" | while the yard is open, wood is yard work in pairs (the same rule as havenWoodlotOpen). Once the monster is within reach, a crew of crewMin with the nerve still cuts. Re-measured: putting wood in yardTasks stopped bold crews (62001 capable cold nights 6 -> 45), so the yard's rule holds only while it is open |
+| A held ask | havenWork.js havenYardHold, game.js assignTask, havenLife.js | accepted silently | a held yard ask (water) is refused and shows disabled with its reason. A wood ask on a shut woodlot is accepted and says it waits on a crew; the row reads "(only with a crew)" or "(held: muster)" |
+| Haven's fuel | havenWork.js havenFuelLogs, havenBurnLogs; hearthBoil; havenUpkeepDay | the hearth burned only the woodpile | the woodpile first, then the hall stash's logs, then its branches at a third of a log each (the field fire's FIRE_BURN_TICKS / FIRE_BRANCH_TICKS). Donating wood to the stash says the hearth burns it. The pack is never burned |
+| Boiling | (decision) | no press | none added. Water is Haven's job, by Steve's call (STEVE-ANSWERS 2026-12-18: "Haven's job (Recommended)") |
+
+Measured per game day on seeds 62001-62008 (90 days), tip 053978696 vs 5af81b5da6:
+
+| | Capable | Play loop |
+|---|---|---|
+| Bearer under 15% water | 17.7% -> 17.5% | 13.3% -> 11.3% |
+| Boil stalls | 17.4% -> 16.4% | 30.7% -> 23.8% |
+| Cold nights | 99 -> 82 | 283 -> 208 |
+| Villages lost | 3 -> 3 | 1 -> 3 |
+
+Both new play-loop losses are raid scatters: havenRaidTick is still a roll.
+On eight seeds this cannot be told apart from divergence. No survival gain
+is claimed.
+
 ## Food from work, refused food kept, bigger bins, fish by cause (2026-12-17, agent decisions)
 
 Steve 2026-12-17: "tie to work, but villagers are pursuing different path
@@ -2562,3 +2587,25 @@ Steve (2026-12-16): "Haven fights should be rare, but yes if there's a monster o
 - **Fix, no number (coordinator Q2, 2026-12-17):** the garden lies at the village the bearer lives in (`gardenHome`: the village's px/py, (4,4) when unset). Beds, the work gate, the keeper and the green-hand casters were pinned to tile (4,4), so an adopted fire could never garden. A home game is unchanged. Rout on day 45, capable, merged with w9's food work: days lived after adoption 27.3 -> 27.9 on 64 holdouts (+0.7, interval -3.0 to 4.8; 16 screening seeds had shown +4.1), alive at day 90 7 -> 9 of 64, garden duty 0 -> 1.1% of the adopted people's days. Their duties are real and their work carries 85-95% of the far record's intake; the adopted haven still dies the late famine that ends Haven itself in 12 of 16 runs, about a week sooner (`evidence/2026-12-16/adopted-haven-econ`). Goal-seed slips from rare raids did not hold on 64 non-goal seeds (`evidence/2026-12-16/goals-confirm64`).
 - **Changed rule (coordinator 2026-12-17: "Off-screen neighbours shouldn't live in a kinder world than on-screen ones."):** the far sim (`simVillageDay`, `_linkedVillageWeek`) multiplies a neighbour's hands and ranging by Haven's difficulty-curve production and season food factor on the village's own day (`farLandFactor`: 1.49 on day 1, 1.31 on day 30, 0.80 on day 45, 0.55 on day 90; it was a flat 1). No compensation. Capable, 90 days, rout forced on day 45, seeds 62001-62064: adopted 55 -> 54 of 64 (z 0.25), neighbours' hunger deaths per village 0.32 -> 0.09, their end stores 3.73 -> 3.61 days, the party's days after the scatter 24.0 -> 25.6 (interval -1.5 to 4.8), alive at day 90 4 -> 2 (`evidence/2026-12-17/far-season`).
 - **Fix, no number (coordinator 2026-12-17):** the garden keeper is held at the fire while the garden has beds: a voluntary outdoor objective becomes a Haven chore, like medic duty (since ae578f302 the keeper could walk out by draw and leave the beds unworked). Fright on a monster attack and the leave-the-hall tile reset follow `gardenHome` instead of (4,4).
+
+## Kill XP: a person's killer takes half their track XP (2026-12-18)
+
+Steve (2026-12-18): "A large share (Recommended)". "The killer takes a large share of the victim's track XP, as the System harvesting a cultivated subject."
+
+- **New lever:** `tracks.json killHarvest.share` 0.5, set by sim within "large" (0.35 / 0.5 / 0.75 swept). The price, from data:
+  - corruption: chosen 12, justified 4, +3 for each earlier killing, up to +30;
+  - dread +25 and bond -12 on each person who saw it;
+  - a murder case for a seen villager killing.
+- **New lever:** `killHarvest.temptation` (harvestPull). Temperament, malice, hunger, the village's norm and the corruption already carried weigh the harvest. It is added to a ringleader's plot motive, with no roll. The numbers are agent decisions; only the share was swept.
+- **Measured:** 90 loop days, non-goal seeds, fixed landing, base 39d0dcb7f (`evidence/2026-12-18/kill-xp`).
+
+| | capable 9101-9112, base -> 0.5 | playloop 9101-9108, base -> 0.5 |
+|---|---|---|
+| plots armed | 15 -> 24 | 13 -> 21 |
+| villages lost | 3 -> 4 | 1 -> 3 |
+| mean end day | 83.5 -> 81.0 | 115.6 -> 115.6 |
+| wins | 0 -> 0 | 1 -> 0 |
+| runs with a villager who went dark | 0 -> 3 | 0 -> 1 |
+
+- **Warning:** losses rise in both bots, with mean end flat. In capable it is one seed in every share arm, from a plot the pull arms. Eight playloop seeds cannot separate it from chance. Awaiting the Lead's call (report question 1).
+- **Confirmed on 64 paired seeds (Lead Q1 (a)):** 9201-9264, varied landing, tip 3311ee514, rule on against removed. Villages lost: capable 30 -> 29, playloop 24 -> 26 (sign test p 0.79). Wins: 0 -> 3 and 9 -> 12. Mean end: capable +0.2 days, playloop -4.3 days (90% interval -8.9 to +0.8). The warning does not hold; the playloop end-day lean is reported, not a slip. A villager went dark in 17% of runs.

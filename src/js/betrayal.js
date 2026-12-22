@@ -807,6 +807,11 @@
       for (const b of candidates) {
         if (a === b) continue;
         const m = this.motiveBetween(a, b);
+        // KILL XP (Steve 2026-12-18): the harvest pulls the ringleader, by
+        // who they are and what the village would do (tracks.js harvestPull).
+        // Only the one who strikes takes it, so it moves the ringleader alone.
+        const h = this.harvestPull ? this.harvestPull(a, b) : null;
+        if (h && h.score > 0) { m.score = Math.min(100, m.score + h.score); m.reasons = m.reasons.concat(h.reasons); }
         const threshold = this.isPlayer(b) ? 45 : 35;
         if (m.score >= threshold && (!best || m.score > best.m.score)) best = { a, b, m };
       }
@@ -1203,6 +1208,10 @@
           kind: 'person', villagerId: plot.target,
           name: this.displayName(plot.target),
           cause: 'ambush', killerId: plot.leader,
+          // KILL XP: the ones who saw the killing are the ones who were there
+          // (the price in tracks.js harvestKill); witnesses below are the
+          // corpse's news path, as before.
+          seenBy: (plot.accomplices || []).filter(id => id && id !== plot.target && id !== plot.leader),
           // SELFWIT (journey-succession r258): witnesses() excludes only
           // the bearer — the victim, standing next to the scholar, lands
           // in their own witness list. The combat path excludes the victim

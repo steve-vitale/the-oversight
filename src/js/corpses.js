@@ -25,6 +25,7 @@
 //   - sentimentals_die_with_them: sentimental items are buried with the body, never lootable, and grant no bond to non-owners (code: generatePossessions, Steve 2026-10-09)
 //   - hide_handling_teaches: taking an animal hide (corpse loot per-item or batch, butchering a carcass, taking rawhide from the stash) teaches hide_armor L1 — handling the material teaches the shape, breaking the hide_armor circular dependency (code: noteHideHandled, 2026-10-13; predicate + butcher/stash wiring 2026-10-16)
 //   - ash_pile: a phoenix victim's corpse is flagged ash -- no body, no decay, no disease, no trauma (ashes aren't gross); carried gear ONLY (never stashed) as the lootable pack; pocketing it fires loot_ash (amplified theft; worse still when the bearer takes their own victim's gear); the ash description states the village norm (code: phoenixAshDeath/phoenixAshGearPack in game.js, Steve 2026-10-09)
+//   - kill_xp_once: registerDeath calls harvestKill (tracks.js) once per death, after the double-death guard, so a person killed by a person pays the killer once (code: registerDeath, Steve 2026-12-18)
 // consumes:
 //   - state.corpses
 /* CORPSE SYSTEM
@@ -204,6 +205,11 @@
           if (_rc && _rc !== _dr) _rc.dead = true;
         }
       } catch (e) { console.warn('[corpses] dead-mark', e); }
+      // KILL XP (Steve 2026-12-18): a person killed by a person pays the
+      // killer a large share of the victim's track XP, and the price
+      // (tracks.js harvestKill). Once per death: after the guard above,
+      // before anything else reads the victim's record.
+      try { if (this.harvestKill) this.harvestKill(opts); } catch (e) { console.warn('[corpses] kill harvest', e); }
       // AUDIO (Steve 2026-10-12): a person's death is a moment — the knock.
       // Fires once per death (guarded above). Monster deaths already voice
       // at the kill site (monsterDown/deathAudio); this is for people.

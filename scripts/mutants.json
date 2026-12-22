@@ -11358,8 +11358,8 @@
    "area": "food",
    "why": "working the ground leaves ground you know to avoid alone",
    "file": "src/js/fieldChoices.js",
-   "find": "const q = patches().find(p => !Object.keys(p.avoid).length);",
-   "replace": "const q = patches()[0];",
+   "find": "const q = patches().find(p => !Object.keys(p.avoid).length && (!known || Object.keys(p.names).length));",
+   "replace": "const q = patches().find(p => !known || Object.keys(p.names).length);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"
@@ -13067,6 +13067,964 @@
    "checks": [
     {
      "cmd": "scripts/test-wave-calendar.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-seen-hidden-truth",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: what a person has seen is only what Haven could know (darkKnow), never the acts nobody saw",
+   "file": "src/js/darkPulls.js",
+   "find": "        for (const r of D(this).known) {",
+   "replace": "        for (const r of D(this).acts) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-bond-ignored",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: a bond to the one an act would hurt holds the person back",
+   "file": "src/js/darkPulls.js",
+   "find": "      if (target && target !== vid) light += sub('bond',",
+   "replace": "      if (false) light += sub('bond',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-haven-hunger-ignored",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: a starving Haven pulls hard",
+   "file": "src/js/darkPulls.js",
+   "find": "      dark += add('havenHunger', hm * n((Dk.havenHunger || [])[clamp(level, 0, 3)]));",
+   "replace": "      void Dk;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-no-witness-case",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls, the witness rule: a seen act in a healthy village opens a case for the moot",
+   "file": "src/js/darkPulls.js",
+   "find": "      if (ks.length && P.charge) {",
+   "replace": "      if (false && ks.length && P.charge) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-loot-takes-nothing",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: the one who loots the dead's kept store takes it before it reaches Haven",
+   "file": "src/js/darkPulls.js",
+   "find": "        const taken = this.ownStoreTake(dead, Infinity);",
+   "replace": "        const taken = [];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-ambushed-store-lost",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: the ambushed are dead too, and leave what they kept to Haven",
+   "file": "src/js/darkPulls.js",
+   "find": "    return _osl.call(this, vid, how === 'ambushed' ? 'killed' : how);",
+   "replace": "    return _osl.call(this, vid, how);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-labour-off",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls, labour by fear: what the fearful keep of their work goes to the one they fear",
+   "file": "src/js/darkPulls.js",
+   "find": "        return _osa.call(this, h.by, kcal, kind);",
+   "replace": "        return _osa.call(this, vid, kcal, kind);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-line-unknown",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls, if you don't know it doesn't show: the people sheet names a hold only once the lead knows of it",
+   "file": "src/js/darkPulls.js",
+   "find": "      if (h && (h.known || []).indexOf(me) >= 0) out.payer = h.by;",
+   "replace": "      if (h) out.payer = h.by;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-standup-hollow",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls, the light verb: standing up to a bully ends the hold",
+   "file": "src/js/darkPulls.js",
+   "find": "        const d = D(this), h = d.tribute[victim];",
+   "replace": "        const d = D(this), h = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-merit-closed",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls, the light road: a better hand asks for a Haven lead on merit",
+   "file": "src/js/darkPulls.js",
+   "find": "        if (fair && !d.pendingMerit) {",
+   "replace": "        if (false && fair && !d.pendingMerit) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-feed-cost-hidden",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: Haven feeds everyone is a real choice with its cost shown",
+   "file": "src/js/havenLife.js",
+   "find": "          choices: [ch('feed', 'Haven feeds everyone', `About ${num(p.eats)} kcal a day from the stores, and a grudge against you`),",
+   "replace": "          choices: [ch('feed', 'Haven feeds everyone'),",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-send-free",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: sending a mouth away costs the lead corruption and the friends' trust",
+   "file": "src/js/darkPulls.js",
+   "find": "        for (const f of friends) { try { this.bumpTrust(f, -n(P.trustDrag), 'sent their friend away'); } catch (e) { warn('lead drag', e); } }",
+   "replace": "        void friends;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-afraid-ignored",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: fear of the one an act would hurt holds the person back (nobody leans on someone they dread)",
+   "file": "src/js/darkPulls.js",
+   "find": "      if (target && target !== vid && this.fearOf) { try { light += sub('afraid',",
+   "replace": "      if (false) { try { light += sub('afraid',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-mouths-reasked",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: the fewer-mouths question belongs to the famine; only a fed Haven ends it (no evening ask every day a famine flickers)",
+   "file": "src/js/darkPulls.js",
+   "find": "        if (level === 0) { d.pendingMouths = null; d.mouthsFed = null; d.famineAsked = null; }",
+   "replace": "        d.pendingMouths = null; d.mouthsFed = null; d.famineAsked = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-famine-asks-again",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: one famine asks once, even when an ask lapsed because someone went out",
+   "file": "src/js/darkPulls.js",
+   "find": "      if (d.famineAsked) { for (const k of Object.keys(d.urge)) if (/>mouths$/.test(k)) this._darkUrge(k, -1); return out; }",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-dark-refused-forgets-on-road",
+   "area": "brain",
+   "why": "w12 2026-12-18 dark pulls: the one refused who goes out on the road carries the grudge home; the answer is not dropped",
+   "file": "src/js/darkPulls.js",
+   "find": "        if (home.indexOf(by) < 0) { if (residentsAll(this).indexOf(by) < 0) { d.mouthsFed = null; clearUrges(); } return out; }",
+   "replace": "        if (home.indexOf(by) < 0) { d.mouthsFed = null; clearUrges(); return out; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dark-pulls.js"
+    }
+   ]
+  },
+  {
+   "id": "living-garden-deed-hook-removed",
+   "area": "godpath",
+   "why": "w10 2026-12-18: the armed harvest_fed deed must block the synergy gate under deedGates; the control holds a magic-with-magic set (Sun Garden) since ascension counts magic with magic",
+   "file": "src/js/godhood.js",
+   "find": "      if (req.deed) synergy = !!(sch.villagerId && S.Game && S.Game.godpathDeedStatus && S.Game.godpathDeedStatus(sch.villagerId, gh.id, day)?.complete);",
+   "replace": "      if (false) synergy = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-living-garden-deed-attainment.js"
+    }
+   ]
+  },
+  {
+   "id": "petition-noise-back",
+   "area": "brain",
+   "why": "w10 2026-12-18: a petition voter's lean is causes; the per-voter coin is gone",
+   "file": "src/js/villageAgency.js",
+   "find": "      s += this._vaPetitionLean(vid, pet);",
+   "replace": "      s += R() * 20 - 10;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "petition-lean-hunger-ignored",
+   "area": "brain",
+   "why": "w10 2026-12-18: an empty belly says no to another mouth",
+   "file": "src/js/villageAgency.js",
+   "find": "        if (hunger >= 70) s -= 6; else if (hunger <= 30) s += 2;",
+   "replace": "        if (hunger >= 999) s -= 6; else if (hunger <= 30) s += 2;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "petition-lean-kin-ignored",
+   "area": "brain",
+   "why": "w10 2026-12-18: a voter from the petitioners' village knows them",
+   "file": "src/js/villageAgency.js",
+   "find": "p.homeVillage === pet.originName) s += 10;",
+   "replace": "p.homeVillage === pet.originName) s += 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trial-cues-lures.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-not-called",
+   "area": "godpath",
+   "why": "w10 2026-12-18 kill XP: registerDeath must call the harvest once per death",
+   "file": "src/js/corpses.js",
+   "find": "      try { if (this.harvestKill) this.harvestKill(opts); } catch (e) { console.warn('[corpses] kill harvest', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-share-ignored",
+   "area": "godpath",
+   "why": "w10 2026-12-18 kill XP: the share is tracks.json killHarvest.share",
+   "file": "src/js/tracks.js",
+   "find": "          const share = Math.max(0, Math.min(1, Number(R.share) || 0));\r\n          for (const t of Object.keys(vx)) {",
+   "replace": "          const share = 0.1;\r\n          for (const t of Object.keys(vx)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-one-track",
+   "area": "godpath",
+   "why": "w10 2026-12-18 kill XP: each victim track goes into the same track of the killer",
+   "file": "src/js/tracks.js",
+   "find": "            this.gainTrackXP(isPlayer ? 'player' : killer, t, n, 'kill_harvest');",
+   "replace": "            this.gainTrackXP(isPlayer ? 'player' : killer, 'combat', n, 'kill_harvest');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-before-system",
+   "area": "godpath",
+   "why": "w10 2026-12-18 kill XP: nothing is harvested before the System arrives",
+   "file": "src/js/tracks.js",
+   "find": "        if (!R.needsSystem || this.state.systemArrived) {",
+   "replace": "        if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-no-corruption",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: corruption is the killer's price",
+   "file": "src/js/tracks.js",
+   "find": "        if (cn > 0 && this.addNpcCorruption) this.addNpcCorruption(killer, cn, chosen ? 'killed a person' : 'killed to live');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-justified-full-price",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: a justified killing costs the justified price",
+   "file": "src/js/tracks.js",
+   "find": "(chosen ? (C.chosen || 0) : (C.justified || 0))",
+   "replace": "(C.chosen || 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-no-slope",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: each earlier killing adds perPrior corruption (the slope)",
+   "file": "src/js/tracks.js",
+   "find": "(C.perPrior || 0) * prior)",
+   "replace": "(C.perPrior || 0) * 0)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-no-fear",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: the ones who saw it dread the killer",
+   "file": "src/js/tracks.js",
+   "find": "          if (R.fear && R.fear.seen && this.addFear) this.addFear(w, killer, R.fear.seen);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-no-bond-drag",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: trust drag on everyone who saw it",
+   "file": "src/js/tracks.js",
+   "find": "          if (R.bondDrag && R.bondDrag.seen && this.bondAdd) this.bondAdd(w, killer, -R.bondDrag.seen, 'saw a killing');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-no-witness-case",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: a seen villager killing is a crime and opens a murder case",
+   "file": "src/js/tracks.js",
+   "find": "        if (!isPlayer && chosen && seenBy.length && opts.cause !== 'ambush' && this.openCase) {",
+   "replace": "        if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-case-unseen",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: the witness rule, an unseen killing opens no case",
+   "file": "src/js/tracks.js",
+   "find": "        if (!isPlayer && chosen && seenBy.length && opts.cause !== 'ambush' && this.openCase) {",
+   "replace": "        if (!isPlayer && chosen && opts.cause !== 'ambush' && this.openCase) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-bearer-killer-dropped",
+   "area": "combat",
+   "why": "w10 2026-12-18 kill XP: the person who felled the bearer takes the bearer's harvest",
+   "file": "src/js/ledger.js",
+   "find": "        const _killer = (_fell && _fell.id && _fell.id !== oldId && _fell.day === (s.day || 0)) ? _fell.id : null;",
+   "replace": "        const _killer = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-tb-hand-dropped",
+   "area": "combat",
+   "why": "w10 2026-12-18 kill XP: the fight remembers the person whose blow felled the bearer",
+   "file": "src/js/game.js",
+   "find": "        const _byPerson = this.tbPersonOf ? this.tbPersonOf(sourceKey, sourceLabel) : null;",
+   "replace": "        const _byPerson = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-pull-ignores-malice",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: malice is part of the temptation",
+   "file": "src/js/tracks.js",
+   "find": "        const mf = dark && dark.kind === 'malicious' ? (P.malicious || 1) : dark && dark.kind === 'benign' ? (P.benign != null ? P.benign : 1) : 1;",
+   "replace": "        const mf = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-pull-ignores-norm",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: what the village would do to a killer is the price in the pull",
+   "file": "src/js/tracks.js",
+   "find": "        const price = Math.max(0, ((P.price || {})[norm] || 0) - (P.corruptionEases || 0) * (this.corruptionOf ? this.corruptionOf(a) : 0));",
+   "replace": "        const price = 10;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-pull-ignores-hunger",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: the hungry fall first",
+   "file": "src/js/tracks.js",
+   "find": "(this.npcNeeds(a).hunger || 0) >= P.hungerAt) hf = P.hungerMult || 1;",
+   "replace": "(this.npcNeeds(a).hunger || 0) >= P.hungerAt) hf = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-pull-not-in-plot",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: the pull moves the ringleader's plot",
+   "file": "src/js/betrayal.js",
+   "find": "        const h = this.harvestPull ? this.harvestPull(a, b) : null;",
+   "replace": "        const h = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-ambush-unseen",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: the accomplices saw the ambush killing",
+   "file": "src/js/betrayal.js",
+   "find": "          seenBy: (plot.accomplices || []).filter(id => id && id !== plot.target && id !== plot.leader),",
+   "replace": "          seenBy: [],",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-dark-lean-off",
+   "area": "godpath",
+   "why": "w10 2026-12-18 kill XP: the System leans the dark kit to one who chose to kill",
+   "file": "src/js/godpath.js",
+   "find": "    if (d.dark && ctx.chosenKills > 0 && R.darkMult > 0) w *= R.darkMult;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-wentdark-bearer",
+   "area": "brain",
+   "why": "w10 2026-12-18 kill XP: wentDark counts villagers, not the bearer's killings",
+   "file": "src/js/tracks.js",
+   "find": "          if (((by[id].chosen || 0) - (by[id].bearerKills || 0)) > 0) out.push(id);",
+   "replace": "          if ((by[id].chosen || 0) > 0) out.push(id);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "known-greens-takes-unknown",
+   "area": "food",
+   "why": "w10 2026-12-18 Q5 (c): known greens only leaves the unfamiliar standing",
+   "file": "src/js/game.js",
+   "find": "            if (!known) continue;",
+   "replace": "            if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "known-greens-route-ignored",
+   "area": "food",
+   "why": "w10 2026-12-18 Q5 (c): the known stay sweeps with knownOnly",
+   "file": "src/js/fieldChoices.js",
+   "find": "      const r = known ? G.doAction('forage', { cx: q.cx, cy: q.cy, knownOnly: true }) : G.cellInteract(q.cx, q.cy);",
+   "replace": "      const r = G.cellInteract(q.cx, q.cy);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "known-greens-card-always",
+   "area": "food",
+   "why": "w10 2026-12-18 Q5 (c): the second card shows only where the ground holds both",
+   "file": "src/js/fieldChoices.js",
+   "find": "        if (mixed) out.push({ id: 'known:' + n,",
+   "replace": "        if (true) out.push({ id: 'known:' + n,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "known-greens-card-never",
+   "area": "food",
+   "why": "w10 2026-12-18 Q5 (c): mixed ground offers known greens only",
+   "file": "src/js/fieldChoices.js",
+   "find": "        if (mixed) out.push({ id: 'known:' + n,",
+   "replace": "        if (false) out.push({ id: 'known:' + n,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-record-on-village",
+   "area": "brain",
+   "why": "the kill record outlives the village: a scatter or adoption cannot launder a killer's record",
+   "file": "src/js/tracks.js",
+   "find": "      const st = this.state;\n      if (!st.killHarvest) {",
+   "replace": "      const st = this.state.village || (this.state.village = {});\n      if (!st.killHarvest) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-bleed-killer-dropped",
+   "area": "combat",
+   "why": "a bleed that finishes a villager names whoever applied it",
+   "file": "src/js/statusEffects.js",
+   "find": "cause: 'combat', killerId: byPerson, witnesses:",
+   "replace": "cause: 'combat', killerId: null, witnesses:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-duel-killer-dropped",
+   "area": "contests",
+   "why": "a contest death names the duel opponent who struck it",
+   "file": "src/js/contests.js",
+   "find": "killerId: (killerId && killerId !== pid) ? killerId : null, justified: true",
+   "replace": "killerId: null, justified: true",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-duel-not-justified",
+   "area": "contests",
+   "why": "a System-made duel is killed to live: the justified price, not murder",
+   "file": "src/js/contests.js",
+   "find": "killerId: (killerId && killerId !== pid) ? killerId : null, justified: true",
+   "replace": "killerId: (killerId && killerId !== pid) ? killerId : null, justified: false",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-group-duel-killedby",
+   "area": "contests",
+   "why": "a group duel result names the one who struck",
+   "file": "src/js/contestEngine.js",
+   "find": "log: rec.log, killedBy: pids[1] }",
+   "replace": "log: rec.log }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "killxp-single-duel-killedby",
+   "area": "contests",
+   "why": "a single duel result names the System-cast partner who struck",
+   "file": "src/js/contestEngine.js",
+   "find": "killedBy: rec.outcome === 'aDied' ? partner : null",
+   "replace": "killedBy: null",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "road-ignores-corruption",
+   "area": "godpath",
+   "why": "the bearer's corruption at corruptionAt darkens the run's road",
+   "file": "src/js/tracks.js",
+   "find": "const c = this.corruptionOf ? (this.corruptionOf('player') || 0) : 0;",
+   "replace": "const c = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "road-ignores-bearer-kills",
+   "area": "godpath",
+   "why": "a chosen killing by a bearer of the run darkens its road",
+   "file": "src/js/tracks.js",
+   "find": "if (rule.bearerKills > 0 && bk >= rule.bearerKills) return 'dark';",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "road-villager-corruption-ignored",
+   "area": "godpath",
+   "why": "a villager's road reads their own corruption",
+   "file": "src/js/tracks.js",
+   "find": "const c = this.corruptionOf ? (this.corruptionOf(id) || 0) : 0;",
+   "replace": "const c = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "walklog-settle-unhooked",
+   "area": "table",
+   "why": "a settled walk to the Table is logged",
+   "file": "src/js/table.js",
+   "find": "      try { this.tableWalkEnded(T.result); } catch (e) { console.warn('table walk log', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "walklog-death-unhooked",
+   "area": "table",
+   "why": "a bearer who dies mid-walk lost the walk, and it is logged",
+   "file": "src/js/ledger.js",
+   "find": "if (T0 && T0.path && T0.phase && T0.phase !== 'done' && this.tableWalkEnded) this.tableWalkEnded('died');",
+   "replace": "void T0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "walklog-twice",
+   "area": "table",
+   "why": "one walk, one log entry",
+   "file": "src/js/table.js",
+   "find": "if (!T || !T.path || T.walkLogged) return null;",
+   "replace": "if (!T || !T.path) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "walklog-road-fixed",
+   "area": "table",
+   "why": "the log carries the road the walker took, by cause",
+   "file": "src/js/table.js",
+   "find": "road: this.roadOf ? this.roadOf(who) : 'light'",
+   "replace": "road: 'dark'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "walklog-sitter-ignored",
+   "area": "table",
+   "why": "a seat taker's walk is logged as theirs",
+   "file": "src/js/table.js",
+   "find": "const who = (T.seatTaker && T.seatTaker.id) || this.villagerId || null;",
+   "replace": "const who = this.villagerId || null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-kill-xp.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-wood-beyond-yard",
+   "area": "brain",
+   "why": "the woodlot is worked like the yard while it is open (muster.woodlotTasks); here a wood ask under a muster is only work beyond the yard, so a lone asker is held all muster long and the hearth runs out of wood",
+   "edits": [
+    {
+     "file": "src/data/migration.json",
+     "find": "\"woodlotTasks\": [\"wood\"],",
+     "replace": "\"woodlotTasks\": [],"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-card-takes-held-ask",
+   "area": "brain",
+   "why": "a yard ask held by a muster is blocked on the card with its reason; here the card offers it as if it would be worked",
+   "edits": [
+    {
+     "file": "src/js/havenLife.js",
+     "find": "return { id: tid, label: `\"${phr[tid] || t.name}\"`, ok: !(h && h.block),",
+     "replace": "return { id: tid, label: `\"${phr[tid] || t.name}\"`, ok: true,"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-assign-takes-held-ask",
+   "area": "brain",
+   "why": "assignTask refuses a yard ask the muster holds, saying why; here it accepts it silently and the ask is never worked",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "        if (heldWhy) { this.say(`${this.displayName(vid)} stays inside. ${heldWhy}`); return { ok: false, held: true, why: heldWhy }; }",
+     "replace": "        if (false && heldWhy) { this.say(`${this.displayName(vid)} stays inside. ${heldWhy}`); return { ok: false, held: true, why: heldWhy }; }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-hearth-pile-only",
+   "area": "food",
+   "why": "the hearth boils from Haven's fuel (the pile, then the stash's logs and branches); here it reads only the woodpile, so logs carried home and set in the stash never boil water",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "      const wood = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0);",
+     "replace": "      const wood = v.wood || 0;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-fires-pile-only",
+   "area": "food",
+   "why": "the hall's fires burn the stash's logs when the woodpile is gone; here they burn only the pile, so a shut woodlot means a cold night with logs in the hall",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "      const fire = this.havenBurnLogs(burn);",
+     "replace": "      const fire = (() => { const p = Math.min(v.wood || 0, burn); v.wood = (v.wood || 0) - p; return { logs: p, stash: 0, branches: 0 }; })();"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-branches-not-fuel",
+   "area": "food",
+   "why": "branches are firewood (the field fire burns them, three to a log); here the hearth leaves the stash's branches unburned",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "      return (v.wood || 0) + (m.wood || 0) + Math.floor((m.branch || 0) / this.havenBranchesPerLog());",
+     "replace": "      return (v.wood || 0) + (m.wood || 0);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-woodlot-shut-held",
+   "area": "brain",
+   "why": "once the monster is within the yard's reach, cutting is work beyond the yard that a crew with the nerve still does; here the woodlot is held like the yard, so no wood comes in all muster long",
+   "edits": [
+    {
+     "file": "src/js/shelter.js",
+     "find": "      else if (yardOpen && lotT.includes(task)) yard.push(vid);",
+     "replace": "      else if (lotT.includes(task)) (yardOpen ? yard : held).push(vid);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-wood-ask-silent",
+   "area": "brain",
+   "why": "a wood ask taken under a muster with the woodlot in reach says it waits on a crew with the nerve; here it is accepted silently",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "Each day, until you say otherwise.${yardHold && !yardHold.block ? ' ' + yardHold.why : ''}`);",
+     "replace": "Each day, until you say otherwise.`);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "hf-row-hold-unsaid",
+   "area": "brain",
+   "why": "the ask row says in one line what a standing ask waits on under a muster; here a wood ask's row says nothing",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "if (lot) return { block: false, short: 'only with a crew',",
+     "replace": "if (lot) return { block: false, short: '',"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-fuel.js"
+    }
+   ]
+  },
+  {
+   "id": "sr-refusal-silent",
+   "area": "brain",
+   "why": "a material the stash has no home for is refused aloud; here the press returns without a word, as before w13's audit",
+   "edits": [
+    {
+     "file": "src/js/storage.js",
+     "find": "if (!def) { this.say(`The stash keeps building stuff",
+     "replace": "if (!def) { return null; this.say(`The stash keeps building stuff"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stash-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "sr-stashable-all",
+   "area": "brain",
+   "why": "the stash keeps only the materials it has a home for; here every material reads as stashable, so the pack offers Stash for bone",
+   "edits": [
+    {
+     "file": "src/js/storage.js",
+     "find": "isStashableMaterial(mat) { return !!(mat && Object.prototype.hasOwnProperty.call(MAT_DEFS, mat)); }",
+     "replace": "isStashableMaterial(mat) { return !!mat; }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stash-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "sr-pack-offers-all",
+   "area": "brain",
+   "why": "the pack row offers Stash only for a stashable material; here it offers it for every material again",
+   "edits": [
+    {
+     "file": "src/js/app.js",
+     "find": "${i.material && (!Game.isStashableMaterial || Game.isStashableMaterial(i.material)) ? ` <button class=\"btn ghost sm\" data-stashmat=",
+     "replace": "${i.material ? ` <button class=\"btn ghost sm\" data-stashmat="
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stash-refusal.js"
     }
    ]
   },
