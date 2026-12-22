@@ -699,12 +699,14 @@ The late war counts deeds, not only kills (Steve 2026-12-19, "A Table win
 without fighting": "Yes, deeds count (Recommended)", in
 `docs/godpath/STEVE-ANSWERS.md`). The `veterans` fact counts living people
 who came through waves 4-5 with a deed: a kill, carried someone out of a
-fight (a battle rescue), held the shelter through a muster to the all-clear,
-ran for help and came back, or took from a held place by creeping unseen.
-The `lateKills` fact is the late war answered: wave-4 kills count 1 and
-wave-5 kills 2, plus each wave-4/5 aid crisis ended without losing anyone on
-the roster it began with, by a neighbour's help or a runner's call (wave 5
-doubles). The bands are unchanged; the per-deed weights live in
+fight (a battle rescue), held the shelter through a muster (worked the
+partial muster, stood the watch or tended the hurt inside; sitting indoors
+is not a deed), ran for help and came back, or took from a held place by
+creeping unseen. The `lateKills` fact is the late war answered: wave-4
+kills count 1 and wave-5 kills 2, plus each wave-4/5 aid crisis ended
+without losing anyone on the roster it began with because a neighbour's help
+came to the door (the runner's, when a runner fetched it; a refused runner
+turns nothing). Wave 5 doubles. The bands are unchanged; the per-deed weights live in
 `table-beats.json` price.lateWar and were set by simulation on non-goal
 seeds (`evidence/2026-12-21/late-war-deeds`). The price lines name the deeds,
 and the Table's war-path beat names who did which. The full seat's wave
