@@ -205,3 +205,13 @@ confirmed slip. Four goals missed on the 16-seed screen and were rerun on the
 
 Not covered by this eval: the stash refusal and the `why` change came after
 it. Both are UI and engine refusals that no bot presses.
+
+## Re-pass after merging the lead tip 26df60ce5b (2026-12-21)
+
+The lead's `.pl-choices.scroll > * { flex-shrink: 0; }` rule covers mine, so
+I kept the lead's rule and dropped my `> .pl-choice` copy. Both recipes
+passed again at both sizes on the merged tree, with the same pre-existing
+overflows at 736 (the evening card and the person card).
+
+Both recipes now take an optional `CHROMIUM=<executable>`. The installed
+Playwright package had been updated past the browser build on this machine.

@@ -187,7 +187,7 @@ async function run(browser, base, height) {
   fs.mkdirSync(OUT, { recursive: true });
   const srv = await serve();
   const base = 'http://127.0.0.1:' + srv.address().port;
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch(Object.assign({ headless: true }, process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}));
   try {
     for (const h of [736, 844]) {
       const r = await run(browser, base, h);

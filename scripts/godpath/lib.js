@@ -186,8 +186,11 @@ function deedGates(Game, on = true) {
   const gp = S.GODPATHS || (Game.data && Game.data.godpaths);
   if (!gp || !gp.rules || !gp.rules.capstone) throw Error('deedGates: no godpaths rules');
   gp.rules.capstone.deedGates = !!on;
-  // the old gate came with its endgame floor (wave 4 or day 80, 3cf986c5d)
-  gp.rules.capstone.minWave = on ? 4 : 0;
+  // the old gate came with its endgame floor (wave 4 or day 80, 3cf986c5d).
+  // Its wave branch was the late war EARNED (kills, then Standing); since the
+  // exam calendar (Steve 2026-12-18) wave 4 airs by date (day 60), so the
+  // restored floor keeps the long days alone, as the deed tests mean it.
+  gp.rules.capstone.minWave = 0;
   gp.rules.capstone.minDay = on ? 80 : 0;
   if (Game.data && Array.isArray(Game.data.synergies)) Game.data.synergies = Game.data.synergies.slice();
   const gh = S.Godhood && S.Godhood.byId && S.Godhood.byId('unkillable');
