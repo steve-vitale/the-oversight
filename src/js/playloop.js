@@ -1038,7 +1038,19 @@
     on('[data-pl="next"]', () => walkOn(false));
     on('[data-pl="home"]', () => walkOn(true));
     on('[data-pl="more"]', () => { ui.more = !ui.more; rerender(); });
-    on('[data-pl="line"]', el => el.classList.toggle('open'));
+    // An opened line is read in its own scroll (w11 phone fixes, 2026-12-23):
+    // unclamped with no cap it ran the evening to 790/736 and 854/844 and put
+    // 'Go to the fire' below the phone screen. The line gives back exactly
+    // what the page ran over (two lines kept at least) and scrolls inside
+    // itself; a tap closes it. Measured, not a fixed height: the place nests
+    // its line deeper than the evening does.
+    on('[data-pl="line"]', el => {
+      const open = el.classList.toggle('open');
+      el.style.maxHeight = '';
+      if (!open) return;
+      const over = document.documentElement.scrollHeight - window.innerHeight;
+      if (over > 0) el.style.maxHeight = Math.max(46, Math.floor(el.getBoundingClientRect().height - over)) + 'px';
+    });
     on('[data-pl="fallen"]', () => { const lf = g.state.lastFall; g.state.fallenSeen = lf ? lf.n : null; ui.msg = null; markLog(); ui.mark.quiet = true; rerender(); });
     on('[data-pl="clear"]', () => { const b = ui.block; ui.block = null; act(() => g.clearBlockage(b.x ?? b.tx, b.y ?? b.ty)); });
     on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } rerender(); });
@@ -1284,6 +1296,14 @@
     },
     render(root, st) {
       const g = G();
+      // The play loop tells the System's arrival in its own lines (the screen's
+      // line and the broadcast), so its arrival is finished once a play-loop
+      // screen draws after it (Game.playLoopArrivalTold). Marking it here keeps the classic
+      // view's cinematic from replaying it later; a save made before this
+      // (w11 phone fixes, 2026-12-23) is marked on its first play-loop screen.
+      // A game with the play loop off never draws here and keeps the cinematic.
+      try { if (g && g.playLoopArrivalTold) g.playLoopArrivalTold(); }
+      catch (e) { console.warn('[playloop] arrival told', e); }
       if (S.PlayLoopFight && S.PlayLoopFight.takes(g, ui)) {
         document.body.classList.add('playloop');
         document.body.classList.remove('in-combat', 'titan-fight', 'pl-fight', 'pl-enter');

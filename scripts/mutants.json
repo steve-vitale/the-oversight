@@ -18756,6 +18756,46 @@
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; scripts/goals.json food-limits (\"the same seed where nobody can go hungry\")"
+  },
+  {
+   "id": "phone-line-open-uncapped",
+   "area": "conversation",
+   "why": "An opened play-loop line (a touch on the screen's line) must be read in its own scroll: drop the measured cap and the opened line runs the place to 870/736 and puts Go to the fire below the phone screen (w11 phone fixes, 2026-12-23). phone-fixes-browser.js must see the page outgrow the viewport.",
+   "file": "src/js/playloop.js",
+   "find": "      if (over > 0) el.style.maxHeight = ",
+   "replace": "      if (false) el.style.maxHeight = ",
+   "checks": [
+    {
+     "cmd": "scripts/phone-fixes-browser.js --heights 736"
+    }
+   ],
+   "mustKill": "AGENTS.md Actual phone play: \"Core play must fit one phone viewport: board, current message, movement and actions remain together.\""
+  },
+  {
+   "id": "arrival-playloop-render-unmarked",
+   "area": "saves",
+   "why": "The play loop's render must mark the System's arrival told, or the classic view replays the day-8 cinematic on a play-loop save past the arrival (w11 phone fixes, 2026-12-23). phone-fixes-browser.js must see the overlay open from the menu's classic view.",
+   "file": "src/js/playloop.js",
+   "find": "      try { if (g && g.playLoopArrivalTold) g.playLoopArrivalTold(); }",
+   "replace": "      try { if (false) g.playLoopArrivalTold(); }",
+   "checks": [
+    {
+     "cmd": "scripts/phone-fixes-browser.js --heights 736"
+    }
+   ]
+  },
+  {
+   "id": "arrival-told-marks-nothing",
+   "area": "saves",
+   "why": "Game.playLoopArrivalTold must set systemAnimationShown once the System has arrived, on a fresh run and on an old save loaded unmarked; a no-op leaves the classic view's cinematic armed. test-playloop-arrival-save.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      st.systemAnimationShown = true;\n      return true;\n    },\n    checkSystemArrival() {",
+   "replace": "      return true;\n    },\n    checkSystemArrival() {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-arrival-save.js"
+    }
+   ]
   }
  ]
 }

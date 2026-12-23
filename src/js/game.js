@@ -27326,6 +27326,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       return beats;
     },
+    // playLoopArrivalTold: the play loop tells the System's arrival in its own
+    // lines, so once a play-loop screen draws after it (playloop.js render)
+    // the arrival is told and the classic view's cinematic (app.js, gated on
+    // systemAnimationShown) must not replay it. A save from before this is
+    // marked on its first play-loop screen; before the arrival, or in a game
+    // the play loop never draws, nothing changes and the cinematic still
+    // plays (w11 phone fixes, 2026-12-23). Returns true when it marked.
+    playLoopArrivalTold() {
+      const st = this.state;
+      if (!st || !st.systemArrived || st.systemAnimationShown) return false;
+      st.systemAnimationShown = true;
+      return true;
+    },
     checkSystemArrival() {
       const s = this.state.scholar;
       if (s.day >= 7 && !this.state.systemArrived) {
