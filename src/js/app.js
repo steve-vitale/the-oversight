@@ -1560,7 +1560,7 @@
     return `<div class="statsbar"><span class="ctx-label">you:</span> ${statLine}${passList ? ' <span class="ctx-label">·</span> ' + passList : ''}</div>`;
   }
 
-  function selfBarHTML(st) {    if (st.inCombat) return '';
+  function selfBarHTML(st, opts) {    if (st.inCombat) return '';
     const eatDot = st.kcal < 500 ? '<span class="dot"></span>' : '';
     const sleepDot = st.energy < 30 ? '<span class="dot"></span>'
       : (st.isNight ? '<span class="dot soft"></span>' : '');
@@ -1609,7 +1609,11 @@
     // titan system was fully built but unreachable from the UI; this is the
     // player-facing surface (Game.titanSelfActions/titanSelfDo, titans.js).
     let titanBtns = '';
-    try {
+    // The play loop leaves them out of its bar (evening and place): its
+    // evening carries the same verbs in Haven's people ("The titan",
+    // havenGatherings). With two titans the bar's copies drew over an
+    // evening ask and ran a place to 1016 px at 736 (w11 2026-12-23).
+    if (!(opts && opts.noTitan)) try {
       const acts = Game.titanSelfActions ? Game.titanSelfActions() : [];
       titanBtns = acts.map(a => `<button class="self-btn" data-self="${a.id}" title="${esc(a.hint || '')}">${esc(a.label)}</button>`).join('');
     } catch (e) {}

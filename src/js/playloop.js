@@ -353,8 +353,8 @@
   }
   // The always-in-reach verbs (exile, case file, titan, phoenix link) are
   // the classic self bar's; render and wire the same buttons here.
-  function selfBar(st) {
-    try { const h = UI().selfBarHTML ? UI().selfBarHTML(st) : ''; return h ? `<div class="pl-self">${h}</div>` : ''; }
+  function selfBar(st, opts) {
+    try { const h = UI().selfBarHTML ? UI().selfBarHTML(st, opts) : ''; return h ? `<div class="pl-self">${h}</div>` : ''; }
     catch (e) { console.warn('[playloop] self bar', e); return ''; }
   }
   function chevron() { return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5A524" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'; }
@@ -601,7 +601,9 @@
       const vc = (village && g.villageCard) ? g.villageCard(village.id) : null;
       vRows = ((vc && vc.actions) || []).map(a => {
         const head = String(a.label || '').replace(/^[^A-Za-z]+/, '');
-        const why = String(a.hint || '').split(/(?<=[.!?—])\s/)[0];
+        // Its first clause; a clause ended by a dash loses the dash (w11
+        // 2026-12-23: "Link their knowledge to yours —" read as cut off).
+        const why = String(a.hint || '').split(/(?<=[.!?—])\s/)[0].replace(/\s*—$/, '');
         return `<button type="button" class="pl-choice${/^deal_threaten$/.test(a.id) ? ' risky' : ''}" data-pl-vc="${esc(a.id)}" data-vg="${esc(a.giftKcal || 0)}"><span>${esc(head)}</span><small>${esc(why)}</small></button>`;
       });
       // The ground question asked ("split it, buy us off, or threaten
@@ -651,7 +653,7 @@
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? rows : main).join('')}
           ${next ? `<button type="button" class="pl-go${goRisky}" ${enc ? 'data-pl-sd="go"' : 'data-pl="next"'}${goDis}><span>Go on to ${esc(nextName.toLowerCase())}${goWhy}</span>${chevron()}</button>`
             : (enc && !g.journeyAtHome()) ? `<button type="button" class="pl-go${goRisky}" data-pl-sd="home"${goDis}><span>Head home${goWhy}</span>${chevron()}</button>` : ''}</div>`}
-        ${selfBar(st)}
+        ${selfBar(st, { noTitan: true })}
         <div class="pl-foot-row">${rest.length && !pending ? `<button type="button" class="pl-text left" data-pl="more">${ui.more ? 'Fewer' : `More here (${rest.length})`}</button>` : '<span></span>'}<button type="button" class="pl-text${goRisky}" ${enc ? 'data-pl-sd="home"' : 'data-pl="home"'}${goDis}${go && go.why ? ` title="${esc(go.why)}"` : ''}>${g.journeyAtHome() || (enc && !next) ? '' : 'Head home'}</button></div>
       </div>${menuSheet()}</div>`;
   }
@@ -857,14 +859,14 @@
       <div class="pl-art${counter || plh ? ' short' : ''}">${sceneSVG('haven', part, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
         <div class="pl-title"><h1>Haven</h1><span>${esc(meta)}</span></div>
-        ${line ? `<p class="pl-line">${esc(line)}</p>` : ''}
+        ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
         ${voice}
         ${pending || counter}
         ${pending || counter ? '' : `<div class="pl-choices">
           ${feedRow}${skReady.slice(0, Math.max(0, rows - (feedRow ? 1 : 0))).concat(acts.slice(0, Math.max(0, rows - (feedRow ? 1 : 0) - skReady.length)).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`)).join('')}
           ${PLH() ? PLH().peopleRow() : '<button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>'}
         </div>`}
-        ${selfBar(st)}
+        ${selfBar(st, { noTitan: true })}
         ${fallen ? '' : `<div class="pl-foot">
           ${light ? `<button type="button" class="pl-secondary" data-pl="again">Set out again</button>` : part === 2 && !pending ? `<button type="button" class="pl-secondary" data-pl="again">Out after dark</button>` : ''}
           <button type="button" class="pl-primary${pending ? ' dim' : ''}" data-pl="fire">Go to the fire</button></div>`}
