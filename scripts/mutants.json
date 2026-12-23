@@ -17137,6 +17137,84 @@
    ]
   },
   {
+   "id": "instruments-playloop-tribute-unjudged",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the new evening cards): a rival's tribute that leaves Haven under AFFORD_DAYS of food, with few at home to hold a line, is refused",
+   "file": "scripts/policies/playloop.js",
+   "find": "      return (after >= AFFORD_DAYS && by('pay')) || by('refuse');",
+   "replace": "      return by('pay') || by('refuse');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-tribute-line-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the new evening cards): with the people home to hold a line, the tribute is refused",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (H.people >= LINE_PEOPLE) return by('refuse');\n      const after",
+   "replace": "      const after",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-mouths-clock-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the new evening cards): a mouth is sent away only on the scattering clock's last night, and only one who brings in less than half what they eat",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (lastNight && eats != null && brings != null && brings < eats * MOUTHS_BRINGS) {",
+   "replace": "      if (lastNight && eats != null) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-mouths-never-sent",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the new evening cards): on the last night before the scattering, one who brings in nothing is sent away",
+   "file": "scripts/policies/playloop.js",
+   "find": "bump(ctx, 'plMouthsSent'); return by('send') || by('feed'); }",
+   "replace": "bump(ctx, 'plMouthsSent'); return by('feed'); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-merit-first-choice",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the new evening cards): a merit claim is judged (the better hand runs it), not answered by the first choice",
+   "file": "scripts/policies/playloop.js",
+   "find": "    case 'merit': return NEWCARDS_OLD() ? open[0] : (by('give') || by('keep'));",
+   "replace": "    case 'merit': return open[0];",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-putby-stores-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the new evening cards): food is not put by with the woodpile or cistern under PUTBY_LOW_DAYS",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (d && ((d.wood != null && d.wood < PUTBY_LOW_DAYS) || (d.water != null && d.water < PUTBY_LOW_DAYS))) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-fightbot-bare-hands-kept",
    "area": "instruments",
    "why": "w6 2026-12-22 (w10's sling question): bare hands with a weapon in the pack draws the one that hits hardest",

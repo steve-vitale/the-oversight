@@ -65,6 +65,8 @@ const SURFACE = [
   // The classic pantry sheet's Pack (reached from "Everyone at Haven":
   // people, stores, plans): food and the well's water into the pack.
   'takeFromPantryBulk',
+  // The evening header's days of water and wood (havenWork.js).
+  'havenStoresDays',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -1601,6 +1603,11 @@ const USE_NAMES = ['Wren', 'Flint', 'Moss', 'Sparrow', 'Ridge', 'Ash', 'Bramble'
 // GIVE_SHARE: the most of the pantry one gift may take.
 const MUSTER_NIGHTS = 2; // evenings a muster is kept before people go back to work
 const AFFORD_DAYS = 5, GIVE_SHARE = 0.1, LINE_PEOPLE = 6, TRUST_YIELD = 50;
+// The new cards (askChoice tribute, mouths, putby): the scattering clock's
+// last nights, the share of their food a sent mouth must bring in, and the
+// days of wood or water under which put-by hands stay on the pile.
+const MOUTHS_LAST_NIGHTS = 1, MOUTHS_BRINGS = 0.5, PUTBY_LOW_DAYS = 2;
+const NEWCARDS_OLD = () => process.env.PL_NEWCARDS === 'old';
 function cardKcal(a) { const m = /~?([\d,.]+)(k?)\s*kcal/.exec(String(a.text || '')); return m ? +m[1].replace(/,/g, '') * (m[2] ? 1000 : 1) : null; }
 function havenView(P) {
   const st = P.status() || {};
@@ -1635,7 +1642,19 @@ function askChoice(P, a, ctx) {
     case 'aqactive': { const m = /\((\d+)d left\)/.exec(String(a.text || '')); return (m && +m[1] <= 0) ? by('abandon') : by('handin'); }
     // The season's put-by (pressure D): a player who reads the dawn tells the
     // hall; the neglectful one (PL_NOFOODCALLS) never does.
-    case 'putby': return (NOFOODCALLS() || process.env.PL_PUTBY_NO) ? by('later') : by('putby');
+    // Putting food by takes hands from wood and water: with the evening's
+    // header showing the woodpile or the cistern nearly out (havenStoresDays,
+    // the line the evening draws), the hands stay on them, since a cold
+    // hearth smokes and dries nothing (w6 r6).
+    case 'putby': {
+      if (NOFOODCALLS() || process.env.PL_PUTBY_NO) return by('later');
+      if (!NEWCARDS_OLD()) {
+        let d = null;
+        try { d = P.havenStoresDays(); } catch (e) { note(ctx, 'putby stores: ' + e.message); }
+        if (d && ((d.wood != null && d.wood < PUTBY_LOW_DAYS) || (d.water != null && d.water < PUTBY_LOW_DAYS))) { bump(ctx, 'plPutByLater'); return by('later') || by('putby'); }
+      }
+      return by('putby');
+    }
     case 'relief': {
       const t = String(a.text || '');
       if (/the fever/.test(t) && by('triage') && H.kcal >= 800 * 4) return by('triage');
@@ -1704,6 +1723,42 @@ function askChoice(P, a, ctx) {
       m.last = d;
       return (H.days < AFFORD_DAYS || d - m.from >= MUSTER_NIGHTS) ? by('standdown') : null;
     }
+    // THE NEW CARDS (w6 r6; they were answered by the card's first choice).
+    // A rival's envoy (rivals.js): a share of Haven's food each week, or
+    // their resolve to raid grows (the warned raid ladder). Paid when the
+    // stores barely feel it; refused when Haven has the people home to hold
+    // a line; otherwise paid only if Haven still has AFFORD_DAYS of food
+    // after it. The fight-averse arm pays what it can rather than draw a
+    // raid. PL_NEWCARDS=old is the first-choice bot.
+    case 'tribute': {
+      if (NEWCARDS_OLD()) return open[0];
+      if (spare(ask)) return by('pay') || by('refuse');
+      if (averse(ctx)) return by('pay') || by('refuse');
+      if (H.people >= LINE_PEOPLE) return by('refuse');
+      const after = ask != null && H.kcal > 0 ? H.days * (1 - ask / H.kcal) : 0;
+      return (after >= AFFORD_DAYS && by('pay')) || by('refuse');
+    }
+    // Fewer mouths (darkPulls.js): Haven feeds everyone; the one exception
+    // is the game's own clock on the last empty night before the scattering
+    // (P.reserve, the clock the card's evening shows), when the one named
+    // brings in less than half of what they eat: one mouth fewer then keeps
+    // the rest together. Its price (their friends' trust, the bearer's
+    // corruption) is on the card.
+    case 'mouths': {
+      if (NEWCARDS_OLD()) return open[0];
+      const eats = cardKcal(a);
+      const bm = /bring in (nothing|about ([\d,]+))/.exec(String(a.text || ''));
+      const brings = !bm ? null : bm[1] === 'nothing' ? 0 : +bm[2].replace(/,/g, '');
+      let rs = null;
+      try { rs = P.reserve(); } catch (e) { note(ctx, 'mouths reserve: ' + e.message); }
+      const lastNight = !!(rs && rs.warning && (rs.kcal || 0) <= 0 && rs.remaining <= MOUTHS_LAST_NIGHTS);
+      if (lastNight && eats != null && brings != null && brings < eats * MOUTHS_BRINGS) { bump(ctx, 'plMouthsSent'); return by('send') || by('feed'); }
+      return by('feed') || by('send');
+    }
+    // A place on merit (darkPulls.js): asked only by a better hand than the
+    // one running the work. The better hand runs it; passing them over
+    // feeds their urge to push the holder out.
+    case 'merit': return NEWCARDS_OLD() ? open[0] : (by('give') || by('keep'));
     default: return open[0]; // kin, relayscene, stage: authored choices with no stake on the card
   }
 }
