@@ -59,7 +59,9 @@ function heldP() {
 
 (async () => {
   // 0. The contract: the arm is listed, so the probe will run it.
-  ok('playloop lists fightaverse in honorsArms (the probe runs it)', PROBE.honorsArm(PL.playloop, 'fightaverse') && !PROBE.honorsArm(PL.playloop, 'nofood'));
+  // 2026-12-22: the play loop also plays nofood now (w9), so the control is the
+  // same policy without this arm on its list.
+  ok('playloop lists fightaverse in honorsArms (the probe runs it)', PROBE.honorsArm(PL.playloop, 'fightaverse') && !PROBE.honorsArm({ ...PL.playloop, honorsArms: ['nofood'] }, 'fightaverse'));
 
   // 1. First strike at a kind the side has beaten, unaware of you.
   {
