@@ -333,7 +333,13 @@
     "unlock": {
       "type": "system_offer"
     },
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "forage.yield",
+        "op": "multiply",
+        "value": 1.5
+      }
+    ],
     "metabolic": {
       "daily": 50
     },
@@ -1879,7 +1885,13 @@
     "unlock": {
       "type": "system_offer"
     },
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "water.purify",
+        "op": "add",
+        "value": 1
+      }
+    ],
     "metabolic": {
       "daily": 200
     },

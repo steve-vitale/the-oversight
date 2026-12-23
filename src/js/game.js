@@ -30060,7 +30060,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // get whatever's green — maybe nothing worth eating.
         const bounty = this.bountyFor(this.map.px, this.map.py);
         const thumbLvl = this.abilityLevel('green_thumb');
-        const thumbMult = thumbLvl >= 2 ? 2.0 : thumbLvl >= 1 ? 1.5 : 1.0;
+        // The card carries its own x1.5 (abilities.json forage.yield, read
+        // below); a deepened thumb makes it x2.
+        const thumbMult = thumbLvl >= 2 ? 2.0 / 1.5 : 1.0;
         // MODIFIER PIPELINE (audit 2026-10-14): relics, synergies, evolutions
         // and abilities that target forage.yield / luck.global used to apply
         // only in engine/forage.js, which the live sweep never calls.
@@ -36777,7 +36779,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(got > 0 ? 'Ants march past your boot, laden. You follow them to a seep. +1L water (risky). (ant_trail)' : "Ants march past your boot, laden. You follow them to a seep — but your pack can't hold another liter. (ant_trail)");
       }
       // symbiote: it eats 200 kcal/day (in its metabolic cost) but purifies 1L of risky water daily.
-      if (this.hasAbility('symbiote')) {
+      for (let _sl = Math.round(this.modTarget('water.purify', 0)); _sl > 0; _sl--) {
         const bottles = scholar.water || [];
         const risky = bottles.find(b => b.quality === 'risky' && !b.chemical);
         if (risky) {
@@ -36870,6 +36872,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[extinction] day', e); }
       // WATER REALITY (Steve 2026-10-08): the hearth boils the day's haul,
       // then everyone drinks — villagers drink like people now.
+      if (this.magicWater) this.magicWater(); // rain caught, water cleaned (villager-magic.js)
       try { this.hearthBoil(); } catch (e) {}
       try { this.villageDrinks(); } catch (e) {}
       // PARITY (2026-10-08): villagers get sick like you do — same vectors.

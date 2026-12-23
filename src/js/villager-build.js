@@ -140,7 +140,10 @@
   // The calling term in buildScore (villagers): what an ability on their
   // path is worth, and what one that would level a rival path costs.
   const CALLING_BONUS = 3, CALLING_RIVAL = 2;
-  const NPC_PASSIVE_TARGETS = ['combat.strike_damage', 'combat.dodge_chance', 'armor.flat'];
+  const NPC_PASSIVE_TARGETS = ['combat.strike_damage', 'combat.dodge_chance', 'armor.flat',
+    // villager-magic.js: food work and water
+    'forage.yield', 'forage.gift_chance', 'hunt.find_chance', 'hunt.success', 'fishing.yield', 'luck.global', 'water.rain_catch', 'water.purify',
+  ];
   function npcVerbKnown(verb) {
     try { const GP = (globalThis.Scattering || {}).Godpath; return !!(GP && GP.VERBS && GP.VERBS[verb]); }
     catch (e) { warn('npcVerbKnown', e); return false; }

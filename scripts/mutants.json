@@ -19637,6 +19637,19 @@
      "cmd": "scripts/godpath/test-villager-magic.js"
     }
    ]
+  },
+  {
+   "id": "magic-work-unread",
+   "area": "abilities",
+   "why": "A forager's card changes what the trip brings home. Dropping the read makes green_thumb do nothing in a villager's hands; test-villager-magic.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "season * body * spreadMul * wm.mult) + wm.gift",
+   "replace": "season * body * spreadMul)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
   }
  ]
 }

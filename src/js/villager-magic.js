@@ -7,6 +7,10 @@
 //   - magicDid(who, target, data) -> puts on record that a villager's cards changed something
 //   - magicBody(who, need) -> what a villager must eat today, with the price of their magic
 //   - magicPrice(who) -> kcal a day that person's magic eats (abilities.json metabolic.daily, every held ability, one rule)
+//   - magicWork(who, role) -> {mult, gift}: what magic does to a day of gathering, hunting or fishing
+//   - magicWorkDone(who, role, kcal, magic) -> what it added, on record and now and then felt
+//   - magicLean(who, role) -> how far a gift tips someone toward a kind of food work
+//   - magicWater() -> {rain, cleaned}: rain caught and water cleaned at Haven's cistern this morning
 // consumes:
 //   - Game.data.abilities, Game.data.synergies, Game.data.plants
 //   - state.village.npcAbilities, npcSynergies, npcReserve, water, away, party, roster, state.weather
@@ -45,6 +49,24 @@
       .concat(((v.npcSynergies || {})[vid] || []).map(id => C['syn:' + id])).filter(Boolean);
   }
   const modsOn = (card, target) => (card.modifiers || []).filter(m => m && m.target === target && !m.condition);
+  function atHome(g) {
+    const v = (g.state && g.state.village) || {};
+    return (v.roster || []).filter(id => {
+      if (!id || isPlayer(g, id) || (v.away || {})[id] || (v.party || []).indexOf(id) >= 0) return false;
+      const p = g.vpOf ? g.vpOf(id) : null;
+      return !!p && !p.dead;
+    });
+  }
+  function nameOf(g, vid) {
+    try { return (g.firstRef ? g.firstRef(vid) : null) || g.displayName(vid) || 'Someone'; }
+    catch (e) { warn('name', e); return 'Someone'; }
+  }
+  // What each kind of food work asks the cards (on a base of 1).
+  const WORK = {
+    gather: ['forage.yield', 'luck.global'],
+    hunt: ['hunt.find_chance', 'hunt.success', 'luck.global'],
+    fish: ['fishing.yield', 'luck.global'],
+  };
 
   const methods = {
     magicTarget(who, target, base) {
@@ -70,6 +92,57 @@
       } catch (e) { warn('magicPrice', e); return 0; }
     },
     magicBody(who, need) { return Math.round(need + this.magicPrice(who)); },
+    // ---------- food work and water ----------
+    magicWork(who, role) {
+      const out = { mult: 1, gift: 0 };
+      try {
+        for (const t of (WORK[role] || [])) out.mult *= this.magicTarget(who, t, 1);
+        if (role === 'gather') {
+          // two handfuls of nuts, as the player finds them (game.js forage)
+          const c = this.magicTarget(who, 'forage.gift_chance', 0);
+          const nut = c > 0 ? (this.data.plants || []).find(p => p.id === 'hickory_nut') : null;
+          if (nut && this.tallyCause('magicGift', who, c)) out.gift = 2 * (nut.caloriesPerUnit || 0);
+        }
+      } catch (e) { warn('magicWork', e); }
+      return out;
+    },
+    // magicLean: how far a gift tips someone toward a kind of food work
+    // (foodStore.js foodRoleLean). A read only: the gift tally is not touched.
+    magicLean(who, role) { return (WORK[role] || []).reduce((m, t) => m * this.magicTarget(who, t, 1), 1); },
+    magicWorkDone(who, role, kcal, magic) {
+      try {
+        if (!magic || !(kcal > 0) || !(magic.mult > 1 || magic.gift > 0)) return;
+        const added = Math.round(kcal - (kcal - magic.gift) / magic.mult);
+        if (!(added > 0)) return;
+        const asked = (WORK[role] || []).concat(magic.gift > 0 ? ['forage.gift_chance'] : []);
+        for (const t of asked) this.magicDid(who, t, { role, kcal: added });
+        if (added < 400) return;
+        const n = nameOf(this, who);
+        this.skillFelt('magic_' + role, role === 'hunt' ? `${n} went straight to where the game was, as if someone had told them.`
+          : role === 'fish' ? `${n} stood in the shallows until the water made sense, and came home loaded.`
+          : `${n} came home with both arms full, from ground everyone else had walked past.`);
+      } catch (e) { warn('magicWorkDone', e); }
+    },
+    magicWater() {
+      const out = { rain: 0, cleaned: 0 };
+      try {
+        const v = this.state.village || {};
+        const w = v.water = v.water || { clean: 0, dirty: 0 };
+        for (const id of atHome(this)) {
+          if (this.state.weather === 'rain') {
+            const l = Math.min(Math.round(this.magicTarget(id, 'water.rain_catch', 0)), this.cisternRoomL ? this.cisternRoomL() : 0);
+            if (l > 0) {
+              w.clean = (w.clean || 0) + l; out.rain += l;
+              this.magicDid(id, 'water.rain_catch', { litres: l });
+              this.skillFelt('magic_rain', `Rain on the yard, and ${nameOf(this, id)} is out dancing in it. Every pail along the wall fills.`);
+            }
+          }
+          const n = Math.min(Math.floor(w.dirty || 0), Math.round(this.magicTarget(id, 'water.purify', 0)));
+          if (n > 0) { w.dirty -= n; w.clean = (w.clean || 0) + n; out.cleaned += n; this.magicDid(id, 'water.purify', { litres: n }); }
+        }
+      } catch (e) { warn('magicWater', e); }
+      return out;
+    },
   };
   Object.assign(Game, methods);
 })();

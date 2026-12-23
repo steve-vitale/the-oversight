@@ -42,6 +42,36 @@ const K = require('./lib'), T = K.reporter('villager-magic');
   }
   T.ok('a card\'s price is read when someone decides on it: a second stomach is worth less than the same card free',
     (() => { const o = { know: 3, noTarget: true }; hold([]); const a = G.buildScore(vid, 'extra_stomach', o); const c = G.data.abilities.find(x => x.id === 'extra_stomach'); const f = c.metabolic; c.metabolic = { daily: 0 }; G.data.abilities = G.data.abilities.slice(); const b = G.buildScore(vid, 'extra_stomach', o); c.metabolic = f; G.data.abilities = G.data.abilities.slice(); return b > 0 && b - a >= 1; })());
+
+  T.section('food work and water');
+  const P = v.px ?? 4, Q = v.py ?? 4;
+  const trip = (role, roll) => { G.state.causeTally = {}; const t = G.tileAt(P + 1, Q); if (t && t.maxStock > 0) t.stock = t.maxStock; return G.foodTripCatch(vid, { nx: P + 1, ny: Q, role }, 2, roll == null ? 0.5 : roll).kcal; };
+  hold([]); G.vbrainForageYield = () => 400;
+  const plain = trip('gather');
+  hold(['green_thumb']); did.length = 0;
+  const thumb = trip('gather');
+  T.ok('green_thumb brings half again from the same ground', plain > 0 && Math.abs(thumb / plain - 1.5) < 0.02, JSON.stringify({ plain, thumb }));
+  T.ok('...and it is on record as theirs', did.some(x => x.who === vid && x.id === 'green_thumb' && x.d.kcal > 0));
+  T.ok('...and they lean to gathering', (() => { const a = G.foodRoleLean(vid).gather; hold([]); const b = G.foodRoleLean(vid).gather; return a > b || b === 0; })());
+  hold(['green_thumb', 'photosynthesis'], ['sun_garden']);
+  T.ok('a pairing is worth more than the card alone (sun_garden x1.25 on top)', Math.abs(trip('gather') / plain - 1.875) < 0.03);
+  hold(['squirrel_friend']);
+  { const got = []; G.state.causeTally = {}; for (let i = 0; i < 8; i++) got.push(G.magicWork(vid, 'gather').gift > 0 ? 1 : 0);
+    T.ok('gifts come as the card says, one trip in four, with no draw', got.reduce((a, b) => a + b, 0) === 2, got.join('')); }
+  hold(['bloodhound']);
+  T.ok('a hunter\'s nose finds more game', Math.abs(G.magicWork(vid, 'hunt').mult - 1.3) < 1e-9);
+  T.ok('...and does nothing for gathering', G.magicWork(vid, 'gather').mult === 1);
+  const cis = () => { v.water = { clean: 0, dirty: 5 }; v.away = {}; v.party = []; return G.magicWater(); };
+  G.state.weather = 'rain'; hold(['rain_dancer']);
+  T.ok('rain on Haven: the dancer catches the card\'s litre', cis().rain === 1);
+  T.ok('...not while they are away', (() => { v.water = { clean: 0, dirty: 5 }; v.away = { [vid]: { purpose: 'forage' } }; const r = G.magicWater().rain; v.away = {}; return r === 0; })());
+  G.state.weather = 'clear';
+  T.ok('...and not under a clear sky', cis().rain === 0);
+  hold(['symbiote']);
+  T.ok('a gut-tenant cleans the card\'s litre from the dirty side', cis().cleaned === 1 && v.water.dirty === 4 && v.water.clean === 1);
+  hold([]);
+  T.ok('control: nobody\'s magic, the cistern does not move', (() => { const r = cis(); return !r.rain && !r.cleaned && v.water.dirty === 5; })());
+  T.ok('the player\'s own forage carries the card\'s number once', G.data.abilities.find(a => a.id === 'green_thumb').modifiers.filter(m => m.target === 'forage.yield').length === 1 && !/thumbLvl >= 1 \? 1\.5/.test(K.readSrc('src/js/game.js')));
   G.villagerAbilityEffect = effect;
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });
