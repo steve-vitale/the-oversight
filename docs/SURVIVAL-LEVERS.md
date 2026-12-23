@@ -2746,3 +2746,18 @@ landing.
   - Visitors stayed mostly curious: curious / trader / fleeing went from
     232 / 105 / 40 to 249 / 124 / 48.
   - Breeding every 8 days would have doubled deaths per raid night (5.22).
+
+## Rivals who grow (2026-12-21, part B first slice)
+
+Read `evidence/2026-12-21/rivals`. Neighbour villages' people earn Haven's
+deeds at Haven's rates (`migration.json rivals`) and are ranked on Haven's
+ladder. Survival levers it adds:
+- **Tribute.** A dominating rival above Haven asks `tributePerHead` 400 kcal
+  a person each `tributeDays` 7. Paying moves the food to them. Refusing
+  adds `refuseIntent` 0.3 to their raid resolve, on the warned raid ladder.
+- **Yokes.** A yoked fire pays its master `yokeTake` 0.25 of its stores a
+  week. A thinner neighbour is closer to famine.
+
+On 64101-64108 (playloop, varied landing, 120 days) neither of these fired.
+Haven's deaths, food and resident-days are identical with and without
+rivals.

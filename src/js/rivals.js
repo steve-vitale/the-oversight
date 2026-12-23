@@ -1,0 +1,372 @@
+// @ontology
+// system: rivals
+// description: RIVALS WHO GROW ALONGSIDE YOU (docs/PRESSURE-PROPOSAL.md part
+//   B; Steve 2026-12-18 chose "Yes, full rivals": "Same XP rules as Haven
+//   (parity). Their road comes from their leader. They can demand tribute,
+//   yoke neighbours, court your allies, and take a Table seat first. Ground
+//   is contested."). Every neighbour village's grown people work their day
+//   and gain track XP from the same deeds at the same rates as Haven's
+//   people (src/data/tracks.json deeds, perDay caps). What each person does
+//   is who they are (their temperament's work), what their village needs
+//   (a hungry fire forages) and the road its leader sets. The System ranks
+//   them on the same ladder as Haven (ladder.js thresholds and per-track
+//   cap): Forage and Craft from their field and craft XP, Fight from their
+//   combat XP, Talk from their seasoned pacts, Explore from what they know.
+//   A rival that takes a rung or a Table seat before Haven is recorded
+//   (rivalFirsts) and the road brings word of it to a Haven that knows them.
+//   A rival on the road of domination ranked above Haven demands tribute of
+//   it and yokes the weaker fires around it. No roll anywhere here.
+// provides:
+//   - rivalsState() -> {v:{[villageId]:{xp, peak, stageDay, road, fights, yoked}}, firsts, log, demands}
+//   - rivalRoad(ov) -> {road: 'cooperation'|'domination'|'chaos', why}: the road its leader sets
+//   - rivalWork(ov, person, road) -> deed id: what this person does today
+//   - rivalLadder(ov) -> {tracks, counted, stage, stageName, road, xp}: the System's ranking of that village (pure)
+//   - rivalsDaily(): every village's people work their day; ranks, firsts, tribute and yokes follow
+//   - rivalFirsts() -> [{village, name, what: 'rung'|'seat', stage, day}]: the rungs and seats a rival took before Haven
+//   - rivalDemands() -> [{villageId, name, kcal, day, until}]: tribute a rival is asking of Haven (the tribute ask)
+//   - answerRivalDemand(villageId, how) -> {ok, why}: pay | refuse
+//   - rivalCreditFight(ov, personId, deed): a rival's person fought (raid defence, strikes); same fight deeds as Haven's
+// rules:
+//   - parity: a rival's people earn the same deeds at the same rates and caps as Haven's; the ladder thresholds and cap are Haven's own
+//   - no_roll: what each person does is their temperament, their village's hunger and its road
+//   - if_you_dont_know_it_doesnt_show: word of a rival's rung reaches Haven only for a village Haven knows; a rival that does not know Haven asks nothing of it
+//   - the_table_is_haven_s_to_lose: a rival seat is recorded and said; it never closes Haven's own Table
+// consumes:
+//   - Game.data.migration.rivals (src/data/migration.json), Game.data.tracks.deeds, ladderCfg, ladderPeakStage, progState
+//   - state.otherVillages, genVillageRoster, villageLeaderTemper, vaCharacter, ensureFaces, villageKnowsVillage, knowsVillage, foreignPolities, raidState, _removePantryKcal, pantryKcalLive, sayHavenNews, _nudgeOpinion
+(function () {
+  'use strict';
+  const S = globalThis.Scattering;
+  if (!S || !S.Game) return;
+  const Game = S.Game;
+  const warn = (w, e) => console.warn('[rivals] ' + w, e && e.message ? e.message : e);
+  const TR = ['field', 'craft', 'social', 'combat', 'strange'];
+  const LADDER = ['fight', 'forage', 'craft', 'talk', 'explore'];
+  const BOLD = { bold: 0.85, hotheaded: 0.9, reckless: 0.9, steady: 0.5, cautious: 0.2, gentle: 0.25, anxious: 0.15, stoic: 0.5, curious: 0.6, warm: 0.3 };
+
+  function cfg() { return (((Game.data && Game.data.migration) || {}).rivals) || {}; }
+  function num(x, d) { return typeof x === 'number' && isFinite(x) ? x : d; }
+  function today(g) { return ((g.state && g.state.scholar) || {}).day || 0; }
+  function deedsData(g) { return (((g.data || {}).tracks) || {}).deeds || {}; }
+  function adults(ov) {
+    return (ov.roster || []).filter(p => p && p.alive !== false && !p.left && !p.dead && (p.age || 20) >= 16);
+  }
+  function firstName(s) { return String(s || '').split(' ')[0]; }
+
+  const methods = {
+    rivalsState() {
+      const st = this.state;
+      if (!st.rivals) st.rivals = { v: {}, firsts: [], log: [], demands: {} };
+      const R = st.rivals;
+      R.v = R.v || {}; R.firsts = R.firsts || []; R.log = R.log || []; R.demands = R.demands || {};
+      return R;
+    },
+    _rivalOf(ov) {
+      const R = this.rivalsState();
+      if (!R.v[ov.id]) R.v[ov.id] = { xp: {}, peak: 0, stageDay: {}, road: null, fights: 0, yoked: null };
+      return R.v[ov.id];
+    },
+
+    // The road its leader sets. Hunger and a bold leader make chaos; a
+    // leader bold enough to rule others makes domination; anyone else
+    // leads toward cooperation. (Neighbours carry no corruption yet; the
+    // leader's temperament and the village's hunger are what is true.)
+    rivalRoad(ov) {
+      const C = cfg();
+      let t = null;
+      try { t = this.villageLeaderTemper ? this.villageLeaderTemper(ov) : null; } catch (e) { warn('road temper', e); }
+      const bold = t && BOLD[t] != null ? BOLD[t] : 0.5;
+      const pop = Math.max(1, ov.population | 0);
+      const daysFood = (ov.pantryKcal || 0) / (pop * 2000);
+      const hungry = !!ov.famine || daysFood < num(C.hungryDays, 0.5);
+      if (hungry && bold >= num(C.chaosBold, 0.6)) return { road: 'chaos', why: `hungry, led by someone ${t || 'bold'}` };
+      if (bold >= num(C.dominateBold, 0.85)) return { road: 'domination', why: `led by someone ${t}` };
+      return { road: 'cooperation', why: `led by someone ${t || 'steady'}` };
+    },
+
+    // What this person does today: a hungry fire forages; on the road of
+    // domination the bold drill (patrol); otherwise their temperament's
+    // work (migration.json rivals.work), foraging for anyone else.
+    rivalWork(ov, p, road) {
+      const C = cfg();
+      if (ov.famine) return 'foraging';
+      const t = p && p.temperament;
+      if (road === 'domination' && t && BOLD[t] != null && BOLD[t] >= num(C.dominateBold, 0.85)) return 'patrol';
+      const W = C.work || {};
+      let d = (t && W[t]) || W._default || 'foraging';
+      // The speaker of a fire with a pact or a link trades for it.
+      try {
+        const f = this.ensureFaces ? this.ensureFaces(ov) : null;
+        if (f && f.speaker && firstName(f.speaker.name) === firstName(p.name) && this._rivalPacts(ov) > 0) d = 'trade';
+      } catch (e) { warn('work speaker', e); }
+      return d;
+    },
+
+    // Pacts a rival holds with other fires (hierarchy.js foreignPolities)
+    // and with Haven (an active link).
+    _rivalPacts(ov) {
+      let n = 0;
+      try {
+        for (const p of (this.foreignPolities ? this.foreignPolities() : [])) {
+          if (!p) continue;
+          if (p.primary === ov.id) n += (p.subs || []).length;
+          else if ((p.subs || []).indexOf(ov.id) >= 0) n += 1;
+        }
+      } catch (e) { warn('pacts polities', e); }
+      try {
+        for (const l of (this.hierarchyState ? this.hierarchyState() : [])) {
+          if (l && l.status === 'active' && (l.primary === ov.id || l.subordinate === ov.id)) n += 1;
+        }
+      } catch (e) { warn('pacts links', e); }
+      return n;
+    },
+
+    rivalCreditFight(ov, pid, deed) {
+      try {
+        if (!ov || !pid) return;
+        const d = deedsData(this)[deed];
+        if (!d) return;
+        const r = this._rivalOf(ov);
+        const x = r.xp[pid] = r.xp[pid] || {};
+        x[d.track] = (x[d.track] || 0) + num(d.n, 1);
+        r.fights = (r.fights || 0) + 1;
+      } catch (e) { warn('credit fight', e); }
+    },
+
+    // The System's ranking of a rival, on Haven's ladder (ladder.js
+    // ladderCfg: thresholds, capFrac, foragePerXp, craftPerXp,
+    // talkPerLink). Pure.
+    rivalLadder(ov) {
+      const L = (typeof this.ladderCfg === 'function') ? this.ladderCfg() : { thresholds: [30, 64, 96], capFrac: 0.6, stageNames: [] };
+      const T = L.thresholds || [30, 64, 96];
+      const C = cfg();
+      const r = (this.state.rivals && this.state.rivals.v && this.state.rivals.v[ov.id]) || { xp: {}, road: null };
+      const sum = {};
+      for (const t of TR) sum[t] = 0;
+      const living = new Set(adults(ov).map(p => p.id));
+      for (const pid of Object.keys(r.xp || {})) {
+        if (!living.has(pid)) continue;
+        for (const t of TR) sum[t] += num((r.xp[pid] || {})[t], 0);
+      }
+      // What they know: the entries of their knowledge (genVillageKnowledgeProfile,
+      // villageLearn) at level 1 or more, like Haven's codex breadth, and a
+      // thing learned for every explorePerDiscovery discovery deeds.
+      const prof = ov.knowledgeProfile || {};
+      let breadth = Math.floor(num(r.disc, 0) / num(L.explorePerDiscovery, 4));
+      for (const k of Object.keys(prof)) {
+        const cat = prof[k];
+        if (!cat || typeof cat !== 'object' || Array.isArray(cat)) continue;
+        for (const e of Object.values(cat)) if (e && typeof e === 'object' && num(e.level, 0) >= 1) breadth++;
+      }
+      const pacts = this._rivalPacts(ov);
+      const tracks = {
+        fight: Math.floor(sum.combat / num(C.fightPerXp, 12)),
+        forage: Math.floor(sum.field / num(L.foragePerXp, 12)),
+        craft: Math.floor(sum.craft / num(L.craftPerXp, 12)),
+        talk: pacts * num(L.talkPerLink, 2),
+        explore: Math.floor(Math.max(0, breadth - num(L.exploreBreadthBase, 8)) / num(L.explorePerBreadth, 4)) + pacts * num(L.explorePerLink, 1),
+      };
+      const capAt = s => Math.floor(num(L.capFrac, 0.6) * T[s - 1]);
+      const countedAt = s => { let c = 0; for (const k of LADDER) c += Math.min(tracks[k], capAt(s)); return c; };
+      let stage = 0;
+      if (this.state.systemArrived) for (let s = 1; s <= 3; s++) { if (countedAt(s) >= T[s - 1]) stage = s; else break; }
+      const names = L.stageNames || [];
+      return { tracks, counted: countedAt(Math.min(3, stage + 1)), stage, stageName: names[stage] || '', road: r.road, xp: sum, breadth, pacts };
+    },
+
+    rivalFirsts() {
+      return (this.rivalsState().firsts || []).map(f => Object.assign({}, f));
+    },
+
+    rivalDemands() {
+      const R = this.rivalsState(), d = today(this), out = [];
+      for (const id of Object.keys(R.demands)) {
+        const q = R.demands[id];
+        if (!q || q.answered || d > q.until) continue;
+        out.push(Object.assign({}, q));
+      }
+      return out;
+    },
+
+    answerRivalDemand(villageId, how) {
+      const R = this.rivalsState(), q = R.demands[villageId];
+      const d = today(this);
+      if (!q || q.answered || d > q.until) return { ok: false, why: 'No such demand.' };
+      const ov = (this.state.otherVillages || []).find(o => o && o.id === villageId);
+      if (!ov) return { ok: false, why: 'They are gone.' };
+      q.answered = how; q.answeredDay = d;
+      if (how === 'pay') {
+        let have = 0;
+        try { have = this.pantryKcalLive ? this.pantryKcalLive() : 0; } catch (e) { warn('pay have', e); }
+        if (have < q.kcal) { q.answered = null; return { ok: false, why: `Haven holds ${Math.round(have)} kcal; they ask ${q.kcal}.` }; }
+        let took = 0;
+        try { took = this._removePantryKcal(q.kcal) || 0; } catch (e) { warn('pay take', e); }
+        ov.pantryKcal = (ov.pantryKcal || 0) + took;
+        R.log.push({ day: d, kind: 'tribute-paid', village: ov.id, kcal: took });
+        try { if (this._nudgeOpinion) this._nudgeOpinion(ov.id, num(cfg().paidOpinion, 4), 'tribute paid'); } catch (e) { warn('pay opinion', e); }
+        try { this.sayHavenNews(`Haven pays ${ov.name} its tribute: ${took} kcal walk out of the stores.`, 'rival'); } catch (e) { warn('pay news', e); }
+        return { ok: true, kcal: took };
+      }
+      this._rivalRefused(ov, q);
+      return { ok: true, refused: true };
+    },
+
+    _rivalRefused(ov, q) {
+      const R = this.rivalsState(), d = today(this);
+      q.answered = q.answered || 'refuse';
+      R.log.push({ day: d, kind: 'tribute-refused', village: ov.id, kcal: q.kcal });
+      // A refusal is an insult: their resolve to come for Haven grows,
+      // through the warned raid ladder (raidSources.js), never at once.
+      try {
+        const RS = this.raidState ? this.raidState() : null;
+        if (RS) {
+          const s = RS.villages[ov.id] = RS.villages[ov.id] || { intent: 0, stage: 0, stageDay: 0, lastRaid: -999 };
+          s.intent = +(num(s.intent, 0) + num(cfg().refuseIntent, 0.3)).toFixed(4);
+        }
+      } catch (e) { warn('refuse intent', e); }
+      try { if (this._nudgeOpinion) this._nudgeOpinion(ov.id, -num(cfg().refuseOpinion, 6), 'tribute refused'); } catch (e) { warn('refuse opinion', e); }
+      try { this.sayHavenNews(`Haven sends ${ov.name}'s envoy home empty-handed. They will remember it.`, 'rival'); } catch (e) { warn('refuse news', e); }
+    },
+
+    rivalsDaily() {
+      const C = cfg();
+      if (C.enabled === false) return;
+      const R = this.rivalsState(), d = today(this);
+      const D = deedsData(this);
+      const ovs = (this.state.otherVillages || []).filter(o => o && !o.extinct && (o.population | 0) > 0);
+      for (const ov of ovs) {
+        try {
+          if (!Array.isArray(ov.roster) && typeof this.genVillageRoster === 'function') this.genVillageRoster(ov);
+          const r = this._rivalOf(ov);
+          const rd = this.rivalRoad(ov);
+          if (r.road !== rd.road) { r.road = rd.road; r.roadDay = d; R.log.push({ day: d, kind: 'road', village: ov.id, road: rd.road, why: rd.why }); }
+          // THEIR DAY'S WORK: one deed each, the deed's own XP, at most its
+          // per-day cap (the same caps as Haven's people, tracks.json).
+          const per = num(C.deedsPerDay, 1);
+          for (const p of adults(ov)) {
+            const deed = this.rivalWork(ov, p, r.road);
+            const dd = D[deed];
+            if (!dd) continue;
+            const times = Math.min(per, num(dd.perDay, per));
+            const x = r.xp[p.id] = r.xp[p.id] || {};
+            x[dd.track] = (x[dd.track] || 0) + times * num(dd.n, 1);
+            if (deed === 'discovery') r.disc = (r.disc || 0) + times;
+          }
+          this._rivalRank(ov, r, d);
+        } catch (e) { warn('daily ' + (ov && ov.id), e); }
+      }
+      try { this._rivalYokes(ovs, d); } catch (e) { warn('yokes', e); }
+      // An unanswered demand lapses into a refusal.
+      for (const id of Object.keys(R.demands)) {
+        const q = R.demands[id];
+        if (q && !q.answered && d > q.until) {
+          const ov = ovs.find(o => o.id === id);
+          if (ov) this._rivalRefused(ov, q); else q.answered = 'lapsed';
+        }
+      }
+    },
+
+    _rivalRank(ov, r, d) {
+      const R = this.rivalsState(), C = cfg();
+      const L = this.rivalLadder(ov);
+      let havenPeak = 0;
+      try { havenPeak = this.ladderPeakStage ? (this.ladderPeakStage() | 0) : 0; } catch (e) { warn('haven peak', e); }
+      for (let s = (r.peak | 0) + 1; s <= L.stage; s++) {
+        r.stageDay[s] = d;
+        const taken = havenPeak >= s || this.rivalFirsts().some(f => f.what === 'rung' && f.stage === s);
+        if (!taken) {
+          R.firsts.push({ village: ov.id, name: ov.name, what: 'rung', stage: s, day: d });
+          let knows = false;
+          try { knows = !!(this.knowsVillage && this.knowsVillage(ov)); } catch (e) { warn('knows', e); }
+          if (knows) {
+            const nm = (((this.ladderCfg && this.ladderCfg()) || {}).stageNames || [])[s] || ('rung ' + s);
+            try { this.sayHavenNews(`Word on the road: the System has ranked ${ov.name} ${nm}, before Haven.`, 'rival'); } catch (e) { warn('rung news', e); }
+          }
+        }
+      }
+      r.peak = Math.max(r.peak | 0, L.stage);
+      // A TABLE SEAT FIRST: a rival held at National for seatDays while
+      // Haven has not sat takes a seat. It is said; Haven's own seat stays
+      // Haven's to take or lose (table.js is untouched).
+      if (L.stage >= 3 && r.stageDay[3] != null && d - r.stageDay[3] >= num(C.seatDays, 14) && !r.seat) {
+        let sat = false;
+        try { sat = !!(this.progState && this.progState().tableDone); } catch (e) { warn('haven sat', e); }
+        r.seat = d;
+        if (!sat && !this.rivalFirsts().some(f => f.what === 'seat')) {
+          R.firsts.push({ village: ov.id, name: ov.name, what: 'seat', stage: 3, day: d });
+          try { if (this.knowsVillage && this.knowsVillage(ov)) this.sayHavenNews(`${ov.name} has taken a seat at the Table.`, 'rival'); } catch (e) { warn('seat news', e); }
+        }
+      }
+      // TRIBUTE: a dominating rival ranked above Haven that knows Haven
+      // asks for its share every tributeDays.
+      let knowsHaven = false;
+      try { knowsHaven = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, 'haven')); } catch (e) { warn('knows haven', e); }
+      if (r.road === 'domination' && L.stage >= num(C.tributeStage, 2) && L.stage > havenPeak && knowsHaven) {
+        const q = R.demands[ov.id];
+        const last = q ? q.day : -999;
+        if (d - last >= num(C.tributeDays, 7)) {
+          const kcal = Math.round(num(C.tributePerHead, 400) * adults(ov).length);
+          R.demands[ov.id] = { villageId: ov.id, name: ov.name, kcal, day: d, until: d + num(C.answerDays, 3), answered: null };
+          R.log.push({ day: d, kind: 'tribute-asked', village: ov.id, kcal });
+          try { this.sayHavenNews(`An envoy from ${ov.name}: the System ranks them above Haven, and they want ${kcal} kcal a week to remember it.`, 'rival'); } catch (e) { warn('ask news', e); }
+        }
+      }
+    },
+
+    // YOKES: a dominating rival at tributeStage or above yokes the weaker
+    // fires it knows, nearer than yokeReach: fewer people and a lower rank.
+    // Each week a yoked fire sends it yokeTake of its stores.
+    _rivalYokes(ovs, d) {
+      const C = cfg(), R = this.rivalsState();
+      const reach = num(C.yokeReach, 4);
+      for (const ov of ovs) {
+        const r = this._rivalOf(ov);
+        if (r.yoked) {
+          const by = ovs.find(o => o.id === r.yoked.by);
+          const br = by ? this._rivalOf(by) : null;
+          if (!by || !br || br.road !== 'domination') { R.log.push({ day: d, kind: 'yoke-off', village: ov.id, by: r.yoked.by }); r.yoked = null; continue; }
+          if (d - r.yoked.lastPaid >= 7) {
+            const take = Math.round(Math.max(0, ov.pantryKcal || 0) * num(C.yokeTake, 0.25));
+            ov.pantryKcal = (ov.pantryKcal || 0) - take;
+            by.pantryKcal = (by.pantryKcal || 0) + take;
+            r.yoked.lastPaid = d;
+            R.log.push({ day: d, kind: 'yoke-paid', village: ov.id, by: by.id, kcal: take });
+          }
+        }
+      }
+      for (const ov of ovs) {
+        const r = this._rivalOf(ov);
+        if (r.road !== 'domination' || r.yoked) continue;
+        const L = this.rivalLadder(ov);
+        if (L.stage < num(C.tributeStage, 2)) continue;
+        for (const o of ovs) {
+          if (o === ov) continue;
+          const ro = this._rivalOf(o);
+          if (ro.yoked || Object.keys(R.v).some(k => R.v[k].yoked && R.v[k].yoked.by === o.id)) continue;
+          const dist = Math.max(Math.abs((o.x | 0) - (ov.x | 0)), Math.abs((o.y | 0) - (ov.y | 0)));
+          if (dist > reach) continue;
+          let knows = false;
+          try { knows = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, o.id)); } catch (e) { warn('yoke knows', e); }
+          if (!knows) continue;
+          if ((o.population | 0) >= (ov.population | 0)) continue;
+          if (this.rivalLadder(o).stage >= L.stage) continue;
+          ro.yoked = { by: ov.id, day: d, lastPaid: d };
+          R.log.push({ day: d, kind: 'yoked', village: o.id, by: ov.id });
+          try { if (this.knowsVillage && this.knowsVillage(o)) this.sayHavenNews(`${ov.name} has put ${o.name} under its yoke.`, 'rival'); } catch (e) { warn('yoke news', e); }
+        }
+      }
+    },
+  };
+
+  Object.assign(Game, methods);
+
+  // Daily, after the world's other daily ticks (endDay).
+  const _endDay = Game.endDay;
+  if (_endDay) {
+    Game.endDay = function () {
+      const r = _endDay.apply(this, arguments);
+      try { this.rivalsDaily(); } catch (e) { warn('daily', e); }
+      return r;
+    };
+  }
+})();

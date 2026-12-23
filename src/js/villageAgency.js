@@ -1510,8 +1510,19 @@
       // villager (migration.json raids.raider).
       var foes = [{ name: pr.champion, temperament: 'bold' }].concat((pr.party || []).filter(function (p) { return firstOf(p.name) !== firstOf(pr.champion); }));
       if (foes.length < pr.raiders.length + 1) foes = [{ name: pr.champion, temperament: 'bold' }].concat(pr.raiders.map(function (n) { return { name: n }; }));
+      // WHO THEY ARE BY NAME (rivals.js, raid deaths carry their killer):
+      // a foe without an id is found on their roster by first name.
+      try {
+        for (var fx = 0; fx < foes.length; fx++) {
+          if (foes[fx].id || !v) continue;
+          var fnm = firstOf(foes[fx].name);
+          var fp = (v.roster || []).find(function (p) { return p && p.alive !== false && firstOf(p.name) === fnm && !foes.some(function (o) { return o.id === p.id; }); });
+          if (fp) foes[fx] = Object.assign({}, foes[fx], { id: fp.id, temperament: foes[fx].temperament || fp.temperament });
+        }
+      } catch (e) { console.warn('[villageAgency] raid foe ids', e && e.message); }
       var RD = ((((this.data.migration || {}).raids) || {}).raider) || {};
       var dead = [], wounded = [], fled = [], theirDead = 0, theirFled = 0, standing = foes.length;
+      var fallenFoes = [];
       var hpBefore = {};
       var hh = (this.state.village || {}).health || {};
       for (var hi = 0; hi < muster.length; hi++) hpBefore[muster[hi]] = hh[muster[hi]] == null ? 100 : hh[muster[hi]];
@@ -1528,8 +1539,10 @@
         var rec = null;
         try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: true }); } catch (e) { console.warn('[villageAgency] raid fight', e && e.message); }
         if (!rec || !rec.outcome) continue;
-        try { this.hurtVillager(vid, rec.vTaken, 'raid-defense', rec); } catch (e) { console.warn('[villageAgency] raid hurt', e && e.message); }
-        if (rec.outcome === 'vKill') { theirDead++; standing--; }
+        try { this.hurtVillager(vid, rec.vTaken, 'raid-defense', rec, { killerId: foe.id || null, killerName: foe.name || null }); } catch (e) { console.warn('[villageAgency] raid hurt', e && e.message); }
+        // Their people fought too: the same fight deeds as Haven's (rivals.js).
+        try { if (this.rivalCreditFight && v && foe.id && rec.outcome !== 'vKill') this.rivalCreditFight(v, foe.id, rec.outcome === 'vDie' ? 'fight_won' : 'fight_survived'); } catch (e) { console.warn('[villageAgency] raid rival deed', e && e.message); }
+        if (rec.outcome === 'vKill') { theirDead++; standing--; if (foe.id) fallenFoes.push(foe.id); }
         else if (rec.outcome === 'mFlee') { theirFled++; standing--; }
         else if (rec.outcome === 'vDie') { dead.push(vid); line = line.filter(function (x) { return x !== vid; }); }
         else if (rec.outcome === 'vFlee') { fled.push(vid); line = line.filter(function (x) { return x !== vid; }); }
@@ -1543,10 +1556,11 @@
       if (v) {
         v.population = Math.max(0, (v.population || 0) - theirDead);
         try {
-          var killed = theirDead;
-          for (var ri = 0; killed > 0 && ri < (v.roster || []).length; ri++) {
+          // The ones who fell, by name (was: the first foes with an id,
+          // whoever had died).
+          for (var ri = 0; ri < (v.roster || []).length; ri++) {
             var rp = v.roster[ri];
-            if (rp && rp.alive !== false && foes.some(function (f) { return f.id && f.id === rp.id; })) { rp.alive = false; killed--; }
+            if (rp && rp.alive !== false && fallenFoes.indexOf(rp.id) >= 0) rp.alive = false;
           }
         } catch (e) { console.warn('[villageAgency] raid their dead', e && e.message); }
         var inner = this._vaInner(v);
