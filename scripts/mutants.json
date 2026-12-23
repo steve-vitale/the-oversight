@@ -10370,8 +10370,8 @@
    "area": "gardens",
    "why": "the player is never offered a light to glaze",
    "file": "src/js/game.js",
-   "find": "try { const o = this.gardenGlazeOffer(); if (!o.hidden) choices.push(",
-   "replace": "try { const o = this.gardenGlazeOffer(); if (false) choices.push(",
+   "find": "try { const o = this.gardenGlazeOffer(); if (!o.hidden) glaze = ",
+   "replace": "try { const o = this.gardenGlazeOffer(); if (false) glaze = ",
    "checks": [
     {
      "cmd": "scripts/test-garden-wild-glass.js"
@@ -18833,6 +18833,45 @@
    "checks": [
     {
      "cmd": "scripts/test-bulk-pantry-honest.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-glaze-own-row-again",
+   "area": "gardens",
+   "why": "w11 2026-12-23: the light is built from the garden's build step, never a row of its own in the garden list",
+   "file": "src/js/game.js",
+   "find": "        if (build) choices.push(build);",
+   "replace": "        if (build) choices.push(build); try { const o = this.gardenGlazeOffer(); if (!o.hidden) choices.push({ id: o.id, label: o.label, ok: o.ok, reason: o.reason || '' }); } catch (e) { console.warn(e); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-glaze-build.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-build-step-drops-light",
+   "area": "gardens",
+   "why": "w11 2026-12-23: the build step carries the light where the player knows garden magic is at work",
+   "file": "src/js/game.js",
+   "find": "      const options = [make, glaze].filter(Boolean);",
+   "replace": "      const options = [make].filter(Boolean);",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-glaze-build.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-build-step-ignores-pick",
+   "area": "gardens",
+   "why": "w11 2026-12-23: the build step builds what the player picked (a bed or the light)",
+   "file": "src/js/game.js",
+   "find": "        const pick = opts.find(c => c.id === arg) || (!arg && opts.length === 1 ? opts[0] : null);",
+   "replace": "        const pick = opts[0] || null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-glaze-build.js"
     }
    ]
   }
