@@ -18364,6 +18364,21 @@
      "cmd": "scripts/test-preserve-slow.js"
     }
    ]
+  },
+  {
+   "id": "instruments-goals-fed-arm-flat-floor",
+   "area": "instruments",
+   "proves": "food-limits",
+   "why": "the fed arm keeps the old flat 2,000 kcal pantry floor, less than one night's meal for a Haven of ten or more, so fed Havens still scatter from famine and food-limits compares hunger against a famine arm; test-goals-fed-arm.js must see the fed Haven hold",
+   "file": "scripts/goals-probe.js",
+   "find": "const FED = { floor: (G, ids) => ids.reduce((t, id) => t + (((G.getPerson && G.getPerson(id)) || {}).kcalPerDay || 2000), 0) };",
+   "replace": "const FED = { floor: () => 2000 };",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-fed-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; scripts/goals.json food-limits (\"the same seed where nobody can go hungry\")"
   }
  ]
 }

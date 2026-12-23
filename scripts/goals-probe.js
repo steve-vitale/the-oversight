@@ -14,9 +14,13 @@
 //   abilities  every System ability removed (player and villagers)
 //   fed        nobody is hungry: residents' hunger 0, player kcal topped up,
 //              each villager's day covers their need, the pantry never bare
-//              (kept at FED_FLOOR, never filled toward its cap). The first
-//              version filled the pantry to its cap, which switched on
-//              the full-pantry rule and drew raids (fed Havens lost people).
+//              (it holds one night of what everyone at Haven needs:
+//              FED.floor, never filled toward its cap). The first version
+//              filled the pantry to its cap, which switched on the
+//              full-pantry rule and drew raids (fed Havens lost people);
+//              the second kept a flat 2,000 kcal, less than one night's
+//              meal for 11-12 people, so fed Havens still scattered from
+//              famine (w9 2026-12-23, evidence/2026-12-23/fed-arm).
 //   nogarden   no garden can exist (capacity 0, beds cleared)
 //   ordinarygarden  nobody can cast on the beds (calibration: the garden
 //              without invested gardening magic)
@@ -98,7 +102,12 @@ function readPressure(G, tel, hpLost) {
     rivals: { firsts: call('rivalFirsts') },
   };
 }
-const FED_FLOOR = 2000; // fed arm: the pantry is kept at least this full (about two days of its measured draw)
+// fed arm: the pantry holds at least one night of what everyone at Haven
+// needs (each living resident's kcalPerDay, the bearer included, as the arm
+// covers each villager's day), so the night's meal never leaves it bare and
+// the famine clock never ticks. Exported so a test can put the old floor
+// back as its failing control.
+const FED = { floor: (G, ids) => ids.reduce((t, id) => t + (((G.getPerson && G.getPerson(id)) || {}).kcalPerDay || 2000), 0) };
 
 // Villagers' casts, by ability, from the telemetry the game writes when one
 // is made: the combat brain's pick (combat_brain_cast) and a subclass verb
@@ -132,6 +141,7 @@ async function probe({ seed, policyName, days, arm }) {
     casts: { player: 0, keeper: 0, other: 0 }, castBy: {}, playerUse: {}, playerUseFail: {}, heldDays: {}, npcHeldDays: {},
     npcUse: {}, hungry: 0, residentDays: 0, lowPantryDays: 0, sampleDays: 0, leanDays: 0, told: 0, bedDeaths: { weeds: 0, other: 0 },
     forageTrips: 0, forageKcal: 0, forageDays: 0, work: {}, present: {}, startLevels: {}, startAbilities: {}, startRoster: 0, maxRoster: 0, fedKcal: 0,
+    pantryShareSum: 0, pantryShareMax: 0, plentyDays: 0, maxHungryDays: 0,
   };
   let curTask = null;
 
@@ -288,7 +298,7 @@ async function probe({ seed, policyName, days, arm }) {
       // switches on the full-pantry rule and draws raids, which would
       // measure fullness, not hunger.
       try {
-        const short = FED_FLOOR - G.pantryKcal();
+        const short = FED.floor(G, residents()) - G.pantryKcal();
         if (short > 0) { stock.call(G, short, 'fed-arm', {}); A.fedKcal += short; }
       } catch (e) { warn('fed pantry', e); }
     } else if (arm === 'nogarden') {
@@ -301,6 +311,14 @@ async function probe({ seed, policyName, days, arm }) {
   const sample = () => {
     const v = v0();
     A.sampleDays++;
+    // The pantry against its cap, the days over the throttle's plenty line
+    // (pantryFreshDays > 4: the full-pantry rule), and the famine clock.
+    try {
+      const cap = G.pantryCapKcal ? G.pantryCapKcal() : 0, share = cap > 0 ? (G.pantryKcal() / cap) : 0;
+      A.pantryShareSum += share; A.pantryShareMax = Math.max(A.pantryShareMax, share);
+      if (G.pantryFreshDays && G.pantryFreshDays() > 4) A.plentyDays++;
+      A.maxHungryDays = Math.max(A.maxHungryDays, (v.hungryDays || 0));
+    } catch (e) { warn('pantry sample', e); }
     const ids = residents();
     A.maxRoster = Math.max(A.maxRoster, ids.length);
     if ((G.pantryKcal ? G.pantryKcal() : 0) < 500) A.lowPantryDays++;
@@ -369,6 +387,8 @@ async function probe({ seed, policyName, days, arm }) {
     hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays,
     start, leanDays: A.leanDays,
     pantryEnd: Math.round(G.pantryKcal ? G.pantryKcal() : 0), fedKcal: A.fedKcal,
+    pantryShare: { mean: A.sampleDays ? +(A.pantryShareSum / A.sampleDays).toFixed(4) : 0, max: +A.pantryShareMax.toFixed(4) }, plentyDays: A.plentyDays, maxHungryDays: A.maxHungryDays,
+    raids: Object.assign({}, ((G.state.village || {}).raidStats) || {}),
     stock: A.stock, taskDays: A.taskDays, taskKcal: A.taskKcal,
     forage: { trips: A.forageTrips, kcal: A.forageKcal, days: A.forageDays },
     garden: {
@@ -400,4 +420,4 @@ if (require.main === module) {
     .then(out => { const s = JSON.stringify(out); if (process.env.OUT) fs.writeFileSync(process.env.OUT, s); else process.stdout.write(s + '\n'); })
     .catch(e => { console.error(e && e.stack || e); process.exit(1); });
 }
-module.exports = { probe, runOutcome, ARMS, POLICY_ARMS, honorsArm, readPressure, npcUses };
+module.exports = { probe, runOutcome, ARMS, POLICY_ARMS, honorsArm, readPressure, npcUses, FED };
