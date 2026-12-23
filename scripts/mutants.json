@@ -18507,6 +18507,84 @@
      "cmd": "scripts/test-feed-goal-forage-r7.js"
     }
    ]
+  },
+  {
+   "id": "pieces-granary-slab",
+   "area": "food",
+   "why": "the league granary draw lands as one slab that the first villager eats whole",
+   "file": "src/js/hierarchy.js",
+   "find": "      this.depositPantryPieces(v, { name: 'League granary draw', kcalEach: take, units: 1, spoilDay: day + 14 }, 500);",
+   "replace": "      v.pantry.push({ name: 'League granary draw', kcalEach: take, units: 1, spoilDay: day + 14 });",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-pieces.js"
+    }
+   ]
+  },
+  {
+   "id": "pieces-tariff-slab",
+   "area": "food",
+   "why": "a route tariff lands as one slab",
+   "file": "src/js/hierarchy.js",
+   "find": "        this.depositPantryPieces(v, { name: 'Route tariff — ' + onm, kcalEach: rate, units: 1, spoilDay: day + 21 }, 500);",
+   "replace": "        v.pantry.push({ name: 'Route tariff — ' + onm, kcalEach: rate, units: 1, spoilDay: day + 21 });",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-pieces.js"
+    }
+   ]
+  },
+  {
+   "id": "pieces-spoils-slab",
+   "area": "food",
+   "why": "raid spoils land as one slab",
+   "file": "src/js/hierarchy.js",
+   "find": "this.depositPantryPieces(v, { name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 }, 500);",
+   "replace": "v.pantry.push({ name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 });",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-pieces.js"
+    }
+   ]
+  },
+  {
+   "id": "pieces-plunder-slab",
+   "area": "food",
+   "why": "plunder lands as one slab",
+   "file": "src/js/roads.js",
+   "find": "this.depositPantryPieces(v, { name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 }, 500);",
+   "replace": "v.pantry.push({ name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 });",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-pieces.js"
+    }
+   ]
+  },
+  {
+   "id": "pieces-favor-slab",
+   "area": "food",
+   "why": "a repaid favor lands as one slab",
+   "file": "src/js/membership.js",
+   "find": "this.depositPantryPieces(v, { name: 'Favor repaid — ' + tonm, kcalEach: _repayGot, units: 1, spoilDay: day + 21 }, 500);",
+   "replace": "v.pantry.push({ name: 'Favor repaid — ' + tonm, kcalEach: _repayGot, units: 1, spoilDay: day + 21 });",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-pieces.js"
+    }
+   ]
+  },
+  {
+   "id": "pieces-succession-slab",
+   "area": "food",
+   "why": "a succession tribute lands as one slab",
+   "file": "src/js/villageAgency.js",
+   "find": "this.depositPantryPieces(vp, { name: 'Tribute — ' + nm, kcalEach: paid, units: 1, spoilDay: day + 14 }, 500);",
+   "replace": "vp.pantry.push({ name: 'Tribute — ' + nm, kcalEach: paid, units: 1, spoilDay: day + 14 });",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-pieces.js"
+    }
+   ]
   }
  ]
 }

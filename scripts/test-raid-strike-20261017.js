@@ -85,8 +85,11 @@ async function main() {
   assert.deepStrictEqual(deadNames.slice().sort(), want.dead.slice().sort(), 'the dead are the outnumbered and the hurt who were met');
   assert.deepStrictEqual(wounded.slice().sort(), want.wounded.slice().sort(), 'the wounded are the rest who were met');
   // loot as real pantry food, out of their stores: what the living carry
-  const loot = (st.village.pantry || []).find(i => /Raid spoils/.test(i.name || '')) || { kcalEach: 0 };
-  assert.ok(want.loot > 0 ? loot.kcalEach === want.loot : !(st.village.pantry || []).some(i => /Raid spoils/.test(i.name || '')), 'spoils are what the living carry, got ' + loot.kcalEach + ' want ' + want.loot);
+  // IN PIECES (agent/w10-granary-pieces 2026-12-23): 500-kcal pieces, as
+  // tribute grain; their sum is what the living carry.
+  const lootRows = (st.village.pantry || []).filter(i => /Raid spoils/.test(i.name || ''));
+  const lootSum = lootRows.reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
+  assert.ok(want.loot > 0 ? (lootSum === want.loot && lootRows.every(i => i.kcalEach <= 500)) : !lootRows.length, 'spoils are what the living carry, got ' + lootSum + ' want ' + want.loot);
   assert.strictEqual(Math.round(target.pantryKcal || 0), Math.round(Math.max(0, theirKcal0 - want.loot)), 'the spoils left their stores');
 
   // the cost said plainly
@@ -100,7 +103,7 @@ async function main() {
   assert.ok((ov.opinion || 0) <= -30, 'hatred marked, opinion=' + ov.opinion);
 
   console.log(`GREEN: strike exacts blood — pop ${pop0}→${(st.village.roster||[]).length}, ` +
-    `${deadNames.length} dead, ${wounded.length} wounded 7d, loot ${loot.kcalEach} kcal, trust 15, tribute 7000/wk.`);
+    `${deadNames.length} dead, ${wounded.length} wounded 7d, loot ${lootSum} kcal in ${lootRows.length} stack(s), trust 15, tribute 7000/wk.`);
 }
 
 main().catch(e => { console.error('RED:', e && e.message); process.exit(1); });

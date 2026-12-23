@@ -449,7 +449,7 @@
         if (paid > 0) {
           try {
             var vp = this.state.village || {}; vp.pantry = vp.pantry || [];
-            vp.pantry.push({ name: 'Tribute — ' + nm, kcalEach: paid, units: 1, spoilDay: day + 14 });
+            this.depositPantryPieces(vp, { name: 'Tribute — ' + nm, kcalEach: paid, units: 1, spoilDay: day + 14 }, 500); // in pieces, as tribute grain (agent/w10-granary-pieces)
           } catch (e) {}
         }
         var winner = this._vaResolveSuccession(v, 0);
