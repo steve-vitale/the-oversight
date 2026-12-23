@@ -203,3 +203,92 @@ This is an audit only; nothing here is fixed.
 7. **Rival's envoy: keep.** It is rare by design and does not repeat.
 8. **Whole-stay forage: keep.** It is the one press per stay that replaced
    many.
+
+## 3. Why the merit claim is never reached, and the fire's open rows (read-only)
+
+`merit-probe.js` uses playloop, seeds 34001-34009, 150 days: 672 evenings in
+all. After each evening it records two things:
+- how many of the merit claim's conditions hold;
+- the fire's rows, with how many evenings each row has stood without a press.
+
+The summary is in `merit-fire.json.gz`. The fire rows are kept for every
+10th day.
+
+### The merit claim's conditions
+
+These are in darkPulls.js `_darkStatusTick`, which runs at dawn from
+`darkTick`. The ask then surfaces as havenAsks `merit`.
+
+| Condition | Evenings it holds (of 672) |
+|---|---|
+| (a) a Haven task lead held by a resident | 73 (11%) |
+| (b) a resident whose own goal is `lead` or `prove`, holding no lead | 101 (15%) |
+| (a) and (b) together | 5 (0.7%), all in one run (34001) |
+| (c) the coveter at least 1.15x as able at the task as the holder (`meritBy`) | 0. The best ratio seen was 0.71 |
+| not already asked for that person and task; no claim pending | - |
+| merit ask shown | 0 |
+
+**Verdict: rare, by compounding conditions. Not a wiring fault.**
+
+The tick runs: the same tick's fewer-mouths asks appear in this panel and in
+w12's.
+
+- **Leads are rare.** A task lead exists only after a leadership challenge
+  is yielded or ignored (13 challenge-evenings in this panel), or after a
+  status push.
+- **Coveters are rare.** The `lead` goal is kept out of the seeded villagers'
+  pool (game.js: "no 'lead' for seeds"), and `prove` is rare: 31
+  resident-evenings in this panel. So a second ambitious person seldom stands
+  beside a lead.
+- **The holder out-works them.** When the two do meet, the holder works the
+  domain every part, so the coveter trails at about 0.7x, against the 1.15x
+  needed.
+
+It is partly a bot question. The bot yields to 28 of 45 challenges (the r5
+refusal panel), which makes leads more common than a player who stands
+would. A standing player would see the claim even less.
+
+### The fire on a mid-run evening
+
+Days 40-80, 255 evenings:
+- 15.1 rows an evening;
+- 11.0 of them have stood 5 or more evenings without a press.
+
+Rows per evening, the share blocked, and the share standing 5+ evenings
+untouched:
+
+| Row | Per evening | Blocked | Stood 5+ |
+|---|---|---|---|
+| Send grain (one per linked village) | 3.16 | 38% | 68% |
+| Bow to X / Ask X to bow / Covenant / Trade league / Muster (one set per unlinked neighbour) | 1.07 each, 5.4 in all | 0 | 80-89% |
+| An understanding with X | 0.84 | 0 | 72% |
+| Host a feast | 1.00 | 0 | 65% |
+| Build bigger bins | 1.00 | 20% | 91% |
+| Buy out the feast bundle | 0.77 | 0 | 95% |
+| Feuds (Set X against Y), all pairs | about 0.37 | 0 | 43-100% |
+| Famine aid, arrears, forgive, repay, league pool | about 1.4 together | arrears 64%, pool 50% | 47-77% |
+| Ask X for aid (food, medicine, hands) | 0.28 each | 0 | 0 (the row id changes each day) |
+| Titan, wave call | under 0.1 each | 0 | 29-76% |
+
+One evening as it stands: seed 34004, day 60, 21 rows. The number is the
+evenings each row has stood without a press.
+
+| Row | State | Evenings |
+|---|---|---|
+| Host a feast (3,600 kcal) | open | 6 |
+| Build bigger bins | open | 18 |
+| Send grain to Stonebridge | open | 24 |
+| Send grain to Emberhold | open | 22 |
+| Send grain to Thornfield | open | 13 |
+| Call in Thornfield's old debt | blocked | 2 |
+| Forgive Thornfield's old debt | open | 4 |
+| Bow to / Ask to bow / Covenant / Trade league / Muster: Ashford | open | 40 each |
+| An understanding with Ashford | open | 13 |
+| Bow to / Ask to bow / Covenant / Trade league / Muster: The Hungry Road | open | 21 each |
+| An understanding with The Hungry Road | open | 13 |
+| Set Ashford against The Hungry Road | open | 21 |
+| Buy out the feast bundle | open | 41 |
+
+The bulk is the per-neighbour diplomacy set: six rows for each neighbour not
+yet linked, standing 21-40 evenings. Then come the per-link grain rows. These
+are what folding would touch; which to fold is Steve's call.
