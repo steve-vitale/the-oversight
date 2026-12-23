@@ -1379,3 +1379,21 @@ water is not boiled and the hall sleeps cold; talk and gatherings stay):
   muster), never a chore. Busy presses must fall, measured.
 - His question, to be answered from an audit, not from memory: are villagers
   properly learning every kind of crafting and the other skills?
+
+## Villagers learning crafts and skills (2026-12-22)
+
+Steve, verbatim, answering the lead's question on w10's learning audit (option
+"Make it matter and spread": knowing a skill changes what that villager does;
+villagers teach each other by need and shared work, with nothing for the player
+to press; skills deepen with use; the learning rolls become causes):
+
+> "Make it matter and spread, but let's not take this game too far off the
+> course or turn it into survival craft grinding boredom."
+
+### What follows directly
+
+- The option is chosen, with a limit that outranks it: no survival-craft grind.
+- Lead's reading of the limit, not his words: no new player presses, verbs,
+  resources, recipes or upkeep come out of this; villagers do it themselves and
+  the player feels the result. A skill that has no felt effect worth having is
+  left alone rather than given an invented chore.
