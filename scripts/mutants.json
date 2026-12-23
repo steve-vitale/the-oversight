@@ -18585,6 +18585,19 @@
      "cmd": "scripts/test-pantry-pieces.js"
     }
    ]
+  },
+  {
+   "id": "garden-bed-yield-unscaled",
+   "area": "gardens",
+   "why": "today's beds ignore the calibrated yield scale",
+   "file": "src/js/gardenCultivation.js",
+   "find": "* (rules().plot?.m2 || 0) * rules().yieldScale",
+   "replace": "* (rules().plot?.m2 || 0)",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-revamp.js"
+    }
+   ]
   }
  ]
 }
