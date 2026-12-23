@@ -394,6 +394,9 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
     if (bow) {
       prepare(deer, 8, 4, 4, 4);
       s.inventory.push({ itemId: bow.id, name: bow.name, units: 1, kg: 1, kcalEach: 0, spoilDay: 9999 });
+      // 2026-12-22 (w11, w6's finding): a ranged weapon with no ammo is shown
+      // blocked ("No arrow for it."), so the pack carries its ammo here.
+      if (bow.weapon.ammo) s.inventory.push({ material: bow.weapon.ammo, name: bow.weapon.ammo, units: 5, kg: 0.3, kcalEach: 0, spoilDay: 9999 });
       const rd = (G.fieldChoices() || []).find(c => /^ready:/.test(c.id));
       const promised = rd && +((rd.promise.match(/Reaches (\d+)/) || [])[1]);
       if (rd) G.fieldDo(rd.id);
@@ -407,9 +410,12 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
     if (sling && mach) {
       const item = (d) => ({ itemId: d.id, name: d.name, units: 1, kg: 0.5, kcalEach: 0, spoilDay: 9999 });
       const readies = () => (G.fieldChoices() || []).filter(c => /^ready:/.test(c.id));
+      // 2026-12-22 (w11, w6's finding): with no stones the sling is shown
+      // blocked ("No stone for it."); these presses carry stones.
+      const stones = () => ({ material: 'stone', name: 'Stone', units: 5, kg: 0.3, kcalEach: 0, spoilDay: 9999 });
       // (a) a blade in hand, the sling in the pack: readying it stows the blade, and the card says so
       prepare(deer, 8, 4, 4, 4);
-      s.equipped = { melee: item(mach) }; s.inventory.push(item(sling));
+      s.equipped = { melee: item(mach) }; s.inventory.push(item(sling), stones());
       const ra = readies().find(c => /phase sling/.test(c.label));
       check('worn: behind a blade in hand, "Ready the phase sling" says the blade goes to the pack', !!ra && /:stow$/.test(ra.id) && ra.promise === 'Reaches 5 paces; the machete to your pack.');
       const rr = ra ? G.fieldDo(ra.id) : null;
@@ -426,7 +432,7 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
       check('worn: worn behind a blade, the choice is "Hunt with the phase sling", not readying its twin', cs.some(c => c.id === 'unready:melee') && !cs.some(c => /^ready:/.test(c.id)));
       // (d) the contrast: the same pack, the bow slot empty and bare hands: offered, and it changes the hand
       prepare(deer, 8, 4, 4, 4);
-      s.equipped = {}; s.inventory.push(item(sling));
+      s.equipped = {}; s.inventory.push(item(sling), stones());
       const rd2 = readies().find(c => /phase sling/.test(c.label));
       const r4 = rd2 ? G.fieldDo(rd2.id) : null;
       check('worn: control: bare-handed, "Ready the phase sling" is offered and puts it in hand', !!rd2 && !/:stow$/.test(rd2.id) && rd2.promise === 'Reaches 5 paces.' && !!r4 && r4.ok && G.equippedWeapon().itemId === 'phase_sling');
