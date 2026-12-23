@@ -19,13 +19,30 @@ const ok = (name, cond, extra) => {
   else { fail++; console.log('  FAIL: ' + name + (extra ? ' — ' + extra : '')); }
 };
 
+// SOLO DUEL (2026-12-23): this proof is about the raccoon's own bolt, so
+// no villagers may join. Villagers within 4 squares join every fight, and
+// since fresh positions at fight start (9eb6193265) the Haven's people are
+// always placed, so an ally struck the raccoon in round 1 and it dropped the
+// loot before the bolt could be tested. Same pattern as the pattern-cells
+// proof: nobody else on this node.
+function soloCombat(Game, id) {
+  const vil = Game.state.village;
+  const savedPos = vil.positions;
+  const savedEnsure = Game.ensureVillagerPositions;
+  vil.positions = {};
+  Game.ensureVillagerPositions = function () {};
+  try { Game.startCombat(id); }
+  finally { Game.ensureVillagerPositions = savedEnsure; vil.positions = savedPos; }
+  if (Game.tbfight.fighters.some(x => x.kind === 'villager')) throw new Error('solo duel setup failed: a villager joined');
+}
+
 (async () => {
   const Game = await H.freshGame(4242);
 
   // --- Scenario 1: edges unreachable -> stuck counter escapes, fight ends.
   H.seedRng(31001);
   Game.state.scholar.health = 100;
-  Game.startCombat('lockpick_raccoon');
+  soloCombat(Game, 'lockpick_raccoon');
   const tbf = Game.tbfight;
   const p = Game.tbFighter('p');
   const m = tbf.fighters.find(x => x.kind === 'monster');
@@ -60,7 +77,7 @@ const ok = (name, cond, extra) => {
   H.seedRng(31002);
   Game.state.scholar.health = 100;
   Game.state.scholar.inventory.push({ name: 'Spare socks', units: 1, kcalEach: 0 });
-  Game.startCombat('lockpick_raccoon');
+  soloCombat(Game, 'lockpick_raccoon');
   const tbf2 = Game.tbfight;
   const m2 = tbf2.fighters.find(x => x.kind === 'monster');
   Game.tbPlayerWait(); // steal
@@ -86,7 +103,7 @@ const ok = (name, cond, extra) => {
   // --- Scenario 3: normal escape still works when an edge IS reachable.
   H.seedRng(31003);
   Game.state.scholar.health = 100;
-  Game.startCombat('lockpick_raccoon');
+  soloCombat(Game, 'lockpick_raccoon');
   const tbf3 = Game.tbfight;
   const m3 = tbf3.fighters.find(x => x.kind === 'monster');
   Game.tbPlayerWait(); // steal

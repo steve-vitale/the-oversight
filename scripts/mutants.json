@@ -18403,6 +18403,19 @@
      "cmd": "scripts/test-shows-break-20261010.js"
     }
    ]
+  },
+  {
+   "id": "fight-lockpick-bolt-stuck-forever",
+   "area": "combat",
+   "why": "a raccoon whose edge is walled off bolts in place forever and the fight never ends",
+   "file": "src/js/game.js",
+   "find": "          if (m.boltStuck >= 2) {",
+   "replace": "          if (m.boltStuck >= 99) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-monsters2-lockpick-20261008.js"
+    }
+   ]
   }
  ]
 }
