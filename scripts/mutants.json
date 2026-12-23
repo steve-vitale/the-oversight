@@ -17252,6 +17252,45 @@
      "cmd": "scripts/test-playloop-held-card.js"
     }
    ]
+  },
+  {
+   "id": "instruments-competent-boil-blind",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the bots against Haven's hearth): drinkSafe presses Boil only with a fire to boil on (a cold hearth boils nothing)",
+   "file": "scripts/policies/competent.js",
+   "find": "    if (canBoilHere(Game)) { try { Game.boilWater(); }",
+   "replace": "    if (true) { try { Game.boilWater(); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-cold-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-heed-boil-blind",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the bots against Haven's hearth): capable's heed presses Boil only with a fire to boil on",
+   "file": "scripts/policies/capable.js",
+   "find": "if (C.canBoilHere(Game)) Game.boilWater(); else bump(ctx, 'capHeedNoFire');",
+   "replace": "Game.boilWater();",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-cold-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-hearth-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the bots against Haven's hearth): a fire to boil on reads Haven's hearth through nearFire, not any fire cell",
+   "file": "scripts/policies/competent.js",
+   "find": "  try { return !!(Game.nearFire() || (Game.tentFireLit",
+   "replace": "  try { return !!(true || (Game.tentFireLit",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-cold-hearth.js"
+    }
+   ]
   }
  ]
 }
