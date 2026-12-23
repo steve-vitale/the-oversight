@@ -398,7 +398,20 @@ const BASELINE = {
   // re-pinned FORAGE 23 and HUNT 26 on its own tree. With kill XP, the
   // calendar and the hearth merged too, this panel measures FORAGE 15, HUNT 39,
   // inside the pin above it, so that pin stands. Tolerance stays ±25%.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 13, SEEK: 12, HUNT: 41 },
+  // Re-pinned 2026-12-22 (agent/w10-learning, on purpose: Steve 2026-12-17
+  // "very few things dice-driven"): the invite tick's draws became each
+  // person's cause tally at the old average (30 invitations in these 30 days
+  // before, 33 after), and the walk asked is the person's own (inviteDefFor:
+  // look 7 -> 14, carry 5 -> 11, air 6 -> 2, show 6 -> 2, traps 6 -> 4).
+  // Different walks move the errand mix: FORAGE 15 -> 8 and HUNT 39 -> 30 are
+  // the only kinds outside tolerance; WATER 58, EAT 23, SEEK 14, LEAVE 1 stay
+  // inside; maxTrust 72, entries 88, trustedOpen 8. Bisected: the same tree
+  // with the old betrayal.js (the invite draws) gives FORAGE 17, HUNT 41;
+  // ea1cb57d6d gives FORAGE 15, HUNT 39. Measured on 8785ee2045, 21541b3976
+  // and a54d0c14ba, identical. Only the failing kinds move; tolerance stays
+  // ±25%; no assertion loosened.
+  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 8, SEEK: 12, HUNT: 30 },
+
 
 };
 const NON_AIMED = ['WATER', 'FORAGE', 'TRAPS', 'EAT', 'SEEK', 'LEAVE', 'HUNT', 'HAUL'];

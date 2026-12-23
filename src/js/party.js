@@ -1402,7 +1402,18 @@
       const tile = (this.playerTile && this.playerTile()) || {};
       const night = !!(this.isNight && this.isNight());
       let noise = this.groupWithYou();
+      // SOFT STEP WITH YOU (villager-learning.js): a companion who moves
+      // quiet (their soft_step, travel.encounter_chance) adds no noise.
+      try {
+        if (this.npcLaneTarget) {
+          for (const id of this.travelingWith()) {
+            if (this.noteWorkedTask) this.noteWorkedTask(id, 'road');
+            if (this.npcLaneTarget(id, 'travel.encounter_chance', 1) < 1) { noise -= 1; this.npcSkillUse(id, 'soft_step', 1); }
+          }
+        }
+      } catch (e) { console.warn('[party] quiet companions', e); }
       if (sc.noisyUntil && sc.noisyUntil >= sc.day) noise += 2;
+
       if (tile.type === 'thicket' || tile.type === 'ruin') noise += 1;
       else if (tile.type === 'meadow') noise -= 1;
       try {

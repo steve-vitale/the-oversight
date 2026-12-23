@@ -2301,6 +2301,9 @@
               if (this.tallyCause('learn', learnerVid + ':snare', 0.85)) {
                 _lvp.knowsSnare = true;
                 _lvp.snareTaught = true;
+                // ONE SNARE KNOWLEDGE (villager-learning.js): the wire is the snare_wire skill.
+                try { if (this.syncSnareSkill) this.syncSnareSkill(learnerVid); } catch (eS) { console.warn('[agency] snare skill', eS); }
+
                 var _day = 0;
                 try { _day = this.state.scholar.day || 0; } catch (e) {}
                 var _need = _hungry ? 'hunger' : 'novice';

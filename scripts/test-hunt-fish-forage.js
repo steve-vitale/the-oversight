@@ -368,7 +368,12 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
     check('with the line made: Cast a line is offered, the twist is not', (G.fieldChoices() || []).some(c => /^cast:/.test(c.id)) && !twist());
     // A blind try (L1) that comes apart: the materials go, no line, and it says so.
     s.inventory = mats(2, 1); codexRec().fishing_line = { level: 1 }; G.log = [];
+    // RE-PIN (w10 2026-12-22, player craft by the cause tally, a54d0c14ba):
+    // the craft no longer reads Math.random; a tally started at 1 - 0.99 is
+    // the old 0.99 coin exactly. Bisect: failed first at a54d0c14ba, passed at 21541b3976.
+    { const T0 = G.state.causeTally = G.state.causeTally || {}; (T0.craft = T0.craft || {})['p:fishing_line'] = 1 - 0.99; }
     Math.random = () => 0.99;
+
     const r2 = G.fieldDo('twist');
     Math.random = R0;
     check('a blind try can come apart: no line, materials gone, ok false', !!r2 && r2.ok === false && !G.hasItem('fishing_line') && left('fiber') === 0);

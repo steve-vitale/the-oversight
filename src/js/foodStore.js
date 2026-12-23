@@ -899,6 +899,13 @@
       const x = away && away.nx, y = away && away.ny;
       if (role === 'hunt' || role === 'fish') {
         const got = this.takeGameNear(vid, x, y, role, n, r, season * body);
+        // FELT (villager-learning.js skillFelt): only when the wire is why
+        // they did not come home empty (every take was the snare's).
+        if (got.bySnare > 0 && got.takes > 0 && got.bySnare >= got.takes && this.skillFelt) {
+          try { this.skillFelt('snare_wire', `${this._learnName(vid)}'s snares held along the runs: the hunt alone would have come home empty.`); } catch (e) { warn('trip snare felt', e); }
+
+        }
+
         if (got.kcal > 0 || role === 'hunt') return Object.assign({ role, kind: role === 'fish' ? 'fish' : 'meat' }, got);
         // empty water: they gathered along the bank instead
       }
@@ -991,8 +998,15 @@
           const job = String(vp.formerOccupation || vp.occupation || '').toLowerCase();
           if (((cfg.jobLean || {}).fish || []).some(j => job.indexOf(j) >= 0)) fishHand = Number((cfg.fish || {}).jobSkill) || 1.5;
         }
-        const skill = (role === 'fish' ? fishHand : tier * (1 + wb)) * find * mult;
+        // SNARES ON THE WAY (villager-learning.js huntSnareMult): a hunter
+        // who knows the snare sets wire along the runs and takes more of the
+        // small game, more as the snare deepens (hunt.trap_catch).
+        let snare = 1;
+        if (role === 'hunt') { try { snare = this.huntSnareMult ? this.huntSnareMult(vid) : 1; } catch (e) { warn('take snare', e); } }
+        const skill = (role === 'fish' ? fishHand : tier * (1 + wb)) * find * mult * snare;
         const want = Math.floor(parts * per * skill + roll);
+        out.bySnare = snare > 1 ? want - Math.floor(parts * per * (skill / snare) + roll) : 0;
+
         const share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
         // WHAT ONE PERSON LANDS AND CARRIES (fish, w14 broken-build finding 1,
         // 2026-12-17): a fish costs the work of landing it by its size, and

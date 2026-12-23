@@ -3632,7 +3632,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         || ((_mats.indexOf('vine') >= 0 || _mats.indexOf('fiber') >= 0) && this.hasKnowledgeUnlock('make_cordage'));
       const baseRate = blind ? (_handKnown ? 0.6 : 0.35) : (_handKnown ? 1 : 0.85);
       const success = Math.min(1, this.modTarget('craft.success', baseRate));
-      if (Math.random() > success) {
+      // NO COIN (Steve 2026-12-17 "very few things dice-driven"; 2026-10-14
+      // "Villagers and players should get the same XP, when in doubt we
+      // treat them the same way"): the villagers' bench rule
+      // (villager-learning.js villagerCraftSucceeds). Each attempt adds its
+      // odds to the recipe's tally and the craft holds when it reaches 1:
+      // the old odds over time, a failure's practice carried to the next.
+      // Nothing on the card says so (if you don't know, it doesn't show).
+      if (!this.tallyCause('craft', 'p:' + recipeId, success)) {
+
         this.say(`The ${recipe.name} comes apart in your hands. The materials are wasted. (craft failed)`);
         return null;
       }
@@ -8524,8 +8532,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 try { if (this.stashLog) this.stashLog('take', m, left, vid); } catch (e2) {}
               }
             }
-            const rate = pick.level >= 2 ? 0.85 : 0.35;
-            const success = Math.random() < rate;
+            // THE BENCH (villager-learning.js villagerCraftSucceeds, no coin): the recipe level, the hands and the attempts already made.
+            const success = this.villagerCraftSucceeds ? this.villagerCraftSucceeds(vid, pick.rid, pick.level) : Math.random() < (pick.level >= 2 ? 0.85 : 0.35);
             out.craftedOk = success;
             if (success) {
               if (pick.level < 2) lv[pick.rid] = 2;
@@ -8661,8 +8669,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         v.ammoCraft = v.ammoCraft || {};
         const lv = v.ammoCraft[vid] = v.ammoCraft[vid] || {};
         const level = lv[ammoId] || 1;
-        const rate = level >= 2 ? 0.85 : 0.35;
-        const success = Math.random() < rate;
+        // THE BENCH (villager-learning.js villagerCraftSucceeds, no coin): the recipe level, the hands and the attempts already made.
+        const success = this.villagerCraftSucceeds ? this.villagerCraftSucceeds(vid, ammoId, level) : Math.random() < (level >= 2 ? 0.85 : 0.35);
         out.crafted = 1;
         out.craftedOk = success;
         if (success) {
@@ -8790,7 +8798,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const medic = place && this.campHealerId(place);
       if (medic) {
         const healer = medic === this.villagerId ? 'You' : this.displayName(medic);
-        v.health[vid] = Math.min(100, cur + 25);
+        // STEADY HANDS (villager-learning.js healerPatch): a healer whose
+        // hands do not shake closes more of the hurt (+25, times the hands).
+        let patch = 25;
+        try { if (this.healerPatch) patch = this.healerPatch(medic); } catch (e) { console.warn('[heal] hands', e); }
+        v.health[vid] = Math.min(100, cur + patch);
+
         this.noteCareRescue && this.noteCareRescue(medic, vid, cur, v.health[vid], 100, 'heal_check', place === 'haven' ? 'haven' : 'camp');
         // VILLAGER XP (Steve 2026-10-09): doctoring is craft work.
         // HEALER ROAD (2026-11-05): the player-as-medic was excluded here —
@@ -31612,10 +31625,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // technique in knowledge.json has a reader; these helpers are the one
     // holder-aware way to ask. `who` is a villager id; null / 'p' / the
     // bearer's own id means the player (the Codex). Villagers know the
-    // skills in v.npcSkills[vid] (a flat list, tracks.js). Their level is
-    // derived, never stored: 2 when the skill is core to their old job (the
-    // same rule grantBackgroundKnowledge uses for the player), otherwise 1.
+    // skills in v.npcSkills[vid] (a flat list, tracks.js). Their level
+    // starts at 2 when the skill is core to their old job (the same rule
+    // grantBackgroundKnowledge uses for the player), otherwise 1, and rises
+    // by use (v.npcSkillLv, villager-learning.js npcSkillUse).
     // Pure reads: nothing here seeds, rolls or writes.
+
     _knowIsPlayer(who) {
       return who == null || who === 'p' || who === 'player' || who === 'scholar' || who === this.villagerId;
     },
@@ -31634,7 +31649,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const bgs = ((k && k.backgrounds) || []).map(b => String(b).toLowerCase());
           if (bgs.some(bg => job === bg || job.startsWith(bg))) level = 2;
         }
+        // DEPTH BY USE (villager-learning.js npcSkillUse, Steve 2026-10-14:
+        // "Villagers and players should get the same XP"): a level earned
+        // by use is kept; the old-job level is the floor.
+        const earned = (((this.state.village || {}).npcSkillLv || {})[who] || {})[sid] || 0;
+        if (earned > level) level = Math.min(3, earned);
         out[sid] = { level };
+
       }
       return out;
     },
@@ -35481,7 +35502,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // HAVEN'S FUEL (havenWork.js havenFuelLogs, w11 2026-12-18): the
       // woodpile, then the logs and branches in the hall's stash.
       const wood = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0);
-      const canBoil = Math.min(dirty, wood * 6);
+      // THE BOILER (villager-learning.js hearthBoiler): someone at Haven who
+      // knows boiling stretches a log over more water (purify_boil's
+      // fuel_save); nobody, 6L a log.
+      let boiler = { vid: null, perLog: 6 };
+      try { if (this.hearthBoiler) boiler = this.hearthBoiler(); } catch (e) { console.warn('[hearth] boiler', e); }
+      const perLog = boiler.perLog || 6;
+      const canBoil = Math.min(dirty, Math.floor(wood * perLog));
       // A cold hearth was said once when it went (havenWork.js
       // havenUpkeepDay): no nightly line on top of it.
       if (canBoil <= 0 && this.havenHearthCold && this.havenHearthCold()) return;
@@ -35490,7 +35517,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`💧 The cistern holds ${dirty}L of creek water and no wood to boil it${shut ? ': the beast is within reach of the woodlot, and nothing is left to burn in the hall' : ''}. Someone's drinking dirty tonight.`);
         return;
       }
-      const woodUsed = Math.ceil(canBoil / 6);
+      const woodUsed = Math.ceil(canBoil / perLog);
+      if (boiler.vid) {
+        try {
+          this.npcSkillUse(boiler.vid, 'purify_boil', 1);
+          // FELT: the wood would not have boiled it all at 6L a log.
+          if (canBoil > wood * 6 && this.skillFelt) this.skillFelt('purify_boil', `${this._learnName(boiler.vid)} kept the pot at a slow roll and the wood went further: more of the creek water came clean.`);
+        } catch (e) { console.warn('[hearth] boiler use', e); }
+      }
+
       if (this.havenBurnLogs) {
         const b = this.havenBurnLogs(woodUsed);
         if (b.stash || b.branches) this.say(`💧 The woodpile is short: the hearth burns ${[b.stash ? this.pluralize(b.stash, 'log') : '', b.branches ? this.pluralize(b.branches, 'branch', 'branches') : ''].filter(Boolean).join(' and ')} from the hall's stash to boil the creek water.`);

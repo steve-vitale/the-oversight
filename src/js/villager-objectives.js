@@ -2639,14 +2639,25 @@
         // channel, TRAPS implied it — the gate keeps that exact); the pit
         // line needs knowsPit and the channel on. PITKNOWLEDGE=0 leaves
         // knowsPit unset on every profile, so both gates read as before.
+        // ONE SNARE KNOWLEDGE (villager-learning.js): knowsSnare or the
+        // snare_wire skill; the trapper's level sets the catch (snare_wire
+        // L2 +0.2, L3 +0.4: hunt.trap_catch, the player's own base 0.4).
+        try { if (_vp && !_vp.knowsSnare && this.villagerKnowsSnare && this.villagerKnowsSnare(vid)) this.syncSnareSkill(vid); } catch (eS) { console.warn('[objectives] snare sync', eS); }
         var _knowsSnare = !!(_vp && _vp.knowsSnare);
+        try { if (this.noteWorkedTask) this.noteWorkedTask(vid, 'traps'); } catch (eW) { console.warn('[objectives] trap work', eW); }
+        var _snareCh = 0.4;
+
+        try { if (this.trapCatchChance) _snareCh = this.trapCatchChance(vid); } catch (eC) { console.warn('[objectives] snare chance', eC); }
         var _knowsPit = !!((this.pitKnowledgeOn && this.pitKnowledgeOn()) && _vp && _vp.knowsPit);
         var _caught = false, _kcal = 0;
         // LUCK INSTRUMENTATION (rogue P0-6): record the honest snare roll.
         let _snareRoll = false;
+        var _snareR = 1;
         if (_knowsSnare) {
-          _snareRoll = R() < 0.4;
-          try { this.luckRoll('snare', 0.4, _snareRoll); } catch (e) {}
+          _snareR = R();
+          _snareRoll = _snareR < _snareCh;
+          try { this.luckRoll('snare', _snareCh, _snareRoll); } catch (e) {}
+          try { if (this.npcSkillUse) this.npcSkillUse(vid, 'snare_wire', 1); } catch (eU) { console.warn('[objectives] snare use', eU); }
         }
         if (_snareRoll) {
           _caught = true;
@@ -2654,6 +2665,9 @@
           try { this.stockPantry(_kcal, 'Snared meat'); } catch (e) {}
           try { if (this.noteFoodBrought) this.noteFoodBrought(vid, _kcal); } catch (eB) { console.warn('[objectives] brought snare', eB); }
           if (playerAtHaven) this.say(`🪤 ${nm} is back from the snares: +${_kcal} kcal to the pantry.`);
+          // FELT (villager-learning.js): the catch only their skill made.
+          if (_snareR >= 0.4) { try { if (this.skillFelt) this.skillFelt('snare_wire', `${nm}'s snares held where a looser loop would have come up empty.`); } catch (eF) { console.warn('[objectives] snare felt', eF); } }
+
         } else if (playerAtHaven && _knowsSnare) {
           this.say(`🪤 ${nm} is back. "Snares were empty. They'll keep."`);
         }

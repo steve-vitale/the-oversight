@@ -17828,6 +17828,227 @@
      "cmd": "scripts/godpath/test-rivals-ground.js"
     }
    ]
+  },
+  {
+   "id": "learn-snare-two-knowledges",
+   "area": "prey",
+   "why": "a snare_wire lesson does not give the snare the trap line reads",
+   "file": "src/js/villager-learning.js",
+   "find": "if (vp && !vp.knowsSnare) vp.knowsSnare = true;",
+   "replace": "if (vp && !vp.knowsSnare) vp.knowsSnare = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-trap-ignores-level",
+   "area": "prey",
+   "why": "the trap line catches at 0.4 whatever the trapper knows",
+   "file": "src/js/villager-learning.js",
+   "find": "try { return Math.min(0.95, this.knowTarget('hunt.trap_catch', 0.4, vid)); }",
+   "replace": "try { return 0.4; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-depth-off-threshold",
+   "area": "brain",
+   "why": "a villager needs more uses than the player to deepen a skill",
+   "file": "src/js/villager-learning.js",
+   "find": "const NEED_XP = { 1: 6, 2: 12 };",
+   "replace": "const NEED_XP = { 1: 7, 2: 12 };",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-depth-every-swing",
+   "area": "brain",
+   "why": "every use the same day deepens a villager's skill",
+   "file": "src/js/villager-learning.js",
+   "find": "        if (used[uk] === day) return false;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-depth-not-read",
+   "area": "brain",
+   "why": "a level earned by use is not read",
+   "file": "src/js/game.js",
+   "find": "if (earned > level) level = Math.min(3, earned);",
+   "replace": "if (earned > level + 9) level = Math.min(3, earned);",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-mend-skill-unread",
+   "area": "brain",
+   "why": "a mender's mending does not change Haven's day of mending",
+   "file": "src/js/havenWork.js",
+   "find": "try { mult = this.havenMendMult ? this.havenMendMult(id) : 1; }",
+   "replace": "try { mult = 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-boil-plain",
+   "area": "food",
+   "why": "the boiler's skill does not stretch the hearth's wood",
+   "file": "src/js/game.js",
+   "find": "const perLog = boiler.perLog || 6;",
+   "replace": "const perLog = 6;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-healer-plain-hands",
+   "area": "brain",
+   "why": "the healer's steady hands do not close more of the hurt",
+   "file": "src/js/villager-learning.js",
+   "find": "return Math.round(PATCH * h);",
+   "replace": "return PATCH;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-companion-loud",
+   "area": "brain",
+   "why": "a quiet companion still adds noise on the road",
+   "file": "src/js/party.js",
+   "find": "if (this.npcLaneTarget(id, 'travel.encounter_chance', 1) < 1) { noise -= 1; this.npcSkillUse(id, 'soft_step', 1); }",
+   "replace": "if (this.npcLaneTarget(id, 'travel.encounter_chance', 1) < 1) { this.npcSkillUse(id, 'soft_step', 1); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-bench-coin",
+   "area": "brain",
+   "why": "the bench craft goes back to a coin",
+   "file": "src/js/villager-learning.js",
+   "find": "return this.tallyCause('craft', vid + ':' + recipeId, rate);",
+   "replace": "return Math.random() < rate;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-lesson-side-unread",
+   "area": "brain",
+   "why": "days worked side by side do not move a lesson",
+   "file": "src/js/villager-learning.js",
+   "find": "add += Math.min(LESSON.sideMax, LESSON.sideDay * this._sideDays(teacher, learner));",
+   "replace": "add += 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-lesson-need-unread",
+   "area": "brain",
+   "why": "the learner's need does not move a lesson",
+   "file": "src/js/villager-learning.js",
+   "find": "add += LESSON.need * this.skillNeedFor(learner, sid);",
+   "replace": "add += 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-felt-every-time",
+   "area": "conversation",
+   "why": "the felt line is said more than once a day",
+   "file": "src/js/villager-learning.js",
+   "find": "        if (f.day === day) return false;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-felt-repeats",
+   "area": "conversation",
+   "why": "the same felt line is said two days running",
+   "file": "src/js/villager-learning.js",
+   "find": "        if (f.key === key && f.day === day - 1) return false;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-invite-def-random",
+   "area": "brain",
+   "why": "the walk a person asks is not theirs",
+   "file": "src/js/betrayal.js",
+   "find": "        if (snare) want = 'traps';\n",
+   "replace": "        if (false) want = 'traps';\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-hunt-snare-unread",
+   "area": "prey",
+   "why": "a hunter who knows the snare takes no more on the work-food hunt",
+   "file": "src/js/foodStore.js",
+   "find": "if (role === 'hunt') { try { snare = this.huntSnareMult ? this.huntSnareMult(vid) : 1; }",
+   "replace": "if (role === 'hunt') { try { snare = 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "craft-player-coin",
+   "area": "abilities",
+   "why": "the player's craft goes back to a coin",
+   "file": "src/js/game.js",
+   "find": "if (!this.tallyCause('craft', 'p:' + recipeId, success)) {",
+   "replace": "if (Math.random() > success) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-player-craft-tally.js"
+    }
+   ]
   }
  ]
 }

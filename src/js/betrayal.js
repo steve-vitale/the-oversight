@@ -357,7 +357,30 @@
         { id: 'traps', label: '"Walk my trap line with me? Extra hands, extra eyes."', spot: 'the trap line' },
       ];
     },
+    // inviteDefFor(vid, hist): the walk they think of, from who they are
+    // (no draw): a trapper's line, a feeder's haul, air for the weary or
+    // grieving, a find for the curious and restless, else another pair of
+    // eyes. The same walk is not asked twice running: then the next one.
+    inviteDefFor(vid, hist) {
+      const defs = this.INVITE_DEFS();
+      let want = 'look';
+      try {
+        const goal = (this.npcGoal && this.npcGoal(vid)) || null;
+        const mood = (this.npcMood && this.npcMood(vid)) || 'steady';
+        const temp = (this.npcTemper && this.npcTemper(vid)) || 'steady';
+        const snare = this.villagerKnowsSnare ? this.villagerKnowsSnare(vid) : false;
+        if (snare) want = 'traps';
+        else if (goal === 'feed') want = 'carry';
+        else if (mood === 'weary' || mood === 'grieving' || mood === 'scared') want = 'air';
+        else if (temp === 'restless' || temp === 'curious' || temp === 'bold') want = 'show';
+      } catch (e) { console.warn('[betrayal] invite def', e); }
+      let i = Math.max(0, defs.findIndex(d => d.id === want));
+      if (hist && hist.lastDef === defs[i].id) i = (i + 1 + (hist.count || 0)) % defs.length;
+      if (hist) hist.lastDef = defs[i].id;
+      return defs[i].id;
+    },
     // BOND-AWARE INVITE LABEL (journey-social r23 2026-10-18): a rival
+
     // doesn't invite you warmly. Resolves the label actually spoken for a
     // pending invite — the warm INVITE_DEFS label normally, the
     // businesslike characterGen.convo.inviteCold[defId] line when the
@@ -534,12 +557,16 @@
       const trusts = roster.map(id => ((this.state.village.trust || {})[id]) || 10);
       const avgTrust = trusts.reduce((a, b) => a + b, 0) / trusts.length;
       const warm = avgTrust >= 15;
-      const n = warm
-        ? 1 + (R() < 0.6 ? 1 : 0) + (R() < 0.25 ? 1 : 0)
-        : (R() < 0.55 ? 1 : (R() < 0.2 ? 2 : 0));
-      for (let i = 0; i < n; i++) {
-        const vid = pick(roster);
+      // NO DICE (Steve 2026-12-22 / 2026-12-17): the old draw was 0-2 ideas
+      // a day (1.85 on average once warm, 0.73 before) at a random person,
+      // and a coin for one who barely knows you. Now each person's own
+      // tally fills by their share of that average, slower if they barely
+      // know you (the old gate's odds); an idea comes when it reaches one
+      // (tallyCause). Same long-run flow, from who they are.
+      const per = (warm ? 1.85 : 0.73) / roster.length;
+      for (const vid of roster) {
         const hist = this.inviteHistory(vid);
+
         if (hist.pending) continue;
         // SICK (journey-crisis r46 2026-10-24): the feverish stay home (r42
         // gates) — a sick villager resting by the fire doesn't get the itch
@@ -555,11 +582,13 @@
           hist.pending = { defId: owed.defId, day: this.state.scholar.day };
           continue;
         }
-        // don't invite if they barely know you (gate relaxes once warm)
+        // they barely know you: the thought comes slower (gate relaxes once warm)
         const t = ((this.state.village.trust || {})[vid]) || 10;
-        if (t < 12 && R() < (warm ? 0.3 : 0.7)) continue;
-        hist.pending = { defId: pick(this.INVITE_DEFS()).id, day: this.state.scholar.day };
+        const add = per * (t < 12 ? (warm ? 0.7 : 0.3) : 1);
+        if (!this.tallyCause('invite', vid, add)) continue;
+        hist.pending = { defId: this.inviteDefFor(vid, hist), day: this.state.scholar.day };
       }
+
       // stale pendings expire
       for (const vid of Object.keys(bs.invites)) {
         const h = bs.invites[vid];
@@ -941,7 +970,9 @@
     // acceptInvite preserves ambushes ("a lure is a lure"). The walk is a
     // short lure-walk in the ambush fiction, not an expedition departure.
     const hist = this.inviteHistory(plot.inviter);
-    hist.pending = { defId: pick(this.INVITE_DEFS()).id, day: this.state.scholar.day, plotId: plot.id };
+    // The lure asks the walk this person would ask (inviteDefFor): still indistinguishable.
+    hist.pending = { defId: this.inviteDefFor(plot.inviter, hist), day: this.state.scholar.day, plotId: plot.id };
+
     plot.tells = this.ambushTells(plot);
     return plot;
   },
