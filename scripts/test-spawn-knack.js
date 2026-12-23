@@ -100,8 +100,17 @@ async function main() {
   console.log('(d) villager knacks');
   const npcKnacks = (Game.state.village || {}).npcKnacks || {};
   const roster = (Game.state.village.roster || []).filter(id => id !== Game.villagerId);
-  ok(roster.length > 0 && roster.every(id => kids.includes(npcKnacks[id])), 'every villager has a latent knack',
-    roster.length + ' villagers, ' + Object.keys(npcKnacks).length + ' knacks');
+  // DESIGN CHANGED (d20bc090ef, villagers who refuse the System by who they
+  // are, so a physical heir exists): a refuser turns down the first gift too.
+  // Everyone else still has a latent knack; a refuser has none, marked done.
+  const refuses = (id) => !!(Game.villagerRefusesSystem && Game.villagerRefusesSystem(id).refuses);
+  const takers = roster.filter(id => !refuses(id)), refusers = roster.filter(refuses);
+  const slotted = (Game.state.village || {}).npcKnackSlotted || {};
+  ok(takers.length > 0 && takers.every(id => kids.includes(npcKnacks[id])), 'every villager who takes the System has a latent knack',
+    takers.length + ' takers, ' + Object.keys(npcKnacks).length + ' knacks');
+  ok(refusers.every(id => !npcKnacks[id] && slotted[id] === true && !(((Game.state.village.npcAbilities || {})[id]) || []).some(a => kids.includes(a))),
+    'a villager who refuses the System holds no knack', refusers.length + ' refusers: ' + refusers.join(','));
+  console.log('  refusers', refusers.length, 'takers', takers.length);
 
   // ---------- (b) choice fills slot 1, no System chrome ----------
   console.log('(b) chooseKnack fills slot 1 quietly');

@@ -18455,6 +18455,32 @@
      "cmd": "scripts/test-prodthrottle-20261013.js"
     }
    ]
+  },
+  {
+   "id": "knack-refuser-granted",
+   "area": "abilities",
+   "why": "a villager who refuses the System is still given the first gift",
+   "file": "src/js/spawn-knack.js",
+   "find": "          if (this.villagerRefusesSystem && this.villagerRefusesSystem(vid).refuses) {",
+   "replace": "          if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-spawn-knack.js"
+    }
+   ]
+  },
+  {
+   "id": "knack-villagers-none",
+   "area": "abilities",
+   "why": "villagers who take the System get no first knack",
+   "file": "src/js/spawn-knack.js",
+   "find": "            v.npcKnacks[vid] = id;",
+   "replace": "            continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-spawn-knack.js"
+    }
+   ]
   }
  ]
 }
