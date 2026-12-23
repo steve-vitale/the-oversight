@@ -18429,6 +18429,32 @@
      "cmd": "scripts/test-miser-20261008.js"
     }
    ]
+  },
+  {
+   "id": "throttle-ignores-putby",
+   "area": "food",
+   "why": "food work eases off on a full fresh pantry even while a hard season is here and too little is put by",
+   "file": "src/js/game.js",
+   "find": "      try { if (this.winterPutByOpen && this.winterPutByOpen()) return false; } catch (eW) { console.warn('[foodStore] put-by', eW); }\n      return this.pantryFreshDays() > 4;",
+   "replace": "      return this.pantryFreshDays() > 4;",
+   "checks": [
+    {
+     "cmd": "scripts/test-prodthrottle-20261013.js"
+    }
+   ]
+  },
+  {
+   "id": "throttle-never-engages",
+   "area": "food",
+   "why": "a pantry overflowing with fresh food never eases off fresh food work",
+   "file": "src/js/game.js",
+   "find": "      try { if (this.winterPutByOpen && this.winterPutByOpen()) return false; } catch (eW) { console.warn('[foodStore] put-by', eW); }\n      return this.pantryFreshDays() > 4;",
+   "replace": "      try { if (this.winterPutByOpen && this.winterPutByOpen()) return false; } catch (eW) { console.warn('[foodStore] put-by', eW); }\n      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-prodthrottle-20261013.js"
+    }
+   ]
   }
  ]
 }

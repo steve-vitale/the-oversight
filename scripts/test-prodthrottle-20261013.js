@@ -67,6 +67,20 @@ const pantryKcal = () => (Game.state.village.pantry || []).reduce((t, i) => t + 
   const v = Game.state.village;
   v.burnHistory = [24000, 23500, 24200, 23800, 24100, 23900, 24000]; // honest draw ~24k (12 villagers)
 
+  // DESIGN CHANGED (94c8135d0f, winter put-by, an agent decision for the
+  // famine fix on Steve's "Food should be one of the biggest limiters to
+  // success and survival of a haven."): while a hard season is here or known
+  // to be coming and too little is put by, nobody eases off food work. Day 10
+  // of this landing is in its hard season, so first the stand-down is
+  // checked, then the throttle itself is checked with the put-by closed.
+  console.log('== 0. WINTER PUT-BY stands the throttle down ==');
+  v.pantry = [freshItem('Foraged food', 150000, 3)];
+  check('put-by is open on this hard-season day with nothing preserved', Game.winterPutByOpen() === true);
+  check('put-by open: the throttle stands down despite 6 fresh days', Game.prodThrottleEngaged() === false,
+    'freshDays=' + Game.pantryFreshDays().toFixed(1));
+  Game.winterPutByOpen = () => false;
+  check('control: the same pantry with put-by closed engages the throttle', Game.prodThrottleEngaged() === true);
+
   console.log('== 1. GATE: above threshold (>4 fresh-days) redirects [RED] ==');
   v.pantry = [freshItem('Foraged food', 150000, 3)]; // 6.25 days of fresh at honest 24k burn
   v.throttleRedirects = 0;
