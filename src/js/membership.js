@@ -25,6 +25,7 @@
 //   - regionalStanding(village)
 //   - villageStandingOf(villageId)
 //   - formAlliance(villageId)
+//   - allianceBlock(villageId) -> {ok, gate, why}: the one rule an understanding is proposed or refused on (the fire list reads it)
 //   - proposeAlliance(villageId)
 //   - isAllied(aId, bId)
 //   - recognizedAbroad(vid, otherVillage)
@@ -876,33 +877,33 @@
     // unreachable. Played: opinion-gated (they must know Haven), feast-priced
     // (1,500 real kcal), knowledge-gated (no proposing to the unheard-of).
     // (Regional audit 2026-10-09.)
+    // allianceBlock(villageId): the one rule for whether an understanding
+    // can be proposed today — {ok, gate, why}. proposeAlliance refuses on
+    // it, and the fire's list reads it, so the list never offers a press
+    // the proposal would refuse (w8 2026-12-22: trade-linked villages were
+    // offered and then refused). gate: unknown | linked | allied | regard
+    // | feast. "Linked" is linkWith: every kind, overlord, underling,
+    // covenant and trade.
+    allianceBlock(villageId) {
+      var ov = null;
+      try { ov = (this.state.otherVillages || []).find(function (x) { return x.id === villageId; }); } catch (e) { console.warn('[membership] allianceBlock', e && e.message); }
+      var nm = (ov && ov.name) || 'them';
+      if (!ov || (this.knowsVillage && !this.knowsVillage(ov))) return { ok: false, gate: 'unknown', why: 'You don\'t know them well enough to propose anything.' };
+      if (this.linkWith && this.linkWith(villageId)) return { ok: false, gate: 'linked', why: 'There is already a link. One organization, one link — tend it.' };
+      if (this.isAllied('haven', villageId)) return { ok: false, gate: 'allied', why: 'The understanding with ' + nm + ' already holds.' };
+      var opinion = ov.opinion || 0;
+      if (opinion < 10) return { ok: false, gate: 'regard', why: `${nm} isn't ready for an understanding — they don't know Haven well enough yet. (Regard: ${opinion}. Sit at their fire. Share food. Study their book.)` };
+      var have = 0;
+      try { have = this.pantryKcal ? this.pantryKcal() : 0; } catch (e) { console.warn('[membership] allianceBlock pantry', e && e.message); }
+      if (have < 1500) return { ok: false, gate: 'feast', why: `An understanding is sealed with a feast — 1,500 kcal. The pantry holds ${Math.round(have).toLocaleString()}. Not yet.` };
+      return { ok: true, gate: null, why: '' };
+    },
     proposeAlliance(villageId) {
       var ov = null;
       try { ov = (this.state.otherVillages || []).find(function (x) { return x.id === villageId; }); } catch (e) {}
       var nm = (ov && ov.name) || 'them';
-      if (!ov || (this.knowsVillage && !this.knowsVillage(ov))) {
-        this.say('You don\'t know them well enough to propose anything.');
-        return null;
-      }
-      if (this.linkWith && this.linkWith(villageId)) {
-        this.say('There is already a link. One organization, one link — tend it.');
-        return null;
-      }
-      if (this.isAllied('haven', villageId)) {
-        this.say('The understanding with ' + nm + ' already holds.');
-        return null;
-      }
-      var opinion = ov.opinion || 0;
-      if (opinion < 10) {
-        this.say(`${nm} isn't ready for an understanding — they don't know Haven well enough yet. (Regard: ${opinion}. Sit at their fire. Share food. Study their book.)`);
-        return null;
-      }
-      var have = 0;
-      try { have = this.pantryKcal ? this.pantryKcal() : 0; } catch (e) {}
-      if (have < 1500) {
-        this.say(`An understanding is sealed with a feast — 1,500 kcal. The pantry holds ${Math.round(have).toLocaleString()}. Not yet.`);
-        return null;
-      }
+      var blk = this.allianceBlock(villageId);
+      if (!blk.ok) { this.say(blk.why); return null; }
       try { this._removePantryKcal(1500); } catch (e) {}
       this.formAlliance(villageId);
       if (this._nudgeOpinion) this._nudgeOpinion(villageId, 5);

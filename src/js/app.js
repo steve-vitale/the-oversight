@@ -18349,10 +18349,11 @@
               // you've heard of (rumor) or visited (generated) appear — a
               // name you never heard is not a button.
               if (typeof Game.proposeLink === 'function') {
-                const linked = {};
-                for (const l of links) { linked[l.primary] = 1; linked[l.subordinate] = 1; }
+                // Linked is linkWith, the test every proposal below refuses
+                // on (overlord, underling, covenant and trade alike).
+                const linkedTo = id => { try { return !!(Game.linkWith && Game.linkWith(id)); } catch (e) { console.warn('[app] linkWith', e && e.message); return false; } };
                 const knows = v => !Game.knowsVillage || Game.knowsVillage(v);
-                const cands = (Game.state.otherVillages || []).filter(v => v.id !== 'haven' && !linked[v.id] && knows(v));
+                const cands = (Game.state.otherVillages || []).filter(v => v.id !== 'haven' && !linkedTo(v.id) && knows(v));
                 // A counter-offer on the table: the negotiation, played.
                 const pc = Game.state.pendingCounter;
                 if (pc) {
@@ -18390,7 +18391,10 @@
                     const allied = Game.isAllied && Game.isAllied('haven', v.id);
                     let btns = `<button class="btn sm ghost" data-link-propose-sub="${v.id}">Bow to them (4k kcal/wk)</button> <button class="btn sm ghost" data-link-propose-prim="${v.id}">Ask them to bow</button>`;
                     if (canPledge) btns += ` <button class="btn sm ghost" data-covenant-propose="${v.id}">🤝 Covenant (league of equals)</button> <button class="btn sm ghost" data-trade-propose="${v.id}">📜 Trade league</button> <button class="btn sm ghost" data-raid-muster="${v.id}">⚔️ Muster war party</button>`;
-                    return `<p class="small">${v.name || v.id}${opTxt}<br>${btns}${allied ? '' : ` <button class="btn sm ghost" data-ally-propose="${v.id}">🤝 Understanding</button>`}</p>`;
+                    let ablk = null;
+                    try { ablk = Game.allianceBlock ? Game.allianceBlock(v.id) : null; } catch (e) { console.warn('[app] allianceBlock', e && e.message); }
+                    const ashut = ablk && !ablk.ok;
+                    return `<p class="small">${v.name || v.id}${opTxt}<br>${btns}${allied ? '' : ` <button class="btn sm ghost" data-ally-propose="${v.id}"${ashut ? ` disabled title="${esc(ablk.why).replace(/"/g, '&quot;')}"` : ''}>🤝 Understanding</button>`}</p>`;
                   }).join('') + '</div>';
                 }
                 // SOW A FEUD (roads.js, the chaos road): set two neighbours
