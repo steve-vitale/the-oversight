@@ -18481,6 +18481,19 @@
      "cmd": "scripts/test-spawn-knack.js"
     }
    ]
+  },
+  {
+   "id": "intuition-lines-repeat",
+   "area": "paths",
+   "why": "night lines ignore what was said on recent nights, so quiet nights repeat",
+   "file": "src/js/intuitions.js",
+   "find": "          if (!seen.includes(line)) return line;",
+   "replace": "          return line;",
+   "checks": [
+    {
+     "cmd": "scripts/test-intuitions.js"
+    }
+   ]
   }
  ]
 }

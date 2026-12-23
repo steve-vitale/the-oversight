@@ -103,7 +103,19 @@ function ok(name, cond, extra) {
 
   // ---- variety across quiet nights ----
   const texts = [];
+  // STALE FIXTURE (agent/w10-triage 2026-12-23): with nobody sent to work,
+  // Haven's 47k-kcal starting pantry is eaten by night 3 (work food: the day's
+  // food is what people bring in), and three empty nights scatter the village
+  // (game over on night 5). Game-over nights return the cached lines, so a
+  // line "repeated", and the mantle check had no living game to pass. The
+  // bearer and the shared stores are kept fed, so the nights are quiet
+  // nights, as the check means.
+  const feed = () => {
+    const sc = Game.state.scholar; sc.kcal = Math.max(sc.kcal || 0, 2000); sc.hydration = 100; if ((sc.health || 0) < 100) sc.health = 100;
+    const v = Game.state.village; if (v && Game.pantryKcal() < 30000) (v.pantry = v.pantry || []).push({ name: 'Dried beans', kcalEach: 500, units: 60, spoilDay: 9999, safe: true, foodKind: 'plant', foodState: 'preserved', kg: 0.5 });
+  };
   for (let i = 0; i < 5; i++) {
+    feed();
     await quietLog(() => Game.endDay());
     texts.push(Game.nightIntuitions().map(l => l.text).join(' / '));
   }
