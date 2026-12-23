@@ -399,6 +399,46 @@ const cheb = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
       if (rd) G.fieldDo(rd.id);
       check('Ready the bow: it is in hand and reaches what it said', !!rd && G.encWeaponMethod() === 'bow' && G.equippedWeapon().range === promised);
     } else check('a ranged weapon exists in the data', false);
+    // A worn item is no choice (w13's busy-work audit, 2026-12-18: "Ready the
+    // phase sling" stayed on the card with the sling worn; 96% of its presses
+    // changed nothing in hand). Offered only when the press changes the hand.
+    const sling = (G.data.items || []).find(i => i.id === 'phase_sling');
+    const mach = (G.data.items || []).find(i => i.id === 'machete');
+    if (sling && mach) {
+      const item = (d) => ({ itemId: d.id, name: d.name, units: 1, kg: 0.5, kcalEach: 0, spoilDay: 9999 });
+      const readies = () => (G.fieldChoices() || []).filter(c => /^ready:/.test(c.id));
+      // (a) a blade in hand, the sling in the pack: readying it stows the blade, and the card says so
+      prepare(deer, 8, 4, 4, 4);
+      s.equipped = { melee: item(mach) }; s.inventory.push(item(sling));
+      const ra = readies().find(c => /phase sling/.test(c.label));
+      check('worn: behind a blade in hand, "Ready the phase sling" says the blade goes to the pack', !!ra && /:stow$/.test(ra.id) && ra.promise === 'Reaches 5 paces; the machete to your pack.');
+      const rr = ra ? G.fieldDo(ra.id) : null;
+      check('worn: and the press puts the sling in hand, the machete in the pack', !!rr && rr.ok && G.equippedWeapon().itemId === 'phase_sling' && !s.equipped.melee && s.inventory.some(it => it.itemId === 'machete'));
+      check('worn: in hand, it is offered no more', !readies().some(c => /phase sling/.test(c.label)));
+      // (b) the sling worn, a second sling in the pack: equipping it changes nothing in hand
+      prepare(deer, 8, 4, 4, 4);
+      s.equipped = { ranged: item(sling) }; s.inventory.push(item(sling));
+      check('worn: the sling in hand and another in the pack: no "Ready the phase sling"', G.equippedWeapon().itemId === 'phase_sling' && readies().length === 0);
+      // (c) the sling worn behind a blade, a second in the pack: "Hunt with" is the choice, not a like-for-like swap
+      prepare(deer, 8, 4, 4, 4);
+      s.equipped = { melee: item(mach), ranged: item(sling) }; s.inventory.push(item(sling));
+      const cs = G.fieldChoices() || [];
+      check('worn: worn behind a blade, the choice is "Hunt with the phase sling", not readying its twin', cs.some(c => c.id === 'unready:melee') && !cs.some(c => /^ready:/.test(c.id)));
+      // (d) the contrast: the same pack, the bow slot empty and bare hands: offered, and it changes the hand
+      prepare(deer, 8, 4, 4, 4);
+      s.equipped = {}; s.inventory.push(item(sling));
+      const rd2 = readies().find(c => /phase sling/.test(c.label));
+      const r4 = rd2 ? G.fieldDo(rd2.id) : null;
+      check('worn: control: bare-handed, "Ready the phase sling" is offered and puts it in hand', !!rd2 && !/:stow$/.test(rd2.id) && rd2.promise === 'Reaches 5 paces.' && !!r4 && r4.ok && G.equippedWeapon().itemId === 'phase_sling');
+      // (e) a slot the gear cannot place it in (the old weapon slot) behind a blade: the press would change nothing in hand
+      const EQ = globalThis.Scattering.equipment, sfi0 = EQ.slotForItem;
+      EQ.slotForItem = (d) => d && d.id === 'phase_sling' ? null : sfi0.call(EQ, d);
+      prepare(deer, 8, 4, 4, 4);
+      s.equipped = { melee: item(mach) }; s.inventory.push(item(sling));
+      check('worn: a press that would leave the blade in hand is not offered', readies().length === 0);
+      EQ.slotForItem = sfi0;
+      s.equipped = {}; s.inventory = [];
+    } else check('the phase sling and a machete exist in the data', false);
   }
 
   // ---- 10. dressing a carcass in the field

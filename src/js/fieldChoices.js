@@ -29,6 +29,8 @@
 //   - one_decision_not_presses: working a place's green is one choice (how long to stay); its yield is the real sweeps the time and the ground allow, not repeated presses (decisions-not-grind 2026-12-17)
 //   - what_to_take: a stay's second decision is what to take, everything green or the known greens only (Steve's Q5 (c), 2026-12-18); the known card shows only where the two differ (code: forageChoices, workGround)
 //   - promise_first: a choice says what it does before it is pressed (distance kept or closed, what the patch holds as far as you know, what the line is for), and a test holds each promise
+//   - whole_tradeoff: the whole stay's card says it takes unknowns, to be sorted at camp, when its sweeps (looked ahead) take any unfamiliar green (w13's busy-work audit, 2026-12-18; code: forageChoices, unfamiliarTaken)
+//   - worn_is_no_choice: "Ready the X" shows only when the press would change what is in hand; a ranged weapon readied behind a blade in hand stows the blade (code: weaponChoices, handAfter, fieldDo 'ready')
 //   - doesnt_show: an unknown animal's habits, an unknown plant's name and the wind's meaning to prey are not named until learned (Steve: "If you don't know, it doesn't show.")
 //   - no_free_steps: moving inside a place with an animal on it walks real microMove steps it answers (journeys.js areaPrepare, ledger C1 field-depth)
 //   - wind_from_engine_numbers: the wind multiplies the animal's notice rate by the engine's own approach factors (1.25 closing, 0.85 drifting); fallback until a calibration sets it (evidence/2026-12-16/field-depth)
@@ -307,6 +309,17 @@
     }
     return { id: 'strike', label: verb, promise: why + ' · in reach', risky, cost: '100 kcal' };
   }
+  // What is in hand now, and what would be after wearing itemId in slot
+  // (stow: the melee slot emptied too). The hand reads melee, then ranged,
+  // then the old weapon slot (equippedWeapon, outside a fight).
+  function handNow() { try { return (G.equippedWeapon() || {}).itemId || null; } catch (e) { warn('hand', e); return null; } }
+  function handAfter(slot, itemId, stow) {
+    const eq = Object.assign({}, G.state.scholar.equipped || {});
+    eq[slot] = { itemId };
+    if (stow) delete eq.melee;
+    const w = eq.melee || eq.ranged || eq.weapon;
+    return (w && w.itemId) || null;
+  }
   // A weapon in the pack, or a bow worn behind a melee weapon: ready it.
   function weaponChoices(a, r) {
     const out = [];
@@ -325,7 +338,18 @@
       if (rng <= curR && !(r.known && !(def.method || []).includes(curM))) return;
       let slot = 'weapon';
       try { slot = (S.equipment && S.equipment.slotForItem(idef)) || 'weapon'; } catch (e) { warn('slot', e); }
-      out.push({ id: 'ready:' + i + ':' + slot, label: 'Ready the ' + String(idef.name).toLowerCase(), promise: 'Reaches ' + rng + (rng === 1 ? ' pace.' : ' paces.') });
+      // A worn item is no choice (w13's busy-work audit, 2026-12-18: "Ready
+      // the phase sling" stayed on the card with the sling worn, and 96% of
+      // its presses changed nothing). The hand reads melee before ranged
+      // (equippedWeapon), so a ranged weapon readied behind a blade in hand
+      // would change nothing in hand: readying it stows the blade (the same
+      // press "Hunt with the bow" makes), and the card says so. Offered only
+      // when the press would change what is in hand.
+      if (((s.equipped || {})[slot] || {}).itemId === it.itemId) return; // like for like: nothing changes
+      const stow = slot === 'ranged' && !!(s.equipped || {}).melee;
+      if (handAfter(slot, it.itemId, stow) === handNow()) return;
+      const away = stow ? '; the ' + String(s.equipped.melee.name || 'weapon in hand').toLowerCase() + ' to your pack.' : (rng === 1 ? ' pace.' : ' paces.');
+      out.push({ id: 'ready:' + i + ':' + slot + (stow ? ':stow' : ''), label: 'Ready the ' + String(idef.name).toLowerCase(), promise: 'Reaches ' + rng + (stow ? ' paces' : '') + away });
     });
     // Bare-handed with a blade or club in the pack: the grid let you take it
     // in hand. Offered only where it is surely better (huntAnimal): big game
@@ -465,7 +489,8 @@
     }
     return { unknown: true, bush: c === 'bush' };
   }
-  function patches() {
+  // gone: cells to read as already picked (unfamiliarTaken looks ahead).
+  function patches(gone) {
     const t = G.playerTile();
     if (!t || /^(ruin|building|cache|street|plaza)$/.test(t.type)) return [];
     const d = detail();
@@ -475,12 +500,12 @@
       const c = d[cy] && d[cy][cx];
       if (c !== 'plant' && c !== 'bush') continue;
       const centre = cellKnowing(t, d, cx, cy);
-      if (!centre || centre.regrow) continue;
+      if (!centre || centre.regrow || (gone && gone[cx + ',' + cy])) continue;
       const names = {}, avoid = {};
       let unknown = 0, wood = 0, cells = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const k = cellKnowing(t, d, cx + dx, cy + dy);
-        if (!k || k.regrow) continue;
+        if (!k || k.regrow || (gone && gone[(cx + dx) + ',' + (cy + dy)])) continue;
         cells++;
         if (k.wood) { wood++; continue; }
         if (k.unknown) { unknown++; continue; }
@@ -498,6 +523,29 @@
       if (out.some(o => cheb(o.cx, o.cy, q.cx, q.cy) < 2)) continue;
       out.push(q);
       if (out.length >= 3) break;
+    }
+    return out;
+  }
+  // unfamiliarTaken(sweeps) -> [n after 0, 1, ... sweeps]: the unfamiliar
+  // green cells the whole stay takes, sweep by sweep, looked ahead the way
+  // workGround goes (the best safe patch of what is left, again and again);
+  // each cell once (two patches' 3x3 sweeps can share a row). The phone pass
+  // found the first three patches alone undercount a long stay.
+  function unfamiliarTaken(sweeps) {
+    const t = G.playerTile(), d = detail(), gone = {}, out = [0];
+    let n = 0;
+    for (let i = 0; i < sweeps; i++) {
+      const q = patches(gone).find(p => !Object.keys(p.avoid).length);
+      if (!q) break;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const key = (q.cx + dx) + ',' + (q.cy + dy);
+        if (gone[key]) continue;
+        const k = cellKnowing(t, d, q.cx + dx, q.cy + dy);
+        if (!k || k.regrow || k.wood) continue;
+        gone[key] = 1;
+        if (k.unknown) n++;
+      }
+      out.push(n);
     }
     return out;
   }
@@ -597,12 +645,22 @@
     const safe = ps.filter(q => !Object.keys(q.avoid).length);
     if (safe.length >= 2) {
       const part = G.dayPart || 0;
+      const ahead = unfamiliarTaken(Math.min(24, workRead(part <= 1 ? 2 : 1).sweeps));
       const mixed = safe.some(q => Object.keys(q.names).length) && safe.some(q => q.unknown > 0);
       for (const n of part <= 1 ? [1, 2] : [1]) {
         const w = workRead(n);
         if (w.sweeps < 2) continue;
         const cost = n === 1 ? 'The rest of the ' + w.now : 'The rest of the ' + w.now + ' and the next part';
-        out.push({ id: 'work:' + n, group: 'forage', label: 'Work the ground until ' + w.until, promise: cap('Time for about ' + w.sweeps + ' patches, best first'), risky: false, cost, info: { sweeps: w.sweeps, until: w.until, parts: n } });
+        // The whole stay takes the unfamiliar too (w13's busy-work audit,
+        // 2026-12-18: the card showed only half its tradeoff). Counted on
+        // the patches it works, as many as the time allows. The card names
+        // no number: the phone pass showed a count of cells (12) read as
+        // things to sort, where the stay brought home 78 unknown foods of 4
+        // kinds (a cell gives several, and trees whose food you do not know
+        // give nuts the card cannot name without telling you they are food).
+        const unk = ahead[Math.min(w.sweeps, ahead.length - 1)];
+        const promise = unk ? 'About ' + w.sweeps + ' patches; unknowns to sort' : 'Time for about ' + w.sweeps + ' patches, best first';
+        out.push({ id: 'work:' + n, group: 'forage', label: 'Work the ground until ' + w.until, promise: cap(promise), risky: false, cost, info: { sweeps: w.sweeps, until: w.until, parts: n, unfamiliar: unk } });
         // WHAT TO TAKE (Steve's Q5 (c), 2026-12-18): the same stay, known
         // greens only, where the ground holds both what you know and what
         // you don't (otherwise the two cards would be the same).
@@ -697,7 +755,7 @@
     if (busy()) return { ok: false, why: 'not now' };
     const ch = findChoice(id);
     if (!ch) return { ok: false, why: 'not offered' };
-    const [head, rest, slot] = id.split(':');
+    const [head, rest, slot, also] = id.split(':');
     const xy = (rest || '').split(',').map(Number);
     try {
       switch (head) {
@@ -712,7 +770,10 @@
           const want = it && it.itemId;
           G.equip(+rest, slot || 'weapon');
           const worn = (G.state.scholar.equipped || {})[slot || 'weapon'];
-          return { ok: !!(want && worn && worn.itemId === want), ran: 'equip' };
+          const on = !!(want && worn && worn.itemId === want);
+          // readied behind a blade in hand: the blade goes to the pack
+          if (on && also === 'stow' && (G.state.scholar.equipped || {}).melee) G.unequip('melee');
+          return { ok: on && handNow() === want, ran: 'equip' };
         }
         case 'unready': { G.unequip(rest); return { ok: true, ran: 'unequip' }; }
         case 'snare': return { ok: G.setTrap('snare') != null, ran: 'setTrap' };

@@ -19,6 +19,10 @@
 //   - inviteReward(id)
 //   - npcInviteTick()
 //   - npcInviteDecision(invitee, inviter, {kind, roll}) -> {chance, accept, reasons}
+//   - judgedRecord() -> {acts: {plotId: {caseId, verdict, day, charge}}, accused: {vid: [{caseId, act, charge, target, verdict, day}]}}: every case the moot judged (Lead 2026-12-18, the moot remembers)
+//   - recordJudged(c, verdict) -> written once per case, from the acquittal and resolveCase
+//   - priorJudged(accused, target, charge) -> earlier judged cases against them over violence (or the same charge) to the same person
+//   - lureTemper(vid) -> 'hot'|'steady'|'careful'; lureRefused(p) -> true when the plotters stood down: a refused lure costs a day of nerve (LURE_NERVE by temperament), deepens a hot leader's grudge, makes the target wary of the inviter; at no nerve they stand down (state stoodDown) and re-arm against that person only on a stronger motive (Lead 2026-12-18)
 //   - dayOneNudge()
 //   - whoTag(vid)
 //   - isPlayer(vid)
@@ -96,6 +100,20 @@
   // how hard a raw room leans toward guilty. Set by the lab on non-goal
   // seeds (evidence/2026-12-18/trial-cues-lures).
   const TRIAL_RAW_DAYS = 2, TRIAL_RAW_SWING = 35;
+  // THE MOOT REMEMBERS (Lead 2026-12-18): MOOT_PATTERN is how far each
+  // earlier judged case against the same accused, over violence to the same
+  // person, moves the room toward guilty when a new act comes to the fire
+  // (a prior conviction already moves it 15, initBelief). Agent decision,
+  // checked on a paired panel (evidence/2026-12-18/moot-memory-lures).
+  const MOOT_PATTERN = 12;
+  // A REFUSED LURE MOVES THE PLOTTERS (Lead 2026-12-18): each day the target
+  // will not come out, the plot's nerve falls by one; the hot-headed hold
+  // longest and their grudge deepens (LURE_GRUDGE), the careful lose nerve
+  // first; the target, pressed again, trusts the inviter less (LURE_WARY).
+  // When nerve is gone the plotters stand down, and they move against that
+  // person again only on a stronger motive than the one that failed. Steady
+  // nerve 5 keeps the old five days of asking; the hot hold 7, the careful 3.
+  const LURE_NERVE = { hot: 7, steady: 5, careful: 3 }, LURE_GRUDGE = 4, LURE_WARY = 4;
   const R = Math.random;
   const pick = (arr) => arr[Math.floor(R() * arr.length)];
 
@@ -812,6 +830,10 @@
         // Only the one who strikes takes it, so it moves the ringleader alone.
         const h = this.harvestPull ? this.harvestPull(a, b) : null;
         if (h && h.score > 0) { m.score = Math.min(100, m.score + h.score); m.reasons = m.reasons.concat(h.reasons); }
+        // STOOD DOWN: after a plot against this person lost its nerve, only
+        // a stronger motive than the one that failed moves them again.
+        const sd = (bs.stoodDown || {})[a + '>' + b];
+        if (sd && m.score <= sd.score) continue;
         const threshold = this.isPlayer(b) ? 45 : 35;
         if (m.score >= threshold && (!best || m.score > best.m.score)) best = { a, b, m };
       }
@@ -1502,8 +1524,46 @@
     }[outcome] || `You get out. Breathing hard, alive.`;
     return { aftermath: true, caseId: c.id, outcome, line: closingLine };
   },
+  // judgedRecord(): every case the moot has judged, by act and by accused.
+  judgedRecord() {
+    const bs = this.betrayalState();
+    const j = bs.judged || (bs.judged = { acts: {}, accused: {} });
+    j.acts = j.acts || {}; j.accused = j.accused || {};
+    return j;
+  },
+  // recordJudged(c, verdict): written once per case at its verdict.
+  recordJudged(c, verdict) {
+    try {
+      if (!c || c.judgedAs) return;
+      c.judgedAs = verdict;
+      const j = this.judgedRecord();
+      const day = (this.state.scholar || {}).day || 0;
+      if (c.plotId) j.acts[c.plotId] = { caseId: c.id, verdict, day, charge: c.charge };
+      for (const a of (c.accused || [])) {
+        (j.accused[a] = j.accused[a] || []).push({ caseId: c.id, act: c.plotId || null, charge: c.charge, target: c.target, verdict, day });
+      }
+    } catch (e) { console.warn('[moot] judged record', e); }
+  },
+  // priorJudged(accused, target, charge): earlier judged cases against this
+  // person over violence (or the same charge) to the same target.
+  priorJudged(accused, target, charge) {
+    const cls = (ch) => (ch === 'murder' || ch === 'assault' || ch === 'ambush' || ch === 'cannibalism') ? 'violence' : ch;
+    try {
+      const list = ((this.betrayalState().judged || {}).accused || {})[accused] || [];
+      return list.filter(r => r.target === target && cls(r.charge) === cls(charge)).length;
+    } catch (e) { console.warn('[moot] prior judged', e); return 0; }
+  },
   openCase(plot, charge) {
     const bs = this.betrayalState();
+    // ONE ACT, ONE JUDGMENT: an act the moot already judged does not come
+    // back to the fire unless someone brings new evidence (plot.newEvidence).
+    try {
+      const done = plot && plot.id && ((bs.judged || {}).acts || {})[plot.id];
+      if (done && !plot.newEvidence) {
+        const prev = (bs.cases || []).find(x => x.id === done.caseId);
+        if (prev) return prev;
+      }
+    } catch (e) { console.warn('[moot] act guard', e); }
     const id = 'case_' + (++bs.seq);
     const accused = [plot.leader, ...plot.accomplices];
     const c = {
@@ -1542,6 +1602,11 @@
         if (n > worstRecord) worstRecord = n;
       }
     } catch (e) { console.warn('[justice] prior convictions', e); }
+    // THE MOOT REMEMBERS: each earlier judged case against one of the
+    // accused over violence to this same person is a pattern the room knows.
+    let pattern = 0;
+    try { for (const a of (c.accused || [])) pattern = Math.max(pattern, this.priorJudged(a, c.target, c.charge)); } catch (e) { console.warn('[moot] pattern', e); }
+    if (pattern > 0) c.evidence.push({ day: this.state.scholar.day, text: 'before the fire over ' + this.disp(c.target) + ' ' + pattern + ' time' + (pattern > 1 ? 's' : '') + ' already', delta: -MOOT_PATTERN * pattern });
     for (const vid of this.npcIds()) {
       if (c.accused.includes(vid)) { c.belief[vid] = 90; continue; }
       let b = 25; // first-mover: their story landed first
@@ -1551,6 +1616,7 @@
       else b -= (this.pairAffinity(vid, c.target) * 0.8);
       for (const a of c.accused) b += this.pairAffinity(vid, a) * 0.5;
       b -= worstRecord * 15; // convicted and still doing it
+      b -= pattern * MOOT_PATTERN; // before the fire for this person already
       c.belief[vid] = clamp(Math.round(b), -100, 100);
     }
   },
@@ -2344,6 +2410,7 @@
     if (convicted) return this.sentenceCase(c);
     // acquitted: festering or vindication
     c.status = 'acquitted'; c.resolution = 'acquitted';
+    this.recordJudged(c, 'acquitted');
     // unified pipeline: the formal track is done — re-sync the justice ladder
     try { if (c.accused.includes(this.villagerId) && typeof this.syncJusticeAfterMoot === 'function') this.syncJusticeAfterMoot('acquitted'); } catch (e) {}
     if (c.accused.includes(this.villagerId)) {
@@ -2414,6 +2481,7 @@
     if (c.status === 'resolved') return { resolved: true, path: c.resolution, caseId: c.id, already: true };
     const v = this.state.village;
     c.status = 'resolved'; c.resolution = path;
+    this.recordJudged(c, path);
     const names = c.accused.map(a => this.whoTag(a)).join(', ');
     const namesCap = names ? names.charAt(0).toUpperCase() + names.slice(1) : names; // sentence-start, not "you pays"
     if (path === 'exile') {
@@ -4683,7 +4751,10 @@
     for (const p of (bs.plots || [])) {
       if (!p.active || p.sprung || p.resolved) continue;
       const age = day - (p.day || 0);
-      if (age > 4) {
+      // the player's own plots keep the old window (their answer comes
+      // through acceptInvite); a villager target's refusals move the
+      // plotters instead (lureRefused)
+      if (age > 4 && this.isPlayer(p.target)) {
         // stale: the moment passed, the conspirators lost their nerve. Slot frees.
         p.active = false; p.resolved = true; p.expired = true;
         try {
@@ -4693,6 +4764,11 @@
         continue;
       }
       if (this.isPlayer(p.target)) continue; // player plots spring via acceptInvite
+      // the one they meant to lure, or the one leading it, is gone: it ends
+      if ((this.isMember && (!this.isMember(p.target) || !this.isMember(p.leader)))) {
+        p.active = false; p.resolved = true; p.expired = true; p.dissolved = 'gone';
+        continue;
+      }
       // TACKLE-INVITE (2026-10-27): the target DECIDES, by character —
       // temperament, relationship with the inviter, goal, mood, fear —
       // not a flat 0.45 roll. A sick target stays home (veto inside
@@ -4703,8 +4779,42 @@
         const d = this.npcInviteDecision(p.target, p.inviter, { kind: 'lure' });
         take = !!(d && d.accept);
       } catch (e) { take = R() < 0.45; }
-      if (take) this.springAmbush(p);
+      if (take) { this.springAmbush(p); continue; }
+      try { this.lureRefused(p); } catch (e) { console.warn('[plot] lure refused', e); }
     }
+  },
+  // lureTemper(vid): how a plotter carries a refusal.
+  lureTemper(vid) {
+    const t = this.npcTemper ? this.npcTemper(vid) : 'steady';
+    return (t === 'bold' || t === 'intense' || t === 'prickly') ? 'hot'
+      : (t === 'cautious' || t === 'anxious' || t === 'warm' || t === 'gentle' || t === 'withdrawn') ? 'careful' : 'steady';
+  },
+  // lureRefused(p): the target would not come out today. By cause, no roll.
+  lureRefused(p) {
+    const bs = this.betrayalState();
+    const kind = this.lureTemper(p.leader);
+    if (p.nerve == null) p.nerve = LURE_NERVE[kind] || LURE_NERVE.steady;
+    p.refusals = (p.refusals || 0) + 1;
+    p.nerve -= 1;
+    // the hot-headed take it personally: the grudge deepens
+    if (kind === 'hot') { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE); } catch (e) { console.warn('[plot] grudge', e); } }
+    // pressed again, the target trusts the one asking less
+    if (p.inviter && p.inviter !== p.target && this.bondAdd) { try { this.bondAdd(p.target, p.inviter, -LURE_WARY, 'kept asking me out'); } catch (e) { console.warn('[plot] wary', e); } }
+    if (p.nerve > 0) return false;
+    // nerve gone: they stand down, and the motive that failed is remembered
+    p.active = false; p.resolved = true; p.expired = true; p.dissolved = 'nerve';
+    try {
+      const h = this.inviteHistory(p.inviter);
+      if (h && h.pending && h.pending.plotId === p.id) h.pending = null;
+    } catch (e) { console.warn('[plot] invite pending', e); }
+    let score = p.motiveScore || 0;
+    try {
+      const m = this.motiveBetween(p.leader, p.target);
+      const hp = this.harvestPull ? this.harvestPull(p.leader, p.target) : null;
+      score = Math.max(score, Math.min(100, m.score + ((hp && hp.score > 0) ? hp.score : 0)));
+    } catch (e) { console.warn('[plot] stand-down motive', e); }
+    (bs.stoodDown = bs.stoodDown || {})[p.leader + '>' + p.target] = { day: (this.state.scholar || {}).day || 0, score, refusals: p.refusals };
+    return true;
   },
   betrayalDaily() {
     try { this.considerBetrayalPlot(); } catch (e) {}
