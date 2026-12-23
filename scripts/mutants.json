@@ -18766,7 +18766,7 @@
    "replace": "      if (false) el.style.maxHeight = ",
    "checks": [
     {
-     "cmd": "scripts/phone-fixes-browser.js --heights 736"
+     "cmd": "scripts/test-phone-fixes-browser.js --heights 736"
     }
    ],
    "mustKill": "AGENTS.md Actual phone play: \"Core play must fit one phone viewport: board, current message, movement and actions remain together.\""
@@ -18780,7 +18780,7 @@
    "replace": "      try { if (false) g.playLoopArrivalTold(); }",
    "checks": [
     {
-     "cmd": "scripts/phone-fixes-browser.js --heights 736"
+     "cmd": "scripts/test-phone-fixes-browser.js --heights 736"
     }
    ]
   },
@@ -18860,6 +18860,76 @@
    "checks": [
     {
      "cmd": "scripts/test-playloop-knack.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "diplomacy-never-musters",
+   "area": "instruments",
+   "why": "the diplomacy bot reads a cold, smaller neighbour but never musters the war party, so raids keep no eval coverage",
+   "file": "scripts/policies/diplomacy.js",
+   "find": "      press(x, 'muster');",
+   "replace": "      void x;",
+   "checks": [
+    {
+     "cmd": "scripts/test-policy-diplomacy.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "diplomacy-no-trade-league",
+   "area": "instruments",
+   "why": "the diplomacy bot asks only for covenants, never a trade league (routes), however many covenants stand",
+   "file": "scripts/policies/diplomacy.js",
+   "find": "    const kind = leagues.covenant < COVENANTS ? 'covenant' : 'trade';",
+   "replace": "    const kind = 'covenant';",
+   "checks": [
+    {
+     "cmd": "scripts/test-policy-diplomacy.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "diplomacy-takes-every-raise",
+   "area": "instruments",
+   "why": "the diplomacy bot says yes to every villager's link raise, as the play loop does, so every neighbour is bound as Haven's underling and none is left for a league",
+   "file": "scripts/policies/diplomacy.js",
+   "find": "  if (held >= HEAD_MAX && no) { bump(ctx, 'dpRaiseDeclined'); return 'link:decline'; }",
+   "replace": "  if (false) { bump(ctx, 'dpRaiseDeclined'); return 'link:decline'; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-policy-diplomacy.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "diplomacy-never-studies",
+   "area": "instruments",
+   "why": "at a neighbour's fire the diplomacy bot never studies their codex (the courting the card offers once they know your face)",
+   "file": "scripts/policies/diplomacy.js",
+   "find": "  if (has('study') && !studied[tv]) {",
+   "replace": "  if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-policy-diplomacy.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "diplomacy-envoy-always-refused",
+   "area": "instruments",
+   "why": "the diplomacy bot sends every rival envoy home, however deep Haven's stores",
+   "file": "scripts/policies/diplomacy.js",
+   "find": "      c = (kcal != null && per > 0 && pantryDays(P) - kcal / per >= DEEP_DAYS && by('pay')) || by('refuse');",
+   "replace": "      c = by('refuse');",
+   "checks": [
+    {
+     "cmd": "scripts/test-policy-diplomacy.js"
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
