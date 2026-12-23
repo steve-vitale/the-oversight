@@ -115,6 +115,49 @@
     }
     return out;
   }
+  // THE WAY ROUND (stuck fight 2026-12-22): walking steps from every square
+  // to the nearest open square within `range` of m, by findPath's own moves
+  // (8-dir, blocked terrain refused, no corner-cutting; fighters on the way
+  // are walked round as findPath ignores them). Squares other fighters
+  // stand on are not ends. A foe across water is many steps away though
+  // its straight distance barely moves; this is the walk.
+  function routeSteps(R, m, range) {
+    const out = new Map();
+    try {
+      const gmax = G.tbGridMax();
+      const detail = G.genDetail(G.map.px, G.map.py);
+      const solid = (x, y) => {
+        if (x < 0 || y < 0 || x > gmax || y > gmax) return true;
+        try { if (G.cellProps(detail[y] && detail[y][x]).blocks) return true; } catch (e) { warn('route props', e); return true; }
+        try { if (G.tbTerrainAt && G.tbTerrainAt(x, y) === 'eviction_wall') return true; } catch (e) { warn('route wall', e); }
+        return false;
+      };
+      const taken = new Set();
+      for (const o of R.f.fighters) {
+        if (!o.alive || o.fled || o.key === 'p') continue;
+        let tiles = [[o.mx, o.my]];
+        try { tiles = G.fighterTiles(o); } catch (e) { warn('route tiles', e); }
+        for (const [tx, ty] of tiles) taken.add(K(tx, ty));
+      }
+      const queue = [];
+      for (let y = 0; y <= gmax; y++) for (let x = 0; x <= gmax; x++) {
+        if (solid(x, y) || taken.has(K(x, y)) || G.fighterDistTo(m, x, y) > range) continue;
+        out.set(K(x, y), 0); queue.push([x, y]);
+      }
+      for (let qi = 0; qi < queue.length; qi++) {
+        const [x, y] = queue[qi];
+        const d = out.get(K(x, y));
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = x + dx, ny = y + dy;
+          if (out.has(K(nx, ny)) || solid(nx, ny)) continue;
+          if (dx && dy && (solid(nx, y) || solid(x, ny))) continue;
+          out.set(K(nx, ny), d + 1); queue.push([nx, ny]);
+        }
+      }
+    } catch (e) { warn('route', e); }
+    return out;
+  }
   function isDoor(x, y) {
     try { const d = G.genDetail(G.map.px, G.map.py); return (d[y] && d[y][x]) === 'door'; } catch (e) { warn('door', e); return false; }
   }
@@ -263,7 +306,23 @@
           steps: c.steps, dest: [c.x, c.y], check: { kind: 'close', key: m.key, range } });
       } else {
         const c = fewest(sq, c2 => distTo(m, c2) * 10);
-        if (c && distTo(m, c) < G.fighterDistTo(m, p.mx, p.my)) {
+        // THE WAY ROUND (stuck fight 2026-12-22, seed 9641): the square
+        // nearest as the crow flies can be the bank of water between you,
+        // and from the bank no square is nearer: the card offered Back off
+        // alone and the fight stood still. When the nearest-looking square
+        // is not on the shortest walk to it, the choice is the first steps
+        // of that walk. On open ground they are the same square.
+        const route = routeSteps(R, m, range);
+        const now = route.get(K(p.mx, p.my));
+        const on = sq.filter(c2 => route.has(K(c2.x, c2.y)));
+        const r = on.length ? fewest(on, c2 => route.get(K(c2.x, c2.y)) * 10) : null;
+        const walkBetter = r && now !== undefined && route.get(K(r.x, r.y)) < now &&
+          !(c && route.get(K(c.x, c.y)) === route.get(K(r.x, r.y)) && distTo(m, c) < G.fighterDistTo(m, p.mx, p.my));
+        if (walkBetter) {
+          const left = route.get(K(r.x, r.y));
+          out.push({ id: 'move:close:' + m.key, group: 'move', label: `The way round${nm ? ' to' + nm : ''}`, promise: `${wantLabel(r.steps)}. Then ${wantLabel(left)} more to reach it (${range}).`,
+            steps: r.steps, dest: [r.x, r.y], check: { kind: 'route', key: m.key, range, d: left } });
+        } else if (c && distTo(m, c) < G.fighterDistTo(m, p.mx, p.my)) {
           out.push({ id: 'move:close:' + m.key, group: 'move', label: `Toward it${nm ? ' (' + nm.trim() + ')' : ''}`, promise: `${wantLabel(c.steps)}. Ends ${distTo(m, c)} squares from it.`,
             steps: c.steps, dest: [c.x, c.y], check: { kind: 'dist', key: m.key, d: distTo(m, c) } });
         }

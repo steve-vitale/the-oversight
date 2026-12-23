@@ -294,6 +294,16 @@ const DEBUG = args.includes('--debug');
             else if (ck.kind === 'mindist') { const fs = f0.fighters.filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && !x.fled); ok = !fs.length || Math.min(...fs.map(m => Game.fighterDistTo(m, p.mx, p.my))) === ck.d;
               // "Out of its reach: no free blow if you run" — the escape's own plan agrees.
               if (ok && ck.outOfReach) { const e = Game.fightEscapePlan('haul'); if (e && e.ok && e.blows.length) ok = false; } }
+            else if (ck.kind === 'route') {
+              // The way round: the promised steps still to walk, by findPath.
+              const m = at(ck.key), gm = Game.tbGridMax(), d = Game.genDetail(Game.map.px, Game.map.py);
+              if (m) { let best = 99;
+                for (let y = 0; y <= gm; y++) for (let x = 0; x <= gm; x++) {
+                  if (Game.fighterDistTo(m, x, y) > ck.range || Game.cellProps(d[y] && d[y][x]).blocks || Game.tbBlocked(x, y)) continue;
+                  const pth = (x === p.mx && y === p.my) ? [] : Game.findPath(p.mx, p.my, x, y);
+                  if (pth) best = Math.min(best, pth.length);
+                }
+                ok = best === ck.d; } }
             else if (ck.kind === 'behind') { const m = at(ck.key); ok = !m || Game.fighterDistTo(m, p.mx, p.my) === 1; }
             else if (ck.kind === 'together') { const a = at(ck.key); ok = !a || Math.max(Math.abs(a.mx - p.mx), Math.abs(a.my - p.my)) <= 1; }
             if (!ok) { stats.moveBroken++; note(mid, seed, `${c.id} ended at ${p.mx},${p.my} (dest ${c.dest}): ${c.promise}`); }

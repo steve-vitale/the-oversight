@@ -2872,6 +2872,24 @@
     var self = this;
     function endTurn() { try { self.tbEndCheck(); } catch (e) {} }
 
+    // 00. STUNNED, AND WHAT THEY CARRY (stuck fight 2026-12-22): a Stranger
+    // is a fighter like any other. The stun costs them the turn and wears
+    // off as it does on a beast (tbMonsterTurn); bleed, burn and poison
+    // tick at the turn's start. This turn used to read none of it: a stun
+    // never cost a stranger anything and never wore off (seed 9641 stood a
+    // stranger "stunned" for 200 rounds while it walked and fired).
+    if ((m.stunned || 0) > 0) {
+      m.stunned -= 1;
+      if (!f._stunAnnounced || !f._stunAnnounced[m.key]) {
+        this.say(mName + ' reels, stunned, and loses the turn.');
+        (f._stunAnnounced = f._stunAnnounced || {})[m.key] = true;
+      }
+      endTurn();
+      return;
+    }
+    try { if (typeof this.seTickFighter === 'function' && this.seTickFighter(m)) return; } catch (eSt) { console.warn('[alien] status tick', eSt); }
+    if (!m.alive || f.over || (m.hp || 0) <= 0) { endTurn(); return; }
+
     // 0. CAUGHT UNAWARE (strangerFight from cover or unseen): they spend
     // their first turn finding you.
     if (m.hesitate > 0) {
@@ -2973,7 +2991,14 @@
       for (var sn = 0; sn < budget; sn++) {
         if (Math.max(Math.abs(t.mx - m.mx), Math.abs(t.my - m.my)) <= 1) break;
         var st = this.tbStepToward(m, t.mx, t.my, blocked);
-        if (!st || !st.moved) break;
+        // THE STEP IS TAKEN (stuck fight 2026-12-22): tbStepToward names the
+        // square and moves no one (the beasts' turns set mx/my themselves).
+        // This loop waited for a `moved` flag it never returns, so since
+        // 2026-10-08 no Stranger walked a square: "closes in, patient and
+        // unhurried" said over a body that stood where it was placed. On
+        // seed 9641 that was across water from the party, for 200 rounds.
+        if (!st) break;
+        m.mx = st.x; m.my = st.y;
       }
     } catch (e) {}
     var dist = Math.max(Math.abs(t.mx - m.mx), Math.abs(t.my - m.my));
