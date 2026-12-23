@@ -21085,7 +21085,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the name only if the player knows it, else the descriptor.
       try {
         const pname = this.plantDisplayName ? this.plantDisplayName(pid) : pid;
-        this.say(`${this.displayName(vid)} has been turning the ${pname} over — asking after it at fires, handling it on work days — and now knows it deep enough to teach. (Their trade grows: ask them what they know.)`);
+        this.say(`${this.displayName(vid)} has been turning over ${/^(an?|the) /i.test(pname) ? pname : 'the ' + pname} — asking after it at fires, handling it on work days — and now knows it deep enough to teach. (Their trade grows: ask them what they know.)`);
       } catch (e) {}
     },
 
