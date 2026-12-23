@@ -17623,7 +17623,9 @@
     } catch (e) {}
     // SPAWN KNACK (2026-10-11): the quiet pre-System choice queues first —
     // it fills slot 1 and must be named before the System's gift arrives.
-    if (s.knackChoices && s.knackChoices.length && !sheetQueued('knack-choice')) {
+    // It opens only with a free slot (Game.knackDue): full, it waits whole
+    // and returns when a slot opens, never a sheet whose every pick fails.
+    if (s.knackChoices && s.knackChoices.length && !sheetQueued('knack-choice') && (Game.knackDue ? Game.knackDue() : true)) {
       knackSheet();
     }
     if (s.abilityChoices && s.abilityChoices.length && !sheetQueued('offer-ability')) {

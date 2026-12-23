@@ -296,11 +296,12 @@
       if (known(x, y)) parts.push(`<rect x="${X}" y="${Y}" width="32" height="32" rx="8" fill="${TILE_COL[t.type] || '#2B3829'}"/>`);
       else parts.push(`<circle cx="${X + 16}" cy="${Y + 16}" r="1.6" fill="#34352F"/>`);
     }
+    const names = [];
     for (const ov of (g.state.otherVillages || [])) {
       if (!known(ov.x, ov.y)) continue;
       const X = ov.x * 36 + 16, Y = ov.y * 36 + 16;
       parts.push(`<circle cx="${X}" cy="${Y}" r="9" fill="none" stroke="#F3F1EA" stroke-width="1.5"/>`);
-      parts.push(`<text x="${X}" y="${Y - 16}" text-anchor="middle" font-size="10" font-weight="600" fill="#D8D6CE">${esc(ov.name || '')}</text>`);
+      names.push({ X, Y, row: ov.y, name: ov.name || '' });
     }
     if (S.PlayLoopHeld) parts.push(...S.PlayLoopHeld.mapMarks(g)); // held ground you know of (C10)
     try { if (PLH()) parts.push(PLH().mapMarks(known)); } catch (e) { console.warn('[playloop] map marks', e); }
@@ -325,6 +326,10 @@
     const vx = Math.max(0, Math.min(n - span, Math.round(cxm - span / 2 + 0.5)));
     const vy = Math.max(0, Math.min(n - span, Math.round(cym - span / 2 + 0.5)));
     const vb = `${vx * 36 - 4} ${vy * 36 - 4} ${span * 36 + 4} ${span * 36 + 4}`;
+    // A village's name sits above its ring, but on the frame's top row that
+    // is outside the map and was cut off ("Stonebridge", w11 2026-12-23):
+    // there it sits below the ring.
+    for (const l of names) parts.push(`<text x="${l.X}" y="${l.row === vy ? l.Y + 22 : l.Y - 16}" text-anchor="middle" font-size="10" font-weight="600" fill="#D8D6CE">${esc(l.name)}</text>`);
     return `<svg class="pl-map-svg" viewBox="${vb}" role="img" aria-label="The map around Haven. Lit squares are ground you know; dots are fog.">${parts.join('')}</svg>`;
   }
 
@@ -850,7 +855,12 @@
     // room to keep "Go to the fire" on one phone screen (w13, 2026-12-18: a
     // person's card ran the page to 782-809 px at 736).
     const plhOpen = !pre && !!(PLH() && PLH().ui && (PLH().ui.open || PLH().ui.more)) && !!plh;
-    const line = fallen || listOpen || plhOpen ? '' : (ui.msg || lastLine());
+    // The walk's own last step ("Travel 1 tile to grove. — Nut trees — The
+    // canopy...") is the ground you stepped onto, not Haven tonight: the
+    // evening drops it, as the place drops its prefix (w11 2026-12-23).
+    const walkLine = t => /^Travel \d+ tiles? to /.test(String(t || ''));
+    const evLine = () => showLines(recentLines().slice(-3).filter(l => !walkLine(l.text)), 'haven');
+    const line = fallen || listOpen || plhOpen ? '' : ((!walkLine(ui.msg) && ui.msg) || evLine());
     // A villager's word on their own road takes the third row's room, so the
     // evening stays one phone screen (rows are already cut to the top three).
     const voice = pending || counter || listOpen ? '' : roadsLine();

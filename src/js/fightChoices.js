@@ -302,7 +302,7 @@
       const nm = foes.length > 1 ? ' ' + nameOf(m).toLowerCase() : '';
       if (ok.length) {
         const c = fewest(ok);
-        out.push({ id: 'move:close:' + m.key, group: 'move', label: `Close in${nm ? ' on' + nm : ''}`, promise: `${wantLabel(c.steps)}. Ends within your reach of it (${range}).`,
+        out.push({ id: 'move:close:' + m.key, group: 'move', label: `Close in${nm ? ' on' + nm : ''}`, promise: `${wantLabel(c.steps)}. Ends within your reach of it.`,
           steps: c.steps, dest: [c.x, c.y], check: { kind: 'close', key: m.key, range } });
       } else {
         const c = fewest(sq, c2 => distTo(m, c2) * 10);
@@ -320,7 +320,7 @@
           !(c && route.get(K(c.x, c.y)) === route.get(K(r.x, r.y)) && distTo(m, c) < G.fighterDistTo(m, p.mx, p.my));
         if (walkBetter) {
           const left = route.get(K(r.x, r.y));
-          out.push({ id: 'move:close:' + m.key, group: 'move', label: `The way round${nm ? ' to' + nm : ''}`, promise: `${wantLabel(r.steps)}. Then ${wantLabel(left)} more to reach it (${range}).`,
+          out.push({ id: 'move:close:' + m.key, group: 'move', label: `The way round${nm ? ' to' + nm : ''}`, promise: `${wantLabel(r.steps)}. Then ${wantLabel(left)} more to reach it.`,
             steps: r.steps, dest: [r.x, r.y], check: { kind: 'route', key: m.key, range, d: left } });
         } else if (c && distTo(m, c) < G.fighterDistTo(m, p.mx, p.my)) {
           out.push({ id: 'move:close:' + m.key, group: 'move', label: `Toward it${nm ? ' (' + nm.trim() + ')' : ''}`, promise: `${wantLabel(c.steps)}. Ends ${distTo(m, c)} squares from it.`,

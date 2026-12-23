@@ -1,0 +1,968 @@
+{
+ "fixed": {
+  "root": ".",
+  "seed": 4242,
+  "mid": "mid-63301.json",
+  "rows": [
+   {
+    "scene": "knack",
+    "label": "full: Continue, no sheet",
+    "height": 736,
+    "shot": "knack-full-Continue-no-sheet-736.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save"
+    ],
+    "scrollH": 736,
+    "inner": 736,
+    "scrolled": 0,
+    "target": null,
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "live": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "photosynthesis"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 1
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "full: the day goes on by touch",
+    "height": 736,
+    "shot": "knack-full-the-day-goes-on-by-touch-736.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save"
+    ],
+    "scrollH": 736,
+    "inner": 736,
+    "scrolled": 0,
+    "target": null,
+    "touches": 3,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "live": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "photosynthesis"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 1
+    },
+    "screens": [
+     "pl pl-dawn",
+     "pl pl-evening has-card"
+    ]
+   },
+   {
+    "scene": "knack",
+    "label": "full: second Continue",
+    "height": 736,
+    "shot": "knack-full-second-Continue-736.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save"
+    ],
+    "scrollH": 736,
+    "inner": 736,
+    "scrolled": 0,
+    "target": null,
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "live": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "photosynthesis"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 1
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "slot free: the sheet is back",
+    "height": 736,
+    "shot": "knack-slot-free-the-sheet-is-back-736.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save",
+     "one held ability let go (the last in s.abilities) so a slot is free; then the screen redraws"
+    ],
+    "scrollH": 736,
+    "inner": 736,
+    "scrolled": 0,
+    "target": {
+     "text": "💭 Something changed in you The fire crackles. Twelve strangers breathe in the dark around you. And under all of it — under the fear, under the wrong-colored sky — something in you is different. You didn’t learn it. You’d remember learning it. It started days ago, and it is getting stronger. Nobody ",
+     "top": 132,
+     "bottom": 736,
+     "onScreen": true,
+     "uncovered": true,
+     "disabled": false,
+     "cls": "sheet",
+     "clipped": []
+    },
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "live": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer"
+     ],
+     "slots": 6,
+     "sheet": true,
+     "waitSaid": 1
+    },
+    "offered": [
+     "Green Whisper",
+     "The Touch",
+     "Iron Gut"
+    ]
+   },
+   {
+    "scene": "knack",
+    "label": "picked by touch",
+    "height": 736,
+    "shot": "knack-picked-by-touch-736.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save",
+     "one held ability let go (the last in s.abilities) so a slot is free; then the screen redraws"
+    ],
+    "scrollH": 736,
+    "inner": 736,
+    "scrolled": 0,
+    "target": null,
+    "touches": 2,
+    "trusted": true,
+    "state": {
+     "pending": [],
+     "live": [],
+     "chosen": true,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "green_whisper"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 1
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "after the pick: Continue",
+    "height": 736,
+    "shot": "knack-after-the-pick-Continue-736.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save",
+     "one held ability let go (the last in s.abilities) so a slot is free; then the screen redraws"
+    ],
+    "scrollH": 736,
+    "inner": 736,
+    "scrolled": 0,
+    "target": null,
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [],
+     "live": [],
+     "chosen": true,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "green_whisper"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 1
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "full: Continue, no sheet",
+    "height": 844,
+    "shot": "knack-full-Continue-no-sheet-844.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save"
+    ],
+    "scrollH": 844,
+    "inner": 844,
+    "scrolled": 0,
+    "target": null,
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "live": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "photosynthesis"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 1
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "full: the day goes on by touch",
+    "height": 844,
+    "shot": "knack-full-the-day-goes-on-by-touch-844.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save"
+    ],
+    "scrollH": 844,
+    "inner": 844,
+    "scrolled": 0,
+    "target": null,
+    "touches": 3,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "live": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "photosynthesis"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 1
+    },
+    "screens": [
+     "pl pl-dawn",
+     "pl pl-evening has-card"
+    ]
+   },
+   {
+    "scene": "knack",
+    "label": "full: second Continue",
+    "height": 844,
+    "shot": "knack-full-second-Continue-844.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save"
+    ],
+    "scrollH": 844,
+    "inner": 844,
+    "scrolled": 0,
+    "target": null,
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "live": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "photosynthesis"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 1
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "slot free: the sheet is back",
+    "height": 844,
+    "shot": "knack-slot-free-the-sheet-is-back-844.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save",
+     "one held ability let go (the last in s.abilities) so a slot is free; then the screen redraws"
+    ],
+    "scrollH": 844,
+    "inner": 844,
+    "scrolled": 0,
+    "target": {
+     "text": "💭 Something changed in you The fire crackles. Twelve strangers breathe in the dark around you. And under all of it — under the fear, under the wrong-colored sky — something in you is different. You didn’t learn it. You’d remember learning it. It started days ago, and it is getting stronger. Nobody ",
+     "top": 152,
+     "bottom": 844,
+     "onScreen": true,
+     "uncovered": true,
+     "disabled": false,
+     "cls": "sheet",
+     "clipped": []
+    },
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "live": [
+      "green_whisper",
+      "the_touch",
+      "iron_stomach"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer"
+     ],
+     "slots": 6,
+     "sheet": true,
+     "waitSaid": 1
+    },
+    "offered": [
+     "Green Whisper",
+     "The Touch",
+     "Iron Gut"
+    ]
+   },
+   {
+    "scene": "knack",
+    "label": "picked by touch",
+    "height": 844,
+    "shot": "knack-picked-by-touch-844.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save",
+     "one held ability let go (the last in s.abilities) so a slot is free; then the screen redraws"
+    ],
+    "scrollH": 844,
+    "inner": 844,
+    "scrolled": 0,
+    "target": null,
+    "touches": 2,
+    "trusted": true,
+    "state": {
+     "pending": [],
+     "live": [],
+     "chosen": true,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "green_whisper"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 1
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "after the pick: Continue",
+    "height": 844,
+    "shot": "knack-after-the-pick-Continue-844.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save",
+     "one held ability let go (the last in s.abilities) so a slot is free; then the screen redraws"
+    ],
+    "scrollH": 844,
+    "inner": 844,
+    "scrolled": 0,
+    "target": null,
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [],
+     "live": [],
+     "chosen": true,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "green_whisper"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 1
+    }
+   }
+  ]
+ },
+ "control_base": {
+  "root": "base b13e89485e (git archive)",
+  "seed": 4242,
+  "mid": "mid-63301.json",
+  "rows": [
+   {
+    "scene": "knack",
+    "label": "full: Continue, no sheet",
+    "height": 736,
+    "shot": "knack-full-Continue-no-sheet-736.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save"
+    ],
+    "scrollH": 736,
+    "inner": 736,
+    "scrolled": 0,
+    "target": null,
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "live": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "photosynthesis"
+     ],
+     "slots": 6,
+     "sheet": true,
+     "waitSaid": 0
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "full: the day goes on by touch",
+    "height": 736,
+    "shot": "knack-full-the-day-goes-on-by-touch-736.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save"
+    ],
+    "scrollH": 736,
+    "inner": 736,
+    "scrolled": 0,
+    "target": null,
+    "touches": 6,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "live": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "photosynthesis"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 2
+    },
+    "screens": [
+     "pl pl-dawn",
+     "pl pl-evening has-card"
+    ]
+   },
+   {
+    "scene": "knack",
+    "label": "full: second Continue",
+    "height": 736,
+    "shot": "knack-full-second-Continue-736.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save"
+    ],
+    "scrollH": 736,
+    "inner": 736,
+    "scrolled": 0,
+    "target": null,
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "live": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "photosynthesis"
+     ],
+     "slots": 6,
+     "sheet": true,
+     "waitSaid": 2
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "slot free: the sheet is back",
+    "height": 736,
+    "shot": "knack-slot-free-the-sheet-is-back-736.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save",
+     "one held ability let go (the last in s.abilities) so a slot is free; then the screen redraws"
+    ],
+    "scrollH": 736,
+    "inner": 736,
+    "scrolled": 0,
+    "target": {
+     "text": "💭 Something changed in you The fire crackles. Twelve strangers breathe in the dark around you. And under all of it — under the fear, under the wrong-colored sky — something in you is different. You didn’t learn it. You’d remember learning it. It started days ago, and it is getting stronger. Nobody ",
+     "top": 132,
+     "bottom": 736,
+     "onScreen": true,
+     "uncovered": true,
+     "disabled": false,
+     "cls": "sheet",
+     "clipped": []
+    },
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "live": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer"
+     ],
+     "slots": 6,
+     "sheet": true,
+     "waitSaid": 2
+    },
+    "offered": [
+     "Green Whisper",
+     "Night Eyes",
+     "The Touch"
+    ]
+   },
+   {
+    "scene": "knack",
+    "label": "picked by touch",
+    "height": 736,
+    "shot": "knack-picked-by-touch-736.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save",
+     "one held ability let go (the last in s.abilities) so a slot is free; then the screen redraws"
+    ],
+    "scrollH": 736,
+    "inner": 736,
+    "scrolled": 0,
+    "target": null,
+    "touches": 2,
+    "trusted": true,
+    "state": {
+     "pending": [],
+     "live": [],
+     "chosen": true,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "green_whisper"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 2
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "after the pick: Continue",
+    "height": 736,
+    "shot": "knack-after-the-pick-Continue-736.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save",
+     "one held ability let go (the last in s.abilities) so a slot is free; then the screen redraws"
+    ],
+    "scrollH": 736,
+    "inner": 736,
+    "scrolled": 0,
+    "target": null,
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [],
+     "live": [],
+     "chosen": true,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "green_whisper"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 2
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "full: Continue, no sheet",
+    "height": 844,
+    "shot": "knack-full-Continue-no-sheet-844.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save"
+    ],
+    "scrollH": 844,
+    "inner": 844,
+    "scrolled": 0,
+    "target": null,
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "live": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "photosynthesis"
+     ],
+     "slots": 6,
+     "sheet": true,
+     "waitSaid": 0
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "full: the day goes on by touch",
+    "height": 844,
+    "shot": "knack-full-the-day-goes-on-by-touch-844.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save"
+    ],
+    "scrollH": 844,
+    "inner": 844,
+    "scrolled": 0,
+    "target": null,
+    "touches": 6,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "live": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "photosynthesis"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 2
+    },
+    "screens": [
+     "pl pl-dawn",
+     "pl pl-evening has-card"
+    ]
+   },
+   {
+    "scene": "knack",
+    "label": "full: second Continue",
+    "height": 844,
+    "shot": "knack-full-second-Continue-844.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save"
+    ],
+    "scrollH": 844,
+    "inner": 844,
+    "scrolled": 0,
+    "target": null,
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "live": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "photosynthesis"
+     ],
+     "slots": 6,
+     "sheet": true,
+     "waitSaid": 2
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "slot free: the sheet is back",
+    "height": 844,
+    "shot": "knack-slot-free-the-sheet-is-back-844.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save",
+     "one held ability let go (the last in s.abilities) so a slot is free; then the screen redraws"
+    ],
+    "scrollH": 844,
+    "inner": 844,
+    "scrolled": 0,
+    "target": {
+     "text": "💭 Something changed in you The fire crackles. Twelve strangers breathe in the dark around you. And under all of it — under the fear, under the wrong-colored sky — something in you is different. You didn’t learn it. You’d remember learning it. It started days ago, and it is getting stronger. Nobody ",
+     "top": 152,
+     "bottom": 844,
+     "onScreen": true,
+     "uncovered": true,
+     "disabled": false,
+     "cls": "sheet",
+     "clipped": []
+    },
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "live": [
+      "green_whisper",
+      "night_eyes",
+      "the_touch"
+     ],
+     "chosen": false,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer"
+     ],
+     "slots": 6,
+     "sheet": true,
+     "waitSaid": 2
+    },
+    "offered": [
+     "Green Whisper",
+     "Night Eyes",
+     "The Touch"
+    ]
+   },
+   {
+    "scene": "knack",
+    "label": "picked by touch",
+    "height": 844,
+    "shot": "knack-picked-by-touch-844.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save",
+     "one held ability let go (the last in s.abilities) so a slot is free; then the screen redraws"
+    ],
+    "scrollH": 844,
+    "inner": 844,
+    "scrolled": 0,
+    "target": null,
+    "touches": 2,
+    "trusted": true,
+    "state": {
+     "pending": [],
+     "live": [],
+     "chosen": true,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "green_whisper"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 2
+    }
+   },
+   {
+    "scene": "knack",
+    "label": "after the pick: Continue",
+    "height": 844,
+    "shot": "knack-after-the-pick-Continue-844.png",
+    "prepared": [
+     "mid-run playloop sim save (knack never answered, every slot full) written through Scattering.state.save",
+     "one held ability let go (the last in s.abilities) so a slot is free; then the screen redraws"
+    ],
+    "scrollH": 844,
+    "inner": 844,
+    "scrolled": 0,
+    "target": null,
+    "touches": 1,
+    "trusted": true,
+    "state": {
+     "pending": [],
+     "live": [],
+     "chosen": true,
+     "held": [
+      "green_thumb",
+      "night_eyes",
+      "cornucopia",
+      "dowsing",
+      "rain_dancer",
+      "green_whisper"
+     ],
+     "slots": 6,
+     "sheet": false,
+     "waitSaid": 2
+    }
+   }
+  ]
+ }
+}
