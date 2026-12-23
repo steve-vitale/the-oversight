@@ -19416,6 +19416,45 @@
      "cmd": "scripts/godpath/test-keeps-no-clock.js"
     }
    ]
+  },
+  {
+   "id": "unvisited-flat-drain",
+   "area": "food",
+   "why": "An unvisited village lives its days by the visited villages' food sim; the old flat population x 120 kcal drain gathered nothing and starved 76% of them by day 90. Putting the drain back must be seen by test-unvisited-food.js.",
+   "file": "src/js/villageAgency.js",
+   "find": "        try { this.liveUnvisitedDays(v); } catch (e) { console.warn('[villageAgency] unvisited day', e && e.message); }",
+   "replace": "        v.pantryKcal = Math.max(0, (v.pantryKcal || 0) - (v.population || 8) * 120);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unvisited-food.js"
+    }
+   ]
+  },
+  {
+   "id": "first-visit-not-approached",
+   "area": "food",
+   "why": "A village that already lived to today is met, not fed or starved, on a first visit, and becomes approached with its people. Returning early without that must be seen by test-unvisited-food.js.",
+   "file": "src/js/game.js",
+   "find": "          village.generated = true;\n        }\n        return;",
+   "replace": "        }\n        return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unvisited-food.js"
+    }
+   ]
+  },
+  {
+   "id": "linked-week-runs-ahead",
+   "area": "food",
+   "why": "A linked village's weekly light sim never runs ahead of today; a village that lived today gets no extra week. Dropping the cap must be seen by test-unvisited-food.js.",
+   "file": "src/js/game.js",
+   "find": "          if ((v.day || 0) >= today) break;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-unvisited-food.js"
+    }
+   ]
   }
  ]
 }
