@@ -937,9 +937,9 @@
   // verbatim, so no existing wording changes — only new variants are
   // added. Every variant keeps the "We should link with them — we'd be
   // stronger together." tail the analyzer's RAISE_LINE classifier reads
-  // (except the pre-existing default pool[0], which never matched it —
-  // left verbatim, as today; the default branch never fires in the scale
-  // leg, where lore `how` is always rumor/told).
+  // (the default pool[0] now carries it too, w8 2026-12-22, so every
+  // variant names the link's price: they'd bow to Haven, and no
+  // understanding after).
   // sim-raisevoice-b pick: bondHash on (vid|village|day|poolKey),
   // no RNG draws; advance one index if the pick would repeat the
   // immediately previous served raise line verbatim.
@@ -969,7 +969,17 @@
         how = ((lore[pending.villageId] || {}).how) || null;
       }
     } catch (e) {}
-    var tail = 'We should link with them — we\'d be stronger together."';
+    // THE PRICE, SAID BEFORE THE PRESS (w8 2026-12-22): accepting carries
+    // proposeLink with Haven on top — they would bow to Haven — and a link
+    // closes any understanding (proposeAlliance refuses a linked village).
+    // The tail says both, so the yes is chosen knowing what it costs. A
+    // village Haven already has an understanding with keeps it; the tail
+    // then says only the bow.
+    var alliedNow = false;
+    try { alliedNow = !!(pending && pending.villageId && G.isAllied && G.isAllied('haven', pending.villageId)); } catch (e) { bondWarn('linkRaiseLine:isAllied', e); }
+    var tail = alliedNow
+      ? 'We should link with them — we\'d be stronger together. They\'d bow to Haven."'
+      : 'We should link with them — we\'d be stronger together. They\'d bow to Haven, and once they\'re bound to us there\'s no understanding with them as equals."';
     // sim-raisevoice-b memory pools: keyed on the pair's REAL prior
     // record (read below) — tier1 = one prior expiry unanswered,
     // tier2 = two or more consecutive expiries (N = the counter,
@@ -1052,7 +1062,7 @@
     };
     var howKey = (how === 'rumor' || how === 'told') ? 'rumor' : how;
     var pool = pools[howKey] || [
-      '"We should link with ' + vname + '. I know them. We\'d be stronger together."',
+      '"I know ' + vname + '. ' + tail,
       '"I know ' + vname + ' — good people. ' + tail,
       '"' + vname + '. I keep coming back to them. ' + tail,
       '"If we\'re choosing neighbors, choose ' + vname + '. ' + tail,
