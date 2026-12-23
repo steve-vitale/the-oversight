@@ -1,4 +1,4 @@
-# Balance proof on the frozen code 2f9f491ddd (2026-12-23)
+# Balance proof on the frozen code 8715470bfe (2026-12-23)
 
 Command: `node scripts/balance-panel.js --root . --seeds 7 --policies capable,risk-aware,socialite,winseek,maker,merchant,caregiver --days 150 --out <dir>`
 
