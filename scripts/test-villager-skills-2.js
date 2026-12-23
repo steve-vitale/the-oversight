@@ -6,6 +6,7 @@
 //   2. Haven's pantry keeps by the best preserver at home (preserve_food)
 //   3. the healer's patch: what they know of wounds and the body (wound_care, anatomy)
 //      and a skill with no ability spreads between housemates by need
+//   4. sewing in Haven's mending (beside cordage: the better of the two)
 // Usage: node scripts/test-villager-skills-2.js [seed]
 'use strict';
 const { loadGame, setupGame, quietLog } = require('./sim-harness.js');
@@ -166,6 +167,33 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
   };
   check('control: without the need, a housemate never teaches anatomy (no ability, fit 0.25)', lessonDays(false) === false);
   check('a healer who needs it is taught anatomy by a housemate within a month', lessonDays(true) === true);
+  reset();
+
+  // 4. sewing in the mending
+  {
+    for (const sid of ['mending', 'cordage', 'sewing']) strip(c, sid);
+    check('control: a mender who knows no hand-craft mends the plain day', near(G.havenMendMult(c), 1));
+    give(c, 'sewing');
+    check('sewing: 10% more mended (haven-work.json mend.skill.sewing)', near(G.havenMendMult(c), 1.1), G.havenMendMult(c));
+    give(c, 'cordage');
+    check('sewing and cordage: the better one counts (10%), never both added (20%)', near(G.havenMendMult(c), 1.1) && G.mendHandCraft(c).sid === 'cordage', G.havenMendMult(c));
+    strip(c, 'cordage'); give(c, 'mending');
+    check('mending and sewing: 25%', near(G.havenMendMult(c), 1.25), G.havenMendMult(c));
+    const upkeep = (withSewing) => {
+      reset();
+      const vv = V(); vv.npcSkills = vv.npcSkills || {};
+      for (const id of ids) { const l = vv.npcSkills[id] = vv.npcSkills[id] || []; for (const sid of ['mending', 'cordage', 'sewing']) { const i = l.indexOf(sid); if (i >= 0) l.splice(i, 1); } if (withSewing) l.push('sewing'); }
+      vv.havenWork = { wear: 60 }; vv.wood = 200;
+      tele.length = 0;
+      const out = G.havenUpkeepDay();
+      return { wear: G.state.village.havenWork.wear, mended: out.mended, told: tele.filter(([k, dd]) => k === 'skill_changed' && dd.skill === 'sewing').length };
+    };
+    const p0 = upkeep(false), p1 = upkeep(true);
+    check('Haven\'s upkeep put menders to work', p0.mended > 0, JSON.stringify(p0));
+    check('menders who sew leave less wear than the same day without it, and it is told', p1.wear < p0.wear && p1.told > 0 && p0.told === 0, `${p1.wear} vs ${p0.wear}`);
+    V().workDays = { [c]: { mend: 2 } };
+    check('need: a mender needs sewing; someone who never mends does not', G.skillNeedFor(c, 'sewing') === 1 && G.skillNeedFor(d, 'sewing') === 0);
+  }
   reset();
 
   console.log(`\nvillager-skills-2: ${pass} passed, ${fail} failed`);

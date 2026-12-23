@@ -442,7 +442,12 @@
           if (mult > 1) {
             out.skillMend = (out.skillMend || 0) + (did - plain);
             if (!out.mendHand) out.mendHand = id;
-            try { this.npcSkillUse(id, 'mending', 1); this.npcSkillUse(id, 'cordage', 1); } catch (e) { console.warn('[havenWork] mend use', e); }
+            try {
+              this.npcSkillUse(id, 'mending', 1);
+              // the hand-craft that counted (villager-learning.js mendHandCraft)
+              const hc = this.mendHandCraft ? this.mendHandCraft(id) : { sid: 'cordage' };
+              if (hc.sid) { this.npcSkillUse(id, hc.sid, 1); if (hc.sid === 'sewing') this.tele('skill_changed', { skill: 'sewing', who: id, kind: 'mend' }); }
+            } catch (e) { console.warn('[havenWork] mend use', e); }
           }
 
         } else if (job === 'kit') {

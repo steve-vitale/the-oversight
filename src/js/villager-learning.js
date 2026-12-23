@@ -12,7 +12,8 @@
 //   - trapCatchChance(vid) -> the trap line's catch chance from the trapper's snare level and bait skills (hunt.trap_catch, base 0.4: snare_wire, then scarecrow / poisoner)
 //   - snareLaneSkills(vid) -> the bait skills a trapper holds (scarecrow, poisoner)
 //   - huntSnareMultWithout(vid) -> the hunt's snare take without the bait (what the trip would have been)
-//   - havenMendMult(vid) -> how much more a mender's day mends, from mending and cordage
+//   - havenMendMult(vid) -> how much more a mender's day mends, from mending and cordage or sewing (the better)
+//   - mendHandCraft(vid) -> {sid, add}: the hand-craft a mender brings (cordage or sewing, the better one)
 //   - hearthBoiler() -> {vid, perLog}: the best boiler at Haven and the litres one log boils
 //   - havenPreserver() -> {vid, days}: the best preserver at Haven (bearer at home included) and the days the pantry keeps longer
 //   - personSkillUse(who, sid, n) -> a day's use of a skill by a villager or the bearer, same thresholds (6 / 12)
@@ -59,6 +60,8 @@
   const TRAP_LANE = ['scarecrow', 'poisoner'];
   // What a healer knows of wounds and the body (knowledge.json heal_bonus).
   const HEAL_KNOW = ['wound_care', 'anatomy'];
+  // The hand-crafts beside mending (haven-work.json mend.skill).
+  const MEND_HAND = ['cordage', 'sewing'];
 
   const methods = {
     // ---------- C. depth ----------
@@ -222,9 +225,26 @@
       try {
         const sk = ((((Game.data || {}).havenWork || {}).mend) || {}).skill || {};
         const lm = this.npcSkillLevel(vid, 'mending');
-        const lc = this.npcSkillLevel(vid, 'cordage');
-        return 1 + (sk.perLevel || 0) * lm + (lc > 0 ? (sk.cordage || 0) : 0);
+        // the hand-craft beside mending: the splice (cordage) or the needle
+        // (sewing, haven-work.json mend.skill.sewing): the better of the two,
+        // never both added
+        return 1 + (sk.perLevel || 0) * lm + this.mendHandCraft(vid).add;
       } catch (e) { warn('havenMendMult', e); return 1; }
+    },
+
+    // mendHandCraft: which hand-craft a mender brings to the nets and
+    // cloth, and how much more it mends: cordage or sewing, the better one.
+    mendHandCraft(vid) {
+      const out = { sid: null, add: 0 };
+      try {
+        const sk = ((((Game.data || {}).havenWork || {}).mend) || {}).skill || {};
+        for (const sid of MEND_HAND) {
+          if (this.npcSkillLevel(vid, sid) <= 0) continue;
+          const add = sk[sid] || 0;
+          if (add > out.add) { out.sid = sid; out.add = add; }
+        }
+      } catch (e) { warn('mendHandCraft', e); }
+      return out;
     },
 
     // ---------- A3. boiling ----------
@@ -406,7 +426,7 @@
         if (sid === 'snare_wire') return (w.traps || w.hunt) ? 1 : 0;
         // the bait goes on wire: a hunter or trapper who sets snares
         if (TRAP_LANE.indexOf(sid) >= 0) return ((w.traps || w.hunt) && this.villagerKnowsSnare(vid)) ? 1 : 0;
-        if (sid === 'mending' || sid === 'cordage') return (w.mend || 0) > 0 ? 1 : 0;
+        if (sid === 'mending' || MEND_HAND.indexOf(sid) >= 0) return (w.mend || 0) > 0 ? 1 : 0;
         if (sid === 'steady_hands') return ((w.tend || 0) + (w.craft || 0)) > 0 ? 1 : 0;
         if (sid === 'soft_step') return (w.road || 0) > 0 ? 1 : 0;
         if (HEAL_KNOW.indexOf(sid) >= 0) return ((v.healDays || {})[vid] || 0) > 0 ? 1 : 0;

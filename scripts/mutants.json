@@ -18205,6 +18205,19 @@
      "cmd": "scripts/test-villager-skills-2.js"
     }
    ]
+  },
+  {
+   "id": "skills2-sewing-unread",
+   "area": "abilities",
+   "why": "a mender who sews mends no more than one who does not (sewing never reaches Haven's mending)",
+   "file": "src/js/villager-learning.js",
+   "find": "const MEND_HAND = ['cordage', 'sewing'];",
+   "replace": "const MEND_HAND = ['cordage'];",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
   }
  ]
 }
