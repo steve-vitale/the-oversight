@@ -59,6 +59,12 @@ const DELTA_CHANNELS = Object.assign({}, CHANNELS, {
   scons: 'gain:secret-kept',                        // conversation.js scons — answering a once-per-life confidence (secret:promise/comfort/offer)
   inviteTrust: 'gain:shared-walk',                  // betrayal.js resolveInvite — accepted walk together (invite:small/reward/wild)
   finishTrial: 'gain:moot-vote',                    // betrayal.js finishTrial — the side you voted with at the moot (+6); the other side's cost is a grievance, not a trust write
+  // 2026-12-23 census (triage): the seed-11 leadcourt run now reaches two
+  // more writers. counterHandsTurn is new (7786d2852d, Steve 2026-12-17:
+  // "We want the player making decisions, not just grinding out resources
+  // constantly."); confrontDoubt is old (16355cb4be) and first reached now.
+  counterHandsTurn: 'gain:hands-shelve',            // journeys.js counterHandsTurn — residents shelve finished food under your standing word, credited as your pantry gift (_creditPantryGift, +1/+2)
+  confrontDoubt: 'gain:confront-doubt',             // truth.js confrontDoubt — a confession when confronted (+5); deflections and a pathological confession (-1..-10) re-home to drain:confront-doubt
 });
 
 function classifyDelta(w) {

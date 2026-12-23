@@ -266,8 +266,17 @@ console.log('\n== PART 3 — app.js renderer contracts (static) ==');
   // ONE SURFACE (Steve 2026-10-12, overrules the 2026-10-11 split): the
   // narration box is the single text surface — it consumes the latest
   // narration OR feedback beat. The separate feedback card is retired.
-  check('narrationBoxHTML consumes latest narration-or-feedback beat (one surface)',
-    /s === 'narration' \|\| s === 'feedback'/.test(app) && /let lastBeat = ''/.test(app));
+  // bd9302584f (the phone pilot): the box now reads the latest beat through
+  // latestBeat(), which keeps a food bill with the action it paid for; it
+  // still reads only the narration and feedback surfaces (one surface).
+  {
+    const lb = app.indexOf('function latestBeat(stream)');
+    const lbEnd = lb >= 0 ? app.slice(lb).search(/\r?\n  \}\r?\n/) : -1;
+    const lbBody = lbEnd > 0 ? app.slice(lb, lb + lbEnd) : '';
+    check('narrationBoxHTML consumes latest narration-or-feedback beat (one surface)',
+      lb >= 0 && /if \(s !== 'narration' && s !== 'feedback'\) continue;/.test(lbBody) &&
+      /function narrationBoxHTML[\s\S]*?const text = latestBeat\(_stream\);/.test(app));
+  }
   check('feedbackInner retired with the card (no second surface builder)',
     !/function feedbackInner\(\)/.test(app));
   check('Game.toast no longer bare-pushes into narration log',

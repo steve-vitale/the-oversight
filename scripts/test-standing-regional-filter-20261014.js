@@ -148,20 +148,27 @@ async function freshGame() {
     ok('unseasoned realm links count 0', s.links === 0 && s.diplomacy === 0);
   }
 
-  // 10. Waves 1-3 unlock behavior unchanged (standing gate only gates 4+).
+  // 10. The exam calendar sets the waves (1ade0a9617, Steve 2026-12-18:
+  // "Waves come by date on the 30-day seasons the ladder already uses."),
+  // design change on purpose: the Standing gate on waves 4-5 is retired,
+  // so war standing and met readiness never move unlockedWave() off the
+  // calendar's wave for the day. freshGame() sits on day 60 for seasoning;
+  // the wave checks set their own day.
   {
     const Game = await freshGame();
-    ok('fresh game wave 1', Game.unlockedWave() === 1);
+    Game.state.scholar.day = 1;
+    ok('fresh game on day 1 is wave 1', Game.unlockedWave() === 1 && (Game.calendarWave(1) | 0) === 1);
     // wave-3 rung first (audit 2026-10-14: standing rungs sit on top of it):
     // day past the floor + 5 wave-2 ledger points (no standing from w2).
     Game.state.scholar.day = 30;
     for (const id of ['voice_mimic_radio', 'mirror_stag', 'review_drone', 'bright_idea', 'memory_projector']) Game.recordWaveKill(id);
     for (const id of ['redactor', 'gavel', 'focus_group', 'spool']) Game.recordWaveKill(id);
     stripReadiness(Game);
-    ok('standing without live readiness holds at wave 3', Game.unlockedWave() === 3);
+    const calWave = Game.calendarWave(30) | 0;
+    ok('day 30 calendar wave is 3', calWave === 3);
+    ok('standing without live readiness sits on the calendar wave', Game.unlockedWave() === calWave);
     ok('real combat readiness fixture meets the wave-4 bars', prepareReadiness(Game, 4).ready);
-    ok('war path still unlocks wave 4 once ready (4 kills = 100)', Game.villageStanding().war === 100 && Game.unlockedWave() === 4);
-    ok('wave 5 still locked without w4 faced', Game.unlockedWave() !== 5);
+    ok('war 100 (4 kills) with met readiness still sits on the calendar wave', Game.villageStanding().war === 100 && Game.unlockedWave() === calWave);
   }
 
   // 11. Day-90 win floor LIFTED (Steve 2026-11-16: "if they are strong enough

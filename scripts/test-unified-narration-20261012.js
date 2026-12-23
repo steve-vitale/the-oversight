@@ -38,8 +38,13 @@ check('feedbackHTML() retired to a no-op (no card HTML)',
   !/function feedbackHTML\(\)[\s\S]*?feedbackcard/.test(APP.match(/function feedbackHTML\(\)[\s\S]*?\n  \}/)[0]));
 check('feedbackInner (old card builder) removed',
   !/function feedbackInner\(\)/.test(APP));
+// bd9302584f (the phone pilot: "the message box keeps the action with its
+// food bill") moved the beat pick into latestBeat(), which pairs a bill
+// with the action it paid for; it still reads only narration and feedback.
+const LB = APP.match(/function latestBeat\(stream\) \{[\s\S]*?\n  \}/);
 check('narrationBoxHTML scans narration OR feedback (latest beat wins)',
-  /s === 'narration' \|\| s === 'feedback'/.test(APP) && /let lastBeat = ''/.test(APP));
+  !!LB && /if \(s !== 'narration' && s !== 'feedback'\) continue;/.test(LB[0]) &&
+  /function narrationBoxHTML[\s\S]*?const text = latestBeat\(_stream\);/.test(APP));
 check('refreshFeedback re-renders .ord-narration via narrationBoxHTML (+contest wiring)',
   /function refreshFeedback\(\)[\s\S]*?querySelector\('\.ord-narration'\)[\s\S]*?narrationBoxHTML\(Game\.state, chatView\)/.test(APP) &&
   /function refreshFeedback\(\)[\s\S]*?data-contest-choice/.test(APP));
@@ -55,7 +60,7 @@ check('.narr-syntease variant exists for tease beats',
 console.log('== PART 2 — behavioral: real narrationBoxHTML, realistic beats ==');
 const m = APP.match(/function narrationBoxHTML\([\s\S]*?\n  \}/);
 check('narrationBoxHTML extracts cleanly from shipped source',
-  !!m && m[0].includes('lastBeat') && m[0].trimEnd().endsWith('}'));
+  !!m && !!LB && m[0].includes('latestBeat(_stream)') && m[0].trimEnd().endsWith('}') && LB[0].trimEnd().endsWith('}'));
 
 function entry(text, surface) {
   const e = new String(text);
@@ -77,7 +82,7 @@ function makeNB(logEntries, opts) {
     console,
   };
   vm.createContext(sandbox);
-  const nb = vm.runInContext(m[0] + '\nnarrationBoxHTML;', sandbox);
+  const nb = vm.runInContext(LB[0] + '\n' + m[0] + '\nnarrationBoxHTML;', sandbox);
   return nb;
 }
 const countBoxes = html => (html.match(/dialogue-box/g) || []).length;

@@ -69,7 +69,13 @@ test('psycho escalation has 3 stages (theft -> threat -> attack)', () => {
 test('psycho violence integrates with justice ladder (recordCrime)', () => {
   const s = src('corruption.js');
   const pvStart = s.indexOf('psychoViolenceTick()');
-  const pvSection = s.slice(pvStart, pvStart + 8000);
+  // the whole method, up to the next method of the object (a fixed 8,000-
+  // character window went stale when the night-theft witness work grew the
+  // method past it, 2026-12; the assault calls then fell outside the window)
+  const rest = s.slice(pvStart + 1);
+  const next = rest.search(/\n    [a-zA-Z_]\w*\([^)]*\)\s*\{/);
+  assert(next > 0, 'psychoViolenceTick has no end');
+  const pvSection = s.slice(pvStart, pvStart + 1 + next);
   assert(pvSection.includes("recordCrime('theft'"), 'theft not recorded as crime');
   assert(pvSection.includes("recordCrime('threat'"), 'threat not recorded as crime');
   assert(pvSection.includes("recordCrime('assault'"), 'assault not recorded as crime');

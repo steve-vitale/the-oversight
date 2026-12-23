@@ -61,6 +61,15 @@ function playConvo(vid, maxTurns) {
       replies: (res.choices || []).map(ch => ch.label || ch.id),
       replyIds: (res.choices || []).map(ch => ch.id),
       woundDown: dry && (c.reactDryCount || 0) >= 2,
+      // A live authored want owns the menu (convo-beats.js wantOwnsMenu,
+      // 3329c74bf6 2026-10-20: "Authored wants own the complete decision,
+      // even a settled empty menu"); once its "more" is spent (moreAvailable
+      // false, or stage 2+ without one) the generic pool is not offered.
+      wantSpent: (() => {
+        const w = c.want;
+        if (!(w && w.def && (w.stage || 0) > 0 && (!c.thread || c.thread === 'want' || c.thread === 'small'))) return false;
+        try { return typeof w.def.moreAvailable === 'function' ? !w.def.moreAvailable.call(Game, vid) : (w.stage || 0) >= 2; } catch (e) { return false; }
+      })(),
       hasPendingBeat: !!c.heldBeats?.length,
     });
     // Pick the first engaging response (not leave, not subject-change on turn 1).
@@ -137,7 +146,7 @@ function playConvo(vid, maxTurns) {
   // continuer / subject-change / leave. (Dialogue rethink, Steve 2026-10-07.)
   const newsTurns = log1.filter(t => t.beat === 'news');
   for (const t of newsTurns) {
-    if (t.woundDown) {
+    if (t.woundDown || t.wantSpent) {
       const honest = !t.replyIds.includes('dlg:more') && !t.replyIds.includes('dlg:react') &&
         (t.replyIds.includes('leave') || t.replyIds.includes('dlg:subject') || t.replyIds.includes('recap') || t.replyIds.includes('goon'));
       ok('wound-down news beat drops dead engagement honestly', honest, `replies=${t.replyIds.join(',')}`);
