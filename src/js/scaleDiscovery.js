@@ -247,7 +247,15 @@
       } catch (e) {}
       if (!this._sdFire('nextAct', 'system')) return;
       if (!d.region) d.region = { day: this._sdDay(), via: 'system' };
-      this.say(`◈ SYSTEM: "Okay. WOW. You've cleared the board — the cameras are FED. But the next act? ...The next act needs a BIGGER STAGE. I can't stage what's coming with ONE fire — there's not enough of you to REFLECT. Get me a network. More fires. Bigger story. GO."`);
+      // BOARD HONESTY (2026-12-23): the act may have opened by date with the
+      // board uncleared (exam calendar); say "cleared" only when every act
+      // before this one is mastered (waveMastered).
+      var cleared = true;
+      try {
+        var uw = this._sdWave();
+        for (var w = 1; w < uw; w++) if (!(this.waveMastered && this.waveMastered(w).ok)) { cleared = false; break; }
+      } catch (e) { cleared = false; console.warn('[scale] board cleared', e && e.message); }
+      this.say(`◈ SYSTEM: "Okay. ${cleared ? "WOW. You've cleared the board — the cameras are FED. But the next act?" : "The next act came ON SCHEDULE and the board ISN'T cleared — the cameras noticed. And the next act?"} ...The next act needs a BIGGER STAGE. I can't stage what's coming with ONE fire — there's not enough of you to REFLECT. Get me a network. More fires. Bigger story. GO."`);
       this._sdNote('scale', 'The System wants a bigger stage: one fire is not enough for the next act.');
     },
 

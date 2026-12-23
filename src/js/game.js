@@ -37315,9 +37315,20 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // one fire isn't enough material. Flag set before speaking: once-only
     // even if a beat throws. The village chews on it overnight — the echo
     // lands at dawn (endDay).
+    // BOARD HONESTY (2026-12-23): under the exam calendar (1ade0a9617) the
+    // act can open by date with the board uncleared. "Cleared the board" is
+    // said only when every act before this one is mastered (waveMastered:
+    // its bar and its held places); otherwise the same beat names the
+    // schedule. Flag, echo day and the ask below are the same either way.
     scalePointerW4() {
       try {
-        this.say('\u{1F4FA} "CLEARED THE BOARD! Every last one of them — ON CAMERA! The audience is still chanting your name, you beautiful violent overachievers!"');
+        let _cleared = true;
+        try {
+          const _uw = this.unlockedWave() | 0;
+          for (let w = 1; w < _uw; w++) if (!(this.waveMastered && this.waveMastered(w).ok)) { _cleared = false; break; }
+        } catch (e) { _cleared = false; console.warn('[scale] board cleared', e && e.message); }
+        if (_cleared) this.say('\u{1F4FA} "CLEARED THE BOARD! Every last one of them — ON CAMERA! The audience is still chanting your name, you beautiful violent overachievers!"');
+        else this.say('\u{1F4FA} "The next act is HERE, right on schedule! The board? NOT cleared — and the cameras are rolling anyway. That\'s live TV, you beautiful unfinished business!"');
         this.say('\u{1F4FA} "But real talk? The next act airs ON SCHEDULE, ready or not, and ONE fire is a tiny stage for it. There\'s not enough of you to REFLECT, you feel me? Get bigger — season your alliances, feast like legends, rack up the kills. Or master this act and CALL for the next one early. The audience LOVES a volunteer."');
         const day = (this.state && this.state.scholar && this.state.scholar.day) || 1;
         this.state._scalePtrW4EchoDay = day + 1;
