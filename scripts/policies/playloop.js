@@ -40,6 +40,7 @@ const FB = require('../lib/fight-choice-bot');
 const { counterPlay, workWater, releaseAsks } = require('./competent');
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
+const KS = require('./knack-sheet');
 
 // The play loop's own choices: nothing else is reached on Game.
 const SURFACE = [
@@ -65,6 +66,8 @@ const SURFACE = [
   // The classic pantry sheet's Pack (reached from "Everyone at Haven":
   // people, stores, plans): food and the well's water into the pack.
   'takeFromPantryBulk',
+  // The first-knack sheet (app.js knackSheet, opened when Game.knackDue).
+  'knackDue', 'liveKnackChoices', 'chooseKnack',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -1196,6 +1199,16 @@ function garden(P, ctx) {
 // chooses, as it does the contest cards (the offers lean on who the person
 // is: their old trade's paths). Without this the bot never held a System
 // ability (evidence/2026-12-15/diversity).
+// The first-knack sheet: modal at the start, so a player names one before
+// anything else (knack-sheet.js reads what the sheet shows). PL_NOKNACK=1 is
+// the old bot, which never answered it (measured, evidence/2026-12-23/bots).
+function answerKnack(P, ctx) {
+  if (process.env.PL_NOKNACK || !P.knackDue()) return;
+  const c = KS.pickKnack(P.liveKnackChoices());
+  if (!c) return;
+  P.chooseKnack(c.id);
+  if (P.st().scholar.knackChosen) bump(ctx, 'plKnackChosen');
+}
 function answerOffer(Game, P, ctx) {
   const ch = P.st().scholar.abilityChoices;
   if (!ch || !ch.length) return;
@@ -2274,6 +2287,7 @@ const playloop = {
       if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); }
       readNight(P, ctx);
       if (P.over() || P.inCombat()) return;
+      answerKnack(P, ctx);
       answerOffer(Game, P, ctx);
       eatIfHungry(P, ctx);
       if (!shownMonster(P)) water(P, ctx);
@@ -2296,7 +2310,7 @@ const playloop = {
   daily(Game, ctx) {
     const P = surface(Game);
     try {
-      if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); answerOffer(Game, P, ctx); }
+      if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); answerKnack(P, ctx); answerOffer(Game, P, ctx); }
       if (ctx.plToday) continueDay(P, ctx);
       else strandedHome(P, ctx);
       if (P.journeyAtHome() && !P.st().journey) {
@@ -2345,4 +2359,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };

@@ -18835,6 +18835,34 @@
      "cmd": "scripts/test-bulk-pantry-honest.js"
     }
    ]
+  },
+  {
+   "id": "playloop-knack-sheet-unanswered",
+   "area": "instruments",
+   "why": "the play-loop bot's upkeep no longer answers the first-knack sheet (the old bot: the bearer never holds a first ability); test-playloop-knack.js must see it answered through upkeep",
+   "file": "scripts/policies/playloop.js",
+   "find": "      answerKnack(P, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-knack.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "knack-sheet-reader-blind-to-food",
+   "area": "instruments",
+   "why": "the knack-sheet reader stops reading food from the beds off the sheet, so a food-first player no longer takes the knack that feeds Haven",
+   "file": "scripts/policies/knack-sheet.js",
+   "find": "re: /\\b(cultivat\\w*|beds?|plants?|grow\\w*)\\b/i, weight: 3",
+   "replace": "re: /\\b(cultivat\\w*|beds?|plants?|grow\\w*)\\b/i, weight: 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-knack.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   }
  ]
 }
