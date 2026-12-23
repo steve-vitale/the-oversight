@@ -175,8 +175,12 @@ async function main() {
 
   // ---- F. villager prize deed ----
   console.log('F. villager prize deed');
-  const vid = (Game.state.village.roster || []).find(id => id !== Game.villagerId);
-  ok(!!vid, 'a villager exists to prize');
+  // WHO REFUSES THE SYSTEM (d20bc090ef, 2026-12-17): about one villager in
+  // ten turns down every sheet by who they are. This section proves the
+  // System's grant, so it prizes the first villager who takes the System
+  // (test-system-refusal.js proves the refusal itself).
+  const vid = (Game.state.village.roster || []).find(id => id !== Game.villagerId && !Game.villagerRefusesSystem(id).refuses);
+  ok(!!vid, 'a villager who takes the System exists to prize');
   // Seed occupation XP before measuring the incremental contest award.
   Game.npcXp(vid);
   const xpBefore = ((Game.state.village.npcXp || {})[vid] || {}).combat || 0;
