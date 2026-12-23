@@ -71,9 +71,10 @@ const check = (name, ok, info) => { if (ok) pass++; else fail++; console.log(`${
     const rows = rowsNamed(/^Route tariff — /);
     const rate = sum(rows);
     check('tariff: a chartered route pays its tariff', rate >= 1750, rate);
-    // (the route's upkeep, _removePantryKcal, leaves v.pantryKcal stale; that
-    // was so before the pieces and is reported, not fixed here)
-    pieces('tariff', /^Route tariff — /, rate, day() + 21, { skipKcal: true });
+    // The upkeep (_removePantryKcal) keeps v.pantryKcal true too (w12
+    // 2026-12-23; it used to read 400 high after the route paid).
+    pieces('tariff', /^Route tariff — /, rate, day() + 21);
+    check('tariff: pantryKcal is not 400 high after the upkeep', v().pantryKcal === base + rate - 400, `${v().pantryKcal} vs ${base + rate - 400}`);
     check('tariff: the upkeep (400) still leaves, from the pantry', sum(v().pantry || []) === base + rate - 400, `${base} + ${rate} - 400 vs ${sum(v().pantry || [])}`);
   }
 

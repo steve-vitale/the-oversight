@@ -18835,6 +18835,83 @@
      "cmd": "scripts/test-bulk-pantry-honest.js"
     }
    ]
+  },
+  {
+   "id": "ffight-armor-absorbs-nothing",
+   "area": "combat",
+   "why": "fieldFight armor must absorb part of each hit (armorReduction). If worn armor absorbs nothing, bark armor and a spear no longer usually kill a Highbeam Deer alone; both deer tests must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": "var absorbed = Math.min(total - 1, Math.round(total * r));",
+   "replace": "var absorbed = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-real-fights-20261008.js"
+    },
+    {
+     "cmd": "scripts/test-break-monsters3-fieldfights-20261008.js"
+    }
+   ]
+  },
+  {
+   "id": "ffight-armor-absorbs-all",
+   "area": "combat",
+   "why": "Armor never makes a fighter immune: at most total-1 is absorbed at the curve's rate. If worn armor absorbs all but 1 of every hit, the bark-and-spear deer fight stops being 'a hard one' (mean HP lost falls under 40); both deer tests must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": "var absorbed = Math.min(total - 1, Math.round(total * r));",
+   "replace": "var absorbed = total - 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-real-fights-20261008.js"
+    },
+    {
+     "cmd": "scripts/test-break-monsters3-fieldfights-20261008.js"
+    }
+   ]
+  },
+  {
+   "id": "ffight-deer-damage-halved",
+   "area": "combat",
+   "why": "The Highbeam Deer's beam plus antler thrash is what makes a solo fight hard. Halving its damage must show in the deer tests (a spear alone kills it, or the armored fight costs under 40 HP).",
+   "file": "src/js/fieldFights.js",
+   "find": "var total = d + thrash;",
+   "replace": "var total = mdef.id === 'gallowdeer' ? Math.round((d + thrash) / 2) : d + thrash;",
+   "checks": [
+    {
+     "cmd": "scripts/test-real-fights-20261008.js"
+    },
+    {
+     "cmd": "scripts/test-break-monsters3-fieldfights-20261008.js"
+    }
+   ]
+  },
+  {
+   "id": "ffight-deer-gavel-frail",
+   "area": "combat",
+   "why": "The Highbeam Deer and the wave-3 Gavel keep their authored HP in fieldFight. If both drop to 30 HP, a bare, spear-only or armor-only villager kills the deer and hide+spear kills the Gavel alone; the never-wins checks in both deer tests must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": "var hpDef = mdef.hp || [20, 20];",
+   "replace": "var hpDef = (mdef.id === 'gallowdeer' || mdef.id === 'gavel') ? [30, 30] : (mdef.hp || [20, 20]);",
+   "checks": [
+    {
+     "cmd": "scripts/test-real-fights-20261008.js"
+    },
+    {
+     "cmd": "scripts/test-break-monsters3-fieldfights-20261008.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-remove-cache-stale",
+   "area": "food",
+   "why": "_removePantryKcal must keep the cached v.pantryKcal equal to the pantry items, as depositPantryPieces does; without it a route's weekly upkeep leaves v.pantryKcal 400 kcal high. test-pantry-pieces.js must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "      if (removed > 0 && v.pantry) v.pantryKcal = pantry.reduce(",
+   "replace": "      if (false) v.pantryKcal = pantry.reduce(",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-pieces.js"
+    }
+   ]
   }
  ]
 }
