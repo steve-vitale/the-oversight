@@ -18990,6 +18990,19 @@
      "cmd": "scripts/godpath/test-distinct-names.js"
     }
    ]
+  },
+  {
+   "id": "keeps-shows-spoil-clock",
+   "area": "food",
+   "why": "What never spoils (spoilDay 9999 or none) shows no spoil date on the counter. Dropping the keeps check prints 'spoils in 9911d' for a shell; test-keeps-no-clock.js must see it.",
+   "file": "src/js/food.js",
+   "find": "      if (!it || it.spoilDay == null || it.spoilDay >= 9999) return ''; // keeps: no clock",
+   "replace": "      if (!it) return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-keeps-no-clock.js"
+    }
+   ]
   }
  ]
 }
