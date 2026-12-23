@@ -18390,6 +18390,19 @@
      "cmd": "scripts/test-contest-fear-20261011.js"
     }
    ]
+  },
+  {
+   "id": "shows-cast-very-old",
+   "area": "contests",
+   "why": "the very old can be cast as a show star",
+   "file": "src/js/contests.js",
+   "find": "      if (age < 15 || age > 72) continue;    // children and the very old stay",
+   "replace": "      if (age < 15) continue;    // children and the very old stay",
+   "checks": [
+    {
+     "cmd": "scripts/test-shows-break-20261010.js"
+    }
+   ]
   }
  ]
 }
