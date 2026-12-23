@@ -20,6 +20,7 @@
 //   - authored_words: the text of each ask is the classic beat's own sentence (app.js beatsRowHTML, the Haven panel), its emoji dropped (code: ASKS[].text)
 //   - one_at_a_time: asks come in the classic row's order; the play loop shows the first (code: havenAsks)
 //   - adults_only: naming is a use-name for a living adult resident, through useNameAvailable and bestowUseName; there are no newborns (code: havenPersonActs 'usename')
+//   - distinct_names: two residents never show the same name; a shared use-name or first name shows the true first name or the look beside it (code: distinctNames)
 //   - doesnt_show: people show as Haven knows them (displayName), trust as the game's own bands (trustTone), never numbers (code: havenPeople)
 //   - table_never_gates_on_godhood: the seat is offered exactly when tablePreview says it is ready; nothing here reads godhood (code: havenGatherings table)
 //   - early_call_row: the exam calendar's early call (Steve 2026-12-18) is a standing row ('wave:call') shown only while waveEarlyCallOffer says it is open; choosing it runs callNextWaveEarly (code: havenGatherings, havenGatherDo 'wave')
@@ -417,6 +418,39 @@
     return (v.roster || []).filter(id => id !== G.villagerId && !away[id] && !(G.deadMarked && G.deadMarked(id)) && !((G.getPerson && G.getPerson(id)) || {}).dead);
   }
 
+  // TWO PEOPLE, ONE NAME (w10 2026-12-23: day 88 listed two Wrens, two
+  // Sparrows and two Ridges, each a different person): a use-name the
+  // player gave twice, or two who share a first name, are told apart on
+  // screen. A use-name shows the true first name beside it once Haven knows
+  // it; otherwise the look Haven sees (personVisibleTrait, unique in the
+  // village). Never a raw id.
+  function distinctNames(G, rows) {
+    const count = n => rows.filter(r => r.name === n).length;
+    const dup = rows.filter(r => count(r.name) > 1);
+    for (const r of dup) {
+      let p = null;
+      try { p = G.getPerson ? G.getPerson(r.vid) : null; } catch (e) { console.warn('[havenLife] person', e && e.message); }
+      const trueFirst = p && p.calledName && p.name ? String(p.name).split(' ')[0] : '';
+      let known = false;
+      try { known = !!(G.state.systemArrived || (G.nameKnown && G.nameKnown(r.vid))); } catch (e) { console.warn('[havenLife] name known', e && e.message); }
+      if (trueFirst && known && trueFirst !== r.name) r.base = r.name + ' (' + trueFirst + ')';
+      else {
+        let look = '';
+        try { look = G.personVisibleTrait ? G.personVisibleTrait(r.vid) : ''; } catch (e) { console.warn('[havenLife] look', e && e.message); }
+        r.base = look ? r.name + ', ' + look : r.name;
+      }
+    }
+    for (const r of dup) r.name = r.base;
+    // Still the same (two who share a true name too): the look settles it.
+    for (const r of rows.filter(x => x.base && count(x.name) > 1)) {
+      let look = '';
+      try { look = G.personVisibleTrait ? G.personVisibleTrait(r.vid) : ''; } catch (e) { console.warn('[havenLife] look', e && e.message); }
+      if (look && r.name.indexOf(look) < 0) r.name = r.name + ', ' + look;
+    }
+    for (const r of rows) delete r.base;
+    return rows;
+  }
+
   const methods = {
     havenLifeLog() {
       const st = this.state;
@@ -468,7 +502,7 @@
         try { const dl = this.darkPersonLine ? this.darkPersonLine(vid) : ''; if (dl) line = dl; } catch (e) { console.warn('[havenLife] dark line', e && e.message); }
         out.push({ vid, name: this.displayName(vid), line: strip(line), tone: strip(tone), acts: this.havenPersonActs(vid) });
       }
-      return out;
+      return distinctNames(this, out);
     },
     havenPersonActs(vid) {
       const G = this, out = [];

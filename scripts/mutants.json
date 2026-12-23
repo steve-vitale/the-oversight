@@ -18977,6 +18977,19 @@
      "cmd": "scripts/godpath/test-wake-card-felt.js"
     }
    ]
+  },
+  {
+   "id": "people-names-not-distinct",
+   "area": "village",
+   "why": "Two residents given the same use-name are different people; the people list must tell them apart. Returning the raw rows shows two Wrens; test-distinct-names.js must see it.",
+   "file": "src/js/havenLife.js",
+   "find": "      return distinctNames(this, out);",
+   "replace": "      return out;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-distinct-names.js"
+    }
+   ]
   }
  ]
 }
