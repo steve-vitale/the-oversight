@@ -26,7 +26,11 @@ const K=require('./godpath/lib'),T=K.reporter('settled-favor-engage');
   T.ok('settled menu cannot offer commitment',!choices(f.vid).some(c=>c.id==='dlg:commit'));
   return {...f,favor};
  }
- const handled=text=>/handled|all sorted|it.s fine|already/i.test(text);
+ // SETTLED-FAVOR VARIANTS (journey-endgame r225, 3ba7f0516d; named in r152,
+// de0cb73c8f): the settled re-ask now cycles three honest phrasings --
+// 'handled', 'taken care of', 'It's done ... Finished.' Each must still
+// say the favor is settled; nothing else counts.
+const handled=text=>/handled|all sorted|it.s fine|already|taken care of|it.s done\b.*\bfinished\b/i.test(text);
  function noDeadWhy(text,favor){return !text.includes(favor.whyLine.replace(/^"|"$/g,''))&&!/getting worse, not better/i.test(text);}
  // Closed menus need not re-offer an obsolete action. These deliberately
  // replay stale ids to prove the runtime's defensive reply remains honest.
