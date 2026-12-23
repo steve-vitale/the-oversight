@@ -17396,6 +17396,74 @@
      "cmd": "scripts/godpath/test-cold-cook.js"
     }
    ]
+  },
+  {
+   "id": "sl-no-stones-offered",
+   "area": "combat",
+   "why": "the field card offers 'Ready the sling' as a press with no stones in the pack (w6's finding 2026-12-22)",
+   "edits": [
+    {
+     "file": "src/js/fieldChoices.js",
+     "find": "if (ammo && G.ammoCount && G.ammoCount(ammo) < 1) {",
+     "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sling-no-stones.js"
+    }
+   ]
+  },
+  {
+   "id": "sl-blocked-press-runs",
+   "area": "combat",
+   "why": "fieldDo runs a row shown as not pressable, so the empty sling goes into the hand anyway",
+   "edits": [
+    {
+     "file": "src/js/fieldChoices.js",
+     "find": "if (ch.ok === false) return { ok: false, why: ch.promise };",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sling-no-stones.js"
+    }
+   ]
+  },
+  {
+   "id": "sl-blocked-row-drawn-live",
+   "area": "combat",
+   "why": "the field card draws a blocked row as a live button: it does not look blocked",
+   "edits": [
+    {
+     "file": "src/js/playloop-field.js",
+     "find": "${off ? ' disabled' : ''}",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sling-no-stones.js"
+    }
+   ]
+  },
+  {
+   "id": "sl-worn-dry-hunt-with",
+   "area": "combat",
+   "why": "a sling worn behind a blade with no stones is offered as 'Hunt with the sling', reaching 4 paces",
+   "edits": [
+    {
+     "file": "src/js/fieldChoices.js",
+     "find": "const dry = !!bAmmo && !!G.ammoCount && G.ammoCount(bAmmo) < 1;",
+     "replace": "const dry = false;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sling-no-stones.js"
+    }
+   ]
   }
  ]
 }

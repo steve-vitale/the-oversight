@@ -348,6 +348,10 @@
       if (((s.equipped || {})[slot] || {}).itemId === it.itemId) return; // like for like: nothing changes
       const stow = slot === 'ranged' && !!(s.equipped || {}).melee;
       if (handAfter(slot, it.itemId, stow) === handNow()) return;
+      // No ammo, no press (w6's finding 2026-12-22): the row says so in
+      // the fight's words (fightChoices.js swap) and cannot be pressed.
+      const ammo = idef.weapon.ammo;
+      if (ammo && G.ammoCount && G.ammoCount(ammo) < 1) { out.push({ id: 'ready:' + i + ':' + slot + (stow ? ':stow' : ''), label: 'Ready the ' + String(idef.name).toLowerCase(), promise: 'No ' + ammo + ' for it.', ok: false }); return; }
       const away = stow ? '; the ' + String(s.equipped.melee.name || 'weapon in hand').toLowerCase() + ' to your pack.' : (rng === 1 ? ' pace.' : ' paces.');
       out.push({ id: 'ready:' + i + ':' + slot + (stow ? ':stow' : ''), label: 'Ready the ' + String(idef.name).toLowerCase(), promise: 'Reaches ' + rng + (stow ? ' paces' : '') + away });
     });
@@ -380,7 +384,9 @@
       if (eq.melee && eq.ranged && curM !== 'bow' && fits('bow')) {
         const bdef = (G.data.items || []).find(x => x.id === eq.ranged.itemId);
         const rng = (bdef && bdef.weapon && bdef.weapon.range) || 3;
-        if (rng > curR) out.push({ id: 'unready:melee', label: 'Hunt with the ' + String((bdef && bdef.name) || 'bow').toLowerCase(), promise: 'Reaches ' + rng + ' paces; the ' + String(eq.melee.name || 'weapon in hand').toLowerCase() + ' to your pack.' });
+        const bAmmo = bdef && bdef.weapon && bdef.weapon.ammo;
+        const dry = !!bAmmo && !!G.ammoCount && G.ammoCount(bAmmo) < 1;
+        if (rng > curR) out.push(Object.assign({ id: 'unready:melee', label: 'Hunt with the ' + String((bdef && bdef.name) || 'bow').toLowerCase(), promise: dry ? 'No ' + bAmmo + ' for it.' : 'Reaches ' + rng + ' paces; the ' + String(eq.melee.name || 'weapon in hand').toLowerCase() + ' to your pack.' }, dry ? { ok: false } : {}));
       }
     } catch (e) { warn('ranged slot', e); }
     return out;
@@ -755,6 +761,7 @@
     if (busy()) return { ok: false, why: 'not now' };
     const ch = findChoice(id);
     if (!ch) return { ok: false, why: 'not offered' };
+    if (ch.ok === false) return { ok: false, why: ch.promise };
     const [head, rest, slot, also] = id.split(':');
     const xy = (rest || '').split(',').map(Number);
     try {
