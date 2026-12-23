@@ -5,12 +5,12 @@
 //   - magicTarget(who, target, base) -> a number after the magic that person holds (the player: modTarget; a villager: their abilities and synergies)
 //   - magicBy(who, target) -> the held abilities and synergies that move that number
 //   - magicDid(who, target, data) -> puts on record that a villager's cards changed something
-//   - magicBody(who, need) -> what a villager must eat today, with the price of their magic
 //   - magicPrice(who) -> kcal a day that person's magic eats (abilities.json metabolic.daily, every held ability, one rule)
 //   - magicWork(who, role) -> {mult, gift}: what magic does to a day of gathering, hunting or fishing
 //   - magicWorkDone(who, role, kcal, magic) -> what it added, on record and now and then felt
 //   - magicLean(who, role) -> how far a gift tips someone toward a kind of food work
 //   - magicWater() -> {rain, cleaned}: rain caught and water cleaned at Haven's cistern this morning
+//   - magicBody(who, need, away) -> what a villager must eat today after their magic and its price
 // consumes:
 //   - Game.data.abilities, Game.data.synergies, Game.data.plants
 //   - state.village.npcAbilities, npcSynergies, npcReserve, water, away, party, roster, state.weather
@@ -91,7 +91,6 @@
         return held(this, who).reduce((n, c) => n + (Number((c.metabolic || {}).daily) || 0), 0);
       } catch (e) { warn('magicPrice', e); return 0; }
     },
-    magicBody(who, need) { return Math.round(need + this.magicPrice(who)); },
     // ---------- food work and water ----------
     magicWork(who, role) {
       const out = { mult: 1, gift: 0 };
@@ -142,6 +141,49 @@
         }
       } catch (e) { warn('magicWater', e); }
       return out;
+    },
+    // ---------- the body ----------
+    magicBody(who, need, away) {
+      try {
+        if (isPlayer(this, who)) return need;
+        const v = this.state.village || {};
+        let n = need;
+        if (this.state.weather === 'cold') {
+          const c = Math.round(n * this.magicTarget(who, 'body.cold_need', 1));
+          if (c < n) { this.magicDid(who, 'body.cold_need', { kcal: n - c }); n = c; }
+        }
+        // three of the day's four parts are daylight (game.js advance)
+        const sun = Math.min(n, 3 * this.magicTarget(who, 'body.sun_kcal', 0));
+        if (sun > 0) {
+          n -= sun; this.magicDid(who, 'body.sun_kcal', { kcal: sun });
+          this.skillFelt('magic_sun', `${nameOf(this, who)} sat out in the sun through the meal and never came in for the bowl. "I've eaten," they say.`);
+        }
+        n += this.magicPrice(who);
+        // THE BANK (food.bank_mult, food.eat_target_mult, as the player's
+        // bankMult): with the stores full they eat ahead; with the stores
+        // thin they live on it and leave the bins to the others.
+        const R = v.npcReserve = v.npcReserve || {}, have = R[who] || 0;
+        const bank = this.magicTarget(who, 'food.bank_mult', 1) * this.magicTarget(who, 'food.eat_target_mult', 1);
+        if (bank > 1 || have > 0) {
+          const short = this.havenFoodNeed ? this.havenFoodNeed() : 0;
+          const cap = (bank - 1) * need;
+          if (have > 0 && short >= 0.5) {
+            const drew = Math.min(have, Math.round(n));
+            R[who] = have - drew; n -= drew;
+            this.magicDid(who, 'food.bank_mult', { kcal: drew }); this.magicDid(who, 'food.eat_target_mult', { kcal: drew });
+            if (drew > 400) this.skillFelt('magic_bank', `${nameOf(this, who)} pushes the bowl back across the table. "Give it to someone who needs it. I'm still full from last week."`);
+          } else if (!away && short <= 0 && have < cap) {
+            const add = Math.min(cap - have, need);
+            R[who] = have + add; n += add;
+          }
+        }
+        return Math.max(1, Math.round(n));
+      } catch (e) { warn('magicBody', e); return need; }
+    },
+    magicHeal(who, hp) {
+      const r = Math.round(this.magicTarget(who, 'healing.amount', hp));
+      if (r > hp) this.magicDid(who, 'healing.amount', { hp: r - hp });
+      return r;
     },
   };
   Object.assign(Game, methods);

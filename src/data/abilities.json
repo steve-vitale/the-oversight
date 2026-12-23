@@ -703,7 +703,13 @@
     "unlock": {
       "type": "system_offer"
     },
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "body.sun_kcal",
+        "op": "add",
+        "value": 100
+      }
+    ],
     "metabolic": {
       "daily": 150
     },
@@ -1403,7 +1409,13 @@
     "unlock": {
       "type": "system_offer"
     },
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "body.cold_need",
+        "op": "multiply",
+        "value": 0.8
+      }
+    ],
     "metabolic": {
       "daily": 25
     },

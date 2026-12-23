@@ -143,6 +143,8 @@
   const NPC_PASSIVE_TARGETS = ['combat.strike_damage', 'combat.dodge_chance', 'armor.flat',
     // villager-magic.js: food work and water
     'forage.yield', 'forage.gift_chance', 'hunt.find_chance', 'hunt.success', 'fishing.yield', 'luck.global', 'water.rain_catch', 'water.purify',
+    // the body and healing
+    'body.sun_kcal', 'body.cold_need', 'food.bank_mult', 'food.eat_target_mult', 'healing.amount',
   ];
   function npcVerbKnown(verb) {
     try { const GP = (globalThis.Scattering || {}).Godpath; return !!(GP && GP.VERBS && GP.VERBS[verb]); }

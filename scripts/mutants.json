@@ -19650,6 +19650,19 @@
      "cmd": "scripts/godpath/test-villager-magic.js"
     }
    ]
+  },
+  {
+   "id": "magic-heal-unread",
+   "area": "abilities",
+   "why": "A healer's gift closes more of the hurt. Returning the bare patch leaves the_touch doing nothing; test-villager-magic.js must see it.",
+   "file": "src/js/villager-learning.js",
+   "find": "this.magicHeal ? this.magicHeal(vid, patch) : patch",
+   "replace": "patch",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
   }
  ]
 }

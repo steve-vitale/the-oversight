@@ -8917,7 +8917,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!worst) return null;
       const healer = caregiverId === this.villagerId ? 'You' : this.displayName(caregiverId);
       s.healerRoundsDay = s.day;
-      v.health[worst] = Math.min(100, worstHp + 15);
+      v.health[worst] = Math.min(100, worstHp + (this.magicHeal ? this.magicHeal(caregiverId, 15) : 15));
       try {
         const caregiver = caregiverId;
         this.noteCareRescue && this.noteCareRescue(caregiver, worst, worstHp, v.health[worst], 100, 'healer_rounds', place === 'haven' ? 'haven' : 'camp');
@@ -31274,9 +31274,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // photosynthesis: gain 100 kcal in sunlight. Day parts are day; night is night.
       // (You're becoming a plant. The metabolic cost already took its cut.)
       // HONESTY: the bank cap applies — sunlight doesn't overfill the bar.
-      if (this.hasAbility('photosynthesis') && this.dayPart < 3) {
-        this.state.scholar.kcal = this.bellyAfter(this.state.scholar.kcal + 100);
-        this.say('Sunlight on your skin. You drink it. +100 kcal. (photosynthesis)');
+      const _sunK = this.dayPart < 3 ? Math.round(this.modTarget('body.sun_kcal', 0)) : 0;
+      if (_sunK > 0) {
+        this.state.scholar.kcal = this.bellyAfter(this.state.scholar.kcal + _sunK);
+        this.say(`Sunlight on your skin. You drink it. +${_sunK} kcal. (photosynthesis)`);
       }
       // FUSION REACTOR (Steve 2026-10-12): fallback offer tick — if a pellet
       // arrived by any path other than alienLootGrant, the System still notices.
@@ -36737,9 +36738,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         } else this.say('Rain. Steady, cold, honest rain.');
       } else if (this.state.weather === 'cold') {
         this.say('A cold snap. Breath smokes. The woods go quiet.');
-        if (this.hasAbility('cold_blooded')) {
+        const _coldBack = Math.round(2200 * (1 - this.modTarget('body.cold_need', 1)));
+        if (_coldBack > 0) {
           // HONESTY: the bank cap applies to refunds too.
-          scholar.kcal = this.bellyAfter(scholar.kcal + 440); // 20% of the 2200 daily need, returned
+          scholar.kcal = this.bellyAfter(scholar.kcal + _coldBack); // 20% of the 2200 daily need, returned
           this.say('Cold-blooded: your body budgets like an accountant. (-20% food need today)');
         }
       }
