@@ -122,6 +122,15 @@
     return { main, end, run, rest };
   }
 
+  // Where the label row ends, in the scene's own units (H tall, drawn 390
+  // wide and cut from the top): the creature's head stays below it.
+  function clearOf(H) {
+    const w = Math.min(480, window.innerWidth || 390), h = window.innerHeight || 844;
+    const art = h <= 760 ? Math.max(150, h * 0.25) : Math.max(180, Math.min(280, h * 0.32));
+    const k = Math.max(w / 390, art / H);
+    return H - art / k + 50 / k;
+  }
+
   function render(root, st, PL) {
     const g = G();
     const f = g.tbfight;
@@ -132,7 +141,7 @@
     const t = g.tileAt(x, y) || {};
     const name = g.journeyPlaceName ? g.journeyPlaceName(x, y) : 'Here';
     const foe = sc.foes.slice().sort((a, b) => a.dist - b.dist)[0];
-    const svg = PL && PL.sceneSVG ? PL.sceneSVG(t.type || 'forest_floor', g.dayPart || 0, x, y, { label: name, creature: foe ? creatureOf(g, foe) : null }) : '';
+    const svg = PL && PL.sceneSVG ? PL.sceneSVG(t.type || 'forest_floor', g.dayPart || 0, x, y, { label: name, clear: clearOf(300), creature: foe ? creatureOf(g, foe) : null }) : '';
     const you = sc.you || {};
     const hp = pct(you.hp, you.maxHp);
     const sts = g.status ? g.status() : {};
@@ -198,6 +207,8 @@
     css.textContent = `
       .pl-fc .pl-fc-art{height:32vh;min-height:180px;max-height:280px}
       @media (max-height:760px){.pl-fc .pl-fc-art{height:25vh;min-height:150px}.pl-fc .pl-title h1{font-size:26px;margin:2px 0}}
+      /* no menu button here, so the labels sit at the scene's top edge, above the creature (736: they covered its head) */
+      .pl-fc .pl-pills{top:calc(12px + env(safe-area-inset-top))}
       .pl-fc .pl-fc-bar{display:inline-block;vertical-align:middle;width:54px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;margin-left:4px}
       .pl-fc .pl-fc-bar b{display:block;height:100%;background:#E2574C}
       .pl-fc .pl-fc-look{font-style:normal;opacity:.9}
