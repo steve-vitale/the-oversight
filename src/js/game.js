@@ -11337,7 +11337,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // enforced inside depleteRandomTile (turf filter).
       const dealMult = (village.commons && village.commons.deal === 'tribute')
         ? (village.commons.depleteMult || 0.5) : 1;
-      this.depleteRandomTile(Math.max(1, Math.round(Math.ceil(visibleKcal / 200) * dealMult)), village.x, village.y, { byVillage: village });
+      // RIVALS (2026-12-22): a day their own people already worked on their
+      // ground (rivalsDaily) is not stripped twice; the draws above stay.
+      const rivalsWorked = !!(this.rivalsWorked && this.rivalsWorked(village));
+      if (!rivalsWorked) this.depleteRandomTile(Math.max(1, Math.round(Math.ceil(visibleKcal / 200) * dealMult)), village.x, village.y, { byVillage: village });
       // eat: 2000 per person
       village.pantryKcal -= need;
       // villages eat and share surplus — they don't hoard. 4 days' buffer, max.
@@ -11400,7 +11403,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // knowledge grows: they learn what they forage. SLOWLY, like real people.
       // each day, small chance to deepen knowledge of a plant from their profile.
-      if (Math.random() < 0.3) {
+      // RIVALS: on a day their people worked, they learned by Haven's rules
+      // (three looks) in rivalsDaily; no second, random lesson.
+      if (Math.random() < 0.3 && !rivalsWorked) {
         this.villageLearn(village);
       }
       village.day++;

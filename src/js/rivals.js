@@ -26,6 +26,12 @@
 //   - rivalDemands() -> [{villageId, name, kcal, day, until}]: tribute a rival is asking of Haven (the tribute ask)
 //   - answerRivalDemand(villageId, how) -> {ok, why}: pay | refuse
 //   - rivalCreditFight(ov, personId, deed): a rival's person fought (raid defence, strikes); same fight deeds as Haven's
+//   - _rivalGround(ov, r, work, day): their foragers strip their ground, their hunters take real game, what they work they learn
+//   - _rivalProfile(ov) -> knowledgeProfile: what they know (made as the catch-up sim makes it)
+//   - _rivalGroundTypes(ov) -> {tileType: true}: the ground they work
+//   - _rivalHunt(ov) -> species id | null: one animal taken from the nearest tile of their ground with prey
+//   - rivalsWorked(ov) -> bool: the catch-up sim's day is one their people already worked (strip and learn nothing more)
+//   - _rivalCourts(ovs, day): a cooperative rival above Haven wins Haven's ally whose regard for Haven has fallen
 // rules:
 //   - parity: a rival's people earn the same deeds at the same rates and caps as Haven's; the ladder thresholds and cap are Haven's own
 //   - no_roll: what each person does is their temperament, their village's hunger and its road
@@ -119,6 +125,134 @@
         }
       } catch (e) { warn('pacts links', e); }
       return n;
+    },
+
+    // THEIR GROUND, WORKED (Steve 2026-12-18: "Ground is contested"; the
+    // lead 2026-12-21: rivals' knowledge grows daily from what their own
+    // people do on their own ground, by Haven's rules). Their foragers strip
+    // the land as Haven's do (forageStock a forager-day, through the same
+    // depleteRandomTile that keeps commons deals and strain); their hunters
+    // take a real animal from the nearest tile of their ground that has
+    // prey (as villagerHuntResolve takes Haven's); what they forage and
+    // find they look at, and three looks at a plant learn it (Haven's field
+    // notes); an animal they hunt they know. The days they work here, the
+    // catch-up sim neither strips nor learns again (rivalsWorked).
+    _rivalGround(ov, r, work, d) {
+      const C = cfg();
+      if (r.workedFrom == null) r.workedFrom = d;
+      const prof = this._rivalProfile(ov);
+      if (work.foraging > 0) {
+        const mult = (ov.commons && ov.commons.deal === 'tribute') ? num(ov.commons.depleteMult, 0.5) : 1;
+        const n = Math.max(1, Math.round(work.foraging * num(C.forageStock, 3) * mult));
+        try { this.depleteRandomTile(n, ov.x, ov.y, { byVillage: ov }); r.stripped = (r.stripped || 0) + n; } catch (e) { warn('forage ground', e); }
+      }
+      for (let i = 0; i < work.hunting; i++) {
+        const got = this._rivalHunt(ov);
+        if (!got) break;
+        r.hunted = (r.hunted || 0) + 1;
+        if (prof) {
+          prof.animals = prof.animals || {};
+          if (!prof.animals[got]) prof.animals[got] = { level: 1, learnedDay: d };
+        }
+      }
+      if (prof && work.looks > 0) {
+        const ground = this._rivalGroundTypes(ov);
+        const plants = (this.data.plants || []).filter(p => !(prof.plants || {})[p.id] && (p.tileAffinity || []).some(t => ground[t]));
+        r.looks = r.looks || {};
+        for (let i = 0; i < work.looks && plants.length; i++) {
+          // A mind finishes what it starts: the plant under observation first.
+          let pl = plants.find(p => r.looks[p.id]) || plants[0];
+          r.looks[pl.id] = (r.looks[pl.id] || 0) + 1;
+          if (r.looks[pl.id] >= num(C.looksToLearn, 3)) {
+            delete r.looks[pl.id];
+            prof.plants = prof.plants || {};
+            prof.plants[pl.id] = { level: 1, learnedDay: d };
+            ov.codex = ov.codex || { plants: {} };
+            ov.codex.plants = ov.codex.plants || {};
+            ov.codex.plants[pl.id] = { level: 1, identifiedDay: d };
+            plants.splice(plants.indexOf(pl), 1);
+            r.learned = (r.learned || 0) + 1;
+          }
+        }
+      }
+    },
+    _rivalProfile(ov) {
+      if (!ov.knowledgeProfile && typeof this.genVillageKnowledgeProfile === 'function') {
+        try { ov.knowledgeProfile = this.genVillageKnowledgeProfile(ov); } catch (e) { warn('profile', e); }
+      }
+      const prof = ov.knowledgeProfile || null;
+      if (prof && !prof.plants) prof.plants = {};
+      return prof;
+    },
+    _rivalGroundTypes(ov) {
+      const out = {};
+      const reach = num(cfg().groundReach, 2);
+      for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+        const t = this.tileAt ? this.tileAt((ov.x | 0) + dx, (ov.y | 0) + dy) : null;
+        if (t && t.type) out[t.type] = true;
+      }
+      return out;
+    },
+    // The nearest tile of their ground with prey (not water-only fish), its
+    // most plentiful kind (by id on a tie). One animal is gone.
+    _rivalHunt(ov) {
+      const reach = num(cfg().groundReach, 2);
+      let best = null;
+      for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+        const x = (ov.x | 0) + dx, y = (ov.y | 0) + dy;
+        const t = this.tileAt ? this.tileAt(x, y) : null;
+        if (!t || t.type === 'haven') continue;
+        let wl = t.wildlife;
+        if (!wl && this.backfillWildlife) { try { wl = this.backfillWildlife(t, x, y); } catch (e) { warn('backfill', e); } }
+        if (!wl) continue;
+        const prey = Object.keys(wl).filter(id => (wl[id] || 0) > 0 && !/chub|bluegill|minnow|crayfish|frog|turtle/i.test(id));
+        if (!prey.length) continue;
+        const dist = Math.max(Math.abs(dx), Math.abs(dy));
+        if (!best || dist < best.dist || (dist === best.dist && (y < best.y || (y === best.y && x < best.x)))) best = { wl, prey, dist, x, y };
+      }
+      if (!best) return null;
+      const sid = best.prey.slice().sort((a, b) => (best.wl[b] - best.wl[a]) || (a < b ? -1 : 1))[0];
+      best.wl[sid] = Math.max(0, (best.wl[sid] || 0) - 1);
+      return sid;
+    },
+    // rivalsWorked(ov): the catch-up sim's day (ov.day) is one the rival's
+    // people already worked (rivalsDaily): it strips and learns nothing more.
+    rivalsWorked(ov) {
+      const r = this.state.rivals && this.state.rivals.v && this.state.rivals.v[ov && ov.id];
+      return !!(r && r.workedFrom != null && (ov.day | 0) >= r.workedFrom);
+    },
+
+    // COURTING HAVEN'S ALLIES (Steve 2026-12-18: "court your allies"), only
+    // through what is already there: a rival on the road of cooperation,
+    // ranked above Haven, that knows one of Haven's allies whose regard for
+    // Haven has fallen under courtOpinion, wins it: the ally leaves Haven's
+    // alliance and allies with the rival. Haven keeps its allies by keeping
+    // them well disposed (gifts, aid, trade: what already moves opinion).
+    _rivalCourts(ovs, d) {
+      const C = cfg(), R = this.rivalsState();
+      let havenPeak = 0;
+      try { havenPeak = this.ladderPeakStage ? (this.ladderPeakStage() | 0) : 0; } catch (e) { warn('court peak', e); }
+      const ms = this.mshipState ? this.mshipState() : null;
+      if (!ms || !(ms.allies || []).length) return;
+      for (const ov of ovs) {
+        const r = this._rivalOf(ov);
+        if (r.road !== 'cooperation') continue;
+        if (this.rivalLadder(ov).stage <= havenPeak) continue;
+        for (const o of ovs) {
+          if (o === ov || (ms.allies || []).indexOf(o.id) < 0) continue;
+          if (num(o.opinion, 0) >= num(C.courtOpinion, 20)) continue;
+          let knows = false;
+          try { knows = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, o.id)); } catch (e) { warn('court knows', e); }
+          if (!knows) continue;
+          ms.allies = ms.allies.filter(id => id !== o.id);
+          o.allies = (o.allies || []).filter(id => id !== 'haven');
+          if (o.allies.indexOf(ov.id) < 0) o.allies.push(ov.id);
+          ov.allies = ov.allies || [];
+          if (ov.allies.indexOf(o.id) < 0) ov.allies.push(o.id);
+          R.log.push({ day: d, kind: 'courted', village: o.id, by: ov.id, opinion: Math.round(num(o.opinion, 0)) });
+          try { this.sayHavenNews(`${o.name} has left Haven's alliance for ${ov.name}'s. They thought too little of Haven to stay.`, 'rival'); } catch (e) { warn('court news', e); }
+        }
+      }
     },
 
     rivalCreditFight(ov, pid, deed) {
@@ -243,6 +377,7 @@
           // THEIR DAY'S WORK: one deed each, the deed's own XP, at most its
           // per-day cap (the same caps as Haven's people, tracks.json).
           const per = num(C.deedsPerDay, 1);
+          const work = { foraging: 0, hunting: 0, looks: 0 };
           for (const p of adults(ov)) {
             const deed = this.rivalWork(ov, p, r.road);
             const dd = D[deed];
@@ -251,11 +386,17 @@
             const x = r.xp[p.id] = r.xp[p.id] || {};
             x[dd.track] = (x[dd.track] || 0) + times * num(dd.n, 1);
             if (deed === 'discovery') r.disc = (r.disc || 0) + times;
+            if (deed === 'foraging') work.foraging += times;
+            if (deed === 'hunting') work.hunting += times;
+            if (deed === 'foraging' || deed === 'discovery') work.looks += times;
           }
+          // THEIR GROUND (contested): the work is done on real tiles.
+          this._rivalGround(ov, r, work, d);
           this._rivalRank(ov, r, d);
         } catch (e) { warn('daily ' + (ov && ov.id), e); }
       }
       try { this._rivalYokes(ovs, d); } catch (e) { warn('yokes', e); }
+      try { this._rivalCourts(ovs, d); } catch (e) { warn('courts', e); }
       // An unanswered demand lapses into a refusal.
       for (const id of Object.keys(R.demands)) {
         const q = R.demands[id];

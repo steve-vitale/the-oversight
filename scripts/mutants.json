@@ -17070,6 +17070,253 @@
      "cmd": "scripts/godpath/test-rivals.js"
     }
    ]
+  },
+  {
+   "id": "rivals-ground-learn-at-once",
+   "area": "brain",
+   "why": "a rival learns a plant at its first look, not Haven's three",
+   "file": "src/js/rivals.js",
+   "find": "if (r.looks[pl.id] >= num(C.looksToLearn, 3)) {",
+   "replace": "if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-ground-learn-nothing",
+   "area": "brain",
+   "why": "a rival's looks never become knowledge",
+   "file": "src/js/rivals.js",
+   "find": "            prof.plants[pl.id] = { level: 1, learnedDay: d };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-ground-learns-foreign",
+   "area": "brain",
+   "why": "a rival learns plants that do not grow on its ground",
+   "file": "src/js/rivals.js",
+   "find": "(p.tileAffinity || []).some(t => ground[t]));",
+   "replace": "true);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-cooks-look",
+   "area": "brain",
+   "why": "a rival learns plants from cooking, not only from foraging and finding",
+   "file": "src/js/rivals.js",
+   "find": "if (deed === 'foraging' || deed === 'discovery') work.looks += times;",
+   "replace": "work.looks += times;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-ground-unstripped",
+   "area": "food",
+   "why": "a rival's foragers take nothing from the ground they work",
+   "file": "src/js/rivals.js",
+   "find": "this.depleteRandomTile(n, ov.x, ov.y, { byVillage: ov }); r.stripped",
+   "replace": "void n; r.stripped",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-strip-ignores-tribute",
+   "area": "food",
+   "why": "a commons tribute deal no longer halves a rival's take",
+   "file": "src/js/rivals.js",
+   "find": "const mult = (ov.commons && ov.commons.deal === 'tribute') ? num(ov.commons.depleteMult, 0.5) : 1;",
+   "replace": "const mult = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-rivals-hunt-takes-nothing",
+   "area": "prey",
+   "why": "a rival's hunter takes no animal from the land",
+   "file": "src/js/rivals.js",
+   "find": "      best.wl[sid] = Math.max(0, (best.wl[sid] || 0) - 1);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-rivals-hunt-takes-fish",
+   "area": "prey",
+   "why": "a rival's hunter takes fish as game",
+   "file": "src/js/rivals.js",
+   "find": "&& !/chub|bluegill|minnow|crayfish|frog|turtle/i.test(id));",
+   "replace": ");",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-rivals-hunt-farthest",
+   "area": "prey",
+   "why": "a rival's hunter passes the near prey for the farthest",
+   "file": "src/js/rivals.js",
+   "find": "if (!best || dist < best.dist ||",
+   "replace": "if (!best || dist > best.dist ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-hunted-unknown",
+   "area": "brain",
+   "why": "a rival does not know the animal it hunted",
+   "file": "src/js/rivals.js",
+   "find": "          if (!prof.animals[got]) prof.animals[got] = { level: 1, learnedDay: d };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-catchup-strips-twice",
+   "area": "food",
+   "why": "the catch-up sim strips a day the rival's people already worked",
+   "file": "src/js/game.js",
+   "find": "      if (!rivalsWorked) this.depleteRandomTile(",
+   "replace": "      this.depleteRandomTile(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-catchup-learns-twice",
+   "area": "brain",
+   "why": "the catch-up sim rolls a random lesson on a day the rival already learned by work",
+   "file": "src/js/game.js",
+   "find": "if (Math.random() < 0.3 && !rivalsWorked) {",
+   "replace": "if (Math.random() < 0.3) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-catchup-skips-all",
+   "area": "food",
+   "why": "the catch-up sim skips days no rival worked",
+   "file": "src/js/game.js",
+   "find": "const rivalsWorked = !!(this.rivalsWorked && this.rivalsWorked(village));",
+   "replace": "const rivalsWorked = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-fond-allies",
+   "area": "brain",
+   "why": "a rival wins an ally still fond of Haven",
+   "file": "src/js/rivals.js",
+   "find": "          if (num(o.opinion, 0) >= num(C.courtOpinion, 20)) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-any-road",
+   "area": "brain",
+   "why": "a dominating rival courts Haven's allies",
+   "file": "src/js/rivals.js",
+   "find": "        if (r.road !== 'cooperation') continue;\n        if (this.rivalLadder(ov).stage <= havenPeak) continue;",
+   "replace": "        if (this.rivalLadder(ov).stage <= havenPeak) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-below-haven",
+   "area": "brain",
+   "why": "a rival ranked no higher than Haven courts its allies",
+   "file": "src/js/rivals.js",
+   "find": "        if (this.rivalLadder(ov).stage <= havenPeak) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-strangers",
+   "area": "brain",
+   "why": "a rival courts an ally it does not know",
+   "file": "src/js/rivals.js",
+   "find": "          if (!knows) continue;\n          ms.allies",
+   "replace": "          ms.allies",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-keeps-haven",
+   "area": "brain",
+   "why": "a courted ally stays in Haven's alliance too",
+   "file": "src/js/rivals.js",
+   "find": "          ms.allies = ms.allies.filter(id => id !== o.id);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-never-court",
+   "area": "brain",
+   "why": "the rivals' day never courts anyone",
+   "file": "src/js/rivals.js",
+   "find": "      try { this._rivalCourts(ovs, d); } catch (e) { warn('courts', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
   }
  ]
 }
