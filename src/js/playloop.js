@@ -5,7 +5,7 @@
 //   One phone screen per moment of the day, drawn from the live game:
 //   dawn (the real map, choose what the day is for), a place on the route
 //   (a painted scene, what you know of it, the real actions there), evening
-//   at Haven (one decision at a time) and night (what the day made of you).
+//   at Haven (the fire: one line per village, the stores one line) and night (what the day made of you).
 //   DOM only: in node it does nothing. The engine is journeys.js.
 // provides:
 //   - Scattering.PlayLoop.takes(st, ctx) -> true when the play loop owns the screen (a fight only when playloop-fight.js draws it; not mid-conversation, not in a tent, not in classic view)
@@ -14,6 +14,7 @@
 //   - Scattering.PlayLoop.afterClassic(): shows the "Back to the day" pill when the classic view is open by choice
 // rules:
 //   - one_screen: board, current message and the actions stay on one phone screen; only opened lists scroll (DIRECTIVES, PHONE-FRAME)
+//   - evening_fire: one line per village the player knows, Haven's stores one line, an ask a line, Haven's people one line (a villager's word on their own road on their row), the titan, the Table, the show, the relay and the work around Haven a line each; a line opens alone, at rest the list fits (asks share a line, then the quietest villages fold) (code: fireLines, fitFire; Game.havenFireLines)
 //   - real_engine: every action runs the game's own function (journeyLeg, the area's cellActions through app.js doContextAction, contestChoose, startCombat, sleep)
 //   - doesnt_show: risk and plants show only what the player could know; growth is felt at night (intuitions.js), never named or counted (Steve 2026-12-14)
 //   - one_place: a monster on the place is met in the place screen, its distance and attention drawn in the scene and the moves (standoff.js) offered as choices; the grid comes back only for the fight itself, from where you stood (Steve 2026-12-15: "not two games glued together")
@@ -21,7 +22,7 @@
 // consumes:
 //   - Game.journeyKinds/journeyStart/journeyLeg/journeyHeadHome/journeyEnd/journeyAtHome/journeyPlaceName/placeRecord/placeRisk/areaActions/areaPrepare/placeSkillActions/placeSkillDo (journeys.js)
 //   - Game.status, tileAt, mapSeen, nodeEpithet, playerMonster, monsterDisplayName, contestChoose, startCombat, sleep, godpathLean, godpathData, playerTracks, whereLine
-//   - Scattering.PlayLoopRoads.nightSec/eveningLine (playloop-roads.js): villagers' own roads at the fire and the evening (C6)
+//   - Scattering.PlayLoopRoads.nightSec, Game.villagerRoadsTonight, Game.havenFireLines (playloop-roads.js): villagers' own roads at the fire and the evening (C6)
 //   - Scattering.ui (app.js): rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings
 (function () {
   'use strict';
@@ -757,7 +758,7 @@
     const list = ui.gardenMore ? ordered : ordered.slice(0, 2);
     return list.map(c => `<button type="button" class="pl-choice${c.ok ? '' : ' dim'}" data-pl-garden="${c.id}"${c.ok ? '' : ' disabled'}><span>${esc(c.label)}</span>${c.reason || c.note ? `<small>${esc([c.note, c.reason].filter(Boolean).join('. '))}</small>` : ''}</button>`);
   }
-  function gardenCard() {
+  function gardenCard(force) {
     const g = G();
     try {
       const gc = g.gardenChoices ? g.gardenChoices() : null;
@@ -771,7 +772,7 @@
       // and seed worth sowing (gardenChoices raise). A plain bed that would
       // give little waits for the Garden action.
       const needs = gc.raise;
-      if (!ui.garden && !outside && !needs) return '';
+      if (!ui.garden && !outside && !needs && !force) return '';
       const gs = gc.status;
       const head = `${gs.count}/${gs.capacity} beds${gs.ripe ? ` · ${gs.ripe} ripe` : ''}${gs.empty ? ` · ${gs.empty} empty` : ''}${gs.dead ? ` · ${gs.dead} dead` : ''}`;
       const btns = ui.gardenSow
@@ -817,73 +818,204 @@
     } catch (e) { console.warn('[playloop] trader', e); return ''; }
   }
   // A villager's own road, in their words (C6, playloop-roads.js).
-  function roadsLine() { const R = S.PlayLoopRoads; return R ? R.eveningLine(G(), esc) : ''; }
+  // ---------- evening at Haven: the fire (w10 2026-12-23) ----------
+  // One line per village the player knows, Haven's stores as one line, an
+  // ask a line, Haven's people a line (each person's word on their own road
+  // on their row), the run's standing rows (the titan, the Table, the show,
+  // the relay) a line each, the work around Haven a line. Tapping a line
+  // opens its choices under it and closes any other; at rest the list fits
+  // one phone screen, and an opened list scrolls in its own box
+  // (docs/prototypes/evening-fire, Steve 2026-12-23: "Address all gaps.
+  // Make and proceed with recommendations based on specs given.").
+  // Every choice is the same engine call as before: the same buttons and
+  // data attributes, wired by the same handlers.
+  const fire = {
+    open: null,     // the line open, by id
+    expand: null,   // a fold open ('more-v' or 'quiet')
+    cap: 99,        // villages that want something, shown before the rest fold
+    merged: false,  // Haven's asks share one line ("Tonight · n waiting")
+    day: null,      // the evening these were set for
+    art: null,      // the scene's height at rest, measured
+  };
+  const nights = d => d == null ? '' : d < 1 ? 'under a night' : Math.floor(d) === 1 ? '1 night' : Math.floor(d) + ' nights';
+  function fireLine(l, on) {
+    return `<button type="button" class="pf-line${on ? ' on' : ''}" data-pl-line="${esc(l.id)}"${l.inFold ? ' data-pl-infold="1"' : ''}><b>${esc(l.name)}</b><i>${esc(l.words || '')}</i>${l.want ? `<em class="${l.hot ? 'hot' : ''}">${esc(l.want)}</em>` : '<em></em>'}</button>`;
+  }
+  function firePanel(id, html) { return `<div class="pf-panel" data-pl-panel="${esc(id)}">${html}</div>`; }
+  function fireLines(st) {
+    const g = G(), H = PLH();
+    if (fire.day !== st.day) Object.assign(fire, { day: st.day, open: null, expand: null, cap: 99, merged: false });
+    if (H) H.dayCheck();
+    const out = [];
+    // The evening's own news (the lines since the last press): a line that
+    // names a village is that village's; the rest is Haven's line on top.
+    const walkLine = t => /^Travel \d+ tiles? to /.test(String(t || ''));
+    const items = recentLines().slice(-3).filter(l => !walkLine(l.text));
+    let fl = { villages: [], asks: [], haven: { stores: [], fire: [], table: [], titan: [], show: [], relay: [] }, news: [] };
+    try { fl = g.havenFireLines({ news: items.map(it => it.text) }); } catch (e) { console.warn('[playloop] fire lines', e); }
+    const havenItems = items.filter(it => fl.news.indexOf(String(it.text)) >= 0);
+    const villageItems = items.filter(it => fl.news.indexOf(String(it.text)) < 0);
+    const said = {};
+    for (const it of villageItems) said[it.text] = showLines([it], 'haven') || it.text;
+    const news = (!walkLine(ui.msg) && ui.msg) || (havenItems.length ? showLines(havenItems, 'haven') : '');
+    // What the game waits on comes first, open (a contest, trouble at the gate, the river trader).
+    const dec = decisionCard(), tr = dec ? '' : troubleCard(), trader = dec || tr ? '' : traderCard(st);
+    const pending = dec || tr || trader;
+    if (pending) out.push({ id: 'pending', name: dec ? 'A decision' : tr ? 'Trouble' : 'At the gate', words: dec ? 'Waiting on you' : tr ? 'It is not going around' : 'A trader, here till dusk', want: 'Now', hot: !!tr, pinned: true, panel: () => pending });
+    // Haven's stores, one line: nights of food, and the one thing running shortest.
+    let sd = null;
+    try { sd = g.havenStoresDays ? g.havenStoresDays() : null; } catch (e) { console.warn('[playloop] stores days', e); }
+    let counter = null;
+    try { counter = g.counterOptions ? g.counterOptions() : null; } catch (e) { console.warn('[playloop] counter', e); }
+    const onCounter = counter && counter.item ? 1 + Math.max(0, counter.more || 0) : 0;
+    const short = [['Water', sd && sd.water], ['Wood', sd && sd.wood], ['Food', st.pantryDays]].filter(x => x[1] != null).sort((a, b) => a[1] - b[1])[0];
+    const outside = !!ui.gardenOut && !g.state.scholar.insideHaven;
+    const people0 = st.rosterCount || ((g.state.village || {}).roster || []).length;
+    // What the stores want tonight: running out first, then the garden's own
+    // decision (ripe, a dead bed, weeds), then running short, then plenty to feed.
+    let gardenRaise = false, feedable = false;
+    try { const gc = g.gardenChoices ? g.gardenChoices() : null; gardenRaise = !!(gc && gc.raise); } catch (e) { console.warn('[playloop] garden raise', e); }
+    try { feedable = !!(S.PlayloopFeed && S.PlayloopFeed.row()); } catch (e) { console.warn('[playloop] feed row', e); }
+    const storesWant = short && short[1] < 1 ? `${short[0]}: ${nights(short[1])}` : gardenRaise ? 'The garden' : short && short[1] < 3 ? `${short[0]}: ${nights(short[1])}` : feedable ? 'Feed it' : '';
+    const storesSay = `Food for ${nights(st.pantryDays)} for ${people0} ${people0 === 1 ? 'person' : 'people'}${sd ? `; water for ${nights(sd.water)}${sd.wood != null ? `, wood for ${nights(sd.wood)}` : ''}` : ''}.`;
+    out.push({ id: 'stores', name: 'Stores', words: `Food ${nights(st.pantryDays)}${onCounter ? ` · ${onCounter} on the counter` : ''}`,
+      want: storesWant, hot: !!(short && short[1] < 1), pinned: outside,
+      panel: () => {
+        const PF = S.PlayloopFeed;
+        const pantry = H ? H.gatherRows(fl.haven.stores) : '';
+        return [`<p>${esc(storesSay)}</p>`, counterCard(), PF ? (PF.card() || PF.row()) : '', gardenCard(true), pantry ? `<div class="pf-sec">The pantry</div><div class="pl-choices">${pantry}</div>` : ''].filter(Boolean).join('');
+      } });
+    // Tonight's asks at Haven's own door: a line each, or one shared line when the screen needs the room.
+    const asks = (fl.asks || []).filter(a => !(H && H.asideTonight(a.id)));
+    if (fire.merged && asks.length > 1) out.push({ id: 'asks', name: 'Tonight', words: asks.map(a => a.eyebrow).join(' · '), want: `${asks.length} waiting`, merge: true, first: asks[0].id });
+    else for (const a of asks) out.push({ id: 'ask:' + a.id, name: a.eyebrow, words: a.text, want: 'Waiting', panel: () => (H ? H.askPanel(a) : '') });
+    // The run's standing rows, once it has them.
+    const stand = [['titan', 'The titan'], ['table', 'The Table'], ['show', 'The show'], ['relay', 'The relay']];
+    for (const [k, name] of stand) {
+      const rows = fl.haven[k] || [];
+      if (!rows.length) continue;
+      out.push({ id: k, name, words: k === 'table' ? (rows[0].sub || 'Set') : k === 'show' ? rows[0].label : `${rows.length} ${rows.length === 1 ? 'choice' : 'choices'}`, want: '', panel: () => `<div class="pl-choices">${H ? H.gatherRows(rows) : ''}</div>` });
+    }
+    // One line per village; the least pressing fold when the screen needs the room.
+    const vLine = v => ({ id: 'v:' + v.id, name: v.name, words: v.words, want: v.top ? v.top.text : '', hot: !!(v.top && v.top.hot),
+      panel: () => {
+        const say = v.say.map(s => `<p class="${s.hot ? 'hot' : ''}">${esc(s.text)}</p>`).join('');
+        const told = v.news.slice(-2).map(t => `<p class="pf-news">${esc(said[t] || t)}</p>`).join('');
+        const vAsks = v.asks.filter(a => !(H && H.asideTonight(a.id))).map(a => (H ? H.askPanel(a) : '')).join('');
+        const rows = H ? H.gatherRows(v.gathers) : '';
+        return `${told}${say}${vAsks}${rows ? `<div class="pl-choices">${rows}</div>` : (vAsks ? '' : '<p>Nothing to do with them tonight.</p>')}`;
+      } });
+    const loud = fl.villages.filter(v => !v.quiet), quiet = fl.villages.filter(v => v.quiet);
+    const shown = loud.slice(0, fire.cap), folded = loud.slice(fire.cap);
+    for (const v of shown) out.push(vLine(v));
+    if (folded.length) {
+      out.push({ id: 'more-v', fold: true, name: `${folded.length} more ${folded.length === 1 ? 'village' : 'villages'}`, words: folded.map(v => v.name).join(', '), want: folded[0].top ? folded[0].top.text : '', hot: !!(folded[0].top && folded[0].top.hot) });
+      if (fire.expand === 'more-v') for (const v of folded) out.push(Object.assign(vLine(v), { inFold: true }));
+    }
+    if (quiet.length) {
+      out.push({ id: 'quiet', fold: true, name: 'Quiet tonight', words: quiet.map(v => v.name).join(', '), want: '' });
+      if (fire.expand === 'quiet') for (const v of quiet) out.push(Object.assign(vLine(v), { inFold: true }));
+    }
+    // Haven's people: who is at the fire; a word on their own road is on their row.
+    let people = 0, roads = {}, word = null;
+    try { people = (g.havenPeople() || []).length; } catch (e) { console.warn('[playloop] people count', e); }
+    try { for (const r of (g.villagerRoadsTonight ? g.villagerRoadsTonight() : [])) { if (!roads[r.vid]) roads[r.vid] = r.text; if (!word) word = r; } } catch (e) { console.warn('[playloop] roads', e); }
+    out.push({ id: 'people', name: "Haven's people", words: `${people} at the fire`, want: word ? `A word from ${String(word.name).split(' ')[0]}` : '', pinned: !!(H && H.peopleOpen() && H.ui.open !== 'list'),
+      panel: () => (H ? H.peoplePanel(roads, fl.haven.fire) : '<div class="pl-choices"><button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button></div>') });
+    // Around Haven: the place's actions, the bearer's ready skills, the self-bar verbs.
+    let acts = [];
+    try { acts = g.areaActions().filter(a => !/^(Examine|Fight|Hunt|Stalk)$/.test(a.label)); } catch (e) { console.warn('[playloop] haven actions', e); }
+    acts.sort((a, b) => (ACTION_ORDER.indexOf(a.label) + 1 || 99) - (ACTION_ORDER.indexOf(b.label) + 1 || 99));
+    const sk = skillRows();
+    out.push({ id: 'around', name: 'Around Haven', words: acts.slice(0, 3).map(a => actionLabel(a)).join(', ').toLowerCase(), want: sk.ready.length ? `${sk.ready.length} ready` : '',
+      panel: () => `<div class="pl-choices">${sk.ready.join('')}${acts.map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`).join('')}${sk.later.join('')}</div>${selfBar(st, { noTitan: true })}` });
+    return { lines: out, news, pending: !!pending };
+  }
+  // The line that is open: the one the game waits on, the one the player
+  // opened, the people line while a person or a talk is open.
+  function fireOpen(lines) {
+    const pin = lines.find(l => l.pinned);
+    if (pin) return pin.id;
+    if (PLH() ? PLH().peopleOpen() : fire.open === 'people') return 'people';
+    return lines.some(l => l.id === fire.open && !l.fold) ? fire.open : null;
+  }
   function eveningScreen(st) {
     const g = G();
     const part = g.dayPart || 0;
     const people = st.rosterCount || ((g.state.village || {}).roster || []).length;
-    const pantry = st.pantryDays != null ? `Pantry ${Math.max(0, Math.round(st.pantryDays))} ${Math.round(st.pantryDays) === 1 ? 'day' : 'days'}` : '';
-    // Haven's work (havenWork.js): days of water in the cistern and of wood
-    // on the pile at today's use, where the evening already shows the pantry.
-    let stores = '';
-    try {
-      const d = g.havenStoresDays ? g.havenStoresDays() : null;
-      if (d) stores = [`Water ${Math.max(0, Math.floor(d.water))}d`, d.wood != null ? `Wood ${Math.max(0, Math.floor(d.wood))}d` : ''].filter(Boolean).join(' · ');
-    } catch (e) { console.warn('[playloop] stores days', e); }
-    const meta = [people ? `${people} people` : '', pantry, stores].filter(Boolean).join(' · ');
+    const season = (() => { try { const k = g.placeKnown ? g.placeKnown().season : 0; const s = g.season ? g.season().id : ''; return k >= 2 ? s : k === 1 && s ? s + '?' : ''; } catch (e) { console.warn('[playloop] season', e); return ''; } })();
+    const meta = [`Day ${st.day}`, season, people ? `${people} people` : ''].filter(Boolean).join(' · ');
+    const art = sceneSVG('haven', part, 4, 4, { label: 'Haven' });
+    // The bearer's death is the biggest moment in a run: its own card, alone, until Carry on.
     const fallen = fallenCard();
-    const pre = fallen || decisionCard() || troubleCard() || traderCard(st);
-    // Haven's evening card (playloop-haven.js) gets the scene's room as the
-    // counter and garden cards do: one phone screen at 736.
-    const plh = pre ? '' : (PLH() ? PLH().eveningCard(st) : '');
-    const pending = pre || plh;
-    let acts = [];
-    try { acts = g.areaActions().filter(a => !/^(Examine|Fight|Hunt|Stalk)$/.test(a.label)); } catch (e) { console.warn('[playloop] haven actions', e); }
-    acts.sort((a, b) => (ACTION_ORDER.indexOf(a.label) + 1 || 99) - (ACTION_ORDER.indexOf(b.label) + 1 || 99));
-    // The bearer's own camp actions (a butcher dresses the kill, a nurse
-    // treats a wound): up to two of the three rows.
-    const skReady = skillRows().ready.slice(0, 2);
+    if (fallen) return `<div class="pl pl-evening has-card"><div class="pl-art short">${art}<div class="pl-art-menu">${menuBtn()}</div></div>
+      <div class="pl-pad"><div class="pl-title"><h1>Haven</h1><span>${esc(meta)}</span></div>${fallen}</div>${menuSheet()}</div>`;
+    const F = fireLines(st);
+    fire.last = F.lines;
+    const open = fireOpen(F.lines);
+    const body = F.lines.map(l => fireLine(l, open === l.id || (l.fold && fire.expand === l.id)) + (open === l.id && l.panel ? firePanel(l.id, l.panel()) : '')).join('');
     const light = part < 2;
-    // Taken out by the garden, its card comes first: it holds the way back in.
-    const outside = !!ui.gardenOut && !g.state.scholar.insideHaven;
-    // Feed it (playloop-feed.js): the stores' plenty, a decision; its card waits behind the counter.
-    const PF = S.PlayloopFeed;
-    const counter = pending ? '' : outside ? (gardenCard() || counterCard()) : (counterCard() || (PF ? PF.card() : '') || (ui.gardenX ? '' : gardenCard()));
-    const feedRow = !pending && !counter && PF ? PF.row() : '';
-    // An opened list (the counter's, the garden's seeds or caretakers) is a
-    // management list: the line was already read.
-    const listOpen = (ui.counterMore && /pl-counter/.test(counter)) || ((ui.gardenSow || ui.gardenKeep || ui.gardenBuild || ui.gardenMore) && /pl-garden/.test(counter));
-    // Haven's people opened by the player (the list, a person, a talk), or an
-    // ask's "More choices", is a management list too: the line was already read, and the card needs its
-    // room to keep "Go to the fire" on one phone screen (w13, 2026-12-18: a
-    // person's card ran the page to 782-809 px at 736).
-    const plhOpen = !pre && !!(PLH() && PLH().ui && (PLH().ui.open || PLH().ui.more)) && !!plh;
-    // The walk's own last step ("Travel 1 tile to grove. — Nut trees — The
-    // canopy...") is the ground you stepped onto, not Haven tonight: the
-    // evening drops it, as the place drops its prefix (w11 2026-12-23).
-    const walkLine = t => /^Travel \d+ tiles? to /.test(String(t || ''));
-    const evLine = () => showLines(recentLines().slice(-3).filter(l => !walkLine(l.text)), 'haven');
-    const line = fallen || listOpen || plhOpen ? '' : ((!walkLine(ui.msg) && ui.msg) || evLine());
-    // A villager's word on their own road takes the third row's room, so the
-    // evening stays one phone screen (rows are already cut to the top three).
-    const voice = pending || counter || listOpen ? '' : roadsLine();
-    const rows = voice ? 2 : 3;
-    return `<div class="pl pl-evening${counter || plh ? ' has-card' : ''}">
-      <div class="pl-art${counter || plh ? ' short' : ''}">${sceneSVG('haven', part, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
+    return `<div class="pl pl-evening pl-fire${open || fire.expand ? ' pf-opened' : ''}">
+      <div class="pl-art">${art}<div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
-        <div class="pl-title"><h1>Haven</h1><span>${esc(meta)}</span></div>
-        ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
-        ${voice}
-        ${pending || counter}
-        ${pending || counter ? '' : `<div class="pl-choices">
-          ${feedRow}${skReady.slice(0, Math.max(0, rows - (feedRow ? 1 : 0))).concat(acts.slice(0, Math.max(0, rows - (feedRow ? 1 : 0) - skReady.length)).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`)).join('')}
-          ${PLH() ? PLH().peopleRow() : '<button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>'}
-        </div>`}
-        ${selfBar(st, { noTitan: true })}
-        ${fallen ? '' : `<div class="pl-foot">
-          ${light ? `<button type="button" class="pl-secondary" data-pl="again">Set out again</button>` : part === 2 && !pending ? `<button type="button" class="pl-secondary" data-pl="again">Out after dark</button>` : ''}
-          <button type="button" class="pl-primary${pending ? ' dim' : ''}" data-pl="fire">Go to the fire</button></div>`}
+        <div class="pf-head"><h1>Haven</h1><span>${esc(meta)}</span></div>
+        ${F.news ? `<p class="pl-line" data-pl="line">${esc(F.news)}</p>` : ''}
+        <div class="pf-lines" id="pf-lines">${body}</div>
+        <div class="pf-foot">
+          ${light ? `<button type="button" class="pl-secondary" data-pl="again">Set out again</button>` : part === 2 && !F.pending ? `<button type="button" class="pl-secondary" data-pl="again">Out after dark</button>` : ''}
+          <button type="button" class="pl-primary${F.pending ? ' dim' : ''}" data-pl="fire">Go to the fire</button></div>
       </div>${menuSheet()}</div>`;
+  }
+  // At rest the list fits: Haven's asks share a line first, then the least
+  // pressing villages fold; room to spare goes to the scene.
+  function fitFire(root) {
+    const list = root.querySelector('#pf-lines');
+    if (!list) return;
+    const atRest = !root.querySelector('.pf-opened');
+    if (atRest) {
+      let guard = 12;
+      while (list.isConnected && list.scrollHeight > list.clientHeight + 1 && guard-- > 0) {
+        const lines = fire.last || [];
+        const asks = lines.filter(l => /^ask:/.test(l.id)).length;
+        const villages = lines.filter(l => /^v:/.test(l.id)).length;
+        if (!fire.merged && asks > 1) fire.merged = true;
+        else if (villages > 1) fire.cap = villages - 1;
+        else break;
+        rerender();
+        return;
+      }
+      const art = root.querySelector('.pl-fire > .pl-art');
+      const last = list.lastElementChild;
+      if (art && last) {
+        const spare = list.clientHeight - (last.getBoundingClientRect().bottom - list.getBoundingClientRect().top) - 8;
+        const h = Math.min(Math.max(240, Math.round(window.innerHeight * 0.42)), Math.round(art.getBoundingClientRect().height + Math.max(0, spare)));
+        if (spare > 4) { fire.art = h; art.style.height = h + 'px'; }
+      }
+    }
+    if (fire.open) {
+      const l = list.querySelector(`[data-pl-line="${fire.open.replace(/"/g, '\\"')}"]`);
+      if (l) { const r = l.getBoundingClientRect(), b = list.getBoundingClientRect(); if (r.top < b.top || r.top > b.top + 40) list.scrollTop += r.top - b.top; }
+    }
+  }
+  function wireFire(root) {
+    root.querySelectorAll('[data-pl-line]').forEach(el => {
+      el.onclick = (ev) => {
+        ev.preventDefault();
+        const id = el.dataset.plLine, H = PLH();
+        ui.msg = null;
+        if (id === 'more-v' || id === 'quiet') { fire.expand = fire.expand === id ? null : id; fire.open = null; rerender(); return; }
+        if (id === 'asks') { fire.merged = false; const a = (fire.last || []).find(l => l.merge); fire.open = a && a.first ? 'ask:' + a.first : null; rerender(); return; }
+        if (id === 'pending') return;
+        if (!el.dataset.plInfold) fire.expand = null;
+        const was = fireOpen(fire.last || []);
+        fire.open = was === id ? null : id;
+        // The people line is Haven's people list; closing it closes a person or a talk with it.
+        if (H) { if (fire.open === 'people') { fire.open = null; if (!H.peopleOpen()) { H.ui.open = 'list'; H.ui.result = null; } } else if (H.peopleOpen() && H.ui.open !== 'talk') { H.ui.open = null; H.ui.vid = null; } }
+        if (id === 'stores' && fire.open !== 'stores') { ui.counterMore = false; ui.gardenSow = false; ui.gardenKeep = false; ui.gardenMore = false; ui.gardenBuild = false; }
+        if (!fire.open && !fire.expand) { fire.cap = 99; fire.merged = false; }
+        rerender();
+      };
+    });
   }
 
   // ---------- night ----------
@@ -984,11 +1116,17 @@
         ${cast.rest.length ? `<div class="pl-foot-row"><button type="button" class="pl-text left" data-pl="cast-more">${castMore ? 'Fewer' : `More from the broadcast (${cast.rest.length})`}</button><span></span></div>` : ''}</div>` : '';
     const roomy = !cast.top.length;
     const roads = castMore || !S.PlayLoopRoads ? '' : S.PlayLoopRoads.nightSec(g, esc, 1);
+    // Before you sleep: an ally being courted away decides in days, not at
+    // the next fire (the evening fire's village line says it too).
+    let courted = [];
+    try { courted = castMore || !g.havenFireLines ? [] : g.havenFireLines({ asks: [], gathers: [] }).villages.filter(v => v.court); } catch (e) { console.warn('[playloop] courted', e); }
+    const warnSec = courted.length ? `<div class="pl-sec"><div class="pl-eyebrow">Before you sleep</div>${courted.slice(0, 2).map(v => `<div class="pl-learn pf-warn"><b>${esc(v.name)} decides in ${v.court.left} ${v.court.left === 1 ? 'day' : 'days'}</b><span>${esc(v.court.by)} is courting them. Gifts, aid or trade could keep them.</span></div>`).join('')}</div>` : '';
     return `<div class="pl pl-night">
       <div class="pl-art short">${sceneSVG('meadow', 3, st.day, 7, { label: 'Night over Haven', h: 220, fire: 200 })}</div>
       <div class="pl-pad">
         <div class="pl-title"><span class="pl-sub">The day is done</span><h1>Night ${esc(st.day)}</h1></div>
         ${felt.length && !castMore ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
+        ${warnSec}
         ${castSec}
         ${castMore ? '' : told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, roomy ? 2 : 1).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : ''}
         ${roads}
@@ -1110,6 +1248,7 @@
     }));
     try { if (UI().wireSelfBar) UI().wireSelfBar(); } catch (e) { console.warn('[playloop] wire self bar', e); }
     try { if (PLH()) PLH().wire(root, { rerender }); } catch (e) { console.warn('[playloop] wire haven', e); }
+    wireFire(root);
     on('[data-pl-lm]', el => act(() => g.landmarkAct(el.dataset.plLm, el.dataset.lm)));
     if (S.PlayloopFeed) S.PlayloopFeed.wire(root, act, rerender);
     on('[data-pl-vc]', el => act(() => {
@@ -1121,7 +1260,7 @@
     if (S.fieldWire) S.fieldWire(root, act);
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
-      if (/^Garden/.test(label)) { ui.garden = true; ui.gardenX = false; rerender(); return; }
+      if (/^Garden/.test(label)) { ui.garden = true; ui.gardenX = false; fire.open = 'stores'; fire.expand = null; if (PLH()) { PLH().ui.open = null; } rerender(); return; }
       act(() => { if (g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label); });
     });
     on('[data-pl="fire"]', () => {
@@ -1330,6 +1469,7 @@
       const html = table ? table : kit ? sc.screen(st, m, kit) : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
       root.innerHTML = html;
       wire(root);
+      if (m === 'evening' && !table && !kit) { try { fitFire(root); } catch (e) { console.warn('[playloop] fit', e); } }
       if (kit) sc.wire(root, kit);
       pill().classList.add('hidden');
       try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }

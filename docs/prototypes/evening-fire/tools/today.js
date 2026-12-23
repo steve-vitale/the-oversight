@@ -133,7 +133,7 @@ if (require.main === module) (async () => {
           fs.writeFileSync(path.join(OUT, 'content-' + path.basename(sv, '.json').replace(/^save-/, '') + (variant === 'plain' ? '' : '-' + variant) + '.json'), JSON.stringify(content));
           row.counts = { asks: content.asks.length, people: content.people.length, gather: content.gatherings.length, villages: content.villages.length, counter: !!content.counter, prep: content.prepCount };
         } else {
-          row.tasks = await require('./tasks-today.js').run(H);
+          row.tasks = await require(process.env.TASKS_FILE ? require('path').resolve(process.env.TASKS_FILE) : './tasks-today.js').run(H);
         }
       } catch (e) { row.failed = e.message; try { await H.shot('FAILED'); } catch (e2) { console.warn(e2.message); } }
       row.taps = H.taps; row.swipes = H.swipes; row.log = H.log; row.prepared = H.prepared; row.errors = H.errors.slice(0, 5);

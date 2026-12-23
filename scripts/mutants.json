@@ -19416,6 +19416,58 @@
      "cmd": "scripts/godpath/test-keeps-no-clock.js"
     }
    ]
+  },
+  {
+   "id": "fire-famine-off-village-line",
+   "area": "conversation",
+   "why": "On the evening fire a starving village's relief row is on that village's line. Dropping famine from the village-keyed rows sends it to Haven's fire line; test-evening-fire.js must see it.",
+   "file": "src/js/havenLife.js",
+   "find": "      const VILLAGE_KEYED = ['bow', 'askbow', 'covenant', 'trade', 'muster', 'understanding', 'famine'];",
+   "replace": "      const VILLAGE_KEYED = ['bow', 'askbow', 'covenant', 'trade', 'muster', 'understanding'];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-evening-fire.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-drops-haven-rows",
+   "area": "conversation",
+   "why": "Nothing the old evening showed is dropped: a row that names no village goes on one of Haven's lines. Skipping that push loses the pantry, the fire, the Table and any new row; test-evening-fire.js must see it.",
+   "file": "src/js/havenLife.js",
+   "find": "        haven[home].push(g);",
+   "replace": "        void home;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-evening-fire.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-asks-all-at-haven",
+   "area": "conversation",
+   "why": "A village's own ask (a rival's envoy, a link's demand, raiders) is on that village's line. Sending every ask to Haven's door loses the village's want; test-evening-fire.js must see it.",
+   "file": "src/js/havenLife.js",
+   "find": "      for (const a of asks || []) { const l = lineFor(askVillage(a)); if (l) l.asks.push(a); else havenAsks.push(a); }",
+   "replace": "      for (const a of asks || []) havenAsks.push(a);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-evening-fire.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-trust-as-number",
+   "area": "conversation",
+   "why": "How a village stands is words; trust shows as firm/steady/cooling/fraying, never a number. Printing the trust number puts digits in the line; test-evening-fire.js must see it.",
+   "file": "src/js/havenLife.js",
+   "find": "        if (link) s += ', ' + tword(link.trust);",
+   "replace": "        if (link) s += ', trust ' + Math.round(link.trust);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-evening-fire.js"
+    }
+   ]
   }
  ]
 }

@@ -4,6 +4,7 @@
 // provides:
 //   - Scattering.PlayLoopHaven.eveningCard(st) -> the evening's Haven card, or '' (an ask, the people list, a person, a conversation, a naming)
 //   - Scattering.PlayLoopHaven.peopleRow() -> the evening's "Haven's people" choice
+//   - Scattering.PlayLoopHaven.askPanel(a) / peoplePanel(roads, fireRows) / gatherRows(rows) / peopleOpen() / asideTonight(id) -> the evening fire's panels: one ask with every choice and Not now; Haven's people with each person's word on their own road on their row, then the fire's rows (a person, a talk or a naming open in place); a line's rows
 //   - Scattering.PlayLoopHaven.tableScreen(st) -> the Table's sitting as a full play-loop screen while the Table waits on a choice, or ''
 //   - Scattering.PlayLoopHaven.drawsTable() -> true while the play loop draws the Table (app.js then opens no Table sheet)
 //   - Scattering.PlayLoopHaven.placeRows() -> the place screen's snare and stash choices
@@ -161,6 +162,45 @@
     return btn('data-plh="list"', "Haven's people", n ? `${n} at the fire · talk, help, ${biz}` : biz.charAt(0).toUpperCase() + biz.slice(1));
   }
 
+  // ---------- the evening fire's panels (w10 2026-12-23) ----------
+  // One ask, opened under its own line: every choice, and Not now.
+  function askPanel(a) {
+    const open = a.choices.filter(c => c.ok !== false), shut = a.choices.filter(c => c.ok === false);
+    return `<div class="pf-ask" data-ask="${esc(a.id)}"><p>${esc(a.text)}</p>
+      <div class="pl-choices">${open.concat(shut).map(c => choiceBtn(`data-plh-ask="${esc(a.id)}" data-c="${esc(c.id)}"`, c)).join('')}</div>
+      ${foot('', `<button type="button" class="pl-text" data-plh-later="${esc(a.id)}">Not now</button>`)}</div>`;
+  }
+  // The people line is open while a person, a talk or a naming is.
+  // A new day closes what was open last evening (a talk carries on).
+  function dayCheck() { if (ui.day !== day()) { ui.day = day(); if (ui.open !== 'talk') { ui.open = null; ui.vid = null; } ui.result = null; ui.more = false; } }
+  function peopleOpen() { return ui.open === 'list' || ui.open === 'person' || ui.open === 'sub' || ui.open === 'talk' || ui.open === 'name'; }
+  // Haven's people under their line: each person, with their own word on
+  // their own road on their row (roads: {vid: text}), then the fire's rows.
+  // A person, a talk or a naming opens in place, as today's cards.
+  function peoplePanel(roads, fireRows) {
+    try {
+      dayCheck();
+      if (ui.open === 'talk') return talkCard();
+      if (ui.open === 'name') return nameCard();
+      if (ui.open === 'person' || ui.open === 'sub') return personCard();
+      const g = G();
+      let people = [];
+      try { people = g.havenPeople(); } catch (e) { console.warn('[playloop-haven] people', e); }
+      const R = roads || {};
+      const first = t => String(t).split(/(?<=[.!?])\s/)[0];
+      const rows = people.map(p => btn(`data-plh-person="${esc(p.vid)}"`, p.name, R[p.vid] ? `“${first(R[p.vid])}”` : [p.tone, p.line].filter(Boolean).join(' '), R[p.vid] ? 'pf-word' : ''));
+      const fire = (fireRows || []).map(x => choiceBtn(`data-plh-gather="${esc(x.id)}"`, x));
+      return `${ui.result ? `<p class="pl-result">${esc(ui.result)}</p>` : ''}
+        <div class="pl-choices">${rows.join('') || '<p>Nobody is at the fire tonight.</p>'}</div>
+        ${fire.length ? `<div class="pf-sec">The fire</div><div class="pl-choices">${fire.join('')}</div>` : ''}
+        ${foot('<button type="button" class="pl-text left" data-pl="classic">Everyone at Haven</button>', '')}`;
+    } catch (e) { console.warn('[playloop-haven] people panel', e); return ''; }
+  }
+  // The rows of one line (a village's, the Table's, the titan's...).
+  function gatherRows(list) { return (list || []).filter(x => x.ok !== false).concat((list || []).filter(x => x.ok === false)).map(x => choiceBtn(`data-plh-gather="${esc(x.id)}"`, x)).join(''); }
+  // Asks put aside tonight stay off the evening (Not now).
+  function asideTonight(id) { return ui.aside[id] === day(); }
+
   // ---------- the Table ----------
   function drawsTable() {
     const PL = S.PlayLoop;
@@ -270,5 +310,5 @@
     on('[data-plh="bury-x"]', () => { ui.open = null; rr(); });
   }
 
-  S.PlayLoopHaven = { ui, eveningCard, peopleRow, tableScreen, drawsTable, placeRows, placeRowsSplit, mapMarks, wire };
+  S.PlayLoopHaven = { ui, eveningCard, peopleRow, askPanel, dayCheck, peopleOpen, peoplePanel, gatherRows, asideTonight, tableScreen, drawsTable, placeRows, placeRowsSplit, mapMarks, wire };
 })();

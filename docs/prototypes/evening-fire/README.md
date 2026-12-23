@@ -219,3 +219,75 @@ output folder given.
 - The conversation, the use-name card and the garden's seed list are today's
   cards, opened in place; the mock does not draw them.
 - Physical phones, and Steve's eyes on feel. [needs-eyes]
+
+## Built (w10, 2026-12-23) [needs-eyes]
+
+The form above is now the game's evening (`src/js/playloop.js` eveningScreen,
+fireLines, fitFire; `src/js/playloop-haven.js` askPanel, peoplePanel;
+`src/js/havenLife.js` havenFireLines; `src/css/playloop.css` `.pl-fire`).
+Steve: "Address all gaps. Make and proceed with recommendations based on specs
+given." The choices made in building it are agent decisions, logged in
+docs/OPEN-QUESTIONS.md (w10 evening fire rows), not Steve's words.
+
+- Every press runs the same engine call with the same buttons and handlers as
+  before (data-plh-ask, data-plh-gather, data-plh-person, data-pl-stash,
+  data-pl-garden, data-pl-act, data-pl-sk, the self bar).
+- `havenFireLines` places every ask and every row of the fire on exactly one
+  line (setting one against another on both villages' lines); a row or ask
+  naming a village nobody listed opens a line for it. Proved in node by
+  `scripts/godpath/test-evening-fire.js` (31 checks, with controls) and four
+  mutants (`fire-*` in scripts/mutants.json), all killed.
+- The news since the last press is split: a line naming a village goes to that
+  village's panel ("News"); the rest stays the evening line on top.
+- A villager's word on their own road is on their row in Haven's people.
+- What the game waits on (a contest, trouble, the river trader) is the first
+  line, held open; the bearer's death card is still its own card.
+- The night says "Before you sleep" while an ally is being courted.
+
+Nothing the old evening showed is dropped. Changed in form only:
+- an ask shows every choice when opened (no "More choices");
+- the place's actions and every ready skill are under "Around Haven" (before,
+  the top three rows);
+- the old all-in-one fire list (Haven tonight) is split across the lines;
+  "Everyone at Haven" (the classic view) stays at the foot of Haven's people
+  and in the ••• menu;
+- the garden is always reachable in Stores (before, only when it raised itself
+  or from the Garden action, which now opens Stores).
+
+### Browser proof (real touch, real saves)
+
+`tools/fire-proof.js` in headless Chromium, trusted CDP touch, 390x736 and
+390x844, on a new run's first evening (PREPARED: newGame/depart, Continued by
+touch) and the day-45 and day-88 saves (seed 64404, as above), plus the day-88
+courting evening (PREPARED, w11 recipe). For each: at rest the page and the
+list fit; every line opens alone, its last control is reached by touch swipes
+inside the list, and it closes; each fold opens; the menu opens; a press (send
+grain or 2,000 kcal to a village), then the page is left mid-evening and
+Continued by touch: the same day's evening comes back, the press kept (stores
+as after it, grain still "Already sent this week"); Go to the fire and Not
+yet. Result: 133 checks at each height, 0 failed, no page errors, every touch
+trusted.
+
+Screenshots: `shots/real-*` (day 1, 45, 88 at rest; Stores, a village,
+Haven's people and Around Haven opened; mid-evening press and after Continue;
+the courted night).
+
+### Taps for a typical evening: the old evening against the built fire
+
+The same tasks as above, by trusted touch, both screens measured now on the
+same saves: the old evening served from lead/live-merge e15d4c270f
+(`tools/tasks-today.js`), the fire from this branch (`tools/tasks-fire.js`).
+Task taps only (loading and Continue not counted).
+
+| | 390x736 | 390x844 |
+|---|---|---|
+| Late (day 88), old | 15 taps, 111 swipes; **talk not reachable** | 15 taps, 74 swipes; **talk not reachable** |
+| Late (day 88), fire | 17 taps, 4 swipes, all done | 17 taps, 3 swipes, all done |
+| Mid (day 45), old | 9 taps, 21 swipes | 9 taps, 14 swipes |
+| Mid (day 45), fire | 13 taps, 2 swipes | 13 taps, 0 swipes |
+
+The fire costs a tap to open each village's line and one for "Quiet tonight";
+the fire's talk also counts "End it" and closing the people line (5 taps),
+and on the mid save the script opens Stores once with nothing on the counter.
+The asks no longer stay up after an answer on either screen (fixed earlier,
+agent/w10-evening-faults).
