@@ -42,7 +42,12 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   for (let i = 0; i < 7; i++) await quietLog(() => G.gardenTick());
   ok('a week untended: the crop lives', !bed.dead && bed.pid === plant.id, JSON.stringify(bed));
   const weedy = G.gardenHarvestUnits(bed);
-  ok('and gives less, by care.weedLossPerDay a day', weedy < full && Math.abs(weedy - Math.round(full * Math.max(R.care.weedFloor, 1 - R.care.weedLossPerDay * bed.weeds))) <= 1, JSON.stringify({ full, weedy, weeds: bed.weeds }));
+  // DESIGN CHANGED (ef47c6e87c, Steve's season answer: the wild takes an
+  // open crop): the week standing also lets the wild take its share
+  // (gardenWildFactor), so the weeds' cost is measured against the same bed,
+  // same days, with no weeds.
+  const clean = G.gardenHarvestUnits(Object.assign({}, bed, { weeds: 0 }));
+  ok('and gives less, by care.weedLossPerDay a day', weedy < full && weedy < clean && Math.abs(weedy - Math.round(clean * Math.max(R.care.weedFloor, 1 - R.care.weedLossPerDay * bed.weeds))) <= 1, JSON.stringify({ full, clean, weedy, weeds: bed.weeds }));
   for (let i = 0; i < R.care.untendedDeathDays; i++) await quietLog(() => G.gardenTick());
   ok(`${R.care.untendedDeathDays} untended days kill it`, bed.dead === true && bed.pid == null, JSON.stringify(bed));
 
@@ -136,8 +141,9 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
   const o = opts.find(x => x.pid === plant.id);
   const prof = G.gardenProfile(plant.id);
   // Ripe by the seasons ahead (real seasons, w9 2026-12-18; it was today +
-  // maturityDays, changed on purpose).
-  ok('a known seed says the day it ripens and what a harvest gives', o && o.ripeDay === today() + G.gardenForecast(prof, prof.maturityDays, today()).days && o.kcalHarvest === G.gardenExpectedUnits(plant.id) * plant.caloriesPerUnit && o.perDay > 0, JSON.stringify(o));
+  // maturityDays, changed on purpose). What a harvest gives is what the wild
+  // leaves after the days it stands to ripen (ef47c6e87c, changed on purpose).
+  ok('a known seed says the day it ripens and what a harvest gives', o && o.ripeDay === today() + G.gardenForecast(prof, prof.maturityDays, today()).days && o.kcalHarvest === G.gardenExpectedUnits(plant.id, G.villagerId, G.gardenForecast(prof, prof.maturityDays, today()).days) * plant.caloriesPerUnit && o.kcalHarvest > 0 && o.perDay > 0, JSON.stringify(o));
   const note = G.gardenSeedNote(o, o.units);
   ok('and the line on the card says so', note.includes('ripe on day ' + o.ripeDay) && note.includes(o.kcalHarvest + ' kcal'), note);
   const stranger = G.data.plants.find(p => p.form === 'roots' && p.caloriesPerUnit > 0 && !(G.state.codex.plants[p.id]?.level));

@@ -97,6 +97,17 @@ function ok(name, cond, extra) {
     Game.state.codex.plants[extra.id] = Object.assign({}, Game.state.codex.plants[extra.id], { level: 2 });
     s.inventory.unshift({ name: extra.name, plantId: extra.id, units: 2, kcalEach: extra.caloriesPerUnit, foodKind: 'plant', foodState: 'fresh', spoilDay: s.day + 5 });
   }
+  // Since the wild strips long open crops (ef47c6e87c) the slow seeds give
+  // nothing and sort last by either rule; a crop as quick as the shoot that
+  // gives less (stinging nettle, 35 days like dandelion), held ahead of it,
+  // keeps the order by food per bed-day distinguishable from pack order.
+  {
+    const nettle = (Game.data.plants || []).find(p => p.id === 'stinging_nettle');
+    if (nettle && nettle.id !== plant.id) {
+      Game.state.codex.plants[nettle.id] = Object.assign({}, Game.state.codex.plants[nettle.id], { level: 2 });
+      s.inventory.unshift({ name: nettle.name, plantId: nettle.id, units: 2, kcalEach: nettle.caloriesPerUnit, foodKind: 'plant', foodState: 'fresh', spoilDay: s.day + 5 });
+    }
+  }
   const g2 = Game.gardenChoices();
   ok('holding seed stock, sowing opens with the seeds you hold', g2.choices.find(c => c.id === 'sow' && c.ok) && g2.seeds.some(o => o.pid === plant.id), JSON.stringify(g2.seeds));
   // Garden revamp (2026-12-15): the seeds are offered by what a bed gives
@@ -104,7 +115,13 @@ function ok(name, cond, extra) {
   // ripens and, when known, what a harvest gives. (Was: quickest first.)
   const per = g2.seeds.map(o => o.perDay);
   ok('the seeds are offered most food per bed-day first, each with its ripening day and harvest', g2.seeds.length >= 2 && per.every((d, k) => !k || (per[k - 1] ?? -1) >= (d ?? -1)) && per[0] > per[per.length - 1]
-    && g2.seeds.every(o => o.ripeDay === (Game.state.scholar.day || 0) + o.growthDays && (o.guided ? o.kcalHarvest == null : o.kcalHarvest > 0)), JSON.stringify(g2.seeds.map(o => [o.pid, o.growthDays, o.perDay, o.kcalHarvest])));
+    && g2.seeds.every(o => o.ripeDay === (Game.state.scholar.day || 0) + o.growthDays && (o.guided ? o.kcalHarvest == null
+      // DESIGN CHANGED (ef47c6e87c, Steve's season answer: the wild takes an
+      // open crop): a crop that stands half a year or more in an open bed is
+      // stripped by the wild before it ripens, so its honest harvest can be 0;
+      // it then gives nothing a day and is never offered ahead of food.
+      : (o.kcalHarvest === Game.gardenExpectedUnits(o.pid, Game.villagerId, o.growthDays) * Math.max(0, (Game.data.plants.find(p => p.id === o.pid) || {}).caloriesPerUnit || 0) && (o.kcalHarvest > 0 || o.perDay === 0))))
+    && g2.seeds[0].kcalHarvest > 0, JSON.stringify(g2.seeds.map(o => [o.pid, o.growthDays, o.perDay, o.kcalHarvest, o.ripeDay, o.units, o.guided])));
   await quietLog(() => Game.gardenDo('seed', plant.id));
   ok('sown: the bed grows something', Game.gardenChoices().status.live === 1, JSON.stringify(Game.gardenChoices().status));
 
