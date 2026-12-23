@@ -19022,6 +19022,84 @@
      "cmd": "scripts/test-weapon-swap.js"
     }
    ]
+  },
+  {
+   "id": "instruments-ammo-takeback-blind",
+   "area": "instruments",
+   "why": "w11 2026-12-23 (ammo before the bow): the bot never takes back its own gift from the stash",
+   "file": "scripts/policies/ammo-stock.js",
+   "find": "if (mine > 0 && mine - took - n <= 0) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ammo-stock.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-ammo-stock-skipped",
+   "area": "instruments",
+   "why": "w11 2026-12-23 (ammo before the bow): a material round (the sling's stones) comes from the stash's Take",
+   "file": "scripts/policies/ammo-stock.js",
+   "find": "      if (take(Game, ctx, ammo, act) > 0) acts++;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ammo-stock.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-ammo-craft-unfunded",
+   "area": "instruments",
+   "why": "w11 2026-12-23 (ammo before the bow): a recipe known by its materials is funded from the stash before the craft",
+   "file": "scripts/policies/ammo-stock.js",
+   "find": "            if (take(Game, ctx, m, act) > 0) acts++;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ammo-stock.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-wear-dry-bow",
+   "area": "instruments",
+   "why": "w11 2026-12-23 (ammo before the bow): playloop's wearGear never takes up an empty ranged weapon",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (!blind && def.weapon && !AMMO.loaded(P.game, def.weapon)) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ammo-stock.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-stash-ammo",
+   "area": "instruments",
+   "why": "w11 2026-12-23 (ammo before the bow): playloop's Stash keeps two fights of a held sling's stones",
+   "file": "scripts/policies/playloop.js",
+   "find": "    const k = Math.min(keep[x.mat] || 0, x.units);",
+   "replace": "    const k = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ammo-stock.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-ammo-uncalled",
+   "area": "instruments",
+   "why": "w11 2026-12-23 (ammo before the bow): capable stocks ammo in daily before the base gearUp",
+   "file": "scripts/policies/capable.js",
+   "find": "    try { AMMO.stockAmmo(Game, ctx); } catch (e) { note(ctx, 'ammo: ' + e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ammo-stock.js"
+    }
+   ]
   }
  ]
 }
