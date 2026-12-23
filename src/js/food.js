@@ -26,6 +26,8 @@
 //   - stacksMatch()       (fungibility gate for stack merging)
 //   - spoilBonusDays()    (preservation_instinct shelf-life bonus)
 //   - isSpoiled()         (bonus-aware spoilage boundary)
+//   - spoilSlowOf(who)    (preserve_food spoil_slow: shelf-life multiplier in a person's keeping)
+//   - slowSpoilage()      (dawn: food in a preserver's keeping ages slower)
 //   - isPrepMaterial(it) / takePrepMaterial(idx, units) (actual counter stock into the pack)
 //   - takePrepFood(idx, units) (finished personal counter food into the pack)
 //   - experimentWith()    (nibble: calorie/sickness knowledge without ID; bridges testCautiously)
@@ -2762,6 +2764,75 @@
     spoilBonusDays() {
       try { return Math.round(this.modTarget('food.spoilage_days', 0)); }
       catch (e) { return 0; }
+    },
+
+    // spoilSlowOf(who): how much slower food ages in this person's keeping:
+    // preserve_food's spoil_slow (knowledge.json L2 0.5, L3 0.75 -> x1.5,
+    // x1.75 shelf life), read from the person's knowledge, the same rule for
+    // the bearer (the Codex) and a villager. 1 = food ages a day a day.
+    spoilSlowOf(who) {
+      try { return Math.max(1, this.knowTarget('food.spoil_slow', 1, who)); }
+      catch (e) { console.warn('[food] spoilSlowOf', e); return 1; }
+    },
+    // slowSpoilage (dawn, before sweepSpoiled): food kept by someone who knows
+    // preserving ages 1/m of a day each night instead of a whole one. The
+    // store carries the fraction it has saved; each whole day saved moves
+    // every good perishable in that store a day further from turning. The
+    // pack (and prep counter) by the bearer's own knowledge; Haven's pantry
+    // by the one best preserver at home (villager-learning.js
+    // havenPreserver), never everyone's added. preservation_instinct's
+    // boundary days stay separate and are not multiplied.
+    slowSpoilage() {
+      const out = { pack: 0, pantry: 0 };
+      const day = this.state.scholar.day;
+      const bump = (cont) => {
+        let n = 0;
+        for (const it of cont || []) {
+          if (!it || it.bonded || it.spoilDay === undefined || it.spoilDay === null || it.spoilDay >= 9000) continue;
+          if (this.isKeepsake && this.isKeepsake(it)) continue;
+          // only food still inside its own shelf life: the instinct's extra
+          // days at the boundary are not slowed (never counted twice)
+          if (it.spoilDay <= day) continue;
+          it.spoilDay += 1; n++;
+        }
+        return n;
+      };
+      try {
+        const s = this.state.scholar;
+        const m = this._noSpoilSlow ? 1 : this.spoilSlowOf(null);
+        if (m > 1) {
+          s.spoilSlowAcc = (s.spoilSlowAcc || 0) + (1 - 1 / m);
+          if (s.spoilSlowAcc >= 1 - 1e-9) {
+            s.spoilSlowAcc -= 1;
+            const conts = [s.inventory];
+            try { const ps = this.prepStash(); if (ps && ps !== s.inventory) conts.push(ps); } catch (e) { console.warn('[food] slowSpoilage prep', e); }
+            for (const c of conts) out.pack += bump(c);
+            if (out.pack) {
+              try { this.tele('skill_changed', { skill: 'preserve_food', who: 'p', kind: 'slowed' }); } catch (e) { console.warn('[food] tele slowed', e); }
+              try { if (this.personSkillUse) this.personSkillUse(null, 'preserve_food', 1); } catch (e) { console.warn('[food] slow use', e); }
+            }
+          }
+        }
+      } catch (e) { console.warn('[food] slowSpoilage pack', e); }
+      try {
+        const v = this.state.village;
+        if (v && v.pantry && v.pantry.length && this.havenPreserver) {
+          const hp = this.havenPreserver();
+          const m = this._noSpoilSlow ? 1 : (hp.slow || 1);
+          if (hp.vid && m > 1) {
+            v.pantrySlowAcc = (v.pantrySlowAcc || 0) + (1 - 1 / m);
+            if (v.pantrySlowAcc >= 1 - 1e-9) {
+              v.pantrySlowAcc -= 1;
+              out.pantry = bump(v.pantry);
+              if (out.pantry) {
+                try { this.tele('skill_changed', { skill: 'preserve_food', who: hp.vid, kind: 'slowed' }); } catch (e) { console.warn('[food] tele slowed', e); }
+                try { if (this.personSkillUse) this.personSkillUse(hp.vid, 'preserve_food', 1); } catch (e) { console.warn('[food] slow use', e); }
+              }
+            }
+          }
+        }
+      } catch (e) { console.warn('[food] slowSpoilage pantry', e); }
+      return out;
     },
 
     // sweepSpoiled: overnight, rotten food leaves your pack (and the prep
