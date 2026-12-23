@@ -95,6 +95,11 @@ function smokedBearPipeline(s) {
     let contracted = null;
     const realCD = Game.contractDisease;
     Game.contractDisease = (id) => { contracted = id; };
+    // RE-PIN (w6 2026-12-23): worms come by body load, not a roll (e904730f31,
+    // Steve 2026-12-17 "very few things dice-driven"): each bite adds its p to
+    // the gut load and the illness comes at 1. The load starts at 1 - 0.35, so
+    // this one bite contracts only if the bar carries the bear's full p = 0.35.
+    Game.bodyLoad('scholar', 'gut').load = 1 - 0.35;
     const realR = Math.random; Math.random = () => 0.0; // force the worm roll
     try {
       const idx = s.inventory.indexOf(bar);
