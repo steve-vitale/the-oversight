@@ -16,6 +16,8 @@
 //   - craftKnowTier(vid, task) -> 0 / 1.2 / 1.4: the hand woodcraft or stonework makes at wood or stone (villagerCompetence's ladder)
 //   - craftKnowUse(vid, task) -> true when the craft lifted the day's hand (a use, told)
 //   - fishingYield(vid) -> what the fisher knows of the water (fishing.yield, knowledge fish_yield)
+//   - havenMediator(c) -> {vid, val}: the best mediator at Haven for a quarrel (bearer at home included, never one of the two)
+//   - quarrelCool(c) -> true when a mediator at home cooled the quarrel today (and at 10 it is over)
 //   - mendHandCraft(vid) -> {sid, add}: the hand-craft a mender brings (cordage or sewing, the better one)
 //   - hearthBoiler() -> {vid, perLog}: the best boiler at Haven and the litres one log boils
 //   - havenPreserver() -> {vid, days}: the best preserver at Haven (bearer at home included) and the days the pantry keeps longer
@@ -291,6 +293,53 @@
       catch (e) { warn('fishingYield', e); return 1; }
     },
 
+    // ---------- A7. a quarrel at Haven ----------
+    // havenMediator(c): the best mediator at home for a quarrel, never one
+    // of the two in it: what they know of mediation (knowledge.json mediate:
+    // conflict_resolve 0.3 at L2, 0.6 at L3, social.conflict_resolve), read
+    // from knowledge alone, the same rule for the bearer at home.
+    havenMediator(c) {
+      const out = { vid: null, val: 0 };
+      try {
+        const S2 = globalThis.Scattering || {};
+        const home = this.campPeopleIds ? this.campPeopleIds('haven') : [];
+        for (const id of home) {
+          if (c && (id === c.a || id === c.b)) continue;
+          const ks = this.knowledgeSkillsOf ? this.knowledgeSkillsOf(id) : {};
+          if (!ks.mediate) continue;
+          const mods = S2.modifiers.collectKnowledgeModifiers({ mediate: ks.mediate }, this.data.knowledge || []);
+          const val = S2.modifiers.resolve(0, 'social.conflict_resolve', mods, {});
+          if (val > out.val) { out.vid = id; out.val = val; }
+        }
+      } catch (e) { warn('havenMediator', e); }
+      return out;
+    },
+    // quarrelCool(c): a day of a quarrel at Haven (game.js socialSimmer).
+    // Nobody to mediate: it cools a point a day down to 30, as always. A
+    // mediator at home talks it down by 1 + what they know (1.3 or 1.6 a
+    // day), past 30, and at 10 it is over (mediateConflict's own line).
+    quarrelCool(c) {
+      try {
+        if (!c || c.resolved) return false;
+        const m = this.havenMediator(c);
+        if (!m.vid) { if (c.tension > 30) c.tension -= 1; return false; }
+        c.tension = Math.max(0, (c.tension || 0) - (1 + m.val));
+        this.personSkillUse(m.vid, 'mediate', 1);
+        try { this.tele('skill_changed', { skill: 'mediate', who: m.vid, kind: 'cool' }); } catch (e2) { warn('tele cool', e2); }
+        if (c.tension <= 10) {
+          c.resolved = true; c.tension = 0;
+          try { this.tele('skill_changed', { skill: 'mediate', who: m.vid, kind: 'ended' }); } catch (e2) { warn('tele ended', e2); }
+          if (c.known && this.playerAtHaven && this.playerAtHaven()) {
+            const pair = `${this.displayName(c.a)} and ${this.displayName(c.b)}`;
+            this.say((this._knowIsPlayer && this._knowIsPlayer(m.vid))
+              ? `The talk around the fire, evening after evening, has worn down the old argument between ${pair}. It's over. Haven breathes easier.`
+              : `${this._learnName(m.vid)} kept sitting with ${pair}, evening after evening. Today the old argument is simply over. Haven breathes easier.`);
+          }
+        }
+        return true;
+      } catch (e) { warn('quarrelCool', e); return false; }
+    },
+
     // ---------- A3. boiling ----------
     // The best boiler at Haven: purify_boil's fuel_save (fire.fuel) stretches
     // a log over more litres. Nobody who knows it: 6L a log, as always.
@@ -471,6 +520,11 @@
         // the bait goes on wire: a hunter or trapper who sets snares
         if (TRAP_LANE.indexOf(sid) >= 0) return ((w.traps || w.hunt) && this.villagerKnowsSnare(vid)) ? 1 : 0;
         if (sid === 'mending' || MEND_HAND.indexOf(sid) >= 0) return (w.mend || 0) > 0 ? 1 : 0;
+        if (sid === 'mediate') {
+          // Haven needs a mediator when a quarrel lives there and nobody at home can sit with it
+          const open = (v.conflicts || []).filter(q => q && !q.resolved && q.a !== vid && q.b !== vid);
+          return (open.length && !open.some(q => this.havenMediator(q).vid)) ? 1 : 0;
+        }
         if (sid === 'woodcraft') return (w.wood || 0) > 0 ? 1 : 0;
         if (sid === 'stonework') return (w.stone || 0) > 0 ? 1 : 0;
         if (sid === 'fishing') return (w.fish || 0) > 0 ? 1 : 0;

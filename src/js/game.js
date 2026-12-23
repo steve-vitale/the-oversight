@@ -2349,7 +2349,12 @@
           const vb = (this.data.villagers || []).find(x => x.id === c.b) || {};
           this.say(`${this.displayName(c.a)} nodded at ${this.displayName(c.b)} today. First time. Whatever it was, it's loosening. Haven breathes easier.`);
         }
-        if (c.tension > 30) c.tension -= 1;
+        // A MEDIATOR AT HOME (villager-learning.js quarrelCool, w10
+        // 2026-12-23): someone at Haven who knows mediation, not one of the
+        // two, cools it faster and can end it; nobody: the old slow cooling.
+        if (c.resolved) continue;
+        if (this.quarrelCool) this.quarrelCool(c);
+        else if (c.tension > 30) c.tension -= 1;
       }
     },
 

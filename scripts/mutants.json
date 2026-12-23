@@ -18244,6 +18244,19 @@
      "cmd": "scripts/test-villager-skills-2.js"
     }
    ]
+  },
+  {
+   "id": "skills2-mediator-unread",
+   "area": "conversation",
+   "why": "a mediator at home does nothing for a quarrel at Haven (it only ever cools to 30 by itself)",
+   "file": "src/js/game.js",
+   "find": "        if (this.quarrelCool) this.quarrelCool(c);\r\n        else if (c.tension > 30) c.tension -= 1;",
+   "replace": "        if (c.tension > 30) c.tension -= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
   }
  ]
 }

@@ -8,6 +8,7 @@
 //      and a skill with no ability spreads between housemates by need
 //   4. sewing in Haven's mending (beside cordage: the better of the two)
 //   5. fishing on the water, woodcraft at the wood, stonework at the stone
+//   6. a mediator at home cools a quarrel and can end it (mediate)
 // Usage: node scripts/test-villager-skills-2.js [seed]
 'use strict';
 const { loadGame, setupGame, quietLog } = require('./sim-harness.js');
@@ -238,6 +239,64 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     } else check('a small fish to test with', false, 'none in data');
     V().workDays = { [a]: { fish: 1, wood: 2 }, [b]: {} };
     check('need: a fisher needs fishing, a woodcutter woodcraft; someone at neither does not', G.skillNeedFor(a, 'fishing') === 1 && G.skillNeedFor(a, 'woodcraft') === 1 && G.skillNeedFor(a, 'stonework') === 0 && G.skillNeedFor(b, 'fishing') === 0);
+  }
+  reset();
+
+  // 6. a quarrel at Haven
+  {
+    const days = (mediator, lvl, opts) => {
+      reset();
+      const v = V();
+      v.away = {}; G.map.px = (v.px ?? 4); G.map.py = (v.py ?? 4);
+      const codex = G.state.codex.skills = G.state.codex.skills || {};
+      delete codex.mediate;
+      for (const id of ids) strip(id, 'mediate');
+      if (mediator === 'player') codex.mediate = { level: lvl, learnedDay: 1, via: 'test' };
+      else if (mediator) give(mediator, 'mediate', lvl);
+      if (opts && opts.away) v.away = { [mediator]: true };
+      v.trust = {}; // never the trusted-by-both path
+      v.conflicts = [{ a: a, b: b, tension: 40, known: true }];
+      tele.length = 0;
+      const out = { ended: null };
+      for (let i = 0; i < 60; i++) {
+        s.day += 1;
+        const c0 = v.conflicts[0];
+        if (G.quarrelCool) G.quarrelCool(c0); else if (c0.tension > 30) c0.tension -= 1;
+        if (c0.resolved && out.ended == null) out.ended = i + 1;
+      }
+      out.tension = v.conflicts[0].tension; out.resolved = !!v.conflicts[0].resolved;
+      out.told = tele.filter(([k, dd]) => k === 'skill_changed' && dd.skill === 'mediate' && dd.kind === 'ended').length;
+      return out;
+    };
+    const none = days(null);
+    check('control: nobody to mediate: the quarrel cools to 30 and stays', !none.resolved && near(none.tension, 30), JSON.stringify(none));
+    const l1 = days(c, 1);
+    check('control: mediation level 1 (no conflict_resolve in the data) changes nothing', !l1.resolved && near(l1.tension, 30));
+    const l2 = days(c, 2), l3 = days(c, 3);
+    check('a housemate at mediation level 2 ends it: 1.3 a day, 1.6 once twelve days of it make level 3 (day 22)', l2.resolved && l2.ended === 22 && l2.told === 1, JSON.stringify(l2));
+    check('level 3 ends it sooner (1.6 a day: day 19)', l3.resolved && l3.ended === 19, JSON.stringify(l3));
+    const away = days(c, 3, { away: true });
+    check('control: the mediator away from Haven does nothing', !away.resolved && near(away.tension, 30));
+    const party = days(a, 3);
+    check('control: one of the two in the quarrel cannot mediate it', !party.resolved);
+    const bearer = days('player', 2);
+    check('the bearer at home mediates and deepens by the same rule (day 22)', bearer.resolved && bearer.ended === 22, JSON.stringify(bearer));
+    reset();
+    const v = V(); v.away = {};
+    for (const id of ids) strip(id, 'mediate');
+    delete (G.state.codex.skills || {}).mediate;
+    v.conflicts = [{ a: a, b: b, tension: 40, known: true }];
+    check('need: a quarrel at Haven and nobody to sit with it', G.skillNeedFor(c, 'mediate') === 1);
+    give(d, 'mediate', 2);
+    check('control: a mediator at home, no need', G.skillNeedFor(c, 'mediate') === 0);
+    // wired: the daily simmer is where it happens
+    v.trust = {};
+    v.conflicts = [{ a: a, b: b, tension: 32, known: true }];
+    strip(d, 'mediate'); G.socialSimmer();
+    const plainT = v.conflicts[0].tension;
+    v.conflicts = [{ a: a, b: b, tension: 32, known: true }];
+    give(d, 'mediate', 3); G.socialSimmer();
+    check('the day\'s simmer cools a quarrel by 1 alone, by 1.6 with a level-3 mediator at home', near(plainT, 31) && near(v.conflicts[0].tension, 30.4), `${plainT} / ${v.conflicts[0].tension}`);
   }
   reset();
 
