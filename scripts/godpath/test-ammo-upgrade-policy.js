@@ -7,7 +7,13 @@ const fixed = fn => { const rng = Math.random; Math.random = () => 0.1; try { re
   const G = await K.load({ seed: Number(process.env.SEED || 42) }); K.newRun(G); const s = G.state.scholar;
   const item = id => ({ itemId: id, name: id, units: 1 });
   const materials = ammo => Object.entries(G.data.recipes.find(r => r.id === ammo).materials).map(([material, units]) => ({ name: material, material, units }));
-  const reset = () => { G.tbfight = null; G.over = false; G.pendingEncounter = null; G.state.worldMonsters = []; s.monster = null; s.inventory = []; s.equipped = {}; };
+  // RE-PIN (w10 2026-12-22, player craft by the cause tally, a54d0c14ba):
+  // craft() no longer reads Math.random, so fixed()'s 0.1 coin no longer
+  // decides it; each reset starts the craft tally fresh (half full), which
+  // holds a known arrow (0.85) as the 0.1 coin did. Bisect: "turning that
+  // opt-in bank off" failed first at a54d0c14ba, passed at 21541b3976.
+  const reset = () => { G.tbfight = null; G.over = false; G.pendingEncounter = null; G.state.worldMonsters = []; s.monster = null; s.inventory = []; s.equipped = {}; if (G.state.causeTally) G.state.causeTally.craft = {}; };
+
   // Prepared knowledge/materials; this is a real recipe/equipment/shot proof,
   // not evidence that a natural maker has learned or gathered these supplies.
   for (const [weapon, ammo] of [['bow', 'arrow'], ['crossbow', 'bolt']]) {

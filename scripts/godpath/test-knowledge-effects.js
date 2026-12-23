@@ -67,7 +67,13 @@ const fixed = (x, fn) => { const r = Math.random; Math.random = () => x; try { r
 
   // crafting: hands that know the work
   const stock = (rid) => { const r = G.data.recipes.find(x => x.id === rid); for (const [material, units] of Object.entries(r.materials)) s.inventory.push({ material, units, name: material, kg: 0.1 }); };
-  const tryCraft = (rid, roll) => { s.inventory = []; s.tools = []; G.learnRecipe(rid, 3); stock(rid); return fixed(roll, () => G.craft(rid)); };
+  // RE-PIN (w10 2026-12-22, player craft by the cause tally, a54d0c14ba):
+  // craft() no longer reads Math.random; it holds when the recipe's tally
+  // plus its odds reaches 1. Starting the tally at 1 - roll is the old coin
+  // exactly (holds iff odds >= roll), so every assertion below is unchanged.
+  // Bisect: these 3 checks failed first at a54d0c14ba, passed at 21541b3976.
+  const tryCraft = (rid, roll) => { s.inventory = []; s.tools = []; G.learnRecipe(rid, 3); stock(rid); const T0 = G.state.causeTally = G.state.causeTally || {}; (T0.craft = T0.craft || {})['p:' + rid] = 1 - roll; return fixed(roll, () => G.craft(rid)); };
+
   T.ok('no knowledge: a 0.90 roll fails a known stone knife (85%)', !tryCraft('stone_knife', 0.9));
   learn('tool_knap', 1);
   T.ok('Knapping L1 (knap_tool): the same roll succeeds — stone work does not fail', !!tryCraft('stone_knife', 0.9));
