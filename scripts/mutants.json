@@ -19008,6 +19008,19 @@
      "cmd": "scripts/test-meddepart-b.js"
     }
    ]
+  },
+  {
+   "id": "convo-said-words-overwritten",
+   "area": "conversation",
+   "why": "A stage-direction choice ('(try your Italian)', a watch that finds a tell) records what the player actually said; the selected-words rule must keep that entry (actual: true) instead of overwriting it with the label. test-speak-it-back.js must see the label in the transcript.",
+   "file": "src/js/villager-agency.js",
+   "find": "          if (spoken && !spoken.actual) spoken.text = selectedWords;",
+   "replace": "          if (spoken) spoken.text = selectedWords;",
+   "checks": [
+    {
+     "cmd": "scripts/test-speak-it-back.js"
+    }
+   ]
   }
  ]
 }
