@@ -1587,7 +1587,7 @@
                     // which the meal logic then ate whole). Same class as
                     // the 2026-10-16 haul/donation leak closure.
                     try {
-                      self.depositPantryPieces(_v, { name: 'Tribute grain from ' + self._ovName(link.subordinate), kcalEach: _amt, units: 1, spoilDay: _day + 21, safe: true }, 500);
+                      self.depositPantryPieces(_v, { name: 'Tribute grain from ' + self._ovName(link.subordinate), kcalEach: _amt, units: 1, spoilDay: _day + 21, safe: true, kgPerKcal: self.bulkFoodKgPerKcal() }, 500);
                     } catch (_e2) { /* tribute lost on the road — the outer catch narrates the week, no slab */ }
                   }
                   if (_give >= _want) {
@@ -1631,7 +1631,7 @@
                     var _aamt = Math.round(_agive * _mult);
                     if (_aamt > 0) {
                       try {
-                        self.depositPantryPieces(_v, { name: 'Back-paid tribute from ' + self._ovName(link.subordinate), kcalEach: _aamt, units: 1, spoilDay: _day + 21, safe: true }, 500);
+                        self.depositPantryPieces(_v, { name: 'Back-paid tribute from ' + self._ovName(link.subordinate), kcalEach: _aamt, units: 1, spoilDay: _day + 21, safe: true, kgPerKcal: self.bulkFoodKgPerKcal() }, 500);
                       } catch (_e3) { /* back-payment lost on the road — the ledger below still counts what they sent */ }
                     }
                     if (_agive > 0) {
@@ -3921,7 +3921,7 @@
         // IN PIECES (agent/w10-granary-pieces 2026-12-23): the same 500-kcal
         // pieces tribute grain lands in (depositPantryPieces), so a tariff is
         // food for several mouths, not one indivisible slab one villager eats.
-        this.depositPantryPieces(v, { name: 'Route tariff — ' + onm, kcalEach: rate, units: 1, spoilDay: day + 21 }, 500);
+        this.depositPantryPieces(v, { name: 'Route tariff — ' + onm, kcalEach: rate, units: 1, spoilDay: day + 21, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500);
         var upkeep = this._removePantryKcal(400);
         this._trustGain(link, 1);
         this._linkNote(link, 'tariff', 'Tariff +' + rate.toLocaleString() + ' kcal; upkeep -' + upkeep.toLocaleString() + ' kcal.');
@@ -3957,7 +3957,7 @@
       // IN PIECES (agent/w10-granary-pieces 2026-12-23): famine relief lands
       // in 500-kcal pieces like tribute grain; as one slab the first villager
       // ate the whole draw and the rest went hungry on a "fed" day.
-      this.depositPantryPieces(v, { name: 'League granary draw', kcalEach: take, units: 1, spoilDay: day + 14 }, 500);
+      this.depositPantryPieces(v, { name: 'League granary draw', kcalEach: take, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500);
       this.say(`🌾 Haven draws ${take.toLocaleString()} kcal from the league granary — real food, written in the council's book. ${this.leaguePool().toLocaleString()} kcal remain under no one's roof.`);
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'pool-draw:' + take); } catch (e) {}
       return take;
@@ -4307,7 +4307,7 @@
       if (ov && loot > 0) ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - loot);
       try {
         var v = this.state.village || {}; v.pantry = v.pantry || [];
-        if (loot > 0) this.depositPantryPieces(v, { name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 }, 500); // in pieces, as tribute grain
+        if (loot > 0) this.depositPantryPieces(v, { name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500); // in pieces, as tribute grain
       } catch (e) { console.warn('[hierarchy] strike spoils', e && e.message); }
       var wnames = [];
       for (var wni = 0; wni < wounded.length; wni++) {

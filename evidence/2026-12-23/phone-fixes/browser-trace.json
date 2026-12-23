@@ -1,0 +1,653 @@
+{
+ "seed": 4242,
+ "heights": [
+  736,
+  844
+ ],
+ "pass": 58,
+ "fail": 0,
+ "trace": [
+  {
+   "height": 736,
+   "scene": "evening-line",
+   "prepared": "new run through newGame/depart, play loop on"
+  },
+  {
+   "height": 736,
+   "scene": "evening-line",
+   "prepared": "three long lines said through Game.say, then the screen redrawn"
+  },
+  {
+   "height": 736,
+   "scene": "evening-line",
+   "check": "setup: the line is clamped before the touch",
+   "ok": true,
+   "info": {
+    "sh": 92,
+    "ch": 69
+   }
+  },
+  {
+   "height": 736,
+   "scene": "evening-line",
+   "check": "a touch opens the line",
+   "ok": true,
+   "info": {
+    "open": true,
+    "sh": 92,
+    "ch": 84,
+    "top": 259.5,
+    "bottom": 343.5,
+    "page": 736,
+    "inner": 736
+   }
+  },
+  {
+   "height": 736,
+   "scene": "evening-line",
+   "check": "with the line open the page is no taller than the viewport",
+   "ok": true,
+   "info": {
+    "open": true,
+    "sh": 92,
+    "ch": 84,
+    "top": 259.5,
+    "bottom": 343.5,
+    "page": 736,
+    "inner": 736
+   }
+  },
+  {
+   "height": 736,
+   "scene": "evening-line",
+   "check": "the opened line keeps at least two lines and sits on screen",
+   "ok": true,
+   "info": {
+    "open": true,
+    "sh": 92,
+    "ch": 84,
+    "top": 259.5,
+    "bottom": 343.5,
+    "page": 736,
+    "inner": 736
+   }
+  },
+  {
+   "height": 736,
+   "scene": "evening-line",
+   "check": "touch swipes read the line to its end, inside the line (the page does not move)",
+   "ok": true,
+   "info": {
+    "top": 8,
+    "ch": 84,
+    "sh": 92,
+    "page": 736,
+    "inner": 736,
+    "scrolled": 0
+   }
+  },
+  {
+   "height": 736,
+   "scene": "evening-line",
+   "check": "a second touch closes it and the page still fits",
+   "ok": true,
+   "info": {
+    "open": false,
+    "maxHeight": "",
+    "page": 736,
+    "inner": 736
+   }
+  },
+  {
+   "height": 736,
+   "scene": "evening-line",
+   "check": "with the line open, Go to the fire is on screen and uncovered",
+   "ok": true,
+   "info": {
+    "top": 660,
+    "bottom": 714,
+    "inner": 736,
+    "uncovered": true
+   }
+  },
+  {
+   "height": 736,
+   "scene": "evening-line",
+   "check": "Go to the fire, pressed with the line open, goes to the night",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "evening-line",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "evening-line",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 736,
+   "scene": "place-line",
+   "prepared": "new run through newGame/depart, world monsters cleared, play loop on"
+  },
+  {
+   "height": 736,
+   "scene": "place-line",
+   "prepared": "three long lines said through Game.say, then the screen redrawn"
+  },
+  {
+   "height": 736,
+   "scene": "place-line",
+   "check": "setup: the line is clamped before the touch",
+   "ok": true,
+   "info": {
+    "sh": 276,
+    "ch": 46
+   }
+  },
+  {
+   "height": 736,
+   "scene": "place-line",
+   "check": "a touch opens the line",
+   "ok": true,
+   "info": {
+    "open": true,
+    "sh": 276,
+    "ch": 142,
+    "top": 264.5,
+    "bottom": 406.5,
+    "page": 736,
+    "inner": 736
+   }
+  },
+  {
+   "height": 736,
+   "scene": "place-line",
+   "check": "with the line open the page is no taller than the viewport",
+   "ok": true,
+   "info": {
+    "open": true,
+    "sh": 276,
+    "ch": 142,
+    "top": 264.5,
+    "bottom": 406.5,
+    "page": 736,
+    "inner": 736
+   }
+  },
+  {
+   "height": 736,
+   "scene": "place-line",
+   "check": "the opened line keeps at least two lines and sits on screen",
+   "ok": true,
+   "info": {
+    "open": true,
+    "sh": 276,
+    "ch": 142,
+    "top": 264.5,
+    "bottom": 406.5,
+    "page": 736,
+    "inner": 736
+   }
+  },
+  {
+   "height": 736,
+   "scene": "place-line",
+   "check": "touch swipes read the line to its end, inside the line (the page does not move)",
+   "ok": true,
+   "info": {
+    "top": 134,
+    "ch": 142,
+    "sh": 276,
+    "page": 736,
+    "inner": 736,
+    "scrolled": 0
+   }
+  },
+  {
+   "height": 736,
+   "scene": "place-line",
+   "check": "a second touch closes it and the page still fits",
+   "ok": true,
+   "info": {
+    "open": false,
+    "maxHeight": "",
+    "page": 736,
+    "inner": 736
+   }
+  },
+  {
+   "height": 736,
+   "scene": "place-line",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "place-line",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 736,
+   "scene": "arrival-playloop",
+   "prepared": "new run through newGame/depart, day 7 and checkSystemArrival, play loop on"
+  },
+  {
+   "height": 736,
+   "scene": "arrival-playloop",
+   "check": "the play loop marked the arrival told",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "arrival-playloop",
+   "check": "the classic view opens without the arrival cinematic",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "arrival-playloop",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "arrival-playloop",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 736,
+   "scene": "arrival-old-save",
+   "prepared": "new run through newGame/depart, day 7 and checkSystemArrival, the arrival left unmarked as a save from before the fix, play loop on"
+  },
+  {
+   "height": 736,
+   "scene": "arrival-old-save",
+   "check": "Continued in the play loop, the old save is marked",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "arrival-old-save",
+   "check": "the classic view opens without the arrival cinematic",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "arrival-old-save",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "arrival-old-save",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 736,
+   "scene": "arrival-classic",
+   "prepared": "new run through newGame/depart, day 7 and checkSystemArrival, the arrival left unmarked as a save from before the fix, play loop off"
+  },
+  {
+   "height": 736,
+   "scene": "arrival-classic",
+   "check": "control: a classic game past the arrival plays the cinematic",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "arrival-classic",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 736,
+   "scene": "arrival-classic",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 844,
+   "scene": "evening-line",
+   "prepared": "new run through newGame/depart, play loop on"
+  },
+  {
+   "height": 844,
+   "scene": "evening-line",
+   "prepared": "three long lines said through Game.say, then the screen redrawn"
+  },
+  {
+   "height": 844,
+   "scene": "evening-line",
+   "check": "setup: the line is clamped before the touch",
+   "ok": true,
+   "info": {
+    "sh": 92,
+    "ch": 69
+   }
+  },
+  {
+   "height": 844,
+   "scene": "evening-line",
+   "check": "a touch opens the line",
+   "ok": true,
+   "info": {
+    "open": true,
+    "sh": 92,
+    "ch": 92,
+    "top": 324.25,
+    "bottom": 416.25,
+    "page": 844,
+    "inner": 844
+   }
+  },
+  {
+   "height": 844,
+   "scene": "evening-line",
+   "check": "with the line open the page is no taller than the viewport",
+   "ok": true,
+   "info": {
+    "open": true,
+    "sh": 92,
+    "ch": 92,
+    "top": 324.25,
+    "bottom": 416.25,
+    "page": 844,
+    "inner": 844
+   }
+  },
+  {
+   "height": 844,
+   "scene": "evening-line",
+   "check": "the opened line keeps at least two lines and sits on screen",
+   "ok": true,
+   "info": {
+    "open": true,
+    "sh": 92,
+    "ch": 92,
+    "top": 324.25,
+    "bottom": 416.25,
+    "page": 844,
+    "inner": 844
+   }
+  },
+  {
+   "height": 844,
+   "scene": "evening-line",
+   "check": "touch swipes read the line to its end, inside the line (the page does not move)",
+   "ok": true,
+   "info": {
+    "top": 0,
+    "ch": 92,
+    "sh": 92,
+    "page": 844,
+    "inner": 844,
+    "scrolled": 0
+   }
+  },
+  {
+   "height": 844,
+   "scene": "evening-line",
+   "check": "a second touch closes it and the page still fits",
+   "ok": true,
+   "info": {
+    "open": false,
+    "maxHeight": "",
+    "page": 844,
+    "inner": 844
+   }
+  },
+  {
+   "height": 844,
+   "scene": "evening-line",
+   "check": "with the line open, Go to the fire is on screen and uncovered",
+   "ok": true,
+   "info": {
+    "top": 768,
+    "bottom": 822,
+    "inner": 844,
+    "uncovered": true
+   }
+  },
+  {
+   "height": 844,
+   "scene": "evening-line",
+   "check": "Go to the fire, pressed with the line open, goes to the night",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "evening-line",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "evening-line",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 844,
+   "scene": "place-line",
+   "prepared": "new run through newGame/depart, world monsters cleared, play loop on"
+  },
+  {
+   "height": 844,
+   "scene": "place-line",
+   "prepared": "three long lines said through Game.say, then the screen redrawn"
+  },
+  {
+   "height": 844,
+   "scene": "place-line",
+   "check": "setup: the line is clamped before the touch",
+   "ok": true,
+   "info": {
+    "sh": 276,
+    "ch": 92
+   }
+  },
+  {
+   "height": 844,
+   "scene": "place-line",
+   "check": "a touch opens the line",
+   "ok": true,
+   "info": {
+    "open": true,
+    "sh": 276,
+    "ch": 155,
+    "top": 359.25,
+    "bottom": 514.25,
+    "page": 844,
+    "inner": 844
+   }
+  },
+  {
+   "height": 844,
+   "scene": "place-line",
+   "check": "with the line open the page is no taller than the viewport",
+   "ok": true,
+   "info": {
+    "open": true,
+    "sh": 276,
+    "ch": 155,
+    "top": 359.25,
+    "bottom": 514.25,
+    "page": 844,
+    "inner": 844
+   }
+  },
+  {
+   "height": 844,
+   "scene": "place-line",
+   "check": "the opened line keeps at least two lines and sits on screen",
+   "ok": true,
+   "info": {
+    "open": true,
+    "sh": 276,
+    "ch": 155,
+    "top": 359.25,
+    "bottom": 514.25,
+    "page": 844,
+    "inner": 844
+   }
+  },
+  {
+   "height": 844,
+   "scene": "place-line",
+   "check": "touch swipes read the line to its end, inside the line (the page does not move)",
+   "ok": true,
+   "info": {
+    "top": 121,
+    "ch": 155,
+    "sh": 276,
+    "page": 844,
+    "inner": 844,
+    "scrolled": 0
+   }
+  },
+  {
+   "height": 844,
+   "scene": "place-line",
+   "check": "a second touch closes it and the page still fits",
+   "ok": true,
+   "info": {
+    "open": false,
+    "maxHeight": "",
+    "page": 844,
+    "inner": 844
+   }
+  },
+  {
+   "height": 844,
+   "scene": "place-line",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "place-line",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 844,
+   "scene": "arrival-playloop",
+   "prepared": "new run through newGame/depart, day 7 and checkSystemArrival, play loop on"
+  },
+  {
+   "height": 844,
+   "scene": "arrival-playloop",
+   "check": "the play loop marked the arrival told",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "arrival-playloop",
+   "check": "the classic view opens without the arrival cinematic",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "arrival-playloop",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "arrival-playloop",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 844,
+   "scene": "arrival-old-save",
+   "prepared": "new run through newGame/depart, day 7 and checkSystemArrival, the arrival left unmarked as a save from before the fix, play loop on"
+  },
+  {
+   "height": 844,
+   "scene": "arrival-old-save",
+   "check": "Continued in the play loop, the old save is marked",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "arrival-old-save",
+   "check": "the classic view opens without the arrival cinematic",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "arrival-old-save",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "arrival-old-save",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  },
+  {
+   "height": 844,
+   "scene": "arrival-classic",
+   "prepared": "new run through newGame/depart, day 7 and checkSystemArrival, the arrival left unmarked as a save from before the fix, play loop off"
+  },
+  {
+   "height": 844,
+   "scene": "arrival-classic",
+   "check": "control: a classic game past the arrival plays the cinematic",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "arrival-classic",
+   "check": "every press was a trusted touch",
+   "ok": true,
+   "info": null
+  },
+  {
+   "height": 844,
+   "scene": "arrival-classic",
+   "check": "no page errors",
+   "ok": true,
+   "info": []
+  }
+ ]
+}

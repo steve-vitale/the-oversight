@@ -9699,6 +9699,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // upward. All fields (spoilDay, safety, risks, foodKind...) ride on
     // every piece, so nothing is laundered; stacksMatch merges split pieces
     // into matching stacks.
+    // bulkFoodKgPerKcal: the weight of food that reaches the pantry as
+    // calories with no body of its own (a league granary draw, a route
+    // tariff, raid spoils, plunder, a repaid favor, tribute). It weighs what
+    // Haven's own stored village food already weighs: stockSurplus's
+    // 200-kcal 'Foraged food' unit at 0.2 kg (1,000 kcal/kg). Those pieces
+    // used to carry no kg and took depositPantryPieces' 0.01 kg floor: the
+    // pantry list read 50,000 kcal/kg and 4,000 kcal packed at 0.08 kg
+    // (w11 phone fixes, 2026-12-23).
+    bulkFoodKgPerKcal() { return 0.2 / 200; },
     depositPantryPieces(v, src, pieceKcal) {
       v.pantry = v.pantry || [];
       const cap = Math.max(1, Math.round(pieceKcal || 500));
@@ -9706,11 +9715,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const units = Math.max(0, Math.round(src.units || 0));
       if (perUnit <= 0 || units <= 0) return 0;
       const srcKg = Number(src.kg) || 0;
+      const perKcal = Number(src.kgPerKcal) || 0;
       let deposited = 0;
       const place = (kcalEach, kgShare) => {
         const piece = Object.assign({}, src, {
           kcalEach, units: 1, kg: Math.max(0.01, kgShare),
         });
+        delete piece.kgPerKcal;
         const existing = (this.stacksMatch && v.pantry.find(p => this.stacksMatch(p, piece))) || null;
         if (existing) { this.mergeHarvestShares(existing, piece, 1); existing.units += 1; }
         else v.pantry.push(piece);
@@ -9720,8 +9731,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         let rem = perUnit;
         while (rem > 0) {
           const pk = Math.min(cap, rem);
-          // weight follows the calories proportionally — total kg preserved
-          place(pk, srcKg * (pk / perUnit));
+          // weight follows the calories proportionally — total kg preserved;
+          // food that arrives as calories (kgPerKcal, bulkFoodKgPerKcal) weighs
+          // each piece by its own calories, so a 500-kcal piece reads 0.5 kg.
+          place(pk, perKcal > 0 ? Math.round(pk * perKcal * 1000) / 1000 : srcKg * (pk / perUnit));
           rem -= pk;
         }
       }
@@ -27325,6 +27338,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         gifts.lines.push({ who: 'sys', text: 'OH! We NOTICED the miming! The pointing! SO much pointing! We can FIX that! There might be a little... translation-shaped gift... in your choices! (Drama needs dialogue!)' });
       }
       return beats;
+    },
+    // playLoopArrivalTold: the play loop tells the System's arrival in its own
+    // lines, so once a play-loop screen draws after it (playloop.js render)
+    // the arrival is told and the classic view's cinematic (app.js, gated on
+    // systemAnimationShown) must not replay it. A save from before this is
+    // marked on its first play-loop screen; before the arrival, or in a game
+    // the play loop never draws, nothing changes and the cinematic still
+    // plays (w11 phone fixes, 2026-12-23). Returns true when it marked.
+    playLoopArrivalTold() {
+      const st = this.state;
+      if (!st || !st.systemArrived || st.systemAnimationShown) return false;
+      st.systemAnimationShown = true;
+      return true;
     },
     checkSystemArrival() {
       const s = this.state.scholar;

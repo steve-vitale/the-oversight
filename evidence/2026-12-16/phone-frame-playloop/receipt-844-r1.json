@@ -34,11 +34,11 @@
    "my": 5
   },
   "unequipped": "acc4",
-  "key": "scattering-save-v1-gen_uwxjd8o-1798026325121",
+  "key": "scattering-save-v1-gen_uwxjd8o-1798029288284",
   "bearer": "gen_uwxjd8o"
  },
  "taps": [
-  "button[data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\"]",
+  "button[data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\"]",
   "[data-sheetbtn]",
   "[data-pl-kind=\"forage\"]",
   "[data-pl=\"other\"]",
@@ -50,6 +50,11 @@
   "[data-pl=\"more\"]",
   "[data-pl=\"menu\"]",
   "[data-pl-menu=\"pack\"]",
+  "swipe #inlineslot",
+  "swipe #inlineslot",
+  "swipe #inlineslot",
+  "swipe #inlineslot",
+  "swipe #inlineslot",
   "#inlineslot [data-wear-acc], #inlineslot [data-equip-a]",
   "#inlineslot [data-x]",
   "[data-pl=\"next\"]",
@@ -75,7 +80,7 @@
   "#pl-return",
   "[data-pl=\"fire\"]",
   "[data-pl=\"sleep\"]",
-  "button[data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\"]"
+  "button[data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\"]"
  ],
  "trace": [
   {
@@ -202,7 +207,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -337,7 +342,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -484,7 +489,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -636,7 +641,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -863,7 +868,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -1022,7 +1027,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -1153,11 +1158,11 @@
     "acc1:carpenters_square",
     "acc2:home_key",
     "acc3:thermos",
-    "acc4:trail_compass"
+    "acc4:photo_album"
    ],
    "threat": null,
    "standoff": null,
-   "message": "You wear the Trail compass close. (accessory 4/4 — worn keepsakes grow; in the pack they only remember)",
+   "message": "You wear the Photo Album close. (accessory 4/4 — worn keepsakes grow; in the pack they only remember)",
    "controls": [
     {
      "id": null,
@@ -1200,7 +1205,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -1271,8 +1276,38 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 474.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"0\" title=\"Accessory slot — keepsakes and acces"
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": null
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 413.828125,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
     }
    ]
   },
@@ -1330,7 +1365,7 @@
     "acc1:carpenters_square",
     "acc2:home_key",
     "acc3:thermos",
-    "acc4:trail_compass"
+    "acc4:photo_album"
    ],
    "threat": "The thing with headlights for eyes, standing too still Hasn't seen you · 3 paces",
    "standoff": {
@@ -1399,7 +1434,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -1470,8 +1505,38 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 474.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"0\" title=\"Accessory slot — keepsakes and acces"
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": null
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 413.828125,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
     },
     {
      "trusted": true,
@@ -1555,7 +1620,7 @@
     "acc1:carpenters_square",
     "acc2:home_key",
     "acc3:thermos",
-    "acc4:trail_compass"
+    "acc4:photo_album"
    ],
    "threat": "The thing with headlights for eyes, standing too still 4 paces · looks unhurt",
    "standoff": null,
@@ -1588,7 +1653,7 @@
     {
      "id": null,
      "data": "plFcmore=1",
-     "text": "More choices (1)",
+     "text": "More choices (2)",
      "disabled": false
     }
    ],
@@ -1608,7 +1673,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -1679,8 +1744,38 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 474.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"0\" title=\"Accessory slot — keepsakes and acces"
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": null
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 413.828125,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
     },
     {
      "trusted": true,
@@ -1769,7 +1864,7 @@
     "acc1:carpenters_square",
     "acc2:home_key",
     "acc3:thermos",
-    "acc4:trail_compass"
+    "acc4:photo_album"
    ],
    "threat": "The thing with headlights for eyes, standing too still 4 paces · looks unhurt",
    "standoff": null,
@@ -1808,7 +1903,7 @@
     {
      "id": null,
      "data": "plFcmore=1",
-     "text": "More choices (3)",
+     "text": "More choices (4)",
      "disabled": false
     }
    ],
@@ -1828,7 +1923,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -1899,8 +1994,38 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 474.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"0\" title=\"Accessory slot — keepsakes and acces"
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": null
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 413.828125,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
     },
     {
      "trusted": true,
@@ -1989,7 +2114,7 @@
     "acc1:carpenters_square",
     "acc2:home_key",
     "acc3:thermos",
-    "acc4:trail_compass"
+    "acc4:photo_album"
    ],
    "threat": "A big brown bat cutting arcs through the dusk Hasn't seen you · 3 paces",
    "standoff": null,
@@ -2048,7 +2173,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -2119,8 +2244,38 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 474.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"0\" title=\"Accessory slot — keepsakes and acces"
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": null
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 413.828125,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
     },
     {
      "trusted": true,
@@ -2216,11 +2371,11 @@
     "acc1:carpenters_square",
     "acc2:home_key",
     "acc3:thermos",
-    "acc4:trail_compass"
+    "acc4:photo_album"
    ],
    "threat": null,
    "standoff": null,
-   "message": "You keep a day's food (1400 kcal) — nothing extra for the pantry this time. You walk back into Haven. 3 Codex entries. The village is glad to see you.",
+   "message": "👁 Spook it and it's down a hole you never saw. Block the burrow mouth, or hunt it in the open where the hole can't help. You keep a day's food (1400 kcal) — nothing extra for the pantry this time. You walk back into Haven. 3 Codex entries. The village is glad to see you.",
    "controls": [
     {
      "id": null,
@@ -2281,7 +2436,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -2352,8 +2507,38 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 474.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"0\" title=\"Accessory slot — keepsakes and acces"
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": null
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 413.828125,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
     },
     {
      "trusted": true,
@@ -2460,22 +2645,22 @@
     "acc1:carpenters_square",
     "acc2:home_key",
     "acc3:thermos",
-    "acc4:trail_compass"
+    "acc4:photo_album"
    ],
    "threat": null,
    "standoff": null,
-   "message": "💬 Morgan Harris ▸\n✕\n\"So what's your plan here? Just... get through it?\"",
+   "message": "💬 Morgan Harris ▸\n✕\n\"What do you make of all this? Really.\"",
    "controls": [
     {
      "id": null,
-     "data": "cid=ans:q_plan:a_survive",
-     "text": "\"One day at a time.\"",
+     "data": "cid=ans:q_think:a_end",
+     "text": "\"The world's ended. We're what's left.\"",
      "disabled": false
     },
     {
      "id": null,
-     "data": "cid=ans:q_plan:a_lead",
-     "text": "\"Keep this group alive. All of us.\"",
+     "data": "cid=ans:q_think:a_test",
+     "text": "\"Something's testing us.\"",
      "disabled": false
     },
     {
@@ -2507,7 +2692,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -2578,8 +2763,38 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 474.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"0\" title=\"Accessory slot — keepsakes and acces"
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": null
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 413.828125,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
     },
     {
      "trusted": true,
@@ -2663,7 +2878,7 @@
      "trusted": true,
      "x": 174,
      "y": 718,
-     "control": "<button class=\"btn sm target-pick\" data-tidx=\"0\">↗ A person, maybe 30s, with weathered han"
+     "control": "<button class=\"btn sm target-pick\" data-tidx=\"0\">↖ A person, maybe 30s, with weathered han"
     },
     {
      "trusted": true,
@@ -2734,22 +2949,22 @@
     "acc1:carpenters_square",
     "acc2:home_key",
     "acc3:thermos",
-    "acc4:trail_compass"
+    "acc4:photo_album"
    ],
    "threat": null,
    "standoff": null,
-   "message": "💬 Morgan Harris ▸\n✕\n\"So what's your plan here? Just... get through it?\"",
+   "message": "💬 Morgan Harris ▸\n✕\n\"What do you make of all this? Really.\"",
    "controls": [
     {
      "id": null,
-     "data": "cid=ans:q_plan:a_survive",
-     "text": "\"One day at a time.\"",
+     "data": "cid=ans:q_think:a_end",
+     "text": "\"The world's ended. We're what's left.\"",
      "disabled": false
     },
     {
      "id": null,
-     "data": "cid=ans:q_plan:a_lead",
-     "text": "\"Keep this group alive. All of us.\"",
+     "data": "cid=ans:q_think:a_test",
+     "text": "\"Something's testing us.\"",
      "disabled": false
     },
     {
@@ -2781,7 +2996,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -2852,8 +3067,38 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 474.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"0\" title=\"Accessory slot — keepsakes and acces"
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": null
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 413.828125,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
     },
     {
      "trusted": true,
@@ -2937,7 +3182,7 @@
      "trusted": true,
      "x": 174,
      "y": 718,
-     "control": "<button class=\"btn sm target-pick\" data-tidx=\"0\">↗ A person, maybe 30s, with weathered han"
+     "control": "<button class=\"btn sm target-pick\" data-tidx=\"0\">↖ A person, maybe 30s, with weathered han"
     },
     {
      "trusted": true,
@@ -2973,8 +3218,8 @@
    "pages": 4,
    "pageTaps": 4,
    "choices": [
-    "\"One day at a time.\"\n\"Keep this group alive. All of us.\"\nNext · 1/4 →\nAll replies…",
-    "\"Figure out what happened. Why.\"\n\"Haven't decided yet.\"\nNext · 2/4 →\nAll replies…",
+    "\"The world's ended. We're what's left.\"\n\"Something's testing us.\"\nNext · 1/4 →\nAll replies…",
+    "\"A second chance. Maybe.\"\n\"I'd rather not say.\"\nNext · 2/4 →\nAll replies…",
     "(change the subject)\n\"I should go.\"\nNext · 3/4 →\nAll replies…",
     "\"...\"\nNext · 4/4 →\nAll replies…"
    ]
@@ -3040,11 +3285,11 @@
     "acc1:carpenters_square",
     "acc2:home_key",
     "acc3:thermos",
-    "acc4:trail_compass"
+    "acc4:photo_album"
    ],
    "threat": null,
    "standoff": null,
-   "message": "💬 Morgan Harris ▸\n✕\n\"Honest. I can work with honest.\"",
+   "message": "💬 Morgan Harris ▸\n✕\n\"Honestly, I really think — Bleak. Probably true. I keep looking for the part where it's not.\"",
    "controls": [
     {
      "id": null,
@@ -3087,7 +3332,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -3158,8 +3403,38 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 474.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"0\" title=\"Accessory slot — keepsakes and acces"
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": null
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 413.828125,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
     },
     {
      "trusted": true,
@@ -3243,7 +3518,7 @@
      "trusted": true,
      "x": 174,
      "y": 718,
-     "control": "<button class=\"btn sm target-pick\" data-tidx=\"0\">↗ A person, maybe 30s, with weathered han"
+     "control": "<button class=\"btn sm target-pick\" data-tidx=\"0\">↖ A person, maybe 30s, with weathered han"
     },
     {
      "trusted": true,
@@ -3279,7 +3554,7 @@
      "trusted": true,
      "x": 118,
      "y": 670,
-     "control": "<button class=\"btn sm dlg-choice\" data-cid=\"ans:q_plan:a_survive\">\"One day at a time.\"</bu"
+     "control": "<button class=\"btn sm dlg-choice\" data-cid=\"ans:q_think:a_end\">\"The world's ended. We're w"
     }
    ]
   },
@@ -3337,7 +3612,7 @@
     "acc1:carpenters_square",
     "acc2:home_key",
     "acc3:thermos",
-    "acc4:trail_compass"
+    "acc4:photo_album"
    ],
    "threat": null,
    "standoff": null,
@@ -3372,7 +3647,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     },
     {
      "trusted": true,
@@ -3443,8 +3718,38 @@
     {
      "trusted": true,
      "x": 195,
-     "y": 474.828125,
-     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"0\" title=\"Accessory slot — keepsakes and acces"
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-equip-w=\"0\">Equip</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"1\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": null
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-donate=\"2\">Donate</button>"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 514,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
+    },
+    {
+     "trusted": true,
+     "x": 195,
+     "y": 413.828125,
+     "control": "<button class=\"btn ghost sm\" data-wear-acc=\"3\" title=\"Accessory slot — keepsakes and acces"
     },
     {
      "trusted": true,
@@ -3528,7 +3833,7 @@
      "trusted": true,
      "x": 174,
      "y": 718,
-     "control": "<button class=\"btn sm target-pick\" data-tidx=\"0\">↗ A person, maybe 30s, with weathered han"
+     "control": "<button class=\"btn sm target-pick\" data-tidx=\"0\">↖ A person, maybe 30s, with weathered han"
     },
     {
      "trusted": true,
@@ -3564,7 +3869,7 @@
      "trusted": true,
      "x": 118,
      "y": 670,
-     "control": "<button class=\"btn sm dlg-choice\" data-cid=\"ans:q_plan:a_survive\">\"One day at a time.\"</bu"
+     "control": "<button class=\"btn sm dlg-choice\" data-cid=\"ans:q_think:a_end\">\"The world's ended. We're w"
     },
     {
      "trusted": true,
@@ -3640,7 +3945,7 @@
     "acc1:carpenters_square",
     "acc2:home_key",
     "acc3:thermos",
-    "acc4:trail_compass"
+    "acc4:photo_album"
    ],
    "threat": null,
    "standoff": null,
@@ -3711,7 +4016,7 @@
      "trusted": true,
      "x": 195,
      "y": 520.71875,
-     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798026325121\">Continue</"
+     "control": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_uwxjd8o-1798029288284\">Continue</"
     }
    ],
    "saved": {
@@ -3730,26 +4035,26 @@
   "/": {
    "normalizedSha256": "3a82119dfe559b3f42f136f74bd980aa4a26f94e10ba63d2fea974134db469d2"
   },
-  "/src/css/playloop.css?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "41b1d2d6ce0b13d4c454607916c08ba8d9ff7d9685e0ad852d53b9937e2701a0"
-  },
   "/src/css/playloop-scatter.css?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "d00e36fa62239b34c3136dbd7cdeed2bf464764c8ef538730bcece596cf0a13b"
   },
   "/src/js/engine/state.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "a4209f76283c6fff75b8196752e87878b8ffe9f12529c9c3bbbc646456a37c24"
   },
+  "/src/css/playloop.css?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "f6862c8c3027e3c99c1f293bd1bd9e6bbb6e9c81dcb173721f3b31a4b14c593d"
+  },
   "/src/js/engine/modifiers.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "10dc51bea0d0f17ccee01a3d6048c884695e5b3aae5ad3ea087d1e6c05557984"
   },
-  "/src/js/engine/triggers.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "803296dea99c2b44061d5540e8130c04db2b539b30810d757a155e841883fb8f"
+  "/src/js/engine/calories.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "a7988aa0fb6578d6e1370e2aa0d619a5f8863cf203cd74af26f6474a969a4839"
   },
   "/src/js/engine/day.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "764b1d5e776401c1ed66751c9f7f17e625cddf07c0f2bd221c2940ce6d7bb94c"
   },
-  "/src/js/engine/calories.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "a7988aa0fb6578d6e1370e2aa0d619a5f8863cf203cd74af26f6474a969a4839"
+  "/src/js/engine/triggers.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "803296dea99c2b44061d5540e8130c04db2b539b30810d757a155e841883fb8f"
   },
   "/src/js/engine/forage.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "c9eaa4c2fbd176c25ea8563c780fd3c646d89806bc55cbc52ab13dc645721236"
@@ -3757,11 +4062,11 @@
   "/src/js/engine/combat.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "142acb04d428082732d12eb6d305fa15136ca28ba93951025c0c48501bc12c9c"
   },
-  "/src/js/audio-registry.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "3d51209436865033edf63d471f01b0b3f07bcb1202b97d5d11221036d93a791b"
-  },
   "/src/js/text.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "50ee22026d71a661942b0209f9e92a15b897e857fef19d7c89c17e0e2bfe59a0"
+  },
+  "/src/js/audio-registry.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "3d51209436865033edf63d471f01b0b3f07bcb1202b97d5d11221036d93a791b"
   },
   "/src/js/convo-mood.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "d9c55b58d5dbc4a568e59c0e433f09a512f3c41ff455dba8ef05a5808d2a56c2"
@@ -3769,41 +4074,47 @@
   "/src/js/naming-rite.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "5d101e64f7467efc20f5619c34540eec33dc903261d8bde753bb732938d45008"
   },
-  "/src/js/convo-beats.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "0bce9789a4d2c0569390645e9ddcf5310e5ec12865a3d8cba8a2745bd7264a03"
-  },
   "/src/js/convo-scene.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "0dfb2f9af0b3e8cb8f289cbc272b8f1e15ec754ac2f476d322e30340fdcf5b12"
   },
-  "/src/js/convo-dialogue.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "79b678cb64188ccb3d346cadb0f260eea5a98f79ee9952abb629a4fafa9cb8eb"
-  },
-  "/src/js/voice-piper.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "f0ce3ed323a808f9e36daf4e793e54c6025b49df76f2b5cb64b1cb3dcddcaf66"
-  },
-  "/src/js/examine.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "eb64d6753f39c23eb5e7bd69c353ebddbe0d60adc6e35b8c1f2bc624e07997cd"
-  },
-  "/src/js/voice-system.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "c292cfe937d57099d489a47f50f72cbe7000a3a610aa081ae380db275e78e086"
+  "/src/js/convo-beats.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "0bce9789a4d2c0569390645e9ddcf5310e5ec12865a3d8cba8a2745bd7264a03"
   },
   "/src/js/convoTopics.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "334e2f46500ca2c14ea9cc4c6429dc0da10d5c2ed4e7ad703a976b230d5bc7b4"
   },
-  "/src/js/equipment.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "405e52846c1dfcff377c78c4b9ddb89b16d13c092225d6509df27507478ac3ce"
+  "/src/js/convo-dialogue.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "79b678cb64188ccb3d346cadb0f260eea5a98f79ee9952abb629a4fafa9cb8eb"
   },
   "/src/js/encounters.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "8d42ac64d41f387dfd63036fea30323328731b880c6aef2b2ec10619a4e881d9"
   },
-  "/src/js/journal.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "d5128d4ea6acee20fb96a960df9981eb075161b8ae688ad7267292103c9de6ba"
-  },
   "/src/js/convo-wants.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "6d3b76918e8323e0bb3c0c880e25cc963e3753a2d6426d03ed0e328e3c4134f8"
   },
+  "/src/js/voice-piper.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "f0ce3ed323a808f9e36daf4e793e54c6025b49df76f2b5cb64b1cb3dcddcaf66"
+  },
+  "/src/js/conversation.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "fb7251550b584a50bf80400753b7e2de8bcfaa4f4fe0889d26bb3503d9d3d9d3"
+  },
+  "/src/js/voice-system.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "c292cfe937d57099d489a47f50f72cbe7000a3a610aa081ae380db275e78e086"
+  },
+  "/src/js/examine.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "eb64d6753f39c23eb5e7bd69c353ebddbe0d60adc6e35b8c1f2bc624e07997cd"
+  },
+  "/src/js/equipment.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "405e52846c1dfcff377c78c4b9ddb89b16d13c092225d6509df27507478ac3ce"
+  },
+  "/src/js/journal.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "d5128d4ea6acee20fb96a960df9981eb075161b8ae688ad7267292103c9de6ba"
+  },
   "/src/js/favor-water.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "16012df0a3dd07363646f9cba2775f98c18d0a2099275d2050e5ca006a34caeb"
+  },
+  "/src/js/party.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "6b2bb1121125374749f31930d262fbb32e0d2e1284a2fc83beeb7a1b666b5bca"
   },
   "/src/js/favor-outing.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "8b479d3a2cb4c4ec8b18671caf78d5197798847262681f14c317151e22245aa7"
@@ -3814,17 +4125,8 @@
   "/src/js/party-formal.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "9008e63465ae5008431bcd0cbf05503e62580ede026576e25d803f9c368f246b"
   },
-  "/src/js/party.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "6b2bb1121125374749f31930d262fbb32e0d2e1284a2fc83beeb7a1b666b5bca"
-  },
-  "/src/js/conversation.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "fb7251550b584a50bf80400753b7e2de8bcfaa4f4fe0889d26bb3503d9d3d9d3"
-  },
   "/src/js/galactic-cast.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "c5757bbc1a3581959a73e85e7c2c96d74b328e029958b2375cd9aeede6b199e1"
-  },
-  "/src/js/contestEngine.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "05bcb89d766dcaa39be77224198d44090a4c9ffb97e416597ed2385572f6dd93"
   },
   "/src/js/broadcast.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "18e8b425b4cbcc0ef0a005a8521c0db40795164f259cd9101ab24c05ff232b8e"
@@ -3832,11 +4134,17 @@
   "/src/js/truth.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "b7600a8f432a2b5d6b892dc5736923b43555b24fea9928313bbabd741cd0c5cc"
   },
+  "/src/js/contestEngine.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "05bcb89d766dcaa39be77224198d44090a4c9ffb97e416597ed2385572f6dd93"
+  },
   "/src/js/perceive.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "68e40e7954c6384159c099c49f8114228a392809247f9a5926f4f7111bfdf865"
   },
   "/src/js/storage.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "08c88c8250a305d034f30bf96fceea4f7db64c2426248eebdf49cbc294977616"
+  },
+  "/src/js/alienPlayers.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "c1ecb733eec964db73df62d113ea6d2349d268f8b3a4993531bf1ac54bd39108"
   },
   "/src/js/carexplore.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "f2bec771497f84a87390c6ab7bf76904eb93c01455dbc52943807a22a1f95ad2"
@@ -3844,17 +4152,17 @@
   "/src/js/justice.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "7798014c8b6a8c457381a4d0cb60ea1b64da4d5e96608ce1c9a0d78d2d1e0f30"
   },
-  "/src/js/alienPlayers.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "c1ecb733eec964db73df62d113ea6d2349d268f8b3a4993531bf1ac54bd39108"
-  },
   "/src/js/contests.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "bb6605ed2100dd65a3fa27a46aab16197fe3159fe57cbc73633c51651f3c6bac"
+  },
+  "/src/js/corruption.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "12c05c18a403ac1bfbb3f8a5c4fd0651ddd7755f3cc14a7b674b88549d45b955"
   },
   "/src/js/corpses.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "f0ba857b4f9ee18529e1ab171462d7efe1304560fd2ce1f60109b2e793668f37"
   },
-  "/src/js/corruption.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "12c05c18a403ac1bfbb3f8a5c4fd0651ddd7755f3cc14a7b674b88549d45b955"
+  "/src/js/food.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "c580e96f0a4227ac7b49a0cf40eb7e27043bbf4182b6831b48ded87bc633eb9e"
   },
   "/src/js/lifeseed.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "b2a5ebeca6b627eed72899e28cfa34e02add9951cfc7a2eb909869409d13f699"
@@ -3862,77 +4170,71 @@
   "/src/js/spawn-knack.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "d0cbeaacab05609414554bccabad286d15a0a3c1ba139687f46a45be03fc6b26"
   },
-  "/src/js/food.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "c580e96f0a4227ac7b49a0cf40eb7e27043bbf4182b6831b48ded87bc633eb9e"
-  },
   "/src/js/trial-deeds.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "262bbf8b227b7386b39b40fe909a58ba5a47b842cf1400e9bc59c69887faa5cd"
   },
   "/src/js/practice-deeds.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "94e03a67a6436212a2fef920f1460769e5c305a6be7e3bbb2d27b365a1f22859"
   },
-  "/src/js/tracks.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "861439830b7670dfef2f68267d1f61d564b4f8e5a549cb27690a4811fb9306a1"
-  },
   "/src/js/betrayal.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "7f9e994ae2dbd54b02b4fc0467615dc0e05ef2ae8714e9fea5d3fc0292599c80"
   },
-  "/src/js/progression.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "3ffd8bf75b1f839d1b26ad3750e6c8c20b4b2d9023b3f98a36421dbb37f43116"
-  },
-  "/src/js/villager-build.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "1dc2f0f79fe4cbf71d11aaf7583bf301764a9250152b3d8944935c437a4107d8"
-  },
-  "/src/js/game.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "52ac55e01221088bc41f87c996fd70200a6fd2579e74975c1fbec0e8a25957b0"
-  },
-  "/src/js/standing.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "c94cc3886ab13d4321dfebf5859ef47565983b76f3a50c759483700cd1b27095"
+  "/src/js/tracks.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "861439830b7670dfef2f68267d1f61d564b4f8e5a549cb27690a4811fb9306a1"
   },
   "/src/js/waveLedger.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "263607a6d28e8560b7b06231d22d9464830794320d0886908423a4fd21493cb0"
   },
-  "/src/js/feastBuff.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "565a93b3a64e4ea1d0931ddcfc94171ffff72256ad6c623d4444660393ada798"
+  "/src/js/standing.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "c94cc3886ab13d4321dfebf5859ef47565983b76f3a50c759483700cd1b27095"
+  },
+  "/src/js/villager-build.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "1dc2f0f79fe4cbf71d11aaf7583bf301764a9250152b3d8944935c437a4107d8"
+  },
+  "/src/js/progression.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "3ffd8bf75b1f839d1b26ad3750e6c8c20b4b2d9023b3f98a36421dbb37f43116"
   },
   "/src/js/ladder.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "aa4dc7730d07d541246674e1657e102cfb9449f6436c26c924d448ba4d1beb2e"
   },
-  "/src/js/ledger.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "35daa3f0028efb6c2a5072a9a6d4efdf43b7894cc741bab286c76ee6ca969f9f"
+  "/src/js/feastBuff.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "565a93b3a64e4ea1d0931ddcfc94171ffff72256ad6c623d4444660393ada798"
   },
   "/src/js/exposure.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "a088065bb45161648232152b0e15a33a56fc29ee902a2d24237ab210a628f997"
   },
-  "/src/js/foodPower.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "51a76b1545f7177a61931512535701832e5566ae1362494e977209c8e5665724"
+  "/src/js/ledger.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "35daa3f0028efb6c2a5072a9a6d4efdf43b7894cc741bab286c76ee6ca969f9f"
   },
   "/src/js/buildarounds.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "0e790a0855ff627d2586b756425760ef5b8a124dd45d698c1ba51b260d7fe2d1"
   },
-  "/src/js/foodStore.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "ab83d70e27eb27d6d939344ad2bac0d9a73abd3b3d8420b387ae8aa0573ee78f"
-  },
-  "/src/js/abilityActions.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "722b80f61693e575f914301e2ba98eac9cb04729fc0d3ce38e763a0fe71292bc"
+  "/src/js/foodPower.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "51a76b1545f7177a61931512535701832e5566ae1362494e977209c8e5665724"
   },
   "/src/js/monsterBehaviors.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "47f5e5a0f7335ce3ddcaf19a588707648db99362042acd4bc5f6a2595b215f6a"
   },
-  "/src/js/statusEffects.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "9e7f45684ab90453698940728b9b8f0f9cf32fb1e05446c3ad8291152852a3c6"
+  "/src/js/abilityActions.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "722b80f61693e575f914301e2ba98eac9cb04729fc0d3ce38e763a0fe71292bc"
+  },
+  "/src/js/foodStore.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "ab83d70e27eb27d6d939344ad2bac0d9a73abd3b3d8420b387ae8aa0573ee78f"
   },
   "/src/js/partyTactics.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "704ce45da6634aaf99f3c5f60db77d0d8458aa570885a0c36a27186d546c0cbc"
   },
+  "/src/js/game.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "1865d923e1a799feae11d36706b761dc4bd4701ba46645f19cff2d35f6097455"
+  },
   "/src/js/sigW3a.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "5529ba16cd6f205c9862e4976c785a21cc1e3ef67948e68aac4454f263b6e46c"
   },
+  "/src/js/statusEffects.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "9e7f45684ab90453698940728b9b8f0f9cf32fb1e05446c3ad8291152852a3c6"
+  },
   "/src/js/sigW3b.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "a15800c559a615c10b3d86e5ce729ac1c0caec2201bc4f2d81e557fd5d3d511c"
-  },
-  "/src/js/metaProgression.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "ffb59b07a50e98a29efeafcb94d9c73ea49af228c5a6c51685e772fa6d0a78f6"
   },
   "/src/js/sigW3c.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "2e0261f916f19618519838a99532ebaf486a92c73c4b09887af42998f1a33242"
@@ -3940,32 +4242,35 @@
   "/src/js/sigW4.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "744fd075f8c64d6e1103d8fdeee78d68d6a40c7d1943c46161272684cecc6bcc"
   },
-  "/src/js/npc-triggers.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "d2e7f6282ae28897e14b6f404bbd6abeff4199c850511fce119382f0a101bd88"
+  "/src/js/metaProgression.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "ffb59b07a50e98a29efeafcb94d9c73ea49af228c5a6c51685e772fa6d0a78f6"
   },
   "/src/js/sigW5.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "77f12ca4f8b99ecbf74f537cca2a94c59f15bd0a577ca36beb56c48f4e702f11"
   },
-  "/src/js/villager-agency.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "cd81ebcc3918e03538c70edf8828ad63175db269369aa736824ab2aa54649a4e"
+  "/src/js/npc-triggers.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "d2e7f6282ae28897e14b6f404bbd6abeff4199c850511fce119382f0a101bd88"
   },
   "/src/js/party-wiring.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "55fa1b9a0163e546bac99ac07f0b18a9dd4c3289c805d8bc52c456898e08b97a"
   },
-  "/src/js/party-bond.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "ca89a84bd1c3d32eb3d113d388817d548a7dd9773f94e93de52a0598e8adaa59"
+  "/src/js/villager-agency.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "cd81ebcc3918e03538c70edf8828ad63175db269369aa736824ab2aa54649a4e"
   },
   "/src/js/win-plan.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "aea0c337fe590c40820334e732252228b554f681e1f0995de2aa3c9811a967fd"
+  },
+  "/src/js/party-bond.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "ca89a84bd1c3d32eb3d113d388817d548a7dd9773f94e93de52a0598e8adaa59"
+  },
+  "/src/js/fieldFights.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "d188962503257a18df47154c1fb6361c6893bf6794bef7e1029089b76ce0f27a"
   },
   "/src/js/villager-goals.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "b63fc179d8be347610a49770665ed6a43afca37719263cd39509caaaba8120bc"
   },
   "/src/js/villager-objectives.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "59d2e6b6c80584ae788e9dedf581329d4cbf629339d6f91f56674ab16a03591a"
-  },
-  "/src/js/fieldFights.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "d188962503257a18df47154c1fb6361c6893bf6794bef7e1029089b76ce0f27a"
   },
   "/src/js/minds.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "1191ad87f71d0e4a086f6366f0d76ac4668dfb7a0b05d2bf3c82aefcdc242f15"
@@ -3979,17 +4284,17 @@
   "/src/js/villager-mapmem.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "144e74773ebbf157564f6a05c56b45b9a6ede037823e004dcbc137654ec6ebf3"
   },
-  "/src/js/fallen-memorial.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "b6071d176453ad2cd65d31206d6d51167964bf4e6f391c826197dd5cf4b570a2"
-  },
   "/src/js/codex-people.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "b03097b148b92b2f1ccc7a7734592ba44974165e567345c54564ffc2301c0c39"
+  },
+  "/src/js/fallen-memorial.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "b6071d176453ad2cd65d31206d6d51167964bf4e6f391c826197dd5cf4b570a2"
   },
   "/src/js/graves.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "1dce3fccbb526b8c374d88f7dd10185868ae4b3f5591dfb23d39542f6723403f"
   },
   "/src/js/membership.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "d8a509a0d68293692dfe5daffc72f5a5d3152ecd7f2064b9d2ad8557c712aab2"
+   "normalizedSha256": "91a1184ce663feba7ce6e4f627b84b652488016d064570764ec4af86276467e1"
   },
   "/src/js/gardenCultivation.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "a0fe58d7806dba8e67f06d3f046529579256220093e4552398552c067f391aa4"
@@ -4006,11 +4311,11 @@
   "/src/js/comms.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "289aa0097a53c63f71f4e77e871ba9d0ca1f10fc2fb4f2ad68e43c02ce2e51a9"
   },
-  "/src/js/hierarchy.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "8cc99ddddccd3737b99ab3fd42bbf075d3d21719e7cc56b39f1e39d476f18b9f"
-  },
   "/src/js/pods.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "fd455d1f185439ba41902af29ec5d6e2b9a8e99599b6376035453ebaceed4f99"
+  },
+  "/src/js/hierarchy.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "5db8cb1861a7a31532bcda9feb1e223eb7ab7e3c457ef3bc4a94baa782958874"
   },
   "/src/js/finale-campaign.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "a9e2c8ba100933138d3da30d03b8487b15411da080c7866e5bc3af164d3d71dc"
@@ -4018,17 +4323,17 @@
   "/src/js/table.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "821bbe3b5ab33a0073987eba1ac9eba112fef3f3e24c330285ddd390391c1c05"
   },
-  "/src/js/titans.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "16c5493d8c332aa997edb8669c199ab9d0c5df0daa06e3fdce93d3ad746fdf28"
-  },
   "/src/js/pantheon.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "db2db7fe0e43dd8ca4f766ec128147840dabc71077c6301de55fe0e7d9f5ddd4"
   },
-  "/src/js/godhood.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "661defcbc81c1899c362b0ca515cfe6cc63bbfcdda256b7e559b28c191e4d581"
+  "/src/js/titans.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "16c5493d8c332aa997edb8669c199ab9d0c5df0daa06e3fdce93d3ad746fdf28"
   },
   "/src/js/records.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "9c4b9e4f7f98cfa7823ecd34f5f730ee4af9e964fb48a97930349bb3989e372e"
+  },
+  "/src/js/godhood.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "661defcbc81c1899c362b0ca515cfe6cc63bbfcdda256b7e559b28c191e4d581"
   },
   "/src/js/table-feared.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "b0750670bd11667de87afd5228caf73e7d875afb7b3783a2b2b6a361c4767fe8"
@@ -4039,11 +4344,11 @@
   "/src/js/table-beloved.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "01366b24c5adfed6c7fc822ead307cc00d60327487588ea539272ba06fa225dd"
   },
-  "/src/js/table-assimilated.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "5e2434cbb44f5a0c80e7a5052ec6213b168601a342f168e007ebe92262b31cb2"
-  },
   "/src/js/table-witness.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "44746f8fb0dcbd0359f3a276498b68a651c3ad1873e1e1af4c18e3b817719939"
+  },
+  "/src/js/table-assimilated.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "5e2434cbb44f5a0c80e7a5052ec6213b168601a342f168e007ebe92262b31cb2"
   },
   "/src/js/table-defiant.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "cb8edd98d3cd23ef5ec1bb6c8c8f8ea09c6000c9544631a436df838646eaf496"
@@ -4051,29 +4356,29 @@
   "/src/js/relay-ext.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "f31d6801dd4033ab82901a8eeb90c1cadc19a73d01100522868db8846cb7741d"
   },
-  "/src/js/relay-dialogue.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "2fc4ad6ee7ca769ead64cab699d8c5a3047e59c35983786f6639d509eca1afb2"
-  },
   "/src/js/table-relay.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "607c0dd4048bcbc419028524a1cf2ac89c7f5ca9640372f51d48328cf136eb87"
+  },
+  "/src/js/relay-dialogue.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "2fc4ad6ee7ca769ead64cab699d8c5a3047e59c35983786f6639d509eca1afb2"
   },
   "/src/js/table-storm.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "8c6c9a54974c2eeef77643536cc0c92f7cfb6b0b10d0fedf6edadc97ebcb6dea"
   },
-  "/src/js/safetynets.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "7a8cf62ce24bc0cac988220e82238aec8040df37ae531f7c4cf37a7240881d11"
-  },
-  "/src/js/roads.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "028ca458a8ccd08c51206e1cdd06d375fbef8f92a09bf8685ff55461aa9964de"
+  "/src/js/difficultyCurve.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "a0a69643c55439bc78cd15049493100d02b5281f0357694883f11c44dad63fbd"
   },
   "/src/js/memdepth.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "58bee7841bb5aa1dac4ed63c5676f25a47aca9e5a6dea89f0d4fa35b33e4e000"
   },
-  "/src/js/villageAgency.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "e2ad37ffbb0d0975190c42fc6c132c8603f1bb79dd11fa1efc35d46c6c0c04ab"
+  "/src/js/roads.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "3944e3b3a72f94ecf4aa7cd71d1dcea3b5d3f11cdcccbcf2722e0dd8ba74a3a0"
   },
-  "/src/js/difficultyCurve.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "a0a69643c55439bc78cd15049493100d02b5281f0357694883f11c44dad63fbd"
+  "/src/js/villageAgency.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "d0efb897a00cb214da00721f41f80933d00e546be312460942e7bdf85d52efd7"
+  },
+  "/src/js/safetynets.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "7a8cf62ce24bc0cac988220e82238aec8040df37ae531f7c4cf37a7240881d11"
   },
   "/src/js/villagePressure.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "4ad8b95a43a10956e1fae20d0d043a5e5603e9555a8f5634b7413ab20700e59a"
@@ -4084,17 +4389,11 @@
   "/src/js/overtime.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "a233074d65ad799333a9b81bae64ac420d82e2339d2c5fdba0d937ce8240435f"
   },
-  "/src/js/stageBeats.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "3090494fec8902a63e52669571dcd148bde06d38ddcf94350ff176b53100e045"
-  },
   "/src/js/network-campaign.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "cdff2c43d1602de5784ed52f6520e74db83d047ed6c731b1db10daee16824217"
   },
-  "/src/js/skill-teaching.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "68db8fb6c9299d71b40c46a0db225624320cbcee4899578b85fe51cddecbb49d"
-  },
-  "/src/js/villager-learning.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "0492c1a5dd057a5daf33e1269702bbbfc355046dfedd596053d3b39910f96481"
+  "/src/js/stageBeats.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "3090494fec8902a63e52669571dcd148bde06d38ddcf94350ff176b53100e045"
   },
   "/src/js/keepsakes.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "f33463b66f1652ac7ead1d4b319824110621fbba98d14ce2cbcc788b82f45d89"
@@ -4102,17 +4401,23 @@
   "/src/js/debug-scenarios.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "11b6d50a4007f1cac5af2ba28afe0f7237d76c5661f56d6344f00a03edf61440"
   },
+  "/src/js/skill-teaching.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "68db8fb6c9299d71b40c46a0db225624320cbcee4899578b85fe51cddecbb49d"
+  },
+  "/src/js/villager-learning.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "0492c1a5dd057a5daf33e1269702bbbfc355046dfedd596053d3b39910f96481"
+  },
   "/src/js/person-trust.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "8cd80cf4b585940240a7215ed56b6ad591b517df942791ccc89f06c745305448"
   },
   "/src/js/companion-score.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "ed64e5f39c4e48ef03064ae02f1bba896849fe3c5d3ffabbff6c8236069848d9"
   },
-  "/src/js/world.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "930a7430eec0592342ef0b80fd00eee07e7155c3f1d6f9a387881494854c5dce"
-  },
   "/src/js/nomad.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "04ea7c738d8493c1aad5877d1304180ea448d7c30766849ca1e47805b441cccb"
+  },
+  "/src/js/world.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "930a7430eec0592342ef0b80fd00eee07e7155c3f1d6f9a387881494854c5dce"
   },
   "/src/js/nomad-wild.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "7c29da9512574dd19017f328c0699b81e15531ef3c9a98f89f2c8cc220f54518"
@@ -4120,32 +4425,32 @@
   "/src/js/nomad-scenes.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "9705a63dc8d40eeb19f0cc38d0cbf39eb57ae01f2eef2a617aa66bc42a7eac49"
   },
-  "/src/js/temperature.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "853cea339e5ac8bd288ba512d93f44de23d6c61b4d66f5a3b326d0e1975739b4"
-  },
   "/src/js/nomad-drive.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "ba571a39b55ae5efe50e23442a2cb89120e1ee43a3012707fe4aed82b8fa3575"
   },
-  "/src/js/villager-roster.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "999cc2eeb736ec059335025edb099c8664a3f6d7f202aac8d34a708be7d275d7"
-  },
-  "/src/js/challengeOptions.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "6e47c4330a4999989bef46317797b01dfd1b41264d20d08fad9e9f20a65aef4f"
-  },
-  "/src/js/wayfarers.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "7b35c40d44ffbbf3ba166567463118e294f17b657a636db475e45aee78eece70"
-  },
-  "/src/js/landmarks.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "287ca1befb572e14f22cf2ccdf4de24d398ff63ad7663e510f89ce43d39b877c"
-  },
-  "/src/js/godpath.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "dbf497f0137026196047020ae9b20aaf7336239ef3456ae70ab85b02a6247f3e"
+  "/src/js/temperature.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "853cea339e5ac8bd288ba512d93f44de23d6c61b4d66f5a3b326d0e1975739b4"
   },
   "/src/js/godverbs.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "9d079d3f1adb687bd5ff02c77ac9c506de1065030efede786792ded06c9d0db7"
   },
+  "/src/js/challengeOptions.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "6e47c4330a4999989bef46317797b01dfd1b41264d20d08fad9e9f20a65aef4f"
+  },
+  "/src/js/godpath.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "dbf497f0137026196047020ae9b20aaf7336239ef3456ae70ab85b02a6247f3e"
+  },
+  "/src/js/villager-roster.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "999cc2eeb736ec059335025edb099c8664a3f6d7f202aac8d34a708be7d275d7"
+  },
+  "/src/js/landmarks.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "287ca1befb572e14f22cf2ccdf4de24d398ff63ad7663e510f89ce43d39b877c"
+  },
   "/src/js/endingKey.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "c5f097faccc9039991077590d3e4e10e64fcc9ad0b12b8d96473a2dc5b8e7d0d"
+  },
+  "/src/js/wayfarers.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "7b35c40d44ffbbf3ba166567463118e294f17b657a636db475e45aee78eece70"
   },
   "/src/js/telemetry-hooks.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "71707ad9185c6f88354a71cb062a6933eeb984debb43cd42fa9c02f2845f51e9"
@@ -4162,11 +4467,14 @@
   "/src/js/feel.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "97b96144798996dbe63669a477ded0b444d873718b03271e119ea4bb3a2510cb"
   },
+  "/src/js/standoff.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "7ce94489766f52d834ecdb8ab8ed4a3d6dfa181134828937f869fb76a9c0222a"
+  },
   "/src/js/journeys.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "6973cbf89e5d8a3227e3626cf76feaf6cf7afe65b8b077316c2426592978afec"
   },
-  "/src/js/standoff.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "7ce94489766f52d834ecdb8ab8ed4a3d6dfa181134828937f869fb76a9c0222a"
+  "/src/js/fightChoices.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "3bbfde4f6310a11a2d6a3503635d0de1087aa7a4c7bf5a59038e1eebbcecb425"
   },
   "/src/js/placeLore.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "df1562cc5863c4c6910366dfaf2bd96f63c1d8032ac768d04013df32aa069049"
@@ -4176,9 +4484,6 @@
   },
   "/src/js/fieldChoices.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "5d23f8d0f623d17e4a55282a34eda796df78cbb2e5ff7cb21d4c39bab9951904"
-  },
-  "/src/js/fightChoices.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "3bbfde4f6310a11a2d6a3503635d0de1087aa7a4c7bf5a59038e1eebbcecb425"
   },
   "/src/js/heldPlaces.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "b57d746043848b1b696a5cd75c4787a44f6a2c83c346e4e46c8921eef8015d43"
@@ -4204,23 +4509,23 @@
   "/src/js/fieldStores.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "93cb883015a2601baadc52014bb1f70fed70254f2dfb50a0767bca053046d419"
   },
-  "/src/js/move-anim.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "93237d297f3e044fb9359275cb2fb9d5cfca739fd13733ab0cb622c03c97e9df"
-  },
   "/src/js/darkPulls.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "214c3719244f422296833448c7f12dde498f543fd3590a27cc1eb160f0493f16"
-  },
-  "/src/js/havenLife.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "04672cff50cb5923c0523a8ce219b3c6c072da2618d8a317d6d2ed60f0ca4af6"
   },
   "/src/js/presentation.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "0ed78270ad440aebc89a593a10ac80ca2bdb61ec6038a266e4d6c6f8f8dcc7bc"
   },
-  "/src/js/drama.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "77859ad0c9e58cc36b8ecabd4717826aa9f30436969ed8ee739d7bff345fe2f9"
+  "/src/js/move-anim.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "93237d297f3e044fb9359275cb2fb9d5cfca739fd13733ab0cb622c03c97e9df"
   },
   "/src/js/tile-scenes.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "07c743d2b508b76bee68799728e0353a2b8d71d8a3fd7d8978f6a1cf7fa7cc86"
+  },
+  "/src/js/havenLife.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "04672cff50cb5923c0523a8ce219b3c6c072da2618d8a317d6d2ed60f0ca4af6"
+  },
+  "/src/js/drama.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "77859ad0c9e58cc36b8ecabd4717826aa9f30436969ed8ee739d7bff345fe2f9"
   },
   "/src/js/regional-audio.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "c6385ee175d7b746b5a86aab2acb45a6ad6e053dcfa57fa309be364fa8166d25"
@@ -4237,17 +4542,20 @@
   "/src/js/playloop-held.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "5dbab68806e2dac6810d3acafe9746c04712ea02159c5520879bd81fcff1b48b"
   },
-  "/src/js/playloop-haven.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "f6c2c7e5274966557a67fe9fb8cd5f4a05f04ba678535a7d2ec602e97f6d3c23"
-  },
   "/src/js/playloop-feed.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "066ff56a1fabd2a76ea42c73fe7a26db874f1a4d6930e5b37d9729622cfb2d53"
   },
   "/src/js/playloop-scatter.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "33ed7e5afcb3a671d77fbe58ae6964f804daa519dc9ff10ed59f798e05691f33"
   },
+  "/src/js/playloop-haven.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "f6c2c7e5274966557a67fe9fb8cd5f4a05f04ba678535a7d2ec602e97f6d3c23"
+  },
+  "/src/js/sprites.js?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "d669c4c73894ade01ce52faff1ea07ef60997f7f457cc5926497262c5974f3bc"
+  },
   "/src/js/playloop.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "fec35fb838adf7e8250bfd573e2ef4fb4fef50468e3aa2e30d89fba8159d84ef"
+   "normalizedSha256": "d83185134217f3aa7edb757fb6015df408972c75bf374f6b81e3e5db5f41d916"
   },
   "/src/js/playloop-fight.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "75873a413faf5517cf853b175be01450a0a79f66cf374597b0868c08b49527b2"
@@ -4255,35 +4563,32 @@
   "/src/js/feel-audio.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "0951fdaa872edb0e2869e42931bf9ce2dd98a348e0cec568be7c38d7ad6c516e"
   },
-  "/src/js/sprites.js?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "d669c4c73894ade01ce52faff1ea07ef60997f7f457cc5926497262c5974f3bc"
-  },
   "/src/js/app.js?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "080be276d365fc7ce6633ee248410dd95ae9036384abded6dd87af85ab22c9f0"
-  },
-  "/src/data/plants.json?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "add6a58b505b5f17f19f0d7c8df96432af093764271c6b6e21e32b4469b73391"
   },
   "/src/data/biomes.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "2584b2332c0a3a37395de1a4d284e68959084e825244ce7dcc0b314fe07f05ca"
   },
-  "/src/data/monsters.json?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "9a37768dc7551bff3fb3efb67c13be8c6c7c673a91a4b7882860d17c5cc87e92"
-  },
   "/src/data/villagers.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
-  },
-  "/src/data/abilities.json?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "57c6e771e23af5ec00b705def0e19a7aad8a22df1566db0640cef093cf20aebf"
   },
   "/src/data/items.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "9871d9b059b0d8ec05543759e7ef64d188435d72bc005735512f4ac5bc63cfdf"
   },
-  "/src/data/cell_defs.json?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "f15efcb7dd51a69230a3a860ea3e85b13bd28be0d3e6e9f624d205e3ca034a61"
+  "/src/data/abilities.json?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "57c6e771e23af5ec00b705def0e19a7aad8a22df1566db0640cef093cf20aebf"
+  },
+  "/src/data/plants.json?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "add6a58b505b5f17f19f0d7c8df96432af093764271c6b6e21e32b4469b73391"
+  },
+  "/src/data/monsters.json?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "9a37768dc7551bff3fb3efb67c13be8c6c7c673a91a4b7882860d17c5cc87e92"
   },
   "/src/data/background_survivors.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "5a77040f0f458c925c48a0a35ef85b6f4ac3e39f68505e822351fbba772fd8ad"
+  },
+  "/src/data/cell_defs.json?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "f15efcb7dd51a69230a3a860ea3e85b13bd28be0d3e6e9f624d205e3ca034a61"
   },
   "/src/data/animals.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "f3df1b6459e61477836e6aeeece3d0f3fef77749ec892221a97099d3d303b5f7"
@@ -4318,11 +4623,11 @@
   "/src/data/foreignSpeech.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "f0cd02a3445f6554807d1b67d5c3e4b61010f16b6d99fb2140d91a656e3cdd5f"
   },
-  "/src/data/arrivalText.json?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "97c77ad08574d595dff488e5613a6830bd5780ebd40228902e46f5c5562fdc72"
-  },
   "/src/data/lifeseeds.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "3e89d432515eec524708a2bd1ce6a080c9bc7586fad794d6248b771348c0a171"
+  },
+  "/src/data/arrivalText.json?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "97c77ad08574d595dff488e5613a6830bd5780ebd40228902e46f5c5562fdc72"
   },
   "/src/data/justiceVoice.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "a07176eb668e7c747022b0631af70ca0fa609f8e7815c832b611cdf7474dba09"
@@ -4384,20 +4689,20 @@
   "/src/data/pellet-boost.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "c30d8d0a480d0d60820ec3372d990355fe146ab7f0cd52dcd7e1cd51d2bae0c4"
   },
-  "/src/data/migration.json?v=5d2540e12-20261212-235057": {
-   "normalizedSha256": "909fdc3f47c0bfb420b7d9bb25ccf34b1b059e21e50dd9b443cf0c13d8bc246c"
-  },
   "/src/data/roads.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "33383204301cf8e2edc231a9e1eb4606910ec693916bb78e853821b3482685a0"
   },
-  "/version.json?t=my02g797": {
+  "/src/data/migration.json?v=5d2540e12-20261212-235057": {
+   "normalizedSha256": "909fdc3f47c0bfb420b7d9bb25ccf34b1b059e21e50dd9b443cf0c13d8bc246c"
+  },
+  "/version.json?t=my047pnj": {
+   "normalizedSha256": "d683da91e8d4ae091177751153591e12ab226e361567790a438b1f5284478dcf"
+  },
+  "/version.json?t=my047qcu": {
    "normalizedSha256": "d683da91e8d4ae091177751153591e12ab226e361567790a438b1f5284478dcf"
   },
   "/src/data/keepsakes.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "c20876a752cb14390635988f694e82b7fb66f60b4f5d45f927fc3edfe68b1385"
-  },
-  "/version.json?t=my02g7y4": {
-   "normalizedSha256": "d683da91e8d4ae091177751153591e12ab226e361567790a438b1f5284478dcf"
   },
   "/src/data/presentation.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "852277ad61ed1b123b2b61bddfaaa2977127c9ec6edab9d206273a194646ed96"
@@ -4435,16 +4740,16 @@
   "/src/data/darkPulls.json?v=5d2540e12-20261212-235057": {
    "normalizedSha256": "c52270ffbb254874ff3f8ec11d5120570eae8ca47859c4cfcee85a204450f621"
   },
-  "/version.json?t=my02hi93": {
+  "/version.json?t=my0490nk": {
    "normalizedSha256": "d683da91e8d4ae091177751153591e12ab226e361567790a438b1f5284478dcf"
   },
-  "/version.json?t=my02hohx": {
+  "/version.json?t=my049bah": {
    "normalizedSha256": "d683da91e8d4ae091177751153591e12ab226e361567790a438b1f5284478dcf"
   }
  },
  "networkFailures": [
   {
-   "url": "/src/data/presentation.json?v=5d2540e12-20261212-235057",
+   "url": "/src/data/keepsakes.json?v=5d2540e12-20261212-235057",
    "error": "cdpSession.send: Protocol error (Network.getResponseBody): No resource with given identifier found"
   },
   {
