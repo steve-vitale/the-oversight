@@ -9,6 +9,8 @@
 //   - knackGossipLine(tellerVid, targetVid)
 //   - knackDef(id)
 //   - liveKnackChoices()
+//   - knackHeldIds()
+//   - knackDue()
 // rules:
 //   - knack_system_granted_early: true (code: spawn-knack.js — knacks are unlock.type latent_knack, never system_offer at grant; zero System chrome in copy or UI because the System hasn't formally arrived — but the fiction is GIVEN, not innate)
 //   - latent_knack_not_skill: true (code: spawn-knack.js — knacks are not teachable earthly skills; they are unexplained and fill a System slot)
@@ -66,9 +68,11 @@
     // rng (optional): a local generator — villagers draw their choices from
     // a stream seeded by one shared draw, so the world's luck moves exactly
     // as it did when a villager's knack was a single pick.
-    knackChoicesFor(char, rng) {
+    // exclude (optional): ids not to offer (the pending sheet's held
+    // abilities); the same draw rules run on what is left of the pool.
+    knackChoicesFor(char, rng, exclude) {
       const RR = rng || R;
-      const all = this.knackPool();
+      const all = exclude && exclude.length ? this.knackPool().filter(k => exclude.indexOf(k.id) < 0) : this.knackPool();
       if (!all.length) return [];
       const ls = (char && char.lifeseed) || {};
       const origins = Object.keys(ls.skillOrigins || {});
@@ -111,17 +115,47 @@
     // Saves from before the ability-lanes change (2026-10-14) can hold
     // choices that are now human skills (still_hands, storm_ear); drop them
     // and refill to 3 from the magic pool so the sheet never offers a skill.
+    // Nor an ability already held (a save whose slots filled while the sheet
+    // waited): those drop and refill the same way, never from a held id.
     liveKnackChoices() {
       const s = this.state.scholar;
       if (!s || s.knackChosen || !(s.knackChoices || []).length) return [];
-      const kept = s.knackChoices.filter(c => c && this.knackDef(c.id));
+      const held = this.knackHeldIds();
+      const kept = s.knackChoices.filter(c => c && this.knackDef(c.id) && held.indexOf(c.id) < 0);
       if (kept.length < s.knackChoices.length) {
         const me = this.vpOf ? this.vpOf(this.villagerId) : null;
-        const fresh = this.knackChoicesFor(me).filter(c => !kept.some(k => k.id === c.id));
+        const fresh = this.knackChoicesFor(me, null, held.concat(kept.map(k => k.id)));
         while (kept.length < 3 && fresh.length) kept.push(fresh.shift());
         s.knackChoices = kept;
       }
       return s.knackChoices;
+    },
+
+    // knackHeldIds: the player's held ability ids (an evolved one counts as
+    // its root), so the first-knack sheet never offers what is already theirs.
+    knackHeldIds() {
+      const s = this.state.scholar || {};
+      const ids = [];
+      for (const e of (s.abilities || [])) {
+        for (const id of [e && e.id, e && e.evolvedFrom, typeof e === 'string' ? e : null]) if (id && ids.indexOf(id) < 0) ids.push(id);
+      }
+      return ids;
+    },
+
+    // knackDue: should the first-knack sheet open now? Only with a choice to
+    // make and a free ability slot. With every slot full the choice WAITS
+    // (said once per wait, kept whole) and comes back when a slot opens:
+    // the sheet used to open anyway, could not be dismissed, and every pick
+    // failed on the full slots (w11 2026-12-23).
+    knackDue() {
+      const s = this.state.scholar;
+      if (!s || !this.liveKnackChoices().length) return false;
+      if (this.abilitySlots() - (s.abilities || []).length > 0) { s.knackWaitSaid = false; return true; }
+      if (!s.knackWaitSaid) {
+        s.knackWaitSaid = true;
+        this.say('💭 No free ability slots. (It waits. It will come back when a slot opens.)');
+      }
+      return false;
     },
 
     // chooseKnack: the player names their knack. Fills slot 1. Quiet —
@@ -143,6 +177,7 @@
       try { this.recomputeActiveSynergies(); } catch (e) {}
       s.knackChoices = null;
       s.knackChosen = true;
+      s.knackWaitSaid = false;
       this.say(`💭 ${choice.name}. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)`);
       return null;
     },

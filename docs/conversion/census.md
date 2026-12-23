@@ -138,7 +138,7 @@ Systems: 175. Reached from the play loop: 74. Classic screens only: 36. Engine o
 | sig-w5 | `sigW5.js` | classic | 0/24 | 7 |
 | signature-wave3a | `sigW3a.js` | classic | 0/11 | 2 |
 | skill-teaching | `skill-teaching.js` | engine | 0/14 | 0 |
-| spawn-knack | `spawn-knack.js` | classic | 0/7 | 2 |
+| spawn-knack | `spawn-knack.js` | classic | 0/9 | 3 |
 | sprites | `sprites.js` | unwired | 0/1 | 0 |
 | stageBeats | `stageBeats.js` | play-loop | 2/10 | 1 |
 | standing | `standing.js` | engine | 0/7 | 0 |

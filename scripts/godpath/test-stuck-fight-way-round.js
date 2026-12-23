@@ -101,6 +101,7 @@ const K = require('./lib'), T = K.reporter('stuck-fight-way-round');
     const v0 = G.fightChoices();
     const way = (v0.choices || []).find(x => x.check && x.check.kind === 'route');
     T.ok('across the water the card offers the way round', !!way && /^move:close:/.test(way.id), JSON.stringify({ mine: v0.mine, mv: c.p.moveLeft, ids: (v0.choices || []).map(x => x.id) }));
+    T.ok('its promise counts steps, with no bare number in brackets', !!way && /more to reach it\.$/.test(way.promise) && !/\(\d+\)/.test(way.promise), way && way.promise);
     T.ok('control: no square this turn is nearer in a straight line', !(v0.choices || []).some(x => x.check && (x.check.kind === 'dist' || x.check.kind === 'close')));
     let promises = 0, kept = 0;
     play(c, 12, (v) => {

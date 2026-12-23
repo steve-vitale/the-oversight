@@ -18364,6 +18364,58 @@
      "cmd": "scripts/test-preserve-slow.js"
     }
    ]
+  },
+  {
+   "id": "knack-wait-opens-full",
+   "area": "abilities",
+   "why": "the first-knack sheet opens with every slot full, where each pick fails and it cannot be dismissed",
+   "file": "src/js/spawn-knack.js",
+   "find": "      if (this.abilitySlots() - (s.abilities || []).length > 0) { s.knackWaitSaid = false; return true; }\n",
+   "replace": "      if (this.abilitySlots() - (s.abilities || []).length >= 0) { s.knackWaitSaid = false; return true; }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knack-wait.js"
+    }
+   ]
+  },
+  {
+   "id": "knack-offers-held",
+   "area": "abilities",
+   "why": "the first-knack sheet offers an ability the player already holds",
+   "file": "src/js/spawn-knack.js",
+   "find": "      const kept = s.knackChoices.filter(c => c && this.knackDef(c.id) && held.indexOf(c.id) < 0);\n",
+   "replace": "      const kept = s.knackChoices.filter(c => c && this.knackDef(c.id));\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-knack-wait.js"
+    }
+   ]
+  },
+  {
+   "id": "way-round-bare-range",
+   "area": "combat",
+   "why": "the way round's promise ends in the weapon's bare range, an unexplained (1)",
+   "file": "src/js/fightChoices.js",
+   "find": "Then ${wantLabel(left)} more to reach it.`,",
+   "replace": "Then ${wantLabel(left)} more to reach it (${range}).`,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stuck-fight-way-round.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-deer-alarm",
+   "area": "prey",
+   "why": "a deer that has not seen you is still described as raising an alarm",
+   "file": "src/js/encounters.js",
+   "find": "    if (a && (a.aware || 0) < 0.5 && BUSY.indexOf(a.pstate) < 0) label = label.replace(/,[^,]*\\balarm\\b[^,]*$/, '');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-calm-prey-words.js"
+    }
+   ]
   }
  ]
 }

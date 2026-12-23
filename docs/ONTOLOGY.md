@@ -2151,7 +2151,7 @@ ONE teaching mechanic for human skills, the same for everyone (Steve 2026-10-14:
 ### spawn-knack (`spawn-knack.js`)
 The spawn knack — the System's early touch. Granted before the System's formal arrival (sent ahead), unexplained at grant time but GIVEN — never innate, never "always had" (Steve 2026-10-14). Backstory-rooted via lifeseed memories.
 
-**Provides:** knackChoicesFor(char), chooseKnack(id), grantVillagerKnacks(), npcKnack(vid), knackGossipLine(tellerVid, targetVid), knackDef(id), liveKnackChoices()
+**Provides:** knackChoicesFor(char), chooseKnack(id), grantVillagerKnacks(), npcKnack(vid), knackGossipLine(tellerVid, targetVid), knackDef(id), liveKnackChoices(), knackHeldIds(), knackDue()
 
 **Rules:**
 - knack_system_granted_early: true (code: spawn-knack.js — knacks are unlock.type latent_knack, never system_offer at grant; zero System chrome in copy or UI because the System hasn't formally arrived — but the fiction is GIVEN, not innate)

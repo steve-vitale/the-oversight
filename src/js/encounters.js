@@ -340,6 +340,12 @@
   var _origEncAnimalLabel = G.encAnimalLabel;
   G.encAnimalLabel = function (a) {
     var label = _origEncAnimalLabel.call(this, a);
+    // An animal that has not noticed you is not raising an alarm: its
+    // sight line's alarm clause ("a deer, white tail raised in alarm") is
+    // dropped while it is calm, the same awareness its "Hasn't seen you"
+    // reads from (fieldChoices animalRead; w11 2026-12-23).
+    var BUSY = ['bolt', 'regroup', 'taunt', 'winded', 'hiding', 'cornered', 'playing_dead'];
+    if (a && (a.aware || 0) < 0.5 && BUSY.indexOf(a.pstate) < 0) label = label.replace(/,[^,]*\balarm\b[^,]*$/, '');
     if (a && a.pstate === 'playing_dead') label += ' — limp and still';
     if (a && a.pstate === 'taunt') label += ' — watching you, just out of reach';
     if (a && a.pstate === 'cornered') label += ' — cornered, eyes wild';
