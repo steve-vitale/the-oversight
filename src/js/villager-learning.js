@@ -9,9 +9,20 @@
 //   - villagerKnowsSnare(vid) -> true when the villager knows the snare (knowsSnare or snare_wire: one knowledge)
 //   - syncSnareSkill(vid?) -> keeps knowsSnare and snare_wire the same knowledge (idempotent)
 //   - huntSnareMult(vid) -> the work-food hunt's take with wire along the runs (1 without the snare; 1.1 / 1.2 / 1.375 by level)
-//   - trapCatchChance(vid) -> the trap line's catch chance from the trapper's snare level (hunt.trap_catch, base 0.4)
-//   - havenMendMult(vid) -> how much more a mender's day mends, from mending and cordage
+//   - trapCatchChance(vid) -> the trap line's catch chance from the trapper's snare level and bait skills (hunt.trap_catch, base 0.4: snare_wire, then scarecrow / poisoner)
+//   - snareLaneSkills(vid) -> the bait skills a trapper holds (scarecrow, poisoner)
+//   - huntSnareMultWithout(vid) -> the hunt's snare take without the bait (what the trip would have been)
+//   - havenMendMult(vid) -> how much more a mender's day mends, from mending and cordage or sewing (the better)
+//   - craftKnowTier(vid, task) -> 0 / 1.2 / 1.4: the hand woodcraft or stonework makes at wood or stone (villagerCompetence's ladder)
+//   - craftKnowUse(vid, task) -> true when the craft lifted the day's hand (a use, told)
+//   - fishingYield(vid) -> what the fisher knows of the water (fishing.yield, knowledge fish_yield)
+//   - havenMediator(c) -> {vid, val}: the best mediator at Haven for a quarrel (bearer at home included, never one of the two)
+//   - quarrelCool(c) -> true when a mediator at home cooled the quarrel today (and at 10 it is over)
+//   - mendHandCraft(vid) -> {sid, add}: the hand-craft a mender brings (cordage or sewing, the better one)
 //   - hearthBoiler() -> {vid, perLog}: the best boiler at Haven and the litres one log boils
+//   - havenPreserver() -> {vid, days}: the best preserver at Haven (bearer at home included) and the days the pantry keeps longer
+//   - personSkillUse(who, sid, n) -> a day's use of a skill by a villager or the bearer, same thresholds (6 / 12)
+//   - knowHealBonus(vid) -> {add, by}: what wound_care and anatomy add to a patch (heal_bonus on healing.amount)
 //   - healerHands(vid) -> the camp healer's patching factor from steady hands (villager or bearer, the same rule)
 //   - villagerCraftSucceeds(vid, recipeId, level) -> boolean: a bench craft from recipe level, hands and practice (cause tally)
 //   - noteWorkedTask(vid, task) -> records a day's work for side-by-side days and need
@@ -50,6 +61,14 @@
   const LESSON = { base: 0.15, sideDay: 0.02, sideMax: 0.15, need: 0.1, perTeacherLevel: 0.05, regard: 0.002 };
   // The camp healer's patch (game.js villagerHealCheck): +25 HP.
   const PATCH = 25;
+  // The skill-lane bait skills on the trap line (abilities.json hunt.trap_catch).
+  const TRAP_LANE = ['scarecrow', 'poisoner'];
+  // What a healer knows of wounds and the body (knowledge.json heal_bonus).
+  const HEAL_KNOW = ['wound_care', 'anatomy'];
+  // The hand-crafts beside mending (haven-work.json mend.skill).
+  const MEND_HAND = ['cordage', 'sewing'];
+  // The craft each Haven work reads (villagerCompetence's wood and stone).
+  const CRAFT_TASK = { wood: 'woodcraft', stone: 'stonework' };
 
   const methods = {
     // ---------- C. depth ----------
@@ -177,10 +196,35 @@
         return 1 + (this.trapCatchChance(vid) - 0.2) * 0.5;
       } catch (e) { warn('huntSnareMult', e); return 1; }
     },
+    // trapCatchChance: the snare's catch, what the trapper knows of the
+    // wire (snare_wire's trap_success) and then the skill-lane abilities
+    // their skills carry on the same target: scarecrow's x2 and poisoner's
+    // x1.5 (abilities.json, hunt.trap_catch), the player's own trap rule
+    // (checkTraps reads modTarget('hunt.trap_catch', 0.4), which carries the
+    // same lane abilities). Capped at 0.95 like the player's.
     trapCatchChance(vid) {
-
-      try { return Math.min(0.95, this.knowTarget('hunt.trap_catch', 0.4, vid)); }
-      catch (e) { warn('trapCatchChance', e); return 0.4; }
+      try {
+        if (this._knowIsPlayer && this._knowIsPlayer(vid)) return Math.min(0.95, this.modTarget('hunt.trap_catch', 0.4));
+        return Math.min(0.95, this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid)));
+      } catch (e) { warn('trapCatchChance', e); return 0.4; }
+    },
+    // snareLaneSkills: the bait skills that move a trapper's catch (scarecrow,
+    // poisoner), for use and for telling which one changed a take.
+    snareLaneSkills(vid) {
+      try {
+        const out = [];
+        for (const sid of TRAP_LANE) if (this.npcKnowsSkill && this.npcKnowsSkill(vid, sid)) out.push(sid);
+        return out;
+      } catch (e) { warn('snareLaneSkills', e); return []; }
+    },
+    // huntSnareMultWithout: the same take without the bait skills (the
+    // knowledge of the wire alone): what the trip would have been.
+    huntSnareMultWithout(vid) {
+      try {
+        if (!this.villagerKnowsSnare(vid)) return 1;
+        const c = Math.min(0.95, this.knowTarget('hunt.trap_catch', 0.4, vid));
+        return 1 + (c - 0.2) * 0.5;
+      } catch (e) { warn('huntSnareMultWithout', e); return 1; }
     },
 
     // ---------- A2. mending and cordage ----------
@@ -188,9 +232,119 @@
       try {
         const sk = ((((Game.data || {}).havenWork || {}).mend) || {}).skill || {};
         const lm = this.npcSkillLevel(vid, 'mending');
-        const lc = this.npcSkillLevel(vid, 'cordage');
-        return 1 + (sk.perLevel || 0) * lm + (lc > 0 ? (sk.cordage || 0) : 0);
+        // the hand-craft beside mending: the splice (cordage) or the needle
+        // (sewing, haven-work.json mend.skill.sewing): the better of the two,
+        // never both added
+        return 1 + (sk.perLevel || 0) * lm + this.mendHandCraft(vid).add;
       } catch (e) { warn('havenMendMult', e); return 1; }
+    },
+
+    // mendHandCraft: which hand-craft a mender brings to the nets and
+    // cloth, and how much more it mends: cordage or sewing, the better one.
+    mendHandCraft(vid) {
+      const out = { sid: null, add: 0 };
+      try {
+        const sk = ((((Game.data || {}).havenWork || {}).mend) || {}).skill || {};
+        for (const sid of MEND_HAND) {
+          if (this.npcSkillLevel(vid, sid) <= 0) continue;
+          const add = sk[sid] || 0;
+          if (add > out.add) { out.sid = sid; out.add = add; }
+        }
+      } catch (e) { warn('mendHandCraft', e); }
+      return out;
+    },
+
+    // ---------- A6. the axe, the pry bar, the line ----------
+    // craftKnowTier(vid, task): knowing the craft of the day's work sets
+    // how good a hand they are at it, on villagerCompetence's own ladder:
+    // the craft learned (level 1) is the related trade's 1.2, the old trade
+    // (level 2 and up) is the trade's 1.4. woodcraft for the wood, stonework
+    // for the stone. 0 when it does not apply; it never lowers a hand.
+    craftKnowTier(vid, task) {
+      try {
+        const sid = CRAFT_TASK[task];
+        if (!sid || this._noCraftKnow) return 0;
+        const lv = this.npcSkillLevel(vid, sid);
+        return lv >= 2 ? 1.4 : lv >= 1 ? 1.2 : 0;
+      } catch (e) { warn('craftKnowTier', e); return 0; }
+    },
+    // craftKnowUse(vid, task): at the work itself. A day of the work is a
+    // use of the craft they know; when the craft lifted the hand above what
+    // job, practice and temper make it, it is told.
+    craftKnowUse(vid, task) {
+      try {
+        const sid = CRAFT_TASK[task];
+        if (!sid || !this.villagerCompetence || this.npcSkillLevel(vid, sid) <= 0) return false;
+        this.npcSkillUse(vid, sid, 1);
+        const withIt = this.villagerCompetence(vid, task);
+        this._noCraftKnow = true;
+        let without;
+        try { without = this.villagerCompetence(vid, task); } finally { this._noCraftKnow = false; }
+        if (!(withIt > without)) return false;
+        try { this.tele('skill_changed', { skill: sid, who: vid, kind: task }); } catch (e2) { warn('tele craft', e2); }
+        return true;
+      } catch (e) { warn('craftKnowUse', e); return false; }
+    },
+    // fishingYield(vid): what the fisher knows of the water: the knowledge
+    // fish_yield on fishing.yield (knowledge.json fishing: L2 +15%, L3 +30%
+    // more), the same target the player's nets read.
+    fishingYield(vid) {
+      try { return Math.max(1, this.knowTarget('fishing.yield', 1, vid)); }
+      catch (e) { warn('fishingYield', e); return 1; }
+    },
+
+    // ---------- A7. a quarrel at Haven ----------
+    // havenMediator(c): the best mediator at home for a quarrel, never one
+    // of the two in it: what they know of mediation (knowledge.json mediate:
+    // conflict_resolve 0.3 at L2, 0.6 at L3, social.conflict_resolve), read
+    // from knowledge alone, the same rule for the bearer at home.
+    havenMediator(c) {
+      const out = { vid: null, val: 0 };
+      try {
+        const S2 = globalThis.Scattering || {};
+        const home = this.campPeopleIds ? this.campPeopleIds('haven') : [];
+        for (const id of home) {
+          if (c && (id === c.a || id === c.b)) continue;
+          const ks = this.knowledgeSkillsOf ? this.knowledgeSkillsOf(id) : {};
+          if (!ks.mediate) continue;
+          if (!out.learner) out.learner = id;
+          const mods = S2.modifiers.collectKnowledgeModifiers({ mediate: ks.mediate }, this.data.knowledge || []);
+          const val = S2.modifiers.resolve(0, 'social.conflict_resolve', mods, {});
+          if (val > out.val) { out.vid = id; out.val = val; }
+        }
+      } catch (e) { warn('havenMediator', e); }
+      return out;
+    },
+    // quarrelCool(c): a day of a quarrel at Haven (game.js socialSimmer).
+    // Nobody to mediate: it cools a point a day down to 30, as always. A
+    // mediator at home talks it down by 1 + what they know (1.3 or 1.6 a
+    // day), past 30, and at 10 it is over (mediateConflict's own line).
+    quarrelCool(c) {
+      try {
+        if (!c || c.resolved) return false;
+        const m = this.havenMediator(c);
+        if (!m.vid) {
+          // someone at home who knows mediation but not yet enough to move it
+          // (level 1 adds nothing) still sits with it: a use, no change
+          if (m.learner) this.personSkillUse(m.learner, 'mediate', 1);
+          if (c.tension > 30) c.tension -= 1;
+          return false;
+        }
+        c.tension = Math.max(0, (c.tension || 0) - (1 + m.val));
+        this.personSkillUse(m.vid, 'mediate', 1);
+        try { this.tele('skill_changed', { skill: 'mediate', who: m.vid, kind: 'cool' }); } catch (e2) { warn('tele cool', e2); }
+        if (c.tension <= 10) {
+          c.resolved = true; c.tension = 0;
+          try { this.tele('skill_changed', { skill: 'mediate', who: m.vid, kind: 'ended' }); } catch (e2) { warn('tele ended', e2); }
+          if (c.known && this.playerAtHaven && this.playerAtHaven()) {
+            const pair = `${this.displayName(c.a)} and ${this.displayName(c.b)}`;
+            this.say((this._knowIsPlayer && this._knowIsPlayer(m.vid))
+              ? `The talk around the fire, evening after evening, has worn down the old argument between ${pair}. It's over. Haven breathes easier.`
+              : `${this._learnName(m.vid)} kept sitting with ${pair}, evening after evening. Today the old argument is simply over. Haven breathes easier.`);
+          }
+        }
+        return true;
+      } catch (e) { warn('quarrelCool', e); return false; }
     },
 
     // ---------- A3. boiling ----------
@@ -213,6 +367,71 @@
       return out;
     },
 
+    // ---------- A5. the store ----------
+    // havenPreserver: the best preserver at home keeps Haven's pantry. One
+    // person's preserving, never everyone's added: the skill-lane abilities
+    // preserve_food carries on food.spoilage_days (preservation_instinct,
+    // +2 days a level, abilities.json), the same rule for the bearer at
+    // home (what they bring to their own pack) as for a villager. Nobody at
+    // home who preserves: 0 days.
+    havenPreserver() {
+      const out = { vid: null, days: 0 };
+      try {
+        const v = this.state.village || {};
+        const key = today(this) + '|' + (v.roster || []).length + '|' + Object.keys(v.away || {}).filter(k => (v.away || {})[k]).join(',') + '|' + ((this.map || {}).px) + ',' + ((this.map || {}).py) + '|' + (v.party || []).length
+          + '|' + (v.roster || []).filter(id => this.npcKnowsSkill && this.npcKnowsSkill(id, 'preserve_food')).map(id => id + ':' + ((((v.npcSkillLv || {})[id]) || {}).preserve_food || 0)).join(',')
+          + '|' + (this.spoilBonusDays ? this.spoilBonusDays() : 0);
+        if (this._presCache && this._presCache.key === key) return this._presCache.out;
+        const home = this.campPeopleIds ? this.campPeopleIds('haven') : [];
+        for (const id of home) {
+          // the bearer at home keeps the stores as they keep their own pack
+          // (food.js spoilBonusDays: preservation_instinct through the one
+          // pipeline); a villager by the same skill-lane preserving
+          let dd = 0;
+          if (this._knowIsPlayer && this._knowIsPlayer(id)) dd = this.spoilBonusDays ? this.spoilBonusDays() : 0;
+          else if (this.npcKnowsSkill && this.npcKnowsSkill(id, 'preserve_food')) dd = Math.round(this.npcLaneTarget(id, 'food.spoilage_days', 0));
+          if (dd > out.days) { out.vid = id; out.days = dd; }
+        }
+        this._presCache = { key, out };
+      } catch (e) { warn('havenPreserver', e); }
+      return out;
+    },
+    // pantryKept(it): the preserver kept this pantry food from the rot
+    // today (it would have turned without them). Told once an item a day;
+    // a day it kept something is a use of the skill.
+    _pantryKept(it, vid) {
+      try {
+        const day = today(this);
+        if (!this._keptSeen || this._keptSeen.day !== day) this._keptSeen = { day, set: new WeakSet(), used: false };
+        if (this._keptSeen.set.has(it)) return;
+        this._keptSeen.set.add(it);
+        try { this.tele('skill_changed', { skill: 'preserve_food', who: vid, kind: 'kept' }); } catch (e2) { warn('tele kept', e2); }
+        if (!this._keptSeen.used) {
+          this._keptSeen.used = true;
+          this.personSkillUse(vid, 'preserve_food', 1);
+          if (!(this._knowIsPlayer && this._knowIsPlayer(vid)) && this.skillFelt) this.skillFelt('preserve_food', `${this._learnName(vid)} turned the stores and dried what was going over: food that would have rotted is still good.`);
+        }
+      } catch (e) { warn('pantryKept', e); }
+    },
+    // personSkillUse: a day's real use of a skill, by whoever used it: a
+    // villager's by npcSkillUse; the bearer's on the same thresholds (6 / 12,
+    // one use a skill a day) in the Codex, by the Codex's own learnSkill.
+    personSkillUse(who, sid, n) {
+      try {
+        if (!(this._knowIsPlayer && this._knowIsPlayer(who))) return this.npcSkillUse(who, sid, n);
+        const e = (((this.state.codex || {}).skills) || {})[sid];
+        if (!e || (e.level || 0) < 1 || e.level >= 3) return false;
+        const v = this.state.village || {};
+        const used = v.bearerSkillUsed = v.bearerSkillUsed || {};
+        const day = today(this);
+        if (used[sid] === day) return false;
+        used[sid] = day;
+        e.xp = (e.xp || 0) + (n || 1);
+        if (e.xp < NEED_XP[e.level]) return false;
+        return !!(this.learnSkill && this.learnSkill(sid, e.level + 1, 'practice'));
+      } catch (e) { warn('personSkillUse', e); return false; }
+    },
+
     // ---------- A4. steady hands ----------
     // The healer's hands, the bearer's too: the steady-hands skill at its
     // level, the same rule for both (only the skill lane, never a relic, so
@@ -222,6 +441,24 @@
       catch (e) { warn('healerHands', e); return 1; }
     },
 
+    // knowHealBonus: what the healer knows of wounds and the body adds to a
+    // patch: the knowledge heal_bonus on healing.amount (knowledge.json:
+    // wound_care L2 +5, L3 +12 more; anatomy L3 +8), read from the person's
+    // knowledge only, the same rule for the bearer and a villager.
+    knowHealBonus(vid) {
+      const out = { add: 0, by: [] };
+      try {
+        const S2 = globalThis.Scattering || {};
+        const ks = this.knowledgeSkillsOf ? this.knowledgeSkillsOf(vid) : {};
+        for (const sid of HEAL_KNOW) {
+          if (!ks[sid]) continue;
+          const mods = S2.modifiers.collectKnowledgeModifiers({ [sid]: ks[sid] }, this.data.knowledge || []);
+          const add = S2.modifiers.resolve(0, 'healing.amount', mods, {});
+          if (add > 0) { out.add += add; out.by.push(sid); }
+        }
+      } catch (e) { warn('knowHealBonus', e); }
+      return out;
+    },
     healerPatch(vid) {
       const h = this.healerHands(vid);
       if (h > 1) {
@@ -229,8 +466,25 @@
         if (this._knowIsPlayer && this._knowIsPlayer(vid)) { try { if (this.gainSkillLaneXP) this.gainSkillLaneXP('steady_hands', 1); } catch (e) { warn('bearer hands xp', e); } }
         else this.npcSkillUse(vid, 'steady_hands', 1);
       }
-
-      return Math.round(PATCH * h);
+      // a day of healing is healer's work (need for what a healer knows)
+      try {
+        const v = this.state.village;
+        if (v && vid) { v.healDays = v.healDays || {}; v.healDays[vid] = (v.healDays[vid] || 0) + 1; }
+      } catch (e) { warn('heal days', e); }
+      const kb = this.knowHealBonus(vid);
+      // the patch is the work: what they know of it is used whether or not
+      // its level adds yet (wound care's and anatomy's first levels add
+      // nothing to a patch, and use is how they deepen); told only when it added
+      for (const sid of HEAL_KNOW) {
+        const known = (this._knowIsPlayer && this._knowIsPlayer(vid))
+          ? (((((this.state.codex || {}).skills) || {})[sid] || {}).level || 0) >= 1
+          : this.npcSkillLevel(vid, sid) > 0;
+        if (known) this.personSkillUse(vid, sid, 1);
+      }
+      for (const sid of kb.by) {
+        try { this.tele('skill_changed', { skill: sid, who: vid, kind: 'patch' }); } catch (e) { warn('tele patch', e); }
+      }
+      return Math.round(PATCH * h + kb.add);
     },
 
     // ---------- D. the bench, without a coin ----------
@@ -278,9 +532,25 @@
         const v = this.state.village || {};
         const w = (v.workDays || {})[vid] || {};
         if (sid === 'snare_wire') return (w.traps || w.hunt) ? 1 : 0;
-        if (sid === 'mending' || sid === 'cordage') return (w.mend || 0) > 0 ? 1 : 0;
+        // the bait goes on wire: a hunter or trapper who sets snares
+        if (TRAP_LANE.indexOf(sid) >= 0) return ((w.traps || w.hunt) && this.villagerKnowsSnare(vid)) ? 1 : 0;
+        if (sid === 'mending' || MEND_HAND.indexOf(sid) >= 0) return (w.mend || 0) > 0 ? 1 : 0;
+        if (sid === 'mediate') {
+          // Haven needs a mediator when a quarrel lives there and nobody at home can sit with it
+          const open = (v.conflicts || []).filter(q => q && !q.resolved && q.a !== vid && q.b !== vid);
+          return (open.length && !open.some(q => this.havenMediator(q).vid)) ? 1 : 0;
+        }
+        if (sid === 'woodcraft') return (w.wood || 0) > 0 ? 1 : 0;
+        if (sid === 'stonework') return (w.stone || 0) > 0 ? 1 : 0;
+        if (sid === 'fishing') return (w.fish || 0) > 0 ? 1 : 0;
         if (sid === 'steady_hands') return ((w.tend || 0) + (w.craft || 0)) > 0 ? 1 : 0;
         if (sid === 'soft_step') return (w.road || 0) > 0 ? 1 : 0;
+        if (HEAL_KNOW.indexOf(sid) >= 0) return ((v.healDays || {})[vid] || 0) > 0 ? 1 : 0;
+        if (sid === 'preserve_food') {
+          // Haven needs a preserver when its stores can rot and nobody at home keeps them
+          const rots = ((v.pantry || []).some(it => it && (it.kcalEach || 0) > 0 && it.spoilDay != null && it.spoilDay < 9999));
+          return (rots && !this.havenPreserver().vid) ? 1 : 0;
+        }
         if (sid === 'purify_boil') {
           if (!(((v.water || {}).dirty || 0) > 0)) return 0;
           return this.hearthBoiler().vid ? 0 : 1;
@@ -309,6 +579,26 @@
     Game.resolveOneAssignment = function (vid, a) {
       try { if (a && a.task) this.noteWorkedTask(vid, a.task); } catch (e) { warn('assignment work', e); }
       return _resolve.apply(this, arguments);
+    };
+  }
+  // A5: Haven's pantry keeps by the best preserver at home, not by the
+  // bearer wherever they are (food.js isSpoiled's default bonus is the
+  // bearer's spoilBonusDays, which stays for the bearer's own pack).
+  const _isSpoiled = Game.isSpoiled;
+  if (typeof _isSpoiled === 'function') {
+    Game.isSpoiled = function (it, bonus) {
+      try {
+        if ((bonus === undefined || bonus === null) && it && it.spoilDay != null) {
+          const pan = (this.state && this.state.village && this.state.village.pantry) || null;
+          if (pan && pan.indexOf(it) >= 0) {
+            const p = this.havenPreserver();
+            const sp = _isSpoiled.call(this, it, p.days);
+            if (!sp && p.vid && p.days > 0 && _isSpoiled.call(this, it, 0)) this._pantryKept(it, p.vid);
+            return sp;
+          }
+        }
+      } catch (e) { warn('pantry spoil', e); }
+      return _isSpoiled.apply(this, arguments);
     };
   }
   // A1: a snare_wire lesson is the snare (one knowledge both ways).

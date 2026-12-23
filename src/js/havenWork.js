@@ -428,6 +428,7 @@
           let comp = 1;
           try { comp = this.villagerCompetence ? this.villagerCompetence(id, 'wood') : 1; } catch (e) { console.warn('[havenWork] competence', e); }
           const n = this.havenCutLogs(id, cut.partsPerWorkerDay || 2, comp);
+          try { if (this.craftKnowUse) this.craftKnowUse(id, 'wood'); } catch (e) { console.warn('[havenWork] craft use', e); }
           v.wood = (v.wood || 0) + n; out.cut += n;
         } else if (job === 'mend') {
           const used = Math.min(v.wood || 0, m.woodPerWorkerDay || 1);
@@ -442,7 +443,14 @@
           if (mult > 1) {
             out.skillMend = (out.skillMend || 0) + (did - plain);
             if (!out.mendHand) out.mendHand = id;
-            try { this.npcSkillUse(id, 'mending', 1); this.npcSkillUse(id, 'cordage', 1); } catch (e) { console.warn('[havenWork] mend use', e); }
+            try {
+              this.npcSkillUse(id, 'mending', 1);
+              // each hand-craft they know is used on a mending day; sewing is
+              // told when it was the one that counted (villager-learning.js mendHandCraft)
+              this.npcSkillUse(id, 'cordage', 1); this.npcSkillUse(id, 'sewing', 1);
+              const hc = this.mendHandCraft ? this.mendHandCraft(id) : { sid: null };
+              if (hc.sid === 'sewing') this.tele('skill_changed', { skill: 'sewing', who: id, kind: 'mend' });
+            } catch (e) { console.warn('[havenWork] mend use', e); }
           }
 
         } else if (job === 'kit') {

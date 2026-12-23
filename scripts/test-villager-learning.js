@@ -146,6 +146,13 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
   {
     const P = G.villagerId, cs = G.state.codex.skills = G.state.codex.skills || {};
     delete cs.steady_hands;
+    // HANDS ONLY (agent/w10-skills-2 2026-12-23): what a healer knows of
+    // wounds and the body now adds to the patch too (knowHealBonus; part 3
+    // of test-villager-skills-2.js). This part is about the hands, so the
+    // bearer's wound_care / anatomy are set aside here; bisect: this seed's
+    // bearer starts with wound_care L2 (+5), 25 -> 30 at d935a99bfc + item 3.
+    const keepWc = cs.wound_care, keepAn = cs.anatomy;
+    delete cs.wound_care; delete cs.anatomy;
     check('control: a bearer without steady hands patches +25', G.healerPatch(P) === 25, G.healerPatch(P));
     cs.steady_hands = { level: 1 };
     check('a bearer with steady hands at level 1 patches +31, as a villager does', G.healerPatch(P) === 31 && G.healerPatch(P) === G.healerPatch(a), G.healerPatch(P));
@@ -153,6 +160,7 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     give(a, 'steady_hands', 2);
     check('level 2: +39 (x1.25 squared), bearer and villager alike', G.healerPatch(P) === 39 && G.healerPatch(a) === 39, G.healerPatch(P) + ' / ' + G.healerPatch(a));
     delete cs.steady_hands;
+    if (keepWc) cs.wound_care = keepWc; if (keepAn) cs.anatomy = keepAn;
   }
 
   // 7. a quiet companion on the road

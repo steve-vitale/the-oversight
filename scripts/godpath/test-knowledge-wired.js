@@ -69,7 +69,13 @@ const strip = (re) => sources.map(s => ({ file: s.file, text: s.text.replace(re,
   T.ok('control: a rule technique whose reader is removed is reported', r2.deadTechniques.includes('Peaceweaver'));
 }
 {
-  const r = A.audit({ knowledge, sources: sources.map(s => s.file === 'src/js/food.js' ? { file: s.file, text: s.text.replace(/'fishing\.yield'/g, "'x.y'") } : s) });
+  // RE-PIN (agent/w10-skills-2 2026-12-23): a villager's fishing now reads
+  // fishing.yield too (villager-learning.js fishingYield), so the control
+  // removes the literal from both readers; with only food.js stripped the
+  // second, real reader keeps it read. Bisect: passes at cda8e6cb35, fails
+  // at 8353499511 (the fishing commit) with food.js alone stripped.
+  const readers = ['src/js/food.js', 'src/js/villager-learning.js'];
+  const r = A.audit({ knowledge, sources: sources.map(s => readers.includes(s.file) ? { file: s.file, text: s.text.replace(/'fishing\.yield'/g, "'x.y'") } : s) });
   T.ok('control: the verified indirect reader (fishing.yield) fails when its literal is gone', r.unreadTargets.includes('fishing.yield'));
 }
 

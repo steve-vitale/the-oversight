@@ -1003,9 +1003,34 @@
         // small game, more as the snare deepens (hunt.trap_catch).
         let snare = 1;
         if (role === 'hunt') { try { snare = this.huntSnareMult ? this.huntSnareMult(vid) : 1; } catch (e) { warn('take snare', e); } }
-        const skill = (role === 'fish' ? fishHand : tier * (1 + wb)) * find * mult * snare;
+        // WHAT THEY KNOW OF THE WATER (villager-learning.js fishingYield):
+        // the fishing skill's fish_yield, the target the player's nets read.
+        let fishKnow = 1;
+        if (role === 'fish') { try { fishKnow = this.fishingYield ? this.fishingYield(vid) : 1; } catch (e) { warn('take fishing', e); } }
+        const skill = (role === 'fish' ? fishHand * fishKnow : tier * (1 + wb)) * find * mult * snare;
         const want = Math.floor(parts * per * skill + roll);
+        // a day on the water is a use of what they know of fishing, whether
+        // or not its level adds yet (level 1 adds nothing); told when it did
+        if (role === 'fish') { try { this.npcSkillUse(vid, 'fishing', 1); } catch (e) { warn('take fishing use', e); } }
+        if (fishKnow > 1) {
+          out.byFishing = want - Math.floor(parts * per * (skill / fishKnow) + roll);
+          if (out.byFishing > 0) { try { this.tele('skill_changed', { skill: 'fishing', who: vid, kind: 'take' }); } catch (e) { warn('take fishing tell', e); } }
+        }
         out.bySnare = snare > 1 ? want - Math.floor(parts * per * (skill / snare) + roll) : 0;
+        // THE BAIT (villager-learning.js trapCatchChance): scarecrow's and
+        // poisoner's catch on the same wire. Each one held deepens by the
+        // take it raised; a take it did not raise is not a use.
+        if (role === 'hunt' && snare > 1 && this.snareLaneSkills) {
+          try {
+            const bait = this.snareLaneSkills(vid);
+            if (bait.length) {
+              const plain = this.huntSnareMultWithout(vid);
+              const wantPlain = Math.floor(parts * per * (skill / snare) * plain + roll);
+              out.byBait = Math.max(0, want - wantPlain);
+              if (out.byBait > 0) for (const sid of bait) { this.npcSkillUse(vid, sid, 1); try { this.tele('skill_changed', { skill: sid, who: vid, kind: 'take' }); } catch (eT) { warn('tele bait', eT); } }
+            }
+          } catch (e) { warn('take bait', e); }
+        }
 
         const share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
         // WHAT ONE PERSON LANDS AND CARRIES (fish, w14 broken-build finding 1,

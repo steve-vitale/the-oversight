@@ -18192,6 +18192,136 @@
      "cmd": "scripts/godpath/test-stuck-fight-way-round.js"
     }
    ]
+  },
+  {
+   "id": "skills2-bait-unread",
+   "area": "prey",
+   "why": "scarecrow and poisoner do not move a villager's trap catch (the work-food hunt's wire)",
+   "file": "src/js/villager-learning.js",
+   "find": "return Math.min(0.95, this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid)));",
+   "replace": "return Math.min(0.95, this.knowTarget('hunt.trap_catch', 0.4, vid));",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "skills2-pantry-preserver-unread",
+   "area": "food",
+   "why": "Haven's pantry ignores the preserver at home and keeps by the bearer wherever they are",
+   "file": "src/js/villager-learning.js",
+   "find": "const sp = _isSpoiled.call(this, it, p.days);",
+   "replace": "const sp = _isSpoiled.call(this, it);",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "skills2-pantry-preservers-stack",
+   "area": "food",
+   "why": "every preserver at home adds their days instead of the best one counting",
+   "file": "src/js/villager-learning.js",
+   "find": "if (dd > out.days) { out.vid = id; out.days = dd; }",
+   "replace": "if (dd > 0) { out.vid = out.vid || id; out.days += dd; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "skills2-patch-knowledge-unread",
+   "area": "abilities",
+   "why": "what the healer knows of wounds and the body (wound_care, anatomy heal_bonus) does not reach the camp patch",
+   "file": "src/js/villager-learning.js",
+   "find": "return Math.round(PATCH * h + kb.add);",
+   "replace": "return Math.round(PATCH * h);",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "skills2-heal-need-none",
+   "area": "abilities",
+   "why": "a healer's work never makes anatomy a need, so a skill with no ability is never taught by a housemate",
+   "file": "src/js/villager-learning.js",
+   "find": "if (HEAL_KNOW.indexOf(sid) >= 0) return ((v.healDays || {})[vid] || 0) > 0 ? 1 : 0;",
+   "replace": "if (HEAL_KNOW.indexOf(sid) >= 0) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "skills2-sewing-unread",
+   "area": "abilities",
+   "why": "a mender who sews mends no more than one who does not (sewing never reaches Haven's mending)",
+   "file": "src/js/villager-learning.js",
+   "find": "const MEND_HAND = ['cordage', 'sewing'];",
+   "replace": "const MEND_HAND = ['cordage'];",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "skills2-fishing-unread",
+   "area": "food",
+   "why": "what a fisher knows of fishing (fish_yield) does not reach the work-food fish take",
+   "file": "src/js/foodStore.js",
+   "find": "const skill = (role === 'fish' ? fishHand * fishKnow : tier * (1 + wb)) * find * mult * snare;",
+   "replace": "const skill = (role === 'fish' ? fishHand : tier * (1 + wb)) * find * mult * snare;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "skills2-craft-competence-unread",
+   "area": "food",
+   "why": "woodcraft and stonework do not lift the hand at Haven's wood and stone",
+   "file": "src/js/game.js",
+   "find": "try { if (this.craftKnowTier) mult = Math.max(mult, this.craftKnowTier(vid, task)); } catch (e) { console.warn('[competence] craft', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "skills2-mediator-unread",
+   "area": "conversation",
+   "why": "a mediator at home does nothing for a quarrel at Haven (it only ever cools to 30 by itself)",
+   "file": "src/js/game.js",
+   "find": "        if (this.quarrelCool) this.quarrelCool(c);\r\n        else if (c.tension > 30) c.tension -= 1;",
+   "replace": "        if (c.tension > 30) c.tension -= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "skills2-use-needs-bonus",
+   "area": "abilities",
+   "why": "a healer's wound care and anatomy deepen only when they already add to the patch, so their first levels never deepen",
+   "file": "src/js/villager-learning.js",
+   "find": "        if (known) this.personSkillUse(vid, sid, 1);",
+   "replace": "        if (known && kb.by.indexOf(sid) >= 0) this.personSkillUse(vid, sid, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
   }
  ]
 }

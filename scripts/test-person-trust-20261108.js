@@ -410,7 +410,15 @@ const BASELINE = {
   // ea1cb57d6d gives FORAGE 15, HUNT 39. Measured on 8785ee2045, 21541b3976
   // and a54d0c14ba, identical. Only the failing kinds move; tolerance stays
   // ±25%; no assertion loosened.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 8, SEEK: 12, HUNT: 30 },
+  // Re-pinned 2026-12-23 (agent/w10-skills-2, item 6, on purpose): a
+  // mediator at home now talks Haven's quarrels down and can end them
+  // (villager-learning.js quarrelCool), so this seed's village keeps more
+  // regard and its errands move: FORAGE 8 -> 17 is the only kind outside
+  // tolerance; WATER 60, EAT 23, SEEK 14, HUNT 28, LEAVE 1 stay inside;
+  // maxTrust 57, entries 86, trustedOpen 5. Bisected commit by commit:
+  // cda8e6cb35 through 8353499511 (items 1-5) give FORAGE 8; e10a32342d
+  // (item 6) gives 17. Only the failing kind moves; tolerance stays ±25%.
+  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 17, SEEK: 12, HUNT: 30 },
 
 
 };
