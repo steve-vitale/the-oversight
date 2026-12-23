@@ -17362,6 +17362,19 @@
     }
    ],
    "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
+  },
+  {
+   "id": "craft-player-coin",
+   "area": "abilities",
+   "why": "the player's craft goes back to a coin",
+   "file": "src/js/game.js",
+   "find": "if (!this.tallyCause('craft', 'p:' + recipeId, success)) {",
+   "replace": "if (Math.random() > success) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-player-craft-tally.js"
+    }
+   ]
   }
  ]
 }

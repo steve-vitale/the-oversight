@@ -3632,7 +3632,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         || ((_mats.indexOf('vine') >= 0 || _mats.indexOf('fiber') >= 0) && this.hasKnowledgeUnlock('make_cordage'));
       const baseRate = blind ? (_handKnown ? 0.6 : 0.35) : (_handKnown ? 1 : 0.85);
       const success = Math.min(1, this.modTarget('craft.success', baseRate));
-      if (Math.random() > success) {
+      // NO COIN (Steve 2026-12-17 "very few things dice-driven"; 2026-10-14
+      // "Villagers and players should get the same XP, when in doubt we
+      // treat them the same way"): the villagers' bench rule
+      // (villager-learning.js villagerCraftSucceeds). Each attempt adds its
+      // odds to the recipe's tally and the craft holds when it reaches 1:
+      // the old odds over time, a failure's practice carried to the next.
+      // Nothing on the card says so (if you don't know, it doesn't show).
+      if (!this.tallyCause('craft', 'p:' + recipeId, success)) {
+
         this.say(`The ${recipe.name} comes apart in your hands. The materials are wasted. (craft failed)`);
         return null;
       }
