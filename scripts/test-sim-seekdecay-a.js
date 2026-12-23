@@ -18,8 +18,15 @@ let pass = 0;
 function ok(n, f) { f(); pass++; console.log('ok ' + pass + ' - ' + n); }
 const WP = fs.readFileSync(path.join(__dirname, '..', 'src', 'js',
   'win-plan.js'), 'utf8');
-const VA = fs.readFileSync(path.join(__dirname, '..', 'src', 'js',
-  'villager-agency.js'), 'utf8');
+// MERGE NOTE (2026-12-23): in the merged game this stack is unreachable in
+// ordinary play until the VETASK rebind lands (agent/w13-vetask): VETASK's
+// trigger read the retired standingDeferral(5) (exam calendar, 1ade0a9617),
+// so no trio is stamped with a seekSign, and expedition meetings come from
+// the ground (70ed63687c), so the weighted pick below runs only when called
+// directly. These checks prove the functions, not that play reaches them.
+// applyMutants: scripts/mutants.json mutants reach this vm load too.
+const VA = require('./sim-harness').applyMutants('src/js/villager-agency.js',
+  fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'villager-agency.js'), 'utf8'));
 const STACK = { VETASK: '1', SEEKCONTACT: '1', SIGNWEIGHT: '1' };
 const ON = Object.assign({}, STACK, { SEEKDECAY: '1' });
 const stats = G => G.state.village.winPlanStats;
@@ -210,25 +217,31 @@ ok('pre-contact pick unchanged: weighted trick-known kin still fires', () => {
   assert.ok(!stats(f.Game).seekDecayPicksSkipped);
 });
 
-ok('decayed leg: no boost (roll 0.50 = sign), counted; fresh leg boosts', () => {
-  const d = runAgency({ decayed: true, queue: [0.50] }, ON);
-  const seenD = [];
-  d.Game.expeditionMonster = () => seenD.push('monster');
-  d.Game.expeditionCache = () => seenD.push('cache');
-  d.Game.expeditionSign = () => seenD.push('sign');
-  d.Game.expeditionStranger = () => seenD.push('stranger');
-  d.Game.agencyTierCheck = () => seenD.push('tier');
-  d.Game.expeditionLeg('cand', 4, 4, false); // dist 6, base 0.31
-  assert.deepStrictEqual(seenD, ['sign']);
-  assert.strictEqual(stats(d.Game).seekDecayLegsSkipped, 1);
-  assert.ok(!stats(d.Game).signWeightLegBoosts);
-  const f = runAgency({ queue: [0.50] }, ON);
-  const seenF = [];
-  f.Game.expeditionMonster = () => seenF.push('monster');
-  f.Game.expeditionSign = () => seenF.push('sign');
-  f.Game.expeditionLeg('cand', 4, 4, false);
-  assert.deepStrictEqual(seenF, ['monster']);
-  assert.strictEqual(stats(f.Game).signWeightLegBoosts, 1);
+ok('leg outcome comes from the ground (70ed63687c): SEEKDECAY changes no leg, counts nothing', () => {
+  // Steve 2026-12-17 ("ver few things in this should be 'dice3 driven"):
+  // a monster is met only when one on this ground hears the walkers
+  // (expeditionMonsterHere); the per-leg monster coin is gone, so the
+  // sign-ground boost and its decay have nothing to move. Same roll, same
+  // outcome, under every flag; one draw per leg; no leg counters.
+  const envs = [ON, null, { SEEKDECAY: '0' }, { SIGNWEIGHT: '0' }];
+  const band = r => r < 0.14 ? 'cache' : r < 0.36 ? 'sign' : r < 0.43 ? 'stranger' : 'tier';
+  for (const env of envs) for (const over of [{}, { decayed: true }]) for (const r of [0.05, 0.20, 0.31, 0.40, 0.50, 0.54])
+    for (const heard of [false, true]) {
+      const f = runAgency(Object.assign({}, over, { queue: [r] }), env);
+      const seen = [];
+      f.Game.expeditionMonsterHere = () => heard ? { id: 'beast4', tx: 7, ty: 1 } : null;
+      f.Game.expeditionMonster = (vid, d, h, world) => seen.push(world ? 'monster' : 'coin-monster');
+      f.Game.expeditionCache = () => seen.push('cache');
+      f.Game.expeditionSign = () => seen.push('sign');
+      f.Game.expeditionStranger = () => seen.push('stranger');
+      f.Game.agencyTierCheck = () => seen.push('tier');
+      f.Game.expeditionLeg('cand', 4, 4, false); // dist 6, on the sign node
+      const tag = JSON.stringify({ env, over, r, heard });
+      assert.deepStrictEqual(seen, [heard ? 'monster' : band(r)], tag);
+      assert.strictEqual(f.draws.n, 1, tag);
+      const st = stats(f.Game) || {};
+      assert.ok(!('signWeightLegBoosts' in st) && !('seekDecayLegsSkipped' in st), tag + ' ' + JSON.stringify(st));
+    }
 });
 
 ok('agency flip: SEEKDECAY=0 exact old weight; browser capped', () => {

@@ -18835,6 +18835,28 @@
      "cmd": "scripts/test-bulk-pantry-honest.js"
     }
    ]
+  },
+  {
+   "id": "agency-sign-leg-coin-back",
+   "area": "expeditions",
+   "why": "the per-leg monster coin and its sign-ground boost come back (70ed63687c: what they meet is what is there)",
+   "file": "src/js/villager-agency.js",
+   "find": "if (roll < 0.14) { this.expeditionCache(vid, dist); return; }",
+   "replace": "if (roll < Math.min(0.55, 0.10 + dist * 0.035 + (ex && ex.seekSign ? 0.25 : 0))) { this.expeditionMonster(vid, dist, playerAtHaven); return; } if (roll < 0.14) { this.expeditionCache(vid, dist); return; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-sim-signweight-a.js"
+    },
+    {
+     "cmd": "scripts/test-sim-signflip-a.js"
+    },
+    {
+     "cmd": "scripts/test-sim-seekdecay-a.js"
+    },
+    {
+     "cmd": "scripts/test-sim-seekflip-a.js"
+    }
+   ]
   }
  ]
 }
