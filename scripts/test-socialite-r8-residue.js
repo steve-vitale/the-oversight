@@ -48,7 +48,13 @@ const LIGHT = new Set(['goon', 'leave', 'recap', 'dlg:react', 'dlg:more', 'agree
 
   let farmOk = true, detail = '';
   const trace = [];
+  // A once-per-life confidence answered (secret:*) is a real act, not small
+  // talk (conversation.js, journey-deepening 2026-11-09, b98ac0730a: talk:
+  // false, "the moment the trust was FOR"); its sitting may lift trust past
+  // 40 once. Every other sitting is words only and must not.
+  const gains = []; let secretSittings = 0;
   for (let i = 0; i < 60; i++) {
+    const t0Before = v.trust[A];
     const st = Game.startConvo(A);
     if (!st) { farmOk = false; detail = 'startConvo returned null at iter ' + i; break; }
     // hostile play: first non-light, non-leave choice the menu offers.
@@ -71,15 +77,19 @@ const LIGHT = new Set(['goon', 'leave', 'recap', 'dlg:react', 'dlg:more', 'agree
     const c = Game.convoGet(A);
     const ex = c.exchanges, subst = !!c.substantive, mood = c.mood;
     Game.endConvo(A, 'left');
+    if (sub.indexOf('secret:') === 0) secretSittings++;
+    if (v.trust[A] > Math.max(40, t0Before)) gains.push({ i, sub, from: t0Before, to: v.trust[A] });
     if (i < 12 || i % 10 === 9) trace.push(`iter${i}: trust=${v.trust[A]} ex=${ex} subst=${subst} mood=${mood} firstChoice=${sub}`);
     if (v.trust[A] >= 90) { trace.push(`reached 90 at iter ${i}`); break; }
   }
   console.log('--- farm trace (trust starts at 40, npcMood=' + mood0 + ') ---');
   trace.forEach(t => console.log('  ' + t));
   const end = v.trust[A];
-  check('E1 words-only farm: trust stays at/below the 40 words cap', farmOk && end <= 40,
-    `farmOk=${farmOk} ${detail} trust 40 -> ${end}`);
-  if (!(farmOk && end <= 40)) {
+  const wordGains = gains.filter(g => g.sub.indexOf('secret:') !== 0);
+  const e1 = farmOk && wordGains.length === 0 && secretSittings <= 1;
+  check('E1 words-only farm: no words-only sitting lifts trust past the 40 cap; a confidence answers once', e1,
+    `farmOk=${farmOk} ${detail} trust 40 -> ${end}; gains past 40: ${JSON.stringify(gains)}; confidences answered: ${secretSittings}`);
+  if (!e1) {
     console.log('KILL CANDIDATE: pure-words conversation loop moved trust 40 -> ' + end);
   }
 
