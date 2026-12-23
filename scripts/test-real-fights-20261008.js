@@ -12,30 +12,55 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const H = require('./sim-harness.js');
 const SEED = parseInt(process.env.SEED || '20261008', 10);
 
-function loadAll() {
-  delete globalThis.Scattering;
-  Math.random = mulberry32(SEED);
-  global.window = global;
-  global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-  global.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); }, removeItem(k) { delete this._d[k]; } };
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const files = [...html.matchAll(/<script src="([^"]+)"/g)]
-    .map(m => m[1].split('?')[0])
-    .filter(f => f.startsWith('src/js/'))
-    .filter(f => !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(f));
-  for (const f of files) eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-  delete global.window;
-  return globalThis.Scattering.Game;
+// The table detectors (2026-12-23). Held places (f5c84973b8) wrap
+// resolveWildMonsterEncounter, so its toString is the wrapper's and no
+// longer names fieldFight. The proof now reads the method's own text in
+// game.js for table weights, and checks behaviour: the encounter must call
+// fieldFight, and what happens next must follow that fight's record.
+const TABLE_RE = /killP|driveP|mauledP|dieP|deathP|hurtP/;
+function methodText(file, name) {
+  const src = fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n');
+  const at = src.indexOf('\n    ' + name + '(');
+  if (at < 0) return null;
+  const end = src.indexOf('\n    },\n', at);
+  return end < 0 ? null : src.slice(at, end);
+}
+function routesThroughFieldFight(G, vid, monsterId) {
+  // stub the fight; the encounter must ask it, and obey its record
+  const real = G.fieldFight, realRemove = G.removeWorldMonster;
+  const calls = [];
+  let removed = 0;
+  const runOne = (outcome) => {
+    const m = { id: monsterId, tx: 5, ty: 5, mx: 5, my: 5, hp: 30, maxHp: 30 };
+    G.fieldFight = function (who, def, mm, o) {
+      calls.push({ who, def: def && def.id, outcome });
+      const rec = { outcome, rounds: 2, vTaken: 1, mDealt: 30, vHpLeft: 99, mHpLeft: outcome === 'vKill' ? 0 : 12, packCount: 1, log: ['R1: stub'] };
+      return G.sealDamageResult ? G.sealDamageResult(rec, [[who, 1]]) : rec;
+    };
+    G.removeWorldMonster = function () { removed++; return realRemove.apply(this, arguments); };
+    G.worldMonsters().push(m);
+    const before = removed;
+    try { G.resolveWildMonsterEncounter(vid, m); } finally { G.fieldFight = real; G.removeWorldMonster = realRemove; }
+    const gone = G.worldMonsters().indexOf(m) < 0;
+    if (!gone) G.removeWorldMonster(m);
+    return { removedNow: removed > before || gone };
+  };
+  // leave the villager as found: the stub flee must not mark a rest day
+  const vh = G.state.village.health = G.state.village.health || {};
+  const hp0 = vh[vid], rest0 = G._postFleeRest ? G._postFleeRest[vid] : undefined;
+  let kill, flee;
+  try {
+    vh[vid] = 100; kill = runOne('vKill');
+    vh[vid] = 100; flee = runOne('vFlee');
+  } finally {
+    vh[vid] = hp0;
+    if (G._postFleeRest) { if (rest0 === undefined) delete G._postFleeRest[vid]; else G._postFleeRest[vid] = rest0; }
+  }
+  return { calls, kill, flee,
+    ok: calls.length === 2 && calls.every(c => c.who === vid && c.def === monsterId) && kill.removedNow && !flee.removedNow };
 }
 
 let pass = 0, fail = 0;
@@ -46,8 +71,7 @@ function check(name, cond, extra) {
 const VALID_OUTCOMES = ['evade', 'vKill', 'mFlee', 'vFlee', 'vDie', 'standoff'];
 
 (async () => {
-  const Game = loadAll();
-  await Game.init();
+  const { Game } = await H.loadGame({ seed: SEED });
   Game.genRoster('Breaker');
   const rid = Game.generatedRoster[0].id;
   Game.newGame('Breaker', null, rid);
@@ -66,11 +90,13 @@ const VALID_OUTCOMES = ['evade', 'vKill', 'mFlee', 'vFlee', 'vDie', 'standoff'];
       a.xp[vid].bravery = bravery;
     } catch (e) {}
     if (weaponId) {
-      try {
-        const rec = (Game.data.villagers || []).find(x => x.id === vid) ||
-                    (Game.data.background_survivors || []).find(x => x.id === vid);
-        if (rec) rec.equipped = { melee: { itemId: weaponId } };
-      } catch (e) {}
+      // equipped derives from items via autoEquip (fieldFight re-equips at
+      // entry), so a weapon written straight into the slot was dropped and
+      // the "armed" villager fought bare. Give the item; let it be worn.
+      const rec = Game.vpOf(vid);
+      rec.items = rec.items || [];
+      if (!rec.items.includes(weaponId)) rec.items.push(weaponId);
+      globalThis.Scattering.equipment.autoEquip(rec, Game.data.items);
     }
   }
   function mdef(id) {
@@ -115,10 +141,29 @@ const VALID_OUTCOMES = ['evade', 'vKill', 'mFlee', 'vFlee', 'vDie', 'standoff'];
   check('Highbeam Deer: ZERO solo kills by a strong armed villager', w3.out.vKill === 0, `kills=${w3.out.vKill}`);
   check('Highbeam Deer: the fight is hard — mostly driven off or dead',
     (w3.out.vFlee + w3.out.vDie) >= 190, JSON.stringify(w3.out));
-  const src = Game.resolveWildMonsterEncounter.toString();
-  check('the table is dead: resolveWildMonsterEncounter calls fieldFight', src.includes('fieldFight'));
+  const armedRec = Game.vpOf(strongId);
+  check('the strong villager really carries the spear into these fights',
+    Object.values(armedRec.equipped || {}).some(s => s && s.itemId === 'hunting_spear'), JSON.stringify(armedRec.equipped));
+  const route = routesThroughFieldFight(Game, weakId, 'hushwolf');
+  check('the table is dead: resolveWildMonsterEncounter calls fieldFight and obeys its record',
+    route.ok, JSON.stringify(route));
+  const src = methodText('src/js/game.js', 'resolveWildMonsterEncounter');
+  check('the method text is found in game.js', !!src && src.includes('this.fieldFight('));
   check('the table is dead: no outcome-table weights remain',
-    !/killP|driveP|mauledP|dieP|deathP|hurtP/.test(src), 'table variables found');
+    !!src && !TABLE_RE.test(src), 'table variables found');
+  // controls: each detector fails a table-based encounter
+  {
+    const realR = Game.resolveWildMonsterEncounter;
+    Game.resolveWildMonsterEncounter = function (vid, m) {
+      const killP = 0.35; // the old table, as it was
+      if (Math.random() < killP) this.removeWorldMonster(m);
+      return { outcome: 'table' };
+    };
+    let ctl;
+    try { ctl = routesThroughFieldFight(Game, weakId, 'hushwolf'); } finally { Game.resolveWildMonsterEncounter = realR; }
+    check('control: a table-rolled encounter fails the routing detector', !ctl.ok, JSON.stringify(ctl));
+    check('control: table weights fail the text detector', TABLE_RE.test('const killP = 0.35, driveP = 0.25;'));
+  }
 
   console.log('== 4. honest record: every fight leaves one ==');
   const all = [...w1.recs, ...w2.recs, ...w3.recs];
