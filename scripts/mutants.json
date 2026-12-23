@@ -17278,6 +17278,90 @@
      "cmd": "scripts/test-villager-learning.js"
     }
    ]
+  },
+  {
+   "id": "refusal-holds-tick",
+   "area": "conversation",
+   "why": "a refused person, still set on Haven, asks again the next day: the daily tick ignores the hold",
+   "file": "src/js/membership.js",
+   "find": "          if (this.applicationHeld(this.genApplicant({ ov: ov, face: p, cause: this._topMotive(mo) }))) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
+  },
+  {
+   "id": "refusal-holds-person",
+   "area": "conversation",
+   "why": "the hold is only the village's latest refusal: a second refusal there frees the first person to ask the same thing again",
+   "file": "src/js/membership.js",
+   "find": "      return !!((mine && mine.asks === asks) || (home && home.asks === asks));",
+   "replace": "      return !!(home && home.asks === asks);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
+  },
+  {
+   "id": "refusal-holds-village",
+   "area": "conversation",
+   "why": "someone else from the refused village asks the same thing on nothing new",
+   "file": "src/js/membership.js",
+   "find": "      return !!((mine && mine.asks === asks) || (home && home.asks === asks));",
+   "replace": "      return !!(mine && mine.asks === asks);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
+  },
+  {
+   "id": "refusal-holds-lifts-famine",
+   "area": "conversation",
+   "why": "their home going hungry does not lift the hold",
+   "file": "src/js/membership.js",
+   "find": "ov.famine ? 'famine' : '', trouble",
+   "replace": "'', trouble",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
+  },
+  {
+   "id": "refusal-holds-lifts-ties",
+   "area": "conversation",
+   "why": "a new person from their home at Haven does not lift the hold",
+   "file": "src/js/membership.js",
+   "find": "app.fromVillage ? this._havenTiesOf(app.fromVillage) : 0].join('|');",
+   "replace": "0].join('|');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
+  },
+  {
+   "id": "refusal-holds-lifts-card",
+   "area": "conversation",
+   "why": "the card's own reasons (pantry, room) do not lift the hold",
+   "file": "src/js/membership.js",
+   "find": "return [app.cause || '', reasons.join(' '),",
+   "replace": "return [app.cause || '', '',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
   }
  ]
 }
