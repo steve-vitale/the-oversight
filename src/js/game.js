@@ -36731,6 +36731,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { this.jointFavorDawnSignal(); } catch (e) {}
       // SPOILAGE (hunter loop): overnight, rotten food leaves the pack —
       // announced, never silent. Neglect has a visible cost.
+      // PRESERVE (agent/w10-preserve): a preserver's keeping slows the clock first.
+      try { this.slowSpoilage(); } catch (e) { console.warn('[food] slowSpoilage', e); }
       try { this.sweepSpoiled(); } catch (e) {}
       // UNLOCK BEAT: STANDING PATH — BONDS (sim-unlockbeat 2026-10-15): link
       // seasoning is a passive threshold (hierarchy.js _linkSeasoned: 30+

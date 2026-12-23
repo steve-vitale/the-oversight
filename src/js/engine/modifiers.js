@@ -283,7 +283,14 @@
     'combat_damage': (v) => [{ target: 'combat.strike_damage', op: 'multiply', value: 1 + v }],
     // BREAK-IT abilities 2026-10-10: was 'food.spoil' — nothing reads it.
     // More spoilage_days IS slower spoilage (engine: food.spoilage_days).
-    'spoil_slow': (v) => [{ target: 'food.spoilage_days', op: 'multiply', value: 1 + v }],
+    // PRESERVE (agent/w10-preserve 2026-12-23): food.spoilage_days is days
+    // ADDED at the spoil boundary on a base of 0, so a multiply there did
+    // nothing alone and, beside preservation_instinct's +2, multiplied the
+    // instinct's days (the knowledge counted through the ability). The key
+    // now slows the food's own clock: food in the knower's keeping ages
+    // 1/(1+v) of a day each day (food.js slowSpoilage), so its shelf life is
+    // x(1+v), as authored (L2 0.5, L3 0.75; top-level: the value at a level).
+    'spoil_slow': (v) => [{ target: 'food.spoil_slow', op: 'multiply', value: 1 + v }],
     'trust_gain': (v) => [{ target: 'trust.gain_mult', op: 'multiply', value: 1 + v }],
     'lie_detect': (v) => [{ target: 'social.lie_detect', op: 'add', value: v }],
     'conflict_resolve': (v) => [{ target: 'social.conflict_resolve', op: 'add', value: v }],
@@ -340,6 +347,7 @@
     party_damage: 1, party_coord: 1, disease_resist: 1, system_favor: 1, shelter_warmth: 1,
     animal_calm: 1, combat_focus: 1, craft_quality: 1, desertion_resist: 1, grief_recover: 1,
     morale_boost: 1, night_hunt: 1, night_spot: 1, system_hide: 1, tool_decay_slow: 1, trust_read: 1,
+    spoil_slow: 1,
   };
   // Exposed for the audit / regression guard (read-only use).
   global.Scattering = global.Scattering || {};

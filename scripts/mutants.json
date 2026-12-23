@@ -18322,6 +18322,45 @@
      "cmd": "scripts/test-villager-skills-2.js"
     }
    ]
+  },
+  {
+   "id": "preserve-slow-boundary-target",
+   "area": "food",
+   "why": "preserve_food's spoil_slow goes back to multiplying food.spoilage_days (a base of 0): dead alone, and it multiplies the instinct's days",
+   "file": "src/js/engine/modifiers.js",
+   "find": "'spoil_slow': (v) => [{ target: 'food.spoil_slow', op: 'multiply', value: 1 + v }],",
+   "replace": "'spoil_slow': (v) => [{ target: 'food.spoilage_days', op: 'multiply', value: 1 + v }],",
+   "checks": [
+    {
+     "cmd": "scripts/test-preserve-slow.js"
+    }
+   ]
+  },
+  {
+   "id": "preserve-slow-not-at-dawn",
+   "area": "food",
+   "why": "the night never runs the slower clock: preserving knowledge keeps nothing",
+   "file": "src/js/game.js",
+   "find": "      try { this.slowSpoilage(); } catch (e) { console.warn('[food] slowSpoilage', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-preserve-slow.js"
+    }
+   ]
+  },
+  {
+   "id": "preserve-slow-grace-slowed",
+   "area": "food",
+   "why": "the instinct's extra boundary days are slowed too, so the two count twice",
+   "file": "src/js/food.js",
+   "find": "          if (it.spoilDay <= day) continue;\n",
+   "replace": "          if (this.isSpoiled(it)) continue;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-preserve-slow.js"
+    }
+   ]
   }
  ]
 }

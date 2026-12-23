@@ -20,7 +20,7 @@
 //   - quarrelCool(c) -> true when a mediator at home cooled the quarrel today (and at 10 it is over)
 //   - mendHandCraft(vid) -> {sid, add}: the hand-craft a mender brings (cordage or sewing, the better one)
 //   - hearthBoiler() -> {vid, perLog}: the best boiler at Haven and the litres one log boils
-//   - havenPreserver() -> {vid, days}: the best preserver at Haven (bearer at home included) and the days the pantry keeps longer
+//   - havenPreserver() -> {vid, days, slow}: the best preserver at Haven (bearer at home included): the days the pantry keeps longer and how much slower its clock runs
 //   - personSkillUse(who, sid, n) -> a day's use of a skill by a villager or the bearer, same thresholds (6 / 12)
 //   - knowHealBonus(vid) -> {add, by}: what wound_care and anatomy add to a patch (heal_bonus on healing.amount)
 //   - healerHands(vid) -> the camp healer's patching factor from steady hands (villager or bearer, the same rule)
@@ -375,22 +375,42 @@
     // home (what they bring to their own pack) as for a villager. Nobody at
     // home who preserves: 0 days.
     havenPreserver() {
-      const out = { vid: null, days: 0 };
+      const out = { vid: null, days: 0, slow: 1 };
       try {
         const v = this.state.village || {};
+        const cx = (((this.state.codex || {}).skills) || {}).preserve_food;
         const key = today(this) + '|' + (v.roster || []).length + '|' + Object.keys(v.away || {}).filter(k => (v.away || {})[k]).join(',') + '|' + ((this.map || {}).px) + ',' + ((this.map || {}).py) + '|' + (v.party || []).length
           + '|' + (v.roster || []).filter(id => this.npcKnowsSkill && this.npcKnowsSkill(id, 'preserve_food')).map(id => id + ':' + ((((v.npcSkillLv || {})[id]) || {}).preserve_food || 0)).join(',')
-          + '|' + (this.spoilBonusDays ? this.spoilBonusDays() : 0);
+          + '|' + (this.spoilBonusDays ? this.spoilBonusDays() : 0) + '|' + ((cx && cx.level) || 0) + '|' + (v.pantry || []).length + '|' + (this._noSpoilSlow ? 1 : 0);
         if (this._presCache && this._presCache.key === key) return this._presCache.out;
         const home = this.campPeopleIds ? this.campPeopleIds('haven') : [];
+        // PRESERVE (agent/w10-preserve): a preserver brings two things, the
+        // instinct's days at the boundary and the knowledge's slower clock
+        // (food.js spoilSlowOf). One person keeps the pantry, so the best is
+        // the one who would keep this pantry's food longest: the days, plus
+        // what the slower clock saves over each good item's remaining days.
+        const day = today(this);
+        const left = [];
+        for (const it of (v.pantry || [])) {
+          if (!it || it.bonded || it.spoilDay == null || it.spoilDay >= 9000) continue;
+          left.push(Math.max(0, it.spoilDay - day));
+        }
+        let best = -1;
         for (const id of home) {
           // the bearer at home keeps the stores as they keep their own pack
           // (food.js spoilBonusDays: preservation_instinct through the one
           // pipeline); a villager by the same skill-lane preserving
-          let dd = 0;
-          if (this._knowIsPlayer && this._knowIsPlayer(id)) dd = this.spoilBonusDays ? this.spoilBonusDays() : 0;
+          let dd = 0, m = 1;
+          const isP = this._knowIsPlayer && this._knowIsPlayer(id);
+          if (isP) dd = this.spoilBonusDays ? this.spoilBonusDays() : 0;
           else if (this.npcKnowsSkill && this.npcKnowsSkill(id, 'preserve_food')) dd = Math.round(this.npcLaneTarget(id, 'food.spoilage_days', 0));
-          if (dd > out.days) { out.vid = id; out.days = dd; }
+          else continue;
+          if (!this._noSpoilSlow && this.spoilSlowOf) m = this.spoilSlowOf(isP ? null : id);
+          if (dd <= 0 && m <= 1) continue;
+          let score = 0;
+          if (left.length) for (const l of left) score += dd + l * (1 - 1 / m);
+          else score = dd + (m - 1);
+          if (score > best) { best = score; out.vid = id; out.days = dd; out.slow = m; }
         }
         this._presCache = { key, out };
       } catch (e) { warn('havenPreserver', e); }

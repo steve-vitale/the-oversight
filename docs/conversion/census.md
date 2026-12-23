@@ -58,7 +58,7 @@ Systems: 175. Reached from the play loop: 74. Classic screens only: 36. Engine o
 | fight-choices | `fightChoices.js` | play-loop | 3/9 | 0 |
 | finale-campaign | `finale-campaign.js` | play-loop | 1/11 | 0 |
 | finishLog | `finishLog.js` | engine | 0/4 | 0 |
-| food | `food.js` | play-loop | 10/28 | 2 |
+| food | `food.js` | play-loop | 10/30 | 2 |
 | foodPower | `foodPower.js` | engine | 0/10 | 0 |
 | foodStore | `foodStore.js` | play-loop | 2/19 | 0 |
 | forage-engine | `engine/forage.js` | play-loop | 1/3 | 0 |
@@ -231,17 +231,17 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | KNOWLEDGE EFFECTS | 31635 | engine | 0 | 0 | 10 |
 | ABILITY SYNERGIES | 31789 | play-loop | 3 | 4 | 58 |
 | THE FEAST BUNDLE | 34521 | play-loop | 2 | 1 | 30 |
-| TURN-BASED GRID COMBAT | 36919 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 38799 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 38857 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 39198 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 39804 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44264 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 44769 | classic | 0 | 6 | 21 |
-| BATCH 3 | 45689 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 45983 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 47250 | play-loop | 2 | 4 | 29 |
-| PHOENIX REWORK | 50981 | play-loop | 7 | 11 | 74 |
+| TURN-BASED GRID COMBAT | 36921 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 38801 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 38859 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 39200 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 39806 | play-loop | 4 | 17 | 72 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44266 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 44771 | classic | 0 | 6 | 21 |
+| BATCH 3 | 45691 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 45985 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 47252 | play-loop | 2 | 4 | 29 |
+| PHOENIX REWORK | 50983 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 
