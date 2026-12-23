@@ -1786,8 +1786,11 @@
           const x = (v.npcXp || {})[rid];
           if (x && (x.sheets || []).length) this.villagerResolveLevelUps(rid);
         }
+        // ONE SNARE KNOWLEDGE (villager-learning.js): knowsSnare and snare_wire agree before the lessons.
+        try { if (this.syncSnareSkill) this.syncSnareSkill(); } catch (e) { warn('snare sync', e); }
         // SKILL LESSONS (skill-teaching.js): villagers teach each other human skills that fit their builds.
         if (this.villagerSkillLessonsDay) this.villagerSkillLessonsDay();
+
       } catch (e) { warn('villagerBuildDay', e); }
     },
 
@@ -1900,8 +1903,8 @@
             // honest take: communal materials, one craft's worth, narrated
             const mats = v.stash.materials;
             for (const [m, need] of Object.entries(pick.recipe.materials)) mats[m] -= need;
-            const rate = pick.level >= 2 ? 0.85 : 0.35;
-            const success = Math.random() < rate;
+            // THE BENCH (villager-learning.js villagerCraftSucceeds, no coin): the recipe level, the hands and the attempts already made.
+            const success = this.villagerCraftSucceeds ? this.villagerCraftSucceeds(vid, pick.rid, pick.level) : Math.random() < (pick.level >= 2 ? 0.85 : 0.35);
             let nm = 'Someone';
             try { nm = (this.firstRef ? this.firstRef(vid) : null) || p.name || 'Someone'; } catch (e) {}
             let atHaven = false;
@@ -2204,8 +2207,8 @@
                 try { if (this.stashLog) this.stashLog('take', m, left, vid); } catch (e2) {}
               }
             }
-            const rate = pick.level >= 2 ? 0.85 : 0.35;
-            const success = Math.random() < rate;
+            // THE BENCH (villager-learning.js villagerCraftSucceeds, no coin): the recipe level, the hands and the attempts already made.
+            const success = this.villagerCraftSucceeds ? this.villagerCraftSucceeds(vid, pick.rid, pick.level) : Math.random() < (pick.level >= 2 ? 0.85 : 0.35);
             let nm = 'Someone';
             try { nm = (this.firstRef ? this.firstRef(vid) : null) || p.name || 'Someone'; } catch (e) {}
             let atHaven = false;
@@ -2361,8 +2364,8 @@
             }
             const lv = v.ammoCraft[vid] = v.ammoCraft[vid] || {};
             const level = lv[ammoId] || 1; // carrying the weapon IS the showing (pocketAmmo rule)
-            const rate = level >= 2 ? 0.85 : 0.35;
-            const success = Math.random() < rate;
+            // THE BENCH (villager-learning.js villagerCraftSucceeds, no coin): the recipe level, the hands and the attempts already made.
+            const success = this.villagerCraftSucceeds ? this.villagerCraftSucceeds(vid, ammoId, level) : Math.random() < (level >= 2 ? 0.85 : 0.35);
             let nm = 'Someone';
             try { nm = (this.firstRef ? this.firstRef(vid) : null) || p.name || 'Someone'; } catch (e) {}
             let atHaven = false;

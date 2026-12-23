@@ -361,7 +361,10 @@
       const burn = hb.logs;
       const hearth = v.hearth = v.hearth || { cold: false, owed: 0 };
       const w = v.water || {};
-      const boilNeed = Math.ceil((w.dirty || 0) / 6);
+      // The boiling's wood, at the best boiler's litres a log (villager-learning.js hearthBoiler).
+      let perLog = 6;
+      try { if (this.hearthBoiler) perLog = this.hearthBoiler().perLog || 6; } catch (e) { console.warn('[havenWork] boiler', e); }
+      const boilNeed = Math.ceil((w.dirty || 0) / perLog);
       // The work Haven needs today, in worker-days, most urgent first.
       const jobs = [];
       const cold = this.havenColdNow(day);
@@ -420,6 +423,7 @@
         taken.add(id);
         out.workers.push(id);
         names[job].push(id);
+        try { if (this.noteWorkedTask) this.noteWorkedTask(id, job); } catch (e) { console.warn('[havenWork] work note', e); }
         if (job === 'wood') {
           let comp = 1;
           try { comp = this.villagerCompetence ? this.villagerCompetence(id, 'wood') : 1; } catch (e) { console.warn('[havenWork] competence', e); }
@@ -428,8 +432,19 @@
         } else if (job === 'mend') {
           const used = Math.min(v.wood || 0, m.woodPerWorkerDay || 1);
           v.wood = (v.wood || 0) - used;
-          const did = (m.perWorkerDay || 6) * (used > 0 ? 1 : 0.5);
+          // A mender who knows mending (and cordage, for the nets) gets more
+          // done in the same day (villager-learning.js havenMendMult).
+          let mult = 1;
+          try { mult = this.havenMendMult ? this.havenMendMult(id) : 1; } catch (e) { console.warn('[havenWork] mend skill', e); }
+          const plain = (m.perWorkerDay || 6) * (used > 0 ? 1 : 0.5);
+          const did = plain * mult;
           hw.wear = Math.max(0, (hw.wear || 0) - did); out.mended += did;
+          if (mult > 1) {
+            out.skillMend = (out.skillMend || 0) + (did - plain);
+            if (!out.mendHand) out.mendHand = id;
+            try { this.npcSkillUse(id, 'mending', 1); this.npcSkillUse(id, 'cordage', 1); } catch (e) { console.warn('[havenWork] mend use', e); }
+          }
+
         } else if (job === 'kit') {
           hw.kitWork = (hw.kitWork || 0) + 1;
           if (hw.kitWork >= (kc.work || 1) && (v.wood || 0) >= (kc.wood || 0)) {
@@ -484,7 +499,8 @@
       } else {
         // A day or more ahead, while there is still a choice: the fuel
         // will not last fire.warnDays and nobody can cut it now.
-        const next = this.havenHearthBurn(day + 1).logs + Math.ceil(((v.water || {}).dirty || 0) / 6);
+        const next = this.havenHearthBurn(day + 1).logs + Math.ceil(((v.water || {}).dirty || 0) / perLog);
+
         const left = this.havenFuelLogs();
         if (left >= (f.warnDays || 2) * next) hearth.warned = false;
         else if (!hearth.warned) {
@@ -498,6 +514,17 @@
         }
       }
       out.slow = Math.round((1 - this.toolsFactor()) * 100);
+      // FELT (villager-learning.js): the day a skilled mender is why the
+      // tools did not slow anyone; said rarely (skillFelt).
+      if (out.skillMend > 0 && out.slow === 0 && out.mendHand) {
+        try {
+          hw.wear += out.skillMend;
+          const without = this.toolsFactor();
+          hw.wear -= out.skillMend;
+          if (without < 1 && this.skillFelt) this.skillFelt('mending', `${this._learnName(out.mendHand)}'s splices held: the nets and tools kept up with the work today.`);
+        } catch (e) { console.warn('[havenWork] mend felt', e); }
+      }
+
       hw.day = day; hw.workers = out.workers.slice();
       const led = v.upkeepWork = v.upkeepWork || { workerDays: 0, cut: 0, burned: 0, mended: 0, built: {}, coldNights: 0, slowDays: 0 };
       led.workerDays += out.workers.length; led.cut += out.cut; led.burned += out.burned; led.mended += out.mended;

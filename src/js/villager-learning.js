@@ -1,0 +1,303 @@
+// @ontology
+// system: villager-learning
+// description: WHAT A VILLAGER KNOWS CHANGES WHAT THEY ALREADY DO (Steve 2026-12-22, verbatim: "Make it matter and spread, but let's not take this game too far off the course or turn it into survival craft grinding boredom."). No new press, verb, card, resource, recipe or upkeep: a skill a villager knows makes work they already do go better. Snares: the old knowsSnare flag and the snare_wire skill are one knowledge, and the trap line reads its level. Mending and cordage: a mender who knows them mends more in Haven's day of mending. Boiling: the best boiler at Haven stretches the wood (purify_boil's fuel_save). Steady hands: a villager's own craft at the bench and the camp healer's patching. Soft step: a companion who moves quiet adds no noise on the road with you. Skills deepen by use on the player's own thresholds (6 uses to level 2, 12 to level 3; one use a skill a day, a day's work). Lessons between villagers come from need, days worked side by side, the teacher's level and the pair's regard, through the shared cause tally, not a daily chance. Bench crafts succeed from the recipe level, the hands and the attempts already made (cause tally), not a coin. The player feels it as people: one line when a skill made the difference, at most one a day and never the same one two days running.
+// provides:
+//   - npcSkillLevel(vid, sid) -> 0..3: the villager's level in a knowledge skill (0 = unknown)
+//   - npcSkillUse(vid, sid, n) -> true when a day's use of a known skill deepened it (player thresholds 6 / 12)
+//   - npcLaneTarget(vid, target, base) -> a target resolved through the skill-lane abilities a villager's skills carry, at the skill's level
+//   - skillFelt(key, line) -> true when the one felt line was said (one a day, never the same key two days running, only with the player at Haven)
+//   - villagerKnowsSnare(vid) -> true when the villager knows the snare (knowsSnare or snare_wire: one knowledge)
+//   - syncSnareSkill(vid?) -> keeps knowsSnare and snare_wire the same knowledge (idempotent)
+//   - trapCatchChance(vid) -> the trap line's catch chance from the trapper's snare level (hunt.trap_catch, base 0.4)
+//   - havenMendMult(vid) -> how much more a mender's day mends, from mending and cordage
+//   - hearthBoiler() -> {vid, perLog}: the best boiler at Haven and the litres one log boils
+//   - healerHands(vid) -> the camp healer's patching factor from steady hands
+//   - villagerCraftSucceeds(vid, recipeId, level) -> boolean: a bench craft from recipe level, hands and practice (cause tally)
+//   - noteWorkedTask(vid, task) -> records a day's work for side-by-side days and need
+//   - skillNeedFor(vid, sid) -> 0..1: the learner's work uses the skill, or Haven lacks it
+//   - lessonPull(teacher, learner, sid) -> the day's weight toward a lesson (cause tally)
+// consumes:
+//   - Game.data.knowledge, Game.data.abilities, Game.data.havenWork (mend.skill)
+//   - state.village.npcSkills, npcSkillLv, npcSkillXp, workDays, sideDays, skillFelt, water, away, roster
+//   - knowledgeSkillsOf, knowTarget, npcKnowsSkill, npcLearnSkill, npcSeedSkills, vpOf, tallyCause, pairAffinity, playerAtHaven, say, tele, firstRef, displayName
+// rules:
+//   - port_not_invent: every effect sits on work a villager already does: the trap line, Haven's mending, the hearth's boiling, the bench craft, the healer's patch, the road with you (code: trapCatchChance, havenMendMult, hearthBoiler, villagerCraftSucceeds, healerHands, party.js monsterComing)
+//   - same_xp: a villager's skill deepens by use on the player's gainSkillLaneXP thresholds (6 to L2, 12 to L3), one use a skill a day (code: npcSkillUse)
+//   - one_snare_knowledge: knowsSnare and snare_wire are kept the same knowledge both ways (code: syncSnareSkill, npcLearnSkill wrap)
+//   - no_dice: lessons and bench crafts come from the cause tally; nothing here draws a random number (code: lessonPull, villagerCraftSucceeds)
+//   - felt_rare: at most one felt line a day, never the same skill's line two days running, and only when the skill changed the outcome (code: skillFelt)
+(function () {
+  'use strict';
+  const S = globalThis.Scattering || {};
+  const Game = S.Game;
+  if (!Game) return;
+
+  const _warned = {};
+  function warn(msg, e) {
+    const k = String(msg);
+    if (_warned[k]) return;
+    _warned[k] = true;
+    console.warn('[villager-learning] ' + msg + (e ? ': ' + (e && e.message || e) : ''));
+  }
+  const today = g => ((g.state && g.state.scholar) || {}).day || 1;
+  // The player's lane thresholds (game.js gainSkillLaneXP): 6 uses from L1, 12 from L2.
+  const NEED_XP = { 1: 6, 2: 12 };
+  // LESSONS (set by sim, evidence/2026-12-22/villager-learning): the day's
+  // weight a fitting lesson adds to the learner's tally. BASE is the old
+  // 0.15 daily chance; side-by-side days, need, the teacher's level and the
+  // pair's regard move it.
+  const LESSON = { base: 0.15, sideDay: 0.02, sideMax: 0.15, need: 0.1, perTeacherLevel: 0.05, regard: 0.002 };
+  // The camp healer's patch (game.js villagerHealCheck): +25 HP.
+  const PATCH = 25;
+
+  const methods = {
+    // ---------- C. depth ----------
+    npcSkillLevel(vid, sid) {
+      try {
+        if (!vid || !sid) return 0;
+        const ks = this.knowledgeSkillsOf ? this.knowledgeSkillsOf(vid) : {};
+        const e = ks && ks[sid];
+        return e ? Math.min(3, e.level || 1) : 0;
+      } catch (e) { warn('npcSkillLevel', e); return 0; }
+    },
+    // npcSkillUse: a day's real use of a known skill. Same rule as the
+    // player's gainSkillLaneXP: XP adds up, 6 takes level 1 to 2, 12 takes
+    // level 2 to 3. One use a skill a day (a day's work, not every swing).
+    npcSkillUse(vid, sid, n) {
+      try {
+        const v = this.state && this.state.village;
+        if (!v || !vid || vid === this.villagerId) return false;
+        if (!(this.npcKnowsSkill && this.npcKnowsSkill(vid, sid))) return false;
+        const day = today(this);
+        const used = v.npcSkillUsed = v.npcSkillUsed || {};
+        const uk = vid + ':' + sid;
+        if (used[uk] === day) return false;
+        used[uk] = day;
+        const X = v.npcSkillXp = v.npcSkillXp || {};
+        const xp = X[vid] = X[vid] || {};
+        xp[sid] = (xp[sid] || 0) + (n || 1);
+        const lvl = this.npcSkillLevel(vid, sid);
+        if (lvl < 1 || lvl >= 3) return false;
+        if (xp[sid] < NEED_XP[lvl]) return false;
+        const L = v.npcSkillLv = v.npcSkillLv || {};
+        const rec = L[vid] = L[vid] || {};
+        rec[sid] = lvl + 1;
+        try { this.tele && this.tele('villager_skill_deepen', { vid, skill: sid, level: lvl + 1 }); } catch (e2) { warn('tele deepen', e2); }
+        return true;
+      } catch (e) { warn('npcSkillUse', e); return false; }
+    },
+    // npcLaneTarget: what the skill-lane abilities a villager's skills carry
+    // do to a target (steady_hands' craft.success, soft_step's
+    // travel.encounter_chance), scaled at the skill's level like the
+    // player's (modifiers.js scaledValue).
+    npcLaneTarget(vid, target, base) {
+      try {
+        const sk = (((this.state.village || {}).npcSkills) || {})[vid] || [];
+        if (!sk.length) return base;
+        const mods = [];
+        const seen = new Set();
+        for (const a of (this.data.abilities || [])) {
+          if (!a || a.lane !== 'skill') continue;
+          const sid = a.skillId || a.id;
+          if (sk.indexOf(sid) < 0) continue;
+          // one carrier per skill and target: still_hands and steady_hands are the same hands
+          if (seen.has(sid + '>' + target)) continue;
+          const lvl = Math.max(1, this.npcSkillLevel(vid, sid));
+          for (const m of (a.modifiers || [])) {
+            if (!m || m.target !== target) continue;
+            let val = m.value;
+            if (m.scale === 'level' && lvl > 1) val = m.op === 'multiply' ? Math.pow(m.value, lvl) : m.value * lvl;
+            mods.push(Object.assign({}, m, { value: val }));
+            seen.add(sid + '>' + target);
+          }
+        }
+        if (!mods.length) return base;
+        return S.modifiers.resolve(base, target, mods, {});
+      } catch (e) { warn('npcLaneTarget', e); return base; }
+    },
+    // skillFelt: the one line a day. Said only while the player is at Haven
+    // (if you don't know, it doesn't show); never the same key two days running.
+    skillFelt(key, line) {
+      try {
+        const v = this.state.village;
+        if (!v || !line) return false;
+        const day = today(this);
+        const f = v.skillFelt = v.skillFelt || { day: -1, key: null, n: 0, byKey: {} };
+        if (f.day === day) return false;
+        if (f.key === key && f.day === day - 1) return false;
+        if (!(this.playerAtHaven && this.playerAtHaven())) return false;
+        f.day = day; f.key = key; f.n = (f.n || 0) + 1;
+        f.byKey = f.byKey || {};
+        f.byKey[key] = (f.byKey[key] || 0) + 1;
+        this.say(line);
+        try { this.tele && this.tele('skill_felt', { key, day }); } catch (e2) { warn('tele felt', e2); }
+        return true;
+      } catch (e) { warn('skillFelt', e); return false; }
+    },
+    _learnName(vid) {
+      try { return (this.firstRef ? this.firstRef(vid) : null) || this.displayName(vid) || 'Someone'; } catch (e) { return 'Someone'; }
+    },
+
+    // ---------- A1. snares: one knowledge ----------
+    villagerKnowsSnare(vid) {
+      try {
+        const vp = this.vpOf ? this.vpOf(vid) : null;
+        return !!((vp && vp.knowsSnare) || (this.npcKnowsSkill && this.npcKnowsSkill(vid, 'snare_wire')));
+      } catch (e) { warn('villagerKnowsSnare', e); return false; }
+    },
+    syncSnareSkill(only) {
+      let n = 0;
+      try {
+        const v = this.state.village || {};
+        const ids = only ? [only] : (v.roster || []);
+        for (const vid of ids) {
+          if (!vid || vid === this.villagerId) continue;
+          const vp = this.vpOf ? this.vpOf(vid) : null;
+          if (!vp) continue;
+          const sk = !!(this.npcKnowsSkill && this.npcKnowsSkill(vid, 'snare_wire'));
+          if (vp.knowsSnare && !sk) { this._snareSyncing = true; try { this.npcLearnSkill(vid, 'snare_wire'); } finally { this._snareSyncing = false; } n++; }
+          else if (sk && !vp.knowsSnare) { vp.knowsSnare = true; n++; }
+        }
+      } catch (e) { warn('syncSnareSkill', e); }
+      return n;
+    },
+    trapCatchChance(vid) {
+      try { return Math.min(0.95, this.knowTarget('hunt.trap_catch', 0.4, vid)); }
+      catch (e) { warn('trapCatchChance', e); return 0.4; }
+    },
+
+    // ---------- A2. mending and cordage ----------
+    havenMendMult(vid) {
+      try {
+        const sk = ((((Game.data || {}).havenWork || {}).mend) || {}).skill || {};
+        const lm = this.npcSkillLevel(vid, 'mending');
+        const lc = this.npcSkillLevel(vid, 'cordage');
+        return 1 + (sk.perLevel || 0) * lm + (lc > 0 ? (sk.cordage || 0) : 0);
+      } catch (e) { warn('havenMendMult', e); return 1; }
+    },
+
+    // ---------- A3. boiling ----------
+    // The best boiler at Haven: purify_boil's fuel_save (fire.fuel) stretches
+    // a log over more litres. Nobody who knows it: 6L a log, as always.
+    hearthBoiler() {
+      const out = { vid: null, perLog: 6 };
+      try {
+        const v = this.state.village || {};
+        for (const vid of (v.roster || [])) {
+          if (vid === this.villagerId || (v.away || {})[vid]) continue;
+          if (!(this.npcKnowsSkill && this.npcKnowsSkill(vid, 'purify_boil'))) continue;
+          const vp = this.vpOf ? this.vpOf(vid) : null;
+          if (!vp || vp.dead) continue;
+          const f = this.knowTarget('fire.fuel', 1, vid);
+          const per = 6 / Math.max(0.2, f);
+          if (!out.vid || per > out.perLog) { out.vid = vid; out.perLog = per; }
+        }
+      } catch (e) { warn('hearthBoiler', e); }
+      return out;
+    },
+
+    // ---------- A4. steady hands ----------
+    healerHands(vid) {
+      try { return (vid && vid !== this.villagerId) ? this.npcLaneTarget(vid, 'craft.success', 1) : 1; }
+      catch (e) { warn('healerHands', e); return 1; }
+    },
+    healerPatch(vid) {
+      const h = this.healerHands(vid);
+      if (h > 1) this.npcSkillUse(vid, 'steady_hands', 1);
+      return Math.round(PATCH * h);
+    },
+
+    // ---------- D. the bench, without a coin ----------
+    // The old roll: 0.35 blind (L1), 0.85 with the materials known (L2+).
+    // Now each attempt adds that much, times the hands, to the crafter's
+    // tally for the recipe: an attempt that fails leaves its practice in
+    // the tally, so the next one is closer (the same long-run share).
+    villagerCraftSucceeds(vid, recipeId, level) {
+      try {
+        this.noteWorkedTask(vid, 'craft');
+        const hands = this.npcLaneTarget(vid, 'craft.success', 1);
+        if (hands > 1) this.npcSkillUse(vid, 'steady_hands', 1);
+        const rate = Math.min(1, ((level || 1) >= 2 ? 0.85 : 0.35) * hands);
+        return this.tallyCause('craft', vid + ':' + recipeId, rate);
+      } catch (e) { warn('villagerCraftSucceeds', e); return false; }
+    },
+
+    // ---------- B. lessons ----------
+    noteWorkedTask(vid, task) {
+      try {
+        const v = this.state.village;
+        if (!v || !vid || !task) return;
+        const day = today(this);
+        const T = v.workTag = v.workTag || {};
+        if (T[vid] && T[vid].day === day) return;
+        T[vid] = { day, task };
+        const W = v.workDays = v.workDays || {};
+        const w = W[vid] = W[vid] || {};
+        w[task] = (w[task] || 0) + 1;
+        // side by side: anyone already at the same work today
+        const sd = v.sideDays = v.sideDays || {};
+        for (const other of Object.keys(T)) {
+          if (other === vid || !T[other] || T[other].day !== day || T[other].task !== task) continue;
+          const k = vid < other ? vid + '|' + other : other + '|' + vid;
+          sd[k] = (sd[k] || 0) + 1;
+        }
+      } catch (e) { warn('noteWorkedTask', e); }
+    },
+    _sideDays(a, b) {
+      const sd = ((this.state.village || {}).sideDays) || {};
+      return sd[a < b ? a + '|' + b : b + '|' + a] || 0;
+    },
+    skillNeedFor(vid, sid) {
+      try {
+        const v = this.state.village || {};
+        const w = (v.workDays || {})[vid] || {};
+        if (sid === 'snare_wire') return (w.traps || w.hunt) ? 1 : 0;
+        if (sid === 'mending' || sid === 'cordage') return (w.mend || 0) > 0 ? 1 : 0;
+        if (sid === 'steady_hands') return ((w.tend || 0) + (w.craft || 0)) > 0 ? 1 : 0;
+        if (sid === 'soft_step') return (w.road || 0) > 0 ? 1 : 0;
+        if (sid === 'purify_boil') {
+          if (!(((v.water || {}).dirty || 0) > 0)) return 0;
+          return this.hearthBoiler().vid ? 0 : 1;
+        }
+      } catch (e) { warn('skillNeedFor', e); }
+      return 0;
+    },
+    lessonPull(teacher, learner, sid) {
+      try {
+        let add = LESSON.base;
+        add += Math.min(LESSON.sideMax, LESSON.sideDay * this._sideDays(teacher, learner));
+        add += LESSON.need * this.skillNeedFor(learner, sid);
+        add += LESSON.perTeacherLevel * Math.max(0, this.npcSkillLevel(teacher, sid) - 1);
+        let aff = 0;
+        try { aff = this.pairAffinity ? this.pairAffinity(teacher, learner) : 0; } catch (e2) { warn('affinity', e2); }
+        add += LESSON.regard * aff;
+        return Math.max(0, add);
+      } catch (e) { warn('lessonPull', e); return LESSON.base; }
+    },
+  };
+  Object.assign(Game, methods);
+
+  // B: a day on an assignment is a day of that work (need, side by side).
+  const _resolve = Game.resolveOneAssignment;
+  if (typeof _resolve === 'function') {
+    Game.resolveOneAssignment = function (vid, a) {
+      try { if (a && a.task) this.noteWorkedTask(vid, a.task); } catch (e) { warn('assignment work', e); }
+      return _resolve.apply(this, arguments);
+    };
+  }
+  // A1: a snare_wire lesson is the snare (one knowledge both ways).
+
+  const _learn = Game.npcLearnSkill;
+  if (typeof _learn === 'function') {
+    Game.npcLearnSkill = function (vid, abilityId) {
+      const ok = _learn.call(this, vid, abilityId);
+      try {
+        if (!this._snareSyncing && this.npcKnowsSkill && this.npcKnowsSkill(vid, 'snare_wire')) {
+          const vp = this.vpOf ? this.vpOf(vid) : null;
+          if (vp && !vp.knowsSnare) vp.knowsSnare = true;
+        }
+      } catch (e) { warn('snare learn sync', e); }
+      return ok;
+    };
+  }
+})();

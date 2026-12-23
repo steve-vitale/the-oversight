@@ -33,15 +33,8 @@
 (function () {
   const Game = (globalThis.Scattering || {}).Game;
   if (!Game) return;
-  // dayRoll(id, day): a stable 0..1 roll per villager per day. Lessons draw
-  // no shared random numbers, so adding them leaves every other seeded roll
-  // in a run where it was (sims stay comparable).
-  function dayRoll(id, day) {
-    let h = 2166136261;
-    const str = String(id) + ':' + day;
-    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return ((h >>> 0) % 10000) / 10000;
-  }
+  // Lessons draw no random numbers (the cause tally, villager-learning.js
+  // lessonPull), so they leave every other seeded roll in a run where it was.
 
   let _warned = {};
   function warn(msg, e) {
@@ -54,7 +47,8 @@
 
   const TRUST_GATE = 15;      // the snare lesson's regard gate (villager-agency.js)
   const LESSON_TICKS = 3;     // teachPlant: "a real lesson takes 3 ticks"
-  const VILLAGER_DAILY_CHANCE = 0.15; // a villager who wants a fitting skill and has a teacher at home
+  const VILLAGER_DAILY_CHANCE = 0.15; // the day's pull when lessonPull is absent (villager-learning.js holds the real one)
+
   const FIT_MIN = 1;
   const ARMOR_RECIPES = ['bark_armor', 'hide_armor']; // recipes.json order: bark, then hide
   const ARMOR_TEACH_LEVEL = 2; // a lesson teaches the MATERIALS (L2: 85% craft, not blind 35%)
@@ -332,11 +326,23 @@
           for (const teacher of home) {
             if (teacher === learner || busy.has(teacher)) continue;
             for (const sid of this.teachableSkills(teacher, learner)) {
-              const fit = this.skillFit(learner, sid);
+              let fit = this.skillFit(learner, sid);
+              // NEED (villager-learning.js skillNeedFor): a skill the
+              // learner's own work uses, or Haven lacks, fits whatever their
+              // build: the trapper and the snare, the mender and the splice.
+              const need = this.skillNeedFor ? this.skillNeedFor(learner, sid) : 0;
+              if (need > 0) fit = Math.max(fit, FIT_MIN) + need;
               if (fit >= FIT_MIN && (!best || fit > best.fit)) best = { teacher, sid, fit };
             }
           }
-          if (!best || dayRoll(learner, day) >= VILLAGER_DAILY_CHANCE) continue;
+          if (!best) continue;
+          // NO DAILY CHANCE (Steve 2026-12-22, villager-learning.js
+          // lessonPull): the lesson comes when the days add up: the old
+          // 0.15 a day, more for days worked side by side, the learner's
+          // need, the teacher's level and the pair's regard (cause tally).
+          const pull = this.lessonPull ? this.lessonPull(best.teacher, learner, best.sid) : VILLAGER_DAILY_CHANCE;
+          if (!this.tallyCause('lesson', learner, pull)) continue;
+
           if (this.teachSkill(best.teacher, learner, best.sid, { via: 'villager' })) {
             busy.add(learner); busy.add(best.teacher); n++;
           }
