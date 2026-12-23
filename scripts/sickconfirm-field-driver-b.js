@@ -2795,7 +2795,10 @@ if (require.main === module) (async function () {
   // Organic discipline (prereg S2): env allowlist — ANY other key
   // refused by name, so no opt-in lever can leak into an
   // ordinary village. Run under env -i (PATH/HOME + named pins).
-  const _extraKeys = ENV_KEYS.filter(k => ENV_ALLOWLIST.indexOf(k) < 0);
+  // Windows itself puts these into every child's environment (even one
+  // spawned with only PATH/HOME); they are not game or sim flags.
+  const _osKeys = process.platform === 'win32' ? ['HOMEDRIVE','HOMEPATH','LOGONSERVER','SYSTEMDRIVE','SYSTEMROOT','TEMP','TMP','USERDOMAIN','USERNAME','USERPROFILE','WINDIR','COMSPEC','PATHEXT'] : [];
+  const _extraKeys = ENV_KEYS.filter(k => ENV_ALLOWLIST.indexOf(k) < 0 && _osKeys.indexOf(String(k).toUpperCase()) < 0);
   if (_extraKeys.length) { console.error('SICKCONFIRM-B STOP: env keys outside organic allowlist refused: ' + _extraKeys.join(',') + ' (defaults-only substrate, prereg S2).'); process.exit(2); }
   if (CENSUS_ENV !== '1') { console.error('SICKCONFIRM-B STOP: SECONDLINK_CENSUS=1 required on BOTH legs (recorder retention only, prereg S2).'); process.exit(2); }
   // Substrate pins ABSENT both legs (pin audit prereg S2).
