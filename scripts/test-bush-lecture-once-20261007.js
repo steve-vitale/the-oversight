@@ -7,24 +7,11 @@
 // picked-clean (regrowing) bush still drew blood while saying "You get the
 // berries" (a lie: there are no berries). Fix: no thorn tax when regrowing.
 // Usage: node scripts/test-bush-lecture-once-20261007.js (exit 1 on failure)
-const fs = require('fs');
-const path = require('path');
-const ROOT = path.join(__dirname, '..');
-let a = 4242;
-Math.random = function () {
-  a |= 0; a = (a + 0x6D2B79F5) | 0;
-  let t = Math.imul(a ^ (a >>> 15), 1 | a);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
-global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/text.js', 'src/js/game.js', 'src/js/progression.js', 'src/js/encounters.js', 'src/js/food.js',
- 'src/js/conversation.js', 'src/js/journal.js', 'src/js/party.js',
- 'src/js/truth.js', 'src/js/storage.js', 'src/js/perceive.js', 'src/js/carexplore.js',
- 'src/js/justice.js', 'src/js/debug-scenarios.js'].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
-const Game = globalThis.Scattering.Game;
+// Shared harness: current browser module order, seeded RNG (seed 4242, as
+// before) and frozen clock (was a hand-written module list that fell behind
+// the game: "noteSoftStepTile is not a function", w6 2026-12-23).
+const K = require('./godpath/lib');
+let Game;
 
 const failures = [];
 const check = (name, cond, detail) => {
@@ -33,7 +20,7 @@ const check = (name, cond, detail) => {
 };
 
 (async () => {
-  await Game.init();
+  Game = await K.load({ seed: 4242, narration: true });
   const says = [];
   const os = Game.say.bind(Game);
   Game.say = (t) => { says.push(String(t)); return os(t); };
