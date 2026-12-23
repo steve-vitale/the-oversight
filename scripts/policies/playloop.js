@@ -1099,6 +1099,7 @@ function stashHome(P, ctx) {
 // fights' worth of stones, or two makes' worth of a known recipe's materials.
 function ammoKeep(P) {
   const keep = {}, G = P.game;
+  if (!G || !G.state) return keep; // a surface with no game behind it holds no weapons to keep for
   for (const am of AMMO.ammoNeeds(G)) {
     const r = ((G.data && G.data.recipes) || []).find(x => x.id === am);
     if (!r) keep[am] = Math.max(keep[am] || 0, 2 * AMMO.AMMO_WANT);
