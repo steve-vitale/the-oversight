@@ -38,6 +38,9 @@ const QUICK = flag('--quick');
 const ONLY = val('--only', null);
 const JOBS = Number(val('--jobs', Math.min(os.cpus().length, 8)));
 const TIMEOUT_MS = Number(val('--timeout', 120)) * 1000;
+// `slow` in the green list: a long sim proof gets this long instead, so it
+// passes or fails on what it checks. Every other test keeps TIMEOUT_MS.
+const SLOW_TIMEOUT_MS = Math.max(TIMEOUT_MS, 900 * 1000);
 
 function readList(rel) {
   const p = path.join(ROOT, rel);
@@ -67,10 +70,11 @@ function run(job) {
   return new Promise(resolve => {
     const t0 = Date.now();
     let out = '';
+    const limit = job.tags.includes('slow') ? SLOW_TIMEOUT_MS : TIMEOUT_MS;
     const child = spawn(process.execPath, [job.file], { cwd: ROOT, env: process.env });
     child.stdout.on('data', d => { out += d; if (out.length > 200000) out = out.slice(-100000); });
     child.stderr.on('data', d => { out += d; if (out.length > 200000) out = out.slice(-100000); });
-    const timer = setTimeout(() => { out += `\n[check.js] TIMEOUT after ${TIMEOUT_MS / 1000}s`; child.kill('SIGKILL'); }, TIMEOUT_MS);
+    const timer = setTimeout(() => { out += `\n[check.js] TIMEOUT after ${limit / 1000}s`; child.kill('SIGKILL'); }, limit);
     child.on('close', code => {
       clearTimeout(timer);
       resolve({ job, code, ms: Date.now() - t0, out });

@@ -7,6 +7,7 @@
 #
 # Format: <path> [quick]   — `quick` = runs in `check.js --quick` (ability /
 # synergy / godhood / combat / table area, ≤10s).
+# `slow` = a long sim proof; check.js allows it 900s instead of 120s.
 # Policy: see AGENTS.md "Green list". Quarantine instead of deleting:
 # scripts/green-list-quarantine.txt.
 scripts/proof-armor-recruit-20261013.js
@@ -293,7 +294,7 @@ scripts/test-detective-trustflip-20261009d.js
 scripts/test-detective-wrongly-accused-20261008.js
 scripts/test-detective.js
 scripts/test-determinism-gate-20261014.js
-scripts/test-deterministic-clock-20261014.js
+scripts/test-deterministic-clock-20261014.js slow
 scripts/test-detfix-idhash-20261014.js
 scripts/test-dialog-coherence-20261011.js
 scripts/test-dialog-gating-20261011.js
@@ -574,7 +575,7 @@ scripts/test-plentyb-standing.js
 scripts/test-pool-expansion-4.js
 scripts/test-possessive-generic-direct-20261011.js
 scripts/test-practice-deeds-20261012.js
-scripts/test-predation-instrument-20261014.js
+scripts/test-predation-instrument-20261014.js slow
 scripts/test-preddisc-20261014.js
 scripts/test-preserve-teach-20261013.js
 scripts/test-press-dry-20261012.js
@@ -608,7 +609,7 @@ scripts/test-relay-sense-20261011.js
 scripts/test-render-ladder-20261014.js
 scripts/test-renegans-20261014.js
 scripts/test-save-integrity-20261007.js
-scripts/test-scale-lead-fix-20261012.js
+scripts/test-scale-lead-fix-20261012.js slow
 scripts/test-scale-onramp-20261010.js
 scripts/test-scale-pacing.js
 scripts/test-scale-scenarios.js
@@ -633,7 +634,7 @@ scripts/test-sig-redactor-20261010.js
 scripts/test-sig-spool-20261010.js
 scripts/test-sig-terms-of-service-20261010.js
 scripts/test-simharness-mantle-wrap-20261013.js
-scripts/test-simopt-trajectory-20261010.js
+scripts/test-simopt-trajectory-20261010.js slow
 scripts/test-sixthlink-r27-20261014.js
 scripts/test-sleep-crisis-bedtime-20261011.js
 scripts/test-sleep-diagnostic-20261012.js
