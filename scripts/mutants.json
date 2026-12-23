@@ -3192,8 +3192,8 @@
    "area": "food",
    "why": "the put-by never opens: Havens ease off and stop smoking before a hard season",
    "file": "src/js/foodStore.js",
-   "find": "if (!this.hardSeasonAhead()) return false;",
-   "replace": "return false;",
+   "find": "        const hs = this.hardSeasonAhead();\n        if (!hs) return false;\n        // asked every day",
+   "replace": "        const hs = this.hardSeasonAhead();\n        return false;\n        // asked every day",
    "checks": [
     {
      "cmd": "scripts/test-winter-putby.js"
@@ -10370,8 +10370,8 @@
    "area": "gardens",
    "why": "the player is never offered a light to glaze",
    "file": "src/js/game.js",
-   "find": "if (gs.count && this.gardenLights() < this.gardenGlassCap()) choices.push(",
-   "replace": "if (false) choices.push(",
+   "find": "try { const o = this.gardenGlazeOffer(); if (!o.hidden) choices.push(",
+   "replace": "try { const o = this.gardenGlazeOffer(); if (false) choices.push(",
    "checks": [
     {
      "cmd": "scripts/test-garden-wild-glass.js"
