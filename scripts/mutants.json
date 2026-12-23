@@ -18403,6 +18403,19 @@
      "cmd": "scripts/test-crisis-ration-famine-20261011.js"
     }
    ]
+  },
+  {
+   "id": "teach-bad-education-identifies",
+   "area": "conversation",
+   "why": "any honest teacher identifies a plant at once, so bad education is free knowledge",
+   "file": "src/js/game.js",
+   "find": "const isGoodTeacher = (occ.includes('cook')",
+   "replace": "const isGoodTeacher = true || (occ.includes('cook')",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-knowledge-r2-20261010.js"
+    }
+   ]
   }
  ]
 }
