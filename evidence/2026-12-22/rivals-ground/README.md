@@ -150,3 +150,18 @@ same 64 seeds are being rerun as arm c10 (this commit), with output in
 Quick after the fix: 594 passed, 4 failed. All four are the allowed stale
 proofs: controller-census, measurement-proof-update, measurement-workflow
 and phone-frame-proof.
+
+## Lead's check on the final code before merging (c10, 8148d0986, 64301-64364)
+
+The profile-stream fix moved the branch's draws after the c9 panel, so the
+same 64 seeds were run again on the final code.
+
+- Famine losses: c10 12, tip 18, null 12. c10 vs null: 0.0 points, 95%
+  -12.3 to +12.3. c10 vs tip: -9.4, -20.7 to +1.9. No sign of harm; harm
+  under about 12 points against the null is not ruled out.
+- Neighbours' people at day 30: 2,207 (tip 2,180, null 2,176).
+- The commons line is said in 48 of 64 runs, median first day 14.
+- Residents per day: -0.5 vs the tip (95% -1.4 to +0.4), -0.8 vs the null
+  (-1.5 to -0.2). Small and borderline, not explained; watch it in the next
+  goals-eval.
+- Courting: 0 of 64. Reworked separately on agent/w8-rivals-3.
