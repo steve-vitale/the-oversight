@@ -7968,8 +7968,8 @@
    "area": "instruments",
    "why": "the play loop fights with the grid player's fixed plan only, so a juggernaut almost never presses rage, trade of blows or unbreakable (w7, 2026-12-17); test-playloop-sense.js must see the build's verbs pressed in a real fight",
    "file": "scripts/policies/playloop.js",
-   "find": "st: FB.state({ committed: army, build: buildKit(P, ctx) })",
-   "replace": "st: FB.state({ committed: army })",
+   "find": "st: FB.state({ committed: army, build: buildKit(P, ctx), weapons: P.weapons })",
+   "replace": "st: FB.state({ committed: army, weapons: P.weapons })",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -17068,6 +17068,84 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-fightbot-empty-hand-kept",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (w10's sling question, seed 9338): an empty sling (no ammo, no Strike on the card) is swapped for the hardest hitter that can strike",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  if (!w.held.ready) pick = best;\n",
+   "replace": "  if (!w.held.ready) pick = null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-fightbot-close-blade-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (w10's sling question, seed 9338): a ranged weapon in hand with a foe at arm's length is swapped for a melee weapon that hits harder",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  else if (w.held.type === 'ranged' && near) {",
+   "replace": "  else if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-fightbot-hand-swap-unwired",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (w10's sling question, seed 9338): the turn presses the free swap before the dodge and the blow",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  const sw = handSwap(v, st);\n  if (sw) return press(sw);\n",
+   "replace": "  const sw = null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fight-weapons-unpassed",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (w10's sling question, seed 9338): the play loop's fight bot is given the pack's weapons",
+   "file": "scripts/policies/playloop.js",
+   "find": "buildKit(P, ctx), weapons: P.weapons })",
+   "replace": "buildKit(P, ctx) })",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-ready-no-ammo",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (w10's sling question, seed 9338): the hunt does not Ready a weapon with no ammo",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (am && am.have <= 0) { bump(ctx, 'plReadyNoAmmo'); return null; }",
+   "replace": "  if (false) { bump(ctx, 'plReadyNoAmmo'); return null; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-fightbot-bare-hands-kept",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (w10's sling question): bare hands with a weapon in the pack draws the one that hits hardest",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  else if (w.held.unarmed && best.key !== 'hands' && (best.bonus || 0) > 0) pick = best;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
     }
    ]
   }

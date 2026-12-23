@@ -94,6 +94,31 @@ function surface(Game) {
   // status; sims slim status() for speed and keep the full one aside.
   P.status = () => (Game._fullStatus || Game.status).call(Game);
   P.st = () => Game.state;
+  // The bearer's weapons as the player knows them (fight-choice-bot.js
+  // handSwap): what is in hand, whether it can strike now (its ammo), how
+  // hard it hits, and each weapon the fight's swap can take up.
+  P.weapons = () => {
+    const items = (Game.data && Game.data.items) || [];
+    const wOf = id => { const d = items.find(i => i.id === id); return (d && d.weapon) || {}; };
+    const h = Game.equippedWeapon();
+    const held = { ready: !h.ammo || Game.ammoCount(h.ammo) > 0, unarmed: !!h.unarmed, bonus: h.unarmed ? 0 : (h.bonus || 0), type: h.unarmed ? 'melee' : (h.type || 'melee') };
+    const s = Game.state.scholar || {}, eq = s.equipped || {};
+    const choices = (Game.weaponChoices() || []).filter(c => !c.held).map(c => {
+      if (c.key === 'hands') return { key: 'hands', ready: true, bonus: 0, type: 'melee' };
+      const id = c.from === 'pack' ? ((s.inventory || [])[c.idx] || {}).itemId : (eq[c.slot] || {}).itemId;
+      const w = wOf(id);
+      return { key: c.key, ready: !!c.ready, bonus: w.bonus || 0, type: w.type || 'melee' };
+    });
+    return { held, choices };
+  };
+  // A pack weapon's ammo and how much of it the pack holds (playloop's
+  // readyUsable): null when it needs none.
+  P.packAmmo = (idx) => {
+    const it = ((Game.state.scholar || {}).inventory || [])[idx];
+    const d = it && ((Game.data && Game.data.items) || []).find(i => i.id === it.itemId);
+    const am = d && d.weapon && d.weapon.ammo;
+    return am ? { ammo: am, have: Game.ammoCount(am) || 0 } : null;
+  };
   P.part = () => Game.dayPart || 0;
   P.over = () => !!Game.over;
   // What the player reads and sees, for answering a village (commons-talk):
@@ -630,6 +655,20 @@ function workPlace(P, ctx, kind) {
 // off. Running: run it down; spent: strike. Under the water: wait. Too much
 // animal for bare hands: a blade from the pack in hand, else leave it.
 const HUNT_PRESSES = 14;
+// A Ready that would leave nothing to strike with (a sling and no stones, a
+// bow and no arrows) is not pressed (w6 r6, w10's sling question: the card's
+// Ready puts it in hand and stows the blade, and the hunt and the next fight
+// are then fought with an empty sling). The player knows what the pack holds.
+// PL_READY_BLIND=1 is the old bot.
+function readyUsable(P, ctx, c) {
+  if (!c || process.env.PL_READY_BLIND === '1') return c;
+  const m = /^ready:(\d+):/.exec(c.id);
+  if (!m) return c;
+  let am = null;
+  try { am = P.packAmmo(+m[1]); } catch (e) { note(ctx, 'ready ammo: ' + e.message); return c; }
+  if (am && am.have <= 0) { bump(ctx, 'plReadyNoAmmo'); return null; }
+  return c;
+}
 function fieldHunt(P, ctx, turn) {
   const s = P.st().scholar;
   let acted = 0, holds = 0;
@@ -643,13 +682,14 @@ function fieldHunt(P, ctx, turn) {
     const ch = P.fieldChoices() || [];
     const by = id => ch.find(c => c.id === id || c.id.split(':')[0] === id);
     const strike = by('strike');
+    const ready = () => ch.filter(c => c.id.split(':')[0] === 'ready').map(c => readyUsable(P, ctx, c)).find(Boolean) || null;
     let pick = null;
     // Too much animal for bare hands: take a blade in hand if the pack has one, else leave it.
-    if (strike && /bare hands/.test(strike.promise)) { pick = by('ready'); if (!pick) break; }
+    if (strike && /bare hands/.test(strike.promise)) { pick = ready(); if (!pick) break; }
     else if (r.mood === 'hidden') pick = holds++ < 4 ? by('hold') : null;
     else if (r.mood === 'spent') pick = strike || by('chase') || by('walk');
     else if (r.mood === 'running') pick = by('chase') || strike || by('hold');
-    else if (r.mood === 'calm') pick = strike || (/smell you/.test((P.fieldRead().wind || {}).word || '') && by('downwind')) || by('ready') || by('unready') || by('creep') || by('walk');
+    else if (r.mood === 'calm') pick = strike || (/smell you/.test((P.fieldRead().wind || {}).word || '') && by('downwind')) || ready() || by('unready') || by('creep') || by('walk');
     else if (r.mood === 'watching') pick = strike || (holds++ < 1 ? by('hold') : null) || by('creep');
     else pick = strike || by('creep') || by('back');
     if (!pick) break;
@@ -1346,7 +1386,7 @@ function choiceFight(P, ctx) {
   if (!v || !v.mine) return false;
   if (!ctx.plFight || ctx.plFight.id !== v.fight) {
     const army = ((v.scene && v.scene.allies) || []).some(a => a.kind === 'ally');
-    ctx.plFight = { id: v.fight, st: FB.state({ committed: army, build: buildKit(P, ctx) }) };
+    ctx.plFight = { id: v.fight, st: FB.state({ committed: army, build: buildKit(P, ctx), weapons: P.weapons }) };
     bump(ctx, 'plChoiceFights');
     strangerMet(P, ctx, v);
   }
@@ -2256,4 +2296,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
