@@ -18585,6 +18585,19 @@
      "cmd": "scripts/test-board-line-honesty.js"
     }
    ]
+  },
+  {
+   "id": "raid-valve-leaves-lingerer",
+   "area": "combat",
+   "why": "the six-day valve resolves the crisis but leaves the lingerer at the treeline, eating every night",
+   "file": "src/js/comms.js",
+   "find": "            ms3[k].lingering = false;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-util-raid-crisis-20261010.js"
+    }
+   ]
   }
  ]
 }

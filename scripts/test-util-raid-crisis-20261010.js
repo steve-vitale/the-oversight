@@ -121,11 +121,25 @@ said.length = 0; fired = false;
 for (let i = 0; i < 60 && !fired; i++) fired = Game.havenRaidTick();
 ok(!!Game.aidCrisis(), 'second raid raises crisis');
 const c2 = Game.aidCrisis();
+// A den's raiders go home after the night, so none of this raid lingers.
+// What still lingers at Haven is a monster left at the door when the bearer
+// fled a Haven fight and nobody at home put it down (game.js havenLeftBehind:
+// on Haven's tile, lingering, eating every night). Leave one such, as that
+// path leaves it, so the valve has a lingerer to clear.
+const hv = { x: v.px != null ? v.px : 4, y: v.py != null ? v.py : 4 };
+const left = Game.spawnWorldMonster({ id: 'hushwolf' }, hv.x, hv.y, {});
+left.tx = hv.x; left.ty = hv.y;
+left.lingerSince = Game.state.scholar.day || 0; left.lingering = true;
+try { if (Game.lingerKeyFor) Game.lingerKeyFor(left); } catch (e) { console.warn('linger key', e); }
+ok(Game.worldMonsters().filter(m => m.lingering).length === 1, 'precondition: one lingerer at Haven before the valve');
+Game.commsTick();
+ok(!!Game.aidCrisis(), 'a lingerer keeps the crisis open before the valve (no "fought" while it stands)');
 c2.sinceDay = (Game.state.scholar.day || 0) - 7; // age it past the valve
 Game.commsTick();
 ok(!Game.aidCrisis(), '6-day valve resolves the crisis');
 const stillLingering = (Game.worldMonsters ? Game.worldMonsters() : []).filter(m => m.lingering);
 ok(stillLingering.length === 0, 'valve clears lingering flags (raiders drift off)');
+ok(!(left.tx === hv.x && left.ty === hv.y), "the lingerer drifts off Haven's tile", JSON.stringify([left.tx, left.ty]));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) { console.log('FAILURES:\n - ' + failures.join('\n - ')); process.exit(1); }
