@@ -7968,8 +7968,8 @@
    "area": "instruments",
    "why": "the play loop fights with the grid player's fixed plan only, so a juggernaut almost never presses rage, trade of blows or unbreakable (w7, 2026-12-17); test-playloop-sense.js must see the build's verbs pressed in a real fight",
    "file": "scripts/policies/playloop.js",
-   "find": "st: FB.state({ committed: army, build: buildKit(P, ctx) })",
-   "replace": "st: FB.state({ committed: army })",
+   "find": "st: FB.state({ committed: army, build: buildKit(P, ctx), weapons: P.weapons })",
+   "replace": "st: FB.state({ committed: army, weapons: P.weapons })",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
@@ -17068,6 +17068,400 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
+  },
+  {
+   "id": "refusal-holds-tick",
+   "area": "conversation",
+   "why": "a refused person, still set on Haven, asks again the next day: the daily tick ignores the hold",
+   "file": "src/js/membership.js",
+   "find": "          if (this.applicationHeld(this.genApplicant({ ov: ov, face: p, cause: this._topMotive(mo) }))) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
+  },
+  {
+   "id": "refusal-holds-person",
+   "area": "conversation",
+   "why": "the hold is only the village's latest refusal: a second refusal there frees the first person to ask the same thing again",
+   "file": "src/js/membership.js",
+   "find": "      return !!((mine && mine.asks === asks) || (home && home.asks === asks));",
+   "replace": "      return !!(home && home.asks === asks);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
+  },
+  {
+   "id": "refusal-holds-village",
+   "area": "conversation",
+   "why": "someone else from the refused village asks the same thing on nothing new",
+   "file": "src/js/membership.js",
+   "find": "      return !!((mine && mine.asks === asks) || (home && home.asks === asks));",
+   "replace": "      return !!(mine && mine.asks === asks);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
+  },
+  {
+   "id": "refusal-holds-lifts-famine",
+   "area": "conversation",
+   "why": "their home going hungry does not lift the hold",
+   "file": "src/js/membership.js",
+   "find": "ov.famine ? 'famine' : '', trouble",
+   "replace": "'', trouble",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
+  },
+  {
+   "id": "refusal-holds-lifts-ties",
+   "area": "conversation",
+   "why": "a new person from their home at Haven does not lift the hold",
+   "file": "src/js/membership.js",
+   "find": "app.fromVillage ? this._havenTiesOf(app.fromVillage) : 0].join('|');",
+   "replace": "0].join('|');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
+  },
+  {
+   "id": "refusal-holds-lifts-card",
+   "area": "conversation",
+   "why": "the card's own reasons (pantry, room) do not lift the hold",
+   "file": "src/js/membership.js",
+   "find": "return [app.cause || '', reasons.join(' '),",
+   "replace": "return [app.cause || '', '',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-refusal-holds.js"
+    }
+   ],
+   "mustKill": "Steve (DIRECTIVES): \"Decisions, not chores.\" Steve 2026-12-22: \"We don't want this game to feel like a grind.\" w9's count: app:refuse was 2,661 of 5,082 answered asks; a refused person asked again up to 40 times with nothing changed (w13 r5)."
+  },
+  {
+   "id": "instruments-fightbot-empty-hand-kept",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (w10's sling question, seed 9338): an empty sling (no ammo, no Strike on the card) is swapped for the hardest hitter that can strike",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  if (!w.held.ready) pick = best;\n",
+   "replace": "  if (!w.held.ready) pick = null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-fightbot-close-blade-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (w10's sling question, seed 9338): a ranged weapon in hand with a foe at arm's length is swapped for a melee weapon that hits harder",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  else if (w.held.type === 'ranged' && near) {",
+   "replace": "  else if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-fightbot-hand-swap-unwired",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (w10's sling question, seed 9338): the turn presses the free swap before the dodge and the blow",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  const sw = handSwap(v, st);\n  if (sw) return press(sw);\n",
+   "replace": "  const sw = null;\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fight-weapons-unpassed",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (w10's sling question, seed 9338): the play loop's fight bot is given the pack's weapons",
+   "file": "scripts/policies/playloop.js",
+   "find": "buildKit(P, ctx), weapons: P.weapons })",
+   "replace": "buildKit(P, ctx) })",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-ready-no-ammo",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (w10's sling question, seed 9338): the hunt does not Ready a weapon with no ammo",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (am && am.have <= 0) { bump(ctx, 'plReadyNoAmmo'); return null; }",
+   "replace": "  if (false) { bump(ctx, 'plReadyNoAmmo'); return null; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-tribute-unjudged",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the new evening cards): a rival's tribute that leaves Haven under AFFORD_DAYS of food, with few at home to hold a line, is refused",
+   "file": "scripts/policies/playloop.js",
+   "find": "      return (after >= AFFORD_DAYS && by('pay')) || by('refuse');",
+   "replace": "      return by('pay') || by('refuse');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-tribute-line-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the new evening cards): with the people home to hold a line, the tribute is refused",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (H.people >= LINE_PEOPLE) return by('refuse');\n      const after",
+   "replace": "      const after",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-mouths-clock-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the new evening cards): a mouth is sent away only on the scattering clock's last night, and only one who brings in less than half what they eat",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (lastNight && eats != null && brings != null && brings < eats * MOUTHS_BRINGS) {",
+   "replace": "      if (lastNight && eats != null) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-mouths-never-sent",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the new evening cards): on the last night before the scattering, one who brings in nothing is sent away",
+   "file": "scripts/policies/playloop.js",
+   "find": "bump(ctx, 'plMouthsSent'); return by('send') || by('feed'); }",
+   "replace": "bump(ctx, 'plMouthsSent'); return by('feed'); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-merit-first-choice",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the new evening cards): a merit claim is judged (the better hand runs it), not answered by the first choice",
+   "file": "scripts/policies/playloop.js",
+   "find": "    case 'merit': return NEWCARDS_OLD() ? open[0] : (by('give') || by('keep'));",
+   "replace": "    case 'merit': return open[0];",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-new-cards.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-fightbot-bare-hands-kept",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (w10's sling question): bare hands with a weapon in the pack draws the one that hits hardest",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  else if (w.held.unarmed && best.key !== 'hands' && (best.bonus || 0) > 0) pick = best;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-standing-ask-held",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (held asks rechecked against w11's real card): the task a person already does (\"Doing it each day\") is a met ask, not a held one",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (opt && opt.now && process.env.PL_ASK_STANDING_HELD !== '1') { bump(ctx, 'plAskStanding'); return { ok: true, standing: true }; }\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-held-card.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-held-card-pressed",
+   "area": "instruments",
+   "why": "w6 2026-12-22: a yard ask the real card draws blocked under a muster is not pressed",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (opt && opt.ok === false) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-held-card.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-boil-blind",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the bots against Haven's hearth): drinkSafe presses Boil only with a fire to boil on (a cold hearth boils nothing)",
+   "file": "scripts/policies/competent.js",
+   "find": "    if (canBoilHere(Game)) { try { Game.boilWater(); }",
+   "replace": "    if (true) { try { Game.boilWater(); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-cold-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-heed-boil-blind",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the bots against Haven's hearth): capable's heed presses Boil only with a fire to boil on",
+   "file": "scripts/policies/capable.js",
+   "find": "if (C.canBoilHere(Game)) Game.boilWater(); else bump(ctx, 'capHeedNoFire');",
+   "replace": "Game.boilWater();",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-cold-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-hearth-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (the bots against Haven's hearth): a fire to boil on reads Haven's hearth through nearFire, not any fire cell",
+   "file": "scripts/policies/competent.js",
+   "find": "  try { return !!(Game.nearFire() || (Game.tentFireLit",
+   "replace": "  try { return !!(true || (Game.tentFireLit",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-cold-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "cc-cold-hearth-cooks",
+   "area": "food",
+   "why": "game.js cookFood reads its own grid scan for a fire instead of nearFire's rule, so a pack item cooks at Haven's cold hearth (w6's finding 2026-12-22)",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "if (!this.nearFire()) { this.say(this.fireBlockWhy && this.fireBlockWhy() !== 'needs fire' ? 'The hearth is cold",
+     "replace": "if (!this.genDetail(this.map.px, this.map.py).some(r => r && r.includes('fire'))) { this.say(this.fireBlockWhy && this.fireBlockWhy() !== 'needs fire' ? 'The hearth is cold"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-cook.js"
+    }
+   ]
+  },
+  {
+   "id": "cc-cold-hearth-why",
+   "area": "food",
+   "why": "the cold-hearth refusal says only 'Need a fire to cook.', not why: the hearth is cold",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "this.fireBlockWhy() !== 'needs fire' ? 'The hearth is cold: nothing cooks at Haven until there is wood.' : 'Need a fire to cook.'); return null; }",
+     "replace": "false ? '' : 'Need a fire to cook.'); return null; }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cold-cook.js"
+    }
+   ]
+  },
+  {
+   "id": "sl-no-stones-offered",
+   "area": "combat",
+   "why": "the field card offers 'Ready the sling' as a press with no stones in the pack (w6's finding 2026-12-22)",
+   "edits": [
+    {
+     "file": "src/js/fieldChoices.js",
+     "find": "if (ammo && G.ammoCount && G.ammoCount(ammo) < 1) {",
+     "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sling-no-stones.js"
+    }
+   ]
+  },
+  {
+   "id": "sl-blocked-press-runs",
+   "area": "combat",
+   "why": "fieldDo runs a row shown as not pressable, so the empty sling goes into the hand anyway",
+   "edits": [
+    {
+     "file": "src/js/fieldChoices.js",
+     "find": "if (ch.ok === false) return { ok: false, why: ch.promise };",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sling-no-stones.js"
+    }
+   ]
+  },
+  {
+   "id": "sl-blocked-row-drawn-live",
+   "area": "combat",
+   "why": "the field card draws a blocked row as a live button: it does not look blocked",
+   "edits": [
+    {
+     "file": "src/js/playloop-field.js",
+     "find": "${off ? ' disabled' : ''}",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sling-no-stones.js"
+    }
+   ]
+  },
+  {
+   "id": "sl-worn-dry-hunt-with",
+   "area": "combat",
+   "why": "a sling worn behind a blade with no stones is offered as 'Hunt with the sling', reaching 4 paces",
+   "edits": [
+    {
+     "file": "src/js/fieldChoices.js",
+     "find": "const dry = !!bAmmo && !!G.ammoCount && G.ammoCount(bAmmo) < 1;",
+     "replace": "const dry = false;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-sling-no-stones.js"
     }
    ]
   },

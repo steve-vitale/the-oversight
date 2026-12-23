@@ -779,7 +779,9 @@ function monsterP(sd, o) {
     const F = require(path.join(ROOT, 'scripts', 'lib', 'fight-fixture.js'));
     const K = require(path.join(ROOT, 'scripts', 'godpath', 'lib.js'));
     const { driveFights } = require(path.join(ROOT, 'scripts', 'sim-harness.js'));
-    const fights = () => { const ctx = { notes: [] }; for (let i = 0; i < 3; i++) {
+    // 12 fights, not 3 (2026-12-22): which fight shows an opening for a verb is
+    // the draw's, and 3 fights could hold none. The claim is unchanged.
+    const fights = () => { const ctx = { notes: [] }; for (let i = 0; i < 12; i++) {
       F.meet(Game, 'gallowdeer', { i: 0, known: true, kit: { weapon: 'hunting_spear' } });
       for (const id of ['rage', 'trade_of_blows', 'unbreakable']) K.giveAbility(Game, id, { force: true });
       Game.state.scholar.kcal = 3000;
@@ -789,7 +791,7 @@ function monsterP(sd, o) {
     } return ctx; };
     let on = {}, off = {};
     await quietLog(async () => { on = fights(); process.env.PL_NOBUILDKIT = '1'; try { off = fights(); } finally { delete process.env.PL_NOBUILDKIT; } });
-    ok('the kit in a real fight: the build\'s own verbs are pressed; none with the kit off', (on.plKitUsed || 0) >= 1 && !(off.plKitUsed), JSON.stringify({ on: Object.keys(on).filter(k => /plKit_/.test(k)), off: off.plKitUsed || 0 }));
+    ok('the kit in a real fight: the build\'s own verbs are pressed; none with the kit off', (on.plKitUsed || 0) >= 1 && !(off.plKitUsed), JSON.stringify({ on: Object.keys(on).filter(k => /plKit_/.test(k)), off: off.plKitUsed || 0, used: on.plKitUsed || 0, fights: on.plChoiceFights || 0 }));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

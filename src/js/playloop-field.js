@@ -34,7 +34,10 @@
     hidden: ['hold', 'strike', 'back'],
   };
   function row(c) {
-    return `<button type="button" class="pl-choice pl-field${c.risky ? ' risky' : ''}" data-pl-fc="${esc(c.id)}"><span>${esc(c.label)}</span><small>${esc(c.promise)}</small></button>`;
+    // A row that cannot be pressed (ok false: a ranged weapon with no ammo)
+    // is drawn blocked, with its reason.
+    const off = c.ok === false;
+    return `<button type="button" class="pl-choice pl-field${c.risky ? ' risky' : ''}${off ? ' dim' : ''}" data-pl-fc="${esc(c.id)}"${off ? ' disabled' : ''}><span>${esc(c.label)}</span><small>${esc(c.promise)}</small></button>`;
   }
   function view(kind) {
     const g = S.Game;
@@ -50,7 +53,7 @@
       out.place = { dist: a.dist, dx: a.dx, hidden: a.hidden };
       const order = HUNT_ORDER[a.mood] || HUNT_ORDER.calm;
       const hunt = list.filter(c => c.group === 'hunt');
-      const rank = (c) => { const i = order.indexOf(c.id.split(':')[0]); return i < 0 ? 50 : i; };
+      const rank = (c) => { const i = order.indexOf(c.id.split(':')[0]); return (i < 0 ? 50 : i) + (c.ok === false ? 100 : 0); };
       hunt.sort((p, q) => rank(p) - rank(q));
       out.hunt = hunt.map(row);
       out.drop.Hunt = true; out.drop.Stalk = true;

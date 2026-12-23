@@ -11,6 +11,7 @@
 //   - genApplicant()
 //   - judgeApplication(app)
 //   - considerApplications()
+//   - applicationAsks(app) -> what a request to join puts to you: its cause, the card's reasons and the home's state; a refusal is held against this until it changes; applicationHeld(app) -> true while a refused person (or the same ask from their village) has nothing new to say (w13 r5)
 //   - havenDecisionsWaiting(), havenPointerTick() -> what waits in the Haven card, and the one-time line saying where to answer (2026-11-19)
 //   - leaverLands(vid) -> village id | 'road' | null: someone whose own goal was escape, a day past Haven's watch, is gone for good through the leave rule (sense review 2026-12-17 #6)
 //   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
@@ -40,6 +41,7 @@
 //   - guest_meal_wastes_nothing: a full player is not served — the ally's pantry is never charged for zero gain. (code: membership.js)
 //   - people_are_finite: every person lives in one village. A newcomer left another village by choice (only while Haven has room and food and looks better than home: famine there, or lower standing) or was carried off; that village is not asked, can be emptied, and resents each loss (migration.json lossOpinion), which feeds its raids (grudge raids). Haven's people leave the same ways (low trust walks out, more readily while Haven is crowded or hungry; an overrunning raid carries off) and whoever leaves Haven alive lands in a real village. No automatic top-up, no thin-village arrival floor (Steve 2026-11-17: "People are finite. They must come from another village." / "It's not necessarily cooperative."). (code: membership.js migration section, removeVillager wrap; betrayal.js invite; hierarchy.js answerRaid; villageAgency.js answerRaidDefense)
 //   - food_judged_by_work: with work food on, whether Haven can feed one more (arrivals) or is hungry (leaving) reads each person's food brought home lately (foodStore.js foodLately, a week known), not the flat expectation; with a hard season ahead or here, one more is fed only if the stores hold leanReserveDays for everyone, the newcomer too (code: foodSupports)
+//   - a_no_holds: a refused request to join holds until something real changes: the reason they come (their famine, their home's trouble), a new person from their home at Haven, or the card's own reasons (Haven's room, the pantry, the home's standing); the same person does not ask again, nor someone else from that village asking the same thing, on nothing new (Steve: "Decisions, not chores."; w9's count, 2026-12-22: app:refuse was 2,661 of 5,082 answered asks) (code: refuseApplication, applicationHeld, applicantResolveTick)
 // consumes:
 //   - village.members
 /* VILLAGE MEMBERSHIP — src/js/membership.js
@@ -488,16 +490,40 @@
           res = res * (1 - (A.fade || 0)) + push;
           if (!peek) p.leaveResolve = res < 0.001 ? 0 : +res.toFixed(4);
           if (pending[p.id] || !drawn[ov.id] || (peek ? !(push > 0) : res < (A.threshold || 1))) continue;
+          if (this.applicationHeld(this.genApplicant({ ov: ov, face: p, cause: this._topMotive(mo) }))) continue;
           if (!best || res > best.res) {
-            var cause = 'name', top = -1;
-            for (var k in mo) if (mo[k] > top) { top = mo[k]; cause = k; }
-            best = { ov: ov, face: p, cause: cause, res: res };
+            best = { ov: ov, face: p, cause: this._topMotive(mo), res: res };
           }
         }
       }
       return best;
     },
 
+    _topMotive(mo) { var cause = 'name', top = -1; for (var k in mo) if (mo[k] > top) { top = mo[k]; cause = k; } return cause; },
+    // applicationAsks(app): what this request to join puts to you, as the
+    // card reads it plus the home's state: the reason they come, the card's
+    // reasons (their name, their trade, the pantry, the roof, the home's
+    // standing), their home's famine and trouble, and how many of their own
+    // people are at Haven. Pure read.
+    applicationAsks(app) {
+      if (!app) return '';
+      var ov = ((this.state && this.state.otherVillages) || []).find(function (o) { return o && o.id === app.fromVillage; }) || {};
+      var reasons = [];
+      try { reasons = this.judgeApplication(app).reasons || []; } catch (e) { console.warn('[membership] asks judge', e && e.message); }
+      var trouble = false;
+      try { trouble = !!(this.villageInDisorder && ov.id && this.villageInDisorder(ov.id)); } catch (e) { console.warn('[membership] asks trouble', e && e.message); }
+      return [app.cause || '', reasons.join(' '), ov.famine ? 'famine' : '', trouble ? 'trouble' : '', app.fromVillage ? this._havenTiesOf(app.fromVillage) : 0].join('|');
+    },
+    // applicationHeld(app): a no holds. True while this person was turned
+    // away, or someone from their village was turned away asking the same
+    // thing, and nothing they would say or the card would show has changed.
+    applicationHeld(app) {
+      if (!app) return false;
+      var m = this.mshipState(), ta = m.turnedAway || {};
+      var asks = this.applicationAsks(app);
+      var mine = app.faceId && ta['p:' + app.faceId], home = app.fromVillage && ta['v:' + app.fromVillage];
+      return !!((mine && mine.asks === asks) || (home && home.asks === asks));
+    },
     // genApplicant(pick): the application of a real person in a real
     // village ({ov, face, cause} from applicantResolveTick). They are the
     // one who leaves that village if accepted (takeMigrant by faceId).
@@ -605,6 +631,12 @@
       for (var i = 0; i < m.applications.length; i++) if (m.applications[i].id === appId) { idx = i; break; }
       if (idx < 0) return null;
       var app = m.applications[idx];
+      try {
+        var asks = this.applicationAsks(app), day = (this.state.scholar || {}).day || 0;
+        m.turnedAway = m.turnedAway || {};
+        if (app.faceId) m.turnedAway['p:' + app.faceId] = { asks: asks, day: day };
+        if (app.fromVillage) m.turnedAway['v:' + app.fromVillage] = { asks: asks, day: day };
+      } catch (e) { console.warn('[membership] turned away', e && e.message); }
       m.applications.splice(idx, 1);
       this.say(`You turn ${app.name} away. The road takes them. Word travels about that, too.`);
       try {

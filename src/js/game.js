@@ -15894,13 +15894,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // stale-cell class as the setUpCamp catch. Map fires (hearths) are
       // established and untouched by the sweep — hearth cooking still works.
       this.sweepDeadFires();
-      // need fire (in detail grid)
-      const detail = this.genDetail(this.map.px, this.map.py);
-      let hasFire = false;
-      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
-        if (detail[y] && detail[y][x] === 'fire') hasFire = true;
-      }
-      if (!hasFire) { this.say('Need a fire to cook.'); return null; }
+      // need fire: nearFire's rule, which skips Haven's hearth while it is
+      // cold (w6's finding 2026-12-22: this scan cooked at a cold hearth)
+      if (!this.nearFire()) { this.say(this.fireBlockWhy && this.fireBlockWhy() !== 'needs fire' ? 'The hearth is cold: nothing cooks at Haven until there is wood.' : 'Need a fire to cook.'); return null; }
       if (!item.rawKcal) { this.say('Nothing to cook there.'); return null; }
       // water cost: 1L per unit (camp_cook discounts: L1 half, L2 none).
       const cookLvl1 = this.abilityLevel('camp_cook');

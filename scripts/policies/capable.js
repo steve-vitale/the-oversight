@@ -417,7 +417,7 @@ function heedWarnings(Game, ctx) {
   if (w.thirsty) {
     // The well, as competent's drinkSafe drinks it: fill, boil, drink.
     try { if ((s.water || []).length < 3) Game.fillWater(); } catch (e) { note(ctx, 'heed fill: ' + e.message); }
-    try { if ((s.water || []).length) { Game.boilWater(); Game.doAction('drink'); } } catch (e) { note(ctx, 'heed drink: ' + e.message); }
+    try { if ((s.water || []).length) { if (C.canBoilHere(Game)) Game.boilWater(); else bump(ctx, 'capHeedNoFire'); Game.doAction('drink'); } } catch (e) { note(ctx, 'heed drink: ' + e.message); }
   }
   if (warnedThirst && (s.water || []).length < FETCH_LOW) fetchAndBoil(Game, ctx);
   const s1 = Game.state.scholar || {};
