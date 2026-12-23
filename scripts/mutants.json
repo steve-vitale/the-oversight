@@ -18938,6 +18938,32 @@
      "cmd": "scripts/godpath/test-answered-asks.js"
     }
    ]
+  },
+  {
+   "id": "aid-refusal-trust-number",
+   "area": "village",
+   "why": "A neighbour refusing Haven's call names the bond in a word, never the trust number. Printing link.trust again ('asks a lot for trust 22') must be seen by test-trust-words.js.",
+   "file": "src/js/comms.js",
+   "find": "trust between us is ' + _trustWord(this, link.trust) + ',",
+   "replace": "trust between us is ' + (link.trust || 0) + ',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "forgive-row-trust-number",
+   "area": "village",
+   "why": "The fire's forgive-a-debt row says the trust change in words. Back to 'Trust +6' it must be seen by test-trust-words.js.",
+   "file": "src/js/havenLife.js",
+   "find": "sub: `${cap(tw(G, 6))}, the food forgone`",
+   "replace": "sub: 'Trust +6, the food forgone'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
   }
  ]
 }

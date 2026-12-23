@@ -44,6 +44,9 @@
   const day = () => ((Game.state && Game.state.scholar) || {}).day || 1;
   const strip = s => String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   const vname = (G, id) => { try { const v = G._otherVillage ? G._otherVillage(id) : null; return (v && v.name) || 'their fire'; } catch (e) { return 'their fire'; } };
+  // Trust changes said in words, never numbers (hierarchy.js trustShiftWords).
+  const tw = (G, n) => { try { if (typeof G.trustShiftWords === 'function') return G.trustShiftWords(n); } catch (e) { console.warn('[havenLife] trust words', e && e.message); } return n > 0 ? 'trust grows' : 'trust falls'; };
+  const cap = t => String(t).charAt(0).toUpperCase() + String(t).slice(1);
   const ch = (id, label, sub, ok, why) => ({ id, label, sub: sub || '', ok: ok !== false, why: why || '' });
   // A challenge beat's build-gated answers (app.js challengeBeatBtns).
   function buildChoices(G, kind) {
@@ -290,8 +293,8 @@
       ask: (G, x) => {
         const { l, nm } = x;
         if (x.what === 'demand') return { eyebrow: 'A demand', text: strip(l.pendingDemand.detail), choices: [ch('yes', 'Honor it'), ch('no', 'Refuse')] };
-        if (x.what === 'defense') return { eyebrow: 'The covenant calls', text: `${nm}'s treeline is burning — they call the covenant.`, choices: [ch('send', 'Send villagers (3 days)'), ch('refuse', 'Refuse aloud (trust −10)')] };
-        if (x.what === 'tradecall') return { eyebrow: 'A call for help', text: `${nm} asks for help — hands, not tariff.`, choices: [ch('send', 'Send help (priced favor)'), ch('refuse', 'Refuse aloud (−4 trust)')] };
+        if (x.what === 'defense') return { eyebrow: 'The covenant calls', text: `${nm}'s treeline is burning — they call the covenant.`, choices: [ch('send', 'Send villagers (3 days)'), ch('refuse', `Refuse aloud (${tw(G, -10)})`)] };
+        if (x.what === 'tradecall') return { eyebrow: 'A call for help', text: `${nm} asks for help — hands, not tariff.`, choices: [ch('send', 'Send help (priced favor)'), ch('refuse', `Refuse aloud (${tw(G, -4)})`)] };
         if (x.what === 'crisis') return { eyebrow: 'A challenge', text: `${nm} challenges the ${l.kind === 'covenant' ? 'covenant' : 'charter'} — concede, hold, or release.`, choices: [ch('concede', 'Concede (better terms)'), ch('hold', 'Hold the line'), ch('release', 'Release with honor')] };
         if (x.what === 'reneg') return { eyebrow: 'A new speaker', text: `${nm}'s new speaker wants to talk before the tribute changes — grief delays the verdict.`, choices: [ch('gift', 'Send grain (1,500 kcal)'), ch('visit', 'Send a speaker (2 days)'), ch('wait', 'Let the silence answer')] };
         let rep = null, rnm = 'our speaker';
@@ -334,10 +337,10 @@
         const refuse = ch('refuse', 'Refuse the scale (permanent)');
         if (shape === 'chaos') return { eyebrow: 'The Broken Crown', text: 'Nobody rules this region while Haven is in it. Claim it and Haven is national for as long as the region stays broken.', choices: [ch('claim', 'Claim the crown'), ch('walk', 'Let it lie (2 weeks)')] };
         if (shape === 'lead') return { eyebrow: 'The First Court', text: 'The subordinate speakers ride in — Haven sets the terms of its realm.', choices: [ch('feast', 'Feast the realm (5,000 kcal)'), ch('host', 'Host the court (7 days)'), ch('cold', 'Cold ink (tribute +10%)'), refuse] };
-        if (shape === 'conquest') return { eyebrow: 'The Iron Court', text: `${names} kneel because they lost — Haven sets terms for the taken.`, choices: [ch('yoke', 'Hold the yoke (tribute +10%, trust −12)'), ch('mercy', 'Show mercy (tribute 4,000 kcal/wk, trust +8)'), ch('release', 'Release them (realm dissolves, no national)'), refuse] };
+        if (shape === 'conquest') return { eyebrow: 'The Iron Court', text: `${names} kneel because they lost — Haven sets terms for the taken.`, choices: [ch('yoke', `Hold the yoke (tribute +10%, ${tw(G, -12)})`), ch('mercy', `Show mercy (tribute 4,000 kcal/wk, ${tw(G, 8)})`), ch('release', 'Release them (realm dissolves, no national)'), refuse] };
         if (shape === 'belong') { let pnm = 'them'; try { pnm = G._ovName(pn.primary); } catch (e) { console.warn('[havenLife] court', e && e.message); } return { eyebrow: 'The Binding', text: `${pnm}'s court summons Haven's oath.`, choices: [ch('swear', 'Swear the oath (3,000 kcal)'), ch('serve', 'Serve at their court (7 days)'), ch('walk', 'Walk away (breaks the link, refuses the scale for good)'), ch('refuse', 'Refuse the scale (permanent, link stays)')] }; }
-        if (shape === 'covenant') { let rate = 2000; try { rate = G._leaguePoolRate(); } catch (e) { console.warn('[havenLife] pool rate', e && e.message); } return { eyebrow: 'The Founding Council', text: `${names} sit as equals — no throne, no kneeling.`, choices: [ch('pact', 'Swear the war-pact (mutual defense, trust +8)'), ch('pool', `Found the shared pool (every fire pours ${num(rate)} kcal now + weekly, trust +6)`), ch('walk', 'Walk for now (this offer waits 14 days)'), refuse] }; }
-        if (shape === 'trade') return { eyebrow: 'The Charter', text: `${names} wait for Haven's seal — pooled routes, no mutual defense.`, choices: [ch('sign', 'Sign (1,000 kcal/wk tariff per route, trust +6)'), ch('bargain', 'Bargain for 1,500 (trust −5 if accepted, −3 if refused)'), ch('walk', 'Walk for now (this offer waits 14 days)'), refuse] };
+        if (shape === 'covenant') { let rate = 2000; try { rate = G._leaguePoolRate(); } catch (e) { console.warn('[havenLife] pool rate', e && e.message); } return { eyebrow: 'The Founding Council', text: `${names} sit as equals — no throne, no kneeling.`, choices: [ch('pact', `Swear the war-pact (mutual defense, ${tw(G, 8)})`), ch('pool', `Found the shared pool (every fire pours ${num(rate)} kcal now + weekly, ${tw(G, 6)})`), ch('walk', 'Walk for now (this offer waits 14 days)'), refuse] }; }
+        if (shape === 'trade') return { eyebrow: 'The Charter', text: `${names} wait for Haven's seal — pooled routes, no mutual defense.`, choices: [ch('sign', `Sign (1,000 kcal/wk tariff per route, ${tw(G, 6)})`), ch('bargain', `Bargain for 1,500 (${tw(G, -5)} either way)`), ch('walk', 'Walk for now (this offer waits 14 days)'), refuse] };
         return { eyebrow: 'The court', text: 'The summons does not parse, and the System hates a malformed ceremony.', choices: [refuse] };
       },
       answer: (G, pn, c) => G.answerNationalChoice(c) },
@@ -498,7 +501,7 @@
         try { holdNow = standing && G.havenYardHold ? G.havenYardHold(vid, standing.task) : null; } catch (e) { console.warn('[havenLife] yard hold', e && e.message); }
         // One line at 390px: the short form; the reason is on the choice.
         const now = standing && tasks[standing.task] ? 'Each day: ' + tasks[standing.task].name.toLowerCase() + (holdNow ? ' (' + holdNow.short + ')' : '') : keeps ? 'Keeps the garden' : '';
-        out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (Need 20+ trust.)' : '',
+        out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (They do not trust you enough yet.)' : '',
           // THE TASK THEY ALREADY DO (w13 r4, lead 2026-12-18 after the
           // busy-work audit: 35% of forage asks re-asked a standing task and
           // changed nothing): its choice is the honest state, "Doing it each
@@ -736,7 +739,7 @@
           const nm = G._ovName ? G._ovName(other) : 'them';
           if (!sub && (l.arrears || 0) > 0) {
             out.push({ id: 'arrears:' + l.id, group: 'links', label: `Call in ${nm}'s old debt (${num(l.arrears)} kcal)`, sub: l.arrearsCalled ? 'Called in: their wagons carry what they can after each week\'s tribute' : '', ok: !l.arrearsCalled, why: l.arrearsCalled ? 'Already called in.' : '' });
-            out.push({ id: 'forgive:' + l.id, group: 'links', label: `Forgive ${nm}'s old debt`, sub: 'Trust +6, the food forgone', ok: true });
+            out.push({ id: 'forgive:' + l.id, group: 'links', label: `Forgive ${nm}'s old debt`, sub: `${cap(tw(G, 6))}, the food forgone`, ok: true });
           }
           if ((l.aidDebtKcal || 0) > 0) out.push({ id: 'repay:' + l.id, group: 'links', label: `Repay aid debt to ${nm} (${num(l.aidDebtKcal)} kcal)`, sub: 'Their foragers left their fields', ok: true });
           try {
