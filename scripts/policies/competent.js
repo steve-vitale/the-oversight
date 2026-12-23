@@ -419,6 +419,15 @@ function cookPack(Game, ctx) {
   return cooked;
 }
 
+// A fire to boil on (w6 r6, Haven's hearth, w11 2026-12-21): Haven's hearth
+// only while it burns (nearFire skips a cold hearth), a lit tent fire, or
+// beard moss. Without one the Boil press is refused ("Need a fire to boil
+// water."), so it is not pressed. COMPETENT_BOIL_BLIND=1 is the old bot.
+function canBoilHere(Game) {
+  if (process.env.COMPETENT_BOIL_BLIND === '1') return true;
+  try { return !!(Game.nearFire() || (Game.tentFireLit && Game.tentFireLit()) || (Game.hasAbility && Game.hasAbility('beard_moss'))); }
+  catch (e) { console.warn('[competent] canBoilHere', e && e.message); return false; }
+}
 // Safe water: fill when near a source, boil first (needs fire or beard_moss),
 // then drink. An experienced player never drinks risky water raw.
 function drinkSafe(Game, ctx) {
@@ -434,7 +443,8 @@ function drinkSafe(Game, ctx) {
     } catch (e) {}
     if ((s.hydration || 0) >= 70) return;
     if (!(s.water || []).length) return;
-    try { Game.boilWater(); } catch (e) {}
+    if (canBoilHere(Game)) { try { Game.boilWater(); } catch (e) { console.warn('[competent] boil', e && e.message); } }
+    else ctx.boilNoFire = (ctx.boilNoFire || 0) + 1;
     try { Game.doAction('drink'); ctx.drank = (ctx.drank || 0) + 1; } catch (e) {}
   } catch (e) {}
 }
@@ -6202,6 +6212,8 @@ module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beas
 
 // The public shared gearing routine, also used by prepared policy proofs.
 module.exports.gearUp = gearUp;
+module.exports.canBoilHere = canBoilHere;
+module.exports.drinkSafe = drinkSafe;
 module.exports.sitAtTable = sitAtTable;
 module.exports.tableOptionScore = tableOptionScore;
 module.exports.tableDoorsOnScreen = tableDoorsOnScreen;

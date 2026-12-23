@@ -35,7 +35,7 @@ function seen(f) { return f.hp != null ? f.hp : (LOOK[f.look] != null ? LOOK[f.l
 // game's buildScore); without it the bot plays the grid player's plan alone.
 function state(o) {
   o = o || {};
-  return { build: typeof o.build === 'function' ? o.build : null, turn: 0, round: -1, used: {}, abil: {}, log: [], dodged: false, closed: false, backed: false, flipped: false, hist: [], committed: !!o.committed, hp0: null, loaded: false, escTried: false };
+  return { build: typeof o.build === 'function' ? o.build : null, weapons: typeof o.weapons === 'function' ? o.weapons : null, turn: 0, round: -1, used: {}, abil: {}, log: [], dodged: false, closed: false, backed: false, flipped: false, hist: [], committed: !!o.committed, hp0: null, loaded: false, escTried: false };
 }
 
 // Start of a new turn of yours: remember how the fight looked.
@@ -57,6 +57,41 @@ function targetOf(foes, strikes) {
   const known = strikes.find(c => c.counter);
   if (known) return known;
   return strikes.slice().sort((a, b) => seen(of(a) || { hp: 1 }) - seen(of(b) || { hp: 1 }))[0];
+}
+
+// THE HAND (w6 r6, w10's sling question: since "Ready" really puts a sling
+// in hand, a hunt can leave the bearer holding a sling with no stones, the
+// blade stowed. The card then offers no Strike, and the bot never pressed
+// the free swap, so it stood and took blows, or ran). weapons() reads the
+// pack the way a player knows it: what is in hand (whether it can strike now,
+// how hard it hits, ranged or not) and each weapon the card can swap to.
+// - What is in hand cannot strike (no ammo) and something else can: take the
+//   one that hits hardest. Fists are better than an empty sling.
+// - Bare hands with a weapon in the pack: draw the one that hits hardest.
+// - A ranged weapon in hand, a foe at arm's length, and a melee weapon that
+//   hits harder ready to draw: draw it.
+// Free on the card: it costs neither step nor action. Once a turn.
+// FB_NOSWAP=1 is the old bot.
+function handSwap(v, st) {
+  if (process.env.FB_NOSWAP === '1' || !st.weapons || st.swapped === st.turn) return null;
+  let w = null;
+  try { w = st.weapons(); } catch (e) { console.warn('[choice-bot] weapons', e.message); return null; }
+  if (!w || !w.held) return null;
+  const swaps = (v.choices || []).filter(c => /^free:swap:/.test(c.id));
+  const cand = (w.choices || []).filter(c => c.ready && swaps.some(s => s.id === 'free:swap:' + c.key));
+  if (!cand.length) return null;
+  const best = cand.slice().sort((a, b) => (b.bonus || 0) - (a.bonus || 0))[0];
+  const near = ((v.scene || {}).foes || []).some(f => f.dist != null && f.dist <= 1 && !f.untouchable);
+  let pick = null;
+  if (!w.held.ready) pick = best;
+  else if (w.held.unarmed && best.key !== 'hands' && (best.bonus || 0) > 0) pick = best;
+  else if (w.held.type === 'ranged' && near) {
+    const melee = cand.filter(c => c.type !== 'ranged' && c.key !== 'hands' && (c.bonus || 0) > (w.held.bonus || 0)).sort((a, b) => b.bonus - a.bonus)[0];
+    if (melee) pick = melee;
+  }
+  if (!pick) return null;
+  st.swapped = st.turn;
+  return swaps.find(s => s.id === 'free:swap:' + pick.key) || null;
 }
 
 // The card's ability choices scored by the grid player's plan. The plan's
@@ -209,6 +244,10 @@ function turn(P, st) {
     const wear = runs.find(c => c.id === 'escape:haul' && /tires after/.test(c.promise));
     if (wear && (losing || low) && hpf > 0.2) return press(wear);
   }
+  // The hand first: a free swap (no step, no action) before the dodge and
+  // the blow it makes possible.
+  const sw = handSwap(v, st);
+  if (sw) return press(sw);
   // Playing to the count: a still turn (boring), or a quiet one.
   if (boring && !v.acted && by('end:hold')) return press(by('end:hold'));
   // Dodge first: the card promised it misses you there.
@@ -298,4 +337,4 @@ function drive(Game, st) {
   return st;
 }
 
-module.exports = { state, turn, drive, seen, LOOK };
+module.exports = { state, turn, drive, seen, LOOK, handSwap };
