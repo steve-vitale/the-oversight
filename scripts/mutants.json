@@ -17750,6 +17750,19 @@
      "cmd": "scripts/godpath/test-rivals-ground.js"
     }
    ]
+  },
+  {
+   "id": "rivals-profile-shifts-stream",
+   "area": "brain",
+   "why": "a rival profile made early draws from the game's own stream, shifting every later draw",
+   "file": "src/js/rivals.js",
+   "find": "        Math.random = this.mulberry32 ? this.mulberry32(h || 1) : mr;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
   }
  ]
 }

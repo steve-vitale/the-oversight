@@ -63,6 +63,19 @@ const T = K.reporter('test-rivals-ground');
   crew(ov, 0);
   const k1 = Object.keys(ov.knowledgeProfile.plants).length;
   for (let i = 0; i < 6; i++) tick();
+  {
+    // A profile made early moves none of the game's own draws, and is the
+    // village's own: the same village gets the same profile.
+    const o2 = ovs[ovs.length - 1];
+    delete o2.knowledgeProfile;
+    const mr0 = Math.random; let n = 0;
+    Math.random = function () { n++; return mr0(); };
+    const p1 = JSON.stringify(G._rivalProfile(o2));
+    Math.random = mr0;
+    delete o2.knowledgeProfile;
+    const p2 = JSON.stringify(G._rivalProfile(o2));
+    T.ok('a rival profile made early draws nothing from the game\'s stream, and is the village\'s own', n === 0 && p1 === p2, `draws ${n}`);
+  }
   T.ok('CONTROL: a fire whose people only cook learns no plant', Object.keys(ov.knowledgeProfile.plants).length === k1);
   // Bare ground (no tile type any plant grows on): looking finds nothing.
   const gt = G._rivalGroundTypes;

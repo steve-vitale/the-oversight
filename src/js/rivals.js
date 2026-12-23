@@ -179,7 +179,15 @@
     },
     _rivalProfile(ov) {
       if (!ov.knowledgeProfile && typeof this.genVillageKnowledgeProfile === 'function') {
-        try { ov.knowledgeProfile = this.genVillageKnowledgeProfile(ov); } catch (e) { warn('profile', e); }
+        // Their profile is theirs, not the day's luck: drawn from a stream
+        // seeded by the world and the village (as tile wildlife is), so
+        // making it early moves none of the game's own draws. The catch-up
+        // sim keeps the one already made.
+        const mr = Math.random;
+        let h = (((this.map && this.map.worldSeed) || 1) >>> 0) ^ 0x9e3779b9;
+        for (const ch of String(ov.id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+        Math.random = this.mulberry32 ? this.mulberry32(h || 1) : mr;
+        try { ov.knowledgeProfile = this.genVillageKnowledgeProfile(ov); } catch (e) { warn('profile', e); } finally { Math.random = mr; }
       }
       const prof = ov.knowledgeProfile || null;
       if (prof && !prof.plants) prof.plants = {};
