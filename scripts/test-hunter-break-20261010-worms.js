@@ -126,9 +126,12 @@ function smokedBearPipeline(s) {
     t.wildlife = { cottontail_rabbit: 4 };
     const recipe = Game.data.recipes.find(r => r.id === 'snare');
     t.traps = [{ recipeId: 'snare', setDay: s.day, uses: 10 }];
+    // The pinned 0 would also make the neighbour theft certain (fieldStores.js,
+    // f2144e399e); E3 counts the catch, so theft is off for the call.
+    const restoreTheft = K.noSnareTheft(Game);
     const realR = Math.random; Math.random = () => 0.0; // force the catch roll
     let msgs;
-    try { msgs = sayLog(() => Game.checkTraps()); } finally { Math.random = realR; }
+    try { msgs = sayLog(() => Game.checkTraps()); } finally { Math.random = realR; restoreTheft(); }
     const carcasses = s.inventory.filter(i => i && i.foodState === 'carcass');
     check('E3 one checkTraps call = at most one catch per trap', carcasses.length === 1, carcasses.length + ' carcasses');
     check('E3 uses decrement once per catch (10 -> 9)', t.traps[0] && t.traps[0].uses === 9, 'uses=' + (t.traps[0] && t.traps[0].uses));

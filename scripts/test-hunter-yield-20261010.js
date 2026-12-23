@@ -67,7 +67,11 @@ function withForcedRandom(value, fn) {
     t.wildlife = { white_tailed_deer: 3 };
     t.trapShy = {};
     const before = S().inventory.length;
+    // The forced 0 would also make the neighbour theft certain (fieldStores.js);
+    // this measures the carcass, so theft is off for the check.
+    const restoreTheft = K.noSnareTheft(Game);
     withForcedRandom(0, () => Game.checkTraps());
+    restoreTheft();
     const carcass = S().inventory.slice(before).find(i => i.foodState === 'carcass');
     ok(!!carcass, 'forced trap catch yields a carcass');
     ok(carcass && carcass.hiddenKcal === deer.calories,
@@ -134,7 +138,9 @@ function withForcedRandom(value, fn) {
   {
     delete S().tools; // fresh game: wire found, never crafted
     S().inventory.push({ itemId: 'snare_wire', name: 'Snare wire', units: 1 });
-    const t = Game.playerTile();
+    // Snares are set in the wild only (Steve, STEVE-ANSWERS.md: "Seems like
+    // snares should be wilderness only"; f2144e399e wraps setTrap).
+    const t = K.standWild(Game);
     const nTraps = (t.traps || []).length;
     let threw = null;
     try { Game.setTrap('snare'); } catch (e) { threw = e; }

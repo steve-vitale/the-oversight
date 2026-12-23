@@ -12,6 +12,10 @@ function ok(name, cond) {
 
 function freshGameWithTraps() {
   require('./godpath/lib').newRun(Game);
+  // Snares are set in the wild only (Steve, STEVE-ANSWERS.md: "Seems like
+  // snares should be wilderness only"; f2144e399e wraps setTrap): trap A
+  // goes on the wild tile nearest Haven and trap B on another wild tile.
+  require('./godpath/lib').standWild(Game);
   const s = Game.state.scholar;
   Game.learnRecipe('snare', 3);
   s.inventory.push({ material: 'vine', units: 8 }, { material: 'stick', units: 8 });
@@ -30,7 +34,7 @@ function freshGameWithTraps() {
   // travel can be blocked (blockage object) — try targets until one lands,
   // otherwise trap B silently ends up on the wrong tile and the test flakes.
   // Prefer a tile 2+ away (a real trapline); fall back to any reachable tile.
-  const cands = Game.travelTargets().filter(t => Game.tileAt(t.x, t.y).type !== 'haven');
+  const cands = Game.travelTargets().filter(t => Game.isWildTile(t.x, t.y));
   cands.sort((a, b) => (b.d >= 2) - (a.d >= 2));
   let landed = null;
   for (const cand of cands) {
@@ -71,6 +75,10 @@ function freshGameWithTraps() {
   ok('away-tile trap catches over 30 dawns (was: never)', awayCatches > 0);
   ok('home-tile trap still catches', homeCatches > 0);
   console.log(`  info: home catches=${homeCatches}, away catches=${awayCatches} over 30 dawns`);
+
+  // 2-4 pin Math.random to 0.01, which would also make the neighbour theft
+  // (fieldStores.js) certain; they measure the trapline, so theft is off.
+  require('./godpath/lib').noSnareTheft(Game);
 
   // 2. catch message names the location (no silent teleport-food)
   // (fresh game each test — capture its own coordinates, never reuse test 1's)

@@ -155,6 +155,17 @@ function check(name, cond, detail) {
   // wire-snare shortcut: 1 wire -> improvised 2-use snare
   inv.push({ name: 'Snare wire', itemId: 'snare_wire', units: 1 });
   const wireBefore = inv.find(i => i.itemId === 'snare_wire').units;
+  // Snares are set in the wild only (Steve, STEVE-ANSWERS.md: "Seems like
+  // snares should be wilderness only"; f2144e399e wraps setTrap). At Haven
+  // the set is refused and nothing is spent; the economy runs in the wild.
+  const hv = Game.state.village || {};
+  Game.map.px = hv.px != null ? hv.px : 4; Game.map.py = hv.py != null ? hv.py : 4;
+  tickLog.length = 0;
+  Game.setTrap('snare');
+  check('wire snare at Haven: refused, wire kept, no trap, no time',
+    !(Game.playerTile().traps || []).some(t => t.recipeId === 'snare') && inv.some(i => i.itemId === 'snare_wire') && !tickLog.length,
+    'ticks=' + tickLog.join(','));
+  K.standWild(Game);
   tickLog.length = 0;
   Game.setTrap('snare');
   const pt = Game.playerTile();
@@ -164,6 +175,11 @@ function check(name, cond, detail) {
   check('wire snare: improvised 2 uses', wireTrap && wireTrap.uses === 2, `uses=${wireTrap && wireTrap.uses}`);
   check('snare set: costs 16 ticks', tickLog.includes(16), tickLog.join(','));
   // force catches: rabbit on the tile, rng forced
+  // A catch near a neighbour's fire can be stolen (f2144e399e, Steve: "Stealing
+  // is an event that can occur"), drawn from the same Math.random this section
+  // pins to 0, so every catch would be stolen. Theft is not what D measures:
+  // its chance is set to 0 here and restored after.
+  const restoreTheft = K.noSnareTheft(Game);
   pt.wildlife = { cottontail_rabbit: 9 };
   const realRandom = Math.random;
   Math.random = () => 0; // always catch while eligible
@@ -183,6 +199,7 @@ function check(name, cond, detail) {
   Math.random = realRandom;
   const bf = (pt.traps || []).find(t => t.recipeId === 'snare');
   check('trap: undefined uses backfilled to recipe (10), decremented on catch', !bf || bf.uses === 9, `uses=${bf && bf.uses}`);
+  restoreTheft();
 
   console.log('== F. PREY-AI DATA PROBE ==');
   const NEVER = { unbothered: 1, quilled: 1, territorial: 1, stalker: 1, defensive: 1, aggressive: 1, charger: 1, sentinel: 1, armored: 1, bedding: 1, sentinel_mob: 1 };

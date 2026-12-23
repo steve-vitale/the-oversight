@@ -25,6 +25,9 @@ function fresh() {
   Game.genRoster('Columbus, Ohio');
   Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
   Game.depart();
+  // Snares are set in the wild only (Steve, STEVE-ANSWERS.md: "Seems like
+  // snares should be wilderness only"; f2144e399e wraps setTrap).
+  K.standWild(Game);
   const s = Game.state.scholar;
   s.health = 500; s.kcal = 2400; s.hydration = 100; s.mx = 4; s.my = 4;
   s.inventory.push({ material: 'vine', units: 20, name: 'vine' }, { material: 'stick', units: 20, name: 'stick' },
@@ -41,6 +44,9 @@ function withRand(seq, fn) { let i = 0; Math.random = () => (i < seq.length ? se
   Game = await K.load({ seed: SEED, narration: true });
   Game.debugRegion = 'na_eastern_woodlands';
   realRand = Math.random;
+  // Catches here are forced with a pinned Math.random, which also draws the
+  // neighbour theft (fieldStores.js); this file measures the trap, so theft is off.
+  K.noSnareTheft(Game);
 
   // ---- F1a: a catch removes one animal from the tile ----
   {
