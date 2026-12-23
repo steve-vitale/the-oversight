@@ -17843,19 +17843,6 @@
    ]
   },
   {
-   "id": "learn-trap-ignores-level",
-   "area": "prey",
-   "why": "the trap line catches at 0.4 whatever the trapper knows",
-   "file": "src/js/villager-learning.js",
-   "find": "try { return Math.min(0.95, this.knowTarget('hunt.trap_catch', 0.4, vid)); }",
-   "replace": "try { return 0.4; }",
-   "checks": [
-    {
-     "cmd": "scripts/test-villager-learning.js"
-    }
-   ]
-  },
-  {
    "id": "learn-depth-off-threshold",
    "area": "brain",
    "why": "a villager needs more uses than the player to deepen a skill",
@@ -17914,19 +17901,6 @@
    "file": "src/js/game.js",
    "find": "const perLog = boiler.perLog || 6;",
    "replace": "const perLog = 6;",
-   "checks": [
-    {
-     "cmd": "scripts/test-villager-learning.js"
-    }
-   ]
-  },
-  {
-   "id": "learn-healer-plain-hands",
-   "area": "brain",
-   "why": "the healer's steady hands do not close more of the hurt",
-   "file": "src/js/villager-learning.js",
-   "find": "return Math.round(PATCH * h);",
-   "replace": "return PATCH;",
    "checks": [
     {
      "cmd": "scripts/test-villager-learning.js"
@@ -18320,6 +18294,32 @@
    "checks": [
     {
      "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-trap-ignores-level",
+   "area": "prey",
+   "why": "the trap line catches at 0.4 whatever the trapper knows",
+   "file": "src/js/villager-learning.js",
+   "find": "return Math.min(0.95, this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid)));",
+   "replace": "return 0.4;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
+  },
+  {
+   "id": "learn-healer-plain-hands",
+   "area": "brain",
+   "why": "the healer's steady hands do not close more of the hurt",
+   "file": "src/js/villager-learning.js",
+   "find": "return Math.round(PATCH * h + kb.add);",
+   "replace": "return Math.round(PATCH + kb.add);",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
     }
    ]
   }
