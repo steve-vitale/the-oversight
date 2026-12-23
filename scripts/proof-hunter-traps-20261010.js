@@ -75,9 +75,14 @@ const recipe = (id) => Game.data.recipes.find(r => r.id === id);
     Game.setTrap('snare');
     const t = Game.playerTile();
     const trap = (t.traps || []).find(x => x.recipeId === 'snare');
-    check('wire snare: improvised 2-use trap', trap && trap.uses === 2, `uses=${trap && trap.uses}`);
+    // a3a595aecf (Steve: "Knowledge is the pity system."): a person who knows
+    // Wire Snares (unlock make_snare) sets the wire properly, 4 uses; anyone
+    // else improvises 2. This character's knowledge decides which applies.
+    const knows = Game.hasKnowledgeUnlock('make_snare');
+    const want = knows ? 4 : 2;
+    check('wire snare: ' + want + '-use trap (' + (knows ? 'knows' : 'does not know') + ' Wire Snares)', trap && trap.uses === want, `uses=${trap && trap.uses}`);
     const log = (Game.log || []).join('\n').toLowerCase();
-    check('wire snare: the 2-use limit is said out loud', /2 uses/.test(log), Game.log.join(' | ').slice(0, 120));
+    check('wire snare: the ' + want + '-use limit is said out loud', new RegExp(want + ' uses').test(log), Game.log.join(' | ').slice(0, 120));
   }
 
   console.log('== T2. CATCH CONSUMES A USE; BREAKS AT 0 ==');
