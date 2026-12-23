@@ -15102,6 +15102,202 @@
      "cmd": "scripts/godpath/test-forage-work.js"
     }
    ]
+  },
+  {
+   "id": "putby-known-always",
+   "area": "food",
+   "why": "Haven knows a hard season is coming with nobody told and none lived",
+   "file": "src/js/foodStore.js",
+   "find": "        if (v.leanLived && v.leanLived[land] != null && v.leanLived[land] < d) return { why: 'lived' };\n        return null;",
+   "replace": "        if (v.leanLived && v.leanLived[land] != null && v.leanLived[land] < d) return { why: 'lived' };\n        return { why: 'told' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-open-ignores-knowing",
+   "area": "food",
+   "why": "the put-by opens on the calendar alone, whether Haven knows or not",
+   "file": "src/js/foodStore.js",
+   "find": "        if (hs.inDays > 0 && !knows) return false;",
+   "replace": "        if (false && !knows) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-answer-tells-nobody",
+   "area": "food",
+   "why": "Put food by is answered but the hall is never told",
+   "file": "src/js/foodStore.js",
+   "find": "        v.putByCall = { day: d, until: d + hs.inDays };",
+   "replace": "        v.putByCall = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-lean-lived-forgotten",
+   "area": "food",
+   "why": "a lean season lived on this land is never remembered",
+   "file": "src/js/foodStore.js",
+   "find": "if (v.leanLived[land] == null) v.leanLived[land] = d;",
+   "replace": "if (false) v.leanLived[land] = d;",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-never-asked",
+   "area": "food",
+   "why": "the evening never asks the bearer to put food by",
+   "file": "src/js/foodStore.js",
+   "find": "        if (!hs || !(hs.inDays > 0) || this.havenKnowsLean()) return null;",
+   "replace": "        return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-no-asks-again",
+   "area": "food",
+   "why": "the bearer's no does not hold: the evening asks again and again (busy work)",
+   "file": "src/js/foodStore.js",
+   "find": "        if (v.putByDeclined && dayOf(this) <= (v.putByDeclined.until || 0)) return null;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-no-holds-two-days",
+   "area": "food",
+   "why": "the bearer's no holds two days instead of the season",
+   "file": "src/js/foodStore.js",
+   "find": "v.putByDeclined = { day: d, until: d + Math.max(0, (hs && hs.inDays) || 0) };",
+   "replace": "v.putByDeclined = { day: d, until: d + 2 };",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "putby-card-hides-cost",
+   "area": "food",
+   "why": "the put-by card does not say what putting by costs",
+   "file": "src/js/havenLife.js",
+   "find": "ch('putby', 'Put food by', 'Cooks dry food; fewer hands to wood, water, stone')",
+   "replace": "ch('putby', 'Put food by', 'Cooks smoke and dry what comes in')",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "glaze-offered-without-magic",
+   "area": "gardens",
+   "why": "the card offers a light where nobody works garden magic (it grows nothing)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (!known) return { hidden: true, why: 'You know of no garden magic at Haven, and nothing grows under a light without it.' };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
+    }
+   ]
+  },
+  {
+   "id": "glaze-press-again-while-keeper-builds",
+   "area": "gardens",
+   "why": "the light asks a press a day while the keeper is finishing it (busy work)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if ((gh.work || 0) > 0 && hand) return { hidden: true, why: this.displayName(hand) + ' is finishing the light.' };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
+    }
+   ]
+  },
+  {
+   "id": "glaze-begun-with-nobody-to-finish",
+   "area": "gardens",
+   "why": "a light is begun with nobody to finish it, so it asks a press a day",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if (left > 0 && !hand) return",
+   "replace": "      if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
+    }
+   ]
+  },
+  {
+   "id": "glaze-hand-ignores-keeper",
+   "area": "gardens",
+   "why": "the keeper is not the one who finishes the light",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      let vid = alive(v.gardenKeeper) ? v.gardenKeeper : null;",
+   "replace": "      let vid = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
+    }
+   ]
+  },
+  {
+   "id": "glaze-begun-makings-not-held",
+   "area": "gardens",
+   "why": "a begun light does not hold its makings: the keeper cannot finish once Haven burns its wood",
+   "file": "src/js/gardenCultivation.js",
+   "find": "      if ((gh0.work || 0) > 0 && gh0.mat) return { ok:true, mat: gh0.mat };",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-nofood-arm-unplayed",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the play loop lists the nofood arm but never plays it: a nofood run is the attentive player, and food-decisions-matter compares a panel with itself",
+   "file": "scripts/policies/playloop.js",
+   "find": " || ((playloop.lastCtx || {}).arm === 'nofood')",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-putby-known.js"
+    }
+   ]
+  },
+  {
+   "id": "glaze-offer-shows-unknown-magic",
+   "area": "gardens",
+   "why": "the light is offered for a resident's garden magic the player never saw (If you don't know, it doesn't show)",
+   "file": "src/js/gardenCultivation.js",
+   "find": "const known = knownList ? knownList.length > 0 : this.gardenMagicAtHaven();",
+   "replace": "const known = this.gardenMagicAtHaven();",
+   "checks": [
+    {
+     "cmd": "scripts/test-garden-wild-glass.js"
+    }
+   ]
   }
  ]
 }

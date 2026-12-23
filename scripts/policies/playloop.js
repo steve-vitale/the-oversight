@@ -1149,8 +1149,19 @@ function answerOffer(Game, P, ctx) {
 // lost by day 90 on non-goal seeds 9101-9116, 13/16 without and 6/16 with
 // (with w12's Haven evening; evidence/2026-12-16/playloop-staffing).
 // PL_NOSTAFF=1 is the counterfactual arm.
+// PL_NOFOODCALLS=1 (pressure D, 2026-12-18): the neglectful player. Haven's
+// food is left to its people: no food asks (fish, cook, deadfalls), no
+// rations when the bins are empty, no bigger bins. Water and everything else
+// stay. The paired panel against the default asks whether the player's food
+// decisions move Haven's famine losses (PRESSURE-PROPOSAL.md D, F).
+// PL_PUTBY_NO=1 (measurement only): the attentive player who answers the
+// season's put-by with "Hands to other work" and nothing else changed.
+// The goals probe's nofood arm (part D, goal food-decisions-matter) is this
+// player: the policy plays it (honorsArms) and hears it on ctx.arm.
+const NOFOODCALLS = () => !!process.env.PL_NOFOODCALLS || ((playloop.lastCtx || {}).arm === 'nofood');
 function staffHaven(Game, P, ctx) {
   if (process.env.PL_NOSTAFF || P.over() || P.inCombat()) return;
+  if (NOFOODCALLS()) { try { workWater(askThroughCard(Game, P, ctx), ctx); } catch (e) { note(ctx, 'staff water: ' + e.message); } return; }
   const k = () => (ctx.cookStaffed || 0) + (ctx.fishStaffed || 0);
   const b = k();
   const G = process.env.PL_STAFF_DIRECT ? Game : askThroughCard(Game, P, ctx);
@@ -1497,10 +1508,13 @@ function askChoice(P, a, ctx) {
     case 'aidoffer': return H.days < AFFORD_DAYS * 2 ? by('accept') : by('refuse');
     case 'aqoffer': return H.hp >= 60 ? by('accept') : by('refuse');
     case 'aqactive': { const m = /\((\d+)d left\)/.exec(String(a.text || '')); return (m && +m[1] <= 0) ? by('abandon') : by('handin'); }
+    // The season's put-by (pressure D): a player who reads the dawn tells the
+    // hall; the neglectful one (PL_NOFOODCALLS) never does.
+    case 'putby': return (NOFOODCALLS() || process.env.PL_PUTBY_NO) ? by('later') : by('putby');
     case 'relief': {
       const t = String(a.text || '');
       if (/the fever/.test(t) && by('triage') && H.kcal >= 800 * 4) return by('triage');
-      if (/empty bins/.test(t)) return (H.people >= 3 && by('hunt')) || by('rations') || by('dismiss');
+      if (/empty bins/.test(t)) return NOFOODCALLS() ? by('dismiss') : (H.people >= 3 && by('hunt')) || by('rations') || by('dismiss');
       return by('dismiss');
     }
     case 'aid': return by('signal') || by('system') || open[0];
@@ -1937,7 +1951,7 @@ function gatherings(P, ctx, days) {
   // Bigger bins (2026-12-17): a player builds when the pantry sits near its
   // cap; the card says how full it is and what the work costs.
   const sb = g('storage');
-  if (sb) { const m = /Pantry ([\d,]+) \/ ([\d,]+) kcal/.exec(sb.sub || ''); if (m && +m[1].replace(/,/g, '') >= 0.8 * +m[2].replace(/,/g, '')) go(sb); }
+  if (sb && !NOFOODCALLS()) { const m = /Pantry ([\d,]+) \/ ([\d,]+) kcal/.exec(sb.sub || ''); if (m && +m[1].replace(/,/g, '') >= 0.8 * +m[2].replace(/,/g, '')) go(sb); }
   // The links, the neighbours, the ladder, the relay: each read off its card
   // and the pantry, as a person at the fire would (no coin, 2026-12-18).
   const first = re => gs.find(y => re.test(y.id) && y.ok !== false);
@@ -2016,6 +2030,7 @@ const playloop = {
   id: 'playloop',
   desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the fight\'s choices, the counter at home, the fire (Haven fights, contest cards and talk at Haven via capable)',
   SURFACE,
+  honorsArms: ['nofood'],
   setup(Game, ctx) { playloop.lastCtx = ctx; },
   upkeep(Game, ctx) {
     const P = surface(Game);

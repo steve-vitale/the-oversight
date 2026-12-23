@@ -62,6 +62,7 @@
 //   - gardenGlazeGate(vid) -> {ok, short, reason, mat}
 //   - gardenGlaze(vid)
 //   - gardenGlazeDue(vid)
+//   - gardenGlazeHand() -> vid|null; gardenGlazeOffer() -> {id:'glaze', label, ok, reason} | {hidden:true, why}
 //   - gardenMagicAtHaven()
 //   - gardenMagicKnown() -> [{vid, self, plan}]
 //   - gardenBedWorth(pid, form, vid) -> {bed, glass, forageDay, plain:{ripeIn, kcal, frost}, magic}
@@ -85,6 +86,7 @@
 //   - wild_takes: each day a crop stands in an open bed the wild takes wild.takePerDay of it, so a crop that grows for weeks keeps little and one garden magic brings on in days keeps most; Steve: "Growing things without garden magic should be basically pointless." (code: gardenWildFactor, gardenTickBeds, gardenBedKcal, gardenSowValue)
 //   - winter_needs_glass: in a cold or frozen season garden magic takes only on a bed under a glazed light, and nothing grows there without magic; a bed under a light takes no frost; Steve: "Garden magic is the only way to cultivate in winter.", "Greenhouse needed to grow in winter." (code: gardenMagicTakes, gardenMagicGate, cultivateGarden, gardenTickBeds)
 //   - greenhouse_is_work: a light is built by days of a person's work and Haven's wood and glazing (rawhide, oiled cloth, or fiber woven on the spot), up to what Haven's size and people can roof; the keeper builds one only on a day the beds need nothing and someone at Haven works garden magic (code: gardenGlassCap, gardenGlazeGate, gardenGlaze, gardenGlazeDue, gardenWorkDue; game.js resolveOneAssignment garden, gardenChoices glaze)
+//   - glaze_one_decision: the player's light is one decision, not presses (Steve 2026-12-18: "Make sure there's no busy work"): offered only where the player knows someone at Haven works garden magic (the keeper's own rule, as the player knows it: gardenMagicKnown), one press gives the player's day and whoever keeps the garden finishes the rest on their own garden days; while they are on it there is nothing to press, and with nobody to finish it the choice says so (code: gardenGlazeHand, gardenGlazeOffer; game.js gardenChoices, gardenGate glaze)
 //   - worth_a_day: a resident sows only a crop whose harvest pays its labour better than a day of foraging (workFood.kcalPerPart x 3), unless someone at Haven works garden magic; otherwise they forage (code: gardenSowChoice, gardenMagicAtHaven)
 //   - saved_cycles: planted legacy crops retain their timing; new crop profiles and growth magic persist on the actual Haven plots (code: gardenCropProfile, gardenPlant, gardenHarvestTaken)
 //   - honest_card: the garden card says what a bed is worth against a day's foraging, plain and with the strongest garden magic the player knows of (their own, or a resident whose cast they saw), under the glass of the bed it goes in and through the seasons ahead; a resident's unseen magic does not show; Steve: "If you don't know, it doesn't show." (code: gardenMagicKnown, gardenBedWorth, gardenOutlook, game.js gardenChoices and gardenSeedNote, playloop.js gardenCard)
@@ -308,6 +310,9 @@
       if (vid === this.villagerId) { const gate = this.gardenWorkGate(); if (!gate.ok) return gate; }
       if (this.gardenLights() >= this.gardenGlassCap())
         return { ok:false, short:'no bed to roof', reason:this.gardenPlots().length ? 'Every bed Haven can roof is under a light.' : 'Break ground for a bed first.' };
+      // A light begun holds its own makings, set aside on its first day.
+      const gh0 = (this.state.village || {}).greenhouse || {};
+      if ((gh0.work || 0) > 0 && gh0.mat) return { ok:true, mat: gh0.mat };
       const mat = this.gardenGlazeMaterials(vid), G2 = rules().greenhouse || {};
       if (!mat) {
         const opts = (G2.glazing || []).map(o => Object.entries(o).filter(([m]) => m !== 'work').map(([m, n]) => n + ' ' + m).join(' + ')).join(', or ');
@@ -315,18 +320,15 @@
       }
       return { ok:true, mat };
     },
-    // A day's work on the next light (one person-day). When the work is
-    // done the materials are spent and the light stands over the next bed.
+    // A day's work on the next light (one person-day). Its first day sets
+    // the wood and glazing aside for it (no hearth burns a begun frame);
+    // when the work is done the light stands over the next bed.
     gardenGlaze(vid = this.villagerId) {
       const gate = this.gardenGlazeGate(vid);
       const npc = vid !== this.villagerId;
       if (!gate.ok) { if (!npc) this.say(gate.reason); return false; }
       const v = this.state.village, gh = v.greenhouse = v.greenhouse || { lights: 0, work: 0 };
-      gh.work = (gh.work || 0) + 1;
-      const who = npc ? this.displayName(vid) : 'You';
-      if (gh.work < gate.mat.work) {
-        this.say(who + (npc ? ' works' : ' work') + ' on a glazed light for the garden (' + gh.work + ' of ' + gate.mat.work + ' days).');
-      } else {
+      if (!(gh.work > 0) || !gh.mat) {
         const st = this.stashState().materials;
         let wood = gate.mat.wood;
         const fromPile = Math.min(v.wood || 0, wood);
@@ -337,7 +339,15 @@
           st[m] = (st[m] || 0) - s0; left -= s0;
           if (left > 0 && !npc && this.spendMaterial) this.spendMaterial(m, left);
         }
-        gh.work = 0; gh.lights = (gh.lights || 0) + 1;
+        gh.mat = { use: Object.assign({}, gate.mat.use), work: gate.mat.work, wood: gate.mat.wood };
+      }
+      gh.work = (gh.work || 0) + 1;
+      const who = npc ? this.displayName(vid) : 'You';
+      if (gh.work < gate.mat.work) {
+        const hand = npc ? null : this.gardenGlazeHand();
+        this.say(who + (npc ? ' works' : ' work') + ' on a glazed light for the garden (' + gh.work + ' of ' + gate.mat.work + ' days).' + (hand ? ' ' + this.displayName(hand) + ' finishes it on their garden days.' : ''));
+      } else {
+        gh.work = 0; gh.mat = null; gh.lights = (gh.lights || 0) + 1;
         this.say(who + (npc ? ' finishes' : ' finish') + ' a glazed light over garden bed ' + gh.lights + '. Under it no frost reaches the crop, and in the cold, garden magic can still grow it.');
       }
       if (!npc) { this.tickAction(384); this.save(); }
@@ -348,6 +358,39 @@
     gardenGlazeDue(vid) {
       if (!this.gardenGlazeGate(vid).ok) return false;
       return this.gardenMagicAtHaven();
+    },
+    // Who finishes a light the player began: the standing keeper, or the
+    // resident who would take the garden up (gardenKeeperTurn's own order),
+    // if Haven's stash holds what they need to build it.
+    gardenGlazeHand() {
+      const v = this.state.village || {};
+      const alive = id => id && id !== this.villagerId && (v.roster || []).includes(id) && this.getPerson(id) && !this.getPerson(id).dead;
+      let vid = alive(v.gardenKeeper) ? v.gardenKeeper : null;
+      if (!vid && !v.gardenKeeperDeclined) vid = (this.gardenHands() || []).find(id => id !== this.villagerId) || null;
+      return vid && this.gardenGlazeGate(vid).ok ? vid : null;
+    },
+    // The player's light, one decision (no busy work, Steve 2026-12-18):
+    // shown only where a light is worth having (someone at Haven works
+    // garden magic: gardenGlazeDue's own rule), one press gives today's
+    // work and the keeper finishes it; while they are on it, nothing to
+    // press. -> {id, label, ok, reason} or {hidden: true, why}.
+    gardenGlazeOffer() {
+      if (!this.gardenPlots().length || this.gardenLights() >= this.gardenGlassCap()) return { hidden: true, why: 'Every bed Haven can roof is under a light.' };
+      // If you don't know, it doesn't show: the player's card goes by the
+      // garden magic the player knows is at Haven (gardenMagicKnown); the
+      // keeper's own building goes by what is true (gardenGlazeDue).
+      const knownList = this.gardenMagicKnown ? this.gardenMagicKnown() : null;
+      const known = knownList ? knownList.length > 0 : this.gardenMagicAtHaven();
+      if (!known) return { hidden: true, why: 'You know of no garden magic at Haven, and nothing grows under a light without it.' };
+      const gh = (this.state.village || {}).greenhouse || {};
+      const hand = this.gardenGlazeHand();
+      const label = 'Build a light over bed ' + (this.gardenLights() + 1);
+      if ((gh.work || 0) > 0 && hand) return { hidden: true, why: this.displayName(hand) + ' is finishing the light.' };
+      const g = this.gardenGlazeGate();
+      if (!g.ok) return { id: 'glaze', label, ok: false, reason: g.reason || g.short || '' };
+      const left = Math.max(0, g.mat.work - (gh.work || 0) - 1);
+      if (left > 0 && !hand) return { id: 'glaze', label, ok: false, reason: 'A light is ' + g.mat.work + " days' work, and nobody at Haven is free to finish it with Haven's own wood and glazing." };
+      return { id: 'glaze', label: label + " · a day's work", ok: true, reason: left > 0 ? 'You start it; ' + (knownList && knownList[0] && knownList[0].vid === hand ? 'they finish it' : this.displayName(hand) + ' finishes it') + ' (' + left + (left === 1 ? ' more day' : ' more days') + ')' : 'Under it garden magic grows in the cold' };
     },
     // Someone at Haven (the bearer or a living resident) works garden magic.
     gardenMagicAtHaven() {

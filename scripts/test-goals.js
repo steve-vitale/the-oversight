@@ -242,7 +242,8 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   ok(!M('food-decisions-matter', { none: n(8, () => run({})), nofood: n(8, () => run({})) }, fb).met, 'food decisions: no food decisions changes nothing -> not met');
   ok(M('food-decisions-matter', { none: n(8, () => run({})), nofood: n(8, () => run({})) }).unknown, 'food decisions: the band unset -> unknown');
   // an arm the policy does not play is never run
-  ok(!E0.armPlayed('capable', 'fightaverse') && !E0.armPlayed('playloop', 'nofood') && E0.armPlayed('capable', 'fed'), 'arms: no policy plays fightaverse or nofood yet; the probe\'s own arms always run');
+  // Part D landed (w9, 2026-12-18): the play loop plays nofood (its neglectful player, PL_NOFOODCALLS); capable plays neither policy arm yet.
+  ok(!E0.armPlayed('capable', 'fightaverse') && !E0.armPlayed('capable', 'nofood') && E0.armPlayed('playloop', 'nofood') && E0.armPlayed('capable', 'fed'), 'arms: the play loop plays nofood (part D); capable plays neither policy arm; the probe\'s own arms always run');
 }
 // 6. Screen, then confirm
 const E = require('./goals-eval.js');
