@@ -68,3 +68,8 @@ States:
 | W-bot | Bot defects: first strike, lurkers, fishing, gear, invites, pickChoice, eating at Haven, Table sit, uses its build | w6 | working |
 | W-phone | Phone recipe stale at stage 13; phone-frame receipts | w11 | working |
 | W-proofs | Stale balance, measurement and phone proofs | lead (after all merges) | queued |
+
+## 2026-12-23: final round
+
+The checks, fixes and what is still open are in `evidence/2026-12-23/final-round/README.md`. The status
+column above was not re-read row by row for that round; a "working" or "queued" there may since be merged.
