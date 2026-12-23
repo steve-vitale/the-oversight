@@ -3,6 +3,7 @@
 // already do (src/js/villager-learning.js; the lead's six, 2026-12-23).
 // Each part has a control: the same call without the skill.
 //   1. scarecrow and poisoner: the bait on the wire, in the work-food hunt
+//   2. Haven's pantry keeps by the best preserver at home (preserve_food)
 // Usage: node scripts/test-villager-skills-2.js [seed]
 'use strict';
 const { loadGame, setupGame, quietLog } = require('./sim-harness.js');
@@ -64,6 +65,44 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     V().workDays = { [a]: { hunt: 3 }, [b]: { hunt: 3 } };
     check('need: a hunter with the wire needs the bait', G.skillNeedFor(a, 'scarecrow') === 1 && G.skillNeedFor(a, 'poisoner') === 1);
     check('control: a hunter without the wire does not', G.skillNeedFor(b, 'scarecrow') === 0);
+  }
+  reset();
+
+  // 2. the store
+  {
+    const v = V();
+    const codex = G.state.codex.skills = G.state.codex.skills || {};
+    delete codex.preserve_food;
+    for (const id of ids) strip(id, 'preserve_food');
+    v.away = {};
+    const home = () => { G.map.px = (v.px ?? 4); G.map.py = (v.py ?? 4); };
+    home();
+    check('the bearer is at Haven for this part', G.campPeopleIds('haven').includes(G.villagerId));
+    const item = { name: 'Fresh meat', kcalEach: 300, units: 2, spoilDay: s.day - 1 };
+    v.pantry = [item];
+    check('control: nobody at home preserves: yesterday\'s meat has turned', G.isSpoiled(item) === true && G.havenPreserver().vid === null);
+    give(a, 'preserve_food');
+    tele.length = 0;
+    check('a level-1 preserver at home keeps it (+2 days, preservation_instinct)', G.havenPreserver().days === 2 && G.isSpoiled(item) === false);
+    check('the food it kept is told, and is a use', tele.some(([k, dd]) => k === 'skill_changed' && dd.skill === 'preserve_food' && dd.who === a) && (((v.npcSkillXp || {})[a] || {}).preserve_food || 0) === 1);
+    give(b, 'preserve_food', 2);
+    check('two preservers: the best one counts (4 days), never the two added (6)', G.havenPreserver().days === 4 && G.havenPreserver().vid === b);
+    v.away = { [a]: true, [b]: true };
+    check('control: both away, nobody keeps the store', G.havenPreserver().days === 0 && G.isSpoiled(item) === true);
+    v.away = {};
+    for (const id of ids) strip(id, 'preserve_food');
+    codex.preserve_food = { level: 1, learnedDay: 1, via: 'test' };
+    check('the bearer at home preserves by the same rule (+2)', G.havenPreserver().vid === G.villagerId && G.havenPreserver().days === 2 && G.isSpoiled(item) === false);
+    G.map.px = ((v.px ?? 4) + 2) % 9;
+    check('control: the bearer away from Haven keeps nothing there', G.havenPreserver().days === 0 && G.isSpoiled(item) === true);
+    home();
+    const own = { name: 'Pack meat', kcalEach: 300, units: 1, spoilDay: s.day - 1 };
+    G.state.scholar.inventory.push(own);
+    check('the bearer\'s own pack still reads the bearer\'s bonus (spoilBonusDays), not Haven\'s', G.isSpoiled(own) === !(s.day - 1 + G.spoilBonusDays() > s.day));
+    delete codex.preserve_food;
+    check('need: stores that can rot and nobody at home to keep them', G.skillNeedFor(c, 'preserve_food') === 1);
+    give(a, 'preserve_food');
+    check('control: a preserver at home, no need', G.skillNeedFor(c, 'preserve_food') === 0);
   }
   reset();
 

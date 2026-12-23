@@ -14,6 +14,8 @@
 //   - huntSnareMultWithout(vid) -> the hunt's snare take without the bait (what the trip would have been)
 //   - havenMendMult(vid) -> how much more a mender's day mends, from mending and cordage
 //   - hearthBoiler() -> {vid, perLog}: the best boiler at Haven and the litres one log boils
+//   - havenPreserver() -> {vid, days}: the best preserver at Haven (bearer at home included) and the days the pantry keeps longer
+//   - personSkillUse(who, sid, n) -> a day's use of a skill by a villager or the bearer, same thresholds (6 / 12)
 //   - healerHands(vid) -> the camp healer's patching factor from steady hands (villager or bearer, the same rule)
 //   - villagerCraftSucceeds(vid, recipeId, level) -> boolean: a bench craft from recipe level, hands and practice (cause tally)
 //   - noteWorkedTask(vid, task) -> records a day's work for side-by-side days and need
@@ -242,6 +244,71 @@
       return out;
     },
 
+    // ---------- A5. the store ----------
+    // havenPreserver: the best preserver at home keeps Haven's pantry. One
+    // person's preserving, never everyone's added: the skill-lane abilities
+    // preserve_food carries on food.spoilage_days (preservation_instinct,
+    // +2 days a level, abilities.json), the same rule for the bearer at
+    // home (what they bring to their own pack) as for a villager. Nobody at
+    // home who preserves: 0 days.
+    havenPreserver() {
+      const out = { vid: null, days: 0 };
+      try {
+        const v = this.state.village || {};
+        const key = today(this) + '|' + (v.roster || []).length + '|' + Object.keys(v.away || {}).filter(k => (v.away || {})[k]).join(',') + '|' + ((this.map || {}).px) + ',' + ((this.map || {}).py) + '|' + (v.party || []).length
+          + '|' + (v.roster || []).filter(id => this.npcKnowsSkill && this.npcKnowsSkill(id, 'preserve_food')).map(id => id + ':' + ((((v.npcSkillLv || {})[id]) || {}).preserve_food || 0)).join(',')
+          + '|' + (this.spoilBonusDays ? this.spoilBonusDays() : 0);
+        if (this._presCache && this._presCache.key === key) return this._presCache.out;
+        const home = this.campPeopleIds ? this.campPeopleIds('haven') : [];
+        for (const id of home) {
+          // the bearer at home keeps the stores as they keep their own pack
+          // (food.js spoilBonusDays: preservation_instinct through the one
+          // pipeline); a villager by the same skill-lane preserving
+          let dd = 0;
+          if (this._knowIsPlayer && this._knowIsPlayer(id)) dd = this.spoilBonusDays ? this.spoilBonusDays() : 0;
+          else if (this.npcKnowsSkill && this.npcKnowsSkill(id, 'preserve_food')) dd = Math.round(this.npcLaneTarget(id, 'food.spoilage_days', 0));
+          if (dd > out.days) { out.vid = id; out.days = dd; }
+        }
+        this._presCache = { key, out };
+      } catch (e) { warn('havenPreserver', e); }
+      return out;
+    },
+    // pantryKept(it): the preserver kept this pantry food from the rot
+    // today (it would have turned without them). Told once an item a day;
+    // a day it kept something is a use of the skill.
+    _pantryKept(it, vid) {
+      try {
+        const day = today(this);
+        if (!this._keptSeen || this._keptSeen.day !== day) this._keptSeen = { day, set: new WeakSet(), used: false };
+        if (this._keptSeen.set.has(it)) return;
+        this._keptSeen.set.add(it);
+        try { this.tele('skill_changed', { skill: 'preserve_food', who: vid, kind: 'kept' }); } catch (e2) { warn('tele kept', e2); }
+        if (!this._keptSeen.used) {
+          this._keptSeen.used = true;
+          this.personSkillUse(vid, 'preserve_food', 1);
+          if (!(this._knowIsPlayer && this._knowIsPlayer(vid)) && this.skillFelt) this.skillFelt('preserve_food', `${this._learnName(vid)} turned the stores and dried what was going over: food that would have rotted is still good.`);
+        }
+      } catch (e) { warn('pantryKept', e); }
+    },
+    // personSkillUse: a day's real use of a skill, by whoever used it: a
+    // villager's by npcSkillUse; the bearer's on the same thresholds (6 / 12,
+    // one use a skill a day) in the Codex, by the Codex's own learnSkill.
+    personSkillUse(who, sid, n) {
+      try {
+        if (!(this._knowIsPlayer && this._knowIsPlayer(who))) return this.npcSkillUse(who, sid, n);
+        const e = (((this.state.codex || {}).skills) || {})[sid];
+        if (!e || (e.level || 0) < 1 || e.level >= 3) return false;
+        const v = this.state.village || {};
+        const used = v.bearerSkillUsed = v.bearerSkillUsed || {};
+        const day = today(this);
+        if (used[sid] === day) return false;
+        used[sid] = day;
+        e.xp = (e.xp || 0) + (n || 1);
+        if (e.xp < NEED_XP[e.level]) return false;
+        return !!(this.learnSkill && this.learnSkill(sid, e.level + 1, 'practice'));
+      } catch (e) { warn('personSkillUse', e); return false; }
+    },
+
     // ---------- A4. steady hands ----------
     // The healer's hands, the bearer's too: the steady-hands skill at its
     // level, the same rule for both (only the skill lane, never a relic, so
@@ -312,6 +379,11 @@
         if (sid === 'mending' || sid === 'cordage') return (w.mend || 0) > 0 ? 1 : 0;
         if (sid === 'steady_hands') return ((w.tend || 0) + (w.craft || 0)) > 0 ? 1 : 0;
         if (sid === 'soft_step') return (w.road || 0) > 0 ? 1 : 0;
+        if (sid === 'preserve_food') {
+          // Haven needs a preserver when its stores can rot and nobody at home keeps them
+          const rots = ((v.pantry || []).some(it => it && (it.kcalEach || 0) > 0 && it.spoilDay != null && it.spoilDay < 9999));
+          return (rots && !this.havenPreserver().vid) ? 1 : 0;
+        }
         if (sid === 'purify_boil') {
           if (!(((v.water || {}).dirty || 0) > 0)) return 0;
           return this.hearthBoiler().vid ? 0 : 1;
@@ -340,6 +412,26 @@
     Game.resolveOneAssignment = function (vid, a) {
       try { if (a && a.task) this.noteWorkedTask(vid, a.task); } catch (e) { warn('assignment work', e); }
       return _resolve.apply(this, arguments);
+    };
+  }
+  // A5: Haven's pantry keeps by the best preserver at home, not by the
+  // bearer wherever they are (food.js isSpoiled's default bonus is the
+  // bearer's spoilBonusDays, which stays for the bearer's own pack).
+  const _isSpoiled = Game.isSpoiled;
+  if (typeof _isSpoiled === 'function') {
+    Game.isSpoiled = function (it, bonus) {
+      try {
+        if ((bonus === undefined || bonus === null) && it && it.spoilDay != null) {
+          const pan = (this.state && this.state.village && this.state.village.pantry) || null;
+          if (pan && pan.indexOf(it) >= 0) {
+            const p = this.havenPreserver();
+            const sp = _isSpoiled.call(this, it, p.days);
+            if (!sp && p.vid && p.days > 0 && _isSpoiled.call(this, it, 0)) this._pantryKept(it, p.vid);
+            return sp;
+          }
+        }
+      } catch (e) { warn('pantry spoil', e); }
+      return _isSpoiled.apply(this, arguments);
     };
   }
   // A1: a snare_wire lesson is the snare (one knowledge both ways).

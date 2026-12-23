@@ -18153,6 +18153,32 @@
      "cmd": "scripts/test-villager-skills-2.js"
     }
    ]
+  },
+  {
+   "id": "skills2-pantry-preserver-unread",
+   "area": "food",
+   "why": "Haven's pantry ignores the preserver at home and keeps by the bearer wherever they are",
+   "file": "src/js/villager-learning.js",
+   "find": "const sp = _isSpoiled.call(this, it, p.days);",
+   "replace": "const sp = _isSpoiled.call(this, it);",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "skills2-pantry-preservers-stack",
+   "area": "food",
+   "why": "every preserver at home adds their days instead of the best one counting",
+   "file": "src/js/villager-learning.js",
+   "find": "if (dd > out.days) { out.vid = id; out.days = dd; }",
+   "replace": "if (dd > 0) { out.vid = out.vid || id; out.days += dd; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
   }
  ]
 }
