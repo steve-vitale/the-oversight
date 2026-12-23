@@ -1,0 +1,15 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=20)
+=== seed 289107 day 90 — conversation with Colleen (gen_8fgmojg) ===
+occupation=taxi driver temperament=steady trust=89 dead=false
+want: curious (stage 0)
+open thread: want fromSeed=false
+picker: control
+
+THEM: "We never finished talking about that favor — we got cut off. 'There's more, but that's for another fire.' Let's move."
+(turn0 choices: dlg:more, dlg:react, dlg:subject, leave, silence, party_role)
+YOU: [dlg:more] "I’m listening."
+THEM: "I wish there was more to tell. That's it."
+YOU: (leave)
+pre-close: want curious stage 0 thread want
+closing line: "Talking helps. A little. Thank you."
+(gossip picks this sitting: 0)

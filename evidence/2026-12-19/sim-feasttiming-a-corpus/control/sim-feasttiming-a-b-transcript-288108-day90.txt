@@ -1,0 +1,22 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=27)
+=== seed 288108 day 90 — conversation with Ursula (ursula_weber) ===
+occupation=Mortician temperament=gentle trust=96 dead=false
+want: curious (stage 0)
+open thread: request fromSeed=false
+picker: control
+
+THEM: Ursula: "Don't just stand there — you've got opinions, right?"
+(opening: 2 THEM lines spoken at open)
+THEM: "Come get air with me. I need to think out loud."
+(turn0 choices: betrayal:accept, betrayal:decline, leave)
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: Ursula has been stockpiling where nobody looks. "Take half. You've got the hands for it." (+4 wood, +4 fiber to the village stash.)
+YOU: [dlg:more] "Tell me more."
+THEM: "What did you do for fun? Before. The thing you'd do on a perfect Saturday."
+YOU: [ans:q_fun:a_people] "Nothing fancy. Just — people. Being around my people."
+THEM: "The free things. Turns out they were the expensive ones. ...if that makes sense."
+YOU: [goon] "Take your time. I've got nowhere to be."
+THEM: Something in them stays shut, for now.
+YOU: (leave)
+pre-close: want curious stage 2 thread want
+(gossip picks this sitting: 0)

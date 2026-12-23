@@ -1,0 +1,19 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=59)
+=== seed 284108 day 90 — conversation with Paul (gen_6hqby4k) ===
+occupation=Midwife temperament=sardonic trust=91 dead=false
+want: pocketed (stage 0)
+open thread: table fromSeed=false
+picker: control
+
+THEM: "Hah. The light's gone. The sky's just sky again. Tell me it meant something."
+(turn0 choices: agency:ask_expedition, goon, dlg:react, dlg:subject, leave, silence, party_role)
+YOU: [dlg:react] (listen)
+THEM: "So." They look at the fire for a moment.
+YOU: [goon] "Yeah?"
+THEM: "Come see what I found. You won't believe it."
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: Halfway to the hollow, Paul freezes. Fresh tracks — big. "We go back now. Quietly." You do. The wild, reminding you.
+YOU: (leave)
+pre-close: want pocketed stage 0 thread table
+closing line: "Good. We've got a plan forming. I can feel it."
+(gossip picks this sitting: 0)

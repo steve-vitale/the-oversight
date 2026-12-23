@@ -1,0 +1,964 @@
+{
+  "seeds": [
+    253107,
+    253109,
+    253124,
+    253172,
+    253175,
+    253187,
+    253192,
+    253193
+  ],
+  "pooled": {
+    "noticesT": 28,
+    "picksT": 3,
+    "departsT": 3,
+    "searchesT": 3,
+    "searchSeedsT": 3,
+    "emptySearchesT": 3,
+    "bottlesFoundT": 0,
+    "dosesFoundT": 0,
+    "dosesDepositedT": 0,
+    "noticesC": 29,
+    "picksC": 16,
+    "departsC": 2,
+    "searchesC": 2,
+    "dosesDepositedC": 0,
+    "conversionT": 1,
+    "conversionC": 0.125,
+    "fatePicksT": 3,
+    "fatesT": 3,
+    "unresolvedT": 0,
+    "byGate": {
+      "departed": 3
+    },
+    "alignProtectedT": 2,
+    "retriesT": 0,
+    "deferVoicesT": 0,
+    "medicineCuresT": 0,
+    "medicineCuresC": 0,
+    "abilityCuresT": 58,
+    "abilityCuresC": 49,
+    "searcherDeathsT": 0,
+    "searcherDeathsC": 0,
+    "lootMedDosesSearchedT": 0,
+    "sickPersonDaysT": 275,
+    "sickPersonDaysC": 255
+  },
+  "bars": {
+    "searches": true,
+    "conversion": true,
+    "instrumentation": true,
+    "honesty": true,
+    "guardrails": true,
+    "validity": true,
+    "primary": true
+  },
+  "verdict": "GO CONVERSION / SUBSTRATE-MISSING (cabinet scale)",
+  "wall": {
+    "control": {
+      "seeds": 8,
+      "national": 5,
+      "tableSat": 6,
+      "tableFull": 0,
+      "tableLesser": 6,
+      "wins": 6,
+      "wave4Unlock": 7,
+      "wave5Unlock": 2,
+      "wave5Faced": 2,
+      "wave5FacedOrWonEarly": 6,
+      "medianSurvival": 90,
+      "lost": 2,
+      "peopleDeaths": 64,
+      "sicknessDeaths": 7,
+      "subsistenceDeaths": 11
+    },
+    "treatment": {
+      "seeds": 8,
+      "national": 4,
+      "tableSat": 6,
+      "tableFull": 0,
+      "tableLesser": 6,
+      "wins": 6,
+      "wave4Unlock": 7,
+      "wave5Unlock": 2,
+      "wave5Faced": 2,
+      "wave5FacedOrWonEarly": 6,
+      "medianSurvival": 90,
+      "lost": 2,
+      "peopleDeaths": 60,
+      "sicknessDeaths": 8,
+      "subsistenceDeaths": 10
+    }
+  },
+  "validityBad": [],
+  "honestyBad": [],
+  "perSeed": {
+    "control": [
+      {
+        "seed": 253107,
+        "sickPersonDays": 20,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 15,
+          "food poisoning (raw)": 4
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 9,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "events": [
+          {
+            "ev": "pick",
+            "day": 15,
+            "vid": "gen_nktmxor",
+            "x": 5,
+            "y": 3,
+            "knownDay": 13,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 16,
+            "vid": "ivy_wang",
+            "x": 5,
+            "y": 3,
+            "knownDay": 3,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 34,
+            "vid": "ava_garcia",
+            "x": 5,
+            "y": 3,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 41,
+            "vid": "leo_martin",
+            "x": 5,
+            "y": 3,
+            "knownDay": 2,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 66,
+            "vid": "ava_garcia",
+            "x": 5,
+            "y": 3,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 67,
+            "vid": "rosa_mendez",
+            "x": 5,
+            "y": 3,
+            "knownDay": 66,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 67,
+            "vid": "ivy_wang",
+            "x": 5,
+            "y": 3,
+            "knownDay": 3,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 70,
+            "vid": "leo_martin",
+            "x": 5,
+            "y": 3,
+            "knownDay": 2,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 70,
+            "vid": "ivy_wang",
+            "x": 5,
+            "y": 3,
+            "knownDay": 3,
+            "sickN": 1
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 11,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253109,
+        "sickPersonDays": 27,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 12,
+          "radiation sickness": 13,
+          "wound fever": 1
+        },
+        "stats": {
+          "notices": 6,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 1,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "events": [
+          {
+            "ev": "pick",
+            "day": 9,
+            "vid": "gen_tyiilvw",
+            "x": 3,
+            "y": 3,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 9,
+            "vid": "gen_tyiilvw",
+            "x": 3,
+            "y": 3,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 9,
+            "vid": "gen_tyiilvw",
+            "name": "Paisley",
+            "x": 3,
+            "y": 3,
+            "knownDay": 6,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "return-empty",
+            "day": 10,
+            "vid": "gen_tyiilvw",
+            "name": "Paisley",
+            "x": 3,
+            "y": 3
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 17,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 9,
+            "line": "Paisley heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 10,
+            "line": "🩹 Paisley is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          }
+        ]
+      },
+      {
+        "seed": 253124,
+        "sickPersonDays": 15,
+        "sickNames": {
+          "bad belly": 6,
+          "tick fever": 9
+        },
+        "stats": {
+          "notices": 1,
+          "picks": 0,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 6,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253172,
+        "sickPersonDays": 42,
+        "sickNames": {
+          "bad belly": 3,
+          "tick fever": 31,
+          "food poisoning (raw)": 3,
+          "wound fever": 5
+        },
+        "stats": null,
+        "depart": null,
+        "unresolved": [],
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 13,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253175,
+        "sickPersonDays": 16,
+        "sickNames": {
+          "bad belly": 3,
+          "tick fever": 3,
+          "wound fever": 10
+        },
+        "stats": {
+          "notices": 1,
+          "picks": 0,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 0,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253187,
+        "sickPersonDays": 50,
+        "sickNames": {
+          "tick fever": 23,
+          "wound fever": 27
+        },
+        "stats": {
+          "notices": 9,
+          "picks": 6,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 1,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "events": [
+          {
+            "ev": "pick",
+            "day": 5,
+            "vid": "gen_apuxf4w",
+            "x": 5,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 6,
+            "vid": "giulia_bianchi",
+            "x": 5,
+            "y": 3,
+            "knownDay": 3,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 14,
+            "vid": "dmitri_sokolov",
+            "x": 5,
+            "y": 3,
+            "knownDay": 12,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 35,
+            "vid": "gen_apuxf4w",
+            "x": 5,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 37,
+            "vid": "gen_apuxf4w",
+            "x": 5,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 37,
+            "vid": "dmitri_sokolov",
+            "x": 5,
+            "y": 3,
+            "knownDay": 12,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 37,
+            "vid": "dmitri_sokolov",
+            "x": 5,
+            "y": 3,
+            "knownDay": 12
+          },
+          {
+            "ev": "search",
+            "day": 37,
+            "vid": "dmitri_sokolov",
+            "name": "Dmitri",
+            "x": 5,
+            "y": 3,
+            "knownDay": 12,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "return-empty",
+            "day": 38,
+            "vid": "dmitri_sokolov",
+            "name": "Dmitri",
+            "x": 5,
+            "y": 3
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 0,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 37,
+            "line": "Dmitri heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 38,
+            "line": "🩹 Dmitri is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          }
+        ]
+      },
+      {
+        "seed": 253192,
+        "sickPersonDays": 19,
+        "sickNames": {
+          "bad belly": 2,
+          "tick fever": 17
+        },
+        "stats": {
+          "notices": 4,
+          "picks": 0,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253193,
+        "sickPersonDays": 66,
+        "sickNames": {
+          "tick fever": 42,
+          "wound fever": 24
+        },
+        "stats": null,
+        "depart": null,
+        "unresolved": [],
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": []
+      }
+    ],
+    "treatment": [
+      {
+        "seed": 253107,
+        "sickPersonDays": 31,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 27,
+          "food poisoning (raw)": 3
+        },
+        "stats": {
+          "notices": 6,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 1,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 15,
+              "vid": "gen_nktmxor",
+              "name": "Esperanza",
+              "x": 5,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "events": [
+          {
+            "ev": "pick",
+            "day": 15,
+            "vid": "gen_nktmxor",
+            "x": 5,
+            "y": 3,
+            "knownDay": 13,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 15,
+            "vid": "gen_nktmxor",
+            "x": 5,
+            "y": 3,
+            "knownDay": 13
+          },
+          {
+            "ev": "search",
+            "day": 15,
+            "vid": "gen_nktmxor",
+            "name": "Esperanza",
+            "x": 5,
+            "y": 3,
+            "knownDay": 13,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "return-empty",
+            "day": 16,
+            "vid": "gen_nktmxor",
+            "name": "Esperanza",
+            "x": 5,
+            "y": 3
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 18,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 15,
+            "line": "Esperanza heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 16,
+            "line": "🩹 Esperanza is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          }
+        ]
+      },
+      {
+        "seed": 253109,
+        "sickPersonDays": 27,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 12,
+          "radiation sickness": 13,
+          "wound fever": 1
+        },
+        "stats": {
+          "notices": 6,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 1,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 9,
+              "vid": "gen_tyiilvw",
+              "name": "Paisley",
+              "x": 3,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "events": [
+          {
+            "ev": "pick",
+            "day": 9,
+            "vid": "gen_tyiilvw",
+            "x": 3,
+            "y": 3,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 9,
+            "vid": "gen_tyiilvw",
+            "x": 3,
+            "y": 3,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 9,
+            "vid": "gen_tyiilvw",
+            "name": "Paisley",
+            "x": 3,
+            "y": 3,
+            "knownDay": 6,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "return-empty",
+            "day": 10,
+            "vid": "gen_tyiilvw",
+            "name": "Paisley",
+            "x": 3,
+            "y": 3
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 17,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 9,
+            "line": "Paisley heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 10,
+            "line": "🩹 Paisley is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          }
+        ]
+      },
+      {
+        "seed": 253124,
+        "sickPersonDays": 15,
+        "sickNames": {
+          "bad belly": 6,
+          "tick fever": 9
+        },
+        "stats": {
+          "notices": 1,
+          "picks": 0,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 6,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253172,
+        "sickPersonDays": 42,
+        "sickNames": {
+          "bad belly": 3,
+          "tick fever": 31,
+          "food poisoning (raw)": 3,
+          "wound fever": 5
+        },
+        "stats": null,
+        "depart": null,
+        "unresolved": [],
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 13,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253175,
+        "sickPersonDays": 16,
+        "sickNames": {
+          "bad belly": 3,
+          "tick fever": 3,
+          "wound fever": 10
+        },
+        "stats": {
+          "notices": 1,
+          "picks": 0,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 0,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253187,
+        "sickPersonDays": 59,
+        "sickNames": {
+          "tick fever": 34,
+          "wound fever": 20,
+          "food poisoning (raw)": 5
+        },
+        "stats": {
+          "notices": 10,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 1,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 5,
+              "vid": "gen_apuxf4w",
+              "name": "Fiona",
+              "x": 5,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "events": [
+          {
+            "ev": "pick",
+            "day": 5,
+            "vid": "gen_apuxf4w",
+            "x": 5,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 5,
+            "vid": "gen_apuxf4w",
+            "x": 5,
+            "y": 3,
+            "knownDay": 1
+          },
+          {
+            "ev": "search",
+            "day": 5,
+            "vid": "gen_apuxf4w",
+            "name": "Fiona",
+            "x": 5,
+            "y": 3,
+            "knownDay": 1,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "return-empty",
+            "day": 6,
+            "vid": "gen_apuxf4w",
+            "name": "Fiona",
+            "x": 5,
+            "y": 3
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 2,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 5,
+            "line": "Fiona heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 6,
+            "line": "🩹 Fiona is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          }
+        ]
+      },
+      {
+        "seed": 253192,
+        "sickPersonDays": 19,
+        "sickNames": {
+          "bad belly": 2,
+          "tick fever": 17
+        },
+        "stats": {
+          "notices": 4,
+          "picks": 0,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253193,
+        "sickPersonDays": 66,
+        "sickNames": {
+          "tick fever": 42,
+          "wound fever": 24
+        },
+        "stats": null,
+        "depart": null,
+        "unresolved": [],
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 0
+        },
+        "searcherDeaths": 0,
+        "supplyLines": []
+      }
+    ]
+  }
+}

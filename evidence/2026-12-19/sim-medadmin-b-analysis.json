@@ -1,0 +1,1396 @@
+{
+  "seeds": [
+    253107,
+    253109,
+    253124,
+    253172,
+    253175,
+    253187,
+    253192,
+    253193
+  ],
+  "pooled": {
+    "noticesT": 27,
+    "picksT": 3,
+    "departsT": 3,
+    "searchesT": 3,
+    "searchSeedsT": 3,
+    "emptySearchesT": 1,
+    "bottlesFoundT": 2,
+    "dosesFoundT": 6,
+    "dosesDepositedT": 6,
+    "noticesC": 30,
+    "picksC": 3,
+    "departsC": 3,
+    "searchesC": 3,
+    "dosesDepositedC": 6,
+    "conversionT": 1,
+    "conversionC": 1,
+    "fatePicksT": 3,
+    "fatesT": 3,
+    "unresolvedT": 0,
+    "byGate": {
+      "departed": 3
+    },
+    "alignProtectedT": 2,
+    "retriesT": 0,
+    "deferVoicesT": 0,
+    "medicineCuresT": 3,
+    "medicineCuresC": 0,
+    "abilityCuresT": 57,
+    "abilityCuresC": 57,
+    "searcherDeathsT": 0,
+    "searcherDeathsC": 0,
+    "lootMedDosesSearchedT": 6,
+    "sickPersonDaysT": 266,
+    "sickPersonDaysC": 331,
+    "censusBottlesT": 7,
+    "censusBottlesC": 7,
+    "censusDosesT": 21,
+    "censusDosesC": 21,
+    "censusSeedsT": 6,
+    "depositSeedsT": 2,
+    "administrationsT": 3,
+    "administrationsC": 0,
+    "adminCuresT": 3,
+    "adminEasesT": 0,
+    "adminSeedsT": 1,
+    "stashMatchPDT": 17,
+    "stashMatchCurePDT": 0,
+    "stashMatchPDC": 109,
+    "dosesPerSearchT": 2
+  },
+  "bars": {
+    "administrations": true,
+    "medicineCures": true,
+    "substrate": true,
+    "instrumentation": true,
+    "honesty": true,
+    "guardrails": false,
+    "validity": true,
+    "primary": true
+  },
+  "verdict": "NO-GO GUARDRAIL",
+  "wall": {
+    "control": {
+      "seeds": 8,
+      "national": 4,
+      "tableSat": 7,
+      "tableFull": 0,
+      "tableLesser": 7,
+      "wins": 7,
+      "wave4Unlock": 7,
+      "wave5Unlock": 2,
+      "wave5Faced": 2,
+      "wave5FacedOrWonEarly": 7,
+      "medianSurvival": 90,
+      "lost": 1,
+      "peopleDeaths": 51,
+      "sicknessDeaths": 5,
+      "subsistenceDeaths": 9
+    },
+    "treatment": {
+      "seeds": 8,
+      "national": 3,
+      "tableSat": 6,
+      "tableFull": 0,
+      "tableLesser": 6,
+      "wins": 6,
+      "wave4Unlock": 7,
+      "wave5Unlock": 2,
+      "wave5Faced": 2,
+      "wave5FacedOrWonEarly": 6,
+      "medianSurvival": 90,
+      "lost": 2,
+      "peopleDeaths": 57,
+      "sicknessDeaths": 5,
+      "subsistenceDeaths": 10
+    }
+  },
+  "validityBad": [],
+  "honestyBad": [],
+  "perSeed": {
+    "control": [
+      {
+        "seed": 253107,
+        "sickPersonDays": 31,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 27,
+          "food poisoning (raw)": 3
+        },
+        "stats": {
+          "notices": 6,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 1,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 15,
+              "vid": "gen_nktmxor",
+              "name": "Esperanza",
+              "x": 5,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 5,
+          "y": 3,
+          "bottles": 0,
+          "doses": 0,
+          "kinds": [],
+          "loot": [
+            "memory_lantern",
+            "trail_rations_pouch",
+            "trail_rations_pouch"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 15,
+            "vid": "gen_nktmxor",
+            "x": 5,
+            "y": 3,
+            "knownDay": 13,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 15,
+            "vid": "gen_nktmxor",
+            "x": 5,
+            "y": 3,
+            "knownDay": 13
+          },
+          {
+            "ev": "search",
+            "day": 15,
+            "vid": "gen_nktmxor",
+            "name": "Esperanza",
+            "x": 5,
+            "y": 3,
+            "knownDay": 13,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "return-empty",
+            "day": 16,
+            "vid": "gen_nktmxor",
+            "name": "Esperanza",
+            "x": 5,
+            "y": 3
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 18,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 72,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 15,
+            "line": "Esperanza heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 16,
+            "line": "🩹 Esperanza is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          }
+        ]
+      },
+      {
+        "seed": 253109,
+        "sickPersonDays": 15,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 11,
+          "radiation sickness": 2,
+          "food poisoning (raw)": 1
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antiparasitic": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 9,
+              "vid": "gen_tyiilvw",
+              "name": "Paisley",
+              "x": 3,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antiparasitic"
+          ],
+          "loot": [
+            "jar_peaches",
+            "trail_rations_pouch",
+            "memory_lantern",
+            "trail_rations_pouch",
+            "can_corn",
+            "trail_rations_pouch",
+            "oath_ring",
+            "can_beans",
+            "med_antiparasitic"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 9,
+            "vid": "gen_tyiilvw",
+            "x": 3,
+            "y": 3,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 9,
+            "vid": "gen_tyiilvw",
+            "x": 3,
+            "y": 3,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 9,
+            "vid": "gen_tyiilvw",
+            "name": "Paisley",
+            "x": 3,
+            "y": 3,
+            "knownDay": 6,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antiparasitic",
+                "medType": "antiparasitic",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 10,
+            "vid": "gen_tyiilvw",
+            "name": "Paisley",
+            "doses": 3,
+            "kinds": [
+              "antiparasitic"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 18,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 3,
+        "dutyDays": 87,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 9,
+            "line": "Paisley heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 10,
+            "line": "🩹 Paisley is back from the ruin with Antiparasitic (mebendazole) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 253124,
+        "sickPersonDays": 15,
+        "sickNames": {
+          "bad belly": 6,
+          "tick fever": 9
+        },
+        "stats": {
+          "notices": 1,
+          "picks": 0,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "census": {
+          "x": 6,
+          "y": 4,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "memory_lantern",
+            "can_beans",
+            "leather_jacket",
+            "med_antibiotics"
+          ]
+        },
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 6,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 86,
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253172,
+        "sickPersonDays": 42,
+        "sickNames": {
+          "bad belly": 3,
+          "tick fever": 31,
+          "food poisoning (raw)": 3,
+          "wound fever": 5
+        },
+        "stats": null,
+        "depart": null,
+        "unresolved": [],
+        "census": {
+          "x": 2,
+          "y": 5,
+          "bottles": 0,
+          "doses": 0,
+          "kinds": [],
+          "loot": [
+            "futures_ledger",
+            "leather_jacket",
+            "trail_rations_pouch",
+            "memory_lantern",
+            "jar_peaches"
+          ]
+        },
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 13,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 84,
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253175,
+        "sickPersonDays": 16,
+        "sickNames": {
+          "bad belly": 3,
+          "tick fever": 3,
+          "wound fever": 10
+        },
+        "stats": {
+          "notices": 1,
+          "picks": 0,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "census": {
+          "x": 6,
+          "y": 4,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "futures_ledger",
+            "oath_ring",
+            "trail_rations_pouch",
+            "futures_ledger",
+            "med_antibiotics"
+          ]
+        },
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 0,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 0,
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253187,
+        "sickPersonDays": 127,
+        "sickNames": {
+          "tick fever": 78,
+          "food poisoning (raw)": 2,
+          "wound fever": 33,
+          "radiation sickness": 14
+        },
+        "stats": {
+          "notices": 10,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 5,
+              "vid": "gen_apuxf4w",
+              "name": "Fiona",
+              "x": 5,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 5,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "can_corn",
+            "futures_ledger",
+            "oath_ring",
+            "can_beans",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 5,
+            "vid": "gen_apuxf4w",
+            "x": 5,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 5,
+            "vid": "gen_apuxf4w",
+            "x": 5,
+            "y": 3,
+            "knownDay": 1
+          },
+          {
+            "ev": "search",
+            "day": 5,
+            "vid": "gen_apuxf4w",
+            "name": "Fiona",
+            "x": 5,
+            "y": 3,
+            "knownDay": 1,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 6,
+            "vid": "gen_apuxf4w",
+            "name": "Fiona",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 0,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 109,
+        "stashMatchCurePD": 33,
+        "endStashDoses": 3,
+        "dutyDays": 0,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 5,
+            "line": "Fiona heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 6,
+            "line": "🩹 Fiona is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 253192,
+        "sickPersonDays": 19,
+        "sickNames": {
+          "bad belly": 2,
+          "tick fever": 17
+        },
+        "stats": {
+          "notices": 4,
+          "picks": 0,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "census": {
+          "x": 6,
+          "y": 3,
+          "bottles": 2,
+          "doses": 6,
+          "kinds": [
+            "antibiotics",
+            "antiparasitic"
+          ],
+          "loot": [
+            "machete",
+            "jar_peaches",
+            "oath_ring",
+            "med_antibiotics",
+            "med_antiparasitic"
+          ]
+        },
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 85,
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253193,
+        "sickPersonDays": 66,
+        "sickNames": {
+          "tick fever": 42,
+          "wound fever": 24
+        },
+        "stats": null,
+        "depart": null,
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 6,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antiparasitic"
+          ],
+          "loot": [
+            "leather_jacket",
+            "oath_ring",
+            "can_soup",
+            "memory_lantern",
+            "med_antiparasitic"
+          ]
+        },
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 51,
+        "searcherDeaths": 0,
+        "supplyLines": []
+      }
+    ],
+    "treatment": [
+      {
+        "seed": 253107,
+        "sickPersonDays": 31,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 27,
+          "food poisoning (raw)": 3
+        },
+        "stats": {
+          "notices": 6,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 1,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 15,
+              "vid": "gen_nktmxor",
+              "name": "Esperanza",
+              "x": 5,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 5,
+          "y": 3,
+          "bottles": 0,
+          "doses": 0,
+          "kinds": [],
+          "loot": [
+            "memory_lantern",
+            "trail_rations_pouch",
+            "trail_rations_pouch"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 15,
+            "vid": "gen_nktmxor",
+            "x": 5,
+            "y": 3,
+            "knownDay": 13,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 15,
+            "vid": "gen_nktmxor",
+            "x": 5,
+            "y": 3,
+            "knownDay": 13
+          },
+          {
+            "ev": "search",
+            "day": 15,
+            "vid": "gen_nktmxor",
+            "name": "Esperanza",
+            "x": 5,
+            "y": 3,
+            "knownDay": 13,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "return-empty",
+            "day": 16,
+            "vid": "gen_nktmxor",
+            "name": "Esperanza",
+            "x": 5,
+            "y": 3
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 18,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 72,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 15,
+            "line": "Esperanza heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 16,
+            "line": "🩹 Esperanza is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          }
+        ]
+      },
+      {
+        "seed": 253109,
+        "sickPersonDays": 15,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 11,
+          "radiation sickness": 2,
+          "food poisoning (raw)": 1
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antiparasitic": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 9,
+              "vid": "gen_tyiilvw",
+              "name": "Paisley",
+              "x": 3,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antiparasitic"
+          ],
+          "loot": [
+            "jar_peaches",
+            "trail_rations_pouch",
+            "memory_lantern",
+            "trail_rations_pouch",
+            "can_corn",
+            "trail_rations_pouch",
+            "oath_ring",
+            "can_beans",
+            "med_antiparasitic"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 9,
+            "vid": "gen_tyiilvw",
+            "x": 3,
+            "y": 3,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 9,
+            "vid": "gen_tyiilvw",
+            "x": 3,
+            "y": 3,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 9,
+            "vid": "gen_tyiilvw",
+            "name": "Paisley",
+            "x": 3,
+            "y": 3,
+            "knownDay": 6,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antiparasitic",
+                "medType": "antiparasitic",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 10,
+            "vid": "gen_tyiilvw",
+            "name": "Paisley",
+            "doses": 3,
+            "kinds": [
+              "antiparasitic"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 18,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 3,
+        "dutyDays": 87,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 9,
+            "line": "Paisley heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 10,
+            "line": "🩹 Paisley is back from the ruin with Antiparasitic (mebendazole) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 253124,
+        "sickPersonDays": 15,
+        "sickNames": {
+          "bad belly": 6,
+          "tick fever": 9
+        },
+        "stats": {
+          "notices": 1,
+          "picks": 0,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "census": {
+          "x": 6,
+          "y": 4,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "memory_lantern",
+            "can_beans",
+            "leather_jacket",
+            "med_antibiotics"
+          ]
+        },
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 6,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 86,
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253172,
+        "sickPersonDays": 42,
+        "sickNames": {
+          "bad belly": 3,
+          "tick fever": 31,
+          "food poisoning (raw)": 3,
+          "wound fever": 5
+        },
+        "stats": null,
+        "depart": null,
+        "unresolved": [],
+        "census": {
+          "x": 2,
+          "y": 5,
+          "bottles": 0,
+          "doses": 0,
+          "kinds": [],
+          "loot": [
+            "futures_ledger",
+            "leather_jacket",
+            "trail_rations_pouch",
+            "memory_lantern",
+            "jar_peaches"
+          ]
+        },
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 13,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 84,
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253175,
+        "sickPersonDays": 16,
+        "sickNames": {
+          "bad belly": 3,
+          "tick fever": 3,
+          "wound fever": 10
+        },
+        "stats": {
+          "notices": 1,
+          "picks": 0,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "census": {
+          "x": 6,
+          "y": 4,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "futures_ledger",
+            "oath_ring",
+            "trail_rations_pouch",
+            "futures_ledger",
+            "med_antibiotics"
+          ]
+        },
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 0,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 0,
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253187,
+        "sickPersonDays": 62,
+        "sickNames": {
+          "tick fever": 24,
+          "food poisoning (raw)": 5,
+          "wound fever": 33
+        },
+        "stats": {
+          "notices": 7,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 5,
+              "vid": "gen_apuxf4w",
+              "name": "Fiona",
+              "x": 5,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 5,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "can_corn",
+            "futures_ledger",
+            "oath_ring",
+            "can_beans",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 5,
+            "vid": "gen_apuxf4w",
+            "x": 5,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 5,
+            "vid": "gen_apuxf4w",
+            "x": 5,
+            "y": 3,
+            "knownDay": 1
+          },
+          {
+            "ev": "search",
+            "day": 5,
+            "vid": "gen_apuxf4w",
+            "name": "Fiona",
+            "x": 5,
+            "y": 3,
+            "knownDay": 1,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 6,
+            "vid": "gen_apuxf4w",
+            "name": "Fiona",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 0,
+          "medicine": 3
+        },
+        "medAdminStats": {
+          "administrations": 3,
+          "cures": 3,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 3
+          },
+          "byAdminTier": {
+            "folk": 3
+          },
+          "events": [
+            {
+              "day": 21,
+              "admin": "gen_v2twqm3",
+              "tier": "folk",
+              "patient": "gen_9btdx35",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 24,
+              "admin": "gen_v2twqm3",
+              "tier": "folk",
+              "patient": "gen_9btdx35",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 25,
+              "admin": "gen_v2twqm3",
+              "tier": "folk",
+              "patient": "gen_9btdx35",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 17,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 0,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 5,
+            "line": "Fiona heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 6,
+            "line": "🩹 Fiona is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 21,
+            "line": "Blanca reads the label twice, then gives Sophia the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Sophia is going to make it.)"
+          },
+          {
+            "day": 24,
+            "line": "Blanca reads the label twice, then gives Sophia the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Sophia is going to make it.)"
+          },
+          {
+            "day": 25,
+            "line": "Blanca reads the label twice, then gives Sophia the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Sophia is going to make it.)"
+          }
+        ]
+      },
+      {
+        "seed": 253192,
+        "sickPersonDays": 19,
+        "sickNames": {
+          "bad belly": 2,
+          "tick fever": 17
+        },
+        "stats": {
+          "notices": 4,
+          "picks": 0,
+          "departs": 0,
+          "searches": 0,
+          "emptySearches": 0,
+          "bottlesFound": 0,
+          "dosesFound": 0,
+          "deposits": 0,
+          "dosesDeposited": 0,
+          "byKind": {}
+        },
+        "depart": null,
+        "unresolved": [],
+        "census": {
+          "x": 6,
+          "y": 3,
+          "bottles": 2,
+          "doses": 6,
+          "kinds": [
+            "antibiotics",
+            "antiparasitic"
+          ],
+          "loot": [
+            "machete",
+            "jar_peaches",
+            "oath_ring",
+            "med_antibiotics",
+            "med_antiparasitic"
+          ]
+        },
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 85,
+        "searcherDeaths": 0,
+        "supplyLines": []
+      },
+      {
+        "seed": 253193,
+        "sickPersonDays": 66,
+        "sickNames": {
+          "tick fever": 42,
+          "wound fever": 24
+        },
+        "stats": null,
+        "depart": null,
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 6,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antiparasitic"
+          ],
+          "loot": [
+            "leather_jacket",
+            "oath_ring",
+            "can_soup",
+            "memory_lantern",
+            "med_antiparasitic"
+          ]
+        },
+        "events": [],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 0,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 51,
+        "searcherDeaths": 0,
+        "supplyLines": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+{
+ "seed": 288101,
+ "arm": "B",
+ "march": true,
+ "musterHold": "sitting",
+ "rows": [
+  {
+   "day": 70,
+   "titan": "herald",
+   "stage": 2,
+   "lair": [
+    4,
+    4
+   ],
+   "from": [
+    4,
+    4
+   ],
+   "arrived": true,
+   "onTile": true,
+   "pending": false,
+   "held": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 70,
+   "titan": "herald",
+   "stage": 2,
+   "lair": [
+    3,
+    5
+   ],
+   "from": [
+    3,
+    4
+   ],
+   "arrived": true,
+   "onTile": false,
+   "pending": false,
+   "held": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 71,
+   "titan": "herald",
+   "stage": 2,
+   "lair": [
+    4,
+    4
+   ],
+   "from": [
+    3,
+    4
+   ],
+   "arrived": true,
+   "onTile": false,
+   "pending": false,
+   "held": null,
+   "ta": false,
+   "ts": false
+  }
+ ],
+ "titanEnd": {
+  "omens": {
+   "herald": {
+    "stage": 2,
+    "day": 49,
+    "warned": {}
+   }
+  },
+  "musters": {
+   "herald": null
+  },
+  "slain": {
+   "herald": true
+  },
+  "outcomes": [
+   {
+    "titan": "herald",
+    "day": 72,
+    "outcome": "slain",
+    "detail": {
+     "blades": 12
+    },
+    "endDay": 72,
+    "result": "won"
+   }
+  ]
+ }
+}

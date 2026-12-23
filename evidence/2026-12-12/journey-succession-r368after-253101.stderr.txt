@@ -1,0 +1,39 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Avery","t":100},{"id":"Nino","t":96},{"id":"James","t":93},{"id":"Nikolai","t":91}], roster=9
+INH readable=true scripted=true deadItems=10 distinct=10 transferred=1 vanished=4 keptPlants=29 inheritedPlants=1 keptSkills=7 inheritedSkills=15 succTrustPre=100 succTrustPost=62
+PARITY readable=true equal=true inherited=[] pre=["iron_stomach","green_thumb"] post=["iron_stomach","green_thumb"]
+DEATH d41 (the expedition, scripted): Pasquale -> Avery | passed=true lin=true mo=true trust=62 vouchers=6
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=6 vanished=4 of 10 distinct dead-bearer items
+  CONVO d+3 with James (refused=false)
+  CONVO d+3 with Hannah (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  BOND-CONVO d+3 with Thanapol (depth=3 v=100 refused=false)
+  CONVO d+7 with James (refused=false)
+  CONVO d+7 with Thanapol (refused=false)
+  CONVO d+14 with James (refused=false)
+  CONVO d+14 with Thanapol (refused=false)
+  NEWCOMER-PROBE d+27 with Ketut (arrived d+27, trust=40 refused=false)
+  CONVO d+30 with Thanapol (refused=false)
+  CONVO d+30 with Nino (refused=false)
+  CONVO d+45 with Thanapol (refused=false)
+  CONVO d+45 with Nino (refused=false)
+  CONVO d+53 with Thanapol (refused=false)
+  CONVO d+53 with Nino (refused=false)
+
+FUNERAL: deathBeat=5 recover=1 vouch=1 (eligible=6) echo=3 organicBurial={"respects":false,"bury":false} halfRation=11
+
+MEAL-GATE: audited=55 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=55 signals={"levelUp":true,"systemVoice":75,"offerLines":48,"codexPlantsDelta":12,"codexSkillsDelta":10,"codexAbilitiesDelta":13,"xpDelta":289,"any":true} pantry 24540->13042
+TRUST-DIALS: office 62->91 (+29, climb) | villageMean 85.9->77 (-8.9, fall) | ge60 6->6 | movers>=5: [{"id":"Thanapol","from":56,"to":93,"delta":37},{"id":"Tariq","from":73,"to":91,"delta":18},{"id":"Nino","from":96,"to":91,"delta":-5}]
+DEED-LEDGER: calls=49 summary={"teachPlant":{"calls":24,"ok":24,"deltaSum":0,"deltaN":24,"positive":0,"meanDelta":0},"giveFood":{"calls":12,"ok":12,"deltaSum":25,"deltaN":12,"positive":10,"meanDelta":2.08},"donateToPantry":{"calls":13,"ok":13,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=1 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=3 (convo=3, say=0)) m4=true m5=manual | endDay=96 alive=8 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=55
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30) t2=true(deedCalls=49) trustVerdict={"readable":true,"officeMantle":62,"officeLast":91,"officeDelta":29,"officeClass":"climb","villageMantle":85.9,"villageLast":77,"villageDelta":-8.9,"villageClass":"fall","villageGe60Mantle":6,"villageGe60Last":6,"movers":[{"id":"Thanapol","from":56,"to":93,"delta":37},{"id":"Tariq","from":73,"to":91,"delta":18},{"id":"Nino","from":96,"to":91,"delta":-5}]}
+E6/CALLCHECK: e6={"callMoves":11,"withCensus":11,"chainHandoffs":1,"trustMoves":10} callCheck={"dailyMoveDays":11,"callMoveDays":10,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=4 (v2=4, excludedLoot=0))
+E7/R47: e7={"trustMoves":10,"soloOffice":4,"soloOfficeDeltas":[1,2,1,1],"soloBearerDeltaExact":[1,2,1,1],"singleMoverBearer":2,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":3,"both":7,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":3,"v2":4,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":1,"known":1,"unknown":0} e3={"dailyDays":56,"moves":11}

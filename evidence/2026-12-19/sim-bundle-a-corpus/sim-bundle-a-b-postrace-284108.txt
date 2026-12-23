@@ -1,0 +1,8 @@
+d35 eval village_spl_20_82989 at=(4,4) target=(5,4) dist=1
+d35 study village_spl_20_82989 at=(4,4) target=(5,4) dist=1
+d37 eval village_spl_20_82989 at=(4,4) target=(5,4) dist=1
+d37 study village_spl_20_82989 at=(4,4) target=(5,4) dist=1
+d39 eval village_spl_31_66419 at=(4,4) target=(8,5) dist=5
+d39 walk village_spl_31_66419 at=(4,4) target=(8,5) dist=5 after=(7,4) dist2=2
+d40 eval village_spl_31_66419 at=(7,4) target=(8,5) dist=2
+d40 drop village_spl_31_66419 at=(7,4) target=(undefined,undefined) dist=undefined reason=linked

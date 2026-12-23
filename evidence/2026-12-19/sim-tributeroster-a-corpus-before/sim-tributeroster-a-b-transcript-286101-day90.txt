@@ -1,0 +1,16 @@
+(pre-talk seed: none; takenWantDay=88; convoCount=48)
+=== seed 286101 day 90 — conversation with Lena (gen_p1pf7zy) ===
+occupation=exterminator temperament=stoic trust=89 dead=false
+want: curious (stage 1)
+open thread: want fromSeed=false
+picker: control
+
+THEM: "When's the last time you really laughed?"
+(turn0 choices: ans:q_laugh_memory:a_tell, ans:q_laugh_memory:a_vague, ans:q_laugh_memory:honest_pass, leave, silence)
+YOU: [ans:q_laugh_memory:a_tell] "Recently — someone tripped over nothing and we all lost it. It felt like stealing."
+THEM: "Stealing joy. I like that. We should steal more of it."
+YOU: [goon] "I'm listening."
+THEM: "Three days ago. Someone dropped a whole basket of tubers and we just stood there laughing. It wasn't even funny. It was the standing there."
+YOU: (leave)
+pre-close: want curious stage 2 thread want
+(gossip picks this sitting: 0)

@@ -1,0 +1,9529 @@
+{
+ "seed": 284108,
+ "arm": "sim-bundle-a-B",
+ "summary": {
+  "days": 90,
+  "everReady": {
+   "military_tribute": false,
+   "trade_charter": false,
+   "feast_embassy": false
+  },
+  "firstReadyDay": {
+   "military_tribute": null,
+   "trade_charter": null,
+   "feast_embassy": null
+  },
+  "blockedDeedDays": {
+   "military_tribute": 90,
+   "trade_charter": 90,
+   "feast_embassy": 90
+  },
+  "reasonDays": {
+   "veterans-short": 90,
+   "no-sealed-charter": 90,
+   "no-bundle-feast": 90
+  },
+  "peakLivingVeterans": 1,
+  "peakLadderStage": 3,
+  "peakScaleRank": "global",
+  "everCharteredLinks": 0,
+  "everFeastBundle": false,
+  "everDelivered": null,
+  "peakLivingVeteransLegacy": 2,
+  "scholarVeteranDays": 17,
+  "everReadyLegacy": {
+   "military_tribute": true
+  },
+  "firstReadyDayLegacy": {
+   "military_tribute": 90
+  },
+  "legacyReadyDays": 1,
+  "newReadyDays": 0,
+  "totalBlockedDeedDays": 270,
+  "bindingBlocker": "veterans-short",
+  "bindingBlockerShare": 0.333,
+  "bindingBlockerNamed": false,
+  "perDeedBlocker": {
+   "military_tribute": {
+    "blockedDays": 90,
+    "blocker": "veterans-short",
+    "share": 1,
+    "named": true
+   },
+   "trade_charter": {
+    "blockedDays": 90,
+    "blocker": "no-sealed-charter",
+    "share": 1,
+    "named": true
+   },
+   "feast_embassy": {
+    "blockedDays": 90,
+    "blocker": "no-bundle-feast",
+    "share": 1,
+    "named": true
+   }
+  }
+ },
+ "killTimeSamples": [
+  {
+   "day": 3,
+   "mid": "murkcap",
+   "by": "gen_e68uwwu",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 3,
+   "mid": "living_wire",
+   "by": "carlos_diaz",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 7,
+   "mid": "hushwolf",
+   "by": "gen_0yaucnl",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 11,
+   "mid": "hushwolf",
+   "by": "gen_heybfd4",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 11,
+   "mid": "sweeps_week",
+   "by": "gen_6hqby4k",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 11,
+   "mid": "living_wire",
+   "by": "gen_e68uwwu",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 11,
+   "mid": "anaconda_empress",
+   "by": "nathan_lee",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 11,
+   "mid": "murkcap",
+   "by": "dmitri_sokolov",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 12,
+   "mid": "sunback",
+   "by": "gen_e68uwwu",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 12,
+   "mid": "bulldozer",
+   "by": "gen_e68uwwu",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 13,
+   "mid": "union_rep",
+   "by": "gen_6hqby4k",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 14,
+   "mid": "moderator",
+   "by": "gen_e68uwwu",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 15,
+   "mid": "voice_mimic_radio",
+   "by": "pavel_dubinin",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 17,
+   "mid": "lockpick_raccoon",
+   "by": "gen_e68uwwu",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 17,
+   "mid": "hushwolf",
+   "by": "zoe_adams",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 18,
+   "mid": "memory_projector",
+   "by": "gen_e68uwwu",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 19,
+   "mid": "hushwolf",
+   "by": "gen_0yaucnl",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 19,
+   "mid": "understudy",
+   "by": "gen_6hqby4k",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 19,
+   "mid": "heckler",
+   "by": "gen_e68uwwu",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 19,
+   "mid": "nightlight_catfish",
+   "by": "nathan_lee",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 19,
+   "mid": "hushwolf",
+   "by": "pavel_dubinin",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 23,
+   "mid": "voice_mimic_radio",
+   "by": "gen_0yaucnl",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 24,
+   "mid": "voice_mimic_radio",
+   "by": "gen_0yaucnl",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 25,
+   "mid": "anaconda_empress",
+   "by": "dmitri_sokolov",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 32,
+   "mid": "spool",
+   "by": "gen_6hqby4k",
+   "w": 3,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 32,
+   "mid": "moderator",
+   "by": "gen_e68uwwu",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 32,
+   "mid": "anaconda_empress",
+   "by": "nathan_lee",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 32,
+   "mid": "focus_group",
+   "by": "elif_demir",
+   "w": 3,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 33,
+   "mid": "spool",
+   "by": "zoe_adams",
+   "w": 3,
+   "via": "companion",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 34,
+   "mid": "white_noise_heron",
+   "by": "elif_demir",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 34,
+   "mid": "review_drone",
+   "by": "gen_6hqby4k",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 35,
+   "mid": "landlord",
+   "by": "elif_demir",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 36,
+   "mid": "nevermore",
+   "by": "gen_6hqby4k",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 36,
+   "mid": "dustboar",
+   "by": "elif_demir",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 36,
+   "mid": "redactor",
+   "by": "elif_demir",
+   "w": 3,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 37,
+   "mid": "bulldozer",
+   "by": "elif_demir",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 39,
+   "mid": "drumbelly_tanuki",
+   "by": "gen_pbm61bf",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 39,
+   "mid": "sanjun",
+   "by": "zoe_adams",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 40,
+   "mid": "redactor",
+   "by": "gen_e68uwwu",
+   "w": 3,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 40,
+   "mid": "hushwolf",
+   "by": "nathan_lee",
+   "w": 1,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 41,
+   "mid": "eater",
+   "by": "gen_6cinlz6",
+   "w": 4,
+   "via": "player",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 45,
+   "mid": "sunback",
+   "by": "elif_demir",
+   "w": 1,
+   "via": "companion",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 45,
+   "mid": "spool",
+   "by": "zoe_adams",
+   "w": 3,
+   "via": "companion",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 45,
+   "mid": "belltoad",
+   "by": "gen_6cinlz6",
+   "w": 1,
+   "via": "player",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 45,
+   "mid": "belltoad",
+   "by": "elif_demir",
+   "w": 1,
+   "via": "companion",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 45,
+   "mid": "belltoad",
+   "by": "gen_6hqby4k",
+   "w": 1,
+   "via": "companion",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 45,
+   "mid": "giant_mosquito",
+   "by": "gen_e68uwwu",
+   "w": 2,
+   "via": "contest",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 53,
+   "mid": "eater",
+   "by": "gen_6cinlz6",
+   "w": 4,
+   "via": "player",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 54,
+   "mid": "review_drone",
+   "by": "gen_e68uwwu",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 55,
+   "mid": "giant_mosquito",
+   "by": "gen_6cinlz6",
+   "w": 2,
+   "via": "player",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 55,
+   "mid": "glasswing",
+   "by": "elif_demir",
+   "w": 1,
+   "via": "contest",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 55,
+   "mid": "mirrormoth",
+   "by": "gen_6hqby4k",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_6cinlz6"
+  },
+  {
+   "day": 60,
+   "mid": "gallowdeer",
+   "by": "zoe_adams",
+   "w": 1,
+   "via": "companion",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 60,
+   "mid": "understudy",
+   "by": "zoe_adams",
+   "w": 2,
+   "via": "companion",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 60,
+   "mid": "landlord",
+   "by": "zoe_adams",
+   "w": 2,
+   "via": "companion",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 60,
+   "mid": "nightlight_catfish",
+   "by": "pavel_dubinin",
+   "w": 1,
+   "via": "contest",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 64,
+   "mid": "ducks_in_a_row",
+   "by": "elif_demir",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 64,
+   "mid": "voice_mimic_radio",
+   "by": "giulia_bianchi",
+   "w": 2,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 65,
+   "mid": "spool",
+   "by": "thabo_maseko",
+   "w": 3,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 67,
+   "mid": "terms_of_service",
+   "by": "elif_demir",
+   "w": 3,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 67,
+   "mid": "buffering",
+   "by": "thabo_maseko",
+   "w": 3,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 68,
+   "mid": "callback",
+   "by": "elif_demir",
+   "w": 3,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 70,
+   "mid": "cliffhanger",
+   "by": "giulia_bianchi",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 73,
+   "mid": "nightlight_catfish",
+   "by": "giulia_bianchi",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 74,
+   "mid": "sweeps_week",
+   "by": "gen_6hqby4k",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 0,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 75,
+   "mid": "herald",
+   "by": "village_1_p1",
+   "w": 4,
+   "via": "companion",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 1,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 76,
+   "mid": "murkcap",
+   "by": "gen_e68uwwu",
+   "w": 1,
+   "via": "player",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 1,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 79,
+   "mid": "nevermore",
+   "by": "dmitri_sokolov",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 1,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 79,
+   "mid": "bright_idea",
+   "by": "pavel_dubinin",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 1,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 79,
+   "mid": "ad_break",
+   "by": "aroha_ngata",
+   "w": 3,
+   "via": "wild",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 1,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 80,
+   "mid": "gallowdeer",
+   "by": "pavel_dubinin",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 1,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 83,
+   "mid": "review_drone",
+   "by": "gen_6hqby4k",
+   "w": 2,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 1,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 83,
+   "mid": "sunback",
+   "by": "elif_demir",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 1,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 85,
+   "mid": "sanjun",
+   "by": "elif_demir",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 1,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 86,
+   "mid": "callback",
+   "by": "aroha_ngata",
+   "w": 3,
+   "via": "aid-crisis",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 1,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 88,
+   "mid": "nightcourt",
+   "by": "dmitri_sokolov",
+   "w": 1,
+   "via": "agency",
+   "livingVeteransAtKill": 0,
+   "livingVeteransLegacyAtKill": 1,
+   "scholarIdAtKill": "gen_e68uwwu"
+  },
+  {
+   "day": 89,
+   "mid": "influencer",
+   "by": "dmitri_sokolov",
+   "w": 4,
+   "via": "agency",
+   "livingVeteransAtKill": 1,
+   "livingVeteransLegacyAtKill": 2,
+   "scholarIdAtKill": "gen_e68uwwu"
+  }
+ ],
+ "killTimeErrors": [],
+ "daily": [
+  {
+   "day": 2,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 0,
+    "stageName": "Unranked",
+    "counted": 8,
+    "nextThreshold": 12,
+    "shortfall": 4,
+    "tracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 5,
+     "talk": 0,
+     "explore": 0
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 5,
+     "talk": 0,
+     "explore": 0
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 43,
+     "craftXp": 66,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 9,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 0,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {},
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 2,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 0,
+    "stageName": "Unranked",
+    "counted": 8,
+    "nextThreshold": 12,
+    "shortfall": 4,
+    "tracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 5,
+     "talk": 0,
+     "explore": 0
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 5,
+     "talk": 0,
+     "explore": 0
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 43,
+     "craftXp": 66,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 9,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 0,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {},
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 4,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 0,
+    "stageName": "Unranked",
+    "counted": 9,
+    "nextThreshold": 12,
+    "shortfall": 3,
+    "tracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 5,
+     "talk": 0,
+     "explore": 1
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 5,
+     "talk": 0,
+     "explore": 1
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 47,
+     "craftXp": 70,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 15,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 0,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 4,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 0,
+    "stageName": "Unranked",
+    "counted": 9,
+    "nextThreshold": 12,
+    "shortfall": 3,
+    "tracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 5,
+     "talk": 0,
+     "explore": 1
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 5,
+     "talk": 0,
+     "explore": 1
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 47,
+     "craftXp": 70,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 15,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 0,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 5,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 0,
+    "stageName": "Unranked",
+    "counted": 10,
+    "nextThreshold": 12,
+    "shortfall": 2,
+    "tracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 5,
+     "talk": 0,
+     "explore": 2
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 3,
+     "craft": 5,
+     "talk": 0,
+     "explore": 2
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 47,
+     "craftXp": 71,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 17,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 0,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 6,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 12,
+    "nextThreshold": 26,
+    "shortfall": 14,
+    "tracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 6,
+     "talk": 0,
+     "explore": 2
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 6,
+     "talk": 0,
+     "explore": 2
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 49,
+     "craftXp": 72,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 19,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 7,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 13,
+    "nextThreshold": 26,
+    "shortfall": 13,
+    "tracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 6,
+     "talk": 0,
+     "explore": 3
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 6,
+     "talk": 0,
+     "explore": 3
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 50,
+     "craftXp": 72,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 20,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 8,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 14,
+    "nextThreshold": 26,
+    "shortfall": 12,
+    "tracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 6,
+     "talk": 0,
+     "explore": 4
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 6,
+     "talk": 0,
+     "explore": 4
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 51,
+     "craftXp": 73,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 27,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 9,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 14,
+    "nextThreshold": 26,
+    "shortfall": 12,
+    "tracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 6,
+     "talk": 0,
+     "explore": 4
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 6,
+     "talk": 0,
+     "explore": 4
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 53,
+     "craftXp": 73,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 27,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 10,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 15,
+    "nextThreshold": 26,
+    "shortfall": 11,
+    "tracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 6,
+     "talk": 0,
+     "explore": 5
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 6,
+     "talk": 0,
+     "explore": 5
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 54,
+     "craftXp": 75,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 29,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 11,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 16,
+    "nextThreshold": 26,
+    "shortfall": 10,
+    "tracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 6,
+     "talk": 0,
+     "explore": 6
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 4,
+     "craft": 6,
+     "talk": 0,
+     "explore": 6
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 55,
+     "craftXp": 76,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 33,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 12,
+   "livingRoster": 12,
+   "waveKills": {
+    "1": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 12,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 17,
+    "nextThreshold": 26,
+    "shortfall": 9,
+    "tracks": {
+     "fight": 0,
+     "forage": 5,
+     "craft": 5,
+     "talk": 0,
+     "explore": 7
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 5,
+     "craft": 5,
+     "talk": 0,
+     "explore": 7
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 62,
+     "craftXp": 61,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 38,
+     "activeLinks": 0,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 9
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 13,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 19,
+    "nextThreshold": 26,
+    "shortfall": 7,
+    "tracks": {
+     "fight": 0,
+     "forage": 5,
+     "craft": 5,
+     "talk": 0,
+     "explore": 9
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 5,
+     "craft": 5,
+     "talk": 0,
+     "explore": 9
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 68,
+     "craftXp": 62,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 40,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 10,
+    "2": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 14,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 20,
+    "nextThreshold": 26,
+    "shortfall": 6,
+    "tracks": {
+     "fight": 0,
+     "forage": 6,
+     "craft": 5,
+     "talk": 0,
+     "explore": 9
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 6,
+     "craft": 5,
+     "talk": 0,
+     "explore": 9
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 73,
+     "craftXp": 63,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 41,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 10,
+    "2": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 15,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 20,
+    "nextThreshold": 26,
+    "shortfall": 6,
+    "tracks": {
+     "fight": 0,
+     "forage": 6,
+     "craft": 5,
+     "talk": 0,
+     "explore": 9
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 6,
+     "craft": 5,
+     "talk": 0,
+     "explore": 9
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 79,
+     "craftXp": 64,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 42,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 10,
+    "2": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 16,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 21,
+    "nextThreshold": 26,
+    "shortfall": 5,
+    "tracks": {
+     "fight": 0,
+     "forage": 7,
+     "craft": 5,
+     "talk": 0,
+     "explore": 9
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 7,
+     "craft": 5,
+     "talk": 0,
+     "explore": 9
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 85,
+     "craftXp": 66,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 43,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 10,
+    "2": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 17,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 22,
+    "nextThreshold": 26,
+    "shortfall": 4,
+    "tracks": {
+     "fight": 0,
+     "forage": 7,
+     "craft": 5,
+     "talk": 0,
+     "explore": 10
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 7,
+     "craft": 5,
+     "talk": 0,
+     "explore": 10
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 92,
+     "craftXp": 68,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 44,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 12,
+    "2": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 18,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 23,
+    "nextThreshold": 26,
+    "shortfall": 3,
+    "tracks": {
+     "fight": 0,
+     "forage": 8,
+     "craft": 5,
+     "talk": 0,
+     "explore": 10
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 8,
+     "craft": 5,
+     "talk": 0,
+     "explore": 10
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 100,
+     "craftXp": 69,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 46,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 12,
+    "2": 4
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 19,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 23,
+    "nextThreshold": 26,
+    "shortfall": 3,
+    "tracks": {
+     "fight": 0,
+     "forage": 8,
+     "craft": 5,
+     "talk": 0,
+     "explore": 10
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 8,
+     "craft": 5,
+     "talk": 0,
+     "explore": 10
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 106,
+     "craftXp": 70,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 46,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 12,
+    "2": 4
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 20,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 1,
+    "stageName": "Village Standing",
+    "counted": 25,
+    "nextThreshold": 26,
+    "shortfall": 1,
+    "tracks": {
+     "fight": 0,
+     "forage": 8,
+     "craft": 6,
+     "talk": 0,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 8,
+     "craft": 6,
+     "talk": 0,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 107,
+     "craftXp": 74,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 49,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 1,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 15,
+    "2": 6
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 21,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 26,
+    "nextThreshold": 40,
+    "shortfall": 14,
+    "tracks": {
+     "fight": 0,
+     "forage": 9,
+     "craft": 6,
+     "talk": 0,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 9,
+     "craft": 6,
+     "talk": 0,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 108,
+     "craftXp": 76,
+     "links": 0,
+     "contests": 0,
+     "discovery": 0,
+     "breadth": 49,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 15,
+    "2": 6
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 22,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 27,
+    "nextThreshold": 40,
+    "shortfall": 13,
+    "tracks": {
+     "fight": 0,
+     "forage": 9,
+     "craft": 6,
+     "talk": 1,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 9,
+     "craft": 6,
+     "talk": 1,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 109,
+     "craftXp": 77,
+     "links": 0,
+     "contests": 1,
+     "discovery": 0,
+     "breadth": 49,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 15,
+    "2": 6
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 23,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 27,
+    "nextThreshold": 40,
+    "shortfall": 13,
+    "tracks": {
+     "fight": 0,
+     "forage": 9,
+     "craft": 6,
+     "talk": 1,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 9,
+     "craft": 6,
+     "talk": 1,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 112,
+     "craftXp": 78,
+     "links": 0,
+     "contests": 1,
+     "discovery": 0,
+     "breadth": 49,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 15,
+    "2": 7
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 24,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 27,
+    "nextThreshold": 40,
+    "shortfall": 13,
+    "tracks": {
+     "fight": 0,
+     "forage": 9,
+     "craft": 6,
+     "talk": 1,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 9,
+     "craft": 6,
+     "talk": 1,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 115,
+     "craftXp": 79,
+     "links": 0,
+     "contests": 1,
+     "discovery": 0,
+     "breadth": 49,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 15,
+    "2": 8
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 25,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 27,
+    "nextThreshold": 40,
+    "shortfall": 13,
+    "tracks": {
+     "fight": 0,
+     "forage": 9,
+     "craft": 6,
+     "talk": 1,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 9,
+     "craft": 6,
+     "talk": 1,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 117,
+     "craftXp": 81,
+     "links": 0,
+     "contests": 1,
+     "discovery": 0,
+     "breadth": 49,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 16,
+    "2": 8
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 26,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 29,
+    "nextThreshold": 40,
+    "shortfall": 11,
+    "tracks": {
+     "fight": 0,
+     "forage": 10,
+     "craft": 6,
+     "talk": 2,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 10,
+     "craft": 6,
+     "talk": 2,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 128,
+     "craftXp": 83,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 49,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 16,
+    "2": 8
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 27,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 30,
+    "nextThreshold": 40,
+    "shortfall": 10,
+    "tracks": {
+     "fight": 0,
+     "forage": 10,
+     "craft": 7,
+     "talk": 2,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 10,
+     "craft": 7,
+     "talk": 2,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 130,
+     "craftXp": 84,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 49,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 16,
+    "2": 8
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 28,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 31,
+    "nextThreshold": 40,
+    "shortfall": 9,
+    "tracks": {
+     "fight": 0,
+     "forage": 11,
+     "craft": 7,
+     "talk": 2,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 11,
+     "craft": 7,
+     "talk": 2,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 132,
+     "craftXp": 85,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 49,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 16,
+    "2": 8
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 29,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 31,
+    "nextThreshold": 40,
+    "shortfall": 9,
+    "tracks": {
+     "fight": 0,
+     "forage": 11,
+     "craft": 7,
+     "talk": 2,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 11,
+     "craft": 7,
+     "talk": 2,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 134,
+     "craftXp": 86,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 50,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 16,
+    "2": 8
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 30,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 31,
+    "nextThreshold": 40,
+    "shortfall": 9,
+    "tracks": {
+     "fight": 0,
+     "forage": 11,
+     "craft": 7,
+     "talk": 2,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 11,
+     "craft": 7,
+     "talk": 2,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 137,
+     "craftXp": 87,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 50,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 16,
+    "2": 8
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 31,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 31,
+    "nextThreshold": 40,
+    "shortfall": 9,
+    "tracks": {
+     "fight": 0,
+     "forage": 11,
+     "craft": 7,
+     "talk": 2,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 11,
+     "craft": 7,
+     "talk": 2,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 139,
+     "craftXp": 88,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 51,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 16,
+    "2": 8
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 32,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 31,
+    "nextThreshold": 40,
+    "shortfall": 9,
+    "tracks": {
+     "fight": 0,
+     "forage": 11,
+     "craft": 7,
+     "talk": 2,
+     "explore": 11
+    },
+    "countedTracks": {
+     "fight": 0,
+     "forage": 11,
+     "craft": 7,
+     "talk": 2,
+     "explore": 11
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 0,
+     "fieldXp": 141,
+     "craftXp": 91,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 51,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 16,
+    "2": 8
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 33,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 34,
+    "nextThreshold": 40,
+    "shortfall": 6,
+    "tracks": {
+     "fight": 1,
+     "forage": 12,
+     "craft": 7,
+     "talk": 2,
+     "explore": 12
+    },
+    "countedTracks": {
+     "fight": 1,
+     "forage": 12,
+     "craft": 7,
+     "talk": 2,
+     "explore": 12
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 3,
+     "fieldXp": 145,
+     "craftXp": 95,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 53,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 17,
+    "2": 9,
+    "3": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 34,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 35,
+    "nextThreshold": 40,
+    "shortfall": 5,
+    "tracks": {
+     "fight": 1,
+     "forage": 12,
+     "craft": 8,
+     "talk": 2,
+     "explore": 12
+    },
+    "countedTracks": {
+     "fight": 1,
+     "forage": 12,
+     "craft": 8,
+     "talk": 2,
+     "explore": 12
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 3,
+     "fieldXp": 153,
+     "craftXp": 97,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 54,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "village",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "village",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 18,
+    "2": 9,
+    "3": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 35,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 37,
+    "nextThreshold": 40,
+    "shortfall": 3,
+    "tracks": {
+     "fight": 1,
+     "forage": 13,
+     "craft": 8,
+     "talk": 2,
+     "explore": 13
+    },
+    "countedTracks": {
+     "fight": 1,
+     "forage": 13,
+     "craft": 8,
+     "talk": 2,
+     "explore": 13
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 3,
+     "fieldXp": 160,
+     "craftXp": 98,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 56,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 18,
+    "2": 11,
+    "3": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 36,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 2,
+    "stageName": "Regional Standing",
+    "counted": 39,
+    "nextThreshold": 40,
+    "shortfall": 1,
+    "tracks": {
+     "fight": 2,
+     "forage": 13,
+     "craft": 8,
+     "talk": 2,
+     "explore": 14
+    },
+    "countedTracks": {
+     "fight": 2,
+     "forage": 13,
+     "craft": 8,
+     "talk": 2,
+     "explore": 14
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 4,
+     "fieldXp": 165,
+     "craftXp": 100,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 60,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 2,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 20,
+    "2": 11,
+    "3": 4
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 37,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 40,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 2,
+     "forage": 14,
+     "craft": 8,
+     "talk": 2,
+     "explore": 14
+    },
+    "countedTracks": {
+     "fight": 2,
+     "forage": 14,
+     "craft": 8,
+     "talk": 2,
+     "explore": 14
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 4,
+     "fieldXp": 170,
+     "craftXp": 102,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 61,
+     "activeLinks": 1,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 11,
+    "3": 4
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 38,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 41,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 2,
+     "forage": 14,
+     "craft": 8,
+     "talk": 2,
+     "explore": 15
+    },
+    "countedTracks": {
+     "fight": 2,
+     "forage": 14,
+     "craft": 8,
+     "talk": 2,
+     "explore": 15
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 4,
+     "fieldXp": 174,
+     "craftXp": 105,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 61,
+     "activeLinks": 2,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 21,
+    "2": 11,
+    "3": 4
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 39,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 43,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 2,
+     "forage": 14,
+     "craft": 9,
+     "talk": 2,
+     "explore": 16
+    },
+    "countedTracks": {
+     "fight": 2,
+     "forage": 14,
+     "craft": 9,
+     "talk": 2,
+     "explore": 16
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 4,
+     "fieldXp": 178,
+     "craftXp": 111,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 64,
+     "activeLinks": 2,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 23,
+    "2": 11,
+    "3": 4
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 40,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 45,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 2,
+     "forage": 15,
+     "craft": 9,
+     "talk": 2,
+     "explore": 17
+    },
+    "countedTracks": {
+     "fight": 2,
+     "forage": 15,
+     "craft": 9,
+     "talk": 2,
+     "explore": 17
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 4,
+     "fieldXp": 180,
+     "craftXp": 112,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 64,
+     "activeLinks": 3,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [],
+   "roster": 11,
+   "livingRoster": 11,
+   "waveKills": {
+    "1": 23,
+    "2": 11,
+    "3": 4
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 41,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 46,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 9,
+     "talk": 2,
+     "explore": 18
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 9,
+     "talk": 2,
+     "explore": 18
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 169,
+     "craftXp": 116,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 65,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 24,
+    "2": 11,
+    "3": 5,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 42,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 46,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 9,
+     "talk": 2,
+     "explore": 18
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 9,
+     "talk": 2,
+     "explore": 18
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 174,
+     "craftXp": 119,
+     "links": 0,
+     "contests": 2,
+     "discovery": 0,
+     "breadth": 65,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 24,
+    "2": 11,
+    "3": 5,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 43,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 48,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 3,
+     "explore": 18
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 3,
+     "explore": 18
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 175,
+     "craftXp": 120,
+     "links": 0,
+     "contests": 3,
+     "discovery": 0,
+     "breadth": 67,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 24,
+    "2": 11,
+    "3": 5,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 44,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 49,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 3,
+     "explore": 19
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 3,
+     "explore": 19
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 175,
+     "craftXp": 122,
+     "links": 0,
+     "contests": 3,
+     "discovery": 0,
+     "breadth": 68,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 24,
+    "2": 11,
+    "3": 5,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 45,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 51,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 20
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 20
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 175,
+     "craftXp": 124,
+     "links": 0,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 73,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 28,
+    "2": 12,
+    "3": 6,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 46,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 51,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 20
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 20
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 175,
+     "craftXp": 124,
+     "links": 0,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 73,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 28,
+    "2": 12,
+    "3": 6,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 47,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 51,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 20
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 20
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 176,
+     "craftXp": 124,
+     "links": 0,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 73,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 28,
+    "2": 12,
+    "3": 6,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 48,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 51,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 20
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 20
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 176,
+     "craftXp": 124,
+     "links": 0,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 73,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 28,
+    "2": 12,
+    "3": 6,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 49,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 52,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 21
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 21
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 176,
+     "craftXp": 124,
+     "links": 0,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 76,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 28,
+    "2": 12,
+    "3": 6,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 50,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 52,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 21
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 21
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 177,
+     "craftXp": 124,
+     "links": 0,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 76,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 28,
+    "2": 12,
+    "3": 6,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 51,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 52,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 21
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 21
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 177,
+     "craftXp": 125,
+     "links": 0,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 76,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 28,
+    "2": 12,
+    "3": 6,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 52,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 52,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 21
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 21
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 177,
+     "craftXp": 126,
+     "links": 0,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 76,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 28,
+    "2": 12,
+    "3": 6,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 53,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 53,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 15,
+     "craft": 10,
+     "talk": 4,
+     "explore": 21
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 15,
+     "craft": 10,
+     "talk": 4,
+     "explore": 21
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 6,
+     "fieldXp": 182,
+     "craftXp": 126,
+     "links": 0,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 77,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 41,
+     "lastKillDay": 41
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 28,
+    "2": 12,
+    "3": 6,
+    "4": 1
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 54,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 52,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 21
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 4,
+     "explore": 21
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 174,
+     "craftXp": 126,
+     "links": 0,
+     "contests": 4,
+     "discovery": 0,
+     "breadth": 77,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 28,
+    "2": 12,
+    "3": 6,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 55,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 53,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 5,
+     "explore": 21
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 5,
+     "explore": 21
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 179,
+     "craftXp": 127,
+     "links": 0,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 78,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 29,
+    "2": 14,
+    "3": 6,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 56,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 55,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 15,
+     "craft": 10,
+     "talk": 5,
+     "explore": 22
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 15,
+     "craft": 10,
+     "talk": 5,
+     "explore": 22
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 184,
+     "craftXp": 128,
+     "links": 0,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 81,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 30,
+    "2": 14,
+    "3": 6,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 57,
+   "errors": [],
+   "scholarId": "gen_6cinlz6",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 55,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 15,
+     "craft": 10,
+     "talk": 5,
+     "explore": 22
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 15,
+     "craft": 10,
+     "talk": 5,
+     "explore": 22
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 185,
+     "craftXp": 130,
+     "links": 0,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 81,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": true,
+     "isScholar": true,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 30,
+    "2": 14,
+    "3": 6,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 59,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 53,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 13,
+     "craft": 9,
+     "talk": 5,
+     "explore": 23
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 13,
+     "craft": 9,
+     "talk": 5,
+     "explore": 23
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 163,
+     "craftXp": 109,
+     "links": 0,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 84,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 7,
+   "livingRoster": 7,
+   "waveKills": {
+    "1": 30,
+    "2": 14,
+    "3": 6,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 59,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 53,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 13,
+     "craft": 9,
+     "talk": 5,
+     "explore": 23
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 13,
+     "craft": 9,
+     "talk": 5,
+     "explore": 23
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 163,
+     "craftXp": 110,
+     "links": 0,
+     "contests": 5,
+     "discovery": 0,
+     "breadth": 84,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 7,
+   "livingRoster": 7,
+   "waveKills": {
+    "1": 30,
+    "2": 14,
+    "3": 6,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 60,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 54,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 13,
+     "craft": 9,
+     "talk": 6,
+     "explore": 23
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 13,
+     "craft": 9,
+     "talk": 6,
+     "explore": 23
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 163,
+     "craftXp": 113,
+     "links": 0,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 85,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 7,
+   "livingRoster": 7,
+   "waveKills": {
+    "1": 32,
+    "2": 16,
+    "3": 6,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 61,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 55,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 13,
+     "craft": 9,
+     "talk": 6,
+     "explore": 24
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 13,
+     "craft": 9,
+     "talk": 6,
+     "explore": 24
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 164,
+     "craftXp": 113,
+     "links": 0,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 88,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 7,
+   "livingRoster": 7,
+   "waveKills": {
+    "1": 32,
+    "2": 16,
+    "3": 6,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 62,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 55,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 13,
+     "craft": 9,
+     "talk": 6,
+     "explore": 24
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 13,
+     "craft": 9,
+     "talk": 6,
+     "explore": 24
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 165,
+     "craftXp": 119,
+     "links": 0,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 88,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 8,
+   "livingRoster": 8,
+   "waveKills": {
+    "1": 32,
+    "2": 16,
+    "3": 6,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 63,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 57,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 6,
+     "explore": 24
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 14,
+     "craft": 10,
+     "talk": 6,
+     "explore": 24
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 178,
+     "craftXp": 128,
+     "links": 0,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 88,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 32,
+    "2": 16,
+    "3": 6,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 64,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 58,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 15,
+     "craft": 10,
+     "talk": 6,
+     "explore": 24
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 15,
+     "craft": 10,
+     "talk": 6,
+     "explore": 24
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 186,
+     "craftXp": 131,
+     "links": 0,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 89,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 33,
+    "2": 17,
+    "3": 6,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 65,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 60,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 16,
+     "craft": 11,
+     "talk": 6,
+     "explore": 24
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 16,
+     "craft": 11,
+     "talk": 6,
+     "explore": 24
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 192,
+     "craftXp": 133,
+     "links": 0,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 89,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 33,
+    "2": 17,
+    "3": 7,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 66,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 60,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 3,
+     "forage": 16,
+     "craft": 11,
+     "talk": 6,
+     "explore": 24
+    },
+    "countedTracks": {
+     "fight": 3,
+     "forage": 16,
+     "craft": 11,
+     "talk": 6,
+     "explore": 24
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 7,
+     "fieldXp": 198,
+     "craftXp": 134,
+     "links": 0,
+     "contests": 6,
+     "discovery": 0,
+     "breadth": 89,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 33,
+    "2": 17,
+    "3": 7,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 67,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 63,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 4,
+     "forage": 17,
+     "craft": 11,
+     "talk": 7,
+     "explore": 24
+    },
+    "countedTracks": {
+     "fight": 4,
+     "forage": 17,
+     "craft": 11,
+     "talk": 7,
+     "explore": 24
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 9,
+     "fieldXp": 205,
+     "craftXp": 134,
+     "links": 0,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 91,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 33,
+    "2": 17,
+    "3": 9,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 68,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 63,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 4,
+     "forage": 17,
+     "craft": 11,
+     "talk": 7,
+     "explore": 24
+    },
+    "countedTracks": {
+     "fight": 4,
+     "forage": 17,
+     "craft": 11,
+     "talk": 7,
+     "explore": 24
+    },
+    "capped": [],
+    "detail": {
+     "fightLedger": 9,
+     "fieldXp": 212,
+     "craftXp": 135,
+     "links": 0,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 91,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 33,
+    "2": 17,
+    "3": 9,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 69,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 64,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 5,
+     "forage": 17,
+     "craft": 11,
+     "talk": 7,
+     "explore": 25
+    },
+    "countedTracks": {
+     "fight": 5,
+     "forage": 17,
+     "craft": 11,
+     "talk": 7,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 10,
+     "fieldXp": 214,
+     "craftXp": 138,
+     "links": 0,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 93,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 33,
+    "2": 17,
+    "3": 10,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 70,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 71,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 5,
+     "forage": 18,
+     "craft": 11,
+     "talk": 13,
+     "explore": 25
+    },
+    "countedTracks": {
+     "fight": 5,
+     "forage": 18,
+     "craft": 11,
+     "talk": 13,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 10,
+     "fieldXp": 227,
+     "craftXp": 141,
+     "links": 3,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 94,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "regional",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "regional",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 34,
+    "2": 17,
+    "3": 10,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 71,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 75,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 5,
+     "forage": 19,
+     "craft": 12,
+     "talk": 15,
+     "explore": 26
+    },
+    "countedTracks": {
+     "fight": 5,
+     "forage": 19,
+     "craft": 12,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 10,
+     "fieldXp": 236,
+     "craftXp": 144,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 96,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "national",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "national",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 10,
+   "livingRoster": 10,
+   "waveKills": {
+    "1": 34,
+    "2": 17,
+    "3": 10,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 72,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 74,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 5,
+     "forage": 19,
+     "craft": 11,
+     "talk": 15,
+     "explore": 26
+    },
+    "countedTracks": {
+     "fight": 5,
+     "forage": 19,
+     "craft": 11,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 10,
+     "fieldXp": 229,
+     "craftXp": 134,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 96,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 34,
+    "2": 17,
+    "3": 10,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 73,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 75,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 5,
+     "forage": 20,
+     "craft": 11,
+     "talk": 15,
+     "explore": 26
+    },
+    "countedTracks": {
+     "fight": 5,
+     "forage": 20,
+     "craft": 11,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 10,
+     "fieldXp": 240,
+     "craftXp": 134,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 99,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 35,
+    "2": 17,
+    "3": 10,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 74,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 75,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 5,
+     "forage": 20,
+     "craft": 11,
+     "talk": 15,
+     "explore": 27
+    },
+    "countedTracks": {
+     "fight": 5,
+     "forage": 20,
+     "craft": 11,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 10,
+     "fieldXp": 249,
+     "craftXp": 134,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 102,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 0,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    }
+   ],
+   "roster": 9,
+   "livingRoster": 9,
+   "waveKills": {
+    "1": 36,
+    "2": 17,
+    "3": 10,
+    "4": 2
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 75,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 73,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 5,
+     "forage": 18,
+     "craft": 11,
+     "talk": 15,
+     "explore": 27
+    },
+    "countedTracks": {
+     "fight": 5,
+     "forage": 18,
+     "craft": 11,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 11,
+     "fieldXp": 222,
+     "craftXp": 134,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 103,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 7,
+   "livingRoster": 7,
+   "waveKills": {
+    "1": 36,
+    "2": 17,
+    "3": 10,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 76,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 73,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 5,
+     "forage": 18,
+     "craft": 11,
+     "talk": 15,
+     "explore": 27
+    },
+    "countedTracks": {
+     "fight": 5,
+     "forage": 18,
+     "craft": 11,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 11,
+     "fieldXp": 225,
+     "craftXp": 135,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 103,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 7,
+   "livingRoster": 7,
+   "waveKills": {
+    "1": 36,
+    "2": 17,
+    "3": 10,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 77,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 74,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 5,
+     "forage": 19,
+     "craft": 11,
+     "talk": 15,
+     "explore": 28
+    },
+    "countedTracks": {
+     "fight": 5,
+     "forage": 19,
+     "craft": 11,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 11,
+     "fieldXp": 229,
+     "craftXp": 135,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 104,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 7,
+   "livingRoster": 7,
+   "waveKills": {
+    "1": 37,
+    "2": 17,
+    "3": 10,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 78,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 72,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 5,
+     "forage": 17,
+     "craft": 11,
+     "talk": 15,
+     "explore": 29
+    },
+    "countedTracks": {
+     "fight": 5,
+     "forage": 17,
+     "craft": 11,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 11,
+     "fieldXp": 214,
+     "craftXp": 133,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 108,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 6,
+   "livingRoster": 6,
+   "waveKills": {
+    "1": 37,
+    "2": 17,
+    "3": 10,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 79,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 74,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 6,
+     "forage": 18,
+     "craft": 11,
+     "talk": 15,
+     "explore": 30
+    },
+    "countedTracks": {
+     "fight": 6,
+     "forage": 18,
+     "craft": 11,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 12,
+     "fieldXp": 223,
+     "craftXp": 140,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 112,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 7,
+   "livingRoster": 7,
+   "waveKills": {
+    "1": 38,
+    "2": 18,
+    "3": 11,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 80,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 75,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 6,
+     "forage": 19,
+     "craft": 11,
+     "talk": 15,
+     "explore": 30
+    },
+    "countedTracks": {
+     "fight": 6,
+     "forage": 19,
+     "craft": 11,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 12,
+     "fieldXp": 232,
+     "craftXp": 143,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 112,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 7,
+   "livingRoster": 7,
+   "waveKills": {
+    "1": 39,
+    "2": 18,
+    "3": 11,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 81,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 76,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 6,
+     "forage": 19,
+     "craft": 12,
+     "talk": 15,
+     "explore": 30
+    },
+    "countedTracks": {
+     "fight": 6,
+     "forage": 19,
+     "craft": 12,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 12,
+     "fieldXp": 238,
+     "craftXp": 144,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 113,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 7,
+   "livingRoster": 7,
+   "waveKills": {
+    "1": 39,
+    "2": 18,
+    "3": 11,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 82,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 78,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 6,
+     "forage": 21,
+     "craft": 12,
+     "talk": 15,
+     "explore": 30
+    },
+    "countedTracks": {
+     "fight": 6,
+     "forage": 21,
+     "craft": 12,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 12,
+     "fieldXp": 256,
+     "craftXp": 149,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 113,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 8,
+   "livingRoster": 8,
+   "waveKills": {
+    "1": 39,
+    "2": 18,
+    "3": 11,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 83,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 79,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 6,
+     "forage": 22,
+     "craft": 12,
+     "talk": 15,
+     "explore": 30
+    },
+    "countedTracks": {
+     "fight": 6,
+     "forage": 22,
+     "craft": 12,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 12,
+     "fieldXp": 264,
+     "craftXp": 150,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 114,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 8,
+   "livingRoster": 8,
+   "waveKills": {
+    "1": 39,
+    "2": 19,
+    "3": 11,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 84,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 80,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 6,
+     "forage": 23,
+     "craft": 12,
+     "talk": 15,
+     "explore": 30
+    },
+    "countedTracks": {
+     "fight": 6,
+     "forage": 23,
+     "craft": 12,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 12,
+     "fieldXp": 277,
+     "craftXp": 152,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 114,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 8,
+   "livingRoster": 8,
+   "waveKills": {
+    "1": 40,
+    "2": 19,
+    "3": 11,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 85,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 81,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 6,
+     "forage": 24,
+     "craft": 12,
+     "talk": 15,
+     "explore": 30
+    },
+    "countedTracks": {
+     "fight": 6,
+     "forage": 24,
+     "craft": 12,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 12,
+     "fieldXp": 288,
+     "craftXp": 153,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 115,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 8,
+   "livingRoster": 8,
+   "waveKills": {
+    "1": 41,
+    "2": 19,
+    "3": 11,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 86,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 81,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 6,
+     "forage": 24,
+     "craft": 12,
+     "talk": 15,
+     "explore": 31
+    },
+    "countedTracks": {
+     "fight": 6,
+     "forage": 24,
+     "craft": 12,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 13,
+     "fieldXp": 298,
+     "craftXp": 153,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 116,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 8,
+   "livingRoster": 8,
+   "waveKills": {
+    "1": 41,
+    "2": 19,
+    "3": 12,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 87,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 82,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 6,
+     "forage": 25,
+     "craft": 13,
+     "talk": 15,
+     "explore": 31
+    },
+    "countedTracks": {
+     "fight": 6,
+     "forage": 24,
+     "craft": 13,
+     "talk": 15,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 13,
+     "fieldXp": 308,
+     "craftXp": 157,
+     "links": 4,
+     "contests": 7,
+     "discovery": 0,
+     "breadth": 117,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 8,
+   "livingRoster": 8,
+   "waveKills": {
+    "1": 41,
+    "2": 19,
+    "3": 12,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 88,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 83,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 6,
+     "forage": 26,
+     "craft": 13,
+     "talk": 16,
+     "explore": 32
+    },
+    "countedTracks": {
+     "fight": 6,
+     "forage": 24,
+     "craft": 13,
+     "talk": 16,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 13,
+     "fieldXp": 320,
+     "craftXp": 159,
+     "links": 4,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 121,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 8,
+   "livingRoster": 8,
+   "waveKills": {
+    "1": 41,
+    "2": 19,
+    "3": 12,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 89,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 83,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 6,
+     "forage": 27,
+     "craft": 13,
+     "talk": 16,
+     "explore": 32
+    },
+    "countedTracks": {
+     "fight": 6,
+     "forage": 24,
+     "craft": 13,
+     "talk": 16,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 13,
+     "fieldXp": 332,
+     "craftXp": 159,
+     "links": 4,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 122,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 0,
+     "payable": 0,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 0,
+   "livingVeteransLegacy": 1,
+   "payable": 0,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    }
+   ],
+   "roster": 8,
+   "livingRoster": 8,
+   "waveKills": {
+    "1": 42,
+    "2": 19,
+    "3": 12,
+    "4": 3
+   },
+   "over": false,
+   "won": false
+  },
+  {
+   "day": 90,
+   "errors": [],
+   "scholarId": "gen_e68uwwu",
+   "ladder": {
+    "stage": 3,
+    "stageName": "National Standing",
+    "counted": 84,
+    "nextThreshold": null,
+    "shortfall": 0,
+    "tracks": {
+     "fight": 7,
+     "forage": 28,
+     "craft": 13,
+     "talk": 16,
+     "explore": 33
+    },
+    "countedTracks": {
+     "fight": 7,
+     "forage": 24,
+     "craft": 13,
+     "talk": 16,
+     "explore": 24
+    },
+    "capped": [
+     "forage",
+     "explore"
+    ],
+    "detail": {
+     "fightLedger": 14,
+     "fieldXp": 341,
+     "craftXp": 161,
+     "links": 4,
+     "contests": 8,
+     "discovery": 0,
+     "breadth": 124,
+     "activeLinks": 4,
+     "bundleBonus": 0,
+     "bundleStages": []
+    }
+   },
+   "deeds": {
+    "military_tribute": {
+     "kind": "military_tribute",
+     "ready": false,
+     "veterans": 1,
+     "payable": 1,
+     "need": 2,
+     "reason": "veterans-short"
+    },
+    "trade_charter": {
+     "kind": "trade_charter",
+     "ready": false,
+     "charteredLinks": 0,
+     "scale": "global",
+     "reason": "no-sealed-charter"
+    },
+    "feast_embassy": {
+     "kind": "feast_embassy",
+     "ready": false,
+     "stage": 3,
+     "needStage": 3,
+     "bundle": false,
+     "reason": "no-bundle-feast"
+    }
+   },
+   "scaleRank": "global",
+   "delivered": null,
+   "livingVeterans": 1,
+   "livingVeteransLegacy": 2,
+   "payable": 1,
+   "veterans": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    },
+    {
+     "vid": "dmitri_sokolov",
+     "name": "Dmitri Sokolov",
+     "alive": true,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 89,
+     "lastKillDay": 89
+    }
+   ],
+   "veteransAll": [
+    {
+     "vid": "gen_6cinlz6",
+     "name": "Eamon Wisniewski",
+     "alive": false,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 2,
+     "firstKillDay": 41,
+     "lastKillDay": 53
+    },
+    {
+     "vid": "village_1_p1",
+     "name": null,
+     "alive": null,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 75,
+     "lastKillDay": 75
+    },
+    {
+     "vid": "dmitri_sokolov",
+     "name": "Dmitri Sokolov",
+     "alive": true,
+     "isScholar": false,
+     "waves": [
+      4
+     ],
+     "kills": 1,
+     "firstKillDay": 89,
+     "lastKillDay": 89
+    }
+   ],
+   "roster": 8,
+   "livingRoster": 8,
+   "waveKills": {
+    "1": 42,
+    "2": 19,
+    "3": 12,
+    "4": 4
+   },
+   "over": true,
+   "won": true
+  }
+ ]
+}

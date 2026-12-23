@@ -1,0 +1,12 @@
+d54 eval village_3 at=(6,2) target=(2,2) dist=4
+d54 drop village_3 at=(6,2) target=(undefined,undefined) dist=undefined reason=linked
+d56 eval village_spl_26_80026 at=(4,4) target=(7,6) dist=5
+d56 walk village_spl_26_80026 at=(4,4) target=(7,6) dist=5 after=(6,5) dist2=2
+d57 eval village_spl_26_80026 at=(6,5) target=(7,6) dist=2
+d57 study village_spl_26_80026 at=(6,5) target=(7,6) dist=2
+d60 eval village_spl_30_25658 at=(5,2) target=(5,8) dist=6
+d60 walk village_spl_30_25658 at=(5,2) target=(5,8) dist=6 after=(5,6) dist2=2
+d61 eval village_spl_30_25658 at=(4,4) target=(5,8) dist=5
+d61 walk village_spl_30_25658 at=(4,4) target=(5,8) dist=5 after=(5,5) dist2=3
+d62 eval village_spl_30_25658 at=(4,4) target=(5,8) dist=5
+d62 drop village_spl_30_25658 at=(4,4) target=(undefined,undefined) dist=undefined reason=linked

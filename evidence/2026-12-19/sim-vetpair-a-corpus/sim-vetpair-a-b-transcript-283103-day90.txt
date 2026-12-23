@@ -1,0 +1,17 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=13)
+=== seed 283103 day 90 — conversation with Dorothy (gen_e3346zu) ===
+occupation=bartender temperament=sardonic trust=100 dead=false
+want: seek_taken (stage 0)
+open thread: table fromSeed=false
+picker: control
+
+THEM: "The light's gone. The sky's just sky again. Tell me it meant something."
+(turn0 choices: agency:ask_expedition, dlg:react, dlg:subject, leave, silence, party_role)
+YOU: [dlg:react] (listen)
+THEM: "Anyway." A small smile.
+YOU: [dlg:react] (listen)
+THEM: They nod slowly, not quite done, not quite continuing.
+YOU: (leave)
+pre-close: want seek_taken stage 0 thread table
+closing line: "Good talk."
+(gossip picks this sitting: 0)

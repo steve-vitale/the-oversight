@@ -1,0 +1,24 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=23)
+=== seed 285106 day 90 — conversation with Svyatoslav (gen_5af6e2e) ===
+occupation=electrician temperament=sardonic trust=90 dead=false
+want: repay (stage 0)
+open thread: want fromSeed=false
+picker: control
+
+THEM: "Valentina and I never did finish talking about that foraging help — that was 13 days back. Want to hear where it left off? We still owe grief a proper ending, too."
+(turn0 choices: gq:yn:yes, gq:yn:no, gq:yn:unsure, gq:yn:honest_pass, leave)
+YOU: [gq:yn:unsure] "I don't know."
+THEM: "Okay. You don't have to have an answer."
+YOU: [dlg:help] "How can I help?"
+THEM: "You came through on the food I needed. I won't forget it."
+YOU: [dlg:react] "Don't mention it."
+THEM: "Well." A breath. "That's where things stand."
+YOU: [goon] "I'm here. Go on."
+THEM: "Walk with me? I want another pair of eyes on something."
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: You walk to the tree line with Svyatoslav. Nothing much there — but they talk the whole way, and you learn the shape of them a little better.
+YOU: [goon] "I'm here. Go on."
+THEM: "Okay. We'll pick this up later."
+YOU: (leave)
+pre-close: want repay stage 2 thread want
+(gossip picks this sitting: 0)

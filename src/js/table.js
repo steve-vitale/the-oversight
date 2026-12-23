@@ -238,10 +238,25 @@
           // The price: 2 living wave-4 veterans, NEVER the scholar. Pick
           // them in waveKillLog order (first wave-4 kill first — the
           // longest-serving fighters go first), distinct killers only.
+          // ROSTER CHECK (sim-tributeroster-a, 2026-12-19): a payable
+          // veteran must be a living member of THIS village's roster —
+          // the same rule both counters use (ladder.js
+          // countLivingVeterans payable subset, standing.js
+          // livingVeteranIds). Without it, a non-roster foreign ally's
+          // wave-4 kill — which never counts toward readiness — could
+          // be PAID at delivery (seed 283103: "Ivan and Someone walk
+          // out of Haven"; Haven paid a person who never lived there,
+          // and removeVillager on a non-roster vid trivially passed
+          // the off-roster verify below). Whether ally kills should
+          // count anywhere consistently is a steve-call; this aligns
+          // delivery with the counters (nowhere), it does not broaden
+          // ally counting.
           const log = (this.state && this.state.waveKillLog) || [];
+          const rosterNow = ((this.state && this.state.village && this.state.village.roster) || []);
           const seen = [];
           const isLiving = (vid) => {
             if (!vid || vid === this.villagerId) return false;
+            if (rosterNow.indexOf(vid) < 0) return false; // not a villager of this village
             try { const vp = (typeof this.vpOf === 'function') ? this.vpOf(vid) : null; return !!(vp && !vp.dead); }
             catch (e) { return true; }
           };
@@ -255,6 +270,12 @@
           if (typeof this.removeVillager !== 'function') return { ok: false, kind, reason: 'read-error' };
           const names = [];
           for (const vid of seen) {
+            // Record name first (_capVoiceState precedent): the paid
+            // are roster villagers the table asked for "by name" —
+            // displayName's knowledge-gated "A person, maybe 30s" /
+            // "Someone" is the player's ignorance, not the ledger's.
+            const v = ((this.data && this.data.villagers) || []).find(x => x && x.id === vid);
+            if (v && v.name) { names.push(String(v.name).split(' ')[0]); continue; }
             try { names.push(String(this.displayName ? this.displayName(vid) : vid)); } catch (e) { names.push(vid); }
           }
           for (const vid of seen) this.removeVillager(vid, 'tribute');
@@ -483,20 +504,69 @@
       try { return !(typeof process !== 'undefined' && process.env && process.env.CAPVOICETRUTH === '0'); }
       catch (e) { return true; }
     },
-    // _capSpendOn: CAPSPEND opt-in (sim-capspend-a 2026-12-12).
-    // The truth stamp key embeds exact blocker strings, so a
-    // numeric-only progress step ("only 0 of 2" -> "only 1 of
-    // 2") re-voices and spends one of the flat cap-3 lines —
-    // 244115 spent its 3rd voice that way, then the wave-5
-    // gate closing went cap-silent to the sit. =1 keys the
-    // stamp on the MATERIAL signature (blocker categories,
-    // digits normalized, ladder detail stripped): numeric
-    // progress neither re-voices nor spends cap; a gate
-    // opening/closing still does. Unset/=0 = exact current
-    // key and lines; browser (no process) = current.
+    // _capSpendOn: CAPSPEND default ON (sim-capspend-a
+    // 2026-12-12 opt-in; flipped shipped-default
+    // sim-capflip-a 2026-12-18 on capdamp124 GO, =0 exact
+    // old). The truth stamp key embeds exact blocker
+    // strings, so a numeric-only progress step ("only 0 of
+    // 2" -> "only 1 of 2") re-voices and spends one of the
+    // flat cap-3 lines — 244115 spent its 3rd voice that
+    // way, then the wave-5 gate closing went cap-silent to
+    // the sit. ON keys the stamp on the MATERIAL signature
+    // (blocker categories, digits normalized, ladder detail
+    // stripped): numeric progress neither re-voices nor
+    // spends cap; a gate opening/closing still does.
+    // CAPSPEND=0 = exact old key and lines (and silences
+    // the reserve/damp layers below); browser (no process)
+    // = ON.
     _capSpendOn() {
-      try { return typeof process !== 'undefined' && !!process.env && process.env.CAPSPEND === '1'; }
-      catch (e) { return false; }
+      try { return !(typeof process !== 'undefined' && process.env && process.env.CAPSPEND === '0'); }
+      catch (e) { return true; }
+    },
+    // _capReserveOn: CAPRESERVE default ON (sim-capreserve-a
+    // 2026-12-12 opt-in; flipped sim-capflip-a), layered on
+    // CAPSPEND (both required, via =0 opt-outs). CAPSPEND
+    // fixed numeric-only spend, but villages traverse 4+
+    // MATERIAL states from ~d54, so flat cap-3 still
+    // exhausts before the deliverable/last-gate window — the
+    // one line that matters most is the one the cap eats
+    // (capspend pilot: cap-material silence 16d treatment).
+    // ON: material state changes are cap-exempt up to a
+    // spam ceiling of 8 utterances/village; numeric progress
+    // still never voices (material stamp), same-signature
+    // re-voice still suppressed while the state holds, line
+    // text/truth clause unchanged. CAPRESERVE=0 or
+    // CAPSPEND=0 = exact CAPSPEND behavior; browser = ON.
+    _capReserveOn() {
+      try {
+        return this._capSpendOn() &&
+          !(typeof process !== 'undefined' && process.env && process.env.CAPRESERVE === '0');
+      } catch (e) { return true; }
+    },
+    // _capDampOn: CAPDAMP default ON (sim-capdamp-a
+    // 2026-12-13 opt-in; flipped sim-capflip-a), layered on
+    // CAPSPEND + CAPRESERVE (all three required, via =0
+    // opt-outs). Material cap-exempt voices every state
+    // change, but undamped it narrates veteran-death
+    // flip-flop (capreserve pilot 252107: 8 voices d46-69,
+    // consecutive near-duplicates). ON: one ceiling of 6
+    // utterances/village; voices other than deliverable+
+    // zero-blockers stop at count 5 (the 6th slot is
+    // reserved for the last-gate line, so churn cannot
+    // spend it); a voice while other full-seat blockers
+    // remain (or are unreadable) is deferred until >=4
+    // days after the previous voice, stamp untouched —
+    // persists and it voices at gap expiry, reverts to the
+    // last-voiced signature and it never voices. Empty-
+    // blocker voices (last gate, short-empty) are gap-
+    // exempt: final-gate news is immediate. CAPDAMP=0, or
+    // a lower gate =0, = exact CAPRESERVE behavior;
+    // browser = ON.
+    _capDampOn() {
+      try {
+        return this._capReserveOn() &&
+          !(typeof process !== 'undefined' && process.env && process.env.CAPDAMP === '0');
+      } catch (e) { return true; }
     },
     _capVoiceMaterialKey(st, blockers) {
       const cats = (blockers || []).map(m =>
@@ -611,13 +681,25 @@
           : st.key;
         const stamp = (pg.capVoiceStamp && typeof pg.capVoiceStamp === 'object') ? pg.capVoiceStamp : null;
         if (stamp && stamp.key === stampKey) return null;
-        if (stamp && (stamp.count | 0) >= 3) return null;
+        let day = 0;
+        try { day = ((this.state.scholar || {}).day | 0); } catch (e) {}
+        if (this._capDampOn()) {
+          // CAPDAMP (default ON, =0 opt-out): ceiling 6, last
+          // slot reserved for deliverable+zero-blockers,
+          // 4-day min-gap while blockers remain/unreadable.
+          const count = (stamp && stamp.count) | 0;
+          const empty = !!(blockers && blockers.length === 0);
+          const lastGate = empty && st.kind === 'deliverable';
+          if (count >= (lastGate ? 6 : 5)) return null;
+          if (!empty && stamp && day > (stamp.day | 0) &&
+              day - (stamp.day | 0) < 4) return null;
+        } else if (stamp && (stamp.count | 0) >= (this._capReserveOn() ? 8 : 3)) return null;
+        // CAPRESERVE (default ON, =0 opt-out): material changes exempt
+        // from cap-3, spam ceiling 8. Off = cap 3 exact.
         const away = ((this.state && this.state.village) || {}).away || {};
         const pool = (this.data.villagers || []).filter(v =>
           v && v.id && v.id !== this.villagerId && !v.dead && !away[v.id]);
         if (!pool.length) return null;
-        let day = 0;
-        try { day = ((this.state.scholar || {}).day | 0); } catch (e) {}
         const hash = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
         const speaker = pool[hash(st.key + '|' + day) % pool.length];
         const LABEL = { military_tribute: 'the military tribute', trade_charter: 'the trade charter', feast_embassy: 'the feast embassy' };

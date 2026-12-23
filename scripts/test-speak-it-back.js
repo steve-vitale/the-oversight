@@ -195,7 +195,9 @@ function ok(name, cond) {
   const resHi = Game.convoTurn(vid, 'speak_back');
   ok('level tier returns a beat', !!(resHi && resHi.line));
   ok('level tier: trust +3', v.trust[vid] === t2 + 3);
-  ok('level tier: beat reads as success', /just two people talking|delighted|grandmother/.test(resHi.line));
+  // r368: unmediated comm=none level reaction no longer quotes English
+  // ("grandmother") — NV variant reads as success by gesture/tongue.
+  ok('level tier: beat reads as success', /just two people talking|delighted|grandmother|waving you on for more|says it back to you/.test(resHi.line));
   const pnotes = (((Game.state.codex || {}).people || {})[vid] || {}).notes || [];
   ok('journal: speak-back attempt landed', pnotes.some(n => /tried speaking|spoke italian/i.test(n.text || '')));
 

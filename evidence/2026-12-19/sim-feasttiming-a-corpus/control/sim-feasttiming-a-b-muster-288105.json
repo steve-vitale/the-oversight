@@ -1,0 +1,176 @@
+{
+ "seed": 288105,
+ "arm": "B",
+ "muster": true,
+ "musterHold": "sitting",
+ "rows": [
+  {
+   "day": 56,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 11,
+   "bladesHaven": 2,
+   "called": true,
+   "committed": 2,
+   "committedVids": [
+    "gen_1doy4na",
+    "nino_kapanadze"
+   ],
+   "held": null,
+   "council": {
+    "total": 13,
+    "need": 10,
+    "alliesProj": 11,
+    "havenProj": 2,
+    "ready": true
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 57,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 11,
+   "bladesHaven": 1,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": null,
+   "council": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 80,
+   "titan": "finale",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "absent",
+   "council": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 81,
+   "titan": "finale",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "tbfight",
+   "council": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 82,
+   "titan": "finale",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "absent",
+   "council": null,
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 83,
+   "titan": "finale",
+   "stage": 2,
+   "present": false,
+   "ready": null,
+   "bladesAllied": null,
+   "bladesHaven": null,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": "absent",
+   "council": null,
+   "ta": false,
+   "ts": false
+  }
+ ],
+ "titanEnd": {
+  "omens": {
+   "herald": {
+    "stage": 2,
+    "day": 56,
+    "warned": {}
+   },
+   "finale": {
+    "stage": 2,
+    "day": 80,
+    "warned": {}
+   }
+  },
+  "musters": {
+   "herald": null
+  },
+  "slain": {
+   "herald": true
+  },
+  "outcomes": [
+   {
+    "titan": "herald",
+    "day": 58,
+    "outcome": "slain",
+    "detail": {
+     "blades": 11
+    },
+    "endDay": 58,
+    "result": "won"
+   }
+  ]
+ },
+ "verbCalls": [
+  {
+   "day": 56,
+   "fn": "titanWarCouncil",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 56,
+   "fn": "soundTitanCall",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 56,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 56,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  }
+ ],
+ "verbErrors": []
+}

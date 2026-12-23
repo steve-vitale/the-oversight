@@ -1,0 +1,175 @@
+{
+ "seed": 285108,
+ "arm": "B",
+ "muster": true,
+ "musterHold": "sitting",
+ "rows": [
+  {
+   "day": 43,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 8,
+   "bladesHaven": 3,
+   "called": true,
+   "committed": 3,
+   "committedVids": [
+    "mia_andersson",
+    "gen_so1rh4z",
+    "zoltan_nagy"
+   ],
+   "held": null,
+   "council": {
+    "total": 11,
+    "need": 10,
+    "alliesProj": 8,
+    "havenProj": 3,
+    "ready": true
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 44,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 8,
+   "bladesHaven": 3,
+   "called": true,
+   "committed": 3,
+   "committedVids": [
+    "mia_andersson",
+    "gen_so1rh4z",
+    "zoltan_nagy"
+   ],
+   "held": null,
+   "council": {
+    "total": 11,
+    "need": 10,
+    "alliesProj": 8,
+    "havenProj": 3,
+    "ready": true
+   },
+   "ta": false,
+   "ts": false
+  },
+  {
+   "day": 45,
+   "titan": "herald",
+   "stage": 2,
+   "present": true,
+   "ready": true,
+   "bladesAllied": 8,
+   "bladesHaven": 3,
+   "called": false,
+   "committed": 0,
+   "committedVids": [],
+   "held": null,
+   "council": null,
+   "ta": false,
+   "ts": false
+  }
+ ],
+ "titanEnd": {
+  "omens": {
+   "herald": {
+    "stage": 2,
+    "day": 43,
+    "warned": {}
+   }
+  },
+  "musters": {
+   "herald": null
+  },
+  "slain": {
+   "herald": true
+  },
+  "outcomes": [
+   {
+    "titan": "herald",
+    "day": 44,
+    "outcome": "fled",
+    "detail": {
+     "blades": 8
+    },
+    "endDay": 44,
+    "result": "routed"
+   },
+   {
+    "titan": "herald",
+    "day": 44,
+    "outcome": "refused",
+    "detail": {
+     "gate": "muster",
+     "have": 0,
+     "need": 10
+    }
+   },
+   {
+    "titan": "herald",
+    "day": 45,
+    "outcome": "slain",
+    "detail": {
+     "blades": 8
+    },
+    "endDay": 45,
+    "result": "won"
+   }
+  ]
+ },
+ "verbCalls": [
+  {
+   "day": 43,
+   "fn": "titanWarCouncil",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 43,
+   "fn": "soundTitanCall",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 43,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 43,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 44,
+   "fn": "soundTitanCall",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 44,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  },
+  {
+   "day": 44,
+   "fn": "titanCommitOwn",
+   "arg": "herald",
+   "ok": true,
+   "err": null
+  }
+ ],
+ "verbErrors": []
+}

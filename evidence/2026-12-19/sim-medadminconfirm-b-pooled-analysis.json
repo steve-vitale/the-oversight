@@ -1,0 +1,5792 @@
+{
+  "seeds": [
+    288122,
+    288155,
+    288376,
+    288295,
+    288329,
+    288120,
+    288182,
+    288193,
+    288215,
+    288229,
+    288231,
+    288237,
+    288239,
+    288259,
+    288264,
+    288344
+  ],
+  "pooled": {
+    "noticesT": 146,
+    "picksT": 27,
+    "departsT": 19,
+    "searchesT": 19,
+    "searchSeedsT": 16,
+    "emptySearchesT": 3,
+    "bottlesFoundT": 20,
+    "dosesFoundT": 60,
+    "dosesDepositedT": 60,
+    "noticesC": 150,
+    "picksC": 27,
+    "departsC": 19,
+    "searchesC": 19,
+    "dosesDepositedC": 60,
+    "conversionT": 0.7037037037037037,
+    "conversionC": 0.7037037037037037,
+    "fatePicksT": 27,
+    "fatesT": 27,
+    "unresolvedT": 0,
+    "byGate": {
+      "departed": 19,
+      "align-override": 8
+    },
+    "alignProtectedT": 11,
+    "retriesT": 4,
+    "deferVoicesT": 8,
+    "medicineCuresT": 31,
+    "medicineCuresC": 0,
+    "abilityCuresT": 121,
+    "abilityCuresC": 118,
+    "searcherDeathsT": 0,
+    "searcherDeathsC": 0,
+    "lootMedDosesSearchedT": 60,
+    "sickPersonDaysT": 515,
+    "sickPersonDaysC": 637,
+    "censusBottlesT": 20,
+    "censusBottlesC": 20,
+    "censusDosesT": 60,
+    "censusDosesC": 60,
+    "censusSeedsT": 16,
+    "depositSeedsT": 16,
+    "administrationsT": 31,
+    "administrationsC": 0,
+    "adminCuresT": 31,
+    "adminEasesT": 0,
+    "adminSeedsT": 12,
+    "adminSeeds3T": 9,
+    "stashMatchPDT": 274,
+    "stashMatchCurePDT": 1,
+    "stashMatchPDC": 562,
+    "dosesPerSearchT": 3.1578947368421053,
+    "divergentSeeds": 12
+  },
+  "bars": {
+    "administrations": true,
+    "medicineCures": true,
+    "substrate": true,
+    "instrumentation": true,
+    "honesty": false,
+    "guardrails": true,
+    "guardClauses": {
+      "sickness": true,
+      "people": true,
+      "searcher": true,
+      "wins": true,
+      "national": true,
+      "tableSat": true,
+      "lost": true,
+      "median": true,
+      "subsistence": true
+    },
+    "guardBreachCount": 0,
+    "validity": true,
+    "primary": true
+  },
+  "verdict": "NO-GO VALIDITY/HONESTY/INSTRUMENTATION",
+  "wall": {
+    "control": {
+      "seeds": 16,
+      "national": 11,
+      "tableSat": 15,
+      "tableFull": 3,
+      "tableLesser": 12,
+      "wins": 15,
+      "wave4Unlock": 16,
+      "wave5Unlock": 11,
+      "wave5Faced": 6,
+      "wave5FacedOrWonEarly": 15,
+      "medianSurvival": 93,
+      "lost": 1,
+      "peopleDeaths": 113,
+      "sicknessDeaths": 15,
+      "sicknessDeathsOldTaxonomy": 13,
+      "subsistenceDeaths": 13
+    },
+    "treatment": {
+      "seeds": 16,
+      "national": 12,
+      "tableSat": 14,
+      "tableFull": 1,
+      "tableLesser": 13,
+      "wins": 14,
+      "wave4Unlock": 16,
+      "wave5Unlock": 6,
+      "wave5Faced": 3,
+      "wave5FacedOrWonEarly": 14,
+      "medianSurvival": 91,
+      "lost": 2,
+      "peopleDeaths": 120,
+      "sicknessDeaths": 14,
+      "sicknessDeathsOldTaxonomy": 2,
+      "subsistenceDeaths": 18
+    }
+  },
+  "validityBad": [],
+  "honestyBad": [
+    "288231 site searched twice 5,5",
+    "288239 site searched twice 4,3",
+    "288344 site searched twice 3,3"
+  ],
+  "perSeed": {
+    "control": [
+      {
+        "seed": 288122,
+        "sickPersonDays": 33,
+        "sickNames": {
+          "bad belly": 2,
+          "tick fever": 31
+        },
+        "stats": {
+          "notices": 9,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 21,
+              "vid": "gen_fhz3gwx",
+              "name": "Caitlin",
+              "x": 3,
+              "y": 3,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "oath_ring",
+            "futures_ledger",
+            "leather_jacket",
+            "machete",
+            "futures_ledger",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 21,
+            "vid": "gen_fhz3gwx",
+            "x": 3,
+            "y": 3,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 21,
+            "vid": "gen_fhz3gwx",
+            "x": 3,
+            "y": 3,
+            "knownDay": 5
+          },
+          {
+            "ev": "search",
+            "day": 21,
+            "vid": "gen_fhz3gwx",
+            "name": "Caitlin",
+            "x": 3,
+            "y": 3,
+            "knownDay": 5,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 22,
+            "vid": "gen_fhz3gwx",
+            "name": "Caitlin",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 4,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 30,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 3,
+        "dutyDays": 90,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 21,
+            "line": "Caitlin heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 22,
+            "line": "🩹 Caitlin is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288155,
+        "sickPersonDays": 40,
+        "sickNames": {
+          "bad belly": 6,
+          "tick fever": 31,
+          "food poisoning (raw)": 2,
+          "wound fever": 1
+        },
+        "stats": {
+          "notices": 11,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 14,
+              "vid": "gen_7s36w22",
+              "name": "Kristina",
+              "x": 5,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 5,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "oath_ring",
+            "jar_peaches",
+            "oath_ring",
+            "trail_rations_pouch",
+            "can_soup",
+            "trail_rations_pouch",
+            "can_corn",
+            "can_soup",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 14,
+            "vid": "gen_7s36w22",
+            "x": 5,
+            "y": 3,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 14,
+            "vid": "gen_7s36w22",
+            "x": 5,
+            "y": 3,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 14,
+            "vid": "gen_7s36w22",
+            "name": "Kristina",
+            "x": 5,
+            "y": 3,
+            "knownDay": 6,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 15,
+            "vid": "gen_7s36w22",
+            "name": "Kristina",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 6,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 31,
+        "stashMatchCurePD": 1,
+        "endStashDoses": 3,
+        "dutyDays": 76,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 14,
+            "line": "Kristina heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 15,
+            "line": "🩹 Kristina is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288376,
+        "sickPersonDays": 30,
+        "sickNames": {
+          "bad belly": 3,
+          "tick fever": 16,
+          "wound fever": 11
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 7,
+              "vid": "priya_nair",
+              "name": "A woman, maybe 30s",
+              "x": 3,
+              "y": 5,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 5,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "memory_lantern",
+            "leather_jacket",
+            "memory_lantern",
+            "futures_ledger",
+            "can_soup",
+            "can_corn",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 7,
+            "vid": "priya_nair",
+            "x": 3,
+            "y": 5,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 7,
+            "vid": "priya_nair",
+            "x": 3,
+            "y": 5,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 7,
+            "vid": "priya_nair",
+            "name": "A woman, maybe 30s",
+            "x": 3,
+            "y": 5,
+            "knownDay": 6,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 8,
+            "vid": "priya_nair",
+            "name": "Priya",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 0,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 27,
+        "stashMatchCurePD": 11,
+        "endStashDoses": 3,
+        "dutyDays": 0,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 7,
+            "line": "A woman, maybe 30s heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 8,
+            "line": "🩹 Priya is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288295,
+        "sickPersonDays": 23,
+        "sickNames": {
+          "tick fever": 18,
+          "bad belly": 1,
+          "food poisoning (raw)": 2,
+          "wound fever": 2
+        },
+        "stats": {
+          "notices": 11,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 2,
+          "dosesFound": 6,
+          "deposits": 2,
+          "dosesDeposited": 6,
+          "byKind": {
+            "antibiotics": 3,
+            "antiparasitic": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 4,
+              "vid": "gen_b9j7ah5",
+              "name": "Brian",
+              "x": 3,
+              "y": 4,
+              "tier": "mid",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 4,
+          "bottles": 2,
+          "doses": 6,
+          "kinds": [
+            "antibiotics",
+            "antiparasitic"
+          ],
+          "loot": [
+            "can_soup",
+            "can_corn",
+            "can_beans",
+            "jar_peaches",
+            "leather_jacket",
+            "can_beans",
+            "oath_ring",
+            "med_antibiotics",
+            "med_antiparasitic"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 4,
+            "vid": "gen_b9j7ah5",
+            "x": 3,
+            "y": 4,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 4,
+            "vid": "gen_b9j7ah5",
+            "x": 3,
+            "y": 4,
+            "knownDay": 1
+          },
+          {
+            "ev": "search",
+            "day": 4,
+            "vid": "gen_b9j7ah5",
+            "name": "Brian",
+            "x": 3,
+            "y": 4,
+            "knownDay": 1,
+            "lootMedDoses": 6,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              },
+              {
+                "itemId": "med_antiparasitic",
+                "medType": "antiparasitic",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 5,
+            "vid": "gen_b9j7ah5",
+            "name": "Brian",
+            "doses": 6,
+            "kinds": [
+              "antibiotics",
+              "antiparasitic"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 21,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 19,
+        "stashMatchCurePD": 2,
+        "endStashDoses": 6,
+        "dutyDays": 88,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 4,
+            "line": "Brian heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 5,
+            "line": "🩹 Brian is back from the ruin with Antibiotics (amoxicillin), Antiparasitic (mebendazole) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288329,
+        "sickPersonDays": 19,
+        "sickNames": {
+          "tick fever": 14,
+          "bad belly": 2,
+          "food poisoning (raw)": 1,
+          "radiation sickness": 2
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 2,
+          "dosesFound": 6,
+          "deposits": 2,
+          "dosesDeposited": 6,
+          "byKind": {
+            "antiparasitic": 3,
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 4,
+              "vid": "nadia_khoury",
+              "name": "Nadia",
+              "x": 3,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 3,
+          "bottles": 2,
+          "doses": 6,
+          "kinds": [
+            "antiparasitic",
+            "antibiotics"
+          ],
+          "loot": [
+            "can_beans",
+            "oath_ring",
+            "can_corn",
+            "futures_ledger",
+            "med_antiparasitic",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 4,
+            "vid": "nadia_khoury",
+            "x": 3,
+            "y": 3,
+            "knownDay": 4,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 4,
+            "vid": "nadia_khoury",
+            "x": 3,
+            "y": 3,
+            "knownDay": 4
+          },
+          {
+            "ev": "search",
+            "day": 4,
+            "vid": "nadia_khoury",
+            "name": "Nadia",
+            "x": 3,
+            "y": 3,
+            "knownDay": 4,
+            "lootMedDoses": 6,
+            "taken": [
+              {
+                "itemId": "med_antiparasitic",
+                "medType": "antiparasitic",
+                "doses": 3
+              },
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 5,
+            "vid": "nadia_khoury",
+            "name": "Nadia",
+            "doses": 6,
+            "kinds": [
+              "antiparasitic",
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 3,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 13,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 6,
+        "dutyDays": 88,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 4,
+            "line": "Nadia heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 5,
+            "line": "🩹 Nadia is back from the ruin with Antiparasitic (mebendazole), Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288120,
+        "sickPersonDays": 89,
+        "sickNames": {
+          "bad belly": 4,
+          "tick fever": 15,
+          "wound fever": 70
+        },
+        "stats": {
+          "notices": 9,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 5,
+              "vid": "owen_smith",
+              "name": "Owen",
+              "x": 5,
+              "y": 4,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 5,
+          "y": 4,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "machete",
+            "can_beans",
+            "futures_ledger",
+            "leather_jacket",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 5,
+            "vid": "owen_smith",
+            "x": 5,
+            "y": 4,
+            "knownDay": 2,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 5,
+            "vid": "owen_smith",
+            "x": 5,
+            "y": 4,
+            "knownDay": 2
+          },
+          {
+            "ev": "search",
+            "day": 5,
+            "vid": "owen_smith",
+            "name": "Owen",
+            "x": 5,
+            "y": 4,
+            "knownDay": 2,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 6,
+            "vid": "owen_smith",
+            "name": "Owen",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 85,
+        "stashMatchCurePD": 70,
+        "endStashDoses": 3,
+        "dutyDays": 3,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 5,
+            "line": "Owen heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 6,
+            "line": "🩹 Owen is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288182,
+        "sickPersonDays": 82,
+        "sickNames": {
+          "wound fever": 22,
+          "tick fever": 60
+        },
+        "stats": {
+          "notices": 10,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 17,
+              "vid": "benoit_lambert",
+              "name": "Benoit",
+              "x": 3,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "memory_lantern",
+            "can_corn",
+            "oath_ring",
+            "can_corn",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 17,
+            "vid": "benoit_lambert",
+            "x": 3,
+            "y": 3,
+            "knownDay": 10,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 17,
+            "vid": "benoit_lambert",
+            "x": 3,
+            "y": 3,
+            "knownDay": 10
+          },
+          {
+            "ev": "search",
+            "day": 17,
+            "vid": "benoit_lambert",
+            "name": "Benoit",
+            "x": 3,
+            "y": 3,
+            "knownDay": 10,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 18,
+            "vid": "benoit_lambert",
+            "name": "Benoit",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 0,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 81,
+        "stashMatchCurePD": 21,
+        "endStashDoses": 3,
+        "dutyDays": 0,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 17,
+            "line": "Benoit heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 18,
+            "line": "🩹 Benoit is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288193,
+        "sickPersonDays": 35,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 24,
+          "food poisoning (raw)": 1,
+          "wound fever": 9
+        },
+        "stats": {
+          "notices": 9,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 21,
+              "vid": "sanne_bakker",
+              "name": "Sanne",
+              "x": 4,
+              "y": 3,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 4,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "memory_lantern",
+            "can_beans",
+            "futures_ledger",
+            "jar_peaches",
+            "futures_ledger",
+            "leather_jacket",
+            "can_beans",
+            "machete",
+            "machete",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 21,
+            "vid": "sanne_bakker",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 21,
+            "vid": "sanne_bakker",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1
+          },
+          {
+            "ev": "search",
+            "day": 22,
+            "vid": "sanne_bakker",
+            "name": "Sanne",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 22,
+            "vid": "sanne_bakker",
+            "name": "Sanne",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 5,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 30,
+        "stashMatchCurePD": 9,
+        "endStashDoses": 3,
+        "dutyDays": 79,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 21,
+            "line": "Sanne heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 22,
+            "line": "🩹 Sanne is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288215,
+        "sickPersonDays": 41,
+        "sickNames": {
+          "tick fever": 40,
+          "bad belly": 1
+        },
+        "stats": {
+          "notices": 11,
+          "picks": 8,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 8,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "align-override",
+              "day": 17,
+              "vid": "gen_tfim5zq",
+              "name": "Carol",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": "Carol stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 2,
+              "gate": "align-override",
+              "day": 17,
+              "vid": "nina_petrova",
+              "name": "Nina",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": "Nina stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 3,
+              "gate": "align-override",
+              "day": 19,
+              "vid": "nina_petrova",
+              "name": "Nina",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 1,
+              "voice": "Nina stays from the medicine errand — Hector sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 4,
+              "gate": "align-override",
+              "day": 21,
+              "vid": "gen_tfim5zq",
+              "name": "Carol",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 1,
+              "voice": "Carol stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 5,
+              "gate": "align-override",
+              "day": 21,
+              "vid": "gen_lfh3kzj",
+              "name": "Clarisse",
+              "x": 4,
+              "y": 3,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": "Clarisse stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 6,
+              "gate": "align-override",
+              "day": 21,
+              "vid": "nina_petrova",
+              "name": "Nina",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 2,
+              "voice": "Nina stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 7,
+              "gate": "departed",
+              "day": 21,
+              "vid": "priya_nair",
+              "name": "Priya",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            },
+            {
+              "pickId": 8,
+              "gate": "align-override",
+              "day": 22,
+              "vid": "nina_petrova",
+              "name": "Nina",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 3,
+              "voice": "Nina stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            }
+          ],
+          "byGate": {
+            "align-override": 7,
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 4,
+          "deferVoices": 7
+        },
+        "unresolved": [],
+        "census": {
+          "x": 4,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "futures_ledger",
+            "can_soup",
+            "memory_lantern",
+            "memory_lantern",
+            "memory_lantern",
+            "machete",
+            "leather_jacket",
+            "can_soup",
+            "memory_lantern",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 17,
+            "vid": "gen_tfim5zq",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 17,
+            "vid": "nina_petrova",
+            "x": 4,
+            "y": 3,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 19,
+            "vid": "nina_petrova",
+            "x": 4,
+            "y": 3,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 21,
+            "vid": "gen_tfim5zq",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 21,
+            "vid": "gen_lfh3kzj",
+            "x": 4,
+            "y": 3,
+            "knownDay": 7,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 21,
+            "vid": "nina_petrova",
+            "x": 4,
+            "y": 3,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 21,
+            "vid": "priya_nair",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 21,
+            "vid": "priya_nair",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1
+          },
+          {
+            "ev": "search",
+            "day": 21,
+            "vid": "priya_nair",
+            "name": "Priya",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "pick",
+            "day": 22,
+            "vid": "nina_petrova",
+            "x": 4,
+            "y": 3,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "deposit",
+            "day": 22,
+            "vid": "priya_nair",
+            "name": "Priya",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 33,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 3,
+        "dutyDays": 98,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 17,
+            "line": "Carol stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 17,
+            "line": "Nina stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 19,
+            "line": "Nina stays from the medicine errand — Hector sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 21,
+            "line": "Carol stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 21,
+            "line": "Clarisse stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 21,
+            "line": "Nina stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 21,
+            "line": "Priya heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 22,
+            "line": "Nina stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 22,
+            "line": "🩹 Priya is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288229,
+        "sickPersonDays": 58,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 32,
+          "wound fever": 25
+        },
+        "stats": {
+          "notices": 10,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 11,
+              "vid": "gen_65k96xj",
+              "name": "Brunhilde",
+              "x": 3,
+              "y": 5,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 5,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "can_beans",
+            "can_corn",
+            "can_soup",
+            "futures_ledger",
+            "can_beans",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 11,
+            "vid": "gen_65k96xj",
+            "x": 3,
+            "y": 5,
+            "knownDay": 4,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 11,
+            "vid": "gen_65k96xj",
+            "x": 3,
+            "y": 5,
+            "knownDay": 4
+          },
+          {
+            "ev": "search",
+            "day": 11,
+            "vid": "gen_65k96xj",
+            "name": "Brunhilde",
+            "x": 3,
+            "y": 5,
+            "knownDay": 4,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 12,
+            "vid": "gen_65k96xj",
+            "name": "Brunhilde",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 55,
+        "stashMatchCurePD": 25,
+        "endStashDoses": 3,
+        "dutyDays": 2,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 11,
+            "line": "Brunhilde heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 12,
+            "line": "🩹 Brunhilde is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288231,
+        "sickPersonDays": 18,
+        "sickNames": {
+          "tick fever": 14,
+          "food poisoning (raw)": 2,
+          "wound fever": 2
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 2,
+          "departs": 2,
+          "searches": 2,
+          "emptySearches": 1,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 2,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 10,
+              "vid": "ingrid_vik",
+              "name": "Ingrid",
+              "x": 5,
+              "y": 5,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            },
+            {
+              "pickId": 2,
+              "gate": "departed",
+              "day": 11,
+              "vid": "gen_qg44knx",
+              "name": "Sophia",
+              "x": 5,
+              "y": 5,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 2
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 5,
+          "y": 5,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "can_beans",
+            "can_soup",
+            "trail_rations_pouch",
+            "trail_rations_pouch",
+            "can_corn",
+            "trail_rations_pouch",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 10,
+            "vid": "ingrid_vik",
+            "x": 5,
+            "y": 5,
+            "knownDay": 6,
+            "sickN": 2
+          },
+          {
+            "ev": "depart",
+            "day": 10,
+            "vid": "ingrid_vik",
+            "x": 5,
+            "y": 5,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 10,
+            "vid": "ingrid_vik",
+            "name": "Ingrid",
+            "x": 5,
+            "y": 5,
+            "knownDay": 6,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "pick",
+            "day": 11,
+            "vid": "gen_qg44knx",
+            "x": 5,
+            "y": 5,
+            "knownDay": 1,
+            "sickN": 2
+          },
+          {
+            "ev": "depart",
+            "day": 11,
+            "vid": "gen_qg44knx",
+            "x": 5,
+            "y": 5,
+            "knownDay": 1
+          },
+          {
+            "ev": "deposit",
+            "day": 11,
+            "vid": "ingrid_vik",
+            "name": "Ingrid",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          },
+          {
+            "ev": "search",
+            "day": 11,
+            "vid": "gen_qg44knx",
+            "name": "Sophia",
+            "x": 5,
+            "y": 5,
+            "knownDay": 1,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "return-empty",
+            "day": 12,
+            "vid": "gen_qg44knx",
+            "name": "Sophia",
+            "x": 5,
+            "y": 5
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 16,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 11,
+        "stashMatchCurePD": 2,
+        "endStashDoses": 3,
+        "dutyDays": 88,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 10,
+            "line": "Ingrid heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 11,
+            "line": "Sophia heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 11,
+            "line": "🩹 Ingrid is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 12,
+            "line": "🩹 Sophia is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          }
+        ]
+      },
+      {
+        "seed": 288237,
+        "sickPersonDays": 37,
+        "sickNames": {
+          "tick fever": 32,
+          "wound fever": 5
+        },
+        "stats": {
+          "notices": 10,
+          "picks": 2,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 2,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "align-override",
+              "day": 24,
+              "vid": "desmond_clarke",
+              "name": "Desmond",
+              "x": 4,
+              "y": 5,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": "Desmond stays from the medicine errand — Pavel sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 2,
+              "gate": "departed",
+              "day": 29,
+              "vid": "gen_as8uso9",
+              "name": "Soo",
+              "x": 4,
+              "y": 5,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "align-override": 1,
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 1
+        },
+        "unresolved": [],
+        "census": {
+          "x": 4,
+          "y": 5,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "trail_rations_pouch",
+            "jar_peaches",
+            "can_soup",
+            "oath_ring",
+            "can_beans",
+            "can_soup",
+            "can_corn",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 24,
+            "vid": "desmond_clarke",
+            "x": 4,
+            "y": 5,
+            "knownDay": 15,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 29,
+            "vid": "gen_as8uso9",
+            "x": 4,
+            "y": 5,
+            "knownDay": 4,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 29,
+            "vid": "gen_as8uso9",
+            "x": 4,
+            "y": 5,
+            "knownDay": 4
+          },
+          {
+            "ev": "search",
+            "day": 29,
+            "vid": "gen_as8uso9",
+            "name": "Soo",
+            "x": 4,
+            "y": 5,
+            "knownDay": 4,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 30,
+            "vid": "gen_as8uso9",
+            "name": "Soo",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 7,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 33,
+        "stashMatchCurePD": 5,
+        "endStashDoses": 3,
+        "dutyDays": 67,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 24,
+            "line": "Desmond stays from the medicine errand — Pavel sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          }
+        ]
+      },
+      {
+        "seed": 288239,
+        "sickPersonDays": 36,
+        "sickNames": {
+          "bad belly": 3,
+          "tick fever": 21,
+          "wound fever": 11,
+          "food poisoning (raw)": 1
+        },
+        "stats": {
+          "notices": 11,
+          "picks": 2,
+          "departs": 2,
+          "searches": 2,
+          "emptySearches": 1,
+          "bottlesFound": 2,
+          "dosesFound": 6,
+          "deposits": 2,
+          "dosesDeposited": 6,
+          "byKind": {
+            "antiparasitic": 3,
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 2,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 7,
+              "vid": "gen_98k17vb",
+              "name": "Nicole",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            },
+            {
+              "pickId": 2,
+              "gate": "departed",
+              "day": 7,
+              "vid": "valeria_quispe",
+              "name": "Valeria",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 2
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 4,
+          "y": 3,
+          "bottles": 2,
+          "doses": 6,
+          "kinds": [
+            "antiparasitic",
+            "antibiotics"
+          ],
+          "loot": [
+            "oath_ring",
+            "can_beans",
+            "oath_ring",
+            "memory_lantern",
+            "jar_peaches",
+            "machete",
+            "can_beans",
+            "leather_jacket",
+            "med_antiparasitic",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 7,
+            "vid": "gen_98k17vb",
+            "x": 4,
+            "y": 3,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 7,
+            "vid": "gen_98k17vb",
+            "x": 4,
+            "y": 3,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 7,
+            "vid": "gen_98k17vb",
+            "name": "Nicole",
+            "x": 4,
+            "y": 3,
+            "knownDay": 6,
+            "lootMedDoses": 6,
+            "taken": [
+              {
+                "itemId": "med_antiparasitic",
+                "medType": "antiparasitic",
+                "doses": 3
+              },
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "pick",
+            "day": 7,
+            "vid": "valeria_quispe",
+            "x": 4,
+            "y": 3,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 7,
+            "vid": "valeria_quispe",
+            "x": 4,
+            "y": 3,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 7,
+            "vid": "valeria_quispe",
+            "name": "Valeria",
+            "x": 4,
+            "y": 3,
+            "knownDay": 6,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "deposit",
+            "day": 8,
+            "vid": "gen_98k17vb",
+            "name": "Nicole",
+            "doses": 6,
+            "kinds": [
+              "antiparasitic",
+              "antibiotics"
+            ]
+          },
+          {
+            "ev": "return-empty",
+            "day": 8,
+            "vid": "valeria_quispe",
+            "name": "Valeria",
+            "x": 4,
+            "y": 3
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 9,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 32,
+        "stashMatchCurePD": 11,
+        "endStashDoses": 6,
+        "dutyDays": 60,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 7,
+            "line": "Nicole heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 7,
+            "line": "Valeria heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 8,
+            "line": "🩹 Nicole is back from the ruin with Antiparasitic (mebendazole), Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 8,
+            "line": "🩹 Valeria is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          }
+        ]
+      },
+      {
+        "seed": 288259,
+        "sickPersonDays": 34,
+        "sickNames": {
+          "tick fever": 31,
+          "food poisoning (raw)": 2,
+          "bad belly": 1
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 6,
+              "vid": "rosa_mendez",
+              "name": "Rosa",
+              "x": 5,
+              "y": 4,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 5,
+          "y": 4,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "jar_peaches",
+            "memory_lantern",
+            "memory_lantern",
+            "memory_lantern",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 6,
+            "vid": "rosa_mendez",
+            "x": 5,
+            "y": 4,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 6,
+            "vid": "rosa_mendez",
+            "x": 5,
+            "y": 4,
+            "knownDay": 5
+          },
+          {
+            "ev": "search",
+            "day": 6,
+            "vid": "rosa_mendez",
+            "name": "Rosa",
+            "x": 5,
+            "y": 4,
+            "knownDay": 5,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 7,
+            "vid": "rosa_mendez",
+            "name": "Rosa",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 19,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 30,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 3,
+        "dutyDays": 85,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 6,
+            "line": "Rosa heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 7,
+            "line": "🩹 Rosa is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288264,
+        "sickPersonDays": 43,
+        "sickNames": {
+          "tick fever": 33,
+          "bad belly": 4,
+          "wound fever": 4,
+          "food poisoning (raw)": 2
+        },
+        "stats": {
+          "notices": 9,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 2,
+          "dosesFound": 6,
+          "deposits": 2,
+          "dosesDeposited": 6,
+          "byKind": {
+            "antibiotics": 6
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 7,
+              "vid": "gen_tf5tq5z",
+              "name": "Robin",
+              "x": 4,
+              "y": 3,
+              "tier": "mid",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 4,
+          "y": 3,
+          "bottles": 2,
+          "doses": 6,
+          "kinds": [
+            "antibiotics",
+            "antibiotics"
+          ],
+          "loot": [
+            "futures_ledger",
+            "futures_ledger",
+            "leather_jacket",
+            "can_soup",
+            "futures_ledger",
+            "med_antibiotics",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 7,
+            "vid": "gen_tf5tq5z",
+            "x": 4,
+            "y": 3,
+            "knownDay": 3,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 7,
+            "vid": "gen_tf5tq5z",
+            "x": 4,
+            "y": 3,
+            "knownDay": 3
+          },
+          {
+            "ev": "search",
+            "day": 7,
+            "vid": "gen_tf5tq5z",
+            "name": "Robin",
+            "x": 4,
+            "y": 3,
+            "knownDay": 3,
+            "lootMedDoses": 6,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              },
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 8,
+            "vid": "gen_tf5tq5z",
+            "name": "Robin",
+            "doses": 6,
+            "kinds": [
+              "antibiotics",
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 5,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 36,
+        "stashMatchCurePD": 4,
+        "endStashDoses": 6,
+        "dutyDays": 89,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 7,
+            "line": "Robin heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 8,
+            "line": "🩹 Robin is back from the ruin with Antibiotics (amoxicillin), Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288344,
+        "sickPersonDays": 19,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 13,
+          "wound fever": 4,
+          "food poisoning (raw)": 1
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 2,
+          "departs": 2,
+          "searches": 2,
+          "emptySearches": 1,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 2,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 13,
+              "vid": "gen_op6f8t8",
+              "name": "Márcia",
+              "x": 3,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            },
+            {
+              "pickId": 2,
+              "gate": "departed",
+              "day": 14,
+              "vid": "petra_novak",
+              "name": "Petra",
+              "x": 3,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 2
+          },
+          "alignProtected": 2,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "memory_lantern",
+            "leather_jacket",
+            "oath_ring",
+            "futures_ledger",
+            "jar_peaches",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 13,
+            "vid": "gen_op6f8t8",
+            "x": 3,
+            "y": 3,
+            "knownDay": 12,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 13,
+            "vid": "gen_op6f8t8",
+            "x": 3,
+            "y": 3,
+            "knownDay": 12
+          },
+          {
+            "ev": "search",
+            "day": 13,
+            "vid": "gen_op6f8t8",
+            "name": "Márcia",
+            "x": 3,
+            "y": 3,
+            "knownDay": 12,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "pick",
+            "day": 13,
+            "vid": "petra_novak",
+            "x": 3,
+            "y": 3,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 14,
+            "vid": "petra_novak",
+            "x": 3,
+            "y": 3,
+            "knownDay": 5
+          },
+          {
+            "ev": "search",
+            "day": 14,
+            "vid": "petra_novak",
+            "name": "Petra",
+            "x": 3,
+            "y": 3,
+            "knownDay": 5,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "deposit",
+            "day": 14,
+            "vid": "gen_op6f8t8",
+            "name": "Márcia",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          },
+          {
+            "ev": "return-empty",
+            "day": 15,
+            "vid": "petra_novak",
+            "name": "Petra",
+            "x": 3,
+            "y": 3
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 20,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 16,
+        "stashMatchCurePD": 4,
+        "endStashDoses": 3,
+        "dutyDays": 73,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 13,
+            "line": "Márcia heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 14,
+            "line": "Petra heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 14,
+            "line": "🩹 Márcia is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 15,
+            "line": "🩹 Petra is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          }
+        ]
+      }
+    ],
+    "treatment": [
+      {
+        "seed": 288122,
+        "sickPersonDays": 33,
+        "sickNames": {
+          "bad belly": 2,
+          "tick fever": 31
+        },
+        "stats": {
+          "notices": 9,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 21,
+              "vid": "gen_fhz3gwx",
+              "name": "Caitlin",
+              "x": 3,
+              "y": 3,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "oath_ring",
+            "futures_ledger",
+            "leather_jacket",
+            "machete",
+            "futures_ledger",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 21,
+            "vid": "gen_fhz3gwx",
+            "x": 3,
+            "y": 3,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 21,
+            "vid": "gen_fhz3gwx",
+            "x": 3,
+            "y": 3,
+            "knownDay": 5
+          },
+          {
+            "ev": "search",
+            "day": 21,
+            "vid": "gen_fhz3gwx",
+            "name": "Caitlin",
+            "x": 3,
+            "y": 3,
+            "knownDay": 5,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 22,
+            "vid": "gen_fhz3gwx",
+            "name": "Caitlin",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 4,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 30,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 3,
+        "dutyDays": 90,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 21,
+            "line": "Caitlin heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 22,
+            "line": "🩹 Caitlin is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288155,
+        "sickPersonDays": 37,
+        "sickNames": {
+          "bad belly": 6,
+          "tick fever": 29,
+          "food poisoning (raw)": 2
+        },
+        "stats": {
+          "notices": 9,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 14,
+              "vid": "gen_7s36w22",
+              "name": "Kristina",
+              "x": 5,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 5,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "oath_ring",
+            "jar_peaches",
+            "oath_ring",
+            "trail_rations_pouch",
+            "can_soup",
+            "trail_rations_pouch",
+            "can_corn",
+            "can_soup",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 14,
+            "vid": "gen_7s36w22",
+            "x": 5,
+            "y": 3,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 14,
+            "vid": "gen_7s36w22",
+            "x": 5,
+            "y": 3,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 14,
+            "vid": "gen_7s36w22",
+            "name": "Kristina",
+            "x": 5,
+            "y": 3,
+            "knownDay": 6,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 15,
+            "vid": "gen_7s36w22",
+            "name": "Kristina",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 6,
+          "medicine": 2
+        },
+        "medAdminStats": {
+          "administrations": 2,
+          "cures": 2,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 2
+          },
+          "byAdminTier": {
+            "folk": 1,
+            "medic": 1
+          },
+          "events": [
+            {
+              "day": 81,
+              "admin": "gen_7s36w22",
+              "tier": "folk",
+              "patient": "gen_pbffg5t",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 89,
+              "admin": "oliver_moore",
+              "tier": "medic",
+              "patient": "omar_farouk",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 28,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 1,
+        "dutyDays": 73,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 14,
+            "line": "Kristina heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 15,
+            "line": "🩹 Kristina is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 81,
+            "line": "Kristina reads the label twice, then gives Norman the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Norman is going to make it.)"
+          },
+          {
+            "day": 89,
+            "line": "Oliver gives Omar the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Omar is going to make it.)"
+          }
+        ]
+      },
+      {
+        "seed": 288376,
+        "sickPersonDays": 17,
+        "sickNames": {
+          "bad belly": 3,
+          "tick fever": 9,
+          "wound fever": 5
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 7,
+              "vid": "priya_nair",
+              "name": "A woman, maybe 30s",
+              "x": 3,
+              "y": 5,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 5,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "memory_lantern",
+            "leather_jacket",
+            "memory_lantern",
+            "futures_ledger",
+            "can_soup",
+            "can_corn",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 7,
+            "vid": "priya_nair",
+            "x": 3,
+            "y": 5,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 7,
+            "vid": "priya_nair",
+            "x": 3,
+            "y": 5,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 7,
+            "vid": "priya_nair",
+            "name": "A woman, maybe 30s",
+            "x": 3,
+            "y": 5,
+            "knownDay": 6,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 8,
+            "vid": "priya_nair",
+            "name": "Priya",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 0,
+          "medicine": 3
+        },
+        "medAdminStats": {
+          "administrations": 3,
+          "cures": 3,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 3
+          },
+          "byAdminTier": {
+            "folk": 3
+          },
+          "events": [
+            {
+              "day": 44,
+              "admin": "gen_ljywv5f",
+              "tier": "folk",
+              "patient": "gen_035qejz",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 48,
+              "admin": "gen_035qejz",
+              "tier": "folk",
+              "patient": "gen_dewe38u",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 51,
+              "admin": "gen_035qejz",
+              "tier": "folk",
+              "patient": "mateo_alvarez",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 9,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 0,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 7,
+            "line": "A woman, maybe 30s heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 8,
+            "line": "🩹 Priya is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 44,
+            "line": "Kelly reads the label twice, then gives Arnold the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Arnold is going to make it.)"
+          },
+          {
+            "day": 48,
+            "line": "Arnold reads the label twice, then gives Toby the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Toby is going to make it.)"
+          },
+          {
+            "day": 51,
+            "line": "Arnold reads the label twice, then gives Mateo the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Mateo is going to make it.)"
+          }
+        ]
+      },
+      {
+        "seed": 288295,
+        "sickPersonDays": 20,
+        "sickNames": {
+          "tick fever": 17,
+          "bad belly": 1,
+          "food poisoning (raw)": 2
+        },
+        "stats": {
+          "notices": 9,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 2,
+          "dosesFound": 6,
+          "deposits": 2,
+          "dosesDeposited": 6,
+          "byKind": {
+            "antibiotics": 3,
+            "antiparasitic": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 4,
+              "vid": "gen_b9j7ah5",
+              "name": "Brian",
+              "x": 3,
+              "y": 4,
+              "tier": "mid",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 4,
+          "bottles": 2,
+          "doses": 6,
+          "kinds": [
+            "antibiotics",
+            "antiparasitic"
+          ],
+          "loot": [
+            "can_soup",
+            "can_corn",
+            "can_beans",
+            "jar_peaches",
+            "leather_jacket",
+            "can_beans",
+            "oath_ring",
+            "med_antibiotics",
+            "med_antiparasitic"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 4,
+            "vid": "gen_b9j7ah5",
+            "x": 3,
+            "y": 4,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 4,
+            "vid": "gen_b9j7ah5",
+            "x": 3,
+            "y": 4,
+            "knownDay": 1
+          },
+          {
+            "ev": "search",
+            "day": 4,
+            "vid": "gen_b9j7ah5",
+            "name": "Brian",
+            "x": 3,
+            "y": 4,
+            "knownDay": 1,
+            "lootMedDoses": 6,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              },
+              {
+                "itemId": "med_antiparasitic",
+                "medType": "antiparasitic",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 5,
+            "vid": "gen_b9j7ah5",
+            "name": "Brian",
+            "doses": 6,
+            "kinds": [
+              "antibiotics",
+              "antiparasitic"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 17,
+          "medicine": 1
+        },
+        "medAdminStats": {
+          "administrations": 1,
+          "cures": 1,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 1
+          },
+          "byAdminTier": {
+            "folk": 1
+          },
+          "events": [
+            {
+              "day": 72,
+              "admin": "farid_ahmed",
+              "tier": "folk",
+              "patient": "ruby_callaghan",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 16,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 5,
+        "dutyDays": 79,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 4,
+            "line": "Brian heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 5,
+            "line": "🩹 Brian is back from the ruin with Antibiotics (amoxicillin), Antiparasitic (mebendazole) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 72,
+            "line": "Farid reads the label twice, then gives Ruby the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Ruby is going to make it.)"
+          }
+        ]
+      },
+      {
+        "seed": 288329,
+        "sickPersonDays": 19,
+        "sickNames": {
+          "tick fever": 14,
+          "bad belly": 2,
+          "food poisoning (raw)": 1,
+          "radiation sickness": 2
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 2,
+          "dosesFound": 6,
+          "deposits": 2,
+          "dosesDeposited": 6,
+          "byKind": {
+            "antiparasitic": 3,
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 4,
+              "vid": "nadia_khoury",
+              "name": "Nadia",
+              "x": 3,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 3,
+          "bottles": 2,
+          "doses": 6,
+          "kinds": [
+            "antiparasitic",
+            "antibiotics"
+          ],
+          "loot": [
+            "can_beans",
+            "oath_ring",
+            "can_corn",
+            "futures_ledger",
+            "med_antiparasitic",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 4,
+            "vid": "nadia_khoury",
+            "x": 3,
+            "y": 3,
+            "knownDay": 4,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 4,
+            "vid": "nadia_khoury",
+            "x": 3,
+            "y": 3,
+            "knownDay": 4
+          },
+          {
+            "ev": "search",
+            "day": 4,
+            "vid": "nadia_khoury",
+            "name": "Nadia",
+            "x": 3,
+            "y": 3,
+            "knownDay": 4,
+            "lootMedDoses": 6,
+            "taken": [
+              {
+                "itemId": "med_antiparasitic",
+                "medType": "antiparasitic",
+                "doses": 3
+              },
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 5,
+            "vid": "nadia_khoury",
+            "name": "Nadia",
+            "doses": 6,
+            "kinds": [
+              "antiparasitic",
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 3,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 13,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 6,
+        "dutyDays": 88,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 4,
+            "line": "Nadia heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 5,
+            "line": "🩹 Nadia is back from the ruin with Antiparasitic (mebendazole), Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288120,
+        "sickPersonDays": 37,
+        "sickNames": {
+          "bad belly": 4,
+          "tick fever": 22,
+          "wound fever": 11
+        },
+        "stats": {
+          "notices": 9,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 5,
+              "vid": "owen_smith",
+              "name": "Owen",
+              "x": 5,
+              "y": 4,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 5,
+          "y": 4,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "machete",
+            "can_beans",
+            "futures_ledger",
+            "leather_jacket",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 5,
+            "vid": "owen_smith",
+            "x": 5,
+            "y": 4,
+            "knownDay": 2,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 5,
+            "vid": "owen_smith",
+            "x": 5,
+            "y": 4,
+            "knownDay": 2
+          },
+          {
+            "ev": "search",
+            "day": 5,
+            "vid": "owen_smith",
+            "name": "Owen",
+            "x": 5,
+            "y": 4,
+            "knownDay": 2,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 6,
+            "vid": "owen_smith",
+            "name": "Owen",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 5,
+          "medicine": 3
+        },
+        "medAdminStats": {
+          "administrations": 3,
+          "cures": 3,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 3
+          },
+          "byAdminTier": {
+            "folk": 2,
+            "medic": 1
+          },
+          "events": [
+            {
+              "day": 22,
+              "admin": "gen_ugg7lva",
+              "tier": "folk",
+              "patient": "chloe_dubois",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 23,
+              "admin": "gen_ugg7lva",
+              "tier": "folk",
+              "patient": "chloe_dubois",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 25,
+              "admin": "mia_andersson",
+              "tier": "medic",
+              "patient": "gen_ugg7lva",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 6,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 60,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 5,
+            "line": "Owen heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 6,
+            "line": "🩹 Owen is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 22,
+            "line": "David reads the label twice, then gives Chloe the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Chloe is going to make it.)"
+          },
+          {
+            "day": 23,
+            "line": "David reads the label twice, then gives Chloe the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Chloe is going to make it.)"
+          },
+          {
+            "day": 25,
+            "line": "Mia gives David the antibiotics from the pharmacy stores. The wound fever breaks within the day. (David is going to make it.)"
+          }
+        ]
+      },
+      {
+        "seed": 288182,
+        "sickPersonDays": 61,
+        "sickNames": {
+          "wound fever": 32,
+          "tick fever": 27,
+          "radiation sickness": 2
+        },
+        "stats": {
+          "notices": 10,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 17,
+              "vid": "benoit_lambert",
+              "name": "Benoit",
+              "x": 3,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "memory_lantern",
+            "can_corn",
+            "oath_ring",
+            "can_corn",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 17,
+            "vid": "benoit_lambert",
+            "x": 3,
+            "y": 3,
+            "knownDay": 10,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 17,
+            "vid": "benoit_lambert",
+            "x": 3,
+            "y": 3,
+            "knownDay": 10
+          },
+          {
+            "ev": "search",
+            "day": 17,
+            "vid": "benoit_lambert",
+            "name": "Benoit",
+            "x": 3,
+            "y": 3,
+            "knownDay": 10,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 18,
+            "vid": "benoit_lambert",
+            "name": "Benoit",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 16,
+          "medicine": 3
+        },
+        "medAdminStats": {
+          "administrations": 3,
+          "cures": 3,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 3
+          },
+          "byAdminTier": {
+            "folk": 3
+          },
+          "events": [
+            {
+              "day": 18,
+              "admin": "gen_6r9kjnn",
+              "tier": "folk",
+              "patient": "gen_o7l9fn9",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 20,
+              "admin": "gen_6r9kjnn",
+              "tier": "folk",
+              "patient": "nina_petrova",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 21,
+              "admin": "gen_6r9kjnn",
+              "tier": "folk",
+              "patient": "gen_pcybwo1",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 4,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 51,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 17,
+            "line": "Benoit heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 18,
+            "line": "🩹 Benoit is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 18,
+            "line": "Lillian reads the label twice, then gives Sekar the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Sekar is going to make it.)"
+          },
+          {
+            "day": 20,
+            "line": "Lillian reads the label twice, then gives Nina the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Nina is going to make it.)"
+          },
+          {
+            "day": 21,
+            "line": "Lillian reads the label twice, then gives Erich the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Erich is going to make it.)"
+          }
+        ]
+      },
+      {
+        "seed": 288193,
+        "sickPersonDays": 25,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 21,
+          "food poisoning (raw)": 1,
+          "wound fever": 2
+        },
+        "stats": {
+          "notices": 9,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 21,
+              "vid": "sanne_bakker",
+              "name": "Sanne",
+              "x": 4,
+              "y": 3,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 4,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "memory_lantern",
+            "can_beans",
+            "futures_ledger",
+            "jar_peaches",
+            "futures_ledger",
+            "leather_jacket",
+            "can_beans",
+            "machete",
+            "machete",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 21,
+            "vid": "sanne_bakker",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 21,
+            "vid": "sanne_bakker",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1
+          },
+          {
+            "ev": "search",
+            "day": 22,
+            "vid": "sanne_bakker",
+            "name": "Sanne",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 22,
+            "vid": "sanne_bakker",
+            "name": "Sanne",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 3,
+          "medicine": 3
+        },
+        "medAdminStats": {
+          "administrations": 3,
+          "cures": 3,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 3
+          },
+          "byAdminTier": {
+            "folk": 3
+          },
+          "events": [
+            {
+              "day": 72,
+              "admin": "miguel_santos",
+              "tier": "folk",
+              "patient": "mateo_alvarez",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 73,
+              "admin": "sanne_bakker",
+              "tier": "folk",
+              "patient": "elijah_scott",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 73,
+              "admin": "sanne_bakker",
+              "tier": "folk",
+              "patient": "mateo_alvarez",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 18,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 65,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 21,
+            "line": "Sanne heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 22,
+            "line": "🩹 Sanne is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 72,
+            "line": "Miguel reads the label twice, then gives Mateo the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Mateo is going to make it.)"
+          },
+          {
+            "day": 73,
+            "line": "Sanne reads the label twice, then gives Elijah the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Elijah is going to make it.)"
+          },
+          {
+            "day": 73,
+            "line": "Sanne reads the label twice, then gives Mateo the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Mateo is going to make it.)"
+          }
+        ]
+      },
+      {
+        "seed": 288215,
+        "sickPersonDays": 41,
+        "sickNames": {
+          "tick fever": 40,
+          "bad belly": 1
+        },
+        "stats": {
+          "notices": 11,
+          "picks": 8,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 8,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "align-override",
+              "day": 17,
+              "vid": "gen_tfim5zq",
+              "name": "Carol",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": "Carol stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 2,
+              "gate": "align-override",
+              "day": 17,
+              "vid": "nina_petrova",
+              "name": "Nina",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": "Nina stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 3,
+              "gate": "align-override",
+              "day": 19,
+              "vid": "nina_petrova",
+              "name": "Nina",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 1,
+              "voice": "Nina stays from the medicine errand — Hector sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 4,
+              "gate": "align-override",
+              "day": 21,
+              "vid": "gen_tfim5zq",
+              "name": "Carol",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 1,
+              "voice": "Carol stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 5,
+              "gate": "align-override",
+              "day": 21,
+              "vid": "gen_lfh3kzj",
+              "name": "Clarisse",
+              "x": 4,
+              "y": 3,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": "Clarisse stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 6,
+              "gate": "align-override",
+              "day": 21,
+              "vid": "nina_petrova",
+              "name": "Nina",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 2,
+              "voice": "Nina stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 7,
+              "gate": "departed",
+              "day": 21,
+              "vid": "priya_nair",
+              "name": "Priya",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            },
+            {
+              "pickId": 8,
+              "gate": "align-override",
+              "day": 22,
+              "vid": "nina_petrova",
+              "name": "Nina",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 3,
+              "voice": "Nina stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            }
+          ],
+          "byGate": {
+            "align-override": 7,
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 4,
+          "deferVoices": 7
+        },
+        "unresolved": [],
+        "census": {
+          "x": 4,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "futures_ledger",
+            "can_soup",
+            "memory_lantern",
+            "memory_lantern",
+            "memory_lantern",
+            "machete",
+            "leather_jacket",
+            "can_soup",
+            "memory_lantern",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 17,
+            "vid": "gen_tfim5zq",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 17,
+            "vid": "nina_petrova",
+            "x": 4,
+            "y": 3,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 19,
+            "vid": "nina_petrova",
+            "x": 4,
+            "y": 3,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 21,
+            "vid": "gen_tfim5zq",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 21,
+            "vid": "gen_lfh3kzj",
+            "x": 4,
+            "y": 3,
+            "knownDay": 7,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 21,
+            "vid": "nina_petrova",
+            "x": 4,
+            "y": 3,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 21,
+            "vid": "priya_nair",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 21,
+            "vid": "priya_nair",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1
+          },
+          {
+            "ev": "search",
+            "day": 21,
+            "vid": "priya_nair",
+            "name": "Priya",
+            "x": 4,
+            "y": 3,
+            "knownDay": 1,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "pick",
+            "day": 22,
+            "vid": "nina_petrova",
+            "x": 4,
+            "y": 3,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "deposit",
+            "day": 22,
+            "vid": "priya_nair",
+            "name": "Priya",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 33,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 3,
+        "dutyDays": 98,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 17,
+            "line": "Carol stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 17,
+            "line": "Nina stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 19,
+            "line": "Nina stays from the medicine errand — Hector sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 21,
+            "line": "Carol stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 21,
+            "line": "Clarisse stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 21,
+            "line": "Nina stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 21,
+            "line": "Priya heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 22,
+            "line": "Nina stays from the medicine errand — Aisling sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 22,
+            "line": "🩹 Priya is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288229,
+        "sickPersonDays": 57,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 34,
+          "wound fever": 22
+        },
+        "stats": {
+          "notices": 10,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 11,
+              "vid": "gen_65k96xj",
+              "name": "Brunhilde",
+              "x": 3,
+              "y": 5,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 5,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "can_beans",
+            "can_corn",
+            "can_soup",
+            "futures_ledger",
+            "can_beans",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 11,
+            "vid": "gen_65k96xj",
+            "x": 3,
+            "y": 5,
+            "knownDay": 4,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 11,
+            "vid": "gen_65k96xj",
+            "x": 3,
+            "y": 5,
+            "knownDay": 4
+          },
+          {
+            "ev": "search",
+            "day": 11,
+            "vid": "gen_65k96xj",
+            "name": "Brunhilde",
+            "x": 3,
+            "y": 5,
+            "knownDay": 4,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 12,
+            "vid": "gen_65k96xj",
+            "name": "Brunhilde",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 1,
+          "medicine": 3
+        },
+        "medAdminStats": {
+          "administrations": 3,
+          "cures": 3,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 3
+          },
+          "byAdminTier": {
+            "folk": 3
+          },
+          "events": [
+            {
+              "day": 17,
+              "admin": "gen_3waaqob",
+              "tier": "folk",
+              "patient": "gen_ho2pgkx",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 39,
+              "admin": "gen_3waaqob",
+              "tier": "folk",
+              "patient": "gen_ho2pgkx",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 45,
+              "admin": "gen_ho2pgkx",
+              "tier": "folk",
+              "patient": "gen_j4lkpc2",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 22,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 2,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 11,
+            "line": "Brunhilde heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 12,
+            "line": "🩹 Brunhilde is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 17,
+            "line": "Isabella reads the label twice, then gives Ray the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Ray is going to make it.)"
+          },
+          {
+            "day": 39,
+            "line": "Isabella reads the label twice, then gives Ray the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Ray is going to make it.)"
+          },
+          {
+            "day": 45,
+            "line": "Ray reads the label twice, then gives Renee the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Renee is going to make it.)"
+          }
+        ]
+      },
+      {
+        "seed": 288231,
+        "sickPersonDays": 23,
+        "sickNames": {
+          "tick fever": 21,
+          "food poisoning (raw)": 2
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 2,
+          "departs": 2,
+          "searches": 2,
+          "emptySearches": 1,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 2,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 10,
+              "vid": "ingrid_vik",
+              "name": "Ingrid",
+              "x": 5,
+              "y": 5,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            },
+            {
+              "pickId": 2,
+              "gate": "departed",
+              "day": 11,
+              "vid": "gen_qg44knx",
+              "name": "Sophia",
+              "x": 5,
+              "y": 5,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 2
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 5,
+          "y": 5,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "can_beans",
+            "can_soup",
+            "trail_rations_pouch",
+            "trail_rations_pouch",
+            "can_corn",
+            "trail_rations_pouch",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 10,
+            "vid": "ingrid_vik",
+            "x": 5,
+            "y": 5,
+            "knownDay": 6,
+            "sickN": 2
+          },
+          {
+            "ev": "depart",
+            "day": 10,
+            "vid": "ingrid_vik",
+            "x": 5,
+            "y": 5,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 10,
+            "vid": "ingrid_vik",
+            "name": "Ingrid",
+            "x": 5,
+            "y": 5,
+            "knownDay": 6,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "pick",
+            "day": 11,
+            "vid": "gen_qg44knx",
+            "x": 5,
+            "y": 5,
+            "knownDay": 1,
+            "sickN": 2
+          },
+          {
+            "ev": "depart",
+            "day": 11,
+            "vid": "gen_qg44knx",
+            "x": 5,
+            "y": 5,
+            "knownDay": 1
+          },
+          {
+            "ev": "deposit",
+            "day": 11,
+            "vid": "ingrid_vik",
+            "name": "Ingrid",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          },
+          {
+            "ev": "search",
+            "day": 11,
+            "vid": "gen_qg44knx",
+            "name": "Sophia",
+            "x": 5,
+            "y": 5,
+            "knownDay": 1,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "return-empty",
+            "day": 12,
+            "vid": "gen_qg44knx",
+            "name": "Sophia",
+            "x": 5,
+            "y": 5
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 14,
+          "medicine": 1
+        },
+        "medAdminStats": {
+          "administrations": 1,
+          "cures": 1,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 1
+          },
+          "byAdminTier": {
+            "medic": 1
+          },
+          "events": [
+            {
+              "day": 61,
+              "admin": "nathan_lee",
+              "tier": "medic",
+              "patient": "elif_demir",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 16,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 2,
+        "dutyDays": 98,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 10,
+            "line": "Ingrid heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 11,
+            "line": "Sophia heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 11,
+            "line": "🩹 Ingrid is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 12,
+            "line": "🩹 Sophia is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          },
+          {
+            "day": 61,
+            "line": "Nathan gives Elif the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Elif is going to make it.)"
+          }
+        ]
+      },
+      {
+        "seed": 288237,
+        "sickPersonDays": 30,
+        "sickNames": {
+          "tick fever": 30
+        },
+        "stats": {
+          "notices": 10,
+          "picks": 2,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 2,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "align-override",
+              "day": 24,
+              "vid": "desmond_clarke",
+              "name": "Desmond",
+              "x": 4,
+              "y": 5,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": "Desmond stays from the medicine errand — Pavel sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+            },
+            {
+              "pickId": 2,
+              "gate": "departed",
+              "day": 29,
+              "vid": "gen_as8uso9",
+              "name": "Soo",
+              "x": 4,
+              "y": 5,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "align-override": 1,
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 1
+        },
+        "unresolved": [],
+        "census": {
+          "x": 4,
+          "y": 5,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "trail_rations_pouch",
+            "jar_peaches",
+            "can_soup",
+            "oath_ring",
+            "can_beans",
+            "can_soup",
+            "can_corn",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 24,
+            "vid": "desmond_clarke",
+            "x": 4,
+            "y": 5,
+            "knownDay": 15,
+            "sickN": 1
+          },
+          {
+            "ev": "pick",
+            "day": 29,
+            "vid": "gen_as8uso9",
+            "x": 4,
+            "y": 5,
+            "knownDay": 4,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 29,
+            "vid": "gen_as8uso9",
+            "x": 4,
+            "y": 5,
+            "knownDay": 4
+          },
+          {
+            "ev": "search",
+            "day": 29,
+            "vid": "gen_as8uso9",
+            "name": "Soo",
+            "x": 4,
+            "y": 5,
+            "knownDay": 4,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 30,
+            "vid": "gen_as8uso9",
+            "name": "Soo",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 3,
+          "medicine": 3
+        },
+        "medAdminStats": {
+          "administrations": 3,
+          "cures": 3,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 3
+          },
+          "byAdminTier": {
+            "medic": 2,
+            "folk": 1
+          },
+          "events": [
+            {
+              "day": 33,
+              "admin": "gen_as8uso9",
+              "tier": "medic",
+              "patient": "gen_78s1e2p",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 33,
+              "admin": "gen_as8uso9",
+              "tier": "medic",
+              "patient": "aki_tanaka",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 60,
+              "admin": "gen_ztqqy28",
+              "tier": "folk",
+              "patient": "tashi_sherpa",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 16,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 0,
+        "dutyDays": 73,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 24,
+            "line": "Desmond stays from the medicine errand — Pavel sick in the hall and the pharmacy bare, but the hall needs me on other work today. \"I have not forgotten. I will try again at dawn.\""
+          },
+          {
+            "day": 33,
+            "line": "Soo gives Aslan the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Aslan is going to make it.)"
+          },
+          {
+            "day": 33,
+            "line": "Soo gives Aki the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Aki is going to make it.)"
+          },
+          {
+            "day": 60,
+            "line": "Benjamin reads the label twice, then gives Tashi the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Tashi is going to make it.)"
+          }
+        ]
+      },
+      {
+        "seed": 288239,
+        "sickPersonDays": 35,
+        "sickNames": {
+          "bad belly": 3,
+          "tick fever": 23,
+          "wound fever": 9
+        },
+        "stats": {
+          "notices": 11,
+          "picks": 2,
+          "departs": 2,
+          "searches": 2,
+          "emptySearches": 1,
+          "bottlesFound": 2,
+          "dosesFound": 6,
+          "deposits": 2,
+          "dosesDeposited": 6,
+          "byKind": {
+            "antiparasitic": 3,
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 2,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 7,
+              "vid": "gen_98k17vb",
+              "name": "Nicole",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            },
+            {
+              "pickId": 2,
+              "gate": "departed",
+              "day": 7,
+              "vid": "valeria_quispe",
+              "name": "Valeria",
+              "x": 4,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 2
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 4,
+          "y": 3,
+          "bottles": 2,
+          "doses": 6,
+          "kinds": [
+            "antiparasitic",
+            "antibiotics"
+          ],
+          "loot": [
+            "oath_ring",
+            "can_beans",
+            "oath_ring",
+            "memory_lantern",
+            "jar_peaches",
+            "machete",
+            "can_beans",
+            "leather_jacket",
+            "med_antiparasitic",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 7,
+            "vid": "gen_98k17vb",
+            "x": 4,
+            "y": 3,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 7,
+            "vid": "gen_98k17vb",
+            "x": 4,
+            "y": 3,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 7,
+            "vid": "gen_98k17vb",
+            "name": "Nicole",
+            "x": 4,
+            "y": 3,
+            "knownDay": 6,
+            "lootMedDoses": 6,
+            "taken": [
+              {
+                "itemId": "med_antiparasitic",
+                "medType": "antiparasitic",
+                "doses": 3
+              },
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "pick",
+            "day": 7,
+            "vid": "valeria_quispe",
+            "x": 4,
+            "y": 3,
+            "knownDay": 6,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 7,
+            "vid": "valeria_quispe",
+            "x": 4,
+            "y": 3,
+            "knownDay": 6
+          },
+          {
+            "ev": "search",
+            "day": 7,
+            "vid": "valeria_quispe",
+            "name": "Valeria",
+            "x": 4,
+            "y": 3,
+            "knownDay": 6,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "deposit",
+            "day": 8,
+            "vid": "gen_98k17vb",
+            "name": "Nicole",
+            "doses": 6,
+            "kinds": [
+              "antiparasitic",
+              "antibiotics"
+            ]
+          },
+          {
+            "ev": "return-empty",
+            "day": 8,
+            "vid": "valeria_quispe",
+            "name": "Valeria",
+            "x": 4,
+            "y": 3
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 10,
+          "medicine": 3
+        },
+        "medAdminStats": {
+          "administrations": 3,
+          "cures": 3,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 3
+          },
+          "byAdminTier": {
+            "folk": 3
+          },
+          "events": [
+            {
+              "day": 25,
+              "admin": "gen_w4low4w",
+              "tier": "folk",
+              "patient": "elijah_scott",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 29,
+              "admin": "gen_w4low4w",
+              "tier": "folk",
+              "patient": "benoit_lambert",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 32,
+              "admin": "gen_w4low4w",
+              "tier": "folk",
+              "patient": "elijah_scott",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 5,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 3,
+        "dutyDays": 39,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 7,
+            "line": "Nicole heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 7,
+            "line": "Valeria heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 8,
+            "line": "🩹 Nicole is back from the ruin with Antiparasitic (mebendazole), Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 8,
+            "line": "🩹 Valeria is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          },
+          {
+            "day": 25,
+            "line": "Everett reads the label twice, then gives Elijah the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Elijah is going to make it.)"
+          },
+          {
+            "day": 29,
+            "line": "Everett reads the label twice, then gives Benoit the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Benoit is going to make it.)"
+          },
+          {
+            "day": 32,
+            "line": "Everett reads the label twice, then gives Elijah the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Elijah is going to make it.)"
+          }
+        ]
+      },
+      {
+        "seed": 288259,
+        "sickPersonDays": 34,
+        "sickNames": {
+          "tick fever": 31,
+          "food poisoning (raw)": 2,
+          "bad belly": 1
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 6,
+              "vid": "rosa_mendez",
+              "name": "Rosa",
+              "x": 5,
+              "y": 4,
+              "tier": "high",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 0,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 5,
+          "y": 4,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "jar_peaches",
+            "memory_lantern",
+            "memory_lantern",
+            "memory_lantern",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 6,
+            "vid": "rosa_mendez",
+            "x": 5,
+            "y": 4,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 6,
+            "vid": "rosa_mendez",
+            "x": 5,
+            "y": 4,
+            "knownDay": 5
+          },
+          {
+            "ev": "search",
+            "day": 6,
+            "vid": "rosa_mendez",
+            "name": "Rosa",
+            "x": 5,
+            "y": 4,
+            "knownDay": 5,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 7,
+            "vid": "rosa_mendez",
+            "name": "Rosa",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 19,
+          "medicine": 0
+        },
+        "medAdminStats": null,
+        "stashMatchPD": 30,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 3,
+        "dutyDays": 85,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 6,
+            "line": "Rosa heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 7,
+            "line": "🩹 Rosa is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          }
+        ]
+      },
+      {
+        "seed": 288264,
+        "sickPersonDays": 28,
+        "sickNames": {
+          "tick fever": 26,
+          "bad belly": 2
+        },
+        "stats": {
+          "notices": 9,
+          "picks": 1,
+          "departs": 1,
+          "searches": 1,
+          "emptySearches": 0,
+          "bottlesFound": 2,
+          "dosesFound": 6,
+          "deposits": 2,
+          "dosesDeposited": 6,
+          "byKind": {
+            "antibiotics": 6
+          }
+        },
+        "depart": {
+          "picks": 1,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 7,
+              "vid": "gen_tf5tq5z",
+              "name": "Robin",
+              "x": 4,
+              "y": 3,
+              "tier": "mid",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 1
+          },
+          "alignProtected": 1,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 4,
+          "y": 3,
+          "bottles": 2,
+          "doses": 6,
+          "kinds": [
+            "antibiotics",
+            "antibiotics"
+          ],
+          "loot": [
+            "futures_ledger",
+            "futures_ledger",
+            "leather_jacket",
+            "can_soup",
+            "futures_ledger",
+            "med_antibiotics",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 7,
+            "vid": "gen_tf5tq5z",
+            "x": 4,
+            "y": 3,
+            "knownDay": 3,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 7,
+            "vid": "gen_tf5tq5z",
+            "x": 4,
+            "y": 3,
+            "knownDay": 3
+          },
+          {
+            "ev": "search",
+            "day": 7,
+            "vid": "gen_tf5tq5z",
+            "name": "Robin",
+            "x": 4,
+            "y": 3,
+            "knownDay": 3,
+            "lootMedDoses": 6,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              },
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "deposit",
+            "day": 8,
+            "vid": "gen_tf5tq5z",
+            "name": "Robin",
+            "doses": 6,
+            "kinds": [
+              "antibiotics",
+              "antibiotics"
+            ]
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 8,
+          "medicine": 3
+        },
+        "medAdminStats": {
+          "administrations": 3,
+          "cures": 3,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 3
+          },
+          "byAdminTier": {
+            "medic": 3
+          },
+          "events": [
+            {
+              "day": 47,
+              "admin": "gen_ib8tug1",
+              "tier": "medic",
+              "patient": "daniyar_askarov",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 48,
+              "admin": "gen_ib8tug1",
+              "tier": "medic",
+              "patient": "daniyar_askarov",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 89,
+              "admin": "daniyar_askarov",
+              "tier": "medic",
+              "patient": "nina_petrova",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 25,
+        "stashMatchCurePD": 0,
+        "endStashDoses": 3,
+        "dutyDays": 84,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 7,
+            "line": "Robin heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 8,
+            "line": "🩹 Robin is back from the ruin with Antibiotics (amoxicillin), Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 47,
+            "line": "Niamh gives Daniyar the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Daniyar is going to make it.)"
+          },
+          {
+            "day": 48,
+            "line": "Niamh gives Daniyar the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Daniyar is going to make it.)"
+          },
+          {
+            "day": 89,
+            "line": "Daniyar gives Nina the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Nina is going to make it.)"
+          }
+        ]
+      },
+      {
+        "seed": 288344,
+        "sickPersonDays": 18,
+        "sickNames": {
+          "bad belly": 1,
+          "tick fever": 13,
+          "food poisoning (raw)": 1,
+          "wound fever": 3
+        },
+        "stats": {
+          "notices": 8,
+          "picks": 2,
+          "departs": 2,
+          "searches": 2,
+          "emptySearches": 1,
+          "bottlesFound": 1,
+          "dosesFound": 3,
+          "deposits": 1,
+          "dosesDeposited": 3,
+          "byKind": {
+            "antibiotics": 3
+          }
+        },
+        "depart": {
+          "picks": 2,
+          "fates": [
+            {
+              "pickId": 1,
+              "gate": "departed",
+              "day": 13,
+              "vid": "gen_op6f8t8",
+              "name": "Márcia",
+              "x": 3,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            },
+            {
+              "pickId": 2,
+              "gate": "departed",
+              "day": 14,
+              "vid": "petra_novak",
+              "name": "Petra",
+              "x": 3,
+              "y": 3,
+              "tier": "low",
+              "dangerScore": null,
+              "dangerVerdict": null,
+              "attempts": 0,
+              "voice": null
+            }
+          ],
+          "byGate": {
+            "departed": 2
+          },
+          "alignProtected": 2,
+          "retries": 0,
+          "deferVoices": 0
+        },
+        "unresolved": [],
+        "census": {
+          "x": 3,
+          "y": 3,
+          "bottles": 1,
+          "doses": 3,
+          "kinds": [
+            "antibiotics"
+          ],
+          "loot": [
+            "memory_lantern",
+            "leather_jacket",
+            "oath_ring",
+            "futures_ledger",
+            "jar_peaches",
+            "med_antibiotics"
+          ]
+        },
+        "events": [
+          {
+            "ev": "pick",
+            "day": 13,
+            "vid": "gen_op6f8t8",
+            "x": 3,
+            "y": 3,
+            "knownDay": 12,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 13,
+            "vid": "gen_op6f8t8",
+            "x": 3,
+            "y": 3,
+            "knownDay": 12
+          },
+          {
+            "ev": "search",
+            "day": 13,
+            "vid": "gen_op6f8t8",
+            "name": "Márcia",
+            "x": 3,
+            "y": 3,
+            "knownDay": 12,
+            "lootMedDoses": 3,
+            "taken": [
+              {
+                "itemId": "med_antibiotics",
+                "medType": "antibiotics",
+                "doses": 3
+              }
+            ]
+          },
+          {
+            "ev": "pick",
+            "day": 13,
+            "vid": "petra_novak",
+            "x": 3,
+            "y": 3,
+            "knownDay": 5,
+            "sickN": 1
+          },
+          {
+            "ev": "depart",
+            "day": 14,
+            "vid": "petra_novak",
+            "x": 3,
+            "y": 3,
+            "knownDay": 5
+          },
+          {
+            "ev": "search",
+            "day": 14,
+            "vid": "petra_novak",
+            "name": "Petra",
+            "x": 3,
+            "y": 3,
+            "knownDay": 5,
+            "lootMedDoses": 0,
+            "taken": []
+          },
+          {
+            "ev": "deposit",
+            "day": 14,
+            "vid": "gen_op6f8t8",
+            "name": "Márcia",
+            "doses": 3,
+            "kinds": [
+              "antibiotics"
+            ]
+          },
+          {
+            "ev": "return-empty",
+            "day": 15,
+            "vid": "petra_novak",
+            "name": "Petra",
+            "x": 3,
+            "y": 3
+          }
+        ],
+        "medicDutyCuresEnd": {
+          "ability": 11,
+          "medicine": 3
+        },
+        "medAdminStats": {
+          "administrations": 3,
+          "cures": 3,
+          "eases": 0,
+          "byKind": {
+            "antibiotics": 3
+          },
+          "byAdminTier": {
+            "medic": 2,
+            "folk": 1
+          },
+          "events": [
+            {
+              "day": 24,
+              "admin": "petra_novak",
+              "tier": "medic",
+              "patient": "gen_lejmh4j",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 46,
+              "admin": "gen_4v131zx",
+              "tier": "folk",
+              "patient": "leo_martin",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            },
+            {
+              "day": 47,
+              "admin": "gen_lejmh4j",
+              "tier": "medic",
+              "patient": "petra_novak",
+              "kind": "antibiotics",
+              "eff": "cure",
+              "did": "wound_fever"
+            }
+          ]
+        },
+        "stashMatchPD": 3,
+        "stashMatchCurePD": 1,
+        "endStashDoses": 0,
+        "dutyDays": 82,
+        "searcherDeaths": 0,
+        "supplyLines": [
+          {
+            "day": 13,
+            "line": "Márcia heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 14,
+            "line": "Petra heads for the old ruin they know — fever in the hall and the pharmacy bare. \"If there's medicine left out there, I'll find it.\""
+          },
+          {
+            "day": 14,
+            "line": "🩹 Márcia is back from the ruin with Antibiotics (amoxicillin) — left in the pharmacy for whoever needs it. \"Label says what it kills. Now we have some.\""
+          },
+          {
+            "day": 15,
+            "line": "🩹 Petra is back from the ruin empty-handed. \"Searched every cupboard. No medicine left in that place — don't send anyone else.\""
+          },
+          {
+            "day": 24,
+            "line": "Petra gives Roman the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Roman is going to make it.)"
+          },
+          {
+            "day": 46,
+            "line": "Divya reads the label twice, then gives Leo the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Leo is going to make it.)"
+          },
+          {
+            "day": 47,
+            "line": "Roman gives Petra the antibiotics from the pharmacy stores. The wound fever breaks within the day. (Petra is going to make it.)"
+          }
+        ]
+      }
+    ]
+  }
+}

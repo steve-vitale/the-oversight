@@ -1,0 +1,19 @@
+(pre-talk seed: curious planted d87; takenWantDay=0; convoCount=13)
+=== seed 292102 day 90 — conversation with Soo (gen_lq2suit) ===
+occupation=paramedic temperament=restless trust=93 dead=false
+want: curious (stage 0)
+open thread: grief fromSeed=true
+picker: control
+
+THEM: "They'd tell me to keep working. So I'm working. That's the whole plan. ...sorry."
+(turn0 choices: dlg:comfort, dlg:empathize, dlg:askwhy, dlg:subject, leave, silence, party_role)
+YOU: [dlg:comfort] "Hey — you alright?"
+THEM: "Most days I don't think about it. Today I am. Appreciate you noticing."
+YOU: [alive:want:curious] "What do you want to know? Ask me anything."
+THEM: "About what you dream about — I keep turning it over."
+YOU: [goon] "You don't have to say it all at once."
+THEM: Their hands stop fidgeting. Whatever they were holding back, they're letting it out now.
+YOU: (leave)
+pre-close: want curious stage 1 thread want
+closing line: "Talking helps. Then it hurts. Then it helps again. It's a cycle."
+(gossip picks this sitting: 0)

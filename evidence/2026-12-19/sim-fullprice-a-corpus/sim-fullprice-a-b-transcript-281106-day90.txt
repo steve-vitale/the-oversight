@@ -1,0 +1,20 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=12)
+=== seed 281106 day 90 — conversation with Lorenzo (gen_mckyiul) ===
+occupation=mason temperament=cautious trust=80 dead=false
+want: ask_favor (stage 0)
+open thread: request fromSeed=false
+picker: control
+
+THEM: Lorenzo glances toward the pantry. "Can we talk? I counted what's left. We need a plan before it's gone."
+(opening: 2 THEM lines spoken at open)
+THEM: "Come see what I found. You won't believe it."
+(turn0 choices: betrayal:accept, betrayal:decline, leave, silence)
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: Lorenzo has been stockpiling where nobody looks. "Take half. You've got the hands for it." (+4 wood, +4 fiber to the village stash.)
+YOU: [dlg:help] "I'm listening."
+THEM: "About the creek water run — the need hasn't gone anywhere. I'm still asking."
+YOU: [dlg:commit] "I’ll come back to help."
+THEM: "Dawn, then. Bring something to carry — and thank you."
+YOU: (leave)
+pre-close: want ask_favor stage 3 thread want
+(gossip picks this sitting: 0)

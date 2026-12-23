@@ -1,0 +1,36 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Christian","t":97},{"id":"Kieran","t":92},{"id":"Giulia","t":92},{"id":"Sari","t":91}], roster=11
+INH readable=true scripted=true deadItems=13 distinct=12 transferred=4 vanished=1 keptPlants=33 inheritedPlants=0 keptSkills=8 inheritedSkills=20 succTrustPre=92 succTrustPost=68
+PARITY readable=true equal=true inherited=[] pre=["night_eyes","echo_location","rage","dowsing"] post=["night_eyes","echo_location","rage","dowsing"]
+DEATH d41 (the expedition, scripted): Felipe -> Kieran | passed=true lin=true mo=true trust=68 vouchers=9
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=4 vanished=1 of 12 distinct dead-bearer items
+  CONVO d+3 with Liam (refused=false)
+  CONVO d+3 with Maya (refused=false)
+  STRANGER-PROBE d+3: no unbonded living villager
+  BOND-CONVO d+3 with Christian (depth=2 v=64 refused=false)
+  CONVO d+7 with Liam (refused=false)
+  CONVO d+7 with Christian (refused=false)
+  CONVO d+14 with Liam (refused=false)
+  CONVO d+14 with Christian (refused=false)
+  CONVO d+30 with Liam (refused=false)
+  CONVO d+30 with Sari (refused=false)
+  CONVO d+45 with Liam (refused=false)
+  CONVO d+45 with Sari (refused=false)
+
+FUNERAL: deathBeat=5 recover=1 vouch=1 (eligible=9) echo=6 organicBurial={"respects":false,"bury":false} halfRation=13
+
+MEAL-GATE: audited=51 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=51 signals={"levelUp":true,"systemVoice":46,"offerLines":30,"codexPlantsDelta":2,"codexSkillsDelta":3,"codexAbilitiesDelta":2,"xpDelta":88,"any":true} pantry 59640->16936
+TRUST-DIALS: office 68->71 (+3, climb) | villageMean 93.3->94 (+0.7, flat) | ge60 9->9 | movers>=5: [{"id":"Sari","from":91,"to":98,"delta":7},{"id":"Maya","from":100,"to":94,"delta":-6}]
+DEED-LEDGER: calls=2 summary={"giveFood":{"calls":2,"ok":2,"deltaSum":3,"deltaN":2,"positive":1,"meanDelta":1.5}}
+
+IDENTITY TRIPS: raw=1 grief-excluded=1
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=6 (convo=6, say=0)) m4=true m5=manual | endDay=92 alive=10 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=51
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30) t2=true(deedCalls=2) trustVerdict={"readable":true,"officeMantle":68,"officeLast":71,"officeDelta":3,"officeClass":"climb","villageMantle":93.3,"villageLast":94,"villageDelta":0.7,"villageClass":"flat","villageGe60Mantle":9,"villageGe60Last":9,"movers":[{"id":"Sari","from":91,"to":98,"delta":7},{"id":"Maya","from":100,"to":94,"delta":-6}]}
+E6/CALLCHECK: e6={"callMoves":1,"withCensus":1,"chainHandoffs":0,"trustMoves":1} callCheck={"dailyMoveDays":1,"callMoveDays":1,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=7 (v2=7, excludedLoot=0))
+E7/R47: e7={"trustMoves":1,"soloOffice":0,"soloOfficeDeltas":[],"soloBearerDeltaExact":[],"singleMoverBearer":0,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":1,"both":0,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":6,"v2":7,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":0,"known":0,"unknown":0} e3={"dailyDays":52,"moves":1}

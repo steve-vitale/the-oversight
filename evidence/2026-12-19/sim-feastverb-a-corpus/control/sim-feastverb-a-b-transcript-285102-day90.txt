@@ -1,0 +1,16 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=52)
+=== seed 285102 day 90 — conversation with Piper (gen_d1lkgd0) ===
+occupation=piano tuner temperament=dry trust=90 dead=false
+want: seek_comfort (stage 1)
+open thread: want fromSeed=false
+picker: control
+
+THEM: "It's stupid. I'm alive, everyone's alive, and I can't stop shaking."
+(turn0 choices: dlg:comfort, dlg:empathize, dlg:cant, dlg:subject, leave, silence)
+YOU: [dlg:comfort] "Are you okay?"
+THEM: A long exhale. "I'll get there. Just needed a minute where I didn't have to be fine."
+YOU: [dlg:stay] "I'm not going anywhere."
+THEM: "...I keep thinking about them. About — everyone. Sorry. It just comes out, sitting here."
+YOU: (leave)
+pre-close: want seek_comfort stage 3 thread want
+(gossip picks this sitting: 0)

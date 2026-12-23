@@ -1,0 +1,24 @@
+(pre-talk seed: curious planted d82; takenWantDay=37; convoCount=47)
+=== seed 283104 day 90 — conversation with Salvador (gen_s8z4zon) ===
+occupation=Butcher temperament=prickly trust=87 dead=false
+want: ask_favor (stage 0)
+open thread: table fromSeed=false
+picker: control
+
+THEM: "You walked out of the light and came back breathing. Did it work? Is it done?"
+(turn0 choices: gq:yn:yes, gq:yn:no, gq:yn:unsure, gq:yn:honest_pass, silence, leave)
+YOU: [gq:yn:unsure] "I don't know."
+THEM: "Okay. You don't have to have an answer."
+YOU: [dlg:help] "I'm listening."
+THEM: "I asked Ingrid about the food I needed — Ingrid's gone. Still need hands. Are you in?"
+YOU: [dlg:commit] "I’ll come back to help."
+THEM: "Thank you. I won't forget who fed me when it mattered."
+YOU: [goon] "Take your time. I've got nowhere to be."
+THEM: "Come get air with me. I need to think out loud."
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: Halfway to the ridge, Salvador freezes. Fresh tracks — big. "We go back now. Quietly." You do. The wild, reminding you.
+YOU: [goon] "Take your time. I've got nowhere to be."
+THEM: "Right. Done. Don't look so relieved."
+YOU: (leave)
+pre-close: want ask_favor stage 3 thread want
+(gossip picks this sitting: 0)

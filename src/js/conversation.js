@@ -1221,8 +1221,32 @@
       try {
         if (!this.convoWouldBlock(vid, specific)) return specific;
       } catch (e) {}
-      try { return this.fillTalkLine('"Huh. Okay."', this.vpOf(vid)); }
-      catch (e) { return '"Huh. Okay."'; }
+      // ACK POOL (journey-social r373 2026-12-18): the single generic
+      // fallback was returned UNCHECKED — when "Huh. Okay." itself sat in
+      // the run ledger, sayLine dry-replaced it ("...Sorry, lost my train
+      // of thought." right after the player answered a personal question,
+      // seed 270103 d29). Ordered pool, original first, first variant
+      // convoWouldBlock would NOT refuse wins (r192 deflect pattern); all
+      // blocked falls to an honest silence, never amnesia. No RNG — the
+      // common path (specific unblocked) is trajectory-neutral.
+      const pool = [
+        '"Huh. Okay."',
+        '"Yeah. I hear you."',
+        '"Okay. Thank you for telling me."',
+        '"Mm. That makes sense."',
+        '"Right. I get that."',
+        '"Huh. Thank you — for saying it plain."',
+        '"Okay. I\'ll remember that."',
+        '"Yeah. That lands."',
+      ];
+      for (const line of pool) {
+        let filled = line;
+        try { filled = this.fillTalkLine(line, this.vpOf(vid)); } catch (e) {}
+        try {
+          if (!this.convoWouldBlock(vid, filled)) return filled;
+        } catch (e) { return filled; }
+      }
+      return '"..."';
     },
     // convoDeflectQLine (journey-crisis r192 2026-11-13): the dodge answer
     // for deflect_q ("(change the subject)"). The handler used to speak ONE
@@ -2439,8 +2463,42 @@
       if (c._resumedOnce) return null;
       const trust = ((v.trust || {})[vid] || 10);
       if (trust < 15) return null;
-      const open = this.convoOpenThreads(vid);
+      let open = this.convoOpenThreads(vid);
       if (!open.length) return null;
+      // CRISIS-VOICE RESUME PRIORITY (journey crisis r375 2026-12-18,
+      // r365 successor): a fresh (<=2d) unvoiced defended/mustered stamp
+      // outranks unfinished threads OLDER than the stamp — last night's
+      // raid at the door is more present than a foraging thread left
+      // hanging two weeks back (276101 d19/d33: defender opened on the
+      // stale thread, raid never mentioned). Restrict the resume pool
+      // to threads at least as new as the stamp; if none, fall through
+      // to convoOpening, whose crisis-voice block leads. Talk request /
+      // seed / table already gate above; acute favor need (urgency>=4)
+      // suppresses crisis voice there, so it also lifts this restriction
+      // — the urgent want keeps its sitting. Voiced or aged (>2d)
+      // stamps do not restrict: they already told you, or the lately
+      // topic carries it. Own stamped memory only (perception law).
+      try {
+        const day0 = (this.state.scholar || {}).day || 0;
+        const mem = ((v.memory || {})[vid]) || [];
+        const fresh = mem.filter(m => m && !m.crisisVoiced &&
+          (m.t === 'defended' || m.t === 'mustered') &&
+          (day0 - (m.day || 0)) >= 0 && (day0 - (m.day || 0)) <= 2);
+        if (fresh.length) {
+          let acuteNeed = false;
+          try {
+            if (typeof this.convoFindFavorNeed === 'function') {
+              const wneed = this.convoFindFavorNeed(vid);
+              acuteNeed = !!(wneed && (wneed.urgency || 0) >= 4);
+            }
+          } catch (e) {}
+          if (!acuteNeed) {
+            const stampDay = Math.max(...fresh.map(m => m.day || 0));
+            open = open.filter(o => (o.day || 0) >= stampDay);
+            if (!open.length) return null;
+          }
+        }
+      } catch (e) {}
       if (Math.random() > 0.65) return null;
       const o = open[Math.floor(Math.random() * open.length)];
       // LEDGER GATE (convo rebuild 2026-10-11): no backing event, no resume.
@@ -6925,7 +6983,14 @@
       // secret:promise/comfort answers were stripped and the confession
       // was never answered. Secret holds the staged beats for the
       // continuer, nothing lost.
-      const openerOwnsReply = c.pendingQ || c.reactiveQ || c.genericQ || opThread === 'grief' || opThread === 'secret' || (c.thread === 'want' && c.want && (c.want.stage || 0) < 3);
+      // TABLE OWNS THE REPLY (journey-endgame r369 2026-12-18): same
+      // shape as grief/secret below — the resolved table imperative
+      // ("Tell me it meant something.", 266102 d90 Onni; r361 3/3
+      // sittings) does not parse as a generic question, so a pending
+      // invite spoke over it and turn-0 choices were betrayal-only;
+      // the table remark was never answerable. Table holds the staged
+      // beats for the continuer, nothing lost.
+      const openerOwnsReply = c.pendingQ || c.reactiveQ || c.genericQ || opThread === 'grief' || opThread === 'secret' || opThread === 'table' || (c.thread === 'want' && c.want && (c.want.stage || 0) < 3);
       if (inviteBeat) {
         if (openerOwnsReply) c.invitePending = inviteBeat;
         else this.sayLine(vid, inviteBeat, { inviteBeat: true, tag: 'invitation' });
@@ -7256,12 +7321,30 @@
         const temp = this.npcTemper(vid);
         let wdPool = (cg.winddowns || {})[temp] || (cg.winddowns || {}).default
           || ['"Anyway — I should get back to it."'];
+        // NV WINDDOWN (journey-succession r368): a nonverbal sitting
+        // reached via verbal choices (speak_back/goon/silence) queued
+        // the English winddown pool here — "Alright. Catch you
+        // later." from someone you share no words with. Queue the
+        // same gesture pool the nv: path uses.
+        let nvWind = false;
+        try {
+          const _comm = this.commLevel ? this.commLevel(vid) : null;
+          nvWind = !!(c.thread === 'nonverbal' || c.wasNonverbal ||
+            (_comm && _comm.level === 'none' && !c.interpreter && this.translatorStage() < 2));
+        } catch (e) {}
+        if (nvWind) {
+          wdPool = [
+            'Their gestures slow \u2014 the conversation thinning like light at dusk.',
+            'They glance toward their own thoughts; the exchange is winding down.',
+            'A final shared look \u2014 you both feel the talk running its course.',
+          ];
+        }
         // RELATIONSHIP AGE (Steve 2026-10-06): old friends don't wind down
         // formally. Close tier gets a brief, warm "I should..." — the
         // conversation tapers like it does between people who'll talk
         // again tomorrow.
         try {
-          if (this.convoVoiceTier && this.convoVoiceTier(vid) === 'close' && Math.random() < 0.5) {
+          if (!nvWind && this.convoVoiceTier && this.convoVoiceTier(vid) === 'close' && Math.random() < 0.5) {
             wdPool = ['"Alright — I should get back to it."', '"I should go. You know where to find me."',
                       '"Okay. We\'ll pick this up later."'];
           }
@@ -7504,6 +7587,40 @@
           const goonExempt = !!(goonOpts.structural || goonOpts.inviteBeat || goonOpts.stageDirection);
           if (!goonExempt && typeof this.convoWouldBlock === 'function' &&
               this.convoWouldBlock(vid, goonText)) {
+            // BLIND ASK (journey-social r373 2026-12-18): a held ask beat
+            // hangs pendingQ above, before this block check. When the
+            // question text was ledger-blocked, the substitution below
+            // spoke a stub/alt while the menu offered answers to a
+            // question never spoken (seed 270103 d29: stub, then q_hope
+            // answers, then a dry react). Speak the question under a
+            // fresh framing — first unblocked wins, answers match a
+            // question actually heard. Every framing blocked: un-hang
+            // pendingQ and let the stub stand; the question was never
+            // asked, so the fiction stays coherent (held-ask-dodge
+            // precedent). No RNG.
+            let framed = null;
+            if (hb.ask) {
+              const framings = [
+                '"Can I ask you something?" ',
+                '"Something I\'ve been wondering — " ',
+                '"Let me ask you this — " ',
+                '"I\'ve been meaning to ask — " ',
+                '"Question for you — " ',
+              ];
+              for (const f of framings) {
+                const cand = f + goonText;
+                if (!this.convoWouldBlock(vid, cand)) { framed = cand; break; }
+              }
+              if (!framed) {
+                c.pendingQ = null;
+                if ((c.qCount || 0) > 0) c.qCount--;
+                c.askedQs = (c.askedQs || []).filter(id => id !== hb.ask.id);
+              }
+            }
+            if (framed) {
+              goonText = framed;
+              goonOpts = {};
+            } else {
             let alt = null;
             try { alt = (typeof this.convoThreadBeat === 'function') ? this.convoThreadBeat(vid) : null; }
             catch (e) { alt = null; }
@@ -7529,6 +7646,7 @@
                 ? this.convoUnfinishedEngageLine(vid)
                 : '"Still on that. Right — where was I."';
               goonOpts = { structural: true, fallback: goonText };
+            }
             }
           }
           const goonSaid = this.sayLine(vid, goonText, goonOpts);
@@ -7771,22 +7889,29 @@
         const scons = (tdelta, tname, ttemper) => this.resolveConsequence(vid, {
           trust: tdelta, temper: ttemper || 'neutral', talk: false, name: tname,
         });
+        // SECRET REPLIES SPEAK PLAIN (journey-landing r383): the
+        // authored reply IS the outcome of the confession; voiceLine
+        // decoration stacked a betrayed-state opener on it ("Why do
+        // you ask? Saying it out loud — I didn't think it would
+        // help…", r379 Greta answering comfort with suspicion).
+        // Same shape as voiceLine's ask_favor guard: a random
+        // mannerism must not reverse the meaning of the act.
         if (sKind === 'promise') {
           scons(2, 'secret:promise', 'kind');
-          done(this.voiceLine(vid, this.convoSecretAnswerLine(vid, 'promise')), '"That stays between us."');
+          done(this.convoSecretAnswerLine(vid, 'promise'), '"That stays between us."');
         } else if (sKind === 'comfort') {
           scons(1, 'secret:comfort', 'kind');
-          done(this.voiceLine(vid, this.convoSecretAnswerLine(vid, 'comfort')), '"Thank you for trusting me with that."');
+          done(this.convoSecretAnswerLine(vid, 'comfort'), '"Thank you for trusting me with that."');
         } else if (sKind === 'offer') {
           scons(1, 'secret:offer', 'kind');
           if (isLiteracy) {
-            done(this.voiceLine(vid, '"Would you... teach me? Sometime. When there\'s time. I don\'t want to be the one who can\'t read the warnings anymore."'), '"Is there anything I can do?"');
+            done('"Would you... teach me? Sometime. When there\'s time. I don\'t want to be the one who can\'t read the warnings anymore."', '"Is there anything I can do?"');
           } else {
-            done(this.voiceLine(vid, this.convoSecretAnswerLine(vid, 'offer')), '"Is there anything I can do?"');
+            done(this.convoSecretAnswerLine(vid, 'offer'), '"Is there anything I can do?"');
           }
         } else if (sKind === 'silence') {
           scons(1, 'secret:silence', 'neutral');
-          done(this.voiceLine(vid, this.convoSecretAnswerLine(vid, 'silence')), '(say nothing — just sit with them)');
+          done(this.convoSecretAnswerLine(vid, 'silence'), '(say nothing — just sit with them)');
         } else if (sKind === 'deflect') {
           // Dodging a confidence is a cruel-temper move, like deflect_q:
           // trust cost, mood cool, and the villager closes the door on it.
@@ -7794,7 +7919,7 @@
             trust: -1, mood: -1, temper: 'cruel', disposition: -0.5,
             escalate: true, talk: false, name: 'secret:deflect',
           });
-          done(this.voiceLine(vid, '"...Right. Forget I said anything."'), '(change the subject)');
+          done('"...Right. Forget I said anything."', '(change the subject)');
         } else {
           done('"..."', null);
         }
@@ -9093,12 +9218,22 @@
           const moodNow = this.npcMood(vid);
           const askedAny = this.villageAskedQs();
           const qok = (q) => this.convoQuestionOk(q, trust, moodNow, vid);
+          // LEDGER-AWARE PICK (journey-social r373 2026-12-18): a question
+          // whose line sits in the run ledger would be substituted at the
+          // goon reveal (blind-ask shape, seed 270103 d29). Skip blocked
+          // questions at queue time, same as convoPickUnaskedQuestion
+          // (r224); the goon framing/un-hang guard covers blocks that
+          // land between queue and reveal.
+          const qblocked = (q) => {
+            try { return this.convoWouldBlock ? this.convoWouldBlock(vid, q.q) : false; }
+            catch (e) { return false; }
+          };
           // prefer questions nobody has asked the player yet (unique-person
           // law) — fall back to per-villager-unasked when the pool runs dry.
           let cands = (cg.questions || []).filter(q =>
-            c.askedQs.indexOf(q.id) === -1 && askedAny.indexOf(q.id) === -1 && qok(q));
+            c.askedQs.indexOf(q.id) === -1 && askedAny.indexOf(q.id) === -1 && qok(q) && !qblocked(q));
           if (!cands.length) cands = (cg.questions || []).filter(q =>
-            c.askedQs.indexOf(q.id) === -1 && qok(q));
+            c.askedQs.indexOf(q.id) === -1 && qok(q) && !qblocked(q));
           if (cands.length) {
             const qd = cands[Math.floor(Math.random() * cands.length)];
             // BRIDGE: pivoting off a live thread without a breath reads as
@@ -9679,6 +9814,17 @@
       const band = (this.npcAgeBand ? this.npcAgeBand(vid) : 'adult') || 'adult';
       const fname = (this.firstRef ? this.firstRef(vid) : this.displayName(vid)) || 'them';
       const aid = this.translatorStage() === 1;
+      // NV SPEAKBACK (journey-succession r368): no shared language and
+      // no mediation (interpreter in the sitting / live translator)
+      // means the correction cannot arrive as quoted fluent English —
+      // canon: no shared language, the conversation is nonverbal.
+      // The correction lands in their tongue and gesture instead.
+      // Partial/full comm and mediated sittings keep the lines below.
+      let nvSpeak = false;
+      try {
+        const _comm = this.commLevel ? this.commLevel(vid) : null;
+        nvSpeak = !!(_comm && _comm.level === 'none' && !c.interpreter && this.translatorStage() < 2);
+      } catch (e) {}
       c.speakBackDone = true;
       if (!lang || lang === 'english' || exp < 3) {
         return { line: 'The moment passes — you don\u2019t have the words yet.', youSaid: '(the words won\u2019t come)' };
@@ -9704,7 +9850,10 @@
       if (exp >= 25) {
         // LEVEL: it works. Simple things land. Just two people talking.
         youSaid = `"${attemptShown}" It comes out right \u2014 a little stiff, a little proud.${aidLine}`;
-        const reacts = [
+        const reacts = nvSpeak ? [
+          `${fname} answers in ${def.name}, fast \u2014 then catches themselves, slows down, delighted. You catch most of it. For a minute it\u2019s just two people talking, and the System has nothing to do.`,
+          `${fname} grabs your sleeve, eyes wide, and says it back to you in ${def.name} \u2014 slower, grinning, waving you on for more. You do. Some of it even lands.`,
+        ] : [
           `${fname} answers in ${def.name}, fast \u2014 then catches themselves, slows down, delighted. You catch most of it. For a minute it\u2019s just two people talking, and the System has nothing to do.`,
           `"WAIT. Say that again!" ${fname} grabs your sleeve. "You SOUND like my grandmother. Say more!" You do. Some of it even lands.`,
         ];
@@ -9716,7 +9865,10 @@
       } else if (exp >= 10) {
         // MID: the shape is right, one word wrong — a funny misunderstanding.
         youSaid = `"${attemptShown}" The shape is right this time \u2014 but one word veers off somewhere.${aidLine}`;
-        const reacts = [
+        const reacts = nvSpeak ? [
+          `${fname} blinks. Then cracks up, shaking their head, and gives you the right word in ${def.name} \u2014 twice, still laughing, until your mouth finds it.`,
+          `${fname} holds up one finger \u2014 almost \u2014 and corrects the one word in ${def.name}, gently, like setting a bone. You say it right. They nod, satisfied with both of you.`,
+        ] : [
           `${fname} blinks. Then cracks up. "You said that BEAUTIFULLY. It means nothing like what you think it means." They teach you the right word, still laughing.`,
           `"Hm. Almost." ${fname} corrects the one word, gently, like setting a bone. "Again." You say it right. They nod, satisfied with both of you.`,
         ];
@@ -9729,7 +9881,19 @@
         // LOW: mostly wrong, charming failure. The correction teaches.
         youSaid = `You try it in ${def.name}: "${attemptShown}" The tones go sideways halfway through.${aidLine}`;
         let react;
-        if (band === 'young' || temp === 'eager') {
+        if (nvSpeak) {
+          // Correction by ear and hand: their tongue, your mouth,
+          // no English either of you could actually be speaking.
+          if (band === 'young' || temp === 'eager') {
+            react = `${fname} lights up, shaking their head \u2014 no, like this \u2014 and says it slowly, twice, watching your mouth shape it. "${attemptShown}" You try again. Closer. They grin like you just scored the winning point.`;
+          } else if (band === 'elder') {
+            react = `${fname} tilts their head, uncomprehending. You try again, slower, redder. A long beat. Then the smallest smile. "${attemptComma}" they say \u2014 perfectly, in ${def.name}. They knew all along; they just wanted to watch you work for it.`;
+          } else if (temp === 'prickly') {
+            react = `${fname} snorts and shakes their head, then says it properly in ${def.name}, pointed as a finger. They correct you anyway, because even they can\u2019t leave it standing that wrong.`;
+          } else {
+            react = `${fname} laughs \u2014 with you, mostly \u2014 and gives it back to you clean: "${attemptShown}" Again, slower, until it sits right in your mouth.`;
+          }
+        } else if (band === 'young' || temp === 'eager') {
           react = `${fname} lights up. "No, no \u2014 like this." They say it slowly, twice, watching your mouth shape it. "${attemptShown}" You try again. Closer. They grin like you just scored the winning point.`;
         } else if (band === 'elder') {
           react = `${fname} tilts their head. "...What?" You try again, slower, redder. A long beat. Then the smallest smile. "${attemptComma}" they say \u2014 perfectly. "You meant." They knew all along; they just wanted to watch you work for it.`;
@@ -9886,7 +10050,19 @@
         ? `${first} speaks only ${def.icon} ${def.name}. You hear them in English — your extended mind translating live, cheerful and slightly off. They hear only your English, and understand none of it. Eyes, hands, and patience — one direction only.`
         : `${first} speaks only ${def.icon} ${def.name}. No shared words at all — just eyes, hands, and patience.`;
       this.say(barrier);
-      const ph = this.foreignLine(vid, 'openers');
+      // NV FIRST-CONTACT RESET (journey-endgame r384 2026-12-19): the
+      // 'openers' pool is first-contact by design ("what's your
+      // name?", "where are we?"), but nvOpen drew from it at every
+      // sitting — day-90 villagers with trust ~90 and 21+ prior
+      // sittings greeted the scholar as a stranger (3/3 NV sittings,
+      // r384 band; r361 named it, r369 had no NV denominator). The
+      // verbal path got this gate in r365 (convoStrangerLinesOk);
+      // reuse it here: once stranger lines stop being honest, open
+      // from the 'warm' pool (every language carries one, and its
+      // lines are familiarity-true) instead.
+      const ph = this.convoStrangerLinesOk(vid)
+        ? this.foreignLine(vid, 'openers')
+        : (this.foreignLine(vid, 'warm') || this.foreignLine(vid, 'openers'));
       const r = this.renderForeign(vid, ph);
       let spoken = r ? r.text : 'They speak. You understand none of it.';
       const frag = this.maybeEnglishFragment(vid);

@@ -1,0 +1,19 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=14)
+=== seed 288103 day 90 — conversation with Chester (gen_6zx7lvw) ===
+occupation=musician temperament=earnest trust=92 dead=false
+want: curious (stage 0)
+open thread: others fromSeed=false
+picker: control
+
+THEM: "Hah. We never finished talking about the others — we got cut off. 'I used to think worse of Onni. The scattering has a way of... editing people. Mostly for the better. Mostly.' We still owe grief a proper ending, too."
+(turn0 choices: dlg:more, dlg:react, dlg:subject, leave, silence, party_role)
+YOU: [dlg:more] "I’m listening."
+THEM: "My advice? Give Onni time. We're all still becoming whoever we are now."
+YOU: [dlg:react] (listen)
+THEM: "Anyway." A small smile.
+YOU: [dlg:more] "Tell me more."
+THEM: "I wish there was more to tell. That's it."
+YOU: (leave)
+pre-close: want curious stage 0 thread others
+closing line: "I'll be okay. Don't worry about me. Worry about... actually, don't worry at all."
+(gossip picks this sitting: 0)

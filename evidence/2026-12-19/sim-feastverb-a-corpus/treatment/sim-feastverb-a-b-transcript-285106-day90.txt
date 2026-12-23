@@ -1,0 +1,16 @@
+(pre-talk seed: curious planted d90; takenWantDay=0; convoCount=1)
+=== seed 285106 day 90 — conversation with Henry (henry_zhang) ===
+occupation=emergency dispatcher temperament=cautious trust=21 dead=false
+want: curious (stage 1)
+open thread: want fromSeed=true
+picker: control
+
+THEM: "About that question — Is there someone here you don't trust? Be honest."
+(turn0 choices: ans:q_someone:a_tell, ans:q_someone:a_vague, ans:q_someone:a_deflect, ans:q_someone:honest_pass, deflect_q, leave, silence)
+YOU: [ans:q_someone:a_tell] "Yeah. I'm not saying who. But yeah."
+THEM: Their eyes flick, just for a second, toward the fire. "Noted. I'll watch too."
+YOU: [goon] "I'm listening."
+THEM: A small chill settles between you. They're choosing words more carefully.
+YOU: (leave)
+pre-close: want curious stage 2 thread want
+(gossip picks this sitting: 0)

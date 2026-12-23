@@ -142,9 +142,9 @@ ok('blind: no fresh sign = dawnask ranging, counted, no sign claim', () => {
   assert.ok(!says.some(l => /walk that sign|hunt the sign/.test(l)),
     says.join(' | '));
 });
-ok('control identity: SEEKCONTACT unset = dawnask, zero seek stats', () => {
+ok('control identity: SEEKCONTACT=0 = dawnask, zero seek stats (flip: unset is ON)', () => {
   const { Game } = fixture();
-  load(Game, { VETASK: '1' });
+  load(Game, { VETASK: '1', SEEKCONTACT: '0' });
   Game.winPlanNoteSighting('beast4', 'fourth', 'met', []);
   assert.ok(!Game.state.village.seekSigns);
   Game.state.village.seekSigns = [
@@ -156,8 +156,8 @@ ok('control identity: SEEKCONTACT unset = dawnask, zero seek stats', () => {
     'seekBlindLaunches', 'seekArmorBlocks', 'seekVoices'])
     assert.ok(!stats(Game)[k], k);
 });
-ok('SEEKCONTACT without VETASK inert; browser-form OFF', () => {
-  for (const env of [{ SEEKCONTACT: '1' }, null]) {
+ok('SEEKCONTACT layered: VETASK=0 inert; browser-form default ON', () => {
+  for (const env of [{ VETASK: '0' }, { VETASK: '0', SEEKCONTACT: '1' }]) {
     const { Game, says } = fixture();
     load(Game, env);
     Game.winPlanNoteSighting('beast4', 'fourth', 'met', []);

@@ -1,0 +1,35 @@
+
+PRE-DEATH d41: bearer <redacted>, topTrust=[{"id":"Theo","t":97},{"id":"Fernando","t":95},{"id":"Lev","t":92},{"id":"Amy","t":91}], roster=11
+INH readable=true scripted=true deadItems=14 distinct=14 transferred=1 vanished=1 keptPlants=27 inheritedPlants=4 keptSkills=8 inheritedSkills=10 succTrustPre=90 succTrustPost=92
+PARITY readable=true equal=true inherited=[] pre=["beast_calm","war_cry","lucky_rock","bloodhound"] post=["beast_calm","war_cry","lucky_rock","bloodhound"]
+DEATH d41 (the expedition, scripted): Amy -> Aisha | passed=true lin=true mo=true trust=92 vouchers=8
+  BURIAL d+3: corpse found=true respects=true bury=true
+  INH d+3: transferred=10 vanished=1 of 14 distinct dead-bearer items
+  CONVO d+3 with Lev (refused=false)
+  CONVO d+3 with Fernando (refused=false)
+  STRANGER-PROBE d+3 with Ruth (trust=53 refused=false)
+  CONVO d+7 with Lev (refused=false)
+  CONVO d+7 with Fernando (refused=false)
+  CONVO d+14 with Lev (refused=false)
+  CONVO d+14 with Fernando (refused=false)
+  CONVO d+30 with Lev (refused=false)
+  CONVO d+30 with Clarence (refused=false)
+  CONVO d+45 with Jian (refused=false)
+  CONVO d+45 with Lev (refused=false)
+
+FUNERAL: deathBeat=8 recover=1 vouch=1 (eligible=8) echo=5 organicBurial={"respects":false,"bury":false} halfRation=2
+
+MEAL-GATE: audited=51 violations=0 noMealDays=0 newBodyGatedDays=0 (voiced=0)
+MEAL-GATE-V2 (meal line only): violations=0 mg2v2=true
+SUCCESSOR-LIFE: dayAdv=51 signals={"levelUp":true,"systemVoice":62,"offerLines":53,"codexPlantsDelta":24,"codexSkillsDelta":10,"codexAbilitiesDelta":3,"xpDelta":109,"any":true} pantry 75538->26402
+TRUST-DIALS: office 92->92 (+0, flat) | villageMean 87.8->85.4 (-2.4, flat) | ge60 8->8 | movers>=5: [{"id":"Fernando","from":95,"to":90,"delta":-5},{"id":"Lev","from":100,"to":91,"delta":-9},{"id":"Theo","from":100,"to":90,"delta":-10}]
+DEED-LEDGER: calls=36 summary={"giveFood":{"calls":23,"ok":23,"deltaSum":3,"deltaN":23,"positive":2,"meanDelta":0.13},"teachPlant":{"calls":5,"ok":5,"deltaSum":0,"deltaN":5,"positive":0,"meanDelta":0},"donateToPantry":{"calls":8,"ok":8,"deltaSum":0,"deltaN":0,"positive":0,"meanDelta":null}}
+
+IDENTITY TRIPS: raw=0 grief-excluded=0
+METRICS: m1=true m2a=true m2b=true m3=true(echoMentions=5 (convo=5, say=0)) m4=true m5=manual | endDay=92 alive=10 over=true
+anomalies: 0
+S-METRICS: s1=false s2=true s3=true s4=false s5=true dayAdv=51
+T-METRICS: t1=true(panels=d+0,d+7,d+14,d+30) t2=true(deedCalls=36) trustVerdict={"readable":true,"officeMantle":92,"officeLast":92,"officeDelta":0,"officeClass":"flat","villageMantle":87.8,"villageLast":85.4,"villageDelta":-2.4,"villageClass":"flat","villageGe60Mantle":8,"villageGe60Last":8,"movers":[{"id":"Fernando","from":95,"to":90,"delta":-5},{"id":"Lev","from":100,"to":91,"delta":-9},{"id":"Theo","from":100,"to":90,"delta":-10}]}
+E6/CALLCHECK: e6={"callMoves":0,"withCensus":0,"chainHandoffs":0,"trustMoves":0} callCheck={"dailyMoveDays":0,"callMoveDays":0,"convoWindowDays":0,"convoCoveredDays":[],"missingDays":[],"ok":true} m3v2b=true(echoV2b=6 (v2=6, excludedLoot=0))
+E7/R47: e7={"trustMoves":0,"soloOffice":0,"soloOfficeDeltas":[],"soloBearerDeltaExact":[],"singleMoverBearer":0,"singleMoverOther":0,"eventClass":{"event-only":0,"deed-only":0,"both":0,"neither":0},"bearerDeltaExactMissing":0}
+E-METRICS: e1={"old":5,"v2":6,"v2Say":1,"v2Delta":1,"arcExcluded":3,"teleWeek2":4,"collision":[]} e2={"chainN":0,"known":0,"unknown":0} e3={"dailyDays":52,"moves":0}

@@ -1,0 +1,27 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=20)
+=== seed 286106 day 90 — conversation with Farid (farid_ahmed) ===
+occupation=locksmith temperament=cautious trust=80 dead=false
+want: pocketed (stage 0)
+open thread: grief fromSeed=false
+picker: control
+
+THEM: "It's quiet today. Wrong kind of quiet."
+(turn0 choices: dlg:comfort, dlg:empathize, dlg:askwhy, dlg:subject, leave, silence, party_role)
+YOU: [dlg:comfort] "Hey — you alright?"
+THEM: "Heh. Nobody's asked me that in a while. ...I'm alright. Getting there."
+YOU: [ask:lately] "How are you holding up — really?"
+THEM: "You want to know about that? Okay." "We lost Emily and Carolina. I do the headcount without thinking. Then I think."
+YOU: [dlg:more] "Tell me more."
+THEM: "I keep turning over the last thing Carolina said to me. I can't tell if I'm remembering it right, and that's somehow the worst part."
+YOU: [dlg:react] (listen)
+THEM: "We bury, we grieve, we keep going. There's no step four."
+YOU: [dlg:more] "Go on."
+THEM: "My part? I carry what Carolina carried. Not their work. Their watch. Someone they trusted should hold it."
+YOU: [dlg:react] (listen)
+THEM: "Anyway." A small smile.
+YOU: [dlg:more] "I’m listening."
+THEM: "That's the whole of it. Sorry."
+YOU: (leave)
+pre-close: want pocketed stage 0 thread lately
+closing line: "Sorry. I need a minute."
+(gossip picks this sitting: 0)

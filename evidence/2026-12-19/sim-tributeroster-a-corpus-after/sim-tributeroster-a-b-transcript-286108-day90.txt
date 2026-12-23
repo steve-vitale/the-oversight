@@ -1,0 +1,17 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=29)
+=== seed 286108 day 90 — conversation with Chantal (chantal_mukendi) ===
+occupation=Pharmacist temperament=steady trust=90 dead=false
+want: warn_you (stage 0)
+open thread: others fromSeed=false
+picker: control
+
+THEM: "We never did finish talking about the others — that was 14 days back. Still on your mind? 'Marcus? Still figuring that one out. We're all still figuring each other out, aren't we?'"
+(opening: 2 THEM lines spoken at open)
+THEM: "Walk my trap line with me? Extra hands, extra eyes."
+(turn0 choices: betrayal:accept, betrayal:decline, leave, silence)
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: At the trap line the ground is torn up. Something was here, recently, and it wasn't careful. Chantal's hand finds your sleeve. You leave together, faster than you came.
+YOU: (leave)
+pre-close: want warn_you stage 0 thread others
+closing line: "Steady as she goes. See you at dinner."
+(gossip picks this sitting: 0)

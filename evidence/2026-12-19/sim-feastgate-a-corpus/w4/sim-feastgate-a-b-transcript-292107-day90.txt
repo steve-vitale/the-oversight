@@ -1,0 +1,20 @@
+(pre-talk seed: none; takenWantDay=80; convoCount=19)
+=== seed 292107 day 90 — conversation with Saul (gen_8rxcnuv) ===
+occupation=barber temperament=restless trust=99 dead=false
+want: ask_favor (stage 0)
+open thread: table fromSeed=false
+picker: control
+
+THEM: "The light's gone. The sky's just sky again. Tell me it meant something."
+(turn0 choices: agency:ask_expedition, goon, dlg:help, dlg:react, dlg:subject, leave, silence, party_role)
+YOU: [dlg:help] "How can I help?"
+THEM: "Never mind the food I needed — we got it handled. Thanks anyway. We're down to 0 liters of clean water. Haul the creek with me at dawn? Two buckets each, there and back."
+YOU: [dlg:commit] "I’ll come back to help."
+THEM: "Out on the road, away from Haven. A dawn meet's not something I can promise while I'm out — when I'm back, find me, and we'll set it then."
+YOU: [goon] "Hold on, back up. Then what?"
+THEM: "Walk with me? I want another pair of eyes on something."
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: On the way, Saul stops and actually teaches you something — how they read a slope for water, how their grandmother did it. (Knowledge, freely given. The Codex notes it.)
+YOU: (leave)
+pre-close: want ask_favor stage 3 thread want
+(gossip picks this sitting: 0)

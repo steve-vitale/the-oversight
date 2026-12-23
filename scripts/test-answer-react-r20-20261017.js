@@ -114,9 +114,10 @@ async function oneSeed(seed) {
     cases++;
     if (isGeneric || genericBlocked) {
       // The specific react IS the generic, or the generic is also blocked
-      // (an earlier villager said it this run): dry is the CORRECT outcome
-      // even post-fix.
-      ok(isDefl, 'answer goes dry honestly when all acks blocked (qid=' + qid + ')');
+      // (an earlier villager said it this run). r373 (2026-12-18) widened
+      // the fallback to an ordered ack pool: a fresh variant (or honest
+      // silence when the whole pool is blocked) replaces the old dry line.
+      ok(!isDefl, 'blocked generic falls to ack-pool variant, not dry (qid=' + qid + ')');
       console.log('    (all-blocked) react: ' + reactOut.slice(0, 60));
     } else {
       // Post-fix GREEN: falls back to the generic acknowledgment.

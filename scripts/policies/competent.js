@@ -776,6 +776,158 @@ function surplusFeast(Game, ctx) {
   } catch (e) {}
 }
 
+// ---------- THE FEAST BUNDLE VERB (sim-feastverb-a 2026-12-19) ----------
+// Env gate FEASTVERB=1 enables; default OFF (off = env check only,
+// zero Game reads, zero ctx writes, exact old behavior).
+//
+// Census (sim-bundle-a): feast bundle supply-exists-never-assembled
+// 7/8 — pantry could fill >=6/12 slots 229 seed-days, draw sheet
+// complete 2/780d, served sheet 3 state facts + 1 food slot,
+// buy-out 0 attempts despite pantry >=8,000 kcal on 641 seed-days
+// (feastBundleBuyOut had no policy caller; app.js Haven button
+// only), hostFeast 0 in 5/8 seeds. A competent player who knows
+// the bundle road attempts assembly with the real verbs:
+// (1) SERVED FIRST: feastPlan's bundle preview complete + honest
+// buffer (have >= cost*1.5, eveningFeast's rule) -> hostFeast,
+// seizing the rare draw-complete table instead of paying 8,000.
+// (2) ELSE BUY-OUT: ladder stage >=3 (the flag makes feast_embassy
+// ready immediately), at Haven, not exiled/over, pantry >=16,000
+// kcal (2x the 8,000 cost — leaves >=8,000 behind, never buy into
+// famine), not starvingVillage() -> feastBundleBuyOut().
+// Only the FIRST assembly: once a bundle flag stands in feastLog
+// the capstone road is open; per-stage +4 farming is a separate
+// blank. Prereg: evidence/2026-12-19/sim-feastverb-a-prereg.md.
+function feastVerbOn() { return process.env.FEASTVERB === '1'; }
+const FEASTVERB_BUYOUT_PANTRY_MIN = 16000;
+
+// ---------- DEED-AWARE FEAST TIMING (sim-feasttiming-a 2026-12-19) ----------
+// FEASTVERB=1 assembled 8/8 at first stage>=3 surplus (d18-41) but
+// wins/sat halved (4 vs 8, paired 285101-108) — TIMING-DEAD.
+// FEASTTIMING=1 layered on FEASTVERB=1 gates BOTH assembly branches
+// (served-first host and buy-out) until wave deeds are banked:
+// w4 deed met (deedGateReady().w4 >= 3, the full seat's w4 bar) OR
+// lesser/full seat priced (tableSeat().seat). Absent/=0/other:
+// gate never evaluated, feastVerb is exact FEASTVERB=1 behavior.
+// Prereg: evidence/2026-12-19/sim-feasttiming-a-prereg.md.
+function feastTimingOn() { return process.env.FEASTTIMING === '1'; }
+const FEASTTIMING_W4_BAR = 3;
+function feastTimingGate(Game) {
+  let w4 = 0, seat = 'none';
+  try { const d = (typeof Game.deedGateReady === 'function') ? Game.deedGateReady() : null; w4 = (d && d.w4) | 0; } catch (e) {}
+  try { const t = (typeof Game.tableSeat === 'function') ? Game.tableSeat() : null; seat = (t && t.seat) || 'none'; } catch (e) {}
+  const w4Met = w4 >= FEASTTIMING_W4_BAR;
+  const seatPriced = seat === 'lesser' || seat === 'full';
+  return { open: w4Met || seatPriced, via: w4Met && seatPriced ? 'both' : (w4Met ? 'w4' : (seatPriced ? 'seat' : null)), w4, seat };
+}
+
+// ---------- CLIMB-GATED FEAST ASSEMBLY (sim-feastgate-a 2026-12-19) ----------
+// FEASTTIMING's lesser-priced seat fallback opened d33-59 in 7/8 seeds,
+// preceded and suppressed the national climb (bundle 8/8, wins/sat
+// rescued, national-ever 5 vs 7 breach). FEASTGATE removes the seat
+// fallback and gates BOTH assembly branches on the climb itself:
+//   FEASTGATE=w4  -> deedGateReady().w4 >= 3 only (no seat term)
+//   FEASTGATE=nat -> scaleRank() national|global only (no seat/w4 term)
+// Layered on FEASTVERB=1; valid FEASTGATE takes precedence over
+// FEASTTIMING. Absent/=0/other: gate never evaluated, exact current
+// behavior (FEASTTIMING gate if set, else early FEASTVERB=1).
+// Prereg: evidence/2026-12-19/sim-feastgate-a-prereg.md.
+function feastGateMode() {
+  const v = process.env.FEASTGATE;
+  return (v === 'w4' || v === 'nat') ? v : null;
+}
+function feastGateGate(Game, mode) {
+  if (mode === 'w4') {
+    let w4 = 0;
+    try { const d = (typeof Game.deedGateReady === 'function') ? Game.deedGateReady() : null; w4 = (d && d.w4) | 0; } catch (e) {}
+    const open = w4 >= FEASTTIMING_W4_BAR;
+    return { open, via: open ? 'w4' : null, w4, rank: null };
+  }
+  let rank = null;
+  try { rank = (typeof Game.scaleRank === 'function') ? Game.scaleRank() : null; } catch (e) {}
+  const open = rank === 'national' || rank === 'global';
+  return { open, via: open ? 'nat' : null, w4: null, rank };
+}
+
+function feastVerb(Game, ctx) {
+  if (!feastVerbOn()) return null; // zero reads when off
+  ctx = ctx || {};
+  try {
+    if (Game.over) return null;
+    const s = (Game.state || {}).scholar || {};
+    if (s.exiled) return null;
+    const log = (Game.state || {}).feastLog || [];
+    if (log.some(f => f && f.bundle === true)) return null; // assembled already
+    if (!Game.playerAtHaven || !Game.playerAtHaven()) return null;
+    // DEED/CLIMB GATE: FEASTGATE=w4|nat (no seat fallback) takes
+    // precedence; else FEASTTIMING=1 deed gate; else early assembly.
+    let _gate = null;
+    const _gateMode = feastGateMode();
+    if (_gateMode) {
+      _gate = feastGateGate(Game, _gateMode);
+      if (!_gate.open) { ctx.feastgateBlocked = (ctx.feastgateBlocked || 0) + 1; return null; }
+    } else if (feastTimingOn()) {
+      _gate = feastTimingGate(Game);
+      if (!_gate.open) { ctx.feasttimingBlocked = (ctx.feasttimingBlocked || 0) + 1; return null; }
+    }
+    const _stampGate = () => {
+      if (!_gate) return;
+      try {
+        if (_gateMode) {
+          ctx.feastgateMode = _gateMode;
+          ctx.feastgateGateDay = s.day || null;
+          ctx.feastgateVia = _gate.via;
+          ctx.feastgateW4 = _gate.w4;
+          ctx.feastgateRank = _gate.rank;
+        } else {
+          ctx.feasttimingGateDay = s.day || null;
+          ctx.feasttimingVia = _gate.via;
+          ctx.feasttimingW4 = _gate.w4;
+          ctx.feasttimingSeat = _gate.seat;
+        }
+      } catch (e) {}
+    };
+    // SERVED FIRST: a draw-complete table tonight beats paying.
+    let plan = null;
+    try { plan = Game.feastPlan ? Game.feastPlan() : null; } catch (e) {}
+    if (plan && plan.ok && plan.bundle && plan.bundle.complete &&
+        plan.have >= plan.cost * 1.5 && typeof Game.hostFeast === 'function') {
+      const rep = Game.hostFeast();
+      ctx.feastverbHostAttempts = (ctx.feastverbHostAttempts || 0) + 1;
+      if (rep && rep.ok) {
+        ctx.feastverbHosts = (ctx.feastverbHosts || 0) + 1;
+        if (rep.bundle && rep.bundle.complete) {
+          ctx.feastverbServedBundle = 1;
+          _stampGate();
+          try { ctx.feastverbDay = s.day || null; } catch (e) {}
+          return 'served';
+        }
+        return 'hosted-incomplete';
+      }
+      ctx.feastverbHostFailed = (ctx.feastverbHostFailed || 0) + 1;
+      return null; // honest refusal stands this upkeep
+    }
+    // BUY-OUT: stage>=3 so the flag opens the embassy road at once.
+    const stage = (typeof Game.ladderStage === 'function') ? (Game.ladderStage() | 0) : 0;
+    if (stage < 3) return null;
+    if (typeof Game.feastBundleBuyOut !== 'function') return null;
+    let have = 0;
+    try { have = Game.pantryKcalLive ? Game.pantryKcalLive(Game.state.village) : 0; } catch (e) {}
+    if (have < FEASTVERB_BUYOUT_PANTRY_MIN) return null;
+    try { if (Game.starvingVillage && Game.starvingVillage()) return null; } catch (e) {}
+    const r = Game.feastBundleBuyOut();
+    ctx.feastverbBuyoutAttempts = (ctx.feastverbBuyoutAttempts || 0) + 1;
+    if (r && r.ok) {
+      ctx.feastverbBuyouts = (ctx.feastverbBuyouts || 0) + 1;
+      ctx.feastverbSpent = (ctx.feastverbSpent || 0) + (r.spent | 0);
+      _stampGate();
+      try { ctx.feastverbDay = s.day || null; } catch (e) {}
+      return 'buyout';
+    }
+    ctx.feastverbBuyoutFailed = (ctx.feastverbBuyoutFailed || 0) + 1;
+    return null;
+  } catch (e) { ctx.feastverbErr = String(e && e.message).slice(0, 80); return null; }
+}
+
 // Talk: one real conversation a day. Relationships are the other economy.
 function talkRound(Game, ctx) {
   try {
@@ -1104,6 +1256,361 @@ function tradePeerOn(ctx) { return process.env.TRADEPEER === '1' || !!(ctx && ct
 // Prereg: evidence/2026-12-12/sim-chartercourt-b-prereg.md.
 function charterCourtOn() { return process.env.CHARTERCOURT === '1'; }
 const CHARTERCOURT_LEAD_LINKS_MIN = 2;
+// ASKATWARM=1 (sim-askwarm-b 2026-12-18, opt-in, default OFF):
+// charterready census: 7/7 warm fires warmed BEFORE the
+// leadLinks>=2 ask gate opened, 5/7 lead-absorbed 2-5d after
+// warming. When a fire the scholar has courted (arrived
+// courtWarm trip) is known + opinion>=10 + unlinked, the trade
+// ask may fire then, waiving the lead floor for that fire only.
+// Non-courted warm fires still wait. Off: zero extra reads.
+// LEADRESTRAINT=1 (same arm, opt-in, default OFF): while trade
+// bonds<3, restrain lead conversion (talk picker link:decline
+// over link:accept) for a KNOWN fire when leadLinks>=2 (cap;
+// first two lead links never cap-restrained) or the fire is
+// courted/warm (opinion>=10); never restrains a fire the
+// scholar has not perceived. Courtship caps raised only under
+// this flag (arrived 12, attempts 24) for sequential courtship
+// of up to three fires. Prereg:
+// evidence/2026-12-18/sim-askwarm-b-prereg.md.
+function askAtWarmOn() { return process.env.ASKATWARM === '1'; }
+function leadRestraintOn() { return process.env.LEADRESTRAINT === '1'; }
+const LEADRESTRAINT_MAX_TRIPS = 12;
+const LEADRESTRAINT_MAX_ATTEMPTS = 24;
+// RESTRAINTRELEASE=target|expiry|bonds2 (sim-restraintrelease-b
+// 2026-12-19, opt-in, default absent/=0 = exact askwarm AB):
+// askwarm AB primary PASS but national 6->2 — courted memory
+// never expires and the lead-cap term restrains every known
+// fire while bonds<3, so the lead polity never forms. Each
+// mode narrows the protection set only; ASKATWARM, caps, and
+// the known/bonds gates are unchanged. target: only the
+// currently targeted courted fire (pending, else most recent
+// arrived) is protected. expiry: only a fire arrived at
+// within 14d (pending = age 0). bonds2: old protection only
+// while bonds<2. A known fire old AB would restrain but the
+// mode releases is logged once per fire to
+// ctx.restraintReleaseLog with its release reason; unknown
+// fires are never restrained or release-logged. Inert
+// without LEADRESTRAINT=1. Prereg:
+// evidence/2026-12-19/sim-restraintrelease-b-prereg.md.
+function restraintReleaseMode() {
+  const m = process.env.RESTRAINTRELEASE;
+  return (m === 'target' || m === 'expiry' || m === 'bonds2') ? m : null;
+}
+const RESTRAINTRELEASE_EXPIRY_DAYS = 14;
+function courtedFireIds(ctx) {
+  const ids = new Set();
+  if (!ctx) return ids;
+  for (const e of (ctx.courtWarmLog || []))
+    if (e && e.arrived && e.id) ids.add(e.id);
+  if (ctx.courtWarmPendingId) ids.add(ctx.courtWarmPendingId);
+  return ids;
+}
+function currentCourtTargetId(ctx) {
+  if (!ctx) return null;
+  if (ctx.courtWarmPendingId) return ctx.courtWarmPendingId;
+  let id = null;
+  for (const e of (ctx.courtWarmLog || []))
+    if (e && e.arrived && e.id) id = e.id;
+  return id;
+}
+function lastCourtedDay(ctx, id) {
+  let day = null;
+  if (!ctx) return day;
+  for (const e of (ctx.courtWarmLog || []))
+    if (e && e.arrived && e.id === id && e.day != null) day = e.day;
+  return day;
+}
+
+// SHAPECOMMIT=commit|urgency|early (sim-shapecommit-b
+// 2026-12-19, opt-in, default absent/=0 = exact AB
+// substrate ASKATWARM+LEADRESTRAINT): restraintrelease
+// pool preservation converts but national 7->2 — finite
+// 3-7 fire pool split lead/trade, mixed portfolio = no
+// polity, third bond lands too late to season. commit:
+// latch trade at bonds>=2 / lead at leadLinks>=2&&
+// bonds<2. early: latch trade at first bond before
+// leadLinks>=2 / lead at leadLinks>=2&&bonds<2.
+// Trade-committed restrains ANY known fire's lead raise
+// while bonds<3 (pool held for third bond);
+// lead-committed stops courting/asking and lifts
+// restraint so the lead polity forms. urgency: no
+// commit; only while bonds==2, court caps 18/36,
+// spacing 1d, court opinion floor -20 (known fires
+// only), ask throttle 2d (ask opinion floor stays 10:
+// hierarchy refuses peer proposals below 10). Commit
+// reads Haven's own links only — never roster-fed.
+// Requires ASKATWARM+LEADRESTRAINT, else fully inert.
+// Prereg: evidence/2026-12-19/sim-shapecommit-b-prereg.md.
+// SHAPECOMMIT=guarded|earlyguarded (sim-thirdfire-b
+// 2026-12-19, opt-in): shapecommit trade-committed 0/5
+// national because warm-known reach was exactly 2 on
+// 6/8 seeds — commitment protected a third fire that
+// never became known+warm, while lead-committed seeds
+// went national 3/3. guarded = commit timing,
+// earlyguarded = early timing, but trade latches ONLY
+// when reachNow>=3 at the decision instant, where
+// reachNow = bonds + perceived candidates (known via
+// knowsVillage, unlinked, opinion>=10, not in decline
+// cooldown — mirroring tradePeerEligible). Otherwise
+// LEAD latches immediately (fallback logged with
+// reachNow + candidateIds, perceived warm fires only;
+// unknown fires contribute nothing and are never
+// named). Committed behavior identical to commit/early.
+// Prereg: evidence/2026-12-19/sim-thirdfire-b-prereg.md.
+// SHAPECOMMIT=delayed (sim-delaythird-b 2026-12-19,
+// opt-in): thirdfire's immediate fallback amputated
+// the one finished charter road — its third fire
+// bonded 9d AFTER a reachNow=2 commit instant.
+// delayed = commit timing, but when bonds>=2 with
+// reachNow<3 it does NOT latch: delay-start logs once,
+// uncommitted AB behavior keeps courting/warming, and
+// the latch waits until a third candidate is known+
+// warm (trade, 'delayed-third-known') or the 14d
+// deadline arrives (lead, 'delayed-deadline-lead').
+// Third-known checked before deadline same-day.
+// Committed behavior identical to commit/guarded.
+// Prereg: evidence/2026-12-19/sim-delaythird-b-prereg.md.
+// SHAPECOMMIT=delayed35 (sim-longdeadline-b 2026-12-19,
+// opt-in): delayed's 14d clock expired 7/8 windows
+// before third known+warm (control third-bond lags
+// 12/15/23/36/56/76d, median 29.5). delayed35 = same
+// delay semantics, 35d deadline, reasons prefixed
+// delayed35-. Prereg:
+// evidence/2026-12-19/sim-longdeadline-b-prereg.md.
+const SHAPEDELAY_DEADLINE_DAYS = 14;
+const SHAPEDELAY35_DEADLINE_DAYS = 35;
+function shapeCommitMode() {
+  const m = process.env.SHAPECOMMIT;
+  return (m === 'commit' || m === 'urgency' || m === 'early' ||
+    m === 'guarded' || m === 'earlyguarded' ||
+    m === 'delayed' || m === 'delayed35') ? m : null;
+}
+function shapeGuardedMode(mode) {
+  return mode === 'guarded' || mode === 'earlyguarded';
+}
+// Perceived third-fire candidates only: known + unlinked
+// + warm (opinion>=10) + not decline-cooled. Never
+// roster-fed; an unperceived fire is invisible here.
+function shapeThirdCandidates(Game, ctx) {
+  const out = [];
+  try {
+    const st = Game.state || {};
+    const day = ((st.scholar || {}).day | 0);
+    const declined = (ctx && ctx.tradePeerDeclined) || {};
+    for (const ov of (st.otherVillages || [])) {
+      if (!ov || ov.id === 'haven') continue;
+      if ((ov.opinion || 0) < TRADEPEER_OPINION_MIN) continue;
+      let known = false;
+      try { known = !!Game.knowsVillage(ov, Game.playerKnowerId()); }
+      catch (e) { known = false; }
+      if (!known) continue;
+      let linked = true;
+      try { linked = !!(Game.linkWith && Game.linkWith(ov.id)); }
+      catch (e) { linked = true; }
+      if (linked) continue;
+      if (declined[ov.id] != null &&
+          day - declined[ov.id] < TRADEPEER_DECLINE_COOLDOWN) continue;
+      if (ov.courtshipDeclined != null &&
+          day - ov.courtshipDeclined < TRADEPEER_DECLINE_COOLDOWN) continue;
+      out.push(ov.id);
+    }
+  } catch (e) { return out; }
+  return out;
+}
+function shapeCommitActive() {
+  return !!shapeCommitMode() && askAtWarmOn() && leadRestraintOn();
+}
+const SHAPECOMMIT_URGENCY_MAX_TRIPS = 18;
+const SHAPECOMMIT_URGENCY_MAX_ATTEMPTS = 36;
+const SHAPECOMMIT_URGENCY_SPACING = 1;
+const SHAPECOMMIT_URGENCY_OPINION_FLOOR = -20;
+const SHAPECOMMIT_URGENCY_THROTTLE_DAYS = 2;
+function shapeBonds(Game) {
+  try { return Game._peerLinks ? Game._peerLinks('trade').length : 0; }
+  catch (e) { return 0; }
+}
+function shapeCommitState(Game, ctx) {
+  const mode = shapeCommitMode();
+  if (!mode || mode === 'urgency' || !shapeCommitActive()) return null;
+  if (ctx && ctx.shapeCommit) return ctx.shapeCommit;
+  const bonds = shapeBonds(Game);
+  const leadLinks = charterCourtLeadLinks(Game);
+  const dayNow = (((Game.state || {}).scholar || {}).day | 0);
+  let shape = null, reason = null, waitedDays = null;
+  let reachNow = null, candidateIds = null;
+  const guardCheck = () => {
+    candidateIds = shapeThirdCandidates(Game, ctx);
+    reachNow = bonds + candidateIds.length;
+    if (reachNow >= 3) {
+      shape = 'trade'; reason = mode + '-third-known';
+    } else {
+      shape = 'lead'; reason = mode + '-no-third';
+    }
+  };
+  if (mode === 'commit') {
+    if (bonds >= 2) { shape = 'trade'; reason = 'bonds>=2'; }
+    else if (leadLinks >= 2 && bonds < 2) { shape = 'lead'; reason = 'leadLinks>=2'; }
+  } else if (mode === 'guarded') {
+    if (bonds >= 2) guardCheck();
+    else if (leadLinks >= 2 && bonds < 2) { shape = 'lead'; reason = 'leadLinks>=2'; }
+  } else if (mode === 'earlyguarded') {
+    if (bonds >= 1 && leadLinks < 2) guardCheck();
+    else if (leadLinks >= 2 && bonds < 2) { shape = 'lead'; reason = 'leadLinks>=2'; }
+  } else if (mode === 'delayed' || mode === 'delayed35') {
+    if (bonds >= 2) {
+      candidateIds = shapeThirdCandidates(Game, ctx);
+      reachNow = bonds + candidateIds.length;
+      const delay = ctx ? ctx.shapeDelay : null;
+      if (reachNow >= 3) {
+        shape = 'trade'; reason = mode + '-third-known';
+        waitedDays = delay ? dayNow - delay.startDay : 0;
+      } else if (delay && dayNow >= delay.deadlineDay) {
+        shape = 'lead'; reason = mode + '-deadline-lead';
+        waitedDays = dayNow - delay.startDay;
+      } else if (!delay) {
+        // No latch: keep scouting/warming uncommitted.
+        const deadlineDay = dayNow + (mode === 'delayed35'
+          ? SHAPEDELAY35_DEADLINE_DAYS : SHAPEDELAY_DEADLINE_DAYS);
+        if (ctx) {
+          ctx.shapeDelay = { startDay: dayNow, deadlineDay };
+          (ctx.shapeCommitLog = ctx.shapeCommitLog || []).push(
+            { day: dayNow, mode, type: 'delay-start', bonds,
+              leadLinks, reachNow, candidateIds, deadlineDay });
+        }
+        return null;
+      } else {
+        return null; // still waiting, third not warm yet
+      }
+    }
+    else if (leadLinks >= 2 && bonds < 2) { shape = 'lead'; reason = 'leadLinks>=2'; }
+  } else { // early
+    if (bonds >= 1 && leadLinks < 2) { shape = 'trade'; reason = 'early-bond'; }
+    else if (leadLinks >= 2 && bonds < 2) { shape = 'lead'; reason = 'leadLinks>=2'; }
+  }
+  if (!shape) return null;
+  const day = (((Game.state || {}).scholar || {}).day | 0);
+  const st = { shape, day, bonds, leadLinks, mode, reason };
+  const entry = { day, mode, type: 'commit', shape, bonds, leadLinks, reason };
+  if (shapeGuardedMode(mode) || mode === 'delayed' ||
+      mode === 'delayed35') {
+    // Every guarded/delayed commit entry is auditable,
+    // including leadLinks-lead (reach read at latch,
+    // perceived only).
+    if (reachNow == null) {
+      candidateIds = shapeThirdCandidates(Game, ctx);
+      reachNow = bonds + candidateIds.length;
+    }
+    st.reachNow = reachNow; st.candidateIds = candidateIds;
+    entry.reachNow = reachNow; entry.candidateIds = candidateIds;
+    if (waitedDays != null) {
+      st.waitedDays = waitedDays; entry.waitedDays = waitedDays;
+    }
+  }
+  if (ctx) {
+    ctx.shapeCommit = st;
+    (ctx.shapeCommitLog = ctx.shapeCommitLog || []).push(entry);
+  }
+  return st;
+}
+function shapeCommitSuppress(Game, ctx, verb) {
+  if (!ctx) return;
+  ctx.shapeCommitSuppressed = ctx.shapeCommitSuppressed || {};
+  ctx.shapeCommitSuppressed[verb] = (ctx.shapeCommitSuppressed[verb] || 0) + 1;
+  if (ctx.shapeCommitSuppressed[verb] === 1) {
+    const day = (((Game.state || {}).scholar || {}).day | 0);
+    (ctx.shapeCommitLog = ctx.shapeCommitLog || []).push(
+      { day, mode: shapeCommitMode(), type: 'suppress-' + verb,
+        shape: 'lead', bonds: shapeBonds(Game),
+        leadLinks: charterCourtLeadLinks(Game) });
+  }
+}
+function shapeUrgencyOn(Game) {
+  return shapeCommitActive() && shapeCommitMode() === 'urgency' &&
+    shapeBonds(Game) === 2;
+}
+
+function leadRestraintDecision(Game, ctx, vid) {
+  if (!leadRestraintOn()) return null; // zero reads when off
+  try {
+    const pending = Game.pendingLinkRaise ? Game.pendingLinkRaise(vid) : null;
+    if (!pending || !pending.villageId) return null;
+    let bonds = 0;
+    try { bonds = Game._peerLinks ? Game._peerLinks('trade').length : 0; }
+    catch (e) { return null; }
+    if (bonds >= TRADEPEER_BONDS_MAX) return null;
+    const ov = ((Game.state || {}).otherVillages || [])
+      .find(o => o && o.id === pending.villageId);
+    if (!ov) return null;
+    let known = false;
+    try { known = !!Game.knowsVillage(ov, Game.playerKnowerId()); }
+    catch (e) { known = false; }
+    if (!known) return null; // never block an unperceived fire
+    const courted = courtedFireIds(ctx).has(ov.id);
+    if (shapeCommitActive() && shapeCommitMode() !== 'urgency') {
+      const sc = shapeCommitState(Game, ctx);
+      if (sc && sc.shape === 'lead') return null; // restraint lifts
+      if (sc && sc.shape === 'trade') {
+        return { villageId: ov.id, name: ov.name || ov.id, known: true,
+          opinion: ov.opinion || 0, courted,
+          warm: (ov.opinion || 0) >= TRADEPEER_OPINION_MIN,
+          leadLinks: charterCourtLeadLinks(Game), bonds,
+          mode: shapeCommitMode(), shape: 'trade',
+          reason: 'shape-commit-trade' };
+      }
+    }
+    const opinion = ov.opinion || 0;
+    const warm = opinion >= TRADEPEER_OPINION_MIN;
+    const leadLinks = charterCourtLeadLinks(Game);
+    const mode = restraintReleaseMode();
+    if (!mode) { // absent/=0: exact askwarm AB shape
+      if (leadLinks < CHARTERCOURT_LEAD_LINKS_MIN && !courted && !warm)
+        return null;
+      return { villageId: ov.id, name: ov.name || ov.id, known: true,
+        opinion, courted, warm, leadLinks, bonds,
+        reason: courted ? 'courted' : warm ? 'warm' : 'lead-cap' };
+    }
+    const day = (((Game.state || {}).scholar || {}).day | 0);
+    const targetId = currentCourtTargetId(ctx);
+    const lastDay = lastCourtedDay(ctx, ov.id);
+    const courtedAge = (ctx && ctx.courtWarmPendingId === ov.id) ? 0
+      : (lastDay != null ? day - lastDay : null);
+    const oldTerm = leadLinks >= CHARTERCOURT_LEAD_LINKS_MIN || courted || warm;
+    let isProtected = false;
+    if (mode === 'target')
+      isProtected = targetId != null && ov.id === targetId;
+    else if (mode === 'expiry')
+      isProtected = courtedAge != null &&
+        courtedAge <= RESTRAINTRELEASE_EXPIRY_DAYS;
+    else // bonds2
+      isProtected = bonds < 2 && oldTerm;
+    if (isProtected) {
+      const d = { villageId: ov.id, name: ov.name || ov.id, known: true,
+        opinion, courted, warm, leadLinks, bonds, mode,
+        reason: courted ? 'courted' : warm ? 'warm' : 'lead-cap' };
+      if (mode === 'target') d.targetId = targetId;
+      if (mode === 'expiry') d.courtedAge = courtedAge;
+      return d;
+    }
+    // Released: log once per fire, only when old AB would
+    // have restrained this known fire (bonds<3 already held).
+    if (oldTerm && ctx) {
+      ctx._restraintReleaseSeen = ctx._restraintReleaseSeen || {};
+      if (!ctx._restraintReleaseSeen[ov.id]) {
+        ctx._restraintReleaseSeen[ov.id] = 1;
+        const entry = { day, villageId: ov.id, name: ov.name || ov.id,
+          known: true, opinion, courted, warm, leadLinks, bonds, mode,
+          reason: mode === 'target' ? 'not-current-target'
+            : mode === 'bonds2' ? 'bonds>=2'
+            : courtedAge == null ? 'not-recently-courted'
+            : 'courted-expired' };
+        if (mode === 'target') entry.targetId = targetId;
+        if (mode === 'expiry') entry.courtedAge = courtedAge;
+        (ctx.restraintReleaseLog = ctx.restraintReleaseLog || []).push(entry);
+      }
+    }
+    return null;
+  } catch (e) { return null; }
+}
 function charterCourtLeadLinks(Game) {
   try {
     const links = Game.hierarchyState ? Game.hierarchyState() : [];
@@ -1128,11 +1635,14 @@ function tradePeerEligible(Game, ctx) {
   let rank = null;
   try { rank = Game.scaleRank(); } catch (e) { rank = null; }
   const regionalPlus = rank === 'regional' || rank === 'national' || rank === 'global';
-  let leadLinks = null, early = false;
+  let leadLinks = null, early = false, askAtWarmWaiver = false;
   if (!regionalPlus) {
     if (!charterCourtOn()) return null; // exact old gate
     leadLinks = charterCourtLeadLinks(Game);
-    if (leadLinks < CHARTERCOURT_LEAD_LINKS_MIN) return null;
+    if (leadLinks < CHARTERCOURT_LEAD_LINKS_MIN) {
+      if (!askAtWarmOn()) return null; // exact old floor
+      askAtWarmWaiver = true; // courted peers only, filtered below
+    }
     early = true;
   }
   let bonds = 0;
@@ -1155,10 +1665,14 @@ function tradePeerEligible(Game, ctx) {
     if (linked) continue;
     if (declined[ov.id] != null && day - declined[ov.id] < TRADEPEER_DECLINE_COOLDOWN) continue;
     if (ov.courtshipDeclined != null && day - ov.courtshipDeclined < TRADEPEER_DECLINE_COOLDOWN) continue;
-    peers.push({ id: ov.id, name: ov.name || ov.id, opinion: ov.opinion || 0 });
+    const peer = { id: ov.id, name: ov.name || ov.id, opinion: ov.opinion || 0 };
+    if (askAtWarmOn()) peer.courted = courtedFireIds(ctx).has(ov.id);
+    peers.push(peer);
   }
-  peers.sort((a, b) => (b.opinion - a.opinion) || (a.id < b.id ? -1 : 1));
-  return { bonds, peers, rank, leadLinks, early };
+  const askPeers = askAtWarmWaiver ? peers.filter(p2 => p2.courted) : peers;
+  askPeers.sort((a, b) => (b.opinion - a.opinion) || (a.id < b.id ? -1 : 1));
+  return { bonds, peers: askPeers, rank, leadLinks, early,
+    askAtWarmWaiver };
 }
 
 function tradePeerVerb(Game, ctx) {
@@ -1186,8 +1700,16 @@ function tradePeerVerb(Game, ctx) {
         ctx.tradePeerPendingCounter = null;
       }
     }
+    if (shapeCommitActive() && shapeCommitMode() !== 'urgency') {
+      const sc = shapeCommitState(Game, ctx);
+      if (sc && sc.shape === 'lead') {
+        shapeCommitSuppress(Game, ctx, 'ask'); return 0;
+      }
+    }
+    const throttleDays = shapeUrgencyOn(Game)
+      ? SHAPECOMMIT_URGENCY_THROTTLE_DAYS : TRADEPEER_THROTTLE_DAYS;
     if (ctx.tradePeerLastDay != null &&
-        day - ctx.tradePeerLastDay < TRADEPEER_THROTTLE_DAYS) {
+        day - ctx.tradePeerLastDay < throttleDays) {
       ctx.tradePeerThrottled = (ctx.tradePeerThrottled || 0) + 1;
       return 0;
     }
@@ -1203,7 +1725,13 @@ function tradePeerVerb(Game, ctx) {
       { day, id: peer.id, name: peer.name, opinion: peer.opinion,
         bonds: elig.bonds, outcome, rank: elig.rank || null,
         leadLinks: elig.leadLinks != null ? elig.leadLinks : null,
-        early: !!elig.early });
+        early: !!elig.early, askAtWarm: !!elig.askAtWarmWaiver,
+        courted: !!peer.courted });
+    if (shapeUrgencyOn(Game) || (shapeCommitActive() &&
+        shapeCommitMode() === 'urgency' && elig.bonds === 2))
+      (ctx.shapeCommitLog = ctx.shapeCommitLog || []).push(
+        { day, mode: 'urgency', type: 'urgency-ask', bonds: 2,
+          id: peer.id, name: peer.name, opinion: peer.opinion, outcome });
     if (outcome === 'link') ctx.tradePeerFormed = (ctx.tradePeerFormed || 0) + 1;
     else if (outcome === 'counter') {
       ctx.tradePeerCountered = (ctx.tradePeerCountered || 0) + 1;
@@ -1215,6 +1743,420 @@ function tradePeerVerb(Game, ctx) {
     }
     return outcome;
   } catch (e) { ctx.tradePeerErr = String(e && e.message).slice(0, 80); return null; }
+}
+
+// ---------- COURTWARM (sim-courtwarm-b 2026-12-12, opt-in) ----------
+// COURTWARM=1, default OFF (off = zero reads, exact old).
+// sim-chartercourt-b: the early charter ask gate opened
+// 112 census days but max opinion in-window was 0-4 —
+// opinion supply binds, not ask timing. Audit of existing
+// opinion verbs for an UNLINKED known fire: studyVillageCodex
+// +3 once at their fire (UI trust>=10); villageTalk /
+// villageShareFood raise ov.trust, NOT opinion (they unlock
+// the study and read as courtship, they do not warm the
+// charter currency); broadcast contest wins +2 each to
+// villages that know Haven (a visit traces that mirror
+// lore); alliance/guestMeal need opinion>=10 already;
+// join +5 ends Haven standing. So the honest courtship
+// trip is: walk to a perceived (known), unlinked fire,
+// sit and talk, share a day's food from the pack when it
+// can spare it, study their book once trust allows —
+// then let the region hear Haven's wins. Caps keep it
+// courtship, not spam or starvation: <=3 trips/run,
+// >=7d apart, one trip per fire, share <=700/trip and
+// only from a pack >=1,400, scholar fed/watered/whole.
+// Target: known + unlinked + opinion in [-10,10) + book
+// unstudied; warmest first, then farthest (the lead road
+// absorbs near fires first — the far fire is the one
+// still askable when the warming lands). Pre-national
+// only; TRADEPEER+CHARTERCOURT own the ask itself.
+// Prereg: evidence/2026-12-12/sim-courtwarm-b-prereg.md.
+function courtWarmOn() { return process.env.COURTWARM === '1'; }
+const COURTWARM_MAX_TRIPS = 3;
+const COURTWARM_TRIP_SPACING = 7;
+const COURTWARM_SHARE_KCAL = 700;
+const COURTWARM_PACK_MIN = 1400;
+const COURTWARM_DAY_MIN = 4;
+const COURTWARM_MAX_ATTEMPTS = 6;
+// OPINIONWARM overlay (sim-opinionwarm-b 2026-12-18, opt-in,
+// off = exact courtwarm): the src/js talk/share opinion verb
+// only reaches >=10 if the chosen fire is courted REPEATEDLY
+// before lead absorption (~d12-13), so trips may revisit the
+// same fire: spacing >=2d, <=6 arrived, <=12 attempts.
+// Warmest-first targeting sticks to the chosen fire until
+// opinion>=10 excludes it. Prereg:
+// evidence/2026-12-18/sim-opinionwarm-b-prereg.md.
+function opinionWarmOn() { return process.env.OPINIONWARM === '1'; }
+const OPINIONWARM_MAX_TRIPS = 6;
+const OPINIONWARM_TRIP_SPACING = 2;
+const OPINIONWARM_MAX_ATTEMPTS = 12;
+// THIRDSUPPLY=1 (sim-thirdsupply-b 2026-12-19, opt-in,
+// default OFF): third-fire warming reach. Audit of the
+// thirdfire/delaythird/longdeadline control corpora:
+// at bond 2, 8/14 seeds had a known-but-cold unlinked
+// third fire and 0 had a warm one; 19/32 seeds burned
+// court attempts on walks refused at a blockage
+// (272 failed attempts, 8/32 exhausting the 24 cap),
+// because walkTo stops at the first refused hop and
+// the pending target retries daily. Armed, a court
+// trip ONLY (outbound to the perceived target's edge
+// + same-day walk home) may route around a refused
+// hop via routeAround (engine travelBlockage steps;
+// a human taps "Go around"). Scoped flag, reset after
+// each leg; no other walkTo caller gains detour.
+// Target choice/caps/spacing/floor unchanged; unknown
+// fires still never targeted. Detour steps logged per
+// trip. Off: zero extra reads, exact old, no new ctx
+// fields. Prereg: evidence/2026-12-19/
+// sim-thirdsupply-b-prereg.md.
+function thirdSupplyOn() { return process.env.THIRDSUPPLY === '1'; }
+let courtSupplyDetour = false;
+let courtSupplyDetourSteps = 0;
+function courtSupplyWalk(Game, hx, hy, ctx, entry) {
+  if (!thirdSupplyOn()) { walkTo(Game, hx, hy); return 0; }
+  courtSupplyDetour = true; courtSupplyDetourSteps = 0;
+  try { walkTo(Game, hx, hy); }
+  finally { courtSupplyDetour = false; }
+  const steps = courtSupplyDetourSteps;
+  if (entry) entry.detourSteps = (entry.detourSteps || 0) + steps;
+  if (ctx) ctx.thirdSupplyDetours =
+    (ctx.thirdSupplyDetours || 0) + steps;
+  return steps;
+}
+
+function courtWarmTarget(Game, ctx) {
+  const st = Game.state || {};
+  const day = ((st.scholar || {}).day | 0);
+  const done = (ctx && ctx.courtWarmDone) || {};
+  const px = (Game.map && Game.map.px) || 0, py = (Game.map && Game.map.py) || 0;
+  const cands = [];
+  const opinionFloor = shapeUrgencyOn(Game)
+    ? SHAPECOMMIT_URGENCY_OPINION_FLOOR : -10;
+  for (const ov of (st.otherVillages || [])) {
+    if (!ov || ov.id === 'haven' || (done[ov.id] && !opinionWarmOn())) continue;
+    if (ov.x == null || ov.y == null) continue;
+    const opinion = ov.opinion || 0;
+    if (opinion >= TRADEPEER_OPINION_MIN || opinion < opinionFloor) continue;
+    if (ov._codexOpinionGiven && !opinionWarmOn()) continue; // book honored (revisits allowed under OPINIONWARM)
+    let known = false;
+    try { known = !!Game.knowsVillage(ov, Game.playerKnowerId()); } catch (e) { known = false; }
+    if (!known) continue; // perception gate: never roster-fed
+    let linked = true;
+    try { linked = !!(Game.linkWith && Game.linkWith(ov.id)); } catch (e) { linked = true; }
+    if (linked) continue;
+    cands.push({ id: ov.id, name: ov.name || ov.id, x: ov.x, y: ov.y,
+      opinion, trust: ov.trust || 0,
+      dist: Math.abs(ov.x - px) + Math.abs(ov.y - py) });
+  }
+  cands.sort((a, b) => (b.opinion - a.opinion) || (b.dist - a.dist) ||
+    (a.id < b.id ? -1 : 1));
+  return cands.length ? cands[0] : null;
+}
+
+function courtWarmVerb(Game, ctx) {
+  if (!courtWarmOn()) return null; // zero reads when off
+  ctx = ctx || {};
+  try {
+    ctx.courtWarmChecks = (ctx.courtWarmChecks || 0) + 1;
+    const st = Game.state || {};
+    const s = st.scholar || {};
+    const day = s.day | 0;
+    if (Game.over || Game.won || Game.villageLost) return 0;
+    if (s.exiled || s.joinedVillage) return 0;
+    if (day < COURTWARM_DAY_MIN) return 0;
+    if (st.pendingCounter) return 0;
+    if (shapeCommitActive() && shapeCommitMode() !== 'urgency') {
+      const sc = shapeCommitState(Game, ctx);
+      if (sc && sc.shape === 'lead') {
+        shapeCommitSuppress(Game, ctx, 'court'); return 0;
+      }
+    }
+    const urgency = shapeUrgencyOn(Game);
+    const maxTrips = urgency ? SHAPECOMMIT_URGENCY_MAX_TRIPS
+      : leadRestraintOn() ? LEADRESTRAINT_MAX_TRIPS
+      : opinionWarmOn() ? OPINIONWARM_MAX_TRIPS : COURTWARM_MAX_TRIPS;
+    const maxAttempts = urgency ? SHAPECOMMIT_URGENCY_MAX_ATTEMPTS
+      : leadRestraintOn() ? LEADRESTRAINT_MAX_ATTEMPTS
+      : opinionWarmOn() ? OPINIONWARM_MAX_ATTEMPTS : COURTWARM_MAX_ATTEMPTS;
+    const spacing = urgency ? SHAPECOMMIT_URGENCY_SPACING
+      : opinionWarmOn() ? OPINIONWARM_TRIP_SPACING : COURTWARM_TRIP_SPACING;
+    if ((ctx.courtWarmTrips || 0) >= maxTrips) return 0;
+    if ((ctx.courtWarmAttempts || 0) >= maxAttempts) return 0;
+    const continuing = ctx.courtWarmPendingId != null;
+    if (!continuing && ctx.courtWarmLastDay != null &&
+        day - ctx.courtWarmLastDay < spacing) return 0;
+    let rank = null;
+    try { rank = Game.scaleRank(); } catch (e) { rank = null; }
+    if (rank === 'national' || rank === 'global') return 0;
+    let bonds = 0;
+    try { bonds = Game._peerLinks ? Game._peerLinks('trade').length : 0; } catch (e) { return 0; }
+    if (bonds >= TRADEPEER_BONDS_MAX) return 0;
+    let delivered = null;
+    try { delivered = Game.ladderCapstoneDelivered ? Game.ladderCapstoneDelivered() : null; } catch (e) {}
+    if (delivered) return 0;
+    // A courting scholar is fed, watered, and whole — the
+    // trip never starves Haven or the walker.
+    if ((s.kcal || 0) < 800 || (s.hydration || 0) < 30) return 0;
+    if (s.hp != null && s.maxHp && s.hp < s.maxHp * 0.5) return 0;
+    let target = courtWarmTarget(Game, ctx);
+    if (continuing) {
+      // A journey interrupted (blockage/fight/day roll)
+      // continues next dawn to the same fire if it is
+      // still known, unlinked, and unstudied.
+      const pend = (st.otherVillages || []).find(o => o && o.id === ctx.courtWarmPendingId);
+      let still = false;
+      try { still = !!pend && (opinionWarmOn() || !pend._codexOpinionGiven) &&
+        (pend.opinion || 0) < TRADEPEER_OPINION_MIN &&
+        !!Game.knowsVillage(pend, Game.playerKnowerId()) &&
+        !(Game.linkWith && Game.linkWith(pend.id)); } catch (e) { still = false; }
+      if (still) target = { id: pend.id, name: pend.name || pend.id,
+        x: pend.x, y: pend.y, opinion: pend.opinion || 0,
+        trust: pend.trust || 0,
+        dist: Math.abs(pend.x - ((Game.map && Game.map.px) || 0)) +
+          Math.abs(pend.y - ((Game.map && Game.map.py) || 0)) };
+      else ctx.courtWarmPendingId = null;
+    }
+    if (!target) { ctx.courtWarmPendingId = null; return 0; }
+    const ov = (st.otherVillages || []).find(o => o && o.id === target.id);
+    if (!ov) return 0;
+    ctx.courtWarmDone = ctx.courtWarmDone || {};
+    ctx.courtWarmAttempts = (ctx.courtWarmAttempts || 0) + 1;
+    ctx.courtWarmLastDay = day;
+    const entry = { day, id: target.id, name: target.name,
+      opinionBefore: target.opinion, trustBefore: target.trust,
+      dist: target.dist, rank: rank || null,
+      leadLinks: charterCourtLeadLinks(Game),
+      arrived: false, talked: false, giftKcal: 0, studied: false,
+      trustAtStudy: null,
+      opinionAfter: target.opinion, trustAfter: target.trust };
+    // Walk to the fire's edge (adjacent tile nearest the
+    // scholar), not onto the village tile itself.
+    const spx = (Game.map && Game.map.px) || 0, spy = (Game.map && Game.map.py) || 0;
+    const edge = [[1,0],[-1,0],[0,1],[0,-1]]
+      .map(d => [target.x + d[0], target.y + d[1]])
+      .filter(t => t[0] >= 0 && t[0] <= 8 && t[1] >= 0 && t[1] <= 8)
+      .sort((a, b) => (Math.abs(a[0]-spx)+Math.abs(a[1]-spy)) -
+                      (Math.abs(b[0]-spx)+Math.abs(b[1]-spy)))[0];
+    if (edge) courtSupplyWalk(Game, edge[0], edge[1], ctx, entry);
+    const adist = Math.abs(target.x - ((Game.map && Game.map.px) || 0)) +
+      Math.abs(target.y - ((Game.map && Game.map.py) || 0));
+    if (adist <= 1 && !Game.tbfight && !Game.over) {
+      entry.arrived = true;
+      try { entry.talked = !!Game.villageTalk(target.id); } catch (e) {}
+      let pack = 0;
+      try { pack = Game.playerPackKcal ? Game.playerPackKcal() : 0; } catch (e) {}
+      entry.packBefore = pack;
+      if (pack >= COURTWARM_PACK_MIN && Game.villageShareFood) {
+        const pantryBefore = ov.pantryKcal || 0;
+        try {
+          if (Game.villageShareFood(target.id, { giftKcal: COURTWARM_SHARE_KCAL }))
+            entry.giftKcal = Math.max(0, (ov.pantryKcal || 0) - pantryBefore);
+        } catch (e) {}
+      }
+      // The book opens at trust>=10 (the card's own gate);
+      // below it a player is not offered the study.
+      if ((ov.trust || 0) >= 10 && !ov._codexOpinionGiven && Game.studyVillageCodex) {
+        // sim-opinionrejudge-b: record trust at the moment of
+        // study. trustAfter (post-study tick + walk home) can
+        // crater by an exact -10 during/after the study —
+        // auditing it failed sim-opinionwarm-b pooled SENSE
+        // in both legs although this gate held (METRIC-BROKEN).
+        entry.trustAtStudy = ov.trust || 0;
+        try {
+          const r = Game.studyVillageCodex(target.id);
+          entry.studied = !!ov._codexOpinionGiven;
+          entry.studyReply = typeof r === 'string' ? r.slice(0, 120) : null;
+        } catch (e) {}
+      }
+    }
+    if (!entry.arrived)
+      entry.blockedReason = Game.tbfight ? 'fight' :
+        ('still-traveling dist ' + adist);
+    if (entry.arrived) {
+      ctx.courtWarmDone[target.id] = day;
+      ctx.courtWarmTrips = (ctx.courtWarmTrips || 0) + 1;
+      ctx.courtWarmPendingId = null;
+    } else {
+      ctx.courtWarmPendingId = target.id;
+    }
+    entry.opinionAfter = ov.opinion || 0;
+    entry.trustAfter = ov.trust || 0;
+    (ctx.courtWarmLog = ctx.courtWarmLog || []).push(entry);
+    if (urgency)
+      (ctx.shapeCommitLog = ctx.shapeCommitLog || []).push(
+        { day, mode: 'urgency', type: 'urgency-court', bonds: 2,
+          id: target.id, name: target.name,
+          opinionBefore: target.opinion, arrived: entry.arrived });
+    if (entry.giftKcal) ctx.courtWarmGiftKcal = (ctx.courtWarmGiftKcal || 0) + entry.giftKcal;
+    if (entry.studied) ctx.courtWarmStudied = (ctx.courtWarmStudied || 0) + 1;
+    // Come home the same day; the courtship is a visit,
+    // not a relocation.
+    const v = st.village || {};
+    if (!Game.tbfight && !Game.over) {
+      if (thirdSupplyOn())
+        courtSupplyWalk(Game, v.px != null ? v.px : 4,
+          v.py != null ? v.py : 4, ctx, entry);
+      else walkHome(Game, v.px != null ? v.px : 4,
+        v.py != null ? v.py : 4);
+    }
+    return entry;
+  } catch (e) { ctx.courtWarmErr = String(e && e.message).slice(0, 80); return null; }
+}
+
+// THIRDPACE=1 (sim-thirdpace-b 2026-12-19, opt-in,
+// default OFF, layered on THIRDSUPPLY=1): wave-5
+// pacing for the trade road. thirdsupply audit: both
+// converted seeds sat national with wave 5 never
+// UNLOCKED — raw standing 227/377, gated pinned 199
+// by the defer5 readiness hold, rd5 short =
+// ['veterans'] only (living wave-4 killers 0/0 vs
+// demand 2); courting had ended 40-65d before sit,
+// so pausing courting after seasoned3 is near-noop
+// (courtWarm already stops at bonds>=3/national).
+// Armed, once trade-committed (or bonds>=3) the
+// scholar deliberately seeks the next draft: while
+// unlockedWave==4 and living wave-4 veterans <2, or
+// unlockedWave==5 and distinct wave-5 faced <2, a
+// hunt every >=2d (healthy/fed/watered) travels to
+// revealed monster-country nodes and engages a
+// visible wave-4+ (uw4) / wave-5 (uw5) monster on
+// the detail grid — wave5reach-proven honest verbs,
+// re-implemented here in the court-trip region.
+// ctx._w5Commit holds while live (existing fight
+// read: wave-4+ walk-away overridden at hp>=50%,
+// 35% eject unchanged), cleared when not live.
+// Absent/=0/bogus, or THIRDSUPPLY!=1: zero reads
+// beyond env, exact identity, no new ctx fields.
+// Prereg: evidence/2026-12-19/sim-thirdpace-b-prereg.md.
+function thirdPaceOn() {
+  return process.env.THIRDPACE === '1' && thirdSupplyOn();
+}
+const THIRDPACE_SPACING = 2;
+const THIRDPACE_MAX_LEGS = 2;
+function thirdPaceVeterans(Game) {
+  try {
+    const rd = Game.waveCombatReadiness
+      ? Game.waveCombatReadiness(5) : null;
+    if (rd && rd.veterans != null) return rd.veterans | 0;
+  } catch (e) {}
+  try {
+    return Game.livingVeteranIds
+      ? Game.livingVeteranIds(5).length : null;
+  } catch (e) { return null; }
+}
+function thirdPaceFaced5(Game) {
+  try {
+    const faced = ((Game.deedState ? Game.deedState() : {})
+      .wavesFaced) || {};
+    let n = 0;
+    for (const id of Object.keys(faced))
+      if ((faced[id] | 0) === 5) n++;
+    return n;
+  } catch (e) { return null; }
+}
+function thirdPaceEngage(Game, ctx, minWave) {
+  try {
+    if (Game.over || Game.tbfight) return false;
+    const wm = Game.monsterAt &&
+      Game.monsterAt(Game.map.px, Game.map.py);
+    if (!wm || !wm.id) return false;
+    const def = ((Game.data || {}).monsters || [])
+      .find(d => d && d.id === wm.id);
+    if (((def && def.wave) || 1) < minWave) return false;
+    let steps = 0;
+    while (!Game.over && !Game.tbfight && steps++ < 12) {
+      const cur = Game.monsterAt(Game.map.px, Game.map.py);
+      if (!cur || cur.id !== wm.id) break;
+      const s = Game.state.scholar || {};
+      const sx = s.mx != null ? s.mx : 4, sy = s.my != null ? s.my : 4;
+      const cx = cur.mx != null ? cur.mx : 4, cy = cur.my != null ? cur.my : 4;
+      const dx = Math.sign(cx - sx), dy = Math.sign(cy - sy);
+      if (!dx && !dy) break;
+      let ok = false;
+      try { ok = Game.pathStep(sx + dx, sy + dy); } catch (e) { ok = false; }
+      if (!ok && dx && dy) {
+        try { ok = Game.pathStep(sx + dx, sy); } catch (e) { ok = false; }
+      }
+      if (!ok) break;
+      ctx.thirdPaceSteps = (ctx.thirdPaceSteps || 0) + 1;
+    }
+    if (Game.tbfight) {
+      ctx.thirdPaceEngaged = (ctx.thirdPaceEngaged || 0) + 1;
+      return true;
+    }
+    return false;
+  } catch (e) { return false; }
+}
+function thirdPaceVerb(Game, ctx) {
+  if (!thirdPaceOn()) return null; // zero reads when off
+  ctx = ctx || {};
+  try {
+    const st = Game.state || {};
+    const s = st.scholar || {};
+    const day = s.day | 0;
+    let uw = 1;
+    try { uw = (Game.unlockedWave ? Game.unlockedWave() : 1) | 0; }
+    catch (e) { uw = 1; }
+    const veterans = uw === 4 ? thirdPaceVeterans(Game) : null;
+    const faced5 = uw === 5 ? thirdPaceFaced5(Game) : null;
+    let bonds = 0;
+    try { bonds = Game._peerLinks ? Game._peerLinks('trade').length : 0; }
+    catch (e) { bonds = 0; }
+    const committed = !!((ctx.shapeCommit &&
+      ctx.shapeCommit.shape === 'trade') || bonds >= 3);
+    const live = committed && !Game.over && !Game.won &&
+      !Game.villageLost && !s.exiled && !s.joinedVillage &&
+      !st.pendingCounter &&
+      ((uw === 4 && veterans != null && veterans < 2) ||
+       (uw === 5 && faced5 != null && faced5 < 2));
+    ctx._w5Commit = !!live;
+    if (!live) return 0;
+    if (Game.tbfight) return 0;
+    if ((s.kcal || 0) < 800 || (s.hydration || 0) < 30) return 0;
+    const maxHp = s.maxHp || (Game.maxHealth ? Game.maxHealth() : 100);
+    const hp = s.hp != null ? s.hp : s.health;
+    if (hp != null && maxHp && hp < maxHp * 0.6) return 0;
+    if (ctx.thirdPaceLastDay != null &&
+        day - ctx.thirdPaceLastDay < THIRDPACE_SPACING) return 0;
+    const cands = [];
+    for (const tt of (Game.travelTargets ? Game.travelTargets() : [])) {
+      let t = null;
+      try { t = Game.tileAt(tt.x, tt.y); } catch (e) {}
+      if (!t || !t.revealed) continue;
+      if (t.type !== 'thicket' && t.type !== 'ruin' &&
+          t.type !== 'forest' && t.type !== 'grove') continue;
+      cands.push({ x: tt.x, y: tt.y, d: tt.d || 0, type: t.type });
+    }
+    if (!cands.length) return 0;
+    cands.sort((a, b) =>
+      ((a.type === 'thicket' ? 0 : 1) - (b.type === 'thicket' ? 0 : 1)) ||
+      (a.d - b.d));
+    ctx.thirdPaceLastDay = day;
+    ctx.thirdPaceHunts = (ctx.thirdPaceHunts || 0) + 1;
+    const home = { x: Game.map.px, y: Game.map.py };
+    const entry = { day, uw, veterans, faced5, bonds,
+      committed: true, legs: 0, engaged: false };
+    for (const leg of cands.slice(0, THIRDPACE_MAX_LEGS)) {
+      if (Game.over || Game.tbfight) break;
+      try { Game.travelTo(leg.x, leg.y); } catch (e) { break; }
+      entry.legs++;
+      ctx.thirdPaceLegs = (ctx.thirdPaceLegs || 0) + 1;
+      if (Game.over || Game.tbfight) break;
+      if (thirdPaceEngage(Game, ctx, uw === 5 ? 5 : 4)) {
+        entry.engaged = true; break;
+      }
+    }
+    if (Game.tbfight) entry.engaged = true;
+    (ctx.thirdPaceLog = ctx.thirdPaceLog || []).push(entry);
+    if (!Game.over && !Game.tbfight &&
+        (Game.map.px !== home.x || Game.map.py !== home.y)) {
+      try { Game.travelTo(home.x, home.y); } catch (e) {}
+    }
+    return entry;
+  } catch (e) {
+    ctx.thirdPaceErr = String(e && e.message).slice(0, 80);
+    return null;
+  }
 }
 
 // ---------- TAKE-SEAT VERB (sim-sitverb-a 2026-12-05) ----------
@@ -2313,6 +3255,19 @@ function rolefitScores(fit) {
   return sc;
 }
 function pickTalkChoice(choices, seen) {
+  // LEADRESTRAINT: a restrained raise is answered with the
+  // engine's own decline, never silently ignored. Stamp is
+  // set only under the flag (holdConversation); absent = exact
+  // old picker.
+  try {
+    if (seen && seen.__leadRestraint) {
+      const live = (choices || []).filter(c =>
+        c && c.id && !TALK_STRUCTURAL[String(c.id)] && !seen[String(c.id)]);
+      const decline = live.find(c => String(c.id) === 'link:decline');
+      const accept = live.find(c => String(c.id) === 'link:accept');
+      if (decline && accept) return decline;
+    }
+  } catch (e) {}
   const pick = pickTalkChoiceBase(choices, seen);
   try {
     if (rolefitOn() && pick && isRolepickChoice(pick.id)) {
@@ -2442,6 +3397,7 @@ function holdConversation(Game, ctx, vid) {
     // throwing pendingLinkRaise leaves it false — fail-open to exact
     // ACCEPTFLOOR promotion (prereg).
     if (acceptrationOn()) seen.__pendingRaise = false;
+    if (leadRestraintOn()) seen.__leadRestraint = null;
     // TRADEPRICE offer stamp (sim-tradeprice-b): refreshed every
     // turn below; only stamped when the gate is on. Absent/
     // throwing reads leave it null — fail-open to exact old
@@ -2455,6 +3411,9 @@ function holdConversation(Game, ctx, vid) {
         if (acceptrationOn()) {
           try { seen.__pendingRaise = !!(Game.pendingLinkRaise && Game.pendingLinkRaise(vid)); }
           catch (e) { seen.__pendingRaise = false; }
+        }
+        if (leadRestraintOn()) {
+          seen.__leadRestraint = leadRestraintDecision(Game, ctx, vid);
         }
         if (tradepriceOn()) {
           try { seen.__tradePrice = tradepriceContext(Game, vid); }
@@ -2498,6 +3457,14 @@ function holdConversation(Game, ctx, vid) {
           if (pending) ctx.endfillerGuarded = (ctx.endfillerGuarded || 0) + 1;
         }
         seen[String(pick.id)] = 1;
+        if (leadRestraintOn() && String(pick.id) === 'link:decline' &&
+            seen.__leadRestraint && !seen.__leadRestraintLogged) {
+          seen.__leadRestraintLogged = 1;
+          ctx.leadRestraintDeclines = (ctx.leadRestraintDeclines || 0) + 1;
+          (ctx.leadRestraintLog = ctx.leadRestraintLog || []).push(
+            Object.assign({ day: ((Game.state || {}).scholar || {}).day | 0,
+              vid }, seen.__leadRestraint));
+        }
         let result;
         try { result=Game.convoTurn(vid, pick.id); } catch (e) { console.warn('[policy/conversation]',e.message); break; }
         if(result&&!result.ignored&&!result.navigation)ctx.deepTurns = (ctx.deepTurns || 0) + 1;
@@ -2977,8 +3944,9 @@ function walkTo(Game, hx, hy) {
         // refused: stay put, safely — or (opt-in) go around, as the
         // blockage card's own "Go around" button offers a human.
         // (tripHomeDetour: Arm B return legs detour without the global flag.)
-        if ((routeAroundOn() || tripHomeDetour) && routeAround(Game, hx, hy)) {
+        if ((routeAroundOn() || tripHomeDetour || courtSupplyDetour) && routeAround(Game, hx, hy)) {
           if (tripHomeDetour) tripHomeDetourSteps++;
+          if (courtSupplyDetour) courtSupplyDetourSteps++;
           continue;
         }
         break;
@@ -5380,6 +6348,7 @@ const competent = {
     checkTicks(Game, ctx);
     workWater(Game, ctx);
     gearUp(Game, ctx); // equip best weapon/armor owned (longsim combat 2026-10-11)
+    feastVerb(Game, ctx); // FEASTVERB=1 only (sim-feastverb-a); off = zero reads
     eveningFeast(Game, ctx); // host the feast at dusk when honestly affordable (food r7)
     feastFightRoad(Game, ctx); // face the feast's draw / fight while feasted (food r7)
     surplusFeast(Game, ctx); // feast on surplus when nobody starves (blitz simpolicy 2026-10-13, COMPETENT_SURPLUS_FEAST=1)
@@ -5393,6 +6362,8 @@ const competent = {
     answerPendingCourt(Game, ctx); // COURT_ANSWER=1 only (sim-courtmail-a)
     retendLinks(Game, ctx); // RETEND/RETEND2=1 only (sim-retend-a/-retend2-a; flip NO-GO sim-retendflip-a); off = zero reads
     tradePeerVerb(Game, ctx); // TRADEPEER=1 only (journey-scale r337); off = zero reads
+    courtWarmVerb(Game, ctx); // COURTWARM=1 only (sim-courtwarm-b); off = zero reads
+    thirdPaceVerb(Game, ctx); // THIRDPACE=1+THIRDSUPPLY=1 only (sim-thirdpace-b); off = zero reads
     capDeliverVerb(Game, ctx); // CAPDELIVER=1 only (sim-capdeliver-a); off = zero reads
     soleShortVerb(Game, ctx); // SOLESHORT=1 only (sim-soleshort-a); off = zero reads
     // A policy that plays the Table itself (capable sets ctx.tableOwner) keeps
@@ -6207,7 +7178,7 @@ const competent = {
   },
 };
 
-module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN };
+module.exports = { competent, competentEat, packEatOnce, beastStrikeTarget, beastTrickPlay, legacyFleeWalk, beastDodgeMove, closeStep, fledBadSample, walkTo, walkHome, thirstWalkHome, goHomeStanding, standingHomeOn, workTrapline, workTraplineSet, forageTripSeedFirst, sortHaul, donateHaul, needTrip, keepKnife, armUp, gearUp, stoneRun, clearRubbleForStone, sootheTrauma, channelDevotion, eveningFeast, feastFightRoad, feastOn, recentGives, surplusFeast, surplusFeastOn, talkRound, deepTalk, talkOn, raiserSeatOn, RAISER_SEAT_BONUS, counterAnswerOn, answerPendingCounter, courtAnswerOn, answerPendingCourt, COURT_ANSWERS, courtShape, retendOn, retendLinks, RETEND_TRUST_BAR, RETEND_MIN_AGE, RETEND_MAX_PER_DAWN, RETEND_PANTRY_MIN, RETEND_LIVING_MIN, sitVerbOn, takeSeatVerb, sitVerbPickOption, sitVerbDrain, sitVerbDeliverFirst, SITVERB_CAPSTONES, doorChoiceOn, doorChoiceStandings, doorChoicePick, doorTieOn, doorTieSignals, doorPersonOn, DOORPERSON_RANK, doorPersonIdentity, waitFullOn, waitFullDistance, waitFullLiving, waitFullDecision, capFirstOn, capFirstDeliver, CAPFIRST_PRICE, capDeliverOn, capDeliverVerb, soleShortOn, soleShortWindow, soleShortVerb, WAITFULL_MAX_DAWNS, WAITFULL_HARD_STOP_DAY, WAITFULL_MAX_DISTANCE, pantryKcalTotal, COUNTER_SWEETEN_PANTRY_MIN, COUNTER_SWEETEN_KCAL, pickTalkTargets, pickTalkChoice, holdConversation, talkScore, turnpickOn, talkChoiceScore, acceptfloorOn, acceptrationOn, tradepriceOn, tradepriceContext, tradepriceAccepts, tradepricePick, isConsequentialAccept, endfillerOn, isFillerTalkChoice, fillerOnlyMenu, rolepickOn, isRolepickChoice, rolefitOn, rolefitContext, rolefitScores, rolevacancyOn, rolefitMedical, keepPromises, dpsRaceAssess, dpsRaceInit, dpsRaceOn, dirFleeOn, fleeRepairOn, recoverOn, approachFallbackOn, approachMonsterSig, chooseFleeDir, fleeDirScore, markRecover, recovering, recoverStep, DIR_FLEE_HAVEN, fightAssessOn, fightAssessRace, fightAssessDPR, fightAssessHook, fightAssessSkipTile, fightAssessLore, w2disengageOn, w2disengageSkipTile, W2_DISENGAGE_TOP4, W2_DISENGAGE_ARMOR_GATE, armorWantsVine, retend2On, retend2PantryMin, RETEND2_TEND_KCAL, RETEND2_KCAL_PER_MOUTH, tradePeerOn, tradePeerVerb, tradePeerEligible, TRADEPEER_OPINION_MIN, TRADEPEER_THROTTLE_DAYS, TRADEPEER_DECLINE_COOLDOWN, TRADEPEER_BONDS_MAX, charterCourtOn, charterCourtLeadLinks, CHARTERCOURT_LEAD_LINKS_MIN, feastVerb, feastVerbOn, FEASTVERB_BUYOUT_PANTRY_MIN, feastTimingOn, feastTimingGate, FEASTTIMING_W4_BAR, feastGateMode, feastGateGate, courtWarmOn, courtWarmVerb, courtWarmTarget, COURTWARM_MAX_TRIPS, COURTWARM_TRIP_SPACING, COURTWARM_SHARE_KCAL, COURTWARM_PACK_MIN, COURTWARM_DAY_MIN, COURTWARM_MAX_ATTEMPTS, opinionWarmOn, thirdSupplyOn, thirdPaceOn, thirdPaceVerb, THIRDPACE_SPACING, OPINIONWARM_MAX_TRIPS, OPINIONWARM_TRIP_SPACING, OPINIONWARM_MAX_ATTEMPTS, askAtWarmOn, leadRestraintOn, leadRestraintDecision, courtedFireIds, LEADRESTRAINT_MAX_TRIPS, LEADRESTRAINT_MAX_ATTEMPTS, restraintReleaseMode, currentCourtTargetId, RESTRAINTRELEASE_EXPIRY_DAYS, shapeCommitMode, shapeCommitActive, shapeCommitState, shapeUrgencyOn, shapeThirdCandidates, shapeGuardedMode, SHAPEDELAY_DEADLINE_DAYS, SHAPEDELAY35_DEADLINE_DAYS, SHAPECOMMIT_URGENCY_MAX_TRIPS, SHAPECOMMIT_URGENCY_MAX_ATTEMPTS, SHAPECOMMIT_URGENCY_SPACING, SHAPECOMMIT_URGENCY_OPINION_FLOOR, SHAPECOMMIT_URGENCY_THROTTLE_DAYS };
 
 
 // The public shared gearing routine, also used by prepared policy proofs.

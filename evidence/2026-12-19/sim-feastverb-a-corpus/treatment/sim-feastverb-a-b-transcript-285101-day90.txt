@@ -1,0 +1,19 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=26)
+=== seed 285101 day 90 — conversation with Grace (gen_m9gnkur) ===
+occupation=aquarium keeper temperament=dry trust=89 dead=false
+want: seek_comfort (stage 0)
+open thread: others fromSeed=false
+picker: control
+
+THEM: "We never finished talking about the others — we got cut off, 6 days back. 'I used to think worse of Santiago. The scattering has a way of... editing people. Mostly for the better.…' We still owe the big questions a proper ending, too. — or so they tell me."
+(turn0 choices: dlg:more, dlg:react, dlg:subject, leave, silence, party_role)
+YOU: [dlg:more] "I’m listening."
+THEM: "If you're going to deal with Santiago — be direct. Nothing sideways. Santiago smells sideways a mile off."
+YOU: [dlg:react] (listen)
+THEM: "Well." A breath. "That's where things stand."
+YOU: [dlg:more] "Go on."
+THEM: "I wish there was more to tell. That's it."
+YOU: (leave)
+pre-close: want seek_comfort stage 0 thread others
+closing line: "Don't be a stranger."
+(gossip picks this sitting: 0)

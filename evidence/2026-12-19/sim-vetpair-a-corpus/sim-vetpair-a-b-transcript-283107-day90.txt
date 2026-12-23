@@ -1,0 +1,20 @@
+(pre-talk seed: none; takenWantDay=0; convoCount=15)
+=== seed 283107 day 90 — conversation with Christian (gen_pupsa0k) ===
+occupation=line cook temperament=cautious trust=90 dead=false
+want: ask_favor (stage 0)
+open thread: crisis fromSeed=false
+picker: control
+
+THEM: "You heard the raid too, the other night? The Terms of Service, The Strike, The Redactor, The Big Beast; 4 still out there, gorging at the treeline. I keep checking the stores like that helps."
+(opening: 2 THEM lines spoken at open)
+THEM: "Come get air with me. I need to think out loud."
+(turn0 choices: betrayal:accept, betrayal:decline, leave, silence)
+YOU: [betrayal:accept] "All right. Let's go."
+THEM: It's quiet at the ridge. Christian doesn't say much. Sometimes that's the whole point.
+YOU: [dlg:help] "What do you need?"
+THEM: "I asked Kieran about the creek water run — Kieran's gone. Still need hands. Are you in?"
+YOU: [dlg:commit] "I’ll come back to help."
+THEM: "Dawn, then. Bring something to carry — and thank you."
+YOU: (leave)
+pre-close: want ask_favor stage 3 thread want
+(gossip picks this sitting: 0)

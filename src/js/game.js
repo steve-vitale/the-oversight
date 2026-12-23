@@ -535,6 +535,32 @@
       const s = this.regionPeople().scavenge;
       return (s && s.length) ? s : SCAVENGED;
     },
+    // CABINETPOOL (sim-cabinet-b, opt-in CABINETPOOL=1): a ruin/building
+    // tile is a cluster of dwellings, but the cabinet roll fired once per
+    // TILE — one 8% throw for every house in the node, so a village's
+    // whole medicine pool was E[doses]=0.24 (meddepart: 3 searches, 0
+    // doses, every cabinet empty). Flag on: 8 dwellings each roll the
+    // same canon 8% (the existing roll is dwelling #1, untouched); the
+    // 7 extra rolls here draw from an independent stream hashed from
+    // (worldSeed, x, y), so genMap/beyondTile RNG streams never shift
+    // and flag-on maps differ only by appended medicine loot. Absent/=0:
+    // no rolls, no writes — exact current behavior. Cache tiles never
+    // call this (a stash is not a house; no rare roll by design).
+    cabinetPoolOn() {
+      try { return typeof process !== 'undefined' && process.env && process.env.CABINETPOOL === '1'; } catch (e) { return false; }
+    },
+    cabinetPoolExtra(worldSeed, x, y, rareLoot) {
+      if (!this.cabinetPoolOn() || !rareLoot || !rareLoot.length) return [];
+      let h = (((worldSeed >>> 0) || 1) ^ 0xcab17e57) >>> 0;
+      h = Math.imul(h ^ (x >>> 0), 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+      h = Math.imul(h ^ (y >>> 0), 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+      const R = this.mulberry32((h >>> 0) || 1);
+      const out = [];
+      for (let i = 0; i < 7; i++) {
+        if (R() < 0.08) out.push(rareLoot[Math.floor(R() * rareLoot.length)].id);
+      }
+      return out;
+    },
     // scavengeItem(id): any scavenge definition — this region first, then
     // every region (old saves, a region change), then the legacy pool.
     scavengeItem(id) {
@@ -5302,12 +5328,26 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const [mid, e] = cands[0];
         const mdef = (this.data.monsters || []).find(m => m.id === mid) || {};
         const votes = {};
+        // GONE DON'T VOTE (journey-landing r375 2026-12-18): proposals
+        // outlive their proposers — Hazel, exiled d12 (seed 265110),
+        // still rendered as the d14 backer of "The Loud Beast". The
+        // DEAD DON'T PUSH precedent (convoTopics r37) filters dead
+        // proposers from the render; exiled/fled proposers are gone
+        // the same way. Their proposal stands in the tally; it is not
+        // rendered as a present voter, and a name nobody present
+        // backs drops from the rendered options.
+        const _rosterNow = (this.state.village && this.state.village.roster) || [];
+        const _playerId = (this.state.scholar || {}).villagerId || 'player';
         for (const [pvid, name] of Object.entries(e.proposals || {})) {
           votes[name] = votes[name] || { n: 0, backers: [] };
-          votes[name].n += (pvid === ((this.state.scholar || {}).villagerId || 'player') || pvid === 'player') ? 2 : 1;
-          votes[name].backers.push(this.firstRef(pvid));
+          votes[name].n += (pvid === _playerId || pvid === 'player') ? 2 : 1;
+          if (pvid === _playerId || pvid === 'player' || _rosterNow.includes(pvid)) {
+            votes[name].backers.push(this.firstRef(pvid));
+          }
         }
-        const opts = Object.entries(votes).map(([name, v]) => ({ name, n: v.n, backers: v.backers }));
+        const opts = Object.entries(votes)
+          .map(([name, v]) => ({ name, n: v.n, backers: v.backers }))
+          .filter(o => o.backers.length > 0);
         // NAMEBEAST PUNCTUATION (journey landing r32 2026-10-20): some
         // unknown-descriptors end with a period ("...duck behavior.") and
         // the template adds its own — "behavior..". Strip the
@@ -12072,6 +12112,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const rareLoot = scav.filter(x => x.rare);
         for (let i = 0; i < nLoot; i++) tiles[ry3][rx3].loot.push(commonLoot[Math.floor(R() * commonLoot.length)].id);
         if (R() < 0.08 && rareLoot.length) tiles[ry3][rx3].loot.push(rareLoot[Math.floor(R() * rareLoot.length)].id);
+        // CABINETPOOL: dwellings #2-8 of the cluster roll their own
+        // cabinets (independent stream; R above never shifts).
+        for (const id of this.cabinetPoolExtra(worldSeed, rx3, ry3, rareLoot)) tiles[ry3][rx3].loot.push(id);
       }
       // stock: rich ground gives more pulls. number of times depends on the biome and landing zone.
       // (computed inline — this.map doesn't exist yet during gen)
@@ -12774,6 +12817,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             tile.loot.push(common[Math.floor(R() * common.length)].id);
           }
           if (R() < 0.08 && rare.length) tile.loot.push(rare[Math.floor(R() * rare.length)].id);
+          // CABINETPOOL: same per-dwelling rolls for beyond buildings.
+          for (const id of this.cabinetPoolExtra(seed, x, y, rare)) tile.loot.push(id);
         }
       }
       m.beyond[k] = tile;
@@ -18670,7 +18715,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // an empty-tile quarry drop (objAwayStep marks huntEmptyDrop).
               try { if (this.objOnHuntReturn) this.objOnHuntReturn(rid); }
               catch (eP) { console.warn('[obj] hunt duty practice', eP); }
-            } else if (away.purpose === 'water' || away.purpose === 'traps' || away.purpose === 'visit' || away.purpose === 'guard' || away.purpose === 'haul') {
+            } else if (away.purpose === 'water' || away.purpose === 'traps' || away.purpose === 'visit' || away.purpose === 'guard' || away.purpose === 'haul' || away.purpose === 'medsupply') {
               // OBJECTIVES (villager-objectives.js): new purposes from the
               // objective system. Effects + honest return lines live there.
               // (r22: 'haul' was missing — the entire HAUL return branch in
@@ -34632,6 +34677,32 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return { contributions, count: contributions.length, complete: contributions.length >= 6, slots: filled };
       } catch (e) { return { contributions: [], count: 0, complete: false, slots: {} }; }
     },
+    // feastBundleSheet(bundle): the bundle sheet in plain words
+    // (sim-bundlesheet-a 2026-12-19 — bundle-a sense FAIL: plan.bundle
+    // was computed and rendered nowhere, so the 6-of-12 requirement was
+    // unknowable in play). PURE: reads only the feastBundleCheck result
+    // + def labels; no RNG, no state writes, no gate/price change.
+    // filled/missing are in def order and match the engine sheet
+    // exactly. Wording truth: feast_embassy needs the bundle AND
+    // National Standing (ladder.js), so the sheet says "counts toward".
+    feastBundleSheet(bundle) {
+      const defs = this.feastBundleDefs();
+      const have = {};
+      for (const id of ((bundle && bundle.contributions) || [])) have[id] = true;
+      const filledIds = defs.filter(d => have[d.id]).map(d => d.id);
+      const missingIds = defs.filter(d => !have[d.id]).map(d => d.id);
+      const labelOf = {}; for (const d of defs) labelOf[d.id] = d.label;
+      const filled = filledIds.map(id => labelOf[id]);
+      const missing = missingIds.map(id => labelOf[id]);
+      const count = filledIds.length;
+      const complete = count >= 6;
+      const plannerLine = complete
+        ? `🍖 The bundle sheet: tonight's table fills all 6 gifts a bundle needs (any 6 of 12 kinds) — light the fire and the bundle is served.`
+        : `🍖 The bundle sheet: tonight's table fills ${count} of the 6 gifts a bundle needs (any 6 of 12 kinds).`;
+      const plannerDetail = `On the sheet: ${filled.join(', ') || 'nothing yet'}. Still missing: ${missing.join(', ')}. Serve a feast with 6 different gifts — or buy the bundle out with pantry stores — and it counts toward the feast-embassy deed (National Standing is the other half).`;
+      const servedLine = `🍖 The bundle sheet: ${count} of 6 gifts on the table (${filled.join(', ') || 'nothing on the sheet yet'}). Still missing kinds: ${missing.join(', ')} — any 6 of the 12 kinds complete the bundle.`;
+      return { count, needed: 6, total: defs.length, complete, filledIds, missingIds, filled, missing, plannerLine, plannerDetail, servedLine };
+    },
     // feastBundleBuyOut(): the Joja path (leg 2, brief §b.5). Pay 8000 kcal
     // straight from the pantry — no feast held, no guests needed — and the
     // bundle counts as complete (grants the +4, once-per-stage rule
@@ -35050,6 +35121,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const servedWords = Object.values(bundle.slots || {}).join(', ');
           if (already) this.say(`🍖 THE BUNDLE — six different gifts on one table (${servedWords}). The deed stands — but this stage already banked its bundle bonus, so the climb counts it once.`);
           else this.say(`🍖 THE BUNDLE — six different gifts on one table (${servedWords}). The village did not just eat — it showed what it can do. (+4 ladder points to the climb.)`);
+        } else if (bundle) {
+          // SHEET VOICE (sim-bundlesheet-a): an incomplete table names
+          // its sheet — count, filled, missing kinds — so the player
+          // can learn why no bundle completed (bundle-a sense FAIL:
+          // post-feast lines named the menu, never the sheet). One
+          // line per served feast; the 1-feast/day cap is the throttle.
+          // Pure read of the served sheet: no RNG, no state write.
+          try { this.say(this.feastBundleSheet(bundle).servedLine); } catch (e2) {}
         }
       } catch (e) {}
       // UNLOCK BEAT: STANDING PATH — BREAD (sim-unlockbeat 2026-10-15): the
@@ -36193,6 +36272,156 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return false;
     },
 
+    // MEDADMIN (sim-medadmin-b, opt-in MEDADMIN=1): deposited medicine
+    // was never administered when no duty holder existed (cabinet
+    // 253187: antibiotics + wound fever, no eligible villager any
+    // day), ease kinds were never given at all, and only the single
+    // sickest patient was ever attempted. Flag on: a deterministic
+    // administration pass over ALL sick villagers runs before
+    // tenders tend — duty holder, else eligible/occupation medic at
+    // Haven, else any healthy villager at Haven reads the label and
+    // hands the dose over (folk-tier work, DISEASES.md cure tiers).
+    // Cure matches first, then ease; ease-only kinds given freely,
+    // cure-capable kinds reserved for cures unless severity>=2
+    // (stewardship: antibiotics easing sev1 tick fever would burn
+    // the bottle before wound fever needs it). Wrong-kind doses are
+    // never burned; a patient the duty holder could cure by ability
+    // is skipped so hands save pills. Stash pharmacy only — the
+    // scholar's pack is not raided (deposit-is-consent). Absent/=0:
+    // no pass, no stats, no voice — exact current behavior.
+    medAdminOn() {
+      try { return typeof process !== 'undefined' && process.env && process.env.MEDADMIN === '1'; } catch (e) { return false; }
+    },
+    medAdminPass(nm) {
+      if (!this.medAdminOn()) return 0;
+      const v = this.state.village || {};
+      const sick = v.sick || {};
+      const pids = Object.keys(sick);
+      if (!pids.length) return 0;
+      let st = null;
+      try { st = this.stashState ? this.stashState() : null; } catch (e) {}
+      const meds = (st && st.medicine) || [];
+      if (!meds.some(m => m && m.medType && (m.doses || 0) > 0)) return 0;
+      const KINDS = [
+        { kind: 'antibiotics', cls: 'bacterial', label: 'antibiotics', easeOnly: false },
+        { kind: 'antiparasitic', cls: 'parasitic', label: 'antiparasitic', easeOnly: false },
+        { kind: 'antimalarial', cls: 'fever', label: 'antimalarials', easeOnly: false },
+        { kind: 'cold_remedy', cls: 'fever', label: 'cold remedy', easeOnly: true },
+        { kind: 'bandage', cls: 'bacterial', label: 'bandage', easeOnly: true },
+        { kind: 'ors', cls: 'parasitic', label: 'ORS', easeOnly: true },
+      ];
+      const day = (this.state.scholar || {}).day || 0;
+      const duty = (() => { try { return this.medicDutyHolder(); } catch (e) { return null; } })();
+      let haven = [];
+      try { haven = this.campPeopleIds ? (this.campPeopleIds('haven') || []) : []; } catch (e) {}
+      const adminFor = (pid) => {
+        const okAdmin = (id) => {
+          if (!id || id === pid || id === this.villagerId) return false;
+          if (!haven.includes(id)) return false;
+          let p = null;
+          try { p = this.getPerson(id); } catch (e) {}
+          if (!p || p.dead) return false;
+          const ms = sick[id];
+          if (ms && (ms.severity || 1) >= 2) return false;
+          return true;
+        };
+        if (okAdmin(duty)) return { id: duty, tier: 'duty' };
+        for (const id of (v.roster || [])) {
+          if (!okAdmin(id)) continue;
+          let elig = false;
+          try { elig = !!(this.isMedicDutyEligible && this.isMedicDutyEligible(id)); } catch (e) {}
+          if (elig) return { id, tier: 'medic' };
+        }
+        for (const id of (v.roster || [])) if (okAdmin(id)) return { id, tier: 'folk' };
+        return null;
+      };
+      // Candidate (patient, kind, eff) rows, cure before ease.
+      const rows = [];
+      for (const pid of pids) {
+        const rec = sick[pid];
+        if (!rec || rec.medAdminDay === day) continue;
+        const did = this.villagerDiseaseId ? this.villagerDiseaseId(rec) : null;
+        if (!did) continue; // unnamed vector — no mapping invented
+        let def = null;
+        try { def = this.seDef(did); } catch (e) {}
+        if (!def || def.pool === 'alien') continue; // two pools, never mix
+        // Hands first: duty holder ability-cure saves the dose.
+        if (duty && duty !== pid) {
+          const diagnosed = !!rec.diagnosed || (this.villageKnowsDisease && this.villageKnowsDisease(did));
+          let abilityCure = false;
+          for (const ab of ['herbal_remedy', 'field_medicine', 'triage']) {
+            if (!this.npcHasAbility || !this.npcHasAbility(duty, ab)) continue;
+            let eff = 'no';
+            try { eff = this.cureEffectFor(did, ab); } catch (e) {}
+            if (eff === 'cure' && (!def.cure.needsDiagnosis || diagnosed)) { abilityCure = true; break; }
+          }
+          if (abilityCure) continue;
+        }
+        for (const k of KINDS) {
+          let eff = 'no';
+          try { eff = this.cureEffectFor(did, k.kind); } catch (e) {}
+          if (eff !== 'cure' && eff !== 'ease') continue;
+          if (!(def['class'] === k.cls || def['class'] === 'fever')) continue;
+          if (eff === 'ease') {
+            if ((rec.daysLeft || 0) <= 1) continue; // last day: tend, don't burn
+            if (!k.easeOnly && (rec.severity || 1) < 2) continue; // reserve cure-capable kinds
+          }
+          rows.push({ pid, rec, did, def, k, eff,
+            sev: rec.severity || 1, daysLeft: rec.daysLeft || 0 });
+        }
+      }
+      rows.sort((a, b) => ((a.eff === 'cure' ? 0 : 1) - (b.eff === 'cure' ? 0 : 1)) ||
+        (b.sev - a.sev) || (b.daysLeft - a.daysLeft));
+      let given = 0;
+      const donePatients = new Set();
+      for (const r of rows) {
+        if (donePatients.has(r.pid) || !sick[r.pid]) continue;
+        const entry = meds.find(m => m && m.medType === r.k.kind && (m.doses || 0) > 0);
+        if (!entry) continue;
+        const admin = adminFor(r.pid);
+        if (!admin) continue;
+        entry.doses -= 1;
+        if (entry.doses <= 0) {
+          const ix = meds.indexOf(entry);
+          if (ix >= 0) meds.splice(ix, 1);
+        }
+        try { if (this.stashLog) this.stashLog('take', entry.name || r.k.label, 1, admin.id); } catch (e) {}
+        const hName = nm(admin.id), pName = nm(r.pid);
+        const give = admin.tier === 'folk'
+          ? `${hName} reads the label twice, then gives ${pName} the ${r.k.label} from the pharmacy stores.`
+          : `${hName} gives ${pName} the ${r.k.label} from the pharmacy stores.`;
+        v.medAdminStats = v.medAdminStats || { administrations: 0, cures: 0, eases: 0, byKind: {}, byAdminTier: {}, events: [] };
+        const ms = v.medAdminStats;
+        ms.administrations++;
+        ms.byKind[r.k.kind] = (ms.byKind[r.k.kind] || 0) + 1;
+        ms.byAdminTier[admin.tier] = (ms.byAdminTier[admin.tier] || 0) + 1;
+        if (ms.events.length < 1000) ms.events.push({ day, admin: admin.id, tier: admin.tier, patient: r.pid, kind: r.k.kind, eff: r.eff, did: r.did });
+        if (r.eff === 'cure') {
+          ms.cures++;
+          delete sick[r.pid];
+          try { if (r.did === 'radiation_sickness' && this.pelletRadiationCured) this.pelletRadiationCured(r.pid); } catch (e) {}
+          try { if (this.markDiseaseKnown) this.markDiseaseKnown(r.did); } catch (e) {}
+          try { if (this.remember) this.remember(admin.id, 'cured', 'cured ' + pName + ' of ' + (r.def.name || r.did), { patient: r.pid }); } catch (e) {}
+          try { if (this.remember) this.remember(r.pid, 'cured_by', 'cured of ' + (r.def.name || r.did) + ' by ' + hName, { medic: admin.id }); } catch (e) {}
+          try { if (this.bondAdd) this.bondAdd(admin.id, r.pid, 3, 'treated'); } catch (e) {}
+          v.medicDutyCures = v.medicDutyCures || { ability: 0, medicine: 0 };
+          v.medicDutyCures.medicine = (v.medicDutyCures.medicine || 0) + 1;
+          this.say(`${give} The ${(r.def.name || r.did).toLowerCase()} breaks within the day. (${pName} is going to make it.)`);
+        } else {
+          ms.eases++;
+          r.rec.daysLeft = Math.max(1, (r.rec.daysLeft || 3) - 2);
+          r.rec.severity = Math.max(1, (r.rec.severity || 1) - 1);
+          r.rec.medAdminDay = day;
+          try { if (this.remember) this.remember(admin.id, 'tended', 'gave ' + pName + ' the ' + r.k.label + ' from the pharmacy stores', { patient: r.pid }); } catch (e) {}
+          try { if (this.remember) this.remember(r.pid, 'tended_by', 'given the ' + r.k.label + ' by ' + hName, { medic: admin.id }); } catch (e) {}
+          this.say(`${give} It takes the edge off, but doesn't end it. (${pName} rests easier.)`);
+        }
+        donePatients.add(r.pid);
+        given++;
+      }
+      return given;
+    },
+
     // villagerCareTick(nm): medical villagers tend the sick — the division of
     // knowledge at work. Quiet, mostly: the remember() keeps the books.
     // ABILITY (parity 2026-10-10, Worker A): a medic holding triage (the
@@ -36203,6 +36432,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const v = this.state.village || {};
       const sickIds = Object.keys(v.sick || {});
       if (!sickIds.length) return;
+      // MEDADMIN (sim-medadmin-b): administration pass first — it must
+      // fire even when no occupation medic exists (the early return
+      // below is exactly the 253187 gate). Absent/=0: no-op.
+      try { if (this.medAdminPass) this.medAdminPass(nm); } catch (e) {}
       // HAVEN MEDIC DUTY (sim-medicduty-a): the duty holder tends FIRST.
       // (sim-wideduty-a): a trained holder is not an occupation medic, so
       // they would never enter the tenders list below — include the
