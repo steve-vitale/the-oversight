@@ -18377,6 +18377,19 @@
      "cmd": "scripts/test-drifter-joinstay.js"
     }
    ]
+  },
+  {
+   "id": "haul-takes-rot",
+   "area": "food",
+   "why": "the homecoming haul pools food that is spoiled for the bearer into Haven's pantry",
+   "file": "src/js/game.js",
+   "find": "        // fills only the truly absent.\n        for (let gi = give.length - 1; gi >= 0; gi--) {\n          if (this.isSpoiled && this.isSpoiled(give[gi])) give.splice(gi, 1);",
+   "replace": "        // fills only the truly absent.\n        for (let gi = give.length - 1; gi >= 0; gi--) {\n          if (false) give.splice(gi, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-food-20261011.js"
+    }
+   ]
   }
  ]
 }

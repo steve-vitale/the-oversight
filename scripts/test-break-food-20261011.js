@@ -138,10 +138,16 @@ const pantryKcalOf = (v) => (v.pantry || []).reduce((t, i) => t + (i.kcalEach ||
   const v = Game.state.village;
   v.pantry = [];
   const day = s.day;
+  // STALE FIXTURE (agent/w10-triage 2026-12-23): "spoiled" meant spoilDay
+  // day-1, but a bearer who preserves keeps food extra days (preservation_
+  // instinct through spoilBonusDays), and this seed's bearer knows
+  // preserve_food, so that meat was still good and hauling it was right. The
+  // meat is now past the bearer's own keeping, so it is spoiled for them.
+  const keep = Game.spoilBonusDays();
   s.inventory = [
     // 10 units x 450 = 4500 kcal: the 2000-kcal keep takes 4, the spoiled
     // remainder (6 units) must go through the give path — the attack surface.
-    { name: 'Smoked venison (test)', plantId: 'meat_white_tailed_deer', foodKind: 'meat', foodState: 'preserved', edible: true, units: 10, unit: 'portion', kcalEach: 450, spoilDay: day - 1, safe: true, kg: 0.45 },
+    { name: 'Smoked venison (test)', plantId: 'meat_white_tailed_deer', foodKind: 'meat', foodState: 'preserved', edible: true, units: 10, unit: 'portion', kcalEach: 450, spoilDay: day - 1 - keep, safe: true, kg: 0.45 },
     { name: 'Trail mix (test)', plantId: 'trail_mix', foodKind: 'plant', foodState: 'ready', edible: true, units: 10, unit: 'handful', kcalEach: 30, spoilDay: day + 5, safe: true, kg: 0.1 },
   ];
   try { Game.returnToVillage(); } catch (e) { console.log('  (returnToVillage threw: ' + e.message + ')'); }
