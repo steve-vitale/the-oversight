@@ -33,8 +33,8 @@ const ok = (c, m) => { assert(c, m); n++; };
     'medSupply lever present (absent on old master: proof fails there)');
   const roster = (v.roster || []).filter(id => id !== Game.villagerId);
   ok(roster.length >= 8, 'village present (average encounter, not solo)');
-  const medic = roster.find(id => Game.isMedicDutyEligible(id) &&
-    !['triage', 'herbal_remedy', 'field_medicine'].some(a => Game.npcHasAbility(id, a)));
+  // d4c5237311 changed the seed's roster draw; name the medic if it has none.
+  const medic = require('./lib/med-fixture').occupationMedic(Game, roster);
   ok(medic, 'duty tender present (occupation medic, no healing ability)');
   // the home ruin tile
   let ruin = null;

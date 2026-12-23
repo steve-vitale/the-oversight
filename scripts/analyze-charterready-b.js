@@ -330,7 +330,7 @@ function loadCorpus(repo, spec) {
     for (const seed of spec.seeds) {
       const p = path.join(repo, spec.dir,
         `${spec.prefix}-${leg}-s${seed}.json`);
-      const j = JSON.parse(fs.readFileSync(p, 'utf8'));
+      const j = require('./lib/maybe-gz').readJson(p); // raw seeds gzipped in place (f1871449bf)
       j._corpus = spec.name;
       if (j.seed !== seed || j.leg !== leg) fileMismatch++;
       const want = spec.flags(leg);

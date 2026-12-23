@@ -46,23 +46,28 @@ function stubMissing(Game, get) {
 // 249105 shape: three material voices, then last-gate state.
 const SHAPE = [[W5, STAND, CAP], [W5, CAP], [CRISES, CAP], [CAP]];
 
+// capflip (0d9d535aec): CAPDAMP is now ON by default and layers on top of
+// CAPRESERVE; this proof isolates the reserve layer, so damp is opted out.
+process.env.CAPDAMP = '0';
 (async () => {
-  await aok('gate form: reserve needs BOTH CAPSPEND=1 and CAPRESERVE=1', async () => {
+  // sim-capflip-a (0d9d535aec) flipped CAPSPEND+CAPRESERVE+CAPDAMP to
+  // shipped default ON; each layer's =0 is the exact opt-out.
+  await aok('gate form (capflip): reserve ON by default, CAPSPEND=0 or CAPRESERVE=0 turns it off', async () => {
     const Game = await fresh();
     delete process.env.CAPSPEND; delete process.env.CAPRESERVE;
-    assert.strictEqual(Game._capReserveOn(), false);
-    process.env.CAPRESERVE = '1';
-    assert.strictEqual(Game._capReserveOn(), false, 'reserve alone = off');
-    process.env.CAPSPEND = '1'; process.env.CAPRESERVE = '0';
-    assert.strictEqual(Game._capReserveOn(), false);
-    process.env.CAPRESERVE = 'yes';
-    assert.strictEqual(Game._capReserveOn(), false, 'other value = off');
+    assert.strictEqual(Game._capReserveOn(), true, 'absent = shipped ON');
+    process.env.CAPRESERVE = '0';
+    assert.strictEqual(Game._capReserveOn(), false, 'CAPRESERVE=0 = off');
+    delete process.env.CAPRESERVE; process.env.CAPSPEND = '0';
+    assert.strictEqual(Game._capReserveOn(), false, 'no spend = off');
+    process.env.CAPSPEND = '1'; process.env.CAPRESERVE = 'yes';
+    assert.strictEqual(Game._capReserveOn(), true, 'only =0 opts out');
     process.env.CAPRESERVE = '1';
     assert.strictEqual(Game._capReserveOn(), true);
   });
 
   await aok('CAPSPEND=1 alone: cap-3 exhaustion eats last-gate line (249105 reproduced)', async () => {
-    process.env.CAPSPEND = '1'; delete process.env.CAPRESERVE;
+    process.env.CAPSPEND = '1'; process.env.CAPRESERVE = '0'; /* capflip: =0 is off */
     delete process.env.CAPVOICE; delete process.env.CAPVOICETRUTH;
     const Game = await fresh();
     let missing = SHAPE[0];
@@ -80,7 +85,7 @@ const SHAPE = [[W5, STAND, CAP], [W5, CAP], [CRISES, CAP], [CAP]];
   });
 
   await aok('CAPRESERVE=1 without CAPSPEND: exact current (cap 3, exact-string stamp)', async () => {
-    delete process.env.CAPSPEND; process.env.CAPRESERVE = '1';
+    process.env.CAPSPEND = '0'; /* capflip: =0 is off */ process.env.CAPRESERVE = '1';
     delete process.env.CAPVOICE; delete process.env.CAPVOICETRUTH;
     const Game = await fresh();
     let missing = SHAPE[0];
