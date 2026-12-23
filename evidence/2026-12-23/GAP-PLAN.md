@@ -21,3 +21,8 @@ Numbers come from different rounds; each owner re-measures on the current code f
 | 10 | Exposition | Unmeasured | after 1 | Fixes follow what fresh players misread |
 
 Order: ship the merged work first. None of these may hold it up, and each lands on its own.
+
+## Found in the ship set's phone play-through (2026-12-23)
+
+- At 390x736 the "Your turn" label covers the creature's head in a fight; at 390x844 it does not. Owner: w14.
+- The pack and one-to-one talk still open the classic green screens from the play loop. Steve: "I kinda hate changing views … One mobile screen." Owner: w10, after the evening fire.
