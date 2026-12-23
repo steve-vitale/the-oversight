@@ -11,6 +11,8 @@
 //   - nearestEnemy(fighters, f)
 //   - distanceToBody(x, y, body)
 //   - stepToward(fx, fy, tx, ty, blocked, avoidCells)
+//   - routeField(fx, fy, tx, ty, blocked)
+//   - straightStep(fx, fy, tx, ty, blocked, avoidCells)
 //   - stepAway(fx, fy, tx, ty, blocked, avoidCells)
 //   - villagerDecide(f, fighters, blocked, dangerCells)
 // rules:
@@ -133,9 +135,67 @@
     return best ? { f: best, d: bestD } : null;
   }
 
-  // stepToward: one step (8-dir) reducing Chebyshev distance, avoiding blocked cells.
+  // routeField: walking steps from every square to (tx,ty), by the same
+  // moves stepToward makes (8-dir, blocked cells refused). The target's own
+  // square is the seed whether or not someone stands on it; the walker's
+  // own square (fx,fy) counts as open ground. Map of "x,y" -> steps. The
+  // search stops once it reaches the walker: nearer squares are all known.
+  function routeField(fx, fy, tx, ty, blocked, gridMax = 8) {
+    const dist = new Map();
+    const open = new Map();
+    const isOpen = (x, y) => {
+      const k = key(x, y);
+      if (!open.has(k)) open.set(k, (x === fx && y === fy) || !blocked(x, y));
+      return open.get(k);
+    };
+    dist.set(key(tx, ty), 0);
+    const queue = [[tx, ty]];
+    for (let qi = 0; qi < queue.length; qi++) {
+      const [x, y] = queue[qi];
+      const d = dist.get(key(x, y));
+      if (dist.has(key(fx, fy)) && d >= dist.get(key(fx, fy))) break;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy, k = key(nx, ny);
+        if (!inGrid(nx, ny, gridMax) || dist.has(k) || !isOpen(nx, ny)) continue;
+        dist.set(k, d + 1);
+        queue.push([nx, ny]);
+      }
+    }
+    return dist;
+  }
+
+  // stepToward: one step (8-dir) toward (tx,ty), avoiding blocked cells.
   // blocked(x,y): callback. avoidCells: Set of "x,y" to avoid (telegraphs).
+  // THE WAY ROUND (stuck fight 2026-12-22, seed 9641): the step that cuts
+  // the straight-line distance is taken when it lies on a shortest walk to
+  // the target. Across water or a wall it does not: the old rule stood a
+  // Stranger at the bank for 20,000 presses with no improving square, and
+  // the party, stepping the same way, never closed either. Then the step
+  // is the first of the shortest walk round. With no walk round at all the
+  // straight step stands (as near as the ground allows).
   function stepToward(fx, fy, tx, ty, blocked, avoidCells, gridMax = 8) {
+    const straight = straightStep(fx, fy, tx, ty, blocked, avoidCells, gridMax);
+    const field = routeField(fx, fy, tx, ty, blocked, gridMax);
+    const here = field.get(key(fx, fy));
+    if (here === undefined) return straight;
+    if (straight && field.get(key(straight.x, straight.y)) === here - 1) return straight;
+    let best = null, bestSafe = false, bestC = 1e9;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = fx + dx, ny = fy + dy;
+      if (field.get(key(nx, ny)) !== here - 1) continue;
+      if (nx === tx && ny === ty && blocked(nx, ny)) continue; // the target's own square is not a step
+      const safe = !(avoidCells && avoidCells.has(key(nx, ny)));
+      const c = cheb(nx, ny, tx, ty);
+      if ((safe && !bestSafe) || (safe === bestSafe && c < bestC)) { best = { x: nx, y: ny }; bestSafe = safe; bestC = c; }
+    }
+    return best || straight;
+  }
+
+  // straightStep: the step reducing Chebyshev distance — stepToward's old
+  // whole rule, and still its answer on open ground.
+  function straightStep(fx, fy, tx, ty, blocked, avoidCells, gridMax = 8) {
     let best = null, bestD = cheb(fx, fy, tx, ty);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue;
@@ -328,6 +388,6 @@
   global.Scattering = global.Scattering || {};
   global.Scattering.combat = {
     roll, cheb, key, inGrid, turnOrder, patternCells,
-    isFoe, nearestEnemy, distanceToBody, stepToward, stepAway, villagerDecide,
+    isFoe, nearestEnemy, distanceToBody, stepToward, straightStep, routeField, stepAway, villagerDecide,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

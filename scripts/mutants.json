@@ -18049,6 +18049,58 @@
      "cmd": "scripts/test-player-craft-tally.js"
     }
    ]
+  },
+  {
+   "id": "stuck-fight-stranger-stands",
+   "area": "combat",
+   "why": "a Stranger names its step toward you and stands where it was placed",
+   "file": "src/js/encounters.js",
+   "find": "m.mx = st.x; m.my = st.y;",
+   "replace": "void st;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stuck-fight-way-round.js"
+    }
+   ]
+  },
+  {
+   "id": "stuck-fight-straight-step",
+   "area": "combat",
+   "why": "every fighter steps by straight-line distance and stands at the bank of water between them",
+   "file": "src/js/engine/combat.js",
+   "find": "if (here === undefined) return straight;",
+   "replace": "return straight;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stuck-fight-way-round.js"
+    }
+   ]
+  },
+  {
+   "id": "stuck-fight-card-no-way-round",
+   "area": "combat",
+   "why": "across water the card offers the bank, never the walk round",
+   "file": "src/js/fightChoices.js",
+   "find": "const walkBetter = r && now !== undefined",
+   "replace": "const walkBetter = false && r && now !== undefined",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stuck-fight-way-round.js"
+    }
+   ]
+  },
+  {
+   "id": "stuck-fight-stranger-stun-ignored",
+   "area": "combat",
+   "why": "a stun costs a Stranger nothing and never wears off",
+   "file": "src/js/encounters.js",
+   "find": "if ((m.stunned || 0) > 0) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stuck-fight-way-round.js"
+    }
+   ]
   }
  ]
 }
