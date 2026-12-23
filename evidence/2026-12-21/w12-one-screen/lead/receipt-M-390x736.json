@@ -1,0 +1,107 @@
+{
+ "viewport": "390x736",
+ "steps": [
+  {
+   "step": "the mustered evening fits one screen with Go to the fire on it",
+   "ok": true
+  },
+  {
+   "step": "its first two choices are whole on screen",
+   "ok": true
+  },
+  {
+   "step": "Stand down tapped by touch: the muster is released",
+   "ok": true
+  }
+ ],
+ "prepM": {
+  "mustered": true,
+  "known": {
+   "noun": "church where the hymns are static",
+   "feel": "it feels like death",
+   "trick": null,
+   "slain": false,
+   "dist": 1,
+   "days": 0,
+   "help": 2,
+   "called": true,
+   "monster": {
+    "id": "congregation",
+    "tx": 5,
+    "ty": 4,
+    "wave": 4,
+    "mx": 7,
+    "my": 1,
+    "size": 2,
+    "hp": 900,
+    "maxHp": 900,
+    "stance": null,
+    "fearTurns": 0,
+    "veteran": false,
+    "variant": null,
+    "lostSight": 0
+   }
+  },
+  "asks": [
+   "aid",
+   "shelter"
+  ]
+ },
+ "M": {
+  "scrollH": 736,
+  "innerH": 736,
+  "fire": 714,
+  "rows": [
+   {
+    "t": "Send a sortie (3 go, rations each)",
+    "top": 402,
+    "bottom": 454,
+    "inList": true
+   },
+   {
+    "t": "Stand down (release everyone)",
+    "top": 462,
+    "bottom": 514,
+    "inList": true
+   },
+   {
+    "t": "Ask for help (a call is out)",
+    "top": 522,
+    "bottom": 574,
+    "inList": true
+   }
+  ],
+  "listScroll": false,
+  "card": {
+   "eyebrow": "Mustered",
+   "text": "Mustered\n\nChurch where the hymns are static hunts the treeline: it feels like death; nobody knows what works on it; 2 parties of neighbours at the door. 11 inside; it is at the fence, only the hall works.\n\nSend a sortie (3 go, rations each)\nStand down (release everyone)\nAsk for help (a call is out)\nNot now",
+   "buttons": [
+    {
+     "t": "Send a sortie (3 go, rations each)",
+     "dis": false,
+     "y": 454
+    },
+    {
+     "t": "Stand down (release everyone)",
+     "dis": false,
+     "y": 514
+    },
+    {
+     "t": "Ask for help (a call is out)",
+     "dis": true,
+     "y": 574
+    },
+    {
+     "t": "Not now",
+     "dis": false,
+     "y": 628
+    }
+   ]
+  },
+  "after": {
+   "mustered": false
+  }
+ },
+ "shotM": "fit-muster-390x736.png",
+ "pageErrors": []
+}

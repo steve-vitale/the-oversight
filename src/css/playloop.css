@@ -297,6 +297,21 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pl-garden-beds { margin: -4px 0 8px; font-size: 13px; color: var(--pl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A card up at Haven: the scene gives it room (one phone screen at 736). */
 .pl-evening.has-card .pl-art.short { height: clamp(120px, 18dvh, 200px); }
+/* ONE SCREEN WITH A CARD UP (w12, 2026-12-21; Steve: "One mobile screen").
+   The mustered evening ran to 747-803 px at 390x736 and the person card to
+   743-762 px. The evening is held to the screen: the scene gives way first
+   (down to 88 px), then the card's own choices scroll inside the card. The
+   card's words, the title, the line and "Go to the fire" never shrink, and
+   the list keeps two rows at least. Only when the card has its choices
+   directly in it; if even that overflows, the pad scrolls, so nothing is
+   ever out of reach. */
+.pl-evening.has-card:has(.pl-pad > .pl-card > .pl-choices) { height: 100dvh; min-height: 0; }
+.pl-evening.has-card:has(.pl-pad > .pl-card > .pl-choices) .pl-art.short { flex: 0 1000 auto; min-height: 88px; }
+.pl-evening.has-card:has(.pl-pad > .pl-card > .pl-choices) .pl-pad { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.pl-evening.has-card .pl-pad > :not(.pl-card), .pl-evening.has-card .pl-pad > .pl-card > :not(.pl-choices) { flex-shrink: 0; }
+.pl-evening.has-card .pl-pad > .pl-card:has(> .pl-choices) { flex: 0 1 auto; min-height: 0; }
+.pl-evening.has-card .pl-pad > .pl-card > .pl-choices { flex: 0 1 auto; min-height: 112px; overflow-y: auto; }
+.pl-evening.has-card .pl-pad > .pl-card > .pl-choices > * { flex-shrink: 0; }
 
 /* Haven's people, the Table, snares and stashes (playloop-haven.js, C8/C12/C13) */
 .pl-people .pl-choices.scroll, .pl-person .pl-choices.scroll { max-height: 36dvh; }

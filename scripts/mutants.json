@@ -14408,6 +14408,32 @@
      "cmd": "scripts/godpath/test-haven-hearth.js"
     }
    ]
+  },
+  {
+   "id": "person-card-now-unsorted",
+   "area": "brain",
+   "why": "w12 2026-12-21 one screen: standing up and the story they carry come first on the person card",
+   "file": "src/js/havenLife.js",
+   "find": "      return out.map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || x.i - y.i).map(x => x.a);",
+   "replace": "      void rank; return out;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-person-card-now.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-help-party-count",
+   "area": "brain",
+   "why": "w12 2026-12-21 the muster card says its neighbours at the door in words",
+   "file": "src/js/havenLife.js",
+   "find": "          if (k && k.help) bits.push(`${k.help === 1 ? 'a party' : k.help + ' parties'} of neighbours at the door`);",
+   "replace": "          if (k && k.help) bits.push(`${k.help} party of neighbours at the door`);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-person-card-now.js"
+    }
+   ]
   }
  ]
 }

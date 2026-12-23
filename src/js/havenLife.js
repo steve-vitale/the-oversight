@@ -143,7 +143,7 @@
           const bits = [];
           if (k && k.feel) bits.push(k.feel);
           bits.push(k && k.trick ? `what works on it: ${String(k.trick).replace(/\.$/, '')}` : 'nobody knows what works on it');
-          if (k && k.help) bits.push(`${k.help} party of neighbours at the door`);
+          if (k && k.help) bits.push(`${k.help === 1 ? 'a party' : k.help + ' parties'} of neighbours at the door`);
           let party = [];
           try { party = G.musterSortieParty ? G.musterSortieParty() : []; } catch (e) { console.warn('[havenLife] sortie party', e && e.message); }
           let links = [];
@@ -496,7 +496,13 @@
         const st = free && G.confrontStory ? G.confrontStory(vid) : null;
         if (st) out.push({ id: 'confront', label: 'Confront what they have been saying', sub: G.confrontRead(vid, st).words, ok: true });
       } catch (e) { console.warn('[havenLife] confront', e && e.message); }
-      return out;
+      // What is happening with this person now comes first: standing up to the
+      // one they fear, then the story they carry about you (w12 2026-12-21: at
+      // 390x736 both sat below the card's fold, under Talk, Give food and Ask
+      // about). The rest keep their order.
+      const NOW = ['standup', 'confront'];
+      const rank = a => (NOW.indexOf(a.id) >= 0 ? NOW.indexOf(a.id) : NOW.length);
+      return out.map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || x.i - y.i).map(x => x.a);
     },
     havenPersonDo(vid, actId, arg) {
       const G = this, L = this.havenLifeLog();
