@@ -18377,6 +18377,19 @@
      "cmd": "scripts/test-wave-bar-counting-20261012.js"
     }
    ]
+  },
+  {
+   "id": "contest-fear-blood-weight-flat",
+   "area": "contests",
+   "why": "blood contests lose their weight at wave 1, so the fear arc never leans to blood",
+   "file": "src/js/contests.js",
+   "find": "const _bw = candidates.map(c => c.cat === 'blood' ? 4 : 1);",
+   "replace": "const _bw = candidates.map(c => c.cat === 'blood' ? 1 : 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-contest-fear-20261011.js"
+    }
+   ]
   }
  ]
 }
