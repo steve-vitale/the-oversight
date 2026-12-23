@@ -7,6 +7,7 @@
 //   3. the healer's patch: what they know of wounds and the body (wound_care, anatomy)
 //      and a skill with no ability spreads between housemates by need
 //   4. sewing in Haven's mending (beside cordage: the better of the two)
+//   5. fishing on the water, woodcraft at the wood, stonework at the stone
 // Usage: node scripts/test-villager-skills-2.js [seed]
 'use strict';
 const { loadGame, setupGame, quietLog } = require('./sim-harness.js');
@@ -193,6 +194,50 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     check('menders who sew leave less wear than the same day without it, and it is told', p1.wear < p0.wear && p1.told > 0 && p0.told === 0, `${p1.wear} vs ${p0.wear}`);
     V().workDays = { [c]: { mend: 2 } };
     check('need: a mender needs sewing; someone who never mends does not', G.skillNeedFor(c, 'sewing') === 1 && G.skillNeedFor(d, 'sewing') === 0);
+  }
+  reset();
+
+  // 5. the line, the axe, the pry bar
+  {
+    for (const sid of ['fishing', 'woodcraft', 'stonework']) strip(a, sid);
+    const comp0w = G.villagerCompetence(a, 'wood'), comp0s = G.villagerCompetence(a, 'stone');
+    check('control: no woodcraft, no stonework: the plain hand', G.craftKnowTier(a, 'wood') === 0 && G.craftKnowTier(a, 'stone') === 0);
+    give(a, 'woodcraft');
+    check('woodcraft level 1 lifts the woodcutter to the related trade\'s 1.2 (before temper)', G.craftKnowTier(a, 'wood') === 1.2 && G.villagerCompetence(a, 'wood') >= comp0w, `${G.villagerCompetence(a, 'wood')} vs ${comp0w}`);
+    give(a, 'woodcraft', 2);
+    check('woodcraft level 2 is the trade\'s 1.4', G.craftKnowTier(a, 'wood') === 1.4);
+    check('control: woodcraft does nothing for the stone', G.villagerCompetence(a, 'stone') === comp0s);
+    give(a, 'stonework', 2);
+    check('stonework level 2 is the trade\'s 1.4 at the stone, never lower than before', G.craftKnowTier(a, 'stone') === 1.4 && G.villagerCompetence(a, 'stone') >= comp0s, `${G.villagerCompetence(a, 'stone')} vs ${comp0s}`);
+    // the wood the same person cuts, with and without the craft
+    const cut = (lvl) => { reset(); strip(a, 'woodcraft'); if (lvl) give(a, 'woodcraft', lvl); tele.length = 0; const comp = G.villagerCompetence(a, 'wood'); const n = G.havenCutLogs(a, 2, comp); const used = G.craftKnowUse(a, 'wood'); return { n, used, told: tele.some(([k, dd]) => k === 'skill_changed' && dd.skill === 'woodcraft') }; };
+    const w0 = cut(0), w2 = cut(2);
+    check('the same cutter cuts more logs with woodcraft, and that day is told and is a use', w2.n > w0.n && w2.used && w2.told && !w0.used, `${w2.n} vs ${w0.n}`);
+    // fishing
+    reset();
+    for (const sid of ['fishing']) strip(a, sid);
+    check('control: a fisher who knows nothing of fishing: 1x', G.fishingYield(a) === 1);
+    give(a, 'fishing');
+    check('fishing level 1 (no yield in the data): still 1x', G.fishingYield(a) === 1);
+    give(a, 'fishing', 2);
+    check('fishing level 2: 1.15x (fish_yield)', near(G.fishingYield(a), 1.15), G.fishingYield(a));
+    give(a, 'fishing', 3);
+    check('fishing level 3: 1.15 x 1.3 (the levels stack, as the player\'s do)', near(G.fishingYield(a), 1.15 * 1.3), G.fishingYield(a));
+    // the work-food fish take
+    let wx = -1, wy = -1;
+    for (let y = 0; y < 9 && wx < 0; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && (t.type === 'creek' || t.type === 'pond' || t.type === 'wetland')) { wx = x; wy = y; break; } }
+    if (wx < 0) { const t = G.tileAt(1, 1); t.type = 'creek'; wx = 1; wy = 1; }
+    const fish = (G.data.animals || []).find(an => an.waterAffinity === 'in' && an.difficulty !== 'hard' && an.difficulty !== 'medium' && an.calories > 0 && an.calories < 800);
+    const fillW = () => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = G.tileAt(wx + dx, wy + dy); if (t && t.type !== 'haven') t.wildlife = { [fish.id]: 60 }; } };
+    if (fish) {
+      fillW(); strip(a, 'fishing');
+      const f0 = G.takeGameNear(a, wx, wy, 'fish', 4, 0, 1);
+      fillW(); give(a, 'fishing', 3); tele.length = 0;
+      const f3 = G.takeGameNear(a, wx, wy, 'fish', 4, 0, 1);
+      check('the same fisher lands more with fishing level 3, and it is told', f3.takes > f0.takes && f3.byFishing > 0 && tele.some(([k, dd]) => k === 'skill_changed' && dd.skill === 'fishing'), `${f3.takes} vs ${f0.takes}`);
+    } else check('a small fish to test with', false, 'none in data');
+    V().workDays = { [a]: { fish: 1, wood: 2 }, [b]: {} };
+    check('need: a fisher needs fishing, a woodcutter woodcraft; someone at neither does not', G.skillNeedFor(a, 'fishing') === 1 && G.skillNeedFor(a, 'woodcraft') === 1 && G.skillNeedFor(a, 'stonework') === 0 && G.skillNeedFor(b, 'fishing') === 0);
   }
   reset();
 

@@ -428,6 +428,7 @@
           let comp = 1;
           try { comp = this.villagerCompetence ? this.villagerCompetence(id, 'wood') : 1; } catch (e) { console.warn('[havenWork] competence', e); }
           const n = this.havenCutLogs(id, cut.partsPerWorkerDay || 2, comp);
+          try { if (this.craftKnowUse) this.craftKnowUse(id, 'wood'); } catch (e) { console.warn('[havenWork] craft use', e); }
           v.wood = (v.wood || 0) + n; out.cut += n;
         } else if (job === 'mend') {
           const used = Math.min(v.wood || 0, m.woodPerWorkerDay || 1);

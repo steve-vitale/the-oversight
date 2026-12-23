@@ -6678,6 +6678,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (has('tailor', 'seamstress', 'carpenter', 'mechanic')) mult = 1.4;
         else if (has('blacksmith', 'welder')) mult = 1.2;
       }
+      // KNOWN CRAFT (villager-learning.js craftKnowTier, w10 2026-12-23):
+      // woodcraft for the wood, stonework for the stone: the craft learned is
+      // the related trade's 1.2, the old trade's level the trade's 1.4. It
+      // raises the base like a trade does, never lowers it.
+      try { if (this.craftKnowTier) mult = Math.max(mult, this.craftKnowTier(vid, task)); } catch (e) { console.warn('[competence] craft', e); }
       // PRACTICE (sim-drive-practice-a 2026-11-06, Steve self-improvement
       // drive): real work moves competence up the ladder — one rung per
       // practice step, capped at 1.4 (as good as a natural, never better).
@@ -7585,6 +7590,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // skill and nerve (eff), body and edge. Its midpoint, 6.5 a part,
         // is the old R(5,9)'s mean.
         const wood = this.havenCutLogs ? this.havenCutLogs(vid, 1, eff) : Math.max(2, Math.round(7 * eff));
+        try { if (this.craftKnowUse) this.craftKnowUse(vid, 'wood'); } catch (eK) { console.warn('[wood] craft use', eK); }
         // VILLAGE WOODPILE (Steve 2026-10-08): village work stocks the village
         // pile — the hearth boils creek water at 6L/wood. (Your own construction
         // wood comes from your harvest, or take from the pile with takeWood.)
@@ -7598,6 +7604,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // Pry loose stone from creek beds and hillsides — scarcer than wood,
         // deliberately. Goes to the communal stash (storage.js materials).
         const stone = Math.max(1, Math.round(R(1, 2) * eff));
+        try { if (this.craftKnowUse) this.craftKnowUse(vid, 'stone'); } catch (eK) { console.warn('[stone] craft use', eK); }
         let pile = 0;
         try {
           const st = this.stashState();

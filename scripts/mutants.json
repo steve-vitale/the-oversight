@@ -18218,6 +18218,32 @@
      "cmd": "scripts/test-villager-skills-2.js"
     }
    ]
+  },
+  {
+   "id": "skills2-fishing-unread",
+   "area": "food",
+   "why": "what a fisher knows of fishing (fish_yield) does not reach the work-food fish take",
+   "file": "src/js/foodStore.js",
+   "find": "const skill = (role === 'fish' ? fishHand * fishKnow : tier * (1 + wb)) * find * mult * snare;",
+   "replace": "const skill = (role === 'fish' ? fishHand : tier * (1 + wb)) * find * mult * snare;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "skills2-craft-competence-unread",
+   "area": "food",
+   "why": "woodcraft and stonework do not lift the hand at Haven's wood and stone",
+   "file": "src/js/game.js",
+   "find": "try { if (this.craftKnowTier) mult = Math.max(mult, this.craftKnowTier(vid, task)); } catch (e) { console.warn('[competence] craft', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
   }
  ]
 }

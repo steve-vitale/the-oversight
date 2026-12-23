@@ -13,6 +13,9 @@
 //   - snareLaneSkills(vid) -> the bait skills a trapper holds (scarecrow, poisoner)
 //   - huntSnareMultWithout(vid) -> the hunt's snare take without the bait (what the trip would have been)
 //   - havenMendMult(vid) -> how much more a mender's day mends, from mending and cordage or sewing (the better)
+//   - craftKnowTier(vid, task) -> 0 / 1.2 / 1.4: the hand woodcraft or stonework makes at wood or stone (villagerCompetence's ladder)
+//   - craftKnowUse(vid, task) -> true when the craft lifted the day's hand (a use, told)
+//   - fishingYield(vid) -> what the fisher knows of the water (fishing.yield, knowledge fish_yield)
 //   - mendHandCraft(vid) -> {sid, add}: the hand-craft a mender brings (cordage or sewing, the better one)
 //   - hearthBoiler() -> {vid, perLog}: the best boiler at Haven and the litres one log boils
 //   - havenPreserver() -> {vid, days}: the best preserver at Haven (bearer at home included) and the days the pantry keeps longer
@@ -62,6 +65,8 @@
   const HEAL_KNOW = ['wound_care', 'anatomy'];
   // The hand-crafts beside mending (haven-work.json mend.skill).
   const MEND_HAND = ['cordage', 'sewing'];
+  // The craft each Haven work reads (villagerCompetence's wood and stone).
+  const CRAFT_TASK = { wood: 'woodcraft', stone: 'stonework' };
 
   const methods = {
     // ---------- C. depth ----------
@@ -247,6 +252,45 @@
       return out;
     },
 
+    // ---------- A6. the axe, the pry bar, the line ----------
+    // craftKnowTier(vid, task): knowing the craft of the day's work sets
+    // how good a hand they are at it, on villagerCompetence's own ladder:
+    // the craft learned (level 1) is the related trade's 1.2, the old trade
+    // (level 2 and up) is the trade's 1.4. woodcraft for the wood, stonework
+    // for the stone. 0 when it does not apply; it never lowers a hand.
+    craftKnowTier(vid, task) {
+      try {
+        const sid = CRAFT_TASK[task];
+        if (!sid || this._noCraftKnow) return 0;
+        const lv = this.npcSkillLevel(vid, sid);
+        return lv >= 2 ? 1.4 : lv >= 1 ? 1.2 : 0;
+      } catch (e) { warn('craftKnowTier', e); return 0; }
+    },
+    // craftKnowUse(vid, task): at the work itself. When the craft lifted the
+    // hand above what job, practice and temper make it, that day is a use
+    // of the craft and is told.
+    craftKnowUse(vid, task) {
+      try {
+        const sid = CRAFT_TASK[task];
+        if (!sid || !this.villagerCompetence || this.npcSkillLevel(vid, sid) <= 0) return false;
+        const withIt = this.villagerCompetence(vid, task);
+        this._noCraftKnow = true;
+        let without;
+        try { without = this.villagerCompetence(vid, task); } finally { this._noCraftKnow = false; }
+        if (!(withIt > without)) return false;
+        this.npcSkillUse(vid, sid, 1);
+        try { this.tele('skill_changed', { skill: sid, who: vid, kind: task }); } catch (e2) { warn('tele craft', e2); }
+        return true;
+      } catch (e) { warn('craftKnowUse', e); return false; }
+    },
+    // fishingYield(vid): what the fisher knows of the water: the knowledge
+    // fish_yield on fishing.yield (knowledge.json fishing: L2 +15%, L3 +30%
+    // more), the same target the player's nets read.
+    fishingYield(vid) {
+      try { return Math.max(1, this.knowTarget('fishing.yield', 1, vid)); }
+      catch (e) { warn('fishingYield', e); return 1; }
+    },
+
     // ---------- A3. boiling ----------
     // The best boiler at Haven: purify_boil's fuel_save (fire.fuel) stretches
     // a log over more litres. Nobody who knows it: 6L a log, as always.
@@ -427,6 +471,9 @@
         // the bait goes on wire: a hunter or trapper who sets snares
         if (TRAP_LANE.indexOf(sid) >= 0) return ((w.traps || w.hunt) && this.villagerKnowsSnare(vid)) ? 1 : 0;
         if (sid === 'mending' || MEND_HAND.indexOf(sid) >= 0) return (w.mend || 0) > 0 ? 1 : 0;
+        if (sid === 'woodcraft') return (w.wood || 0) > 0 ? 1 : 0;
+        if (sid === 'stonework') return (w.stone || 0) > 0 ? 1 : 0;
+        if (sid === 'fishing') return (w.fish || 0) > 0 ? 1 : 0;
         if (sid === 'steady_hands') return ((w.tend || 0) + (w.craft || 0)) > 0 ? 1 : 0;
         if (sid === 'soft_step') return (w.road || 0) > 0 ? 1 : 0;
         if (HEAL_KNOW.indexOf(sid) >= 0) return ((v.healDays || {})[vid] || 0) > 0 ? 1 : 0;
