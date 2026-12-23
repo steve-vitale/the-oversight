@@ -18964,6 +18964,19 @@
      "cmd": "scripts/godpath/test-trust-words.js"
     }
    ]
+  },
+  {
+   "id": "wake-card-names-class",
+   "area": "progression",
+   "why": "Growth is felt, not named (Steve 2026-12-14): the Who you are now sheet must not name the class. Putting the class line back must be seen by test-wake-card-felt.js.",
+   "file": "src/js/villager-roster.js",
+   "find": "        <p class=\"small\">${esc(c.occupation)}</p>",
+   "replace": "        <p class=\"small\">${esc(c.occupation)}${c.classLine ? ' · ◈ ' + esc(c.classLine) : ''}</p>",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wake-card-felt.js"
+    }
+   ]
   }
  ]
 }
