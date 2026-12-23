@@ -5,6 +5,7 @@
 //   - magicTarget(who, target, base) -> a number after the magic that person holds (the player: modTarget; a villager: their abilities and synergies)
 //   - magicBy(who, target) -> the held abilities and synergies that move that number
 //   - magicDid(who, target, data) -> puts on record that a villager's cards changed something
+//   - magicFight(who, {foes, allies, first}) -> {strike, taken}: what their pairings do to a blow given and a blow taken; magicFights(who) says whether any do; magicFightTold puts it on record
 //   - magicPrice(who) -> kcal a day that person's magic eats (abilities.json metabolic.daily, every held ability, one rule)
 //   - magicWork(who, role) -> {mult, gift}: what magic does to a day of gathering, hunting or fishing
 //   - magicWorkDone(who, role, kcal, magic) -> what it added, on record and now and then felt
@@ -72,7 +73,26 @@
     fish: ['fishing.yield', 'luck.global'],
   };
 
+  // The pairings' fight numbers, on the player's own terms (abilityActions.js
+  // _applyAbilityActionMods, game.js tbStrike).
+  const FIGHT = ['combat.vs_beast_damage', 'combat.outnumbered_bonus', 'combat.solo_damage', 'hunt.first_shot_damage', 'combat.damage_taken'];
+
   const methods = {
+    // ---------- a fight ----------
+    magicFights(who) { return FIGHT.some(t => this.magicBy(who, t).length > 0); },
+    // s: {foes, allies, first} as the fight stands. strike multiplies what
+    // they deal, taken what they take.
+    magicFight(who, s) {
+      const at = (t, b) => this.magicTarget(who, t, b);
+      let strike = at('combat.vs_beast_damage', 1);
+      if (s.foes >= 2) strike *= 1 + at('combat.outnumbered_bonus', 0);
+      else if (!s.allies) strike *= at('combat.solo_damage', 1);
+      if (s.first) strike *= at('hunt.first_shot_damage', 1);
+      return { strike, taken: at('combat.damage_taken', 1) };
+    },
+    magicFightTold(who, line) {
+      for (const t of FIGHT) this.magicDid(who, t, { kind: line });
+    },
     magicTarget(who, target, base) {
       try {
         if (!who) return base;

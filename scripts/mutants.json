@@ -19728,6 +19728,19 @@
      "cmd": "scripts/godpath/test-field-quiet-abilities.js"
     }
    ]
+  },
+  {
+   "id": "pairing-idle-in-fights",
+   "area": "abilities",
+   "why": "A pairing a villager found works in their fights as the player's does. Reading it for nobody leaves unstoppable and one_person_army idle; test-field-quiet-abilities.js must see it.",
+   "file": "src/js/villager-magic.js",
+   "find": "    magicFights(who) { return FIGHT.some(t => this.magicBy(who, t).length > 0); },",
+   "replace": "    magicFights() { return false; },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-field-quiet-abilities.js"
+    }
+   ]
   }
  ]
 }

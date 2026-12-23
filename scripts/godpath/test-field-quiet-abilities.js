@@ -11,13 +11,13 @@ const K = require('./lib'), T = K.reporter('field-quiet-abilities');
   const md = G.data.monsters.find(m => m.id === 'hushwolf');
   let tele = []; const eff = G.villagerAbilityEffect;
   G.villagerAbilityEffect = function (w, a, d) { tele.push([w, a, d]); return eff.apply(this, arguments); };
-  function fights(ab, n) {
+  function fights(ab, n, syn) {
     const out = { died: 0, killed: 0, hp: 0, pressed: 0, rec: 0 };
     for (let i = 0; i < n; i++) {
       let a = (i * 7919 + 13) >>> 0;
       const rng = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
       const mr = Math.random; Math.random = rng;
-      v.npcAbilities = { [id]: ab ? [ab] : [] }; v.npcSynergies = {}; v.health = { [id]: 100 }; v.godpathSurvival = {};
+      v.npcAbilities = { [id]: ab ? [ab] : [] }; v.npcSynergies = { [id]: syn || [] }; v.health = { [id]: 100 }; v.godpathSurvival = {};
       v.pantry = [{ name: 'Stores', units: 100, kcalEach: 500, safe: true, spoilDay: 9999 }];
       G.npcNeeds(id).hunger = 30; const p = G.vpOf(id); p.dead = false; p.items = ['hunting_spear']; if (!v.roster.includes(id)) v.roster.push(id);
       tele = [];
@@ -41,5 +41,20 @@ const K = require('./lib'), T = K.reporter('field-quiet-abilities');
   T.section('retribution waits until it is worth the turn');
   const r = fights('retribution', N);
   T.ok('it is used, and holding it no longer costs lives', r.pressed > 0 && r.died <= none.died, JSON.stringify({ r, none }));
+  T.section('a pairing a villager found works in their fights');
+  const u = fights(null, N, ['unstoppable']), p = fights(null, N, ['one_person_army']);
+  T.ok('unstoppable: the same blows take less', u.hp > none.hp && u.died < none.died, JSON.stringify({ u, none }));
+  T.ok('one_person_army: alone against it, they hit harder', p.killed > none.killed, JSON.stringify({ p, none }));
+  T.ok('the numbers are the player\'s: ' + ['solo x1.4', 'a crowd +50%', 'with friends beside them neither'].join(', '), (() => { v.npcSynergies = { [id]: ['one_person_army'] }; const q = s => G.magicFight(id, s).strike; return Math.abs(q({ foes: 1, allies: 0 }) - 1.4) < 1e-9 && Math.abs(q({ foes: 3, allies: 2 }) - 1.5) < 1e-9 && q({ foes: 1, allies: 1 }) === 1; })());
+  {
+    // the grid: the same reader on a blow given and a blow taken
+    const GP = globalThis.Scattering.Godpath, me = { villagerId: id, alive: true, kind: 'villager' };
+    const keep = G.tbfight; G.tbfight = { round: 2, fighters: [me, { kind: 'monster', alive: true }] };
+    G.npcNeeds(id).hunger = 50;
+    T.ok('on the grid too', Math.abs(GP.villagerStrikeMult(G, me, null) - 1.4) < 1e-9);
+    v.npcSynergies = { [id]: ['unstoppable'] };
+    T.ok('...and what they take', GP.absorbVillagerHit(G, me, 20) === 14);
+    G.tbfight = keep;
+  }
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });
