@@ -18494,6 +18494,19 @@
      "cmd": "scripts/test-intuitions.js"
     }
    ]
+  },
+  {
+   "id": "feed-goal-label-only",
+   "area": "brain",
+   "why": "the feed goal is a label again: no earlier forage gate and no extra weight",
+   "file": "src/js/villager-objectives.js",
+   "find": "      var feedDrive = (goal === 'feed');",
+   "replace": "      var feedDrive = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-goal-forage-r7.js"
+    }
+   ]
   }
  ]
 }
