@@ -15298,6 +15298,565 @@
      "cmd": "scripts/test-garden-wild-glass.js"
     }
    ]
+  },
+  {
+   "id": "instruments-competent-cook-never-released",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): a cook asked while fresh food is at risk goes back to their day once nothing is (the bots never released a cook)",
+   "file": "scripts/policies/competent.js",
+   "find": "      if (hasCook && freshKcal < COOK_ASK_KCAL / 3) releaseAsks(Game, 'cook', 0, ctx);",
+   "replace": "      if (false) releaseAsks(Game, 'cook', 0, ctx);",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-hearth-one-cutter",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): the clean side short with more creek water than the pile can boil, two woodcutters are asked, not one",
+   "file": "scripts/policies/competent.js",
+   "find": "    const woodWant = short ? HEARTH_WOOD_HANDS : (v.wood || 0) < 8 ? 1 : 0;",
+   "replace": "    const woodWant = (v.wood || 0) < 8 ? 1 : 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-hearth-cutters-released-short",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): a stocked pile that still cannot boil the cistern keeps its cutters",
+   "file": "scripts/policies/competent.js",
+   "find": "    if ((v.wood || 0) >= WOOD_RELEASE && !short) releaseAsks(Game, 'wood', 0, ctx);",
+   "replace": "    if ((v.wood || 0) >= WOOD_RELEASE) releaseAsks(Game, 'wood', 0, ctx);",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-deadfall-while-cistern-low",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): the cistern low, no deadfall crew is asked: free hands are for the water runs",
+   "file": "scripts/policies/competent.js",
+   "find": "    if (process.env.COMPETENT_HEARTH !== '0' && cisternLow(Game)) { if (have) releaseAsks(Game, 'deadfall', 0, ctx); return 0; }",
+   "replace": "    // (no cistern read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-food-asks-kept",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): the evening forage and hunt asks end through the card once the stores hold twice the ask line",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (days == null || days < FOOD_ASK_DAYS * 2) return;",
+   "replace": "  if (true) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-food-asks-released-early",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): the food asks stand while the stores are under twice the ask line",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (days == null || days < FOOD_ASK_DAYS * 2) return;",
+   "replace": "  if (days == null) return;",
+   "checks": [
+    {
+     "cmd": "scripts/test-standing-ask-release.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-heed-no-fetch",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): warned thirsty at Haven with the well dry and an empty pack, the capable bearer hauls from the creek (it sat at 0 hydration 20 days a run)",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (warnedThirst && (s.water || []).length < FETCH_LOW) fetchAndBoil(Game, ctx);",
+   "replace": "  // (no haul)",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-fetch-boil.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-fetch-no-boil",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): the creek water is boiled at the hearth before it is drunk",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (Game.nearFire()) { Game.boilWater(); bump(ctx, 'capFetchBoiled'); }",
+   "replace": "  if (false) { bump(ctx, 'capFetchBoiled'); }",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-fetch-boil.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-dry-well-three-bottles",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13 standing asks, w7 depth audit): the well dry, the play-loop bearer fills more bottles at the creek (it has no Boil at home)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const want = dry && !process.env.PL_NODRYFILL ? DRY_WELL_BOTTLES : 3;",
+   "replace": "  const want = 3;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-dry-well.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-ask-row-closed-pressed",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13's busy-work audit): an Ask row closed for trust is not pressed (272 asks the card refused for trust)",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (ask && ask.ok === false) { bump(ctx, 'plAskRowClosed'); return { ok: false, refused: true, why: ask.why }; }",
+   "replace": "      // (row not read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-refusals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-ask-no-forgotten",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13's busy-work audit): a person's no to a task is remembered at the trust it was given",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (task !== 'rest') no[vid + ':' + task] = trustOf(vid);",
+   "replace": "    // (no forgotten)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-refusals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-ask-no-forever",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13's busy-work audit): once their trust has moved, the person who said no is asked again",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (k in no && no[k] === trustOf(vid)) { bump(ctx, 'plAskRefusedSkip'); return { ok: false, refused: true }; }",
+   "replace": "      if (k in no) { bump(ctx, 'plAskRefusedSkip'); return { ok: false, refused: true }; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-refusals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-stash-refusal-forgotten",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13's busy-work audit): a material the Stash refused (bone, 120 presses) is not offered again",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (k1 >= k0) { bump(ctx, 'plStashRefused'); refused[x.mat] = 1; continue; }",
+   "replace": "    if (k1 >= k0) { bump(ctx, 'plStashRefused'); continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-refusals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-early-call-never",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w7 exam calendar): the play loop calls a mastered wave early when Haven can stand it (wave:call row)",
+   "file": "scripts/policies/playloop.js",
+   "find": "  earlyCall(P, ctx, gs, days, go);",
+   "replace": "  // (no early call)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-early-call.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-early-call-unknown-kinds",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w7 exam calendar): the early call is passed when its price names more than one kind the bearer has never met",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (pr.kinds - pr.known > EARLY_CALL_UNKNOWN) return 'unknown-kinds';",
+   "replace": "  // (price not read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-early-call.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-early-call-stores-short",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w7 exam calendar): the early call is passed while Haven has fewer than EARLY_CALL_DAYS days of food",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (days < EARLY_CALL_DAYS) return 'stores';",
+   "replace": "  // (stores not read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-early-call.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-early-call-resident-hurt",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w7 exam calendar): the early call is passed while a resident is hurt",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (hurt) return 'hurt';",
+   "replace": "  // (hurt not read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-early-call.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-not-listed",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): the play loop lists fightaverse in honorsArms, so goals-eval runs the arm for it",
+   "file": "scripts/policies/playloop.js",
+   "find": "  honorsArms: ['fightaverse'],",
+   "replace": "  honorsArms: [],",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-arm-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): the play loop reads ctx.arm: in the fightaverse arm it avoids fights",
+   "file": "scripts/policies/playloop.js",
+   "find": "function averse(ctx) { return !!(ctx && ctx.arm === 'fightaverse'); }",
+   "replace": "function averse(ctx) { return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-strikes",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm the play loop never strikes first",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (averse(ctx)) return false; // never the first blow",
+   "replace": "  // (strikes as usual)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-works-beside",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm the play loop does not work beside a monster",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (averse(ctx)) return false; // not beside a monster",
+   "replace": "  // (works beside as usual)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-held-fought",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm held ground is neither fought nor crept",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (averse(ctx) && (fight || creep)) { done[key] = 1; bump(ctx, 'plAverseHeldPassed'); }",
+   "replace": "    if (false) { }",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-raid-fought",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm a raid is paid or a line held, never fought",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (averse(ctx)) { bump(ctx, 'plAverseRaidGive'); return by('give') || by('hold'); }",
+   "replace": "      // (raid as usual)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-patrol",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm no patrol is posted",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (averse(ctx)) { bump(ctx, 'plAverseNoPatrol'); return null; }",
+   "replace": "  // (patrol as usual)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-early-call",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm the next wave is never called early",
+   "file": "scripts/policies/playloop.js",
+   "find": "  const why = process.env.PL_EARLY_CALL === '0' ? 'arm-off' : averse(ctx) ? 'fightaverse' : earlyCallReads(P, row, days);",
+   "replace": "  const why = process.env.PL_EARLY_CALL === '0' ? 'arm-off' : earlyCallReads(P, row, days);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-fightaverse-no-run",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm the play loop runs from a fight by the clear way out",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (averseRun(P, ctx, v)) return true;",
+   "replace": "  // (no run)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-fightaverse-no-flee",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5 pressure goals, part A): in the fightaverse arm capable's shouldFlee leaves every fight that can be left (the play loop fights the classic view through it)",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (ctx.arm === 'fightaverse') { st.why = 'fightaverse'; return true; }",
+   "replace": "  // (stands as usual)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-fightaverse.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-held-ask-pressed",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13's busy-work audit, w11 r7's held asks): a held ask (the card shows the choice blocked) is not pressed while it holds (185 no-op presses)",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (opt && opt.ok === false) { bump(ctx, 'plAskHeld'); return { ok: false, held: true, why: opt.why }; }",
+   "replace": "      // (held not read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-refusals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-held-answer-remembered",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w13's busy-work audit, w11 r7's held asks): a press answered held:true is not remembered as a trust no, so it is asked again once the hold lifts",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (r && r.held) { bump(ctx, 'plAskHeldPressed'); return { ok: false, held: true, why: r.why }; }",
+   "replace": "    // (held read as a no)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-refusals.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-capstone-work-unwired",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5's r4 Table oracle): tableRoad works toward a capstone when the full seat wants only it",
+   "file": "scripts/policies/capable.js",
+   "find": "        if (pv.ready && !pv.fullReady) workCapstone(Game, ctx, missing);",
+   "replace": "        // (no capstone work)",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-capstone-work.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-capstone-no-buyout",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5's r4 Table oracle): the feast bundle is bought out at Haven when it is the step the feast embassy lacks",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (tg.kind === 'feast_embassy' && !tg.rd.bundle) buyBundle(Game, ctx);",
+   "replace": "  // (no buy-out)",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-capstone-work.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-capstone-always-feast",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5's r4 Table oracle): the capstone worked toward is the closer one, a tie to the feast",
+   "file": "scripts/policies/capable.js",
+   "find": "  return out.sort((a, b) => a.steps - b.steps || (a.kind === 'feast_embassy' ? -1 : 1))[0];",
+   "replace": "  return out[0];",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-capstone-work.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-capstone-buyout-starves",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5's r4 Table oracle): the buy-out leaves the pantry CAPSTONE_KEEP_DAYS of food",
+   "file": "scripts/policies/capable.js",
+   "find": "pk < CAPSTONE_BUYOUT_KCAL || (pk - CAPSTONE_BUYOUT_KCAL) / per < CAPSTONE_KEEP_DAYS)",
+   "replace": "pk < CAPSTONE_BUYOUT_KCAL)",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-capstone-work.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-capstone-no-hold",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5's r4 Table oracle): the lesser seat is held while a non-combat capstone is one step away",
+   "file": "scripts/policies/capable.js",
+   "find": "  return !!(tg && tg.steps <= CAPSTONE_HOLD_STEPS);",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-capstone-work.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-competent-tradepeer-capstone-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-18 (w5's r4 Table oracle): competent courts trade peers for a run whose capstone target is the trade charter",
+   "file": "scripts/policies/competent.js",
+   "find": "function tradePeerOn(ctx) { return process.env.TRADEPEER === '1' || !!(ctx && ctx.capCapstoneWork === 'trade_charter'); }",
+   "replace": "function tradePeerOn(ctx) { return process.env.TRADEPEER === '1'; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-capstone-work.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-table-effect-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (w5's r4 Table oracle; the lead's call (b)): a Table beat answer is judged by its effect on the main meter, read from the rules",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (et != null) { if (ctx) bump(ctx, 'capTableEffectRead'); return sc + et; }",
+   "replace": "  // (effect not read)",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-table-spends-at-bar",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (w5's r4 Table oracle; the lead's call (b)): at or over the bar, an answer that would drop the main meter under it is never taken",
+   "file": "scripts/policies/capable.js",
+   "find": "  if (st.have >= st.bar) return after < st.bar ? -20 : 4 + d;",
+   "replace": "  if (st.have >= st.bar) return 4 + d;",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-table-under-bar-flat",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (w5's r4 Table oracle; the lead's call (b)): under the bar, the answer that raises the main meter most",
+   "file": "scripts/policies/capable.js",
+   "find": "  return 3 * d + (after >= st.bar ? 6 : 0);",
+   "replace": "  return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-table-rules-unwatched",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (w5's r4 Table oracle; the lead's call (b)): capable keeps the list the game builds for the beat screen, to read its rules",
+   "file": "scripts/policies/capable.js",
+   "find": "  const orig = Game.tableBeatChoices;\n  Game.tableBeatChoices = function (beat, T) {",
+   "replace": "  const orig = Game.tableBeatChoices;\n  Game._capBeatRulesUnused = function (beat, T) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-people-stale-rows",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (w13's r4 audit, 112 no-change presses): after a press, each person's card rows are read again (a shared story spent on A leaves B no Confront)",
+   "file": "scripts/policies/playloop.js",
+   "find": "    const p = (stale || !pressed) ? p0 : (P.havenPeople() || []).find(x => x.vid === p0.vid);",
+   "replace": "    const p = p0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-people-reread.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-people-press-unmarked",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (w13's r4 audit, 112 no-change presses): a press marks the card as changed, so the next person is read again",
+   "file": "scripts/policies/playloop.js",
+   "find": "const r = P.havenPersonDo(p.vid, id, arg); pressed = true;",
+   "replace": "const r = P.havenPersonDo(p.vid, id, arg);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-people-reread.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-table-reads-acts",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (Table-effects gain check): reading a Table answer never runs an act (a Defiant tribute, a Relay button): computed effects are read only on the pure-rule paths",
+   "file": "scripts/policies/capable.js",
+   "find": "    if (!readsComputed(T.path)) return null;\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-table-rules-unread",
+   "area": "instruments",
+   "why": "w6 2026-12-21 (Table-effects gain check): computed answers that are pure rules over the beat (the Indispensable cage check) are still read",
+   "file": "scripts/policies/capable.js",
+   "find": "process.env.CAPABLE_READ_EFFECTS === 'acts' || RULE_PATHS.indexOf(path) >= 0",
+   "replace": "process.env.CAPABLE_READ_EFFECTS === 'acts'",
+   "checks": [
+    {
+     "cmd": "scripts/test-capable-table-effects.js"
+    }
+   ]
   }
  ]
 }

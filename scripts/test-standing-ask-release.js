@@ -113,6 +113,93 @@ function withEnv(k, v, fn) { const was = process.env[k]; if (v == null) delete p
     ok('play loop: the crew is released through the people card', c0 === 3 && on('fish').length === 1 && (ctx.plStaffAsk || 0) - asks0 === 2 && ctx.askReleased_fish === 2, JSON.stringify({ c0, now: on('fish'), asks: (ctx.plStaffAsk || 0) - asks0 }));
   }
 
+  {
+    // The cook: asked while fresh food is at risk, back to their day once
+    // nothing is (under a third of the line that opened the ask).
+    const cookRun = (keep) => {
+      v.assignments = {}; atHaven();
+      v.pantry = [{ name: 'Fresh fish', kcalEach: 500, units: 6, foodState: 'fresh', spoilDay: day() + 2 }];
+      const ctx = {};
+      staffDay(ctx);
+      const c0 = on('cook').length;
+      pantry(60000);
+      if (keep) withEnv('COMPETENT_KEEP_ASKS', '1', () => staffDay(ctx)); else staffDay(ctx);
+      return { c0, c1: on('cook').length, ctx };
+    };
+    const k0 = cookRun(false), k1 = cookRun(true);
+    ok('cook: asked while fresh food is at risk', k0.c0 === 1, JSON.stringify(k0));
+    ok('cook: released once nothing is at risk', k0.c1 === 0 && k0.ctx.askReleased_cook === 1, JSON.stringify(k0));
+    ok('cook: COMPETENT_KEEP_ASKS=1 keeps the cook (the old bot)', k1.c1 === 1, JSON.stringify(k1));
+  }
+  {
+    // The cistern low: the deadfall crew goes back to its day, to the water
+    // runs, and no new crew is asked; COMPETENT_HEARTH=0 is the old arm.
+    const st = Game.stashState ? Game.stashState() : null;
+    const mouths = (v.roster || []).length;
+    const lowRun = (hearth) => withEnv('COMPETENT_HEARTH', hearth, () => {
+      v.assignments = {}; atHaven(); st.materials.stick = 0;
+      v.water = { clean: mouths * 6, dirty: 0 }; v.wood = 30;
+      const ctx = {};
+      C.staffDeadfallDuty(Game, ctx);
+      const d0 = on('deadfall').length;
+      v.water = { clean: mouths * 2, dirty: 0 };
+      C.workWater(Game, ctx);
+      C.staffDeadfallDuty(Game, ctx);
+      return { d0, d1: on('deadfall').length, water: on('water').length, ctx };
+    });
+    const l0 = lowRun(null), l1 = lowRun('0');
+    ok('cistern low: the deadfall crew is released and not asked again', l0.d0 === 2 && l0.d1 === 0 && l0.water === 1, JSON.stringify(l0));
+    ok('cistern low: COMPETENT_HEARTH=0 keeps the crew (the old bot)', l1.d0 === 2 && l1.d1 === 2, JSON.stringify(l1));
+  }
+  {
+    // The hearth short: under a day's clean water a mouth and more creek
+    // water than the pile can boil, two woodcutters, not one.
+    const mouths = (v.roster || []).length;
+    const hearthRun = (hearth, w) => withEnv('COMPETENT_HEARTH', hearth, () => {
+      v.assignments = {}; atHaven();
+      v.water = w; v.wood = 2;
+      const ctx = {};
+      C.workWater(Game, ctx);
+      return { wood: on('wood').length, short: C.hearthShort(Game), ctx };
+    });
+    const h0 = hearthRun(null, { clean: 0, dirty: mouths * 6 });
+    const h1 = hearthRun('0', { clean: 0, dirty: mouths * 6 });
+    const h2 = hearthRun(null, { clean: mouths * 6, dirty: mouths * 6 });
+    ok('hearth short: two woodcutters are asked', h0.short && h0.wood === C.HEARTH_WOOD_HANDS && h0.ctx.hearthWoodAsk === C.HEARTH_WOOD_HANDS, JSON.stringify(h0));
+    ok('hearth short: COMPETENT_HEARTH=0 asks one (the old bot)', h1.wood === 1, JSON.stringify(h1));
+    ok('clean side stocked: one woodcutter for a low pile', !h2.short && h2.wood === 1, JSON.stringify(h2));
+    // Two on wood and the pile stocked while the hearth is still short: kept.
+    v.wood = 16; v.water = { clean: 0, dirty: 200 };
+    const ctx = {}; C.workWater(Game, ctx);
+    ok('hearth short: a stocked pile that cannot boil the cistern keeps its cutters', on('wood').length === C.HEARTH_WOOD_HANDS && !ctx.askReleased_wood, JSON.stringify(ctx));
+    v.water = { clean: mouths * 8, dirty: 0 };
+    C.workWater(Game, ctx);
+    ok('hearth stocked: the cutters go back to their day', on('wood').length === 0 && ctx.askReleased_wood === C.HEARTH_WOOD_HANDS, JSON.stringify(ctx));
+  }
+  {
+    // The play loop's evening food asks ("Could you go forage?" while the
+    // stores hold under 3 days) end through the card once they hold 6.
+    const P = PL.field.surface(Game);
+    const foodRun = (kcal, keep) => {
+      v.assignments = {}; atHaven(); pantry(0);
+      const ids = (v.roster || []).filter(id => id !== Game.villagerId).slice(0, 2);
+      for (const id of ids) P.havenPersonDo(id, 'ask', 'forage');
+      const f0 = on('forage').length;
+      pantry(kcal);
+      const ctx = {};
+      const G = PL.staff.askThroughCard(Game, P, ctx);
+      const days = P.status().pantryDays;
+      if (keep) withEnv('COMPETENT_KEEP_ASKS', '1', () => PL.staff.releaseFoodAsks(G, P, ctx)); else PL.staff.releaseFoodAsks(G, P, ctx);
+      return { f0, f1: on('forage').length, days, asks: ctx.plStaffAsk || 0, rel: ctx.askReleased_forage || 0 };
+    };
+    const mouths = (v.roster || []).length;
+    const deep = foodRun(mouths * 2400 * 10, false), thin = foodRun(mouths * 2400 * 4, false), kept = foodRun(mouths * 2400 * 10, true);
+    ok('play loop: the forage asks are made on the card', deep.f0 === 2, JSON.stringify(deep));
+    ok('play loop: stores at twice the ask line, released through the card', deep.days >= PL.staff.FOOD_ASK_DAYS * 2 && deep.f1 === 0 && deep.asks === 2 && deep.rel === 2, JSON.stringify(deep));
+    ok('play loop: stores under twice the line, the asks stand', thin.days < PL.staff.FOOD_ASK_DAYS * 2 && thin.f1 === 2, JSON.stringify(thin));
+    ok('play loop: COMPETENT_KEEP_ASKS=1 keeps them (the old bot)', kept.f1 === 2, JSON.stringify(kept));
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -34,10 +34,10 @@
 //          is here (the pack sheet's Drink)
 // Randomness: global.__policyRandom only (seeded per run by the harness).
 'use strict';
-const { capable, chooseOffers, scoreTableOption, capableTalk, heldReadsWinning, wearKeepsakes, kcalFiled } = require('./capable');
+const { capable, chooseOffers, scoreTableOption, watchBeatRules, capableTalk, heldReadsWinning, wearKeepsakes, kcalFiled } = require('./capable');
 const { priceReady: tablePriceReady } = require('./table-judgment');
 const FB = require('../lib/fight-choice-bot');
-const { counterPlay, workWater } = require('./competent');
+const { counterPlay, workWater, releaseAsks } = require('./competent');
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
 
@@ -291,7 +291,18 @@ function standsAgainstBefore(P, mid) {
   const e = (((P.st().codex || {}).monsters) || {})[mid];
   return !!(e && (e.roundsSeen || 0) > 0);
 }
+// The fight-averse arm (goals-probe.js POLICY_ARMS, docs/EVALUATION.md;
+// docs/PRESSURE-PROPOSAL.md F: "Avoiding fights doesn't win"): the probe
+// passes ctx.arm, and in this arm the player avoids every fight it can.
+// It never strikes first or works beside a monster, never fights or creeps
+// past held ground (a beaten holder's prize is still taken), never answers
+// a raid with a fight, posts no patrol, never calls a wave early, and runs
+// from a fight by the card's clear way out when one is drawn (capable's
+// shouldFlee does the same in the classic fight). Hunting animals for food
+// goes on: prey is not a fight. A fight it cannot leave is fought.
+function averse(ctx) { return !!(ctx && ctx.arm === 'fightaverse'); }
 function strikeFirstReads(P, sd, ctx) {
+  if (averse(ctx)) return false; // never the first blow
   const s = P.st().scholar || {}, v = P.st().village || {};
   if (!UNSEEN[sd.aware] || (s.health || 0) < STRIKE_HP) return false;
   if (process.env.PL_STRIKE_WIDE === '1') return (v.party || []).length >= 1 || standsAgainstBefore(P, sd.mid);
@@ -321,6 +332,7 @@ function kindOver(P, ctx) {
   return good ? 'beaten' : 'hurt';
 }
 function workBesideReads(P, ctx, sd) {
+  if (averse(ctx)) return false; // not beside a monster
   const t = ctx.plToday, j = P.st().journey;
   if (!t || t.worked || !j || j.kind === 'home' || j.at < j.path.length) return false;
   if (!NOT_ON_YOU[sd.aware] || (P.st().scholar.health || 0) < WORK_HP) return false;
@@ -344,6 +356,7 @@ function handleMonster(P, ctx) {
   // The fun laws' branch arm (PLAYLOOP_FORCE_STANDOFF, forcedOnce) still
   // forces strike or leave once; no roll is drawn either way.
   const forced = forcedOnce(P, ctx, 'PLAYLOOP_FORCE_STANDOFF');
+  if (averse(ctx)) bump(ctx, 'plAverseStandoff');
   kindOver(P, ctx);
   if (forced === 'strike' || (!forced && process.env.PL_FIRSTSTRIKE !== '0' && strikeFirstReads(P, sd, ctx))) { bump(ctx, 'plFirstStrikes'); kindBegan(P, ctx, sd.mid); P.standoffStrike(); return 'fight'; }
   if (!forced && process.env.PL_WORKNEAR !== '0' && workBesideReads(P, ctx, sd)) { bump(ctx, 'plWorkNear'); return 'work'; }
@@ -466,14 +479,15 @@ function handleHeld(P, ctx) {
       }
       return 'took';
     }
-    if (fight && heldReadsWinning(fight, (s.health || 0) / 100)) {
+    if (averse(ctx) && (fight || creep)) { done[key] = 1; bump(ctx, 'plAverseHeldPassed'); }
+    else if (fight && heldReadsWinning(fight, (s.health || 0) / 100)) {
       done[key] = 1; bump(ctx, 'plHeldFights');
       P.heldAct(fight.held, 'fight');
       return 'fight';
     }
     // Unpriced (the holder's alertness unread), the bearer creeps for food
     // only when fit and the pantry is short: the risk is worth the need.
-    if (creep && (creep.priced ? creep.alert <= 0.4 : (s.health || 0) >= 85 && (P.status().pantryDays || 0) < CREEP_NEED_DAYS)) {
+    else if (creep && (creep.priced ? creep.alert <= 0.4 : (s.health || 0) >= 85 && (P.status().pantryDays || 0) < CREEP_NEED_DAYS)) {
       done[key] = 1; bump(ctx, 'plHeldCreeps');
       const r = P.heldAct(creep.held, 'creep');
       if (r && r.alerted) { bump(ctx, 'plHeldCreepAlerts'); return 'fight'; }
@@ -1001,10 +1015,15 @@ function stashHome(P, ctx) {
   let n = 0;
   for (const x of rows) {
     if (kg < cap * STASH_FRAC) break;
+    // A material the Stash refused once (bone: the stash keeps no place
+    // for it, w13's audit, 120 presses) is not offered again (plStashSkip).
+    // PL_STASH_REPRESS=1 is the old bot.
+    const refused = ctx.plStashNo || (ctx.plStashNo = {});
+    if (refused[x.mat] && process.env.PL_STASH_REPRESS !== '1') { bump(ctx, 'plStashSkip'); continue; }
     const k0 = (P.status() || {}).packKg || 0;
     P.donateMaterial(x.mat, x.units);
     const k1 = (P.status() || {}).packKg || 0;
-    if (k1 >= k0) { bump(ctx, 'plStashRefused'); continue; }
+    if (k1 >= k0) { bump(ctx, 'plStashRefused'); refused[x.mat] = 1; continue; }
     kg = k1; n++;
   }
   if (n) { bump(ctx, 'plStashHome'); ctx.plStashRows = (ctx.plStashRows || 0) + n; }
@@ -1059,6 +1078,7 @@ function stashKey(P) {
 
 // Thirst: drink here if this place has water, else from a bottle; top up
 // the bottles wherever there is water.
+const DRY_WELL_BOTTLES = 6;
 function water(P, ctx) {
   const s = P.st().scholar;
   if (P.inCombat() || P.over()) return;
@@ -1068,7 +1088,14 @@ function water(P, ctx) {
     if (d && P.areaPrepare(d.cx, d.cy)) { P.areaDo(d.cx, d.cy, d.raw || d.label); bump(ctx, 'plDrinks'); }
     else if ((s.hydration ?? 100) < 55 && (s.water || []).length) { P.drinkWater(); bump(ctx, 'plBottleDrinks'); }
   }
-  for (let i = 0; i < 3 && (s.water || []).length < 3; i++) {
+  // Haven's well dry (the header's days of water: the cistern's clean side
+  // under a day's cup a mouth), the bottles are the bearer's water at home
+  // too: fill DRY_WELL_BOTTLES (w6 2026-12-18; the play loop has no Boil, so
+  // the creek's risky water is drunk at bedtime when the meter is near empty).
+  const vv = P.st().village || {};
+  const dry = ((vv.water || {}).clean || 0) < (vv.roster || []).length * 2;
+  const want = dry && !process.env.PL_NODRYFILL ? DRY_WELL_BOTTLES : 3;
+  for (let i = 0; i < want && (s.water || []).length < want; i++) {
     const w = acts().find(x => x.label === 'Fill water (1L)');
     const n0 = (s.water || []).length;
     if (!w || !P.areaPrepare(w.cx, w.cy)) break;
@@ -1165,19 +1192,63 @@ function staffHaven(Game, P, ctx) {
   const k = () => (ctx.cookStaffed || 0) + (ctx.fishStaffed || 0);
   const b = k();
   const G = process.env.PL_STAFF_DIRECT ? Game : askThroughCard(Game, P, ctx);
-  try { counterPlay(G, ctx, { noGarden: true }); workWater(G, ctx); } catch (e) { note(ctx, 'staff: ' + e.message); }
+  try { counterPlay(G, ctx, { noGarden: true }); releaseFoodAsks(G, P, ctx); workWater(G, ctx); } catch (e) { note(ctx, 'staff: ' + e.message); }
   bump(ctx, 'plStaffed', k() - b);
+}
+// The evening's food asks (people(): "Could you go forage?" or "Could you
+// hunt for us?" while the stores hold under FOOD_ASK_DAYS) stand until
+// changed (w13). Once the stores hold twice that, the person goes back to
+// their own day, water runs included: "You should rest." on their card
+// (competent releaseAsks through askThroughCard; COMPETENT_KEEP_ASKS=1
+// keeps them forever, the old bot). Read from the meter the screen shows,
+// status().pantryDays.
+const FOOD_ASK_DAYS = 3;
+function releaseFoodAsks(G, P, ctx) {
+  const days = P.status().pantryDays;
+  if (days == null || days < FOOD_ASK_DAYS * 2) return;
+  releaseAsks(G, 'forage', 0, ctx);
+  releaseAsks(G, 'hunt', 0, ctx);
 }
 
 // The Game the staffing rules see: the real one, except that an ask is a press
 // of "Ask for help" on that person's card (P.havenPersonDo), refused when the
 // card refuses it. The rules read the result as they read assignTask's.
+// Refusals are read, not re-pressed (w13's busy-work audit: 272 asks the
+// card refused for trust, deadfall 135, cook 64, fish 45). The Ask row shows
+// "I don't take orders from strangers." while trust is under 20: a closed row
+// is not pressed (plAskRowClosed). A person who said no to a task is not
+// asked it again until their trust has moved (plAskRefusedSkip): the bot
+// remembers the trust it was refused at (ctx.plAskNo). PL_ASK_REPRESS=1 is
+// the old bot, which pressed every time.
 function askThroughCard(Game, P, ctx) {
   const G = Object.create(Game);
+  const repress = process.env.PL_ASK_REPRESS === '1';
+  let rows = null;
+  const row = (vid) => {
+    if (!rows) { rows = {}; for (const p of (P.havenPeople() || [])) rows[p.vid] = (p.acts || []).find(a => a.id === 'ask') || null; }
+    return rows[vid];
+  };
+  const trustOf = (vid) => (((P.st().village || {}).trust || {})[vid]);
+  const no = ctx.plAskNo || (ctx.plAskNo = {});
   G.assignTask = (vid, task) => {
+    if (!repress) {
+      const ask = row(vid);
+      if (ask && ask.ok === false) { bump(ctx, 'plAskRowClosed'); return { ok: false, refused: true, why: ask.why }; }
+      // A held ask (w11 r7, havenLife.js: under a muster with the monster in
+      // the yard's reach the card shows the yard choices blocked, with why):
+      // not pressed while the card holds it, and not remembered as a no,
+      // since the hold lifts when the monster moves off and the card reads
+      // open again (plAskHeld).
+      const opt = ask && (ask.opts || []).find(o => o && String(o.id) === String(task));
+      if (opt && opt.ok === false) { bump(ctx, 'plAskHeld'); return { ok: false, held: true, why: opt.why }; }
+      const k = vid + ':' + task;
+      if (k in no && no[k] === trustOf(vid)) { bump(ctx, 'plAskRefusedSkip'); return { ok: false, refused: true }; }
+    }
     bump(ctx, 'plStaffAsk');
     const r = P.havenPersonDo(vid, 'ask', task);
-    if (r && r.ok) { bump(ctx, 'plStaffAskOk'); return { ok: true }; }
+    if (r && r.ok) { bump(ctx, 'plStaffAskOk'); delete no[vid + ':' + task]; return { ok: true }; }
+    if (r && r.held) { bump(ctx, 'plAskHeldPressed'); return { ok: false, held: true, why: r.why }; }
+    if (task !== 'rest') no[vid + ':' + task] = trustOf(vid);
     return { ok: false, refused: true, why: r && r.why };
   };
   return G;
@@ -1280,6 +1351,7 @@ function choiceFight(P, ctx) {
     strangerMet(P, ctx, v);
   }
   if (strangerRun(P, ctx, v)) return true;
+  if (averseRun(P, ctx, v)) return true;
   const look = (x) => JSON.stringify(x && x.mine ? [x.round, x.moveLeft, x.acted, x.scene && x.scene.you.x, x.scene && x.scene.you.y] : null);
   const before = look(v);
   try { FB.turn(P, ctx.plFight.st); } catch (e) { note(ctx, 'choice turn: ' + e.message); }
@@ -1320,6 +1392,18 @@ function strangerRun(P, ctx, v) {
   if (!run) return false;
   P.fightChoose(run.id);
   bump(ctx, 'plStrangerRan');
+  return true;
+}
+// The fight-averse arm runs from every fight by the clear way out with the
+// fewest blows, as strangerRun does from a feared stranger; with none drawn
+// it fights on (FB.turn).
+function averseRun(P, ctx, v) {
+  if (!averse(ctx)) return false;
+  const run = (v.choices || []).filter(c => /^escape:/.test(c.id) && c.check && c.check.clear)
+    .sort((a, b) => a.check.blows.length - b.check.blows.length)[0];
+  if (!run) { bump(ctx, 'plAverseNoWayOut'); return false; }
+  P.fightChoose(run.id);
+  bump(ctx, 'plAverseRan');
   return true;
 }
 function strangerOver(P, ctx) {
@@ -1503,6 +1587,7 @@ function askChoice(P, a, ctx) {
       // the pantry cannot carry.
       if (spare(ask)) return by('give');
       if (H.people >= LINE_PEOPLE) return by('hold');
+      if (averse(ctx)) { bump(ctx, 'plAverseRaidGive'); return by('give') || by('hold'); }
       return (H.people >= 3 && H.days < 2 && by('fight')) || by('give');
     case 'fold': return (H.days < 1 && H.roster <= 5) ? by('join') : by('hold');
     case 'aidoffer': return H.days < AFFORD_DAYS * 2 ? by('accept') : by('refuse');
@@ -1840,10 +1925,21 @@ function people(P, ctx, days) {
   const quiet = ppl.filter(p => !who.includes(p)).sort((a, b) => (seenDay[a.vid] || 0) - (seenDay[b.vid] || 0))[0];
   if (quiet) who.push(quiet);
   for (const p of who) seenDay[p.vid] = (P.st().scholar || {}).day || 0;
-  for (const p of who) {
-    const acts = p.acts.filter(a => a.ok !== false);
+  // A press can change another person's card (w13's r4 audit: confronting A
+  // spends a story A and B both know, and B's Confront row is gone; 112
+  // presses a player could not make). Each person's rows are read again
+  // from the card after any press, as the screen redraws. PL_PEOPLE_STALE=1
+  // is the old bot, which acted on the first read.
+  const stale = process.env.PL_PEOPLE_STALE === '1';
+  let pressed = false;
+  for (const p0 of who) {
+    const p = (stale || !pressed) ? p0 : (P.havenPeople() || []).find(x => x.vid === p0.vid);
+    if (!p) { bump(ctx, 'plPersonGone'); continue; }
+    if (p !== p0) bump(ctx, 'plPersonReread');
+    let acts = p.acts.filter(a => a.ok !== false);
     const has = id => acts.find(a => a.id === id);
-    const act = (id, arg) => { const r = P.havenPersonDo(p.vid, id, arg); bump(ctx, 'plPerson_' + id); if (r && r.ok) bump(ctx, 'plPersonOk_' + id); return r; };
+    const reread = () => { if (stale) return; const q = (P.havenPeople() || []).find(x => x.vid === p.vid); acts = q ? q.acts.filter(a => a.ok !== false) : []; };
+    const act = (id, arg) => { const r = P.havenPersonDo(p.vid, id, arg); pressed = true; bump(ctx, 'plPerson_' + id); if (r && r.ok) bump(ctx, 'plPersonOk_' + id); return r; };
     if (has('comfort')) { const o = (has('comfort').opts || [])[0]; act('comfort', o && o.id); }
     else if (has('amends')) act('amends');
     else if (has('errand')) act('errand');
@@ -1852,12 +1948,13 @@ function people(P, ctx, days) {
       const r = act('usename');
       if (r && r.naming) act('usename', USE_NAMES[String(p.vid).split('').reduce((h, ch) => h + ch.charCodeAt(0), 0) % USE_NAMES.length]);
     } else if (has('confront')) act('confront');
-    else talk(P, ctx, p.vid);
+    else { talk(P, ctx, p.vid); pressed = true; }
+    reread();
     // Food for someone hungry when the pantry is deep; a hand with food when
     // it is short (the People row shows who is hungry, the meter the pantry).
     const hungry = (((P.st().village || {}).needs || {})[p.vid] || {}).hunger >= 40;
     if (has('give') && days >= 8 && hungry) { const o = (has('give').opts || [])[0]; if (o) act('give', o.id); }
-    if (has('ask') && days < 3) { const o = (has('ask').opts || []).find(x => x.id === 'forage' || x.id === 'hunt'); if (o) act('ask', o.id); }
+    if (has('ask') && days < FOOD_ASK_DAYS) { const o = (has('ask').opts || []).find(x => x.id === 'forage' || x.id === 'hunt'); if (o) act('ask', o.id); }
   }
 }
 // The watch (w5's dice conversions, 2026-12-17: a night theft is seen only
@@ -1914,6 +2011,7 @@ function postWatch(P, ctx) {
   const why = watchReasons(P, ctx);
   if (!why.length) return null;
   const asg = (P.st().village || {}).assignments || {};
+  if (averse(ctx)) { bump(ctx, 'plAverseNoPatrol'); return null; }
   if (Object.keys(asg).some(id => asg[id] && asg[id].task === 'patrol')) { bump(ctx, 'plWatchHeld'); return 'held'; }
   if ((P.status().rosterCount || 0) < LINE_PEOPLE) { bump(ctx, 'plWatchShort'); return null; }
   const natural = c => /A natural/.test(c.o.sub || '') ? 0 : 1;
@@ -1935,11 +2033,58 @@ function postWatch(P, ctx) {
   }
   return null;
 }
+// The early call (w7's exam calendar, Steve 2026-12-18: "A village that has
+// mastered its wave can call the next one early, for bigger rewards and the
+// audience"). The row ('wave:call') is shown only once the top wave is
+// mastered; its line names the price ("Price: 2 new kinds (Black Bear,
+// Hushwolf) hunt from tonight") before the prize. A player calls it when
+// Haven can stand a harder act now: the pantry holds EARLY_CALL_DAYS, the
+// bearer is fit (STRIKE_HP), Haven has its line of people (LINE_PEOPLE) and
+// none of them is hurt under EARLY_CALL_HP, no muster is on, and at most
+// EARLY_CALL_UNKNOWN of the kinds the price names are ones Haven does not
+// know (the line names the known ones). No coin. PL_EARLY_CALL=0 never calls.
+// PL_EC_DAYS, PL_EC_PEOPLE, PL_EC_BEARER, PL_EC_HP and PL_EC_UNKNOWN set the
+// thresholds for a sweep (evidence/2026-12-18/early-call-sweep): on 16 matched
+// non-goal seeds every setting that called lost a village the control kept
+// and added bearer deaths; these values never called there.
+function ecEnv(k, d) { const x = process.env[k]; return x != null && x !== '' && isFinite(+x) ? +x : d; }
+const EARLY_CALL_DAYS = ecEnv('PL_EC_DAYS', 10), EARLY_CALL_HP = ecEnv('PL_EC_HP', 60), EARLY_CALL_UNKNOWN = ecEnv('PL_EC_UNKNOWN', 1);
+const EARLY_CALL_PEOPLE = ecEnv('PL_EC_PEOPLE', LINE_PEOPLE), EARLY_CALL_BEARER = ecEnv('PL_EC_BEARER', STRIKE_HP);
+function earlyCallPrice(sub) {
+  const m = /Price: (\d+) new kinds? (?:\(([^)]*)\) )?hunts? from tonight/.exec(String(sub || ''));
+  if (!m) return /the next act airs tonight/.test(String(sub || '')) ? { kinds: 0, known: 0 } : null;
+  const names = m[2] ? m[2].replace(/…$/, '').split(',').map(x => x.trim()).filter(Boolean) : [];
+  return { kinds: +m[1], known: names.length + (m[2] && /…$/.test(m[2]) ? 1 : 0) };
+}
+function earlyCallReads(P, row, days) {
+  const v = P.st().village || {}, H = havenView(P);
+  if (days < EARLY_CALL_DAYS) return 'stores';
+  if (H.hp < EARLY_CALL_BEARER) return 'bearer';
+  if (H.roster < EARLY_CALL_PEOPLE) return 'people';
+  if (v.shelterMustered) return 'muster';
+  const hurt = (v.roster || []).some(id => id !== P.st().villagerId && (v.health || {})[id] != null && v.health[id] < EARLY_CALL_HP);
+  if (hurt) return 'hurt';
+  const pr = earlyCallPrice(row.sub);
+  if (!pr) return 'price-unread';
+  if (pr.kinds - pr.known > EARLY_CALL_UNKNOWN) return 'unknown-kinds';
+  return 'call';
+}
+function earlyCall(P, ctx, gs, days, go) {
+  const row = gs.find(x => x.id === 'wave:call' && x.ok !== false);
+  if (!row) return false;
+  bump(ctx, 'plEarlyCallSeen');
+  const why = process.env.PL_EARLY_CALL === '0' ? 'arm-off' : averse(ctx) ? 'fightaverse' : earlyCallReads(P, row, days);
+  if (why !== 'call') { bump(ctx, 'plEarlyCallPassed_' + why); return false; }
+  const r = go(row);
+  if (r && r.ok) bump(ctx, 'plEarlyCall');
+  return !!(r && r.ok);
+}
 const GRAIN_DAYS = 10, ARREARS_CALL_DAYS = 8, FORGIVE_DAYS = 16, BUYOUT_KCAL = 8000, PROPOSE_GAP = 14;
 function gatherings(P, ctx, days) {
   const gs = P.havenGatherings() || [];
   const g = id => gs.find(x => x.id === id && x.ok !== false);
   const go = (x) => { const r = P.havenGatherDo(x.id); const k = x.id.split(':')[0]; bump(ctx, 'plGather_' + k); if (r && r.ok) bump(ctx, 'plGatherOk_' + k); return r; };
+  earlyCall(P, ctx, gs, days, go);
   for (const x of gs.filter(y => /^respects:/.test(y.id) && y.ok !== false)) go(x);
   for (const x of gs.filter(y => /^tribute:/.test(y.id) && y.ok !== false)) go(x);
   const last = ctx.plFeastDay == null ? -99 : ctx.plFeastDay, d = (P.st().scholar || {}).day || 0;
@@ -2030,8 +2175,10 @@ const playloop = {
   id: 'playloop',
   desc: 'plays only the play loop: journeys by need, place actions, standoff moves, the fight\'s choices, the counter at home, the fire (Haven fights, contest cards and talk at Haven via capable)',
   SURFACE,
-  honorsArms: ['nofood'],
-  setup(Game, ctx) { playloop.lastCtx = ctx; },
+  // The probe arms this policy plays itself (goals-probe.js POLICY_ARMS):
+  // fightaverse (averse, above) and nofood (w9), each read from ctx.arm.
+  honorsArms: ['nofood', 'fightaverse'],
+  setup(Game, ctx) { playloop.lastCtx = ctx; watchBeatRules(Game); },
   upkeep(Game, ctx) {
     const P = surface(Game);
     try {
@@ -2109,4 +2256,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, staff: { staffHaven, askThroughCard, stashHome }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };

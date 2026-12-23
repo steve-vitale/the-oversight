@@ -169,6 +169,11 @@ function fleeSealed(Game, f) {
 function shouldFlee(Game, ctx, st, f, p, mons) {
   if (fleeSealed(Game, f)) return false;
   if (st.fleeing) return true;
+  // The fight-averse probe arm (ctx.arm, goals-probe.js): leave every fight
+  // that can be left. playloop.js plays the arm and fights through here in
+  // the classic view; capable does not list it (its own fight starts are
+  // not averse).
+  if (ctx.arm === 'fightaverse') { st.why = 'fightaverse'; return true; }
   // DEED KNOBS (2026-11-16, ambition.js A3/A6): a layered policy may force a
   // withdrawal from this fight (ctx._ambForceFlee === f), skip the turn-1
   // outmatched read (ctx._capNoOutmatchFlee === f), replace the low-HP
@@ -403,7 +408,7 @@ function heedWarnings(Game, ctx) {
     if (Game.tbfight && !Game.tbfight.over) return 'fight';
     if (!Game.playerAtHaven()) { bump(ctx, 'capHeedHomeBlocked'); return 'blocked'; }
   }
-  const s = Game.state.scholar || {}, k0 = s.kcal || 0, h0 = s.hydration || 0;
+  const s = Game.state.scholar || {}, k0 = s.kcal || 0, h0 = s.hydration || 0, warnedThirst = w.thirsty;
   // Outside the hall: competent's doorstep step (in, eat, drink). Inside
   // already: the same meal and drink (the doorstep step skips the inside).
   if (!s.insideHaven && !s.insideTent) { try { C.doorstepStep(Game, ctx); } catch (e) { note(ctx, 'heed doorstep: ' + e.message); } }
@@ -414,10 +419,61 @@ function heedWarnings(Game, ctx) {
     try { if ((s.water || []).length < 3) Game.fillWater(); } catch (e) { note(ctx, 'heed fill: ' + e.message); }
     try { if ((s.water || []).length) { Game.boilWater(); Game.doAction('drink'); } } catch (e) { note(ctx, 'heed drink: ' + e.message); }
   }
+  if (warnedThirst && (s.water || []).length < FETCH_LOW) fetchAndBoil(Game, ctx);
   const s1 = Game.state.scholar || {};
   if ((s1.kcal || 0) > k0) bump(ctx, 'capHeedAte');
   if ((s1.hydration || 0) > h0) bump(ctx, 'capHeedDrank');
   return 'home';
+}
+// The well dry at home (w7's depth audit, w6 2026-12-18): the hearth boils
+// the cistern's creek water at 6 L a log, and when the woodpile is empty (a
+// muster closes the woodlot: nobody cuts while the monster is within the
+// yard's reach) the clean side runs dry with creek water still held. Fill
+// Water says "The cistern is dry. Haul from a creek (risky water)", and the
+// capable bearer sat at Haven at 0 hydration for 20 days a run with an empty
+// pack. A player hauls it: travel to the nearest creek, pond or wetland the
+// map shows within reach (travelTargets), fill FETCH_BOTTLES, walk home, and
+// boil them at the hearth (Boil, the fire's own action), then drink (two
+// at most, to FETCH_DRINK_TO; the night takes about 60). Only with the well
+// dry, warned thirsty and under FETCH_LOW bottles left after the warned
+// drink (one bottle is gone by the next morning). CAP_NOFETCH=1 is the A/B
+// arm.
+const FETCH_BOTTLES = 4, FETCH_LOW = 2, FETCH_DRINK_TO = 90, FETCH_TRIES = 3, WATER_TILES = { creek: 1, pond: 1, wetland: 1 };
+function fetchAndBoil(Game, ctx) {
+  if (process.env.CAP_NOFETCH === '1' || Game.over || (Game.tbfight && !Game.tbfight.over)) return false;
+  const v = Game.state.village || {}, s = Game.state.scholar || {};
+  if (((v.water || {}).clean || 0) >= 1) return false;
+  const near = (Game.travelTargets() || []).filter(tt => {
+    if (tt.unknown) return false;
+    const t = Game.tileAt(tt.x, tt.y);
+    return t && WATER_TILES[t.type] && !(t.needsBridge && !t.bridged);
+  }).sort((p, q) => p.d - q.d);
+  bump(ctx, 'capFetchNeed');
+  if (!near.length) { bump(ctx, 'capFetchNoWater'); return false; }
+  // The nearest first; a refused way (a blockage on it) tries the next.
+  let there = false;
+  for (const tt of near.slice(0, FETCH_TRIES)) {
+    const ret = Game.travelTo(tt.x, tt.y);
+    if (Game.tbfight && !Game.tbfight.over) { bump(ctx, 'capFetchFight'); return false; }
+    if (Game.map.px === tt.x && Game.map.py === tt.y) { there = true; break; }
+    bump(ctx, 'capFetchRefused');
+    if (ctx) ctx.capFetchRefusedLast = (ret && (ret.kind || ret.blockType)) || 'refused';
+  }
+  if (!there) return false;
+  for (let i = 0; i < FETCH_BOTTLES && (s.water || []).length < FETCH_BOTTLES; i++) {
+    const n0 = (s.water || []).length;
+    Game.fillWater();
+    if ((s.water || []).length === n0) break;
+    bump(ctx, 'capFetchFilled');
+  }
+  C.thirstWalkHome(Game, ctx);
+  if (Game.tbfight && !Game.tbfight.over) { bump(ctx, 'capFetchFight'); return false; }
+  if (!Game.playerAtHaven()) { bump(ctx, 'capFetchNotHome'); return false; }
+  const h0 = s.hydration || 0;
+  if (Game.nearFire()) { Game.boilWater(); bump(ctx, 'capFetchBoiled'); }
+  for (let i = 0; i < 2 && (s.hydration || 0) < FETCH_DRINK_TO && (s.water || []).some(b => b.quality === 'clean'); i++) Game.doAction('drink');
+  if ((s.hydration || 0) > h0) bump(ctx, 'capFetchDrank');
+  return true;
 }
 // The way home is blocked (lead 2026-12-18: the warned walk home was
 // blocked 141 of 246 times in the census, 136 of them one seed). competent's
@@ -1226,6 +1282,74 @@ function doorBarTerm(Game, pid, d) {
   if (margin == null) return 0;
   return 4 * Math.max(-3, Math.min(2, margin));
 }
+// READ THE ANSWER'S EFFECT (w5's r4 Table oracle, 2026-12-18; the lead's
+// call (b), 2026-12-21). The beat prints its bar ("THE BAR — terror 17 of
+// 17 needed") but not what each answer does to the main meter. The bot
+// reads each answer's effect from the rules, on the same footing as
+// doorMargin and Game.tableBar above: AS A PLAYER WHO HAS SAT BEFORE knows
+// what "Spend the terror" costs. It does not try a choice and undo it: the
+// game's own tableBeatChoices builds the list the screen shows, and the bot
+// keeps that list (watchBeatRules wraps it once, at setup) and evaluates each
+// choice's effects the way tableChoose applies them (an effects function
+// called on a copy of T; positive gains times T.abilMods). Whether the game
+// should print these effects is a design question kept for Steve ("If you
+// don't know, it doesn't show"). The rule: an answer that would fail the
+// door (a curdle, a turned audience) is never taken; at or over the bar, an
+// answer that would drop the main meter under it is never taken; under the
+// bar, the answer that raises the main meter most. The old words lists
+// (LIGHT_WORDS, DARK_WORDS) are used only when no effect could be read.
+// CAPABLE_READ_EFFECTS=0 restores the words-only bot.
+function watchBeatRules(Game) {
+  if (!Game || Game._capBeatRulesWrapped || typeof Game.tableBeatChoices !== 'function') return;
+  const orig = Game.tableBeatChoices;
+  Game.tableBeatChoices = function (beat, T) {
+    const list = orig.apply(this, arguments);
+    try { Game._capBeatRules = { path: T && T.path, beat: T && (T.beat | 0), list: list || [] }; } catch (e) { console.warn('[capable] beat rules: ' + e.message); }
+    return list;
+  };
+  Game._capBeatRulesWrapped = true;
+}
+// RULES, NOT ACTS (w6 2026-12-21, gain check on 73001-73016): some answers
+// are not printed rules over the beat's meters but acts on the world. A Relay
+// answer pushes the switchboard button (probe, deepen: real backfires, real
+// grounding, real rolls). A Defiant answer names a person who leaves, or
+// ships a real tribute from the pantry. Running those to "read" them did
+// them, unasked: two averse relay runs were quarantined after three backfires
+// the bot never pressed. A player who has sat before knows a rule (the
+// audience turns at -3) but cannot know an act's result without doing it.
+// A plain-object effect is read on any path. A computed effect is read only on
+// the paths whose computed effects are pure rules over the beat (checked by
+// reading each path's source: they write only the beat copy). On any other
+// path the answer is unread and falls back to the words.
+// CAPABLE_READ_EFFECTS=acts restores the reading that ran them (the control).
+const RULE_PATHS = ['feared', 'beloved', 'witness', 'indispensable', 'assimilated', 'storm'];
+function readsComputed(path) { return process.env.CAPABLE_READ_EFFECTS === 'acts' || RULE_PATHS.indexOf(path) >= 0; }
+function answerEffect(Game, o, T) {
+  const R = Game && Game._capBeatRules;
+  const id = String(o.id || '');
+  if (!R || !T || R.path !== T.path || R.beat !== (T.beat | 0) || id.indexOf('beat:') !== 0) return null;
+  const ch = R.list.find(c => c && 'beat:' + c.id === id);
+  if (!ch || ch.effects == null) return null;
+  let eff = ch.effects;
+  if (typeof eff === 'function') {
+    if (!readsComputed(T.path)) return null;
+    eff = eff.call(Game, JSON.parse(JSON.stringify(T)));
+  }
+  eff = Object.assign({}, eff || {});
+  if (T.abilMods) for (const k of Object.keys(eff)) if (typeof eff[k] === 'number' && eff[k] > 0 && T.abilMods[k + 'Mult']) eff[k] = Math.max(0, Math.floor(eff[k] * T.abilMods[k + 'Mult']));
+  return eff;
+}
+function effectTerm(Game, o, T, st) {
+  if (process.env.CAPABLE_READ_EFFECTS === '0' || st.bar == null || !st.main) return null;
+  let eff = null;
+  try { eff = answerEffect(Game, o, T); } catch (e) { console.warn('[capable] answer effect: ' + e.message); return null; }
+  if (!eff) return null;
+  if (eff.fail) return -30;
+  const d = typeof eff[st.main] === 'number' ? eff[st.main] : 0;
+  const after = st.have + d;
+  if (st.have >= st.bar) return after < st.bar ? -20 : 4 + d;
+  return 3 * d + (after >= st.bar ? 6 : 0);
+}
 function scoreTableOption(Game, o, T, prompt, ctx) {
   const id = String(o.id || ''), label = String(o.label || '');
   // ctx.capTrialOk(Game) (reference-dark.js): a policy that volunteers the
@@ -1270,6 +1394,9 @@ function scoreTableOption(Game, o, T, prompt, ctx) {
       if (/^ALSO:/.test(label)) sc += 6; // an extra play that does not spend the beat: take it first
     }
   }
+  // The answer's effect on the main meter, read from the rules (above).
+  const et = effectTerm(Game, o, T, st);
+  if (et != null) { if (ctx) bump(ctx, 'capTableEffectRead'); return sc + et; }
   // Under the bar, play bold; at or over it, play it the way the branch reads.
   const dark = T && T.branch === 'dark';
   const under = st.bar != null && st.have < st.bar;
@@ -1292,6 +1419,61 @@ function deliverCapstoneIfLast(Game, ctx, missing) {
   }
   return false;
 }
+// CAPSTONE WORK (w5's r4 Table oracle, 2026-12-18: 4 of 8 fight-averse
+// sittings were lesser seats short only of the capstone; the bot delivered
+// one only when it was already ready). When the full seat wants nothing but
+// the capstone, the bot works toward a non-combat one, whichever its state
+// is closer to, read from the game's own capstone read
+// (ladderCapstoneReady) and Haven's links:
+//   feast_embassy: steps = no bundle feast yet (1) + live stage under 3 (1);
+//     the bundle is bought out at Haven (feastBundleBuyOut, 8,000 kcal, the
+//     Haven row) when the pantry keeps CAPSTONE_KEEP_DAYS after paying;
+//   trade_charter: steps = trade bonds short of 3 + the charter not sealed
+//     (1) + scale short of national (1); the bot courts trade peers
+//     (competent's tradePeerVerb reads ctx.capCapstoneWork) and the court's
+//     trade beat is answered 'sign' (competent COURT_ANSWERS).
+// A tie goes to the feast. holdsForFullSeat holds the lesser seat while the
+// target is at most CAPSTONE_HOLD_STEPS away. CAPABLE_CAPSTONE_WORK=0 is the
+// old bot.
+const CAPSTONE_KEEP_DAYS = 8, CAPSTONE_BUYOUT_KCAL = 8000, CAPSTONE_HOLD_STEPS = 1;
+function capstoneOnly(missing) { return missing.length > 0 && missing.every(m => /capstone/.test(m)); }
+function capstoneTarget(Game) {
+  if (typeof Game.ladderCapstoneReady !== 'function') return null;
+  const live = r => r && r.reason !== 'delivered' && r.reason !== 'unknown-capstone' && r.reason !== 'read-error';
+  const out = [];
+  const f = Game.ladderCapstoneReady('feast_embassy');
+  if (live(f)) out.push({ kind: 'feast_embassy', steps: (f.bundle ? 0 : 1) + ((f.stage | 0) >= (f.needStage || 3) ? 0 : 1), rd: f });
+  const t = Game.ladderCapstoneReady('trade_charter');
+  if (live(t)) {
+    let bonds = 0;
+    try { bonds = Game._peerLinks ? Game._peerLinks('trade').length : 0; } catch (e) { bonds = 0; }
+    const sealed = (t.charteredLinks | 0) > 0;
+    out.push({ kind: 'trade_charter', steps: (sealed ? 0 : Math.max(0, 3 - bonds) + 1) + (t.reason === 'scale-short' ? 1 : 0), rd: t, bonds });
+  }
+  if (!out.length) return null;
+  return out.sort((a, b) => a.steps - b.steps || (a.kind === 'feast_embassy' ? -1 : 1))[0];
+}
+function buyBundle(Game, ctx) {
+  if (typeof Game.feastBundleBuyOut !== 'function') return false;
+  let pk = 0, pd = 0;
+  try { pk = Game.pantryKcal ? Game.pantryKcal() : 0; pd = Game.pantryDaysEstimate ? Game.pantryDaysEstimate() : 0; } catch (e) { note(ctx, 'buyBundle pantry: ' + e.message); return false; }
+  const per = pd > 0 ? pk / pd : 0;
+  if (!(per > 0) || pk < CAPSTONE_BUYOUT_KCAL || (pk - CAPSTONE_BUYOUT_KCAL) / per < CAPSTONE_KEEP_DAYS) { bump(ctx, 'capCapstoneBuyoutShort'); return false; }
+  const r = Game.feastBundleBuyOut();
+  if (r && r.ok) { bump(ctx, 'capCapstoneBuyout'); return true; }
+  bump(ctx, 'capCapstoneBuyoutRefused');
+  return false;
+}
+function workCapstone(Game, ctx, missing) {
+  ctx.capCapstoneWork = null;
+  if (process.env.CAPABLE_CAPSTONE_WORK === '0' || !capstoneOnly(missing)) return null;
+  const tg = capstoneTarget(Game);
+  if (!tg || tg.rd.ready) return tg;
+  ctx.capCapstoneWork = tg.kind;
+  bump(ctx, 'capCapstoneWork_' + tg.kind);
+  if (tg.kind === 'feast_embassy' && !tg.rd.bundle) buyBundle(Game, ctx);
+  return tg;
+}
 // holdsForFullSeat: wait for the full seat only when it is realistically
 // within reach inside the horizon: everything but the late waves and the
 // capstone is done, the late-wave work has visibly started (a wave-5
@@ -1309,7 +1491,11 @@ function holdsForFullSeat(Game, pv, missing) {
   const w5 = /only (\d+) of 2 different wave-5/.exec(missing.join(';'));
   const vets = livingVeterans(Game);
   if (w5) return +w5[1] >= 1 || vets >= 2;
-  return vets >= 1; // only the capstone is missing and none is ready yet: a second veteran is one fight away
+  if (vets >= 1) return true; // only the capstone is missing and none is ready yet: a second veteran is one fight away
+  // A non-combat capstone within CAPSTONE_HOLD_STEPS (capstoneTarget).
+  if (process.env.CAPABLE_CAPSTONE_WORK === '0' || !capstoneOnly(missing)) return false;
+  const tg = capstoneTarget(Game);
+  return !!(tg && tg.steps <= CAPSTONE_HOLD_STEPS);
 }
 // GREEDY (CAPABLE_GREEDY=1, diagnosis-endgame 2026-10-15): Steve's Overtime
 // is "a cost- but also an opportunity for the truly powerful". The default
@@ -1368,6 +1554,7 @@ function tableRoad(Game, ctx) {
         // What the full seat still wants, as the invitation prints it.
         const missing = String(pv.fullShortfall || '').replace(/^[^:]*:\s*/, '').replace(/\.$/, '').split(';').map(x => x.trim()).filter(Boolean);
         let seatKind = pv.seat;
+        if (pv.ready && !pv.fullReady) workCapstone(Game, ctx, missing);
         if (pv.ready && !pv.fullReady && deliverCapstoneIfLast(Game, ctx, missing)) {
           try { seatKind = (Game.tablePreview() || pv).seat; } catch (e) { note(ctx, 'tableRoad preview: ' + e.message); }
         }
@@ -1673,6 +1860,7 @@ const capable = Object.assign({}, BASE, {
     counters:{...d.counters,villageRequestReports:ctx?.villageRequests?.visit||0,villageRequestGifts:ctx?.villageRequests?.bring||0}}; },
   desc: 'leadfeast base + real fleeing, combat abilities + signature verbs, scored choices (offers/contests/table/relic), held conversations by need, relay',
   setup(Game, ctx) {
+    watchBeatRules(Game);
     if (BASE.setup) withEnv(() => BASE.setup(Game, ctx));
   },
   upkeep(Game, ctx) {
@@ -1919,4 +2107,4 @@ function capableSummary(ctx) {
   return out;
 }
 
-module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
+module.exports = { capable, capableSummary, homeMeetsIt, heldKcalRead, kcalFiled, heedClearHome, fetchAndBoil, FETCH_BOTTLES, readBlows, forgetBlows, recordTurnEnd, heedWarnings, carryOut, HEED_KCAL, HEED_HYD, CARRY_KCAL, dodgeShownLine, havenFleeDir, realFlee, capableTalk, heldReadsWinning, tableRoad, doorMargin, chooseOffers, wearKeepsakes, swapKeepsake, answerRelic, scoreOffer, scoreTableOption, watchBeatRules, answerEffect, RULE_PATHS, doorsOnScreen, stakesOnScreen, deliverCapstoneIfLast, holdsForFullSeat, capstoneTarget, workCapstone, buyBundle, CAPSTONE_KEEP_DAYS, greedyWaits, stepToward, sigButtons, walkAndFight, ACTION_PLAN, SIG_PREF, shouldFlee, fightState };
