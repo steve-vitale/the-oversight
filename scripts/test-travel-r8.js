@@ -120,7 +120,10 @@ function goWild() {
     // window (GROUNDED WINDOW PARITY comment), not a leak.
     ok('AFTER: fighter lands beside the occupied slam site without overlap, grounded window intact',
       // Claude legal placement separates the fighter from the player at 4,4.
-      mf && Math.abs(mf.mx-4)+Math.abs(mf.my-4)===1 && !Game.tbfight.fighters.some(f=>f!==mf&&f.hp>0&&f.mx===mf.mx&&f.my===mf.my) && mf.gwGrounded === 2 && mf.beamPhase === 'grounded',
+      // Beside = the fight's own distance rule (fighterDistTo counts diagonals
+      // as 1, and placement searches those same rings), so @5,3 is beside 4,4.
+      // The old check counted rows and columns only, which no fight does.
+      mf && Game.fighterDistTo(mf, 4, 4) === 1 && !Game.tbfight.fighters.some(f=>f!==mf&&f.hp>0&&f.mx===mf.mx&&f.my===mf.my) && mf.gwGrounded === 2 && mf.beamPhase === 'grounded',
       mf ? `@${mf.mx},${mf.my} g=${mf.gwGrounded} p=${mf.beamPhase}` : 'no fighter');
     ok('AFTER: the drive-off is narrated honestly',
       log.some(l => /drives the|drives something|scatters the|scatters something/i.test(l)),
