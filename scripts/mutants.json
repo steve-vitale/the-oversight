@@ -17128,8 +17128,8 @@
    "area": "food",
    "why": "a rival's foragers take nothing from the ground they work",
    "file": "src/js/rivals.js",
-   "find": "this.depleteRandomTile(n, ov.x, ov.y, { byVillage: ov }); r.stripped",
-   "replace": "void n; r.stripped",
+   "find": "        this.stripGround(e.t, 1);\n        takes++;",
+   "replace": "        takes++;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -17180,8 +17180,8 @@
    "area": "prey",
    "why": "a rival's hunter passes the near prey for the farthest",
    "file": "src/js/rivals.js",
-   "find": "if (!best || dist < best.dist ||",
-   "replace": "if (!best || dist > best.dist ||",
+   "find": "(mine === best.mine && (dist < best.dist ||",
+   "replace": "(mine === best.mine && (dist > best.dist ||",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -17193,7 +17193,7 @@
    "area": "brain",
    "why": "a rival does not know the animal it hunted",
    "file": "src/js/rivals.js",
-   "find": "          if (!prof.animals[got]) prof.animals[got] = { level: 1, learnedDay: d };\n",
+   "find": "          if (!prof.animals[got.id]) prof.animals[got.id] = { level: 1, learnedDay: d };\n",
    "replace": "",
    "checks": [
     {
@@ -17312,6 +17312,123 @@
    "file": "src/js/rivals.js",
    "find": "      try { this._rivalCourts(ovs, d); } catch (e) { warn('courts', e); }\n",
    "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-haul-not-eaten",
+   "area": "food",
+   "why": "what a rival's people bring home never reaches their stores",
+   "file": "src/js/rivals.js",
+   "find": "      ov.pantryKcal = (ov.pantryKcal || 0) + food;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-catchup-eats-twice",
+   "area": "food",
+   "why": "on a day the rival's people worked, the catch-up still adds the abstract turf and ranging (food taken twice)",
+   "file": "src/js/game.js",
+   "find": "const forage = rivalsWorked ? 0 : fromTurf + ranged;",
+   "replace": "const forage = fromTurf + ranged;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-unapproached-net-only",
+   "area": "food",
+   "why": "an unapproached fire at work still eats only the old 120 net a mouth beside what it brought",
+   "file": "src/js/villageAgency.js",
+   "find": "mouths * (atWork ? 2000 : 120)",
+   "replace": "mouths * 120",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-rivals-hunt-no-stalk",
+   "area": "prey",
+   "why": "a rival hunter takes a whole animal every day, without Haven's stalk",
+   "file": "src/js/rivals.js",
+   "find": "      if (st < 1 - 1e-9) { r.stalk[k] = st; return null; }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-haul-flat",
+   "area": "food",
+   "why": "a rival forager brings home a full haul from bare ground (no scraps)",
+   "file": "src/js/rivals.js",
+   "find": ": scraps));",
+   "replace": ": 1));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-forage-shared-first",
+   "area": "food",
+   "why": "rival foragers take from shared ground before their own",
+   "file": "src/js/rivals.js",
+   "find": "        let e = pick(own), isShared = false;\n        if (!e) { e = pick(shared); isShared = !!e; }",
+   "replace": "        let e = pick(shared), isShared = !!e;\n        if (!e) { e = pick(own); isShared = false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-shared-no-strain",
+   "area": "food",
+   "why": "a rival's take on shared ground is not commons strain (Haven never hears it)",
+   "file": "src/js/rivals.js",
+   "find": "if (isShared) { sh++; try { this.noteSharedStrain(e.x, e.y, ov); }",
+   "replace": "if (isShared) { sh++; try { void 0; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-split-ignored",
+   "area": "food",
+   "why": "a split deal does not keep rival foragers off Haven's side",
+   "file": "src/js/rivals.js",
+   "find": "if (!mine && split && ",
+   "replace": "if (false && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-rivals-hunt-shared-first",
+   "area": "prey",
+   "why": "rival hunters hunt shared ground before their own",
+   "file": "src/js/rivals.js",
+   "find": "if (!best || mine < best.mine ||",
+   "replace": "if (!best || mine > best.mine ||",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
