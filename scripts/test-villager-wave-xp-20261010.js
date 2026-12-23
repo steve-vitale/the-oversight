@@ -28,8 +28,9 @@
 //   5. alreadyDead does NOT feed wavesFaced
 //   6. evade does NOT feed wavesFaced
 //   7. villager + player same monster id = ONE distinct count
-//   8. villager-ONLY KILLS unlock wave 3 (day 25 + 5 distinct w2 kills =
-//      5 ledger points); engagements alone score ZERO (reversal)
+//   8. villager-ONLY KILLS master wave 2 (5 distinct w2 kills = 5 ledger
+//      points; the exam calendar, 1ade0a9617, dates the waves themselves);
+//      engagements alone score ZERO (reversal)
 //   9. the fieldFight deed wrap is attached (depart/progDaily attach paths)
 // Green across 3 seeds: SEED=1/2/3 node scripts/test-villager-wave-xp-20261010.js
 const H = require('./sim-harness.js');
@@ -136,7 +137,12 @@ const ok = (name, cond, detail) => {
     Game.recordWaveKill(id); // the villager-kill path scores the ledger
   }
   ok('5 villager kills score 5 ledger points', Game.waveLedgerPoints(2) === 5, 'got ' + Game.waveLedgerPoints(2));
-  ok('villager-only kills unlock wave 3', Game.unlockedWave() >= 3, 'got ' + Game.unlockedWave());
+  // THE EXAM CALENDAR (1ade0a9617, Steve 2026-12-18 "Calendar, early call":
+  // "A village that has mastered its wave can call the next one early"):
+  // kills no longer open a wave; villager kills alone MASTER it (the bar met,
+  // its held places cleared), which opens the early call.
+  for (const p of Game.heldEnsure()) if ((p.cohort | 0) === 2 && !p.cleared) p.cleared = { day: s.day, by: null, how: 'test', who: null };
+  ok('villager-only kills master wave 2', !!Game.waveMastered(2).ok, JSON.stringify(Game.waveMastered(2)));
   ok('engagements alone still score zero (reversal)', (() => {
     Game.state.waveLedger = null; Game.ledgerState();
     return Game.waveLedgerPoints(2) === 0;

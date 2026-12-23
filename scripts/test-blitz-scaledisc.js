@@ -103,7 +103,7 @@ function prepareReadiness(w3) {
     rd.tricks >= demand.tricks && rd.veterans >= demand.veterans,
     'actual prepared armor/weapons/knowledge/veterans satisfy readiness');
   console.log('READINESS_RECEIPT ' + JSON.stringify({ ids, armor: armor.id, weapon: weapon.id,
-    counters: counters.map(m => m.id), readiness: rd, raw: Game.villageStanding(), released: Game.villageStandingTotal() }));
+    counters: counters.map(m => m.id), readiness: rd, raw: Game.villageStanding(), wave: Game.unlockedWave() }));
 }
 
 
@@ -124,10 +124,15 @@ function prepareReadiness(w3) {
   }
 
   // ---------- (a) thriving village hears the ladder ----------
+  // THE EXAM CALENDAR (1ade0a9617; Steve 2026-12-18, "Calendar, early call":
+  // "Waves come by date on the 30-day seasons the ladder already uses."):
+  // wave 3 airs on day 30 by date, so the "next act" pointer can land during
+  // the discovery days themselves. Its line is kept from the start of (a).
   console.log('== (a) thriving village receives pointers ==');
   await freshGame();
   setPantry(30); // well-fed: travelers linger, villagers talk
   runDiscoveryDays(20, 200, true);
+  const saysA = says.slice();
   const d1 = sd();
   ok(!!(d1.region && d1.region.day), `regional discovered in-world (day ${d1.region && d1.region.day})`);
   ok(d1.region && d1.region.day >= 15, `regional discovery not before day 15 (day ${d1.region && d1.region.day})`);
@@ -136,15 +141,15 @@ function prepareReadiness(w3) {
   ok(['traveler', 'villager', 'system'].includes(d1.region && d1.region.via),
     `regional discovery has an in-world vector (via=${d1.region && d1.region.via})`);
 
-  // System pointer at the wave-3 bar: "the next act needs a bigger stage"
-  clearSays();
+  // System pointer once wave 3 has aired: "the next act needs a bigger stage"
   const w2 = (Game.data.monsters || []).filter(m => m.wave === 2).slice(0, 5).map(m => m.id);
   ok(w2.length >= 5, 'test has 5 distinct wave-2 monster ids');
   w2.forEach(id => Game.scoreLedgerKill(id));
   setDay(Math.max(32, day() + 1)); setPantry(30);
   for (let d = day(), end = d + 20; d <= end && !sd().nextAct; d++) { setDay(d); Game.scaleDiscoveryDaily(); }
-  ok(!!(sd().nextAct && sd().nextAct.day), `System "next act" pointer fired at wave-3 bar (day ${sd().nextAct && sd().nextAct.day})`);
-  ok(says.some(t => /next act/i.test(t) && /STAGE|stage/i.test(t)), 'next-act line names a bigger stage, not a mechanic');
+  ok(!!(sd().nextAct && sd().nextAct.day), `System "next act" pointer fired once wave 3 aired (day ${sd().nextAct && sd().nextAct.day})`);
+  ok(sd().nextAct && sd().nextAct.day >= Game.waveCalendarDay(3), `never before wave 3's date (${Game.waveCalendarDay(3)})`);
+  ok(saysA.concat(says).some(t => /next act/i.test(t) && /STAGE|stage/i.test(t)), 'next-act line names a bigger stage, not a mechanic');
 
   // System pointer at the wave-4 bar: "finales need a nation"
   clearSays();
@@ -153,15 +158,17 @@ function prepareReadiness(w3) {
   const w3 = (Game.data.monsters || []).filter(m => m.wave === 3).slice(0, 4).map(m => m.id);
   ok(w3.length >= 4, 'test has 4 distinct wave-3 monster ids');
   w3.forEach(id => Game.scoreLedgerKill(id));
-  setDay(Math.max(60, day() + 1)); setPantry(30);
-  const rawBefore = Game.villageStanding(), heldBefore = Game.villageStandingTotal();
-  ok(rawBefore.total >= Game.standingCfg().t4 && !Game.waveUnlockReady(4).ready && Game.unlockedWave() === 3,
-    'raw standing and regional flag alone leave wave4 held by readiness');
+  // The day before wave 4's date: standing and the regional flag hold no
+  // wave back and bring none forward — still wave 3, and no national pitch.
+  setDay(Math.max(Game.waveCalendarDay(4) - 1, day() + 1)); setPantry(30);
+  const rawBefore = Game.villageStanding();
+  ok(rawBefore.total > 0 && Game.unlockedWave() === 3,
+    'standing and the regional flag before wave 4\'s date: still wave 3');
   Game.scaleDiscoveryDaily();
-  ok(!sd().nation, 'unready regional village receives no wave4 national pitch');
-  console.log('HELD_RECEIPT ' + JSON.stringify({ raw: rawBefore, released: heldBefore, readiness: Game.waveUnlockReady(4), wave: Game.unlockedWave() }));
-  prepareReadiness(w3);
-  ok(Game.unlockedWave() === 4, 'prepared capability releases actual wave4');
+  ok(!sd().nation, 'no national pitch before wave 4 airs');
+  console.log('HELD_RECEIPT ' + JSON.stringify({ raw: rawBefore, readiness: Game.waveUnlockReady(4), wave: Game.unlockedWave(), due4: Game.waveCalendarDay(4) }));
+  setDay(Math.max(Game.waveCalendarDay(4), day() + 1));
+  ok(Game.unlockedWave() === 4, 'wave 4 airs on its date, unprepared');
   clearSays();
   for (let d = day(), end = d + 20; d <= end && !sd().nation; d++) { setDay(d); Game.scaleDiscoveryDaily(); }
   ok(!!(sd().nation && sd().nation.day), `System national pointer fired at wave-4 bar (day ${sd().nation && sd().nation.day})`);

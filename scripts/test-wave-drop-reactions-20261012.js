@@ -17,16 +17,22 @@ const FIRE_RE = /\u{1F525} (\S+), at the fire: "(.+)"/u;
 async function fresh(seed) {
   const { Game } = await loadGame({ seed, mode: 'reach' });
   await setupGame(Game);
-  Game.state.scholar.day = 30; // past the day-25 floor
+  // THE EXAM CALENDAR (1ade0a9617, Steve 2026-12-18 "Calendar, early call"):
+  // waves air by date. Start on the last day of wave 2.
+  Game.state.scholar.day = Game.waveCalendarDay(3) - 1;
   return Game;
 }
 
-// Drive the real path: w2 kills -> wave-3 unlock -> beats.
+// Drive the real path: wave 3's date comes -> wave-3 unlock -> beats. (The
+// kills stay: they score the ledger and must not open the wave themselves.)
 function forceWave3(Game) {
-  Game.checkWaveUnlockBeat(); // adopt-on-first-seen (wave 1, silent)
+  Game.checkWaveUnlockBeat(); // adopt-on-first-seen (wave 2, silent)
   for (let i = 0; i < 4; i++) Game.recordWaveKill('voice_mimic_radio'); // w2, cap 2
   for (let i = 0; i < 4; i++) Game.recordWaveKill('review_drone');      // w2, cap 2
-  assert.strictEqual(Game.unlockedWave(), 3, 'pre: wave 3 unlocked');
+  assert.strictEqual(Game.unlockedWave(), 2, 'pre: kills alone leave it at wave 2');
+  Game.state.scholar.day = Game.waveCalendarDay(3);
+  Game.checkWaveUnlockBeat();
+  assert.strictEqual(Game.unlockedWave(), 3, 'pre: wave 3 unlocked on its date');
 }
 
 function livingRoster(Game) {

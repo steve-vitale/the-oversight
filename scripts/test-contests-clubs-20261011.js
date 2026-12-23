@@ -89,6 +89,13 @@ function ok(cond, name) {
   ok(said.some(t => /making clips/i.test(t)), 'T3c: the highlight growth is said out loud');
 
   // --- T4: win favor scales with risk (highlights are bigger on the main event).
+  // THE EXAM CALENDAR (1ade0a9617, Steve 2026-12-18 "Calendar, early call"):
+  // day 60 is wave 4 by date now, and _contestScaled raises every risk there
+  // (high->extreme). T4 measures each contest's own billing, so it stands on
+  // the last day of wave 1 and puts the day back after.
+  const _t4Day = Game.state.scholar.day;
+  Game.state.scholar.day = Game.waveCalendarDay(2) - 1;
+  ok(Game.unlockedWave() === 1, 'T4: measured at wave 1 (got ' + Game.unlockedWave() + ')');
   const mkAc = (id, participant) => ({ contestId: id, participant, variant: null, phase: 'done', _prizeGranted: {} });
   const roster = Game.state.village.roster || [];
   const villager = roster.find(id => id !== Game.villagerId) || roster[0];
@@ -105,6 +112,7 @@ function ok(cond, name) {
   try { Game._contestEnd(mkAc('pit', villager), 'won', true); } catch (e) { console.log('  (pit villager end threw: ' + e.message + ')'); }
   ok(lane('fight') === 3, 'T4d: high-risk villager win moves fight +3 (got ' + lane('fight') + ')');
   ok(said.some(t => /📈.*fight fans \+6/i.test(t)), 'T4e: the scaled win announces its favor');
+  Game.state.scholar.day = _t4Day;
 
   // --- T5: deaths feed the highlight package — the club remembers.
   setClubs({});
