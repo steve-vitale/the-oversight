@@ -130,7 +130,16 @@
         if (a === 'moot') return G.conductPetitionMoot(p.id);
         if (a === 'vote') return G.answerPetition(p.id, String(c).slice(5));
       } },
-    { kind: 'aid', when: G => (G.aidCrisis ? G.aidCrisis() : null),
+    // ANSWERED ASKS GO AWAY: a call made today (runner, smoke, relay, cry)
+    // already took effect (comms.js crisis.calls); the card comes back on a
+    // later day if the teeth are still at the door. A call that did nothing
+    // (the relay gated, no link) leaves the ask up.
+    { kind: 'aid', when: G => {
+        const c = G.aidCrisis ? G.aidCrisis() : null;
+        if (!c) return null;
+        const today = day();
+        return (c.calls || []).some(x => x && x.day === today) ? null : c;
+      },
       ask: (G, p) => {
         // The runner's risk is said (review 2026-12-17: the card hid it; 19
         // runner deaths in one census). The road is real (comms.js
@@ -153,6 +162,9 @@
         if (v.shelterMustered) return { mustered: v.shelterMustered };
         let thr = null;
         try { thr = G.shelterThreatNearHaven ? G.shelterThreatNearHaven() : null; } catch (e) { thr = null; }
+        // Stood down today: that was the answer; the re-muster card waits
+        // for a later day (shelter.js shelterStandDown stamps the day).
+        if (v.shelterStoodDay === day()) return null;
         return thr && thr.monster && thr.monster.shelterStoodDown ? { stoodDown: thr } : null;
       },
       ask: (G, p) => {

@@ -18912,6 +18912,32 @@
      "cmd": "scripts/test-pantry-pieces.js"
     }
    ]
+  },
+  {
+   "id": "aid-ask-stays-after-call",
+   "area": "village",
+   "why": "An aid call made today already took effect (the beacon lit, a runner sent); the aid ask must go away for the day. If the day check is dropped the 'At the door' ask stays up after Light the signal fire; test-answered-asks.js must see it.",
+   "file": "src/js/havenLife.js",
+   "find": "        return (c.calls || []).some(x => x && x.day === today) ? null : c;",
+   "replace": "        return c;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-answered-asks.js"
+    }
+   ]
+  },
+  {
+   "id": "standdown-ask-stays",
+   "area": "village",
+   "why": "Stand down is the answer to the shelter ask; the re-muster card must wait for a later day. Without the stand-down day stamp the shelter ask stays up after Stand down; test-answered-asks.js must see it.",
+   "file": "src/js/shelter.js",
+   "find": "    v.shelterStoodDay = (this.state.scholar || {}).day || 0;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-answered-asks.js"
+    }
+   ]
   }
  ]
 }
