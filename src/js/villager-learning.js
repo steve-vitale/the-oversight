@@ -9,7 +9,9 @@
 //   - villagerKnowsSnare(vid) -> true when the villager knows the snare (knowsSnare or snare_wire: one knowledge)
 //   - syncSnareSkill(vid?) -> keeps knowsSnare and snare_wire the same knowledge (idempotent)
 //   - huntSnareMult(vid) -> the work-food hunt's take with wire along the runs (1 without the snare; 1.1 / 1.2 / 1.375 by level)
-//   - trapCatchChance(vid) -> the trap line's catch chance from the trapper's snare level (hunt.trap_catch, base 0.4)
+//   - trapCatchChance(vid) -> the trap line's catch chance from the trapper's snare level and bait skills (hunt.trap_catch, base 0.4: snare_wire, then scarecrow / poisoner)
+//   - snareLaneSkills(vid) -> the bait skills a trapper holds (scarecrow, poisoner)
+//   - huntSnareMultWithout(vid) -> the hunt's snare take without the bait (what the trip would have been)
 //   - havenMendMult(vid) -> how much more a mender's day mends, from mending and cordage
 //   - hearthBoiler() -> {vid, perLog}: the best boiler at Haven and the litres one log boils
 //   - healerHands(vid) -> the camp healer's patching factor from steady hands (villager or bearer, the same rule)
@@ -50,6 +52,8 @@
   const LESSON = { base: 0.15, sideDay: 0.02, sideMax: 0.15, need: 0.1, perTeacherLevel: 0.05, regard: 0.002 };
   // The camp healer's patch (game.js villagerHealCheck): +25 HP.
   const PATCH = 25;
+  // The skill-lane bait skills on the trap line (abilities.json hunt.trap_catch).
+  const TRAP_LANE = ['scarecrow', 'poisoner'];
 
   const methods = {
     // ---------- C. depth ----------
@@ -177,10 +181,35 @@
         return 1 + (this.trapCatchChance(vid) - 0.2) * 0.5;
       } catch (e) { warn('huntSnareMult', e); return 1; }
     },
+    // trapCatchChance: the snare's catch, what the trapper knows of the
+    // wire (snare_wire's trap_success) and then the skill-lane abilities
+    // their skills carry on the same target: scarecrow's x2 and poisoner's
+    // x1.5 (abilities.json, hunt.trap_catch), the player's own trap rule
+    // (checkTraps reads modTarget('hunt.trap_catch', 0.4), which carries the
+    // same lane abilities). Capped at 0.95 like the player's.
     trapCatchChance(vid) {
-
-      try { return Math.min(0.95, this.knowTarget('hunt.trap_catch', 0.4, vid)); }
-      catch (e) { warn('trapCatchChance', e); return 0.4; }
+      try {
+        if (this._knowIsPlayer && this._knowIsPlayer(vid)) return Math.min(0.95, this.modTarget('hunt.trap_catch', 0.4));
+        return Math.min(0.95, this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid)));
+      } catch (e) { warn('trapCatchChance', e); return 0.4; }
+    },
+    // snareLaneSkills: the bait skills that move a trapper's catch (scarecrow,
+    // poisoner), for use and for telling which one changed a take.
+    snareLaneSkills(vid) {
+      try {
+        const out = [];
+        for (const sid of TRAP_LANE) if (this.npcKnowsSkill && this.npcKnowsSkill(vid, sid)) out.push(sid);
+        return out;
+      } catch (e) { warn('snareLaneSkills', e); return []; }
+    },
+    // huntSnareMultWithout: the same take without the bait skills (the
+    // knowledge of the wire alone): what the trip would have been.
+    huntSnareMultWithout(vid) {
+      try {
+        if (!this.villagerKnowsSnare(vid)) return 1;
+        const c = Math.min(0.95, this.knowTarget('hunt.trap_catch', 0.4, vid));
+        return 1 + (c - 0.2) * 0.5;
+      } catch (e) { warn('huntSnareMultWithout', e); return 1; }
     },
 
     // ---------- A2. mending and cordage ----------
@@ -278,6 +307,8 @@
         const v = this.state.village || {};
         const w = (v.workDays || {})[vid] || {};
         if (sid === 'snare_wire') return (w.traps || w.hunt) ? 1 : 0;
+        // the bait goes on wire: a hunter or trapper who sets snares
+        if (TRAP_LANE.indexOf(sid) >= 0) return ((w.traps || w.hunt) && this.villagerKnowsSnare(vid)) ? 1 : 0;
         if (sid === 'mending' || sid === 'cordage') return (w.mend || 0) > 0 ? 1 : 0;
         if (sid === 'steady_hands') return ((w.tend || 0) + (w.craft || 0)) > 0 ? 1 : 0;
         if (sid === 'soft_step') return (w.road || 0) > 0 ? 1 : 0;

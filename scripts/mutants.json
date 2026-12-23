@@ -18140,6 +18140,19 @@
      "cmd": "scripts/test-villager-learning.js"
     }
    ]
+  },
+  {
+   "id": "skills2-bait-unread",
+   "area": "prey",
+   "why": "scarecrow and poisoner do not move a villager's trap catch (the work-food hunt's wire)",
+   "file": "src/js/villager-learning.js",
+   "find": "return Math.min(0.95, this.npcLaneTarget(vid, 'hunt.trap_catch', this.knowTarget('hunt.trap_catch', 0.4, vid)));",
+   "replace": "return Math.min(0.95, this.knowTarget('hunt.trap_catch', 0.4, vid));",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
   }
  ]
 }

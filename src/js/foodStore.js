@@ -1006,6 +1006,20 @@
         const skill = (role === 'fish' ? fishHand : tier * (1 + wb)) * find * mult * snare;
         const want = Math.floor(parts * per * skill + roll);
         out.bySnare = snare > 1 ? want - Math.floor(parts * per * (skill / snare) + roll) : 0;
+        // THE BAIT (villager-learning.js trapCatchChance): scarecrow's and
+        // poisoner's catch on the same wire. Each one held deepens by the
+        // take it raised; a take it did not raise is not a use.
+        if (role === 'hunt' && snare > 1 && this.snareLaneSkills) {
+          try {
+            const bait = this.snareLaneSkills(vid);
+            if (bait.length) {
+              const plain = this.huntSnareMultWithout(vid);
+              const wantPlain = Math.floor(parts * per * (skill / snare) * plain + roll);
+              out.byBait = Math.max(0, want - wantPlain);
+              if (out.byBait > 0) for (const sid of bait) { this.npcSkillUse(vid, sid, 1); try { this.tele('skill_changed', { skill: sid, who: vid, kind: 'take' }); } catch (eT) { warn('tele bait', eT); } }
+            }
+          } catch (e) { warn('take bait', e); }
+        }
 
         const share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
         // WHAT ONE PERSON LANDS AND CARRIES (fish, w14 broken-build finding 1,
