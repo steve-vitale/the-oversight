@@ -19325,6 +19325,97 @@
      "cmd": "scripts/test-garden-glaze-build.js"
     }
    ]
+  },
+  {
+   "id": "aid-ask-stays-after-call",
+   "area": "combat",
+   "why": "An aid call made today already took effect (the beacon lit, a runner sent); the aid ask must go away for the day. If the day check is dropped the 'At the door' ask stays up after Light the signal fire; test-answered-asks.js must see it.",
+   "file": "src/js/havenLife.js",
+   "find": "        return (c.calls || []).some(x => x && x.day === today) ? null : c;",
+   "replace": "        return c;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-answered-asks.js"
+    }
+   ]
+  },
+  {
+   "id": "standdown-ask-stays",
+   "area": "combat",
+   "why": "Stand down is the answer to the shelter ask; the re-muster card must wait for a later day. Without the stand-down day stamp the shelter ask stays up after Stand down; test-answered-asks.js must see it.",
+   "file": "src/js/shelter.js",
+   "find": "    v.shelterStoodDay = (this.state.scholar || {}).day || 0;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-answered-asks.js"
+    }
+   ]
+  },
+  {
+   "id": "aid-refusal-trust-number",
+   "area": "conversation",
+   "why": "A neighbour refusing Haven's call names the bond in a word, never the trust number. Printing link.trust again ('asks a lot for trust 22') must be seen by test-trust-words.js.",
+   "file": "src/js/comms.js",
+   "find": "trust between us is ' + _trustWord(this, link.trust) + ',",
+   "replace": "trust between us is ' + (link.trust || 0) + ',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "forgive-row-trust-number",
+   "area": "conversation",
+   "why": "The fire's forgive-a-debt row says the trust change in words. Back to 'Trust +6' it must be seen by test-trust-words.js.",
+   "file": "src/js/havenLife.js",
+   "find": "sub: `${cap(tw(G, 6))}, the food forgone`",
+   "replace": "sub: 'Trust +6, the food forgone'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-trust-words.js"
+    }
+   ]
+  },
+  {
+   "id": "wake-card-names-class",
+   "area": "godpath",
+   "why": "Growth is felt, not named (Steve 2026-12-14): the Who you are now sheet must not name the class. Putting the class line back must be seen by test-wake-card-felt.js.",
+   "file": "src/js/villager-roster.js",
+   "find": "        <p class=\"small\">${esc(c.occupation)}</p>",
+   "replace": "        <p class=\"small\">${esc(c.occupation)}${c.classLine ? ' · ◈ ' + esc(c.classLine) : ''}</p>",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-wake-card-felt.js"
+    }
+   ]
+  },
+  {
+   "id": "people-names-not-distinct",
+   "area": "conversation",
+   "why": "Two residents given the same use-name are different people; the people list must tell them apart. Returning the raw rows shows two Wrens; test-distinct-names.js must see it.",
+   "file": "src/js/havenLife.js",
+   "find": "      return distinctNames(this, out);",
+   "replace": "      return out;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-distinct-names.js"
+    }
+   ]
+  },
+  {
+   "id": "keeps-shows-spoil-clock",
+   "area": "food",
+   "why": "What never spoils (spoilDay 9999 or none) shows no spoil date on the counter. Dropping the keeps check prints 'spoils in 9911d' for a shell; test-keeps-no-clock.js must see it.",
+   "file": "src/js/food.js",
+   "find": "      if (!it || it.spoilDay == null || it.spoilDay >= 9999) return ''; // keeps: no clock",
+   "replace": "      if (!it) return '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-keeps-no-clock.js"
+    }
+   ]
   }
  ]
 }
