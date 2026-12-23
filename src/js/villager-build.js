@@ -79,6 +79,7 @@
       _feat[a.id] = {
         track: trackOf[a.id] || null,
         lane: a.lane || 'magic',
+        price: Number((a.metabolic || {}).daily) || 0,
         // build-around assembly only (buildarounds.js payoffs): the general
         // god-path lean is buildPathLean. Every magic ability carries a path
         // since the god-path redesign; counting them all here would double it.
@@ -331,7 +332,9 @@
         if (know <= 0) return 0; // you can't plan around what nobody told you about
         const owned = this._buildOwned(who).filter(h => h !== opts.without && h !== id);
         const ownedSet = new Set(owned);
-        let sc = 1;
+        // The card's daily food price, read like the rest of the card: 1 off
+        // for each 1000 kcal a day (extra_stomach's 2200 is a second mouth).
+        let sc = 1 - (f.price || 0) / 1000;
         if (f.role === 'payoff') sc += 1; else if (f.role === 'enabler') sc += 0.5;
         if (f.combatAction) sc += 1; // "It should be a fight." Fights decide runs
         // same track: a build that keeps to its lane

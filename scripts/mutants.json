@@ -19624,6 +19624,19 @@
      "cmd": "scripts/godpath/test-contest-place.js"
     }
    ]
+  },
+  {
+   "id": "magic-eats-nothing",
+   "area": "abilities",
+   "why": "A villager's magic is paid for in food each day, as the player's is. Leaving the price out of the meal makes every gift free; test-villager-magic.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      if (this.magicBody) need = this.magicBody(vid, need, away);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
   }
  ]
 }

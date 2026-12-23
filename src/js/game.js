@@ -34385,6 +34385,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const away = !!(v.away && v.away[vid]);
       let need = (person.kcalPerDay || 2000) * (0.7 + 0.3 * healthFactor);
       try { if (!away && this.hearthStretch) need = Math.round(need * this.hearthStretch()); } catch (e) {}
+      // HELD MAGIC EATS (villager-magic.js): the same daily price the
+      // player's body pays (metabolicDaily), in what this body needs.
+      if (this.magicBody) need = this.magicBody(vid, need, away);
       // THE POT (Steve 2026-12-15: "Everyone has to eat." ... "To varying
       // degree of selfishness depending on personality."): a villager who
       // shares by temperament and trusts Haven carries the day's catch home

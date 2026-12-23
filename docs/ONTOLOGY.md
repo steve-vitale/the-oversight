@@ -2625,6 +2625,19 @@ WHAT A VILLAGER KNOWS CHANGES WHAT THEY ALREADY DO (Steve 2026-12-22, verbatim: 
 
 **Consumes:** Game.data.knowledge, Game.data.abilities, Game.data.havenWork (mend.skill), state.village.npcSkills, npcSkillLv, npcSkillXp, workDays, sideDays, skillFelt, water, away, roster, knowledgeSkillsOf, knowTarget, npcKnowsSkill, npcLearnSkill, npcSeedSkills, vpOf, tallyCause, pairAffinity, playerAtHaven, say, tele, firstRef, displayName
 
+### villager-magic (`villager-magic.js`)
+HELD MAGIC, ONE READER (w6 2026-12-23, agent design; Steve, On parity: "when in doubt we treat them the same way"). What a person's held abilities and found synergies do to a number, asked the same way for the player and for a villager. The numbers are the cards' own (abilities.json, synergies.json modifiers), and the price is the card's own (metabolic.daily). Before this, only fights read a villager's magic: the food, water, body, road and fire cards did nothing in their hands.
+
+**Provides:** magicTarget(who, target, base) -> a number after the magic that person holds (the player: modTarget; a villager: their abilities and synergies), magicBy(who, target) -> the held abilities and synergies that move that number, magicDid(who, target, data) -> puts on record that a villager's cards changed something, magicBody(who, need) -> what a villager must eat today, with the price of their magic, magicPrice(who) -> kcal a day that person's magic eats (abilities.json metabolic.daily, every held ability, one rule)
+
+**Rules:**
+- one_reader: every use asks magicTarget; no ability is named in this file (code: magicTarget)
+- fuel_is_real: a villager eats for their magic every day, as the player does (code: magicPrice, magicBody)
+- no_dice: a chance on a card adds up in the cause tally (code: magicWork)
+- only_where_it_is: someone away from Haven changes nothing at Haven (code: atHome)
+
+**Consumes:** Game.data.abilities, Game.data.synergies, Game.data.plants, state.village.npcAbilities, npcSynergies, npcReserve, water, away, party, roster, state.weather, modTarget, metabolicDaily, tallyCause, villagerAbilityEffect, skillFelt, cisternRoomL, havenFoodNeed, vpOf
+
 ### villager-mapmem (`villager-mapmem.js`)
 Villager map memory + cross-node objectives. Villagers remember resource sites on other nodes (v1: corpses) and form haul objectives that carry past whatever node they're on — kills become the resources they are.
 
