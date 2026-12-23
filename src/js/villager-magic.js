@@ -11,6 +11,8 @@
 //   - magicLean(who, role) -> how far a gift tips someone toward a kind of food work
 //   - magicWater() -> {rain, cleaned}: rain caught and water cleaned at Haven's cistern this morning
 //   - magicBody(who, need, away) -> what a villager must eat today after their magic and its price
+//   - (magicWork reads travel.cost_mult; magicLoad reads carry.weight_mult)
+//   - magicLoad(who, load) -> how much a person brings home in one trip
 // consumes:
 //   - Game.data.abilities, Game.data.synergies, Game.data.plants
 //   - state.village.npcAbilities, npcSynergies, npcReserve, water, away, party, roster, state.weather
@@ -96,6 +98,8 @@
       const out = { mult: 1, gift: 0 };
       try {
         for (const t of (WORK[role] || [])) out.mult *= this.magicTarget(who, t, 1);
+        // A mile that costs less leaves more of the day for the work.
+        out.mult /= Math.max(0.1, this.magicTarget(who, 'travel.cost_mult', 1));
         if (role === 'gather') {
           // two handfuls of nuts, as the player finds them (game.js forage)
           const c = this.magicTarget(who, 'forage.gift_chance', 0);
@@ -113,7 +117,7 @@
         if (!magic || !(kcal > 0) || !(magic.mult > 1 || magic.gift > 0)) return;
         const added = Math.round(kcal - (kcal - magic.gift) / magic.mult);
         if (!(added > 0)) return;
-        const asked = (WORK[role] || []).concat(magic.gift > 0 ? ['forage.gift_chance'] : []);
+        const asked = (WORK[role] || []).concat(magic.gift > 0 ? ['forage.gift_chance'] : []).concat(['travel.cost_mult']);
         for (const t of asked) this.magicDid(who, t, { role, kcal: added });
         if (added < 400) return;
         const n = nameOf(this, who);
@@ -185,6 +189,8 @@
       if (r > hp) this.magicDid(who, 'healing.amount', { hp: r - hp });
       return r;
     },
+    // ---------- the road ----------
+    magicLoad(who, load) { return load / Math.max(0.1, this.magicTarget(who, 'carry.weight_mult', 1)); },
   };
   Object.assign(Game, methods);
 })();

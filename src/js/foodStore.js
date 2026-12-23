@@ -1039,7 +1039,9 @@
           } catch (e) { warn('take bait', e); }
         }
 
-        const share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
+        let share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
+        // A lighter back brings more of the carcass home (villager-magic.js).
+        if (role === 'hunt' && this.magicLoad) share = Math.min(1, this.magicLoad(vid, share));
         // WHAT ONE PERSON LANDS AND CARRIES (fish, w14 broken-build finding 1,
         // 2026-12-17): a fish costs the work of landing it by its size, and
         // what they carry home has a limit: a fisher's parts of work land

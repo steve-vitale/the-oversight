@@ -145,6 +145,8 @@
     'forage.yield', 'forage.gift_chance', 'hunt.find_chance', 'hunt.success', 'fishing.yield', 'luck.global', 'water.rain_catch', 'water.purify',
     // the body and healing
     'body.sun_kcal', 'body.cold_need', 'food.bank_mult', 'food.eat_target_mult', 'healing.amount',
+    // the road
+    'travel.cost_mult', 'carry.weight_mult',
   ];
   function npcVerbKnown(verb) {
     try { const GP = (globalThis.Scattering || {}).Godpath; return !!(GP && GP.VERBS && GP.VERBS[verb]); }

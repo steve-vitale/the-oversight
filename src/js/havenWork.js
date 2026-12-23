@@ -80,7 +80,8 @@
       let wf = 1;
       try { wf = this.seasonWaterFactor ? this.seasonWaterFactor() : 1; } catch (e) { console.warn('[havenWork] season water', e); }
       const e = typeof eff === 'number' && isFinite(eff) ? eff : 1;
-      return Math.max(2, Math.round(base * e * wf));
+      const load = base * e * wf;
+      return Math.max(2, Math.round(this.magicLoad ? this.magicLoad(vid, load) : load));
     },
     cisternRoomL() {
       const v = this.state.village || {};

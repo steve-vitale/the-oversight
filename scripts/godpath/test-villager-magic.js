@@ -94,6 +94,14 @@ const K = require('./lib'), T = K.reporter('villager-magic');
   hold(['the_touch']); did.length = 0;
   T.ok('the_touch closes more of the hurt', G.healerPatch(vid) === Math.round(patch * 1.3), JSON.stringify({ patch, now: G.healerPatch(vid) }));
   T.ok('...on record', did.some(x => x.id === 'the_touch' && x.d.hp > 0));
+
+  T.section('the road');
+  hold([]); const w0 = G.waterCarryL(vid, 1), s0 = G.magicLoad(vid, 0.6);
+  hold(['hollow_bones']);
+  T.ok('a lighter back brings more water home', G.waterCarryL(vid, 1) > w0, JSON.stringify([w0, G.waterCarryL(vid, 1)]));
+  T.ok('...and more of the carcass', s0 === 0.6 && G.magicLoad(vid, 0.6) > 0.8);
+  hold(['second_skin']);
+  T.ok('an easier mile leaves more of the day for the work', Math.abs(G.magicWork(vid, 'gather').mult - 1 / 0.85) < 1e-9);
   G.villagerAbilityEffect = effect;
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });

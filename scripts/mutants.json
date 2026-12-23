@@ -19663,6 +19663,19 @@
      "cmd": "scripts/godpath/test-villager-magic.js"
     }
    ]
+  },
+  {
+   "id": "magic-load-unread",
+   "area": "abilities",
+   "why": "A lighter back brings more home. The plain load leaves hollow_bones doing nothing on a water run; test-villager-magic.js must see it.",
+   "file": "src/js/havenWork.js",
+   "find": "this.magicLoad ? this.magicLoad(vid, load) : load",
+   "replace": "load",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
   }
  ]
 }
