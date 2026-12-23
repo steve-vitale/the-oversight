@@ -7,18 +7,12 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
-// --- seeded PRNG (PROOF-TEST RNG STABILITY lesson) ---
+// Shared kit (triage 2026-12-23): the game loads through sim-harness in
+// index.html order with its seeded RNG. The old hand-written src list
+// missed food.js (kcalCap), so gainAbilityXP threw before its levelUp
+// drama and section 3 failed for a reason that is not the game's.
+const { loadGame, setupGame, mulberry32 } = require('./sim-harness');
 const SEED = parseInt(process.env.SEED || process.argv[2] || '20261007', 10);
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-const realRandom = Math.random;
-Math.random = mulberry32(SEED);
 
 let pass = 0, fail = 0;
 function ok(name, cond, detail) {
@@ -30,7 +24,7 @@ function ok(name, cond, detail) {
 function fakeEl() {
   return {
     style: { setProperty() {} }, innerHTML: '',
-    classList: { add() {}, remove() {} },
+    classList: { add() {}, remove() {}, toggle() {} },
     appendChild() {}, remove() {},
     querySelector: () => null,
     querySelectorAll: () => [],
@@ -49,32 +43,30 @@ global.document = {
 };
 global.getComputedStyle = () => ({ position: 'static' });
 global.requestAnimationFrame = (fn) => setTimeout(fn, 0);
-global.fetch = (f) => Promise.resolve({
-  json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))),
-});
 
-// --- load production scripts ---
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/text.js', 'src/js/game.js', 'src/js/ledger.js', 'src/js/drama.js',
-].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
-const Game = globalThis.Scattering.Game;
-const Drama = globalThis.Scattering.Drama;
+let Game, Drama;
+const dramaCalls = [];
+const callsOf = (kind) => dramaCalls.filter(c => c.kind === kind);
+const clearCalls = () => { dramaCalls.length = 0; };
+const methodSpies = {};
 
-console.log('== drama-transitions C2 proof, seed ' + SEED + ' ==');
+async function main() {
+  // The harness skips DOM-only drama.js; this proof needs the real one,
+  // so it is eval'd after the game loads (Game.drama reads
+  // Scattering.Drama at call time).
+  ({ Game } = await loadGame({ seed: SEED, narration: true }));
+  eval(fs.readFileSync(path.join(ROOT, 'src/js/drama.js'), 'utf8'));
+  Drama = globalThis.Scattering.Drama;
+  console.log('== drama-transitions C2 proof, seed ' + SEED + ' ==');
 
 // --- record Game.drama calls AND Drama method invocations ---
-const dramaCalls = [];
 const origDrama = Game.drama;
 Game.drama = function (kind, ...args) {
   dramaCalls.push({ kind, args });
   return origDrama.call(this, kind, ...args);
 };
-const callsOf = (kind) => dramaCalls.filter(c => c.kind === kind);
-const clearCalls = () => { dramaCalls.length = 0; };
 
 // spy on the 6 Drama methods to prove dispatch + integration injection
-const methodSpies = {};
 ['playerDeath', 'newLife', 'abilityLevelUp', 'synergyShimmer', 'villageDeath'].forEach(m => {
   methodSpies[m] = { calls: [] };
   const orig = Drama[m];
@@ -85,11 +77,7 @@ const methodSpies = {};
   };
 });
 
-async function main() {
-  await Game.init();
-  Game.genRoster('Columbus, Ohio');
-  Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
-  Game.depart();
+  await setupGame(Game, 'Columbus, Ohio');
   const s = Game.state.scholar;
   s.mx = 4; s.my = 4;
 
@@ -189,13 +177,8 @@ async function main() {
 
   // === 7. PLAYER DEATH (ledger): full mantle flow fires playerDeath + newLife ===
   clearCalls();
-  // progState / npcIds live in modules not loaded in this harness — stub them
-  if (typeof Game.progState !== 'function') Game.progState = () => ({});
-  if (typeof Game.endingFrame !== 'function') Game.endingFrame = () => 'unwritten';
-  if (typeof Game.npcIds !== 'function') {
-    const vids = (Game.data.villagers || []).filter(v => v.id !== Game.villagerId).slice(0, 3).map(v => v.id);
-    Game.npcIds = () => vids;
-  }
+  ok('full game loaded (progState, endingFrame, npcIds are real)',
+    ['progState', 'endingFrame', 'npcIds'].every(k => typeof Game[k] === 'function'));
   Object.values(methodSpies).forEach(sp => sp.calls.length = 0);
   Game.state.systemArrived = true;
   // ensure candidates exist for the successor
