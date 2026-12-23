@@ -35,7 +35,7 @@
 //   - no_free_steps: moving inside a place with an animal on it walks real microMove steps it answers (journeys.js areaPrepare, ledger C1 field-depth)
 //   - wind_from_engine_numbers: the wind multiplies the animal's notice rate by the engine's own approach factors (1.25 closing, 0.85 drifting); fallback until a calibration sets it (evidence/2026-12-16/field-depth)
 // consumes:
-//   - Game.stalkAnimal, microMove, animalTurn, monsterTurn, villagerTurn, tickAction, huntAnimal, encStrikeReact, encAnimalDef, encAnimalLabel, encAnimalKnown, encAnimalCue, encWaterPrey, encWaterCell, encWeaponMethod, encMethodToolReady, encPreyPhaseBadge, equippedWeapon, equip, unequip, fish, setNet, setTrap, craft, hasItem, fishKnown, cellInteract, examineCell, cleanCarcass, hasCuttingTool, stashClock, packWeight, packCapacity, plantKnown, plantCalledName, treeName, cellScorched, genDetail, cellProps, findPath, areaPrepare, standoffRead, abilityLevel, hasAbility
+//   - Game.stalkAnimal, microMove, animalTurn, monsterTurn, villagerTurn, tickAction, huntAnimal, encStrikeReact, encAnimalDef, encAnimalLabel, encAnimalKnown, encAnimalCue, encWaterPrey, encWaterCell, encWeaponMethod, encHuntWeapon, encMethodToolReady, encPreyPhaseBadge, equippedWeapon, equip, unequip, fish, setNet, setTrap, craft, hasItem, fishKnown, cellInteract, examineCell, cleanCarcass, hasCuttingTool, stashClock, packWeight, packCapacity, plantKnown, plantCalledName, treeName, cellScorched, genDetail, cellProps, findPath, areaPrepare, standoffRead, abilityLevel, hasAbility
 (function () {
   'use strict';
   const S = globalThis.Scattering;
@@ -110,10 +110,13 @@
     const c = d[y] && d[y][x];
     return !!c && !G.cellProps(c).blocks;
   }
-  function reach() { try { return (G.equippedWeapon().range) || 1; } catch (e) { return 1; } }
+  // The hunt's weapon (encounters.js encHuntWeapon): a ranged weapon with
+  // no ammo hunts as the hands, and hw().dry names it.
+  function hw() { return G.encHuntWeapon ? G.encHuntWeapon() : G.equippedWeapon(); }
+  function reach() { try { return (hw().range) || 1; } catch (e) { return 1; } }
   function weaponWord() {
     try {
-      const w = G.equippedWeapon();
+      const w = hw();
       if (!w || w.unarmed) return 'your hands';
       return 'your ' + String(w.name || 'weapon').replace(/^your\s+/i, '').toLowerCase();
     } catch (e) { return 'your hands'; }
@@ -289,7 +292,14 @@
       const beh = (G.encAnimalDef(a.id) || {}).behavior || '';
       if (beh !== 'bedding') return null; // you cannot hit what you cannot see
     }
-    if (r.dist > r.reach) return null;
+    if (r.dist > r.reach) {
+      // No ammo, no shot (w11 2026-12-22): where the empty sling or bow
+      // would reach, the shot is shown blocked, saying why.
+      let dry = null;
+      try { dry = hw().dry; } catch (e) { warn('dry', e); }
+      if (dry && r.dist <= (dry.range || 1)) return { id: 'strike:dry', label: 'Loose at it', promise: 'No ' + dry.ammo + ' for it.', ok: false };
+      return null;
+    }
     const method = G.encWeaponMethod ? G.encWeaponMethod() : 'hands';
     const verb = method === 'bow' ? 'Loose at it' : method === 'spear' ? 'Spear it' : /hands/.test(r.weapon) ? 'Grab it' : 'Strike at it';
     const def = G.encAnimalDef(a.id) || {};
@@ -360,7 +370,7 @@
     // that bare hands cannot take at all, or an animal known to be taken by
     // hand, where the weapon adds its bonus. Never a spear or bow (above).
     try {
-      const cur = G.equippedWeapon ? G.equippedWeapon() : null;
+      const cur = hw();
       const big = (def.calories || 0) >= 10000;
       if (cur && cur.unarmed && (big || (r.known && (def.method || []).includes('hands')))) {
         let best = null;
