@@ -335,10 +335,17 @@ const K = require("./lib"),
   );
 
   fresh();
+  // RE-PIN (agent/w10-hands 2026-12-22): the bearer's patch now counts
+  // steady hands by the villager healer's rule (villager-learning.js
+  // healerHands, Steve: "when in doubt we treat them the same way"). This
+  // fixture's electrician starts with steady_hands L1 (x1.25), so the
+  // patch is 31, not the old flat 25: 20 + 31. Bisect: 8b82390718 gives 45,
+  // the hands commit 51; nothing else in the claim moved.
+  const bearerPatch = Math.round(25 * G.healerHands(me));
   G.villagerHealCheck(id, "Patient");
   T.ok(
     "actual predeparture patching credits the critical-health rescue",
-    v.health[id] === 45 && v.godpathCareWatch?.[me]?.[0]?.via === "heal_check",
+    bearerPatch === 31 && v.health[id] === 20 + bearerPatch && v.godpathCareWatch?.[me]?.[0]?.via === "heal_check",
   );
   fresh(false);
   G.getPerson(other).formerOccupation = "Doctor";

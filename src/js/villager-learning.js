@@ -4,7 +4,7 @@
 // provides:
 //   - npcSkillLevel(vid, sid) -> 0..3: the villager's level in a knowledge skill (0 = unknown)
 //   - npcSkillUse(vid, sid, n) -> true when a day's use of a known skill deepened it (player thresholds 6 / 12)
-//   - npcLaneTarget(vid, target, base) -> a target resolved through the skill-lane abilities a villager's skills carry, at the skill's level
+//   - npcLaneTarget(vid, target, base) -> a target resolved through the skill-lane abilities a villager's skills carry, at the skill's level (the bearer: the Codex skills, same rule)
 //   - skillFelt(key, line) -> true when the one felt line was said (one a day, never the same key two days running, only with the player at Haven)
 //   - villagerKnowsSnare(vid) -> true when the villager knows the snare (knowsSnare or snare_wire: one knowledge)
 //   - syncSnareSkill(vid?) -> keeps knowsSnare and snare_wire the same knowledge (idempotent)
@@ -12,7 +12,7 @@
 //   - trapCatchChance(vid) -> the trap line's catch chance from the trapper's snare level (hunt.trap_catch, base 0.4)
 //   - havenMendMult(vid) -> how much more a mender's day mends, from mending and cordage
 //   - hearthBoiler() -> {vid, perLog}: the best boiler at Haven and the litres one log boils
-//   - healerHands(vid) -> the camp healer's patching factor from steady hands
+//   - healerHands(vid) -> the camp healer's patching factor from steady hands (villager or bearer, the same rule)
 //   - villagerCraftSucceeds(vid, recipeId, level) -> boolean: a bench craft from recipe level, hands and practice (cause tally)
 //   - noteWorkedTask(vid, task) -> records a day's work for side-by-side days and need
 //   - skillNeedFor(vid, sid) -> 0..1: the learner's work uses the skill, or Haven lacks it
@@ -93,7 +93,11 @@
     // player's (modifiers.js scaledValue).
     npcLaneTarget(vid, target, base) {
       try {
-        const sk = (((this.state.village || {}).npcSkills) || {})[vid] || [];
+        // The player by the same rule (Steve, On parity: "when in doubt we
+        // treat them the same way"): the skills in the Codex at their levels.
+        const sk = (this._knowIsPlayer && this._knowIsPlayer(vid))
+          ? Object.keys(((this.state.codex || {}).skills) || {}).filter(k => ((((this.state.codex || {}).skills || {})[k] || {}).level || 0) >= 1)
+          : ((((this.state.village || {}).npcSkills) || {})[vid] || []);
         if (!sk.length) return base;
         const mods = [];
         const seen = new Set();
@@ -210,13 +214,22 @@
     },
 
     // ---------- A4. steady hands ----------
+    // The healer's hands, the bearer's too: the steady-hands skill at its
+    // level, the same rule for both (only the skill lane, never a relic, so
+    // nothing the bearer carries is counted twice or counted for one side).
     healerHands(vid) {
-      try { return (vid && vid !== this.villagerId) ? this.npcLaneTarget(vid, 'craft.success', 1) : 1; }
+      try { return vid ? this.npcLaneTarget(vid, 'craft.success', 1) : 1; }
       catch (e) { warn('healerHands', e); return 1; }
     },
+
     healerPatch(vid) {
       const h = this.healerHands(vid);
-      if (h > 1) this.npcSkillUse(vid, 'steady_hands', 1);
+      if (h > 1) {
+        // the use deepens the skill: a villager's by npcSkillUse, the bearer's by the lane XP (game.js gainSkillLaneXP)
+        if (this._knowIsPlayer && this._knowIsPlayer(vid)) { try { if (this.gainSkillLaneXP) this.gainSkillLaneXP('steady_hands', 1); } catch (e) { warn('bearer hands xp', e); } }
+        else this.npcSkillUse(vid, 'steady_hands', 1);
+      }
+
       return Math.round(PATCH * h);
     },
 
