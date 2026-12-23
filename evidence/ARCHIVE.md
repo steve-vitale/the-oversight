@@ -32,3 +32,12 @@ and commit a README plus a gzipped summary. `scripts/test-evidence-size.js`
 (quick) rejects a raw file over 256 KB, a gzip over 8 MB, and more than 10 MB of
 raw files in one `evidence/<date>/<topic>/` folder. Files committed before the
 rule are listed in `scripts/evidence-size-allow.txt`; that list only shrinks.
+
+## Live-merge raw files gzipped in place (2026-12-23)
+
+The merge of origin/master d130889423 brought in raw per-seed sim output over
+the size limit (about 3 GB). Each oversized file, and every raw file in
+sim-feastgate-a-corpus, sim-feasttiming-a-corpus and sim-feastverb-a-corpus,
+was gzipped in place: same folder, same name plus `.gz`, contents checked
+identical after unpacking. An analysis script that reads one needs it
+unpacked first (`gunzip -k <file>.gz`).
