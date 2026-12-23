@@ -17226,6 +17226,32 @@
      "cmd": "scripts/test-playloop-hand-swap.js"
     }
    ]
+  },
+  {
+   "id": "instruments-playloop-standing-ask-held",
+   "area": "instruments",
+   "why": "w6 2026-12-22 (held asks rechecked against w11's real card): the task a person already does (\"Doing it each day\") is a met ask, not a held one",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (opt && opt.now && process.env.PL_ASK_STANDING_HELD !== '1') { bump(ctx, 'plAskStanding'); return { ok: true, standing: true }; }\n",
+   "replace": "\n",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-held-card.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-held-card-pressed",
+   "area": "instruments",
+   "why": "w6 2026-12-22: a yard ask the real card draws blocked under a muster is not pressed",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (opt && opt.ok === false) {",
+   "replace": "      if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-held-card.js"
+    }
+   ]
   }
  ]
 }

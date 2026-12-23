@@ -1282,6 +1282,11 @@ function askThroughCard(Game, P, ctx) {
       // since the hold lifts when the monster moves off and the card reads
       // open again (plAskHeld).
       const opt = ask && (ask.opts || []).find(o => o && String(o.id) === String(task));
+      // The task they already do (w13 r4, havenLife.js "Doing it each day",
+      // now: true) is a state, not a press: the ask is already met, so it is
+      // not pressed, not counted held, and the staffing moves on (w6 r6,
+      // against w11's real card).
+      if (opt && opt.now && process.env.PL_ASK_STANDING_HELD !== '1') { bump(ctx, 'plAskStanding'); return { ok: true, standing: true }; }
       if (opt && opt.ok === false) { bump(ctx, 'plAskHeld'); return { ok: false, held: true, why: opt.why }; }
       const k = vid + ':' + task;
       if (k in no && no[k] === trustOf(vid)) { bump(ctx, 'plAskRefusedSkip'); return { ok: false, refused: true }; }
