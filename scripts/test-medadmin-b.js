@@ -32,8 +32,8 @@ const ok = (c, m) => { assert(c, m); n++; };
   ok(roster.length >= 8, 'village present');
   ok(typeof Game.medAdminPass === 'function' && typeof Game.medAdminOn === 'function',
     'medAdmin functions present (old code fails here)');
-  const medic = roster.find(id => Game.isMedicDutyEligible(id) &&
-    !['triage', 'herbal_remedy', 'field_medicine'].some(a => Game.npcHasAbility(id, a)));
+  // d4c5237311 changed the seed's roster draw; name the medic if it has none.
+  const medic = require('./lib/med-fixture').occupationMedic(Game, roster);
   ok(medic, 'occupation medic without healing ability present (seed 11)');
   const patient = roster.find(id => id !== medic);
   const patient2 = roster.find(id => id !== medic && id !== patient);

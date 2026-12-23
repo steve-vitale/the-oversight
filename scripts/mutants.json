@@ -18870,6 +18870,67 @@
      "cmd": "scripts/test-healhands-b.js"
     }
    ]
+  },
+  {
+   "id": "medadmin-pass-idle",
+   "area": "care",
+   "why": "the administration pass never gives a dose (live MEDADMIN)",
+   "file": "src/js/game.js",
+   "find": "if (!this.medAdminOn()) return 0;",
+   "replace": "return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-medadmin-b.js"
+    },
+    {
+     "cmd": "scripts/test-medadminconfirm-b.js"
+    }
+   ]
+  },
+  {
+   "id": "meddepart-tier-flat",
+   "area": "care",
+   "why": "medic-eligible or heal-goal searchers lose their high commitment (live MEDDEPART)",
+   "file": "src/js/villager-objectives.js",
+   "find": "try { if (goal === 'heal' || (this.isMedicDutyEligible && this.isMedicDutyEligible(vid))) return 'high'; } catch (e) {}",
+   "replace": "try { if (false) return 'high'; } catch (e) {}",
+   "checks": [
+    {
+     "cmd": "scripts/test-meddepart-b.js"
+    }
+   ]
+  },
+  {
+   "id": "duty-pharmacy-blind",
+   "area": "care",
+   "why": "the duty tender cannot find pharmacy medicine (the administration channel medbehind pins)",
+   "file": "src/js/game.js",
+   "find": "const entry = meds.find(m => m && m.medType === k.kind && (m.doses || 0) > 0);",
+   "replace": "const entry = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-medbehind-b.js"
+    }
+   ]
+  },
+  {
+   "id": "medsupply-never-offers",
+   "area": "care",
+   "why": "no one is ever offered the medicine search (live MEDSUPPLY)",
+   "file": "src/js/villager-objectives.js",
+   "find": "medSupplyCandidate(vid, hx, hy, maxD, goal) {",
+   "replace": "medSupplyCandidate(vid, hx, hy, maxD, goal) { return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-medsupply-b.js"
+    },
+    {
+     "cmd": "scripts/test-meddedup-b.js"
+    },
+    {
+     "cmd": "scripts/test-meddepart-b.js"
+    }
+   ]
   }
  ]
 }

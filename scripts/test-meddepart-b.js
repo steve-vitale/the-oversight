@@ -27,9 +27,6 @@ const ok = (c, m) => { assert(c, m); n++; };
     'medDepart lever present (absent on old master: proof fails there)');
   const roster = (v.roster || []).filter(id => id !== Game.villagerId);
   ok(roster.length >= 8, 'village present (average encounter, not solo)');
-  const medic = roster.find(id => Game.isMedicDutyEligible(id) &&
-    !['triage', 'herbal_remedy', 'field_medicine'].some(a => Game.npcHasAbility(id, a)));
-  ok(medic, 'duty tender present (occupation medic, no healing ability)');
   let ruin = null;
   for (let y = 0; y < 9 && !ruin; y++) for (let x = 0; x < 9; x++) {
     const t = Game.tileAt(x, y);
@@ -37,8 +34,18 @@ const ok = (c, m) => { assert(c, m); n++; };
   }
   ok(ruin, 'home ruin exists');
   const dist = Math.max(Math.abs(ruin.x - hx), Math.abs(ruin.y - hy));
-  const high = roster.find(id => id !== medic && Game.npcMaxDist(id) >= dist &&
-    Game.medDepartTier(id) === 'high');
+  // d4c5237311 changed the seed's roster draw; name the tender if it has
+  // none. The duty-block leg sends the tender searching, so they range.
+  const MF = require('./lib/med-fixture'), nh = MF.noHealAbility(Game);
+  const medic = MF.stagePerson(Game, roster,
+    id => Game.isMedicDutyEligible(id) && nh(id) && Game.npcMaxDist(id) >= dist,
+    id => !Game.isMedicDutyEligible(id) && nh(id) && Game.npcMaxDist(id) >= dist, 'paramedic');
+  ok(medic, 'duty tender present (occupation medic, no healing ability, ranging)');
+  // d4c5237311 changed the seed's roster draw; name a medic-eligible
+  // ranger (a nurse) if it has none, leaving the other rangers low.
+  const high = MF.stagePerson(Game, roster,
+    id => id !== medic && Game.npcMaxDist(id) >= dist && Game.medDepartTier(id) === 'high',
+    id => id !== medic && Game.npcMaxDist(id) >= dist && Game.medDepartTier(id) === 'low', 'nurse');
   const low = roster.find(id => id !== medic && id !== high && Game.npcMaxDist(id) >= dist &&
     Game.medDepartTier(id) === 'low');
   ok(high, 'high-commitment searcher present (heal/medic-eligible, ranging)');
@@ -209,8 +216,10 @@ const ok = (c, m) => { assert(c, m); n++; };
   const oComp = pickFor(low, 'gather');
   setDanger(low, 'ask');
   // everyone else unavailable except one companion who sat out hurt
-  const companion = roster.find(id => id !== medic && id !== high && id !== low && id !== patient &&
-    Game.npcMaxDist(id) >= dist && Game.npcGoal(id) !== 'alone');
+  // d4c5237311 changed seed 19's roster draw (three rangers, not four);
+  // name the companion's range if no free ranger is left.
+  const freeHand = id => id !== medic && id !== high && id !== low && id !== patient && Game.npcGoal(id) !== 'alone';
+  const companion = MF.stageRanger(Game, roster, id => freeHand(id) && Game.npcMaxDist(id) >= dist, freeHand, dist);
   ok(companion, 'companion candidate present');
   for (const id of roster) {
     if (id === low || id === companion || id === patient || id === medic) continue;
