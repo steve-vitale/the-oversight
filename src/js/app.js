@@ -18552,7 +18552,7 @@
       wieldBtns = wc.map(c => {
         const lbl = c.key === 'hands' ? 'Fists' : (c.from === 'pack' ? 'Draw ' : 'Switch to ') + String(c.name).toLowerCase();
         const why = c.key === 'hands' ? 'Put the weapon down and fight with your hands' : (c.ready ? (c.from === 'pack' ? 'From your pack: it goes on, your old one goes in' : 'Worn: swap it into your hand') : `No ${c.ammo || 'ammo'} for it`);
-        return `<button class="self-btn"${c === promote ? ' id="c-swap"' : ''} data-wield="${esc(c.key)}" title="${esc(why + ' · free, costs no move or action')}">⇄ ${esc(lbl)}</button>`;
+        return `<button class="self-btn"${c === promote ? ' id="c-swap"' : ''}${c.ready ? '' : ' disabled'} data-wield="${esc(c.key)}" title="${esc(why + ' · free, costs no move or action')}">⇄ ${esc(lbl)}</button>`;
       }).join('');
     } catch (e) { console.warn('[weapon] choices', e); }
     const canScream = Game.hasAbility('scream_cheese') && Game.state.scholar.screamDay !== Game.state.scholar.day;

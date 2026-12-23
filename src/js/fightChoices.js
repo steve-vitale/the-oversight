@@ -404,7 +404,8 @@
       for (const c of (G.weaponChoices ? G.weaponChoices() : [])) {
         if (c.held) continue;
         const lbl = c.key === 'hands' ? 'Fists' : (c.from === 'pack' ? 'Draw the ' : 'Switch to the ') + String(c.name).toLowerCase();
-        out.push({ id: 'free:swap:' + c.key, group: 'free', label: lbl, promise: c.ready ? 'Free: costs no step and no action.' : `No ${c.ammo || 'ammo'} for it.`, risky: false });
+        // No ammo: shown, saying why, and not pressable (tbSwapWeapon refuses it).
+        out.push(Object.assign({ id: 'free:swap:' + c.key, group: 'free', label: lbl, promise: c.ready ? 'Free: costs no step and no action.' : `No ${c.ammo || 'ammo'} for it.`, risky: false }, c.ready ? {} : { ok: false }));
       }
     } catch (e) { warn('swap', e); }
     if (p.acted) return out;
@@ -748,6 +749,7 @@
     if (!G.tbIsPlayerTurn()) return { ok: false, why: 'Not your turn.' };
     const c = choices().choices.find(x => x.id === id);
     if (!c) return { ok: false, why: 'That choice is not open now.' };
+    if (c.ok === false) return { ok: false, why: c.promise, choice: c };
     const { p } = R;
     const parts = id.split(':');
     try {

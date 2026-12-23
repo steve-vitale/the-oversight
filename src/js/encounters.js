@@ -6,6 +6,7 @@
 //   - encHabitKnown(id): its habit is known: by name, or read from its sign (Read Sign records it, codex.animalHabits; sense review 2026-12-17 #14)
 //   - encAnimalLevel(id)     (codex depth 0-4; deep vectors gate on it)
 //   - encWeaponMethod()      (bow > spear > hands — spear is a real method)
+//   - encHuntWeapon()        (the weapon a hunt really uses: a ranged weapon with no ammo is hands, .dry names it)
 //   - encDescribeAnimal(adef)
 //   - encIdentifyAnimal(id)
 //   - encDescribeMonster(mdef)
@@ -864,9 +865,22 @@
   // SPEAR LADDER (Steve 2026-10-09, bear rework): bow > spear > knife/hands.
   // A spear is a real hunting weapon with reach — the method system can now
   // tell it apart from a knife. Knives and bare hands stay 'hands'.
+  // DRY SHOT (w11 2026-12-22): a sling with no stones, a bow with no
+  // arrows, cannot shoot. The hunt uses what the person can really do: the
+  // hand reads melee before ranged (equippedWeapon), so a ranged weapon in
+  // hand means no blade is worn, and the fallback is the hands. .dry is the
+  // weapon that could not shoot, for the card's "No stone for it.".
+  G.encHuntWeapon = function () {
+    var w = null;
+    try { w = this.equippedWeapon(); } catch (e) { console.warn('[hunt] weapon', e); }
+    if (w && !w.unarmed && w.ammo && this.ammoCount && this.ammoCount(w.ammo) < 1) {
+      return { name: 'your hands', bonus: 0, type: 'melee', range: 1, ammo: null, unarmed: true, itemId: null, item: null, def: null, dry: w };
+    }
+    return w;
+  };
   G.encWeaponMethod = function () {
     var w = null;
-    try { w = this.equippedWeapon(); } catch (e) {}
+    try { w = this.encHuntWeapon(); } catch (e) { console.warn('[hunt] method', e); }
     if (!w || w.unarmed) return 'hands';
     if (w.type === 'ranged' || (w.range || 1) >= 3) return 'bow';
     var wname = '';
@@ -2298,13 +2312,17 @@
     var px = (s.mx == null ? 4 : s.mx), py = (s.my == null ? 4 : s.my);
     var dist = Math.max(Math.abs(a.mx - px), Math.abs(a.my - py));
     var w = null;
-    try { w = this.equippedWeapon(); } catch (e) {}
+    try { w = this.encHuntWeapon(); } catch (e) { console.warn('[hunt] strike weapon', e); }
     var range = (w && w.range) || 1;
     // WEAPON NAME HYGIENE: the unarmed fallback is literally called "your
     // hands" — composing it after "your" doubles the word ("your your hands").
     // Strip a leading "your " so every composition reads clean.
     var wname = (w && w.name) || 'hands';
     wname = String(wname).replace(/^your\s+/i, '');
+    if (dist > range && w && w.dry && dist <= (w.dry.range || 1)) {
+      this.feedback('No ' + w.dry.ammo + ' for your ' + String(w.dry.name || 'weapon').toLowerCase() + '.');
+      return null;
+    }
     if (dist > range) {
       this.feedback('Too far. Get closer' + (range > 1 ? ' (your ' + wname + ' reaches ' + range + ')' : '') + '.');
       return null;
@@ -2337,7 +2355,7 @@
     // (see G.encHuntXPBonus / G.encHuntPracticed above).
     var practiceBonus = this.encHuntXPBonus(villager);
     var wbonus = 0;
-    try { wbonus = this.weaponBonus() / 100; } catch (e) {}
+    try { wbonus = (w && w.dry) ? 0 : this.weaponBonus() / 100; } catch (e) {}
     var trackLvl = 0;
     try { trackLvl = this.abilityLevel ? this.abilityLevel('tracker') : 0; } catch (e) {}
     var trackBonus = trackLvl >= 2 ? 0.5 : trackLvl >= 1 ? 0.3 : 0;
@@ -2579,7 +2597,7 @@
       // charred remains, no hide/bones. You can't hunt with a searcaster.
       var charsMeat = false;
       try {
-        var wdef = this.equippedWeapon().def;
+        var wdef = this.encHuntWeapon().def;
         charsMeat = !!(wdef && wdef.weapon && wdef.weapon.charsMeat);
       } catch (e) {}
       // UNIFIED TRACKS (2026-10-14): a kill is a hunt deed — field, like a villager's.

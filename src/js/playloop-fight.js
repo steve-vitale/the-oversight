@@ -12,6 +12,7 @@
 //   - Scattering.PlayLoopFight.takes(g, ui) -> true when this screen draws the live fight (Game.fightInPlace: its family has passed strategy parity, not at Haven; not the classic or developer grid view)
 //   - Scattering.PlayLoopFight.render(root, st, PL): draws the fight into root
 //   - Scattering.PlayLoopFight.families: the monster families drawn here (Game.fightFamilies; scripts/fight-parity.js)
+//   - Scattering.PlayLoopFight.choiceBtn(choice) -> html: one fight choice's row (ok false: drawn disabled)
 // rules:
 //   - one_screen: the scene, the tell, the last line and the choices stay on one phone screen; "More choices" swaps the list, it never scrolls the screen (PHONE-FRAME)
 //   - real_engine: every button runs Game.fightChoose, which runs the engine's own verbs (tbPlayerMove, tbPlayerStrike, signature verbs, useAbility)
@@ -90,8 +91,10 @@
     const cls = ['pl-choice'];
     if (c.risky) cls.push('risky');
     if (c.group === 'escape') cls.push('pl-fc-run');
+    const off = c.ok === false; // not pressable (a weapon with no ammo): drawn blocked
+    if (off) cls.push('dim');
     const small = c.promise ? `<small>${esc(c.promise)}</small>` : '';
-    return `<button type="button" class="${cls.join(' ')}" data-pl-fc="${esc(c.id)}"><span>${esc(c.label)}${c.cost ? ` · ${esc(c.cost)}` : ''}</span>${small}</button>`;
+    return `<button type="button" class="${cls.join(' ')}" data-pl-fc="${esc(c.id)}"${off ? ' disabled' : ''}><span>${esc(c.label)}${c.cost ? ` · ${esc(c.cost)}` : ''}</span>${small}</button>`;
   }
 
   // One screen: the moves that matter now, the act, the end, and running.
@@ -211,5 +214,5 @@
     document.head.appendChild(css);
   }
 
-  S.PlayLoopFight = { takes, render, get families() { return (G() && G().fightFamilies) || []; } };
+  S.PlayLoopFight = { takes, render, choiceBtn, get families() { return (G() && G().fightFamilies) || []; } };
 })();
