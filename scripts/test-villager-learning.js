@@ -56,6 +56,30 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
   // The data's levels add up (L2 +0.2 and L3 +0.4), as they do for the player: 1.0, held at the 0.95 cap.
   check('snare level 3 catches at the 0.95 cap (+0.2 and +0.4, the player\'s own sum)', near(G.trapCatchChance(a), 0.95), G.trapCatchChance(a));
 
+  // 2b. the work-food hunt (foodStore.js takeGameNear): wire along the runs
+  strip(d, 'snare_wire'); G.vpOf(d).knowsSnare = false;
+  check('control: a hunter who does not know the snare takes the plain hunt', G.huntSnareMult(d) === 1);
+  give(d, 'snare_wire');
+  check('a hunter who knows the snare takes 10% more (level 1)', near(G.huntSnareMult(d), 1.1), G.huntSnareMult(d));
+  give(d, 'snare_wire', 2);
+  check('level 2: 20% more', near(G.huntSnareMult(d), 1.2), G.huntSnareMult(d));
+  {
+    const vp = G.getPerson(d) || {};
+    const tiles = [];
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && t.type !== 'haven') tiles.push([x, y, t]); }
+    const snapW = JSON.stringify(tiles.map(([x, y, t]) => t.wildlife || null));
+    const rabbit = (G.data.animals || []).find(an => an.difficulty !== 'hard' && an.difficulty !== 'medium' && an.calories > 0 && !(an.waterAffinity === 'in'));
+    const [cx, cy] = [tiles[0][0], tiles[0][1]];
+    const fill = () => { const w = JSON.parse(snapW); tiles.forEach(([x, y, t], i) => { t.wildlife = w[i]; }); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = G.tileAt(cx + dx, cy + dy); if (t && t.type !== 'haven') t.wildlife = { [rabbit.id]: 50 }; } };
+    fill(); strip(d, 'snare_wire'); G.vpOf(d).knowsSnare = false;
+    const plain = G.takeGameNear(d, cx, cy, 'hunt', 8, 0, 1);
+    fill(); give(d, 'snare_wire', 3);
+    const wired = G.takeGameNear(d, cx, cy, 'hunt', 8, 0, 1);
+    fill();
+    check('the same hunt with the snare at level 3 brings more small game home', wired.takes > plain.takes && wired.bySnare > 0, `${wired.takes} vs ${plain.takes}`);
+    void vp;
+  }
+
   // 3. depth by use
   strip(c, 'mending'); give(c, 'mending');
   const d0 = s.day;

@@ -8,6 +8,7 @@
 //   - skillFelt(key, line) -> true when the one felt line was said (one a day, never the same key two days running, only with the player at Haven)
 //   - villagerKnowsSnare(vid) -> true when the villager knows the snare (knowsSnare or snare_wire: one knowledge)
 //   - syncSnareSkill(vid?) -> keeps knowsSnare and snare_wire the same knowledge (idempotent)
+//   - huntSnareMult(vid) -> the work-food hunt's take with wire along the runs (1 without the snare; 1.1 / 1.2 / 1.375 by level)
 //   - trapCatchChance(vid) -> the trap line's catch chance from the trapper's snare level (hunt.trap_catch, base 0.4)
 //   - havenMendMult(vid) -> how much more a mender's day mends, from mending and cordage
 //   - hearthBoiler() -> {vid, perLog}: the best boiler at Haven and the litres one log boils
@@ -21,7 +22,7 @@
 //   - state.village.npcSkills, npcSkillLv, npcSkillXp, workDays, sideDays, skillFelt, water, away, roster
 //   - knowledgeSkillsOf, knowTarget, npcKnowsSkill, npcLearnSkill, npcSeedSkills, vpOf, tallyCause, pairAffinity, playerAtHaven, say, tele, firstRef, displayName
 // rules:
-//   - port_not_invent: every effect sits on work a villager already does: the trap line, Haven's mending, the hearth's boiling, the bench craft, the healer's patch, the road with you (code: trapCatchChance, havenMendMult, hearthBoiler, villagerCraftSucceeds, healerHands, party.js monsterComing)
+//   - port_not_invent: every effect sits on work a villager already does: the hunt and the trap line, Haven's mending, the hearth's boiling, the bench craft, the healer's patch, the road with you (code: huntSnareMult, trapCatchChance, havenMendMult, hearthBoiler, villagerCraftSucceeds, healerHands, party.js monsterComing)
 //   - same_xp: a villager's skill deepens by use on the player's gainSkillLaneXP thresholds (6 to L2, 12 to L3), one use a skill a day (code: npcSkillUse)
 //   - one_snare_knowledge: knowsSnare and snare_wire are kept the same knowledge both ways (code: syncSnareSkill, npcLearnSkill wrap)
 //   - no_dice: lessons and bench crafts come from the cause tally; nothing here draws a random number (code: lessonPull, villagerCraftSucceeds)
@@ -161,7 +162,19 @@
       } catch (e) { warn('syncSnareSkill', e); }
       return n;
     },
+    // huntSnareMult: the work-food hunt (foodStore.js takeGameNear) with
+    // wire along the runs: 1.1 at snare level 1, 1.2 at 2, 1.375 at 3
+    // (half the catch chance over 0.2). Not knowing it: 1.
+    huntSnareMult(vid) {
+      try {
+        if (!this.villagerKnowsSnare(vid)) return 1;
+        this.syncSnareSkill(vid);
+        this.npcSkillUse(vid, 'snare_wire', 1);
+        return 1 + (this.trapCatchChance(vid) - 0.2) * 0.5;
+      } catch (e) { warn('huntSnareMult', e); return 1; }
+    },
     trapCatchChance(vid) {
+
       try { return Math.min(0.95, this.knowTarget('hunt.trap_catch', 0.4, vid)); }
       catch (e) { warn('trapCatchChance', e); return 0.4; }
     },

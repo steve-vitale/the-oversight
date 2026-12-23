@@ -17265,6 +17265,19 @@
      "cmd": "scripts/test-villager-learning.js"
     }
    ]
+  },
+  {
+   "id": "learn-hunt-snare-unread",
+   "area": "prey",
+   "why": "a hunter who knows the snare takes no more on the work-food hunt",
+   "file": "src/js/foodStore.js",
+   "find": "if (role === 'hunt') { try { snare = this.huntSnareMult ? this.huntSnareMult(vid) : 1; }",
+   "replace": "if (role === 'hunt') { try { snare = 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
   }
  ]
 }
