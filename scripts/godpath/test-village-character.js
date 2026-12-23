@@ -47,13 +47,30 @@ const K = require('./lib'), T = K.reporter('village-character');
     const v = ovs()[2];
     v.lostToHaven = 3; v.opinion = -60; v.population = 7;
     const young = G._raidCooldownYoung; G._raidCooldownYoung = () => false;
-    const tryRaid = () => { G.state.pendingRaidDefense = null; G.state.pendingBeg = null; for (let d = 0; d < 400; d++) { G.migrationDaily(); if (G.state.pendingRaidDefense) return G.state.pendingRaidDefense.villageId === v.id; } return false; };
+    // DESIGN CHANGE ON PURPOSE (Steve 2026-12-17, raid-sources): no daily
+    // grudge roll. The grudge builds intent day by day (raidSources.js),
+    // multiplied by the village's character and its leader's and people's
+    // temperaments; the village knows where Haven is (lore stub).
+    const knew = G.villageKnowsVillage; G.villageKnowsVillage = (x, y) => x === v.id || knew.call(G, x, y);
+    if (!v.roster) G.genVillageRoster(v);
+    const folk = (t) => v.roster.forEach(p => { if (p && p.age >= 18) p.temperament = t; });
+    const tryRaid = () => {
+      G.state.pendingRaidDefense = null; G.state.pendingBeg = null;
+      const R0 = G.raidState(); delete R0.villages[v.id];
+      for (let d = 0; d < 120; d++) { G.state.scholar.day++; G.raidSourcesDaily(); if (G.state.pendingRaidDefense) return G.state.pendingRaidDefense.villageId === v.id; }
+      return false;
+    };
     for (const o of ovs()) if (o !== v) o.lostToHaven = 0;
-    v.inner = { mind: { bold: 0.3, giving: 0.7, proud: 0.5, from: 'their people' } };
-    T.ok('a peaceable village that hates Haven never raids over it', tryRaid() === false);
-    v.inner = { mind: { bold: 0.85, giving: 0.3, proud: 0.5, from: 'their people' } };
-    T.ok('CONTROL: the same grudge in a warlike village raids', tryRaid() === true);
-    G.state.pendingRaidDefense = null; G._raidCooldownYoung = young;
+    v.inner = { mind: { bold: 0.3, giving: 0.7, proud: 0.5, from: 'their people' } }; folk('gentle');
+    T.ok('a peaceable village that hates Haven never raids over it', tryRaid() === false, JSON.stringify(G.villageRaidDrive(v)));
+    v.inner = { mind: { bold: 0.85, giving: 0.3, proud: 0.5, from: 'their people' } }; folk('bold');
+    T.ok('a warlike grudge still weighs Haven: a Haven with its people hale at home holds it off', tryRaid() === false, JSON.stringify(G.villageRaidDrive(v)));
+    const hv = G.state.village, hp0 = Object.assign({}, hv.health || {});
+    hv.health = hv.health || {};
+    hv.roster.slice(0, Math.ceil(hv.roster.length * 2 / 3)).forEach(id => { if (id !== G.villagerId) hv.health[id] = 30; });
+    T.ok('CONTROL: the same grudge in a warlike village raids a Haven that looks weak', tryRaid() === true, JSON.stringify(G.villageRaidDrive(v)));
+    hv.health = hp0;
+    G.state.pendingRaidDefense = null; G._raidCooldownYoung = young; G.villageKnowsVillage = knew;
   }
   {
     const humble = ovs()[0], proud = ovs()[1];
@@ -88,16 +105,16 @@ const K = require('./lib'), T = K.reporter('village-character');
     const owner = G.state.village.roster.find(id => id !== G.villagerId);
     w.kin = [{ owner, name: 'Rosa Alvarez', relation: 'sister', region: 'elsewhere', fate: 'scattered', found: false },
              { owner, name: 'Ben Alvarez', relation: 'son', region: null, fate: 'taken', found: false }];
-    R.family.dailyChance = 1;
+    R.family.hopDays = 0.1; // a day's walk even from farthest (w8 2026-12-17: kin walk, no roll)
     const h0 = G.state.village.roster.length;
     const nid = G.familyArrivalTick();
     T.ok('a scattered sister walks in and joins Haven', !!nid && G.state.village.roster.length === h0 + 1 && w.kin[0].found === true, String(nid));
     T.ok('the reunion is said aloud, naming both', said.some(l => l.includes('Rosa Alvarez') && l.includes('sister')));
     T.ok('the Taken never walk in', G.familyArrivalTick() === null && w.kin[1].found === false);
     w.kin[0].found = false; G.state.village.roster.splice(G.state.village.roster.indexOf(nid), 1);
-    R.family.dailyChance = 0;
-    T.ok('CONTROL: at chance 0 no one comes', G.familyArrivalTick() === null);
-    R.family.dailyChance = 1;
+    R.family.hopDays = 0;
+    T.ok('CONTROL: with no walking (hopDays 0) no one comes', G.familyArrivalTick() === null);
+    R.family.hopDays = 0.1; // a day's walk even from farthest (w8 2026-12-17: kin walk, no roll)
     w.kin = [{ owner: G.villagerId, name: 'Lena Moss', relation: 'mother', region: 'elsewhere', fate: 'scattered', found: false }];
     T.ok("the bearer's own kin never walk in (the Long Way Home seeks them)", G.familyArrivalTick() === null && w.kin[0].found === false);
     // Kin wait for room like every newcomer (2026-11-18): a full Haven sleeps
@@ -110,7 +127,7 @@ const K = require('./lib'), T = K.reporter('village-character');
     const nid2 = G.familyArrivalTick();
     T.ok('CONTROL: with room she walks in', !!nid2 && w.kin[0].found === true, String(nid2));
     if (nid2) G.state.village.roster.splice(G.state.village.roster.indexOf(nid2), 1);
-    R.family.dailyChance = 0;
+    R.family.hopDays = 0;
   }
 
   T.section('a village about to collapse combines with Haven');

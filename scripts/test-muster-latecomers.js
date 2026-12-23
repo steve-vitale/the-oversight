@@ -38,9 +38,12 @@ async function main() {
   // home); a neighbour is made to want in, the rest of the walk is real.
   const home = (G.state.otherVillages || []).find(o => o && !o.extinct && (o.population | 0) > 1);
   ok(!!home, 'a neighbour with people to spare');
-  G.migrantDrawn = () => [{ id: home.id, name: home.name, weight: 1 }];
-  let app = null;
-  for (let i = 0; i < 20 && !app; i++) app = G.genApplicant();
+  // Applications come from a neighbour's own person and reasons
+  // (membership.js applicantResolveTick picks {ov, face, cause}); the test
+  // hands genApplicant one of that neighbour's adults, as the tick would.
+  if (!home.roster && G.genVillageRoster) G.genVillageRoster(home);
+  const face = (home.roster || []).find(p => p && p.alive !== false && !p.left && (p.age || 20) >= 16);
+  const app = face ? G.genApplicant({ ov: home, face, cause: 'name' }) : null;
   ok(!!app, 'an applicant exists to take in');
   m.applications.push(app);
   G.acceptApplication(app.id);

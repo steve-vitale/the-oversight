@@ -15857,6 +15857,941 @@
      "cmd": "scripts/test-capable-table-effects.js"
     }
    ]
+  },
+  {
+   "id": "agency-apply-famine-ignored",
+   "area": "brain",
+   "why": "famine at home is a reason to leave",
+   "file": "src/js/membership.js",
+   "find": "      if (ctx.famine) out.famine = (A.famine || 0) * rest;",
+   "replace": "      if (false) out.famine = (A.famine || 0) * rest;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve: \"People are finite. They must come from another village.\" (newcomers leave for a cause)"
+  },
+  {
+   "id": "agency-apply-anyone-comes",
+   "area": "brain",
+   "why": "the applicant is the one who leaves, and a gone applicant does not come",
+   "file": "src/js/membership.js",
+   "find": "      if (opts.faceId) {",
+   "replace": "      if (false && opts.faceId) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "sense review 2026-12-17: _migFace removed the wrong person"
+  },
+  {
+   "id": "agency-growth-from-nowhere",
+   "area": "brain",
+   "why": "a village refills only from the finite road",
+   "file": "src/js/membership.js",
+   "find": "        if ((rds0.nomads | 0) <= 0) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve: \"People are finite.\""
+  },
+  {
+   "id": "food-scatter-carry-wounded-full",
+   "area": "food",
+   "why": "a wounded runner carries half",
+   "file": "src/js/scatter.js",
+   "find": "(h !== undefined && h <= C.woundedAt) ? C.carryKcal / 2 : C.carryKcal",
+   "replace": "C.carryKcal",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "sense review 2026-12-17: what people would grab and carry"
+  },
+  {
+   "id": "agency-scatter-peril-omniscient",
+   "area": "brain",
+   "why": "a beast near a fire is known only on ground the bearer has seen",
+   "file": "src/js/scatter.js",
+   "find": "          if (!seen[mx + ',' + my]) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "\"If you don't know, it doesn't show.\""
+  },
+  {
+   "id": "agency-raid-unwarned",
+   "area": "brain",
+   "why": "a raid comes only after tracks and scouts",
+   "file": "src/js/raidSources.js",
+   "find": "      if (s.stage === 2 && s.intent >= raidAt && d - s.stageDay >= num(A.scoutDays, 2)) {",
+   "replace": "      if (s.intent >= raidAt) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve chose: the player can see it building"
+  },
+  {
+   "id": "agency-raid-temperament-blind",
+   "area": "brain",
+   "why": "who leads and who they are weigh the push to raid",
+   "file": "src/js/raidSources.js",
+   "find": "      const bold = (ch.bold + lb) / 2;",
+   "replace": "      const bold = 0.5; ch.giving = 0.5;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve: \"plus a leader or members with certain personlities\""
+  },
+  {
+   "id": "agency-raid-allied-still-raids",
+   "area": "brain",
+   "why": "an ally does not build toward raiding Haven",
+   "file": "src/js/raidSources.js",
+   "find": "      try { if (this.isAllied && this.isAllied('haven', ov.id)) { out.checked = 'allied'; return out; } } catch (e) { warn('allied', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve chose: the player can check it (ally)"
+  },
+  {
+   "id": "agency-raid-feed-useless",
+   "area": "brain",
+   "why": "feeding a hungry neighbour cuts its resolve",
+   "file": "src/js/raidSources.js",
+   "find": "          s.intent = +(s.intent * keep).toFixed(4);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve chose: the player can check it (feed or trade)"
+  },
+  {
+   "id": "combat-raid-hold-whole-roster",
+   "area": "combat",
+   "why": "hold counts the able at home, not the whole roster",
+   "file": "src/js/villageAgency.js",
+   "find": "        try { fighters = this.havenAsSeen ? this.havenAsSeen().strength : (this.state.village.roster || []).length; }",
+   "replace": "        try { fighters = (this.state.village.roster || []).length; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "sense review 2026-12-17: hold won free"
+  },
+  {
+   "id": "combat-raid-fight-dice",
+   "area": "combat",
+   "why": "fight is fought, not drawn",
+   "file": "src/js/villageAgency.js",
+   "find": "        try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: true }); }",
+   "replace": "        try { rec = { outcome: Math.random() < 0.15 ? 'vDie' : 'vKill', vTaken: 0 }; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "agency-away-raid-sated-den",
+   "area": "brain",
+   "why": "only a hungry den hunts its ground",
+   "file": "src/js/villagePressure.js",
+   "find": "        if (!dn || !((RS.dens[dn.key] || {}).stage >= 1)) continue;",
+   "replace": "        if (!dn) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve: raids are a known consequence, not a roll"
+  },
+  {
+   "id": "agency-headliner-walks-on-haven",
+   "area": "brain",
+   "why": "a lapsed headliner claims ground instead of parking by Haven",
+   "file": "src/js/stageBeats.js",
+   "find": "          rec.status = 'claimed';",
+   "replace": "          rec.status = 'seeking';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve chose: \"A headliner nobody killed claims ground and builds a brood there, instead of parking by Haven\""
+  },
+  {
+   "id": "agency-den-raiders-stay",
+   "area": "brain",
+   "why": "a den's raiders go back to it",
+   "file": "src/js/raidSources.js",
+   "find": "      m.tx = m.raidHome.x; m.ty = m.raidHome.y; m.lingering = false;",
+   "replace": "      m.lingering = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "coordinator 2026-12-17: they come from a known den and go back to it"
+  },
+  {
+   "id": "agency-apply-peek-invents",
+   "area": "brain",
+   "why": "asked outright, genApplicant names someone with no reason to leave",
+   "file": "src/js/membership.js",
+   "find": "(peek ? !(push > 0) : res < (A.threshold || 1))",
+   "replace": "(peek ? false : res < (A.threshold || 1))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve 2026-11-17: \"People are finite. They must come from another village.\""
+  },
+  {
+   "id": "agency-den-never-grows",
+   "area": "brain",
+   "why": "an unchecked den holds no more brood the longer it stands",
+   "file": "src/js/raidSources.js",
+   "find": "      return Math.min(num(A.broodCap, 8), num(A.broodMax, 3) + grown);",
+   "replace": "      return num(A.broodMax, 3) + 0 * grown;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ],
+   "mustKill": "Steve chose: a source grows in power if unchecked"
+  },
+  {
+   "id": "agency-den-brood-home-to-head",
+   "area": "brain",
+   "why": "raiders going home pile onto the den head's tile instead of the ground each kept",
+   "file": "src/js/raidSources.js",
+   "find": "        for (const m of raiders) m.raidHome = { x: m.tx, y: m.ty, key };",
+   "replace": "        for (const m of raiders) m.raidHome = { x: dn.x, y: dn.y, key };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-den-brood-on-holder-tile",
+   "area": "brain",
+   "why": "a monster on the den head's own tile (a holder's place) is bound as its brood and stays there",
+   "file": "src/js/raidSources.js",
+   "find": "          if (dd < 1 || dd > num(A.denRadius, 1)) continue;",
+   "replace": "          if (dd > num(A.denRadius, 1)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-crisis-door-blind",
+   "area": "brain",
+   "why": "a beast standing at a neighbour's door brings it no crisis",
+   "file": "src/js/comms.js",
+   "find": "          parts.door += (C.door || 0) * ((d && d.wave) || 1);",
+   "replace": "          parts.door += 0 * ((d && d.wave) || 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ],
+   "mustKill": "coordinator 2026-12-17: \"A village's crisis comes from its real state\""
+  },
+  {
+   "id": "agency-crisis-never-eases",
+   "area": "brain",
+   "why": "a neighbour stays in crisis after what pressed on it is gone",
+   "file": "src/js/comms.js",
+   "find": "          if (x < (C.clearAt || 0)) {",
+   "replace": "          if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-leader-starves-at-once",
+   "area": "brain",
+   "why": "a neighbour's leader dies the first hungry day of a famine",
+   "file": "src/js/villageAgency.js",
+   "find": "      if (v.famine && (inner.leaderHungry | 0) >= (LD.starveDays || 999)) return 'famine';",
+   "replace": "      if (v.famine) return 'famine';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ],
+   "mustKill": "coordinator 2026-12-17: \"A leader dies of something that happened to them\""
+  },
+  {
+   "id": "agency-leader-quarrel-blind",
+   "area": "brain",
+   "why": "a festering quarrel never costs a leader",
+   "file": "src/js/villageAgency.js",
+   "find": "      if ((inner.tenseDays | 0) >= (LD.coupDays || 999)) return 'quarrel';",
+   "replace": "      if (false) return 'quarrel';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-haven-try-alone",
+   "area": "brain",
+   "why": "a haven with nobody who would go still goes after a held place",
+   "file": "src/js/heldPlaces.js",
+   "find": "    if (party < 2) return 0;",
+   "replace": "    if (party < 0) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-haven-try-temper-blind",
+   "area": "brain",
+   "why": "a haven's boldness does not move when it goes after a held place",
+   "file": "src/js/heldPlaces.js",
+   "find": "    return (C.havenTry || 0) * (bold + lb) * need;",
+   "replace": "    return (C.havenTry || 0) * need;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "agency-stranger-without-word",
+   "area": "brain",
+   "why": "a visitor comes before the word of Haven has built",
+   "file": "src/js/betrayal.js",
+   "find": "    if (v.strangerWord < 1) return;",
+   "replace": "    if (v.strangerWord < 0) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-stranger-famine-unfled",
+   "area": "brain",
+   "why": "a village in famine sends nobody fleeing",
+   "file": "src/js/betrayal.js",
+   "find": "      if (ov.famine || ov.crisis) type = 'fleeing';",
+   "replace": "      if (ov.crisis) type = 'fleeing';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ],
+   "mustKill": "coordinator 2026-12-17: \"Arrivals come from real people with real reasons\""
+  },
+  {
+   "id": "agency-stranger-hostile-anyone",
+   "area": "brain",
+   "why": "a hard temper comes hostile from a village that does not hate Haven",
+   "file": "src/js/betrayal.js",
+   "find": "    visitor.hostile = (has(SC.hostileTempers) && op <= (SC.hostileOpinion != null ? SC.hostileOpinion : -999)) || (type === 'scout' && stage >= 2);",
+   "replace": "    visitor.hostile = has(SC.hostileTempers) || (type === 'scout' && stage >= 2);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-hostile-acts-when-manned",
+   "area": "brain",
+   "why": "a hostile visitor acts while Haven is well manned",
+   "file": "src/js/betrayal.js",
+   "find": "        if (watched || (seen.able | 0) > (SC.guardAt | 0)) continue;",
+   "replace": "        if (watched) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-follower-temper-blind",
+   "area": "brain",
+   "why": "who a person is does not move when they volunteer to follow",
+   "file": "src/js/party.js",
+   "find": "        const tf = (FC.temper || {})[temper] != null ? FC.temper[temper] : 1;",
+   "replace": "        const tf = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-invite-roll",
+   "area": "brain",
+   "why": "an invitation is answered by a roll against the chance, not the person's reasons",
+   "file": "src/js/betrayal.js",
+   "find": "      return { chance, accept: roll != null ? roll * 100 < chance : chance >= 50, roll, veto: null, inputs, reasons };",
+   "replace": "      return { chance, accept: (roll != null ? roll : Math.random()) * 100 < chance, roll, veto: null, inputs, reasons };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-17: \"ver few things in this should be 'dice3 driven\""
+  },
+  {
+   "id": "agency-leave-trust-blind",
+   "area": "brain",
+   "why": "how little a villager trusts Haven does not hurry their leaving",
+   "file": "src/js/membership.js",
+   "find": "        v.leaveMind[id] = (v.leaveMind[id] || 0) + (L.dailyChance || 0) * (1 + Math.max(0, bar - tr) / Math.max(1, bar));",
+   "replace": "        v.leaveMind[id] = (v.leaveMind[id] || 0) + (L.dailyChance || 0) * 2;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-kin-unheard",
+   "area": "brain",
+   "why": "kin find Haven no sooner when it is talked about",
+   "file": "src/js/membership.js",
+   "find": "        if ((k.search || 0) < 1) k.search = (k.search || 0) + (1 + Math.max(0, loud) / 100) / (Math.max(1, hops) * F.hopDays);",
+   "replace": "        if ((k.search || 0) < 1) k.search = (k.search || 0) + (1 + Math.max(0, 0) / 100) / (Math.max(1, hops) * F.hopDays);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-fold-at-once",
+   "area": "brain",
+   "why": "a neighbour offers to fold Haven in the first day it hears of the trouble",
+   "file": "src/js/membership.js",
+   "find": "      if (st.foldWord < 1) return null;",
+   "replace": "      if (st.foldWord < 0) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-merge-pride-blind",
+   "area": "brain",
+   "why": "a dying village's pride does not delay its asking",
+   "file": "src/js/membership.js",
+   "find": "        ov.mergeMind = (ov.mergeMind || 0) + (M.dailyChance || 0) * 2 * (1 - ((ch && ch.proud != null) ? ch.proud : 0.5));",
+   "replace": "        ov.mergeMind = (ov.mergeMind || 0) + (M.dailyChance || 0) * 2 * 0.5;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-commons-unwarned",
+   "area": "brain",
+   "why": "a commons raid comes with no torches seen first",
+   "file": "src/js/game.js",
+   "find": "          if (c.raidMind >= 0.5 && !c.torchSeen && c.raidMind < 1) {",
+   "replace": "          if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ],
+   "mustKill": "Steve chose: the player sees a raid building days ahead and can check it"
+  },
+  {
+   "id": "food-commons-hungry-tramples",
+   "area": "food",
+   "why": "a hungry village tramples beds instead of taking the food it needs",
+   "file": "src/js/game.js",
+   "find": "      if (livePlots.length >= 2 && theirDays >= 1) {",
+   "replace": "      if (livePlots.length >= 2) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-feud-dead-regardless",
+   "area": "combat",
+   "why": "a feud raid kills a defender even when the defenders outnumber the raiders",
+   "file": "src/js/roads.js",
+   "find": "        if ((dv.population | 0) > 1 && (F.raidDeadMax | 0) > 0 && came.length > stood.length) {",
+   "replace": "        if ((dv.population | 0) > 1 && (F.raidDeadMax | 0) > 0) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-feud-temper-blind",
+   "area": "brain",
+   "why": "who the hungry feuding village is does not move how soon it raids",
+   "file": "src/js/roads.js",
+   "find": "        f.resolve[side] += (F.weeklyRaidChance || 0) * 2 * boldOf(av) * (av.famine ? 1.5 : 1);",
+   "replace": "        f.resolve[side] += (F.weeklyRaidChance || 0) * 2 * 0.5 * (av.famine ? 1.5 : 1);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-crisis-holder-at-door",
+   "area": "brain",
+   "why": "a held place's holder, which keeps its own ground, counts as a beast at a neighbour's door",
+   "file": "src/js/comms.js",
+   "find": "          if (!m || (m.hp | 0) <= 0 || m.tx == null || m.holds) continue;",
+   "replace": "          if (!m || (m.hp | 0) <= 0 || m.tx == null) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-stranger-fire-floods",
+   "area": "brain",
+   "why": "one village in trouble sends every visitor, day after day",
+   "file": "src/js/betrayal.js",
+   "find": "      if (ov.lastVisitDay != null && day - ov.lastVisitDay < (SC.villageRestDays || 0)) continue;",
+   "replace": "      if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "brain-held-alert-first-monster",
+   "area": "brain",
+   "why": "a claimant sharing a held place hides its holder: the place stops hearing you",
+   "file": "src/js/heldPlaces.js",
+   "find": "    if (!m && G.map) m = liveHolder(placeAt(G.map.px, G.map.py));",
+   "replace": "    if (false) m = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-kin-hops-blind",
+   "area": "brain",
+   "why": "a relative scattered across the world finds Haven as soon as one from the next region over",
+   "file": "src/js/membership.js",
+   "find": "        var hops = this._kinHops(k.region, home);",
+   "replace": "        var hops = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-kin-stops-walking",
+   "area": "brain",
+   "why": "a relative stops walking while Haven has no room, instead of waiting at the edge",
+   "file": "src/js/membership.js",
+   "find": "        if ((k.search || 0) < 1) k.search = (k.search || 0) +",
+   "replace": "        if (kinRoom > 0 && (k.search || 0) < 1) k.search = (k.search || 0) +",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-stranger-rank-first",
+   "area": "brain",
+   "why": "one hungry village sends nearly every visitor; the others never get a turn",
+   "file": "src/js/betrayal.js",
+   "find": "      if (!best || last < best.last || (last === best.last && RANK[type] > RANK[best.type])) best = { type, ov, face, last };",
+   "replace": "      if (!best || RANK[type] > RANK[best.type] || (RANK[type] === RANK[best.type] && last < best.last)) best = { type, ov, face, last };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-crisis-den-at-door",
+   "area": "brain",
+   "why": "a den resting on its own ground beside a village keeps that village in crisis for good",
+   "file": "src/js/comms.js",
+   "find": "          if ((m.claimsGround || m.broodOf) && (!m.raidHome || (m.raidHome.x === m.tx && m.raidHome.y === m.ty))) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-crisis-den-raid-unseen",
+   "area": "brain",
+   "why": "a den member out on a raid, off its own ground, is not at the door of the village it stands beside",
+   "file": "src/js/comms.js",
+   "find": "          if ((m.claimsGround || m.broodOf) && (!m.raidHome || (m.raidHome.x === m.tx && m.raidHome.y === m.ty))) continue;",
+   "replace": "          if (m.claimsGround || m.broodOf) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-stranger-any-dealer-trades",
+   "area": "brain",
+   "why": "a village with one dealer sends only traders, whoever comes",
+   "file": "src/js/betrayal.js",
+   "find": "        type = haven >= (SC.traderPantry || 0) && (SC.entrepreneurial || []).indexOf(face.temperament) >= 0 ? 'trader' : 'curious';",
+   "replace": "        type = haven >= (SC.traderPantry || 0) && adults.some(p => (SC.entrepreneurial || []).indexOf(p.temperament) >= 0) ? 'trader' : 'curious';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "agency-stranger-same-face",
+   "area": "brain",
+   "why": "the same person of a village comes every time; the others never do",
+   "file": "src/js/betrayal.js",
+   "find": "        face = adults.slice().sort((a, b) => came(a) - came(b))[0];",
+   "replace": "        face = adults[0];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-strike-hurt-fighter-unharmed",
+   "area": "combat",
+   "why": "a fighter already hurt who meets a defender lives through a strike as if hale",
+   "file": "src/js/raidSources.js",
+   "find": "        if (met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40)) dead.push(id); else wounded.push(id);",
+   "replace": "        if (met[i] >= 2) dead.push(id); else wounded.push(id);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-strike-spoils-from-nothing",
+   "area": "combat",
+   "why": "the strike spoils appear in Haven without leaving the village stores",
+   "file": "src/js/hierarchy.js",
+   "find": "      if (ov && loot > 0) ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - loot);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-plunder-fixed-dead",
+   "area": "combat",
+   "why": "a plunder kills a fixed two of theirs whoever stood",
+   "file": "src/js/roads.js",
+   "find": "        for (var d = 0; d < meet.theirFallen.length && (ov.population | 0) > 0; d++) {",
+   "replace": "        for (var d = 0; d < 2 && (ov.population | 0) > 0; d++) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "roads-lie-ignores-trust",
+   "area": "brain",
+   "why": "a careful leader who trusts Haven's envoy still catches the lie",
+   "file": "src/js/roads.js",
+   "find": "        if ((ov.opinion || 0) >= (F.trustedOpinion | 0)) return false;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "food-system-favor-no-term",
+   "area": "food",
+   "why": "the System demands its favor the day it is owed",
+   "file": "src/js/comms.js",
+   "find": "      if (today - this.state.systemFavorSince < SYSTEM_FAVOR_TERM) return null;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "brain-quarrel-simmers-apart",
+   "area": "brain",
+   "why": "a quarrel builds while one of the pair is away",
+   "file": "src/js/betrayal.js",
+   "find": "      if (!c || c.resolved || !home(c.a) || !home(c.b)) continue;",
+   "replace": "      if (!c || c.resolved) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "food-stranger-theft-unseen",
+   "area": "food",
+   "why": "a stranger steals from the stores even with the watch awake",
+   "file": "src/js/betrayal.js",
+   "find": "    if (wakers && wakers.length) return { seenBy: wakers[0], took: 0 };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-world-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-rout-everyone-runs",
+   "area": "combat",
+   "why": "everyone caught outside runs in a rout, the bold too",
+   "file": "src/js/havenGrowth.js",
+   "find": "          if (runT.indexOf(t) < 0) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-rout.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-haven-raid-roll-back",
+   "area": "combat",
+   "why": "havenRaidTick rolls a raid of nearby monsters again with no den (the 8ce002014 roll)",
+   "file": "src/js/havenGrowth.js",
+   "find": "      const launch = this.denRaidLaunch ? this.denRaidLaunch() : null;\n      if (!launch) return false;",
+   "replace": "      let launch = this.denRaidLaunch ? this.denRaidLaunch() : null;\n      if (!launch && R() < Math.min(1, (_cv && _cv.raidChance != null) ? _cv.raidChance : 0.18)) launch = { den: null, raiders: (this.worldMonsters() || []).filter(m => m && !m.titan && (m.hp || 0) > 0).slice(0, 3) };\n      if (!launch) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-difficulty-curve.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-curve-raid-chance-back",
+   "area": "combat",
+   "why": "the curve carries a raid chance again",
+   "file": "src/js/difficultyCurve.js",
+   "find": "    raidCooldown: 7, raidExtra: 0, raidMax: 5, raidCarryOn: 0,",
+   "replace": "    raidChance: 0.18, raidCooldown: 7, raidExtra: 0, raidMax: 5, raidCarryOn: 0,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-difficulty-curve.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-paid-band-never-learns",
+   "area": "combat",
+   "why": "every basket Haven sends buys as much as the first",
+   "file": "src/js/raidSources.js",
+   "find": "          const keep = 1 - (1 - num(A.feedKeeps, 0.4)) / (1 + s.fed.length);",
+   "replace": "          const keep = num(A.feedKeeps, 0.4);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-band-timid-as-ever",
+   "area": "combat",
+   "why": "a starving band weighs its gentle temper as if fed",
+   "file": "src/js/raidSources.js",
+   "find": "      out.mult = (out.band ? Math.max(bold, num(A.bandBold, 1)) : bold) * (1.5 - ch.giving);",
+   "replace": "      out.mult = bold * (1.5 - ch.giving);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-starving-band-stays-home",
+   "area": "combat",
+   "why": "a starving village that knows Haven's stores are full sends only its bold",
+   "file": "src/js/raidSources.js",
+   "find": "        if (fn === lead || fn === champ || b >= num(A.goBold, 0.6) || band) out.push(",
+   "replace": "        if (fn === lead || fn === champ || b >= num(A.goBold, 0.6)) out.push(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-band-blind-to-stores",
+   "area": "combat",
+   "why": "a starving village comes as a band whatever Haven's stores",
+   "file": "src/js/raidSources.js",
+   "find": "      return this.havenAsSeen().perHeadDays - theirDays - num(A.greedGapDays, 5) > 0;",
+   "replace": "      return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-den-draws-none",
+   "area": "combat",
+   "why": "a den with room draws nothing from beyond its own ground",
+   "file": "src/js/raidSources.js",
+   "find": "      if (!(reach > 1) || !dens.length) return 0;",
+   "replace": "      if (true) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-draw-through-haven",
+   "area": "combat",
+   "why": "a stray drawn to a den walks across Haven's own tile",
+   "file": "src/js/raidSources.js",
+   "find": "        if (nx === h.x && ny === h.y) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-full-den-draws",
+   "area": "combat",
+   "why": "a den with no room on its ground still draws strays toward it",
+   "file": "src/js/raidSources.js",
+   "find": "      for (const dn of dens) room[dn.key] = this.denBroodCap(dn) - dn.brood.length;",
+   "replace": "      for (const dn of dens) room[dn.key] = 99;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "combat-thin-takes-brood",
+   "area": "combat",
+   "why": "the roaming cap thins a den's brood off its ground as if it were a wanderer",
+   "file": "src/js/game.js",
+   "find": "m.headliner || m.campaign || m.broodOf || m.claimsGround) continue;",
+   "replace": "m.headliner || m.campaign) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-roaming-cap.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-brood-never-breeds",
+   "area": "combat",
+   "why": "a den's brood never raises young",
+   "file": "src/js/raidSources.js",
+   "find": "      if (!(every > 0)) return null;",
+   "replace": "      if (true) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-lone-brood-breeds",
+   "area": "combat",
+   "why": "a head with only one of its brood raises young",
+   "file": "src/js/raidSources.js",
+   "find": "      if (alive < 2) return null;",
+   "replace": "      if (alive < 1) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-breed-past-room",
+   "area": "combat",
+   "why": "a brood breeds with no room on its ground",
+   "file": "src/js/raidSources.js",
+   "find": "        if (n < cap) this._broodBreeds(dn, defOf);",
+   "replace": "        this._broodBreeds(dn, defOf);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "raids-hungry-brood-breeds",
+   "area": "combat",
+   "why": "a brood its ground no longer feeds still raises young",
+   "file": "src/js/raidSources.js",
+   "find": "      if (Math.max(0, short) / num(A.hungerNorm, 6000) >= num(A.broodBreedHunger, 1)) return null;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-raid-sources.js"
+    }
+   ]
   }
  ]
 }

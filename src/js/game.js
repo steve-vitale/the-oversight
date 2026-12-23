@@ -1694,6 +1694,14 @@
           person = this.genCharacter({ usedNames: this._usedNames || new Set() });
           if (person) {
             if (hint && hint.formerOccupation) person.formerOccupation = hint.formerOccupation;
+            // A real person from a neighbour's roster keeps who they were
+            // (membership genApplicant keepName): name, age, temperament.
+            if (hint && hint.keepName && hint.name) {
+              person.name = hint.name;
+              if (hint.age) person.age = hint.age;
+              if (hint.temperament) { person.personality = person.personality || {}; person.personality.temperament = hint.temperament; }
+              try { if (this._usedNames && this._usedNames.add) this._usedNames.add(hint.name); } catch (e2) { console.warn('[person admission] name', e2 && e2.message); }
+            }
             // A drifter descriptor ("a tired cook") is not a name —
             // genCharacter already minted a real one; keep it.
           }
@@ -22128,7 +22136,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const gone = [];
       for (const m of counted.slice()) {
         if (over <= 0) break;
-        if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign) continue;
+        // A den's brood keeps its ground (raidSources.js _bindBrood); it is
+        // not a wanderer, so it never moves on (w8 2026-12-18: thinning took
+        // the brood dens had gathered, and no den grew past three).
+        if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign || m.broodOf || m.claimsGround) continue;
         if (busy.has(m.tx + ',' + m.ty)) continue;
         let pulled = null;
         try { pulled = this.trailPull ? this.trailPull(m) : null; } catch (e) { console.warn('[roam] trail', e); }
@@ -22150,6 +22161,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // keeps to its den. Skipped before the move roll, so other
         // monsters' draws are unchanged.
         if (m.lairOf) continue;
+        // A DEN AND ITS BROOD KEEP THEIR GROUND (raidSources.js): a claimed
+        // headliner and the monsters gathered to it do not wander.
+        if (m.claimsGround || m.broodOf) continue;
         // ON YOUR TRAIL (review 2026-12-17; party.js trailPull): a monster
         // that hunts by ear or nose follows a group's fresh trail instead of
         // drifting. No roll: the trail's strength and its senses decide.
@@ -24339,8 +24353,25 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // raiddensity r16 2026-10-15: inside the post-raid doubled-watch
         // window (young nationals only) the raid never stages — the scouts'
         // torches do the talking. A quiet night, said aloud, never silent.
-        if (!c.deal && c.tension >= 70 && (ov.trust || 0) < 15 && Math.random() < 0.08) {
-          if (this._raidCooldownYoung && this._raidCooldownYoung()) {
+        // No roll (Steve 2026-12-17: "ver few things in this should be
+        // 'dice3 driven"): their mind to take it back grows each day by
+        // commons.raidMind x (1 + (tension - 70) / 30) x who they are (their
+        // boldness + their leader's); past half-way Haven sees torches at
+        // the treeline; at 1 they come.
+        if (c.deal || c.tension < 70 || (ov.trust || 0) >= 15) { c.raidMind = 0; c.torchSeen = false; }
+        else {
+          let bold = 0.5, lb = 0.5;
+          try { bold = this.vaCharacter ? this.vaCharacter(ov).bold : 0.5; lb = this.villageLeaderBold ? this.villageLeaderBold(ov) : bold; } catch (e) { console.warn('[commons] bold', e && e.message); }
+          const CM = ((((this.data || {}).migration) || {}).commons) || {};
+          c.raidMind = (c.raidMind || 0) + (CM.raidMind || 0) * (1 + (c.tension - 70) / 30) * (bold + lb);
+          if (c.raidMind >= 0.5 && !c.torchSeen && c.raidMind < 1) {
+            c.torchSeen = true;
+            this.sayHavenNews(`🔥 Torches gather at the ${dir} treeline after dark: ${ov.name}'s people, looking at Haven's stores and beds. A deal over the shared ground, or a watch, before they make up their minds.`, 'raid');
+          }
+        }
+        if ((c.raidMind || 0) >= 1) {
+          c.raidMind = 0; c.torchSeen = false;
+          if ((this._raidCooldownYoung && this._raidCooldownYoung()) || (((this.state.village || {}).raidWatchUntil || 0) >= day)) {
             this.say(`🌙 Watchers at the ${dir} treeline see torchlight moving in ${ov.name}'s camp — and it going dark. Whatever was coming, the doubled watch turned it. The night stays quiet, and everyone at the fire understands why.`);
             try { if (this.journalNote) this.journalNote('village', 'raid', `Commons raid from ${ov.name} turned back by the doubled watch — cooldown holds.`); } catch (e) {}
           } else this.commonsRaid(ov);
@@ -24387,12 +24418,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this._raidCooldownSet();
       const v = this.state.village;
       const dir = this.directionTo(4, 4, ov.x, ov.y);
-      const take = 500 + Math.floor(Math.random() * 1001); // 500-1500 kcal
+      // What they take is what they need (no roll): a hungry village (under
+      // a day of food a head) carries off its shortfall, 500-1500 kcal; a fed
+      // one tramples the beds on the shared ground to make its point.
+      const theirDays = Math.max(0, ov.pantryKcal || 0) / (Math.max(1, ov.population | 0) * 2000);
+      const take = Math.max(500, Math.min(1500, Math.round((1 - Math.min(1, theirDays)) * Math.max(1, ov.population | 0) * 2000)));
       let what = '';
-      // garden first if it's worth trampling, else the pantry
       const plots = this.gardenPlots();
       const livePlots = plots.filter(p => !p.dead && p.pid);
-      if (livePlots.length >= 2 && Math.random() < 0.5) {
+      if (livePlots.length >= 2 && theirDays >= 1) {
         const victims = livePlots.slice(0, 2);
         // SET BACK, NOT KILLED (agent decision on Q27(b), 2026-12-16: "A
         // garden that takes that long... must be worth it"): a trampled bed

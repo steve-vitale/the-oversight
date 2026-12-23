@@ -18,7 +18,8 @@
 //   - fireSplinter(villageId, cause)
 //   - _vaInner(v)
 //   - _vaSimInner(v)
-//   - _vaStartSuccession(v)
+//   - _vaStartSuccession(v, cause)
+//   - vaLeaderDeathCause(v) -> 'famine' | 'quarrel' | 'door' | null: what kills a neighbour's leader today
 //   - _vaResolveSuccession(v, backedIdx)
 //   - _vaPickSplinterCause(v)
 //   - _vaSplinterMembers(v, n)
@@ -249,12 +250,19 @@
       // out — and sets the pantry empty for real (the catch-up sim will
       // starve them by its own rules when you arrive; aid refills it).
       if (starving) inner.famineDays++; else inner.famineDays = 0;
+      // Hungry days under the leader they have now (reset at a succession).
+      if (starving) inner.leaderHungry = (inner.leaderHungry | 0) + 1; else inner.leaderHungry = 0;
       if (!v.famine && inner.famineDays >= 2) {
         v.famine = { since: day, severity: 1 };
         inner.tension = Math.min(100, inner.tension + 25);
         this.queueVillageEventRumor(v.id, 'famine', {});
       }
-      if (!v.generated && !v.famine && inner.tension >= 70 && inner.fragility >= 0.6 && R() < 0.10) {
+      // A played-out turf (no roll): tension and fragility held together wear
+      // the turf down, one playedOutDays-th a day; worn through, famine.
+      var LD = ((((this.data || {}).migration) || {}).leaderDeath) || {};
+      if (!v.generated && !v.famine && inner.tension >= 70 && inner.fragility >= 0.6) inner.turfWorn = (inner.turfWorn || 0) + 1 / Math.max(1, LD.playedOutDays || 10);
+      if (!v.generated && !v.famine && (inner.turfWorn || 0) >= 1) {
+        inner.turfWorn = 0;
         v.famine = { since: day, severity: 1, abstract: true };
         v.pantryKcal = Math.min(v.pantryKcal || 0, 1500);
         inner.famineDays = 2;
@@ -266,10 +274,15 @@
         inner.tension = Math.max(0, inner.tension - 15);
       }
 
-      // SUCCESSION: the leader dies — condition-weighted, never scheduled.
+      // SUCCESSION: the leader dies of something that happened to them
+      // (coordinator 2026-12-17: "A leader dies of something that happened to
+      // them"; no roll): a famine long enough to starve the one who eats last,
+      // a quarrel that festers into a killing, or a bold leader who goes out
+      // to the thing at their door (vaLeaderDeathCause).
+      if (inner.tension >= (LD.coupAt || 101)) inner.tenseDays = (inner.tenseDays || 0) + 1; else inner.tenseDays = 0;
       if (!inner.crisis) {
-        var deathP = 0.0008 + (starving ? 0.006 : 0) + (inner.tension / 100) * 0.004 + (v.famine ? 0.004 : 0);
-        if (R() < deathP) this._vaStartSuccession(v);
+        var why = this.vaLeaderDeathCause(v);
+        if (why) this._vaStartSuccession(v, why);
       } else {
         var c = inner.crisis;
         if (day - c.since >= c.resolveIn) {
@@ -285,11 +298,12 @@
           // linked villages send a runner asking for backing
           var linked = null;
           try { linked = this.linkWith(v.id); } catch (e) {}
-          if (linked && day - c.since >= 1 && R() < 0.5) {
+          if (linked && day - c.since >= (LD.runnerDays || 2)) {
             inner.runnerSent = true;
             this.stageSuccessionBeat(v.id);
             var faces = this.ensureFaces(v);
-            this.say(`🏃 A runner from ${v.name} comes in muddy and breathless. "${faces.leader.name} is dead, and the fire's got two mouths arguing over it. ${v.name} is asking Haven to back a claimant."`);
+            var how = { famine: 'starved giving their share away', quarrel: 'killed in the quarrel at the fire', door: 'went out to the thing at our door and did not come back' }[c.cause] || 'is dead';
+            this.say(`🏃 A runner from ${v.name} comes in muddy and breathless. "${faces.leader.name} ${how}, and the fire's got two mouths arguing over it. ${v.name} is asking Haven to back a claimant."`);
           }
         }
       }
@@ -313,27 +327,51 @@
       }
     },
 
+    // vaLeaderDeathCause(v): what kills another village's leader today, if
+    // anything (migration.json leaderDeath): famine for starveDays, tension
+    // at coupAt for coupDays, or a monster crisis at their door for doorDays
+    // with a leader at least boldAt bold. Pure.
+    vaLeaderDeathCause(v) {
+      var LD = ((((this.data || {}).migration) || {}).leaderDeath) || {};
+      var inner = (v && v.inner) || {};
+      var day = 0;
+      try { day = (this.state.scholar || {}).day || 0; } catch (e) { console.warn('[villageAgency] day', e && e.message); }
+      if (v.famine && (inner.leaderHungry | 0) >= (LD.starveDays || 999)) return 'famine';
+      if ((inner.tenseDays | 0) >= (LD.coupDays || 999)) return 'quarrel';
+      if (v.crisis && v.crisis.kind === 'monster' && v.crisis.since != null && day - Math.max(v.crisis.since, inner.leaderFrom || 0) >= (LD.doorDays || 999)) {
+        var lb = 0.5;
+        try { if (this.villageLeaderBold) lb = this.villageLeaderBold(v); } catch (e) { console.warn('[villageAgency] leader bold', e && e.message); }
+        if (lb >= (LD.boldAt != null ? LD.boldAt : 2)) return 'door';
+      }
+      return null;
+    },
+
     // _vaStartSuccession: the leader is dead; claimants circle the fire.
-    _vaStartSuccession(v) {
+    _vaStartSuccession(v, cause) {
       var inner = this._vaInner(v);
       var day = 0;
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
       var faces = this.ensureFaces(v);
-      var claimants = [];
+      var claimants = [], tempers = [];
       try {
         var roster = (v.roster || []).filter(function (p) { return p && p.alive !== false && !p.left && (p.age || 20) >= 18; });
         for (var i = 0; i < roster.length && claimants.length < 3; i++) {
           var nm = firstOf(roster[i].name);
-          if (nm !== faces.leader.name && claimants.indexOf(nm) < 0) claimants.push(nm);
+          if (nm !== faces.leader.name && claimants.indexOf(nm) < 0) { claimants.push(nm); tempers.push(roster[i].temperament || 'steady'); }
         }
-      } catch (e) {}
+      } catch (e) { console.warn('[villageAgency] claimants', e && e.message); }
       var guard = 0;
       while (claimants.length < 2 && guard++ < 20) {
         var fn = 'Ash';
         try { var g = this.genNameForOrigin('village', true); if (g && g.name) fn = firstOf(g.name); } catch (e2) {}
-        if (fn !== faces.leader.name && claimants.indexOf(fn) < 0) claimants.push(fn);
+        if (fn !== faces.leader.name && claimants.indexOf(fn) < 0) { claimants.push(fn); tempers.push('steady'); }
       }
-      inner.crisis = { type: 'succession', since: day, resolveIn: 4 + Math.floor(R() * 6), claimants: claimants, deadLeader: faces.leader.name };
+      // WHO LEADS DECIDES (raid design, Steve 2026-12-17): each claimant is
+      // who they are; the one who wins leads the village's choices, raids
+      // on Haven among them (raidSources.js villageLeaderBold).
+      // The quarrel lasts while the claimants argue: two days a claimant.
+      inner.crisis = { type: 'succession', since: day, resolveIn: 2 + 2 * claimants.length, claimants: claimants, tempers: tempers, deadLeader: faces.leader.name, cause: cause || null };
+      inner.tenseDays = 0; inner.leaderHungry = 0; inner.leaderFrom = day;
       inner.tension = Math.min(100, inner.tension + 20);
       inner.runnerSent = false;
       this.queueVillageEventRumor(v.id, 'succession', {});
@@ -348,6 +386,7 @@
       var winner = c.claimants[backedIdx] || c.claimants[0];
       var faces = this.ensureFaces(v);
       faces.leader = { name: winner };
+      faces.leaderTemper = (c.tempers || [])[c.claimants.indexOf(winner)] || null;
       inner.crisis = null;
       inner.tension = Math.max(0, inner.tension - 25);
       return winner;
@@ -361,7 +400,7 @@
       var c = v.inner.crisis;
       this.state.pendingSuccession = {
         villageId: v.id,
-        claimants: c.claimants.map(function (nm, i) { return { name: nm, idx: i }; }),
+        claimants: c.claimants.map(function (nm, i) { return { name: nm, idx: i, temperament: (c.tempers || [])[i] || null }; }),
         day: (this.state.scholar || {}).day || 0,
       };
       return true;
@@ -1238,11 +1277,10 @@
       if (choice === 'endure') return;
       inner.begCooldownUntil = day + 14;
       if (choice === 'raid') {
-        // raiddensity r16 2026-10-15: the famine channel stages through the
-        // guarded gate — a raid chosen inside the doubled-watch window
-        // devolves into a beg (subject to the normal beg cooldown, already
-        // paid above), never both, never an ungated raid.
-        if (this._vaGuardRaidStage(v) === 'raid') this._vaStageRaidDefense(v);
+        // RAIDS HAVE A KNOWN SOURCE (Steve 2026-12-17): a hungry village
+        // that chooses spears does not appear at the treeline tonight; its
+        // resolve grows (raidSources.js), and Haven hears it building.
+        this._vaRaidResolve(v, 'famineChoice');
       }
       else this._vaStageBeg(v);
     },
@@ -1253,9 +1291,12 @@
     // beg's own cooldown blocks that too — and the watch does the talking.
     // The 14-day per-village beg throttle is the NORMAL beg cooldown: the
     // famine beat never stages both, never goes ungated, never goes silent.
+    // A double watch Haven keeps (raidSources.js raidCheck 'watch') is the
+    // same watch: the spears that come and see it ask instead.
     _vaGuardRaidStage(v) {
       try {
-        if (!this._raidCooldownYoung || !this._raidCooldownYoung()) return 'raid';
+        var _watch = ((this.state.village || {}).raidWatchUntil || 0) >= ((this.state.scholar || {}).day || 0);
+        if (!_watch && (!this._raidCooldownYoung || !this._raidCooldownYoung())) return 'raid';
       } catch (e) { return 'raid'; }
       var day = 0;
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
@@ -1337,32 +1378,44 @@
       // raiddensity r16 2026-10-15: the comeback rides the guarded gate too —
       // inside the doubled-watch window the spears don't come (the beg's own
       // cooldown is still owed here, so the watch fiction stands alone).
-      if (v && R() < 0.3) {
-        if (this._vaGuardRaidStage(v) === 'raid') {
-          this.say(`Three nights later, you hear them in the treeline. Asking didn't work.`);
-          this._vaStageRaidDefense(v);
-        }
-      }
+      // RAIDS HAVE A KNOWN SOURCE (Steve 2026-12-17: no dice): a refusal
+      // feeds their resolve (raidSources.js); whether spears follow is who
+      // they are, said aloud before they come.
+      if (v) this._vaRaidResolve(v, 'begRefused');
       try { if (this.ledgerAdd) this.ledgerAdd('villageAgency', 'beg-refused:' + pb.villageId); } catch (e) {}
       return false;
     },
 
+    // _vaRaidResolve(v, why): a famine choice or a refused beg adds to that
+    // village's resolve to raid (migration.json raids.famineChoice /
+    // begRefused), weighed by who they are (raidSources.js reads it).
+    _vaRaidResolve(v, why) {
+      try {
+        var A = ((this.data.migration || {}).raids) || {};
+        var RS = this.raidState ? this.raidState() : null;
+        if (!RS || !v) return;
+        var s = RS.villages[v.id] = RS.villages[v.id] || { intent: 0, stage: 0, stageDay: 0, lastRaid: -999 };
+        var ch = this.vaCharacter ? this.vaCharacter(v) : { bold: 0.5, giving: 0.5 };
+        s.intent = +((s.intent || 0) + (A[why] || 0.2) * (ch.bold + 0.25)).toFixed(4);
+      } catch (e) { console.warn('[villageAgency] raid resolve', e && e.message); }
+    },
+
     // _vaStageRaidDefense: their champion at your treeline. Played standoff.
+    // The raiders are that village's own people who would come
+    // (raidSources.js villageRaidParty: its leader, champion and bold).
     _vaStageRaidDefense(v) {
       try { if (this._raidCooldownSet) this._raidCooldownSet(); } catch (e) {}
       var faces = this.ensureFaces(v);
       var day = 0;
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
-      var n = 2 + Math.floor(R() * 3);
-      var raiders = [];
-      for (var i = 0; i < n; i++) {
-        var fn = 'Ash';
-        try { var g = this.genNameForOrigin('village', true); if (g && g.name) fn = firstOf(g.name); } catch (e) {}
-        raiders.push(fn);
-      }
-      this.state.pendingRaidDefense = { villageId: v.id, champion: faces.champion.name, raiders: raiders, demand: 2000, day: day };
-      this.say(`🌙 Night. Shouts from the treeline — ${faces.champion.name} of ${v.name} with ${raiders.length} others, and they're not here to talk. "Your pantry or your blood. Choose." (They want ~2,000 kcal.)`);
-      try { if (this.journalNote) this.journalNote('village', 'raid', `${faces.champion.name} of ${v.name} raids Haven's treeline — demands ~2,000 kcal.`); } catch (e) {}
+      var party = [];
+      try { party = this.villageRaidParty ? this.villageRaidParty(v, { haven: true }) : []; } catch (e) { console.warn('[villageAgency] raid party', e && e.message); }
+      var champ = faces.champion.name;
+      var raiders = party.filter(function (p) { return firstOf(p.name) !== firstOf(champ); }).map(function (p) { return firstOf(p.name); });
+      var demand = Math.round(Math.max(2000, (v.population | 0) * 2000 * ((((this.data.migration || {}).raids) || {}).demandDays || 1)));
+      this.state.pendingRaidDefense = { villageId: v.id, champion: champ, raiders: raiders, party: party.map(function (p) { return { id: p.id, name: p.name, temperament: p.temperament }; }), demand: demand, day: day };
+      this.say(`🌙 Night. Shouts from the treeline — ${faces.champion.name} of ${v.name} with ${raiders.length} others, and they're not here to talk. "Your pantry or your blood. Choose." (They want ~${demand.toLocaleString()} kcal.)`);
+      try { if (this.journalNote) this.journalNote('village', 'raid', `${faces.champion.name} of ${v.name} raids Haven's treeline — demands ~${demand} kcal.`); } catch (e) {}
     },
 
     // answerRaidDefense: give (they leave, they'll be back), hold (the
@@ -1408,8 +1461,12 @@
         return 'gave';
       }
       if (how === 'hold') {
+        // THE LINE THEY COUNT (sense review 2026-12-17: hold won free, the
+        // whole roster counted, sick and away included): Haven's able
+        // people at home, its wall and a double watch (raidSources.js
+        // havenAsSeen) against the people who came.
         var fighters = 0;
-        try { fighters = (this.state.village.roster || []).length; } catch (e) {}
+        try { fighters = this.havenAsSeen ? this.havenAsSeen().strength : (this.state.village.roster || []).length; } catch (e) { console.warn('[villageAgency] hold count', e && e.message); }
         var theirs = pr.raiders.length + 1;
         this.say(`You walk out to the treeline with everyone who can hold a spear. "${pr.champion}," you call. "Count them." They count. You count them back.`);
         if (fighters >= theirs) {
@@ -1432,7 +1489,7 @@
         // Haven scatters (scatter.js), as a monster rout does.
         try {
           var left = 0, ratio = (((this.data.migration || {}).scatter) || {}).humanBreakRatio || 2;
-          try { left = (this.state.village.roster || []).filter(function (id) { return id !== this.villagerId; }, this).length; } catch (e2) { left = 0; }
+          try { left = this.havenAsSeen ? this.havenAsSeen().able : (this.state.village.roster || []).filter(function (id) { return id !== this.villagerId; }, this).length; } catch (e2) { left = 0; }
           if (this.scatterHaven && theirs >= ratio * Math.max(1, left)) { if (this.scatterHaven('human', { village: pr.villageId })) return 'scattered'; }
         } catch (e) { console.warn('[villageAgency] overrun scatter', e && e.message); }
         return 'overrun';
@@ -1445,28 +1502,69 @@
         this.state.pendingRaidDefense = pr; // the beat stays open
         return 'no-fighters';
       }
-      var dead = [], wounded = [];
-      for (var i = 0; i < muster.length; i++) {
-        var r = R();
-        if (r < 0.15) dead.push(muster[i]);
-        else if (r < 0.45) wounded.push(muster[i]);
+      // REAL FIGHTS (sense review 2026-12-17: fight was a dice table; Steve:
+      // "ver few things in this should be 'dice3 driven"): each of Haven's
+      // fighters meets one of theirs, blow by blow (fieldFight), the rest of
+      // the line beside them. Who falls, who runs and who is hurt is what
+      // the fights did. Their people are people: hale and armed like a
+      // villager (migration.json raids.raider).
+      var foes = [{ name: pr.champion, temperament: 'bold' }].concat((pr.party || []).filter(function (p) { return firstOf(p.name) !== firstOf(pr.champion); }));
+      if (foes.length < pr.raiders.length + 1) foes = [{ name: pr.champion, temperament: 'bold' }].concat(pr.raiders.map(function (n) { return { name: n }; }));
+      var RD = ((((this.data.migration || {}).raids) || {}).raider) || {};
+      var dead = [], wounded = [], fled = [], theirDead = 0, theirFled = 0, standing = foes.length;
+      var hpBefore = {};
+      var hh = (this.state.village || {}).health || {};
+      for (var hi = 0; hi < muster.length; hi++) hpBefore[muster[hi]] = hh[muster[hi]] == null ? 100 : hh[muster[hi]];
+      var line = muster.slice();
+      for (var fi = 0; fi < foes.length && line.length; fi++) {
+        var foe = foes[fi];
+        var vid = line[fi % line.length];
+        var bold = /bold|hotheaded|reckless/.test(String(foe.temperament || '')) ? 1 : 0;
+        var mdef = { id: 'raider_human', name: foe.name || 'a raider', hp: [RD.hpMin || 70, RD.hpMax || 90], speed: RD.speed || 3, wave: 1, armor: 0, behavior: 'territorial', aggression: 'hungry', size: 1,
+          attack: { name: 'spear', damage: [(RD.dmgMin || 6) + bold * 2, (RD.dmgMax || 12) + bold * 2], pattern: { type: 'melee' }, telegraph: 'They square up, spear low.' } };
+        mdef.attacks = [mdef.attack];
+        var hm = { id: 'raider_human', hp: RD.hpMax || 90, maxHp: RD.hpMax || 90, tx: 0, ty: 0, human: true };
+        var allies = line.filter(function (x) { return x !== vid; }).slice(0, 1);
+        var rec = null;
+        try { rec = this.fieldFight(vid, mdef, hm, { allies: allies.length, allyVids: allies, cornered: true }); } catch (e) { console.warn('[villageAgency] raid fight', e && e.message); }
+        if (!rec || !rec.outcome) continue;
+        try { this.hurtVillager(vid, rec.vTaken, 'raid-defense', rec); } catch (e) { console.warn('[villageAgency] raid hurt', e && e.message); }
+        if (rec.outcome === 'vKill') { theirDead++; standing--; }
+        else if (rec.outcome === 'mFlee') { theirFled++; standing--; }
+        else if (rec.outcome === 'vDie') { dead.push(vid); line = line.filter(function (x) { return x !== vid; }); }
+        else if (rec.outcome === 'vFlee') { fled.push(vid); line = line.filter(function (x) { return x !== vid; }); }
       }
-      for (var di = 0; di < dead.length; di++) {
-        var dnm = 'Someone';
-        try { dnm = String(this.displayName(dead[di])); } catch (e) {}
-        try { this.registerDeath({ kind: 'person', villagerId: dead[di], name: dnm, cause: 'raid-defense' }); } catch (e) {}
+      for (var wi = 0; wi < muster.length; wi++) {
+        var w0 = muster[wi];
+        if (dead.indexOf(w0) >= 0) continue;
+        var hnow = hh[w0] == null ? 100 : hh[w0];
+        if (hnow < hpBefore[w0]) wounded.push(w0);
       }
-      var wounds = this.state.homeWounds = this.state.homeWounds || {};
-      for (var wi = 0; wi < wounded.length; wi++) wounds[wounded[wi]] = day + 7;
-      var theirDead = 1 + Math.floor(R() * 2);
       if (v) {
-        v.population = Math.max(2, (v.population || 3) - theirDead);
+        v.population = Math.max(0, (v.population || 0) - theirDead);
+        try {
+          var killed = theirDead;
+          for (var ri = 0; killed > 0 && ri < (v.roster || []).length; ri++) {
+            var rp = v.roster[ri];
+            if (rp && rp.alive !== false && foes.some(function (f) { return f.id && f.id === rp.id; })) { rp.alive = false; killed--; }
+          }
+        } catch (e) { console.warn('[villageAgency] raid their dead', e && e.message); }
         var inner = this._vaInner(v);
         inner.tension = Math.min(100, inner.tension + 20);
       }
       op(-25);
-      var costLine = (dead.length ? dead.length + ' dead' : 'no dead') + (wounded.length ? ', ' + wounded.length + ' wounded for a week' : ', none wounded');
-      this.say(`⚔️ You drive them off. The cost, said plainly: ${costLine}. ${theirDead} of theirs don't get up. ${pr.champion} carries the hate back to ${nm} personally. (Opinion -25.)`);
+      var costLine = (dead.length ? dead.length + ' dead' : 'no dead') + (wounded.length ? ', ' + wounded.length + ' hurt' : ', none hurt') + (fled.length ? ', ' + fled.length + ' fell back' : '');
+      if (standing > line.length) {
+        // They outlast the line: the fight was lost.
+        var taken2 = 0;
+        try { taken2 = this._removePantryKcal ? (this._removePantryKcal(pr.demand || 2000) || 0) : 0; } catch (e) { console.warn('[villageAgency] raid lost pay', e && e.message); }
+        if (v) v.pantryKcal = (v.pantryKcal || 0) + taken2;
+        this.say(`⚔️ The line breaks. ${costLine}; ${theirDead} of theirs down. ${pr.champion}'s people take ${taken2.toLocaleString()} kcal and go. (Opinion -25.)`);
+        try { if (this.journalNote) this.journalNote('village', 'raid', `Lost the fight with ${nm}: ${costLine}; ${theirDead} of theirs dead.`); } catch (e) { console.warn('[villageAgency] raid journal', e && e.message); }
+        try { if (this.ledgerAdd) this.ledgerAdd('villageAgency', 'raid-lost:' + pr.villageId); } catch (e) { console.warn('[villageAgency] raid ledger', e && e.message); }
+        return 'lost';
+      }
+      this.say(`⚔️ You drive them off. The cost, said plainly: ${costLine}. ${theirDead} of theirs don't get up${theirFled ? ', ' + theirFled + ' ran' : ''}. ${pr.champion} carries the hate back to ${nm} personally. (Opinion -25.)`);
       try { if (this.journalNote) this.journalNote('village', 'raid', `Drove off ${nm}'s raid: ${costLine}; ${theirDead} of theirs dead.`); } catch (e) {}
       try { if (this.ledgerAdd) this.ledgerAdd('villageAgency', 'raid-fought:' + pr.villageId); } catch (e) {}
       return 'fought';

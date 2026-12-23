@@ -54,14 +54,14 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   clearAll();
   const t = G.spawnWorldMonster(def, wild[0].x, wild[0].y, { titan: true });
   const keep = [];
-  const flags = [{ lairOf: 'den' }, { holds: 'p1' }, { lingering: true }, { raidBorn: true }, { headliner: 'hl1' }];
+  const flags = [{ lairOf: 'den' }, { holds: 'p1' }, { lingering: true }, { raidBorn: true }, { headliner: 'hl1' }, { broodOf: 'claim:hl1' }, { claimsGround: { x: 0, y: 0, day: 0, key: 'hl2' } }];
   for (let i = 0; i < flags.length; i++) { const m = G.spawnWorldMonster(def, wild[1 + i].x, wild[1 + i].y, {}); Object.assign(m, flags[i]); keep.push(m); }
   const plain = [];
   for (let i = 0; i < cap + 3; i++) plain.push(G.spawnWorldMonster(def, wild[10 + i].x, wild[10 + i].y, {}));
   G.thinRoaming();
   const left = G.worldMonsters();
   ok('a titan piece neither counts nor moves on', left.includes(t) && left.filter(m => !m.titan).length === Math.max(cap, keep.length));
-  ok('lair guardians, holders, lingerers, raiders and headliners count but stay', keep.every(m => left.includes(m)) && plain.filter(m => left.includes(m)).length === Math.max(0, cap - keep.length), JSON.stringify({ plainLeft: plain.filter(m => left.includes(m)).length, cap }));
+  ok('lair guardians, holders, lingerers, raiders, headliners and a den\'s head and brood count but stay', keep.every(m => left.includes(m)) && plain.filter(m => left.includes(m)).length === Math.max(0, cap - keep.length), JSON.stringify({ plainLeft: plain.filter(m => left.includes(m)).length, cap }));
 
   // Busy places: yours and a villager's.
   clearAll();

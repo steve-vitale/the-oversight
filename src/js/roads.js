@@ -143,13 +143,14 @@
       var day = this._roadsDay();
       this.state.pendingRaid = null;
       try { this._sendAwayParty(pr.fighters, 3, pr.target, 'raid'); } catch (e) { console.warn('[roads] plunder away', e && e.message); }
-      var dead = [], wounded = [];
-      for (var i = 0; i < pr.fighters.length; i++) {
-        var r = R();
-        var ourDeath = this.luckAvoid ? this.luckAvoid(P.ourDeathChance || 0) : (P.ourDeathChance || 0);
-        if (r < ourDeath) dead.push(pr.fighters[i]);
-        else if (r < ourDeath + (P.ourWoundChance || 0)) wounded.push(pr.fighters[i]);
-      }
+      // WHO MEETS WHOM, NOT A ROLL (Steve 2026-12-17: "ver few things in
+      // this should be 'dice3 driven"): raidSources.js strikeMeet. Their
+      // bold, leader and champion stand; the outnumbered and the already
+      // hurt among ours die, the rest who are met are wounded, the unmet
+      // strike a defender down; the spoils are what our living carry.
+      var meet = { dead: [], wounded: [], theirFallen: [], loot: 0 };
+      try { if (this.strikeMeet) meet = this.strikeMeet(pr.fighters, ov) || meet; } catch (e) { console.warn('[roads] plunder meet', e && e.message); }
+      var dead = meet.dead, wounded = meet.wounded;
       try {
         var mm = this.mshipState();
         mm.woundedUntil = mm.woundedUntil || {};
@@ -163,13 +164,14 @@
       });
       var theirDead = 0, burned = 0;
       if (ov) {
-        var lo = P.theirDeadMin | 0, hi = Math.max(lo, P.theirDeadMax | 0);
-        var nDead = lo + Math.floor(R() * (hi - lo + 1));
-        for (var d = 0; d < nDead && (ov.population | 0) > 0; d++) {
+        for (var d = 0; d < meet.theirFallen.length && (ov.population | 0) > 0; d++) {
           ov.population = (ov.population | 0) - 1;
-          try { if (this._migFace) this._migFace(ov, null); } catch (e) { console.warn('[roads] their dead face', e && e.message); }
+          try { if (this._migFace) this._migFace(ov, null, meet.theirFallen[d].id); } catch (e) { console.warn('[roads] their dead face', e && e.message); }
           theirDead++;
         }
+        // What our living carry comes out of their stores first; then the
+        // fire takes theirPantryLoss of what is left.
+        ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - Math.max(0, meet.loot | 0));
         burned = Math.round((ov.pantryKcal || 0) * (P.theirPantryLoss || 0));
         ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - burned);
         ov.disarray = { until: day + (P.disarrayDays | 0), by: HOME, day: day };
@@ -180,11 +182,10 @@
       try { this._nudgeOpinion(pr.target, P.opinion | 0, 'plunder'); } catch (e) { console.warn('[roads] plunder opinion', e && e.message); }
       var caps = [];
       try { if (this.takeCaptives && ov && !ov.extinct) caps = this.takeCaptives(pr.target) || []; } catch (e) { console.warn('[roads] plunder captives', e && e.message); }
-      var lo2 = P.spoilsMin | 0, hi2 = Math.max(lo2, P.spoilsMax | 0);
-      var loot = lo2 + Math.floor(R() * (hi2 - lo2 + 1));
+      var loot = ov ? Math.max(0, meet.loot | 0) : 0;
       try {
         var v = this.state.village || {}; v.pantry = v.pantry || [];
-        v.pantry.push({ name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 });
+        if (loot > 0) v.pantry.push({ name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 });
       } catch (e) { console.warn('[roads] plunder loot', e && e.message); }
       this._roadsChaosDeed('plunder', pr.target);
       var cost = (dead.length ? this.pluralize(dead.length, 'of ours') + ' dead' : 'none of ours dead') + (wounded.length ? ', ' + wounded.length + ' wounded' : '');
@@ -245,13 +246,24 @@
       var paid = 0;
       try { paid = this._removePantryKcal ? (this._removePantryKcal(F.cost | 0) || 0) : 0; } catch (e) { console.warn('[roads] feud pay', e && e.message); }
       if (paid < (F.cost | 0)) { this.say(`Lies need gifts to carry them: ${(F.cost | 0).toLocaleString()} kcal, and the pantry can't spare it.`); return false; }
-      var trusted = (a.opinion || 0) >= (F.trustedOpinion | 0) || (b.opinion || 0) >= (F.trustedOpinion | 0);
-      var chance = (F.baseChance || 0) + (trusted ? (F.trustedBonus || 0) : 0);
-      if (this.luckChance) chance = Math.max(chance >= 1 ? 1 : 0, this.luckChance(chance));
+      // WHO HEARS THE LIE, NOT A ROLL (Steve 2026-12-17: "ver few things in
+      // this should be 'dice3 driven"): a lie comes apart at a fire whose
+      // leader checks a story (checkTempers) and does not trust Haven's
+      // envoy (opinion under trustedOpinion). A fire that trusts the envoy,
+      // or is led by someone who takes a gift at its word, believes it.
+      var self = this;
+      var checks = function (ov) {
+        if ((ov.opinion || 0) >= (F.trustedOpinion | 0)) return false;
+        var t = null;
+        try { t = self.villageLeaderTemper ? self.villageLeaderTemper(ov) : null; } catch (e) { console.warn('[roads] feud leader', e && e.message); }
+        return !!t && (F.checkTempers || []).indexOf(t) >= 0;
+      };
+      var caughtAt = checks(a) ? a : (checks(b) ? b : null);
       var day = this._roadsDay();
-      if (R() >= chance) {
+      if (caughtAt) {
         try { this._nudgeOpinion(aId, F.caughtOpinion | 0, 'feud-caught'); this._nudgeOpinion(bId, F.caughtOpinion | 0, 'feud-caught'); } catch (e) { console.warn('[roads] caught', e && e.message); }
-        this.say(`🗣️ The lie comes apart at ${a.name}'s fire: someone compares notes with ${b.name}, and both know whose envoy it was. (Opinion ${F.caughtOpinion | 0} with both.)`);
+        var other = caughtAt === a ? b : a;
+        this.say(`🗣️ The lie comes apart at ${caughtAt.name}'s fire: whoever leads there checks a story, compares notes with ${other.name}, and both know whose envoy it was. (Opinion ${F.caughtOpinion | 0} with both.)`);
         try { if (this.ledgerAdd) this.ledgerAdd('roads', 'feud-caught:' + aId + ':' + bId); } catch (e) { console.warn('[roads] ledger', e && e.message); }
         return { ok: false, caught: true };
       }
@@ -263,13 +275,17 @@
       try { if (this.recordMoment) this.recordMoment('Haven set ' + a.name + ' against ' + b.name + '.'); } catch (e) { console.warn('[roads] moment', e && e.message); }
       return { ok: true, brokePolity: broke };
     },
-    // feudTick: weekly. Each live feud may flare: one side raids the other,
-    // burning stores and a life. Said through the traders' word.
-    // FROM THE VILLAGES, NOT A COIN (Steve 2026-12-17: "ver few things in
-    // this should be 'dice3 driven"): the hungrier side (less in the pantry
-    // per head) raids the other when the other has more to take; a defender
-    // dies when the raiders outnumber them. Equal larders, no raid. (The
-    // old weeklyRaidChance and the 50% death coin are no longer read.)
+    // feudTick: weekly. Each live feud may flare, from the villages, not a
+    // coin (Steve 2026-12-17: "ver few things in this should be 'dice3
+    // driven"). The hungrier side (less in its pantry per head) has the
+    // reason to raid the fuller; equal larders, no raid. Its resolve grows
+    // each week by weeklyRaidChance x twice its boldness (its people and who
+    // leads them, vaCharacter; an even-tempered village raids about
+    // weeklyRaidChance a week, as the old coin did), half again in famine;
+    // at 1 it raids. The raid burns raidPantryLoss of the stores; when the
+    // raiders who would come outnumber the defenders who would stand, the
+    // one who stood at the front (their leader, champion or boldest) dies.
+    // Said through the traders' word.
     feudTick() {
       var F = this.roadsCfg().feud || {};
       var s = this.roadsState(), day = this._roadsDay();
@@ -282,16 +298,32 @@
         if ((f.until | 0) <= day) continue;
         var va = this._roadsVillage(f.a), vb = this._roadsVillage(f.b);
         if (!va || !vb || va.extinct || vb.extinct) continue;
+        var boldOf = (ov) => {
+          var b = 0.5;
+          try { b = this.vaCharacter ? this.vaCharacter(ov).bold : 0.5; } catch (e) { console.warn('[roads] feud bold', e && e.message); }
+          var lb = b;
+          try { if (this.villageLeaderBold) lb = this.villageLeaderBold(ov); } catch (e) { console.warn('[roads] feud leader', e && e.message); }
+          return Math.max(0.05, (b + lb) / 2);
+        };
         var perHead = function (v) { return (v.pantryKcal || 0) / Math.max(1, v.population | 0); };
         if (perHead(va) === perHead(vb)) continue;
-        var atk = perHead(va) < perHead(vb) ? f.a : f.b, def = atk === f.a ? f.b : f.a;
-        var dv = this._roadsVillage(def), av = this._roadsVillage(atk);
+        var side = perHead(va) < perHead(vb) ? 'a' : 'b';
+        var av = side === 'a' ? va : vb, dv = side === 'a' ? vb : va;
+        f.resolve = f.resolve || { a: 0, b: 0 };
+        f.resolve[side] += (F.weeklyRaidChance || 0) * 2 * boldOf(av) * (av.famine ? 1.5 : 1);
+        if (f.resolve[side] < 1) continue;
+        f.resolve[side] = 0;
+        var atk = f[side], def = side === 'a' ? f.b : f.a;
         var lost = Math.round((dv.pantryKcal || 0) * (F.raidPantryLoss || 0));
         dv.pantryKcal = Math.max(0, (dv.pantryKcal || 0) - lost);
+        dv.raidedDay = day;
         var died = 0;
-        if ((dv.population | 0) > 1 && (av.population | 0) > (dv.population | 0) && (F.raidDeadMax | 0) > 0) {
+        var came = [], stood = [];
+        try { came = this.villageRaidParty ? this.villageRaidParty(av) : []; stood = this.villageRaidParty ? this.villageRaidParty(dv) : []; } catch (e) { console.warn('[roads] feud parties', e && e.message); }
+        if ((dv.population | 0) > 1 && (F.raidDeadMax | 0) > 0 && came.length > stood.length) {
+          var front = stood[0] || null;
           dv.population = (dv.population | 0) - 1; died = 1;
-          try { if (this._migFace) this._migFace(dv, null); } catch (e) { console.warn('[roads] feud face', e && e.message); }
+          try { if (this._migFace) this._migFace(dv, null, front ? front.id : null); } catch (e) { console.warn('[roads] feud face', e && e.message); }
         }
         f.raids = (f.raids | 0) + 1; n++;
         dv.news = dv.news || [];

@@ -2,7 +2,7 @@
 // system: difficultyCurve
 // description: THE DIFFICULTY CURVE (Steve 2026-11-15: "Tuning should make it so it's progressively more difficult to survive. Winning should be tough"; "Early survival should be easier"; "we are tuning for village deaths not bearer deaths"; "The game should last 80-120 days on average"). One data-driven curve (src/data/difficulty-curve.json) for the survival-pressure levers: raid chance, cooldown, size, the unprepared-home carry-on, village-strength teeth, the roaming monster cap, alien-player encounter rate and villager food production. Values interpolate linearly between day keyframes and hold after the last. Overtime (overtime.js) still stacks on top after day 90.
 // provides:
-//   - curveAt(day?) -> {raidChance, raidCooldown, raidExtra, raidMax, raidCarryOn, strengthWeight, monsterCapAdd, alienEncounter, production}
+//   - curveAt(day?) -> {raidCooldown, raidExtra, raidMax, raidCarryOn, strengthWeight, monsterCapAdd, alienEncounter, production}
 //   - curveValue(key, fallback) -> the current day's value for one lever
 //   - curveStrengthRaiders(living) -> extra raiders drawn by a strong village
 // rules:
@@ -19,9 +19,9 @@
 
   // The game as it was before the curve: every lever at its old constant.
   const NEUTRAL = Object.freeze({
-    raidChance: 0.18, raidCooldown: 7, raidExtra: 0, raidMax: 5, raidCarryOn: 0,
+    raidCooldown: 7, raidExtra: 0, raidMax: 5, raidCarryOn: 0,
     strengthWeight: 0, monsterCapAdd: 0, alienEncounter: 1, production: 1, raidTopWave: 0, raidGorge: 1,
-    upkeepPer: 0, seasonSeverity: 0, awayRaidChance: 0,
+    upkeepPer: 0, seasonSeverity: 0,
   });
   const INT_DEFAULT = ['raidCooldown', 'raidExtra', 'raidMax', 'raidCarryOn', 'monsterCapAdd'];
 

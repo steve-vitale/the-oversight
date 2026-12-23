@@ -54,7 +54,12 @@ async function main() {
   const fighters = st.pendingRaid.fighters.slice();
   assert.ok(fighters.length >= 2, 'war party of 2+, got ' + fighters.length);
 
-  // STRIKE
+  // STRIKE. DESIGN CHANGE ON PURPOSE (w8 2026-12-18; Steve 2026-12-17: "ver
+  // few things in this should be 'dice3 driven"): who dies, who is wounded
+  // and what is carried home come from who meets whom (raidSources.js
+  // strikeMeet), not 15%/30% rolls and a 3,000-6,000 roll from nothing.
+  const want = Game.strikeMeet(fighters, target);
+  const theirKcal0 = target.pantryKcal || 0;
   const link = Game.answerRaid('strike');
   assert.ok(link && link.id, 'strike returns the subjugation link');
   assert.strictEqual(link.conquered, true, 'link flagged conquered');
@@ -77,10 +82,12 @@ async function main() {
   assert.ok(away, 'raid party registered as away');
   assert.strictEqual(away.untilDay, day + 3, 'raiders gone 3 days');
 
-  // loot as real pantry food
-  const loot = (st.village.pantry || []).find(i => /Raid spoils/.test(i.name || ''));
-  assert.ok(loot, 'raid spoils land in the pantry as real food');
-  assert.ok(loot.kcalEach >= 3000 && loot.kcalEach <= 6000, 'spoils 3000-6000 kcal, got ' + loot.kcalEach);
+  assert.deepStrictEqual(deadNames.slice().sort(), want.dead.slice().sort(), 'the dead are the outnumbered and the hurt who were met');
+  assert.deepStrictEqual(wounded.slice().sort(), want.wounded.slice().sort(), 'the wounded are the rest who were met');
+  // loot as real pantry food, out of their stores: what the living carry
+  const loot = (st.village.pantry || []).find(i => /Raid spoils/.test(i.name || '')) || { kcalEach: 0 };
+  assert.ok(want.loot > 0 ? loot.kcalEach === want.loot : !(st.village.pantry || []).some(i => /Raid spoils/.test(i.name || '')), 'spoils are what the living carry, got ' + loot.kcalEach + ' want ' + want.loot);
+  assert.strictEqual(Math.round(target.pantryKcal || 0), Math.round(Math.max(0, theirKcal0 - want.loot)), 'the spoils left their stores');
 
   // the cost said plainly
   const costLine = said.find(s => /burns, and then it kneels/.test(s));

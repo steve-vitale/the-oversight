@@ -64,31 +64,51 @@ const K = require('./lib'), T = K.reporter('roads');
     const fps = G.foreignPolities(); fps.length = 0;
     fps.push({ primary: B.id, subs: [Cv.id], day: day() });
     G.state.village.pantry = [{ itemId: 'dried_meat', name: 'dried meat', kcalEach: 1000, units: 20 }];
-    const base = C.feud.baseChance, bonus = C.feud.trustedBonus;
-    C.feud.baseChance = 0; C.feud.trustedBonus = 0;
+    // DESIGN CHANGE ON PURPOSE (w8 2026-12-18, Steve 2026-12-17: "ver few
+    // things in this should be 'dice3 driven"): no baseChance roll. A lie is
+    // caught at a fire whose leader checks a story (feud.checkTempers) and
+    // does not trust Haven's envoy; otherwise it takes.
+    const lt = G.villageLeaderTemper;
+    for (const o of [B, Cv]) if ((o.opinion || 0) >= C.feud.trustedOpinion) o.opinion = C.feud.trustedOpinion - 1;
+    G.villageLeaderTemper = (ov) => (ov.id === B.id ? C.feud.checkTempers[0] : 'bold');
     const op0 = B.opinion;
     const caught = G.sowFeud(B.id, Cv.id);
-    T.ok('CONTROL: a lie that fails is caught and costs regard with both', caught && caught.caught && B.opinion < op0 && !G.villageFeuding(B.id));
-    C.feud.baseChance = 1;
+    T.ok('CONTROL: a lie told to a careful leader who does not trust the envoy is caught and costs regard with both', caught && caught.caught && B.opinion < op0 && !G.villageFeuding(B.id));
+    G.villageLeaderTemper = () => 'bold';
     const r = G.sowFeud(B.id, Cv.id);
+    G.villageLeaderTemper = lt;
     T.ok('the feud takes', r && r.ok && !!G.villageFeuding(B.id) && !!G.villageFeuding(Cv.id), JSON.stringify(r));
     T.ok('a feud inside one realm breaks it', r.brokePolity === true && fps.length === 0 && G.roadsState().brokenPolities === 1);
     T.ok('gifts and lies cost real food', G.state.village.pantry[0].units === 20 - 3, String(G.state.village.pantry[0].units));
-    C.feud.baseChance = base; C.feud.trustedBonus = bonus;
     // Design change 2026-12-17 (dice census): a feud's raid comes from the
     // hungrier larder per head, not a weekly coin; equal larders, no raid.
     const pk0 = [B.pantryKcal, Cv.pantryKcal];
     B.pantryKcal = 200 * Math.max(1, B.population | 0); Cv.pantryKcal = 2000 * Math.max(1, Cv.population | 0);
     const k0 = B.pantryKcal + Cv.pantryKcal;
-    G.roadsState()._feudWeek = -1;
-    T.ok('feuding villages raid each other (the hungrier larder raids the fuller)', G.feudTick() === 1 && B.pantryKcal + Cv.pantryKcal < k0 && Cv.pantryKcal < 2000 * Math.max(1, Cv.population | 0));
+    // DESIGN CHANGE ON PURPOSE (w8 2026-12-17, world causes, merged with the
+    // larder rule): no weekly coin. The hungrier side's resolve grows each
+    // week by weeklyRaidChance x twice its boldness, and it raids when made
+    // up: at one raid a week, within two weeks.
+    const wr = C.feud.weeklyRaidChance; C.feud.weeklyRaidChance = 1;
+    let feudRaids = 0, feudWeeks = 0;
+    for (let w = 0; w < 3 && feudRaids === 0; w++) { G.roadsState()._feudWeek = -1; feudRaids = G.feudTick(); feudWeeks++; }
+    T.ok('feuding villages raid each other (the hungrier larder raids the fuller)', feudRaids === 1 && feudWeeks <= 2 && B.pantryKcal + Cv.pantryKcal < k0 && Cv.pantryKcal < 2000 * Math.max(1, Cv.population | 0), feudRaids + ' raid(s) by week ' + feudWeeks);
     B.pantryKcal = 1000 * Math.max(1, B.population | 0); Cv.pantryKcal = 1000 * Math.max(1, Cv.population | 0);
-    G.roadsState()._feudWeek = -1;
-    T.ok('CONTROL: equal larders per head, no raid', G.feudTick() === 0);
+    let evenRaids = 0;
+    for (let w = 0; w < 4; w++) { G.roadsState()._feudWeek = -1; evenRaids += G.feudTick(); }
+    T.ok('CONTROL: equal larders per head, no raid', evenRaids === 0);
+    C.feud.weeklyRaidChance = wr;
     B.pantryKcal = pk0[0]; Cv.pantryKcal = pk0[1];
     T.ok('a feuding village does not bind into a realm', G.villageInDisorder(B.id));
-    const mig = K.readSrc('src/js/membership.js');
-    T.ok('a feud turns their grudge raids away from Haven', /villageFeuding && this\.villageFeuding\(ov\.id\)\) continue/.test(mig));
+    // Raids come from known sources now (Steve 2026-12-17, raid-sources):
+    // the grudge roll is gone, and a feuding village's drive toward Haven is
+    // checked by its disorder. Design changed on purpose: the old source
+    // regex is replaced by the behaviour.
+    const knew = G.villageKnowsVillage; G.villageKnowsVillage = () => true;
+    const calm = G.state.otherVillages.find(v => v && v !== B && v !== Cv && !G.villageInDisorder(v.id));
+    T.ok('a feud turns their grudge raids away from Haven', G.villageRaidDrive(B).checked === 'disorder' && G.villageRaidDrive(B).push === 0, JSON.stringify(G.villageRaidDrive(B)));
+    T.ok('CONTROL: a village at peace is not held back by disorder', calm && G.villageRaidDrive(calm).checked !== 'disorder', JSON.stringify(calm && G.villageRaidDrive(calm)));
+    G.villageKnowsVillage = knew;
   }
 
   T.section('the chaos road climbs the rungs');
@@ -207,7 +227,20 @@ const K = require('./lib'), T = K.reporter('roads');
     G.state.otherVillages.forEach(v => { if (v && v !== kids) v.famine = true; });
     kids.famine = false; kids.homePop = 10; kids.population = 1;
     const realR = Math.random; let born = 0;
-    for (let i = 0; i < 400 && !born; i++) born = G.villageGrowthTick();
+    // People come from somewhere (Steve 2026-12-17, no dice): a thinned
+    // village refills only from the finite road, one settler per
+    // growth.everyDays. Design changed on purpose: there is no daily roll
+    // left to retry, so the test puts one nomad on the road and lets the
+    // settling interval pass.
+    const rdz = G._roads(), nom0 = rdz.nomads;
+    G.state.otherVillages.forEach(v => { if (v) v.lastSettlerDay = day(); });
+    rdz.nomads = 0; kids.lastSettlerDay = day() - 400;
+    const none = G.villageGrowthTick();
+    T.ok('CONTROL: with nobody on the road, nobody settles', none === 0 && kids.population === 1, String(none));
+    rdz.nomads = 1;
+    born = G.villageGrowthTick();
+    T.ok('the settler leaves the road', rdz.nomads === 0, String(rdz.nomads));
+    rdz.nomads = nom0;
     T.ok('a newcomer is a named adult, never a child', born === 1 && kids.population === 2 && kids.roster.length === 2 && kids.roster[1].age >= 18 && /wanderer/.test(kids.news[kids.news.length - 1]), JSON.stringify(kids.roster.map(r => r.age)));
     const fresh = { id: 'village_fx', population: 30 };
     G.genVillageRoster(fresh);

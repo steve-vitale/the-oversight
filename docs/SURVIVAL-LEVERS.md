@@ -2660,3 +2660,89 @@ Steve (2026-12-18): "A large share (Recommended)". "The killer takes a large sha
 
 - **Warning:** losses rise in both bots, with mean end flat. In capable it is one seed in every share arm, from a plot the pull arms. Eight playloop seeds cannot separate it from chance. Awaiting the Lead's call (report question 1).
 - **Confirmed on 64 paired seeds (Lead Q1 (a)):** 9201-9264, varied landing, tip 3311ee514, rule on against removed. Villages lost: capable 30 -> 29, playloop 24 -> 26 (sign test p 0.79). Wins: 0 -> 3 and 9 -> 12. Mean end: capable +0.2 days, playloop -4.3 days (90% interval -8.9 to +0.8). The warning does not hold; the playloop end-day lean is reported, not a slip. A villager went dark in 17% of runs.
+
+## Raids from known sources; neighbours and arrivals from causes (2026-12-17)
+
+The lead's rounds 6 and 7 asked w8 to make these outcomes follow causes. Steve,
+2026-12-17: "ver few things in this should be 'dice3 driven". Details are in
+`evidence/2026-12-17/raid-sources` and `evidence/2026-12-17/world-causes`.
+
+- **Applications (`migration.json apply`).** A neighbour applies when their own
+  reasons have built up: famine or trouble at home, a partner or people of
+  theirs at Haven, Haven's name. Each person carries a leaky stock, and there is
+  no roll. Applications a run fell from 50-59 to 2.5-6. A thinned village takes a
+  settler from the road, never someone from nowhere.
+- **Scatter carry (`scatter.carryKcal` 8,000; wounded runners half).** Each
+  runner carries what one person can, never more than Haven had left. It was a
+  flat 1,200 kcal a head.
+- **Raids (`raidSources.js`, `migration.json raids`).** Villages and monster
+  dens build a resolve to raid, weighed against how weak Haven looks. Every raid
+  is warned first, by a rumour and then scouts. A headliner that nobody killed
+  claims ground and grows a brood: `broodGrowDays` 10, chosen on 63001-63008.
+  The daily raid rolls, the grudge 4% and wanderers from nothing are gone.
+  Raids a run went from 3.9-4.7 to 0.06-0.44. Villager deaths within 2 days of a
+  raid fell from 206-428 a panel to 0-5. Havens lost fell from 22 to 5 across the
+  four reviewer panels. No village raided a hale Haven.
+- **Neighbours' crises (`migration.json crisis`, reach 0).** A crisis is a stock
+  of what presses on the village: a beast on its own tile, a raid it suffered,
+  famine or a lean store, and people it has lost. It replaces the 1.5% daily
+  roll. Village-days in crisis went from 3.9% to 1.9% on 610001-610016 (5.0% on
+  63001-63008). Reach 1 kept villages in crisis 37-68% of days, refusing all aid.
+- **Leaders** die of famine, a festering quarrel, or a bold leader going out to a
+  beast at the door (`leaderDeath`). Deaths went from 1.00 to 0.31 a run.
+- **Visitors (`strangers`).** Visitors are real people of villages that know
+  Haven, and the villages take turns. Of visitors a run, curious went 7.5 to
+  25.9, trader 15.8 to 11.6, fleeing 6.9 to 1.5, scout 7.7 to 0, and hostile 1.19
+  to 0. Hostile acts need nobody watching and at most 2 able at home.
+- **Kin (`family.hopDays` 70).** Kin walk, the nearer regions first: 3.25 to 2.94
+  a run.
+- **Followers.** Followers went 1.69 to 1.69.
+- **Invitations.** An invitation is a threshold at 50. Lure acceptances went
+  from 30.0 to 19.6.
+- **Merge, fold and commons.** Merge asks went 0.88 to 0.19. Commons raids went
+  4.19 to 3.38 a run, each warned by torches first.
+- **Survival on 610001-610016 (playloop).** Deaths went 59.8 to 58.3. Runs ending
+  early went 6 to 3. Haven living at the end went 12.4 to 11.6. Neighbour
+  villages alive went 3.94 to 3.69.
+
+## Rolls left out of round 7; raids a little less rare (2026-12-18)
+
+Steve, 2026-12-18: "Raids should be a little less rare. The rest are okay."
+w8 round 8. Details, seeds and per-arm numbers are in
+`evidence/2026-12-18/raids-less-rare`. All runs are playloop, 90 days, varied
+landing.
+
+- **Conversions.** These rolls now come from causes, with the same outcomes
+  and no new roll:
+  - The hierarchy strike's dead, wounded and loot: who meets whom, plus
+    `raids.spoilsCarry` 1,200 kcal for each fighter who walks home.
+  - The roads feud-sowing: `roads.feud.checkTempers`.
+  - collectSystemFavor: every 6 days instead of 4% a day.
+  - Commons tension: the pair's tempers while both are home.
+  - The rout scatter: `rout.runTempers`.
+  - Visitor theft: the first night waker sees it. Unseen, a thief takes
+    one person's carry.
+  - havenRaidTick fires only from denRaidLaunch.
+
+  The dead raidChance/awayRaidChance curve values are removed. Conversions
+  alone took the panel from 0.2 raids a run to 0.
+- **Starving bands and paid bands (`raids.bandBold`, `feedMemoryDays` 30).**
+  A village in famine that sees Haven better fed comes as a band. A band that
+  is fed again and again is held off less each time. These gave no raids on
+  their own, because the bot fed every scout ask.
+- **Dens grow (`raids.broodDraw` 3, `broodBreedDays` 12, `broodBreedHunger`
+  1.5).** Free monsters near a den are drawn to it, and a fed brood breeds.
+  The roaming cap no longer thins a den's brood.
+- **Raids.**
+  - Raids a run went from 0.13 to 0.13 on 63101-63108 and from 0.2 to 1.1 on
+    610101-610110 (0.17 to 0.67 over all 18 runs).
+  - Every raid was warned by a rumour and scouts.
+  - Deaths per raid night went from 3 to 1 and from 2.5 to 2.18.
+  - Villager deaths a run went from 38.4 to 28.4 and from 32.6 to 36.9.
+  - No Haven was lost. One Haven was scattered on day 86 and adopted.
+  - Applications went from 18.75 to 12.1 on the calibration seeds. On the
+    panel they went from 3.7 to 13.5, from a neighbour's famine on two
+    seeds; all were refused.
+  - Visitors stayed mostly curious: curious / trader / fleeing went from
+    232 / 105 / 40 to 249 / 124 / 48.
+  - Breeding every 8 days would have doubled deaths per raid night (5.22).

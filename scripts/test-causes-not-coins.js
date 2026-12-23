@@ -204,10 +204,21 @@ function withRandom(v, fn) { Math.random = () => v; try { return fn(); } finally
       rs.feuds = [{ a: A.id, b: B.id, day: 0, until: 1e9, raids: 0 }];
       rs._feudWeek = -1;
       const bp = B.population, ap = A.population;
-      const n = withRandom(0.999, () => hush(() => G.feudTick()));
-      ok('the hungry side raids the full one, and outnumbering them, kills', n === 1 && B.population === bp - 1 && A.population === ap, JSON.stringify({ n, A: A.population, B: B.population }));
-      A.pantryKcal = 300 * A.population; B.pantryKcal = 300 * B.population; rs._feudWeek = -1;
-      const n2 = withRandom(0, () => hush(() => G.feudTick()));
+      // Merged with agent/w8's feud resolve (2026-12-17, design changed on
+      // purpose): the hungry side raids when its resolve is made up (a week
+      // or two for an even-tempered village), and the front defender dies
+      // when more would come than would stand (villageRaidParty), not by head
+      // count. A's people are bold, B's anxious.
+      for (const v of [A, B]) if (!Array.isArray(v.roster) && G.genVillageRoster) G.genVillageRoster(v);
+      for (const p of (A.roster || [])) p.temperament = 'bold';
+      for (const p of (B.roster || [])) p.temperament = 'anxious';
+      for (const v of [A, B]) { if (v.inner) delete v.inner.mind; v.faces = null; }
+      const came = G.villageRaidParty(A).length, stood = G.villageRaidParty(B).length;
+      let n = 0, weeks = 0;
+      for (; weeks < 4 && n === 0; weeks++) { rs._feudWeek = -1; A.pantryKcal = 600; B.pantryKcal = 9000; n = withRandom(0.999, () => hush(() => G.feudTick())); }
+      ok('the hungry side raids the full one within weeks, and outnumbering them, kills', n === 1 && came > stood && B.population === bp - 1 && A.population === ap, JSON.stringify({ n, weeks, came, stood, A: A.population, B: B.population }));
+      let n2 = 0;
+      for (let w = 0; w < 4; w++) { A.pantryKcal = 300 * A.population; B.pantryKcal = 300 * B.population; rs._feudWeek = -1; n2 += withRandom(0, () => hush(() => G.feudTick())); }
       ok('equal larders: no raid, whatever the stream', n2 === 0, String(n2));
       rs.feuds = [];
     } else ok('prepared: two other villages for a feud', false, String(ov.length));

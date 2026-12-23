@@ -23,11 +23,14 @@
 //   - recordJudged(c, verdict) -> written once per case, from the acquittal and resolveCase
 //   - priorJudged(accused, target, charge) -> earlier judged cases against them over violence (or the same charge) to the same person
 //   - lureTemper(vid) -> 'hot'|'steady'|'careful'; lureRefused(p) -> true when the plotters stood down: a refused lure costs a day of nerve (LURE_NERVE by temperament), deepens a hot leader's grudge, makes the target wary of the inviter; at no nerve they stand down (state stoodDown) and re-arm against that person only on a stronger motive (Lead 2026-12-18)
+//   - conflictSimmer() -> n: a quarrel's tension builds from the pair (both at home, their tempers, Haven's hunger), no roll (2026-12-18)
+//   - strangerTheft(vis, wakers) -> {seenBy, took}: a stranger at the stores in the night; the first one awake sees, else they take what one person can carry
 //   - dayOneNudge()
 //   - whoTag(vid)
 //   - isPlayer(vid)
 //   - pairAffinity(a, b)
 //   - bondKey(a, b), bondGet(a, b), bondAdd(a, b, dv, reason)
+//   - strangerFrom() -> {type, ov, face}|null (who visits Haven next and why: a real person of a village that knows Haven, for its most pressing reason; else a road person)
 //   - visitorWares(vis)
 //   - traderPay(kcal)
 //   - visitorBuyWare(visId, idx)
@@ -509,8 +512,14 @@
       if ((kind === 'lure' || kind === 'bond') && fear > 70) { chance -= 15; reasons.push('afraid to walk out (-15)'); }
       else if (kind === 'party' && fear > 70) { chance -= 10; reasons.push('afraid (-10)'); }
       chance = Math.max(5, Math.min(95, chance));
-      const roll = (typeof opts.roll === 'number') ? opts.roll : Math.random();
-      return { chance, accept: roll * 100 < chance, roll, veto: null, inputs, reasons };
+      // No roll (Steve 2026-12-17: "ver few things in this should be 'dice3
+      // driven"): they say yes when their reasons today come to more yes than
+      // no (chance at least 50). The same person answers differently as
+      // their trust, bonds, mood, fear and needs move, so invitations are
+      // still sometimes taken (Steve 2026-10-27), by character. opts.roll is
+      // a test seam only: no game caller passes one.
+      const roll = (typeof opts.roll === 'number') ? opts.roll : null;
+      return { chance, accept: roll != null ? roll * 100 < chance : chance >= 50, roll, veto: null, inputs, reasons };
     },
 
     // daily: 0-2 NPCs get an invite idea (more once the village trusts you).
@@ -3840,9 +3849,20 @@
     // (2026-10-13) fed the auto-recruit and is gone. Only a heard-of Haven
     // draws visitors.
     if (n < 40) return;
+    // WORD TRAVELS, THEN PEOPLE COME (no roll; Steve 2026-12-17: "ver few
+    // things in this should be 'dice3 driven"; coordinator: "Arrivals come
+    // from real people with real reasons"). How much Haven is talked about
+    // (sp, from its notability) builds a stock of word on the roads; when it
+    // reaches a whole visit, someone comes: a real person of a village that
+    // knows Haven, for the most pressing reason they have (strangerFrom).
     const sp = Math.max(0, (n - 35) / 100);
-    if (R() > sp) return;
-    const type = pick(['trader', 'trader', 'scout', 'curious', 'fleeing']);
+    v.strangerWord = (v.strangerWord || 0) + sp;
+    if (v.strangerWord < 1) return;
+    v.strangerWord -= 1;
+    const from = this.strangerFrom();
+    if (!from) return;
+    const type = from.type;
+    const face = from.face;
     // VISITOR NAMES (Steve 2026-10-06): the old shared pool could name a
     // trader "a frightened family" — a family operating a trade cart breaks
     // the fiction. Names follow the type now.
@@ -3852,35 +3872,50 @@
       curious: ['a curious wanderer'],
       fleeing: ['a frightened family'],
     };
+    const SC = ((((this.data || {}).migration) || {}).strangers) || {};
+    const ov = from.ov;
+    const desc = (NAMES[type] || NAMES.curious)[face ? (Math.abs(String(face.id || face.name || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % (NAMES[type] || NAMES.curious).length) : 0];
     const visitor = {
       id: 'vis_' + Date.now().toString(36), type,
-      name: pick(NAMES[type] || NAMES.curious),
+      name: face ? face.name : desc,
+      desc,
       day: this.state.scholar.day,
       leavesDay: this.state.scholar.day + 1, // traders don't wait forever (see visitorDaily)
     };
-    // ENTREPRENEURIAL SPIRIT (Steve 2026-10-06): trading is a VERB, not a
-    // role. "Trader" is someone — inside or outside the village — who happens
-    // to have the spirit. The type is arrival flavor; the trait gates trade.
-    // Shady/desperate feed the scam system (see scamminess).
-    visitor.entrepreneurial = type === 'trader' ? true : R() < 0.25;
-    visitor.shady = R() < (type === 'fleeing' ? 0.05 : 0.2);
-    visitor.desperate = R() < 0.3;
-    // HOSTILE WANDERER (Steve 2026-10-13): rare dangerous visitors.
-    // Most wanderers are just people. ~3% are hostile — they may steal,
-    // threaten, or (very rarely) attack. The village can drive them off.
-    visitor.hostile = R() < 0.03;
-    if (visitor.hostile) {
-      visitor.shady = true; // hostile visitors are always shady
-    }
-    // RETURNING SCAMMER (Steve 2026-10-06): if an unresolved discovered scam
-    // is on the ledger, the same face may come back down the road — and then
-    // there's a reckoning.
+    if (ov && face) {
+      visitor.fromVillage = ov.id; visitor.fromVillageName = ov.name || null; visitor.faceId = face.id;
+      visitor.age = face.age; visitor.temperament = face.temperament || null; visitor.keepName = true;
+      ov.lastVisitDay = this.state.scholar.day;
+      face.visitedHaven = this.state.scholar.day;
+    } else visitor.road = true;
+    // WHO THEY ARE, NOT A ROLL (Steve 2026-12-17). ENTREPRENEURIAL SPIRIT
+    // (Steve 2026-10-06): trading is a VERB, not a role: a trader has it,
+    // and so has anyone of a dealing temperament. Shady: a sharp temperament,
+    // or a village that thinks ill of Haven. Desperate: their village is in
+    // famine or under desperateDays of food a head. HOSTILE WANDERER (Steve
+    // 2026-10-13: rare dangerous visitors): a hard temperament from a village
+    // that hates Haven, or a scout from a village already coming for it.
+    const temper = (face && face.temperament) || null;
+    const has = (list) => !!temper && (list || []).indexOf(temper) >= 0;
+    const op = ov ? (ov.opinion || 0) : 0;
+    const theirDays = ov ? Math.max(0, ov.pantryKcal || 0) / (Math.max(1, ov.population | 0) * 2000) : 9;
+    let stage = 0;
+    try { stage = ov && this.raidState ? ((this.raidState().villages[ov.id] || {}).stage | 0) : 0; } catch (e) { console.warn('[strangers] stage', e && e.message); }
+    visitor.entrepreneurial = type === 'trader' || has(SC.entrepreneurial);
+    visitor.desperate = !!ov && (!!ov.famine || theirDays < (SC.desperateDays || 0));
+    visitor.hostile = (has(SC.hostileTempers) && op <= (SC.hostileOpinion != null ? SC.hostileOpinion : -999)) || (type === 'scout' && stage >= 2);
+    visitor.shady = visitor.hostile || has(SC.shady) || (!!ov && op <= (SC.shadyOpinion != null ? SC.shadyOpinion : -999));
+    // RETURNING SCAMMER (Steve 2026-10-06): an unresolved discovered scam
+    // brings the same face back down the road once scamReturnDays have passed
+    // since (they think it has blown over), the next time someone comes to
+    // deal; and then there's a reckoning.
     const ledger = (this.state.village || {}).scamLedger || [];
-    const open = ledger.filter(s => s.discovered && !s.resolved);
-    if (open.length && visitor.entrepreneurial && R() < 0.4) {
-      const s = open[Math.floor(R() * open.length)];
+    const open = ledger.filter(s => s.discovered && !s.resolved && this.state.scholar.day - (s.day || 0) >= (SC.scamReturnDays || 0));
+    if (open.length && visitor.entrepreneurial) {
+      const s = open[0];
       visitor.name = s.whoName; visitor.returningScammer = true; visitor.scamRef = s.id;
       visitor.shady = true;
+      delete visitor.faceId; delete visitor.keepName;
     }
     // TRADE KNOWLEDGE (Steve 2026-10-06): anyone with the spirit appraises —
     // knowledge-gated like anyone's brain. (De-roled: not a trader class.)
@@ -3897,9 +3932,74 @@
       curious: `Someone walks in like they belong here, grinning. "Heard about this place three valleys over. Had to see it." The System's show has an audience, and audiences talk.`,
       fleeing: `They come fast and scared — a family, or what's left of one. "Please. We heard you take people in." Behind them, something worse than weather.`,
     };
-    this.say(lines[type]);
-    try { this.journalNote && this.journalNote('village', 'stranger', visitor.name + ' arrived (' + type + ').'); } catch (e) {}
+    this.say(lines[type] + (visitor.fromVillageName && !visitor.returningScammer ? ` (${visitor.name}, of ${visitor.fromVillageName}.)` : ''));
+    try { this.journalNote && this.journalNote('village', 'stranger', visitor.name + ' arrived (' + type + (visitor.fromVillageName ? ', from ' + visitor.fromVillageName : '') + ').'); } catch (e) {}
     return visitor;
+  },
+  // strangerFrom(): who comes to Haven next, and why (no roll). Every
+  // village that knows Haven has its most pressing reason: fleeing (its own
+  // famine or crisis), scout (it is building toward a raid on Haven: its
+  // first warning or later, raidSources), trader (Haven's stores are over
+  // strangers.traderPantry and the one coming is of a dealing temperament),
+  // or curious (it has heard; anyone else). The village whose people came
+  // longest ago (or never) sends next, for its own reason; among equals, the
+  // most pressing reason; a village whose people came within villageRestDays
+  // sends nobody yet. (Ranking every village by the most pressing reason
+  // first let one hungry village send nearly every visitor: 34 of 37 a run
+  // fleeing on 610001-610005, w8 2026-12-17; and any village with one dealer
+  // sent only traders.) For a pressing errand, the grown person whose
+  // temperament fits it best (strangers.tempers) who has not come before;
+  // otherwise the one who has not come yet, as who they are. Never its
+  // leader. With no village that knows
+  // Haven, a road person comes while the road has people
+  // (migration.json roads). Returns {type, ov, face} or null.
+  strangerFrom() {
+    const SC = ((((this.data || {}).migration) || {}).strangers) || {};
+    const TEMP = SC.tempers || {};
+    const day = (this.state.scholar || {}).day || 0;
+    let haven = 0;
+    try { haven = this.pantryKcalLive ? this.pantryKcalLive(this.state.village) : ((this.state.village || {}).pantryKcal || 0); } catch (e) { console.warn('[strangers] pantry', e && e.message); }
+    const RANK = { fleeing: 4, scout: 3, trader: 2, curious: 1 };
+    let best = null;
+    for (const ov of (this.state.otherVillages || [])) {
+      if (!ov || ov.extinct || (ov.population | 0) <= 0 || !Array.isArray(ov.roster)) continue;
+      // One errand from a fire at a time: its people came within
+      // strangers.villageRestDays, it sends nobody else yet.
+      if (ov.lastVisitDay != null && day - ov.lastVisitDay < (SC.villageRestDays || 0)) continue;
+      let knows = false;
+      try { knows = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, 'haven')); } catch (e) { console.warn('[strangers] knows', e && e.message); }
+      if (!knows) continue;
+      let leader = null;
+      try { const fc = this.ensureFaces ? this.ensureFaces(ov) : null; leader = fc && fc.leader ? String(fc.leader.name).split(' ')[0] : null; } catch (e) { console.warn('[strangers] faces', e && e.message); }
+      const adults = ov.roster.filter(p => p && p.alive !== false && (p.age | 0) >= 18 && String(p.name || '').split(' ')[0] !== leader);
+      if (!adults.length) continue;
+      let stage = 0;
+      try { stage = this.raidState ? ((this.raidState().villages[ov.id] || {}).stage | 0) : 0; } catch (e) { console.warn('[strangers] stage', e && e.message); }
+      // What presses on the whole village (fleeing, scouting) picks its
+      // errand and the person who fits it. With nothing pressing, the next
+      // of its people to come is the one who has not come yet (or came
+      // longest ago), and they come as who they are: a dealing temperament
+      // to trade while Haven has stores worth it, anyone else curious.
+      let type = null, face = null;
+      if (ov.famine || ov.crisis) type = 'fleeing';
+      else if (stage >= 1) type = 'scout';
+      if (type) {
+        const fit = TEMP[type] || [];
+        const score = p => (fit.indexOf(p.temperament) >= 0 ? 2 * (fit.length - fit.indexOf(p.temperament)) : 0) - (p.visitedHaven != null ? 100 : 0);
+        face = adults.slice().sort((a, b) => score(b) - score(a))[0];
+      } else {
+        const came = p => (p.visitedHaven != null ? p.visitedHaven : -1);
+        face = adults.slice().sort((a, b) => came(a) - came(b))[0];
+        type = haven >= (SC.traderPantry || 0) && (SC.entrepreneurial || []).indexOf(face.temperament) >= 0 ? 'trader' : 'curious';
+      }
+      const last = ov.lastVisitDay != null ? ov.lastVisitDay : -1;
+      if (!best || last < best.last || (last === best.last && RANK[type] > RANK[best.type])) best = { type, ov, face, last };
+    }
+    if (best) return { type: best.type, ov: best.ov, face: best.face };
+    let road = 0;
+    try { road = this._roads ? (this._roads().nomads | 0) : 0; } catch (e) { console.warn('[strangers] road', e && e.message); }
+    if (road <= 0) return null;
+    return { type: haven >= (SC.traderPantry || 0) ? 'trader' : 'curious', ov: null, face: null };
   },
   // interact with the visitor: welcome / trade / turn away / invite to stay
   visitorInteract(visitorId, how) {
@@ -3954,7 +4054,8 @@
       // PEOPLE ARE FINITE (Steve 2026-11-17): a visitor belongs to another
       // village. Staying means leaving it, whether it likes it or not.
       const roadTypes = ((((this.data || {}).migration || {}).roads || {}).visitorTypes) || [];
-      const mig = this.takeMigrant ? this.takeMigrant(vis.fromVillage || null, vis.name, { road: roadTypes.indexOf(vis.type) >= 0 }) : { ok: false };
+      const road = vis.road === true || (!vis.fromVillage && roadTypes.indexOf(vis.type) >= 0);
+      const mig = this.takeMigrant ? this.takeMigrant(vis.fromVillage || null, vis.name, { road, faceId: vis.faceId || null }) : { ok: false };
       if (!mig.ok) {
         this.say(`${this.capFirst(vis.name)} shakes their head. "There's no one left where I came from to leave. I'm only passing through."`);
         v.visitors = (v.visitors || []).filter(x => x.id !== visitorId);
@@ -4682,8 +4783,28 @@
 
   // ---------- 11. DAILY + WORLDGEN ----------
   // HOSTILE VISITOR (Steve 2026-10-13): rare dangerous wanderers.
-  // Most visitors are just people. Hostile ones (~3%) may steal, threaten,
-  // or (very rarely) attack. The village can confront and drive them off.
+  // Most visitors are just people. Hostile ones (strangerFrom: a hard
+  // temperament from a village that hates Haven, or a raid's scout) may
+  // steal, threaten, or (very rarely) attack. No roll (Steve 2026-12-17):
+  // they act only when Haven is thin at home (strangers.guardAt able people
+  // or fewer, and no double watch); otherwise they lurk and leave. What they
+  // do is who they are: the desperate steal, a reckless temper
+  // (strangers.attackTempers) attacks, the rest threaten. They pick the
+  // weakest person at home; it is seen when two or more stand at home.
+  // strangerTheft(vis, wakers): a stranger at the stores in the night. The
+  // first one awake (wakers, nightWakers order) sees, and nothing is taken;
+  // with nobody awake they take what one person can carry (migration.json
+  // scatter.carryKcal), never more than the stores hold. Returns
+  // { seenBy: {id, why} | null, took }.
+  strangerTheft(vis, wakers) {
+    if (wakers && wakers.length) return { seenBy: wakers[0], took: 0 };
+    var carry = 8000;
+    try { var c = ((((this.data || {}).migration) || {}).scatter || {}).carryKcal; if (typeof c === 'number' && c >= 0) carry = c; } catch (e) { console.warn('[strangers] carry', e && e.message); }
+    var took = 0;
+    try { took = this._removePantryKcal ? (this._removePantryKcal(carry) || 0) : 0; } catch (e) { console.warn('[strangers] take', e && e.message); }
+    if (vis) vis.stole = took;
+    return { seenBy: null, took: took };
+  },
   hostileVisitorTick() {
     if (this.over || this.tbfight) return;
     try {
@@ -4691,44 +4812,70 @@
       var visitors = v.visitors || [];
       var day = (this.state.scholar || {}).day || 1;
 
+      var SC = ((((this.data || {}).migration) || {}).strangers) || {};
+      var seen = this.havenAsSeen ? this.havenAsSeen() : { able: 0 };
+      var watched = (v.raidWatchUntil || 0) >= day;
+      var self = this;
+      var home = (v.roster || []).filter(function (id) {
+        if (id === self.villagerId || (v.away || {})[id]) return false;
+        return !(self.vpOf(id) || {}).dead;
+      });
+      var weakest = home.slice().sort(function (a, b) {
+        var ha = (v.health || {})[a], hb = (v.health || {})[b];
+        ha = ha == null ? 100 : ha; hb = hb == null ? 100 : hb;
+        if (ha !== hb) return ha - hb;
+        return ((v.trust || {})[a] || 0) - ((v.trust || {})[b] || 0);
+      })[0] || null;
       for (var i = 0; i < visitors.length; i++) {
         var vis = visitors[i];
         if (!vis.hostile || vis._hostileActed) continue;
 
-        // Only act once per visit, and only with 30% chance
-        // (most hostile visitors just lurk menacingly and leave)
-        if (Math.random() > 0.30) continue;
+        // Once per visit, and only when Haven is thin at home and unwatched
+        // (most hostile visitors just lurk menacingly and leave).
+        if (watched || (seen.able | 0) > (SC.guardAt | 0)) continue;
         vis._hostileActed = true;
 
         var vname = vis.name || 'the stranger';
-        var roll = Math.random();
+        var act = vis.desperate ? 'steal' : ((SC.attackTempers || []).indexOf(vis.temperament) >= 0 && weakest ? 'attack' : 'threaten');
+        var witnessed = (seen.able | 0) >= 2;
 
-        if (roll < 0.50) {
-          // Steal: take from pantry
-          this.say('🌙 ' + this.capFirst(vname) + ' was seen near the stores in the night. Something is missing.');
+        if (act === 'steal') {
+          // Steal: WHO IS AWAKE, NOT A ROLL (Steve 2026-12-17: "ver few
+          // things in this should be 'dice3 driven"; the lead from canon:
+          // "anyone actually awake near the stores at night sees"). Someone
+          // up in the night (nightWakers: the watch, whoever tends the fire,
+          // the sick and their carer, the light sleepers) catches them at
+          // the stores and they run with nothing. Nobody awake, they take
+          // what one person can carry (the scattering's carryKcal) and the
+          // morning finds it gone.
+          var wakers = [];
+          try { wakers = this.nightWakers ? (this.nightWakers(null) || []) : []; } catch (e) { console.warn('[strangers] wakers', e && e.message); }
+          var res = this.strangerTheft(vis, wakers);
+          vis.leavesDay = day;
+          if (res.seenBy) {
+            var wn = 'someone';
+            try { wn = this.displayName ? String(this.displayName(res.seenBy.id)) : wn; } catch (e) { console.warn('[strangers] waker name', e && e.message); }
+            this.say('🌙 ' + this.capFirst(vname) + ' was at the stores in the night, and ' + wn + ' (' + (res.seenBy.why === 'watch' ? 'on watch' : res.seenBy.why === 'fire' ? 'tending the fire' : res.seenBy.why === 'light' ? 'awake again' : 'up with the sick') + ') saw. They ran with nothing.');
+          } else {
+            this.say('🌙 Nobody was awake. In the morning ' + vname + ' is gone, and so is ' + res.took.toLocaleString() + ' kcal from the stores.');
+          }
           try {
-            if (this.recordCrime) this.recordCrime('theft', { villain: vis.id, witnessed: false });
-          } catch (e) {}
-        } else if (roll < 0.85) {
-          // Threaten: intimidate a villager
-          var roster = (v.roster || []).filter(function (id) {
-            return !(this.vpOf(id) || {}).dead;
-          }, this);
-          if (roster.length) {
-            var victim = roster[Math.floor(Math.random() * roster.length)];
+            if (this.recordCrime) this.recordCrime('theft', { villain: vis.id, witnessed: !!res.seenBy, by: res.seenBy ? res.seenBy.id : null });
+          } catch (e) { console.warn('[strangers] crime', e && e.message); }
+        } else if (act === 'threaten') {
+          // Threaten: intimidate the weakest at home
+          if (weakest) {
+            var victim = weakest;
             var tname = this.displayName ? this.displayName(victim) : 'a villager';
             this.say('👁️ ' + this.capFirst(vname) + ' cornered ' + tname + '. "Nice village. Be a shame if something happened to it."');
             try {
-              if (this.recordCrime) this.recordCrime('threat', { villain: vis.id, victim: victim, witnessed: Math.random() < 0.5 });
+              if (this.recordCrime) this.recordCrime('threat', { villain: vis.id, victim: victim, witnessed: witnessed });
             } catch (e2) {}
           }
         } else {
-          // Attack: VERY RARE (5% of hostile visitors who act = ~0.45% of all visitors)
-          var targets = (v.roster || []).filter(function (id) {
-            return !(this.vpOf(id) || {}).dead;
-          }, this);
-          if (targets.length) {
-            var target = targets[Math.floor(Math.random() * targets.length)];
+          // Attack: VERY RARE (a reckless hostile, Haven thin at home)
+          if (weakest) {
+            var target = weakest;
             var tgtName = this.displayName ? this.displayName(target) : 'a villager';
             this.say('🔪 ' + this.capFirst(vname) + ' attacked ' + tgtName + ' without warning!');
             try {
@@ -4828,12 +4975,31 @@
     try { this.scamDaily(); } catch (e) {} // delayed scam discovery: sharp villagers remark
     try { this.visitorDaily(); } catch (e) {} // stale visitors move on; frees the stranger slot
     try { this.hostileVisitorTick(); } catch (e) {} // hostile wanderers may act
-    // simmer: conflicts gain a little tension; grievances fade very slowly
-    try {
-      for (const c of (this.state.village.conflicts || [])) {
-        if (!c.resolved && R() < 0.1) c.tension = Math.min(100, (c.tension || 10) + 2);
-      }
-    } catch (e) {}
+    // simmer: conflicts gain a little tension; grievances fade very slowly.
+    try { this.conflictSimmer(); } catch (e) { console.warn('[betrayal] simmer', e && e.message); }
+  },
+  // conflictSimmer: FROM THE TWO OF THEM, NOT A ROLL (Steve 2026-12-17: "ver
+  // few things in this should be 'dice3 driven"). Two people at odds rub
+  // each other raw when both are at home: each such day the pair's simmer
+  // grows by SIMMER_PUSH times how quick to anger they are (their
+  // temperaments, SIMMER_HEAT; 1 for anyone else), half again when Haven
+  // is going hungry. Each whole point of simmer is +2 tension (as the old
+  // 10% a day gave: 0.2 a day for an ordinary pair, both home). Apart, or
+  // one of them dead, nothing builds.
+  conflictSimmer() {
+    const v = this.state.village || {};
+    const SIMMER_PUSH = 0.1;
+    const SIMMER_HEAT = { prickly: 1.5, intense: 1.5, hotheaded: 1.5, reckless: 1.3, restless: 1.2, bold: 1.1, steady: 0.8, cautious: 0.8, withdrawn: 0.7, warm: 0.6, gentle: 0.5 };
+    const home = (id) => !!id && (v.roster || []).indexOf(id) >= 0 && !(v.away && v.away[id]) && !((this.vpOf && this.vpOf(id)) || {}).dead;
+    const heat = (id) => { const t = this.npcTemper ? this.npcTemper(id) : null; return SIMMER_HEAT[t] != null ? SIMMER_HEAT[t] : 1; };
+    const hungry = (v.hungryDays | 0) > 0 ? 1.5 : 1;
+    let n = 0;
+    for (const c of (v.conflicts || [])) {
+      if (!c || c.resolved || !home(c.a) || !home(c.b)) continue;
+      c.simmer = (c.simmer || 0) + SIMMER_PUSH * ((heat(c.a) + heat(c.b)) / 2) * hungry;
+      while (c.simmer >= 1) { c.simmer -= 1; c.tension = Math.min(100, (c.tension || 10) + 2); n++; }
+    }
+    return n;
   },
   // guarantee a reachable village: wrap genVillages
   ensureReachableVillage() {

@@ -45,9 +45,14 @@ const K = require("./lib"),
     s = G.state.scholar;
     v = G.state.village;
     me = G.villagerId;
+    // Steady, calm carers: a careful temperament or a frightened person
+    // runs from the fight at its opening turn (villager-agency fighter
+    // curve), before the claims under test can happen at all.
     [id, other] = v.roster
-      .filter((x) => x !== me && G.npcAge(x) >= 18)
+      .filter((x) => x !== me && G.npcAge(x) >= 18 &&
+        !["cautious", "withdrawn", "guarded"].includes(G.npcTemper(x)))
       .slice(0, 2);
+    for (const x of [id, other]) G.npcNeeds(x).fear = 10;
     G.getPerson(id).formerOccupation = "Farmer";
     G.getPerson(other).formerOccupation = "Farmer";
     s.day = 85;

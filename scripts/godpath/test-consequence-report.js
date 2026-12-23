@@ -23,7 +23,11 @@ const extract=name=>{const m=src.match(new RegExp('  function '+name+'\\([^\\n]*
  // A raid tramples beds and sets them back; the crops live (agent decision on
  // Q27(b), 2026-12-16). The physical-loss report is then checked with beds that
  // die inside the reported span (prepared: killed directly, as weeds would).
- const setBack=run(()=>{const random=Math.random;try{Math.random=()=>0.1;G.commonsRaid(other);}finally{Math.random=random;}});
+ // DESIGN CHANGE ON PURPOSE (w8 2026-12-17, world causes): no roll picks
+ // trample or theft; a fed band (a day of food a head or more) tramples while
+ // there are two live beds, a hungry one takes food. The raiders are fed here.
+ other.population=5;other.pantryKcal=500000;
+ const setBack=run(()=>G.commonsRaid(other));
  assert(tile.plots.every(p=>!p.dead&&p.pid&&p.trampledDay!=null),'actual raid sets both prepared crops back without killing them');
  assert(!setBack.includes('crop beds died'),'a set-back bed is not reported dead');
  assert(G.log.map(String).some(t=>/trampled 2 garden beds flat/.test(t)),'actual raid notice remains in detailed Messages');

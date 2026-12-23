@@ -199,7 +199,14 @@ console.log('4. applicant uniqueness');
   G.state.otherVillages = [{ id: 'village_0', name: 'Ashford', population: 10, famine: { day: 1 } }];
   G.state.village.pantry = [{ name: 'Stores', kcalEach: 1000, units: 60, spoilDay: 999 }];
   G.mshipState().housing = 20;
-  const apps = [G.genApplicant(), G.genApplicant(), G.genApplicant()];
+  // DESIGN CHANGE ON PURPOSE (2026-12-17, applications by cause): an
+  // applicant is the person in that village most set on leaving, for a
+  // real reason (here the famine), read from migration.json apply; a
+  // pending applicant is not asked again, so the next is someone else.
+  G.data.migration = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'data', 'migration.json'), 'utf8'));
+  const apps = [];
+  for (let i = 0; i < 3; i++) { const a = G.genApplicant(); apps.push(a); if (a) G.mshipState().applications.push(a); }
+  G.mshipState().applications.length = 0;
   ok(apps.every(Boolean), 'three applicants generated');
   const ids = apps.map((a) => a.id);
   ok(new Set(ids).size === ids.length, 'applicant ids unique');

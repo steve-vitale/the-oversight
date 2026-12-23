@@ -238,6 +238,28 @@ const BASELINE = {
   // gives the pin above exactly (FORAGE 10, HUNT 15, entries 82, maxTrust
   // 67). Measured twice, identical. Only the failing kinds move; tolerance
   // stays ±25%; no assertion loosened.
+  // Re-pinned 2026-12-17 (agent/w8, applications by cause; Steve: "People
+  // are finite. They must come from another village."): applications now
+  // come from a neighbour's own reasons, not a daily notability roll, so
+  // fewer people join this Haven in its first 30 days and the errand mix
+  // moves. FORAGE 7 -> 5 leaves the bar; WATER 214, EAT 17, SEEK 11,
+  // HUNT 6, LEAVE 1 stay inside; entries 76, maxTrust 86, trustedOpen 5.
+  // Bisected: the base 6b851af34 gives the pin above exactly (FORAGE 7);
+  // the same base with only commit c45beeb4f's files (membership.js,
+  // game.js, migration.json) gives FORAGE 5; the scatter and raid commits
+  // keep FORAGE 5. Measured twice, identical. Only the failing kind moves;
+  // tolerance stays ±25%; no assertion loosened.
+  // Re-pinned 2026-12-17 (agent/w8 round 7, neighbours' fates and arrivals
+  // from causes; Steve: "ver few things in this should be 'dice3 driven"):
+  // crises, leader deaths, visitors, invitations, kin, commons and feud raids
+  // follow causes, so this seed's 30-day trajectory moves. FORAGE 5 -> 3 and
+  // EAT 19 -> 28 leave the bar; WATER 223, SEEK 13, HUNT 10, LEAVE 1 stay
+  // inside; entries 77, maxTrust 98, trustedOpen 7. Bisected by file on
+  // a05ac2b82: migration.json + betrayal.js give FORAGE 7 / EAT 17,
+  // + membership.js 6 / 18, + comms.js 7 / 18, + villageAgency.js 3 / 28
+  // (the remaining files keep it). The final tree gives the same. Measured
+  // twice, identical. Only the failing kinds move; tolerance stays ±25%; no
+  // assertion loosened.
   // Re-pinned 2026-12-17 (agent/w10, sense review items, on purpose): a
   // leaver now leaves Haven a day after walking out (membership.js
   // leaverLands) instead of walking a 999-part trip on the roster; trip
@@ -324,6 +346,13 @@ const BASELINE = {
   // agent/w9 8b58d82eb, on purpose: Steve "ver few things in this should be
   // 'dice3 driven"). Measured twice, identical. Only the failing kind moves;
   // tolerance stays ±25%; no assertion loosened.
+  // Re-pinned 2026-12-18 on the merge of agent/w8 (raids from sources,
+  // neighbours and arrivals from causes; both w8 re-pins above were taken
+  // on w8's side) with garden-revamp-goals 8ce002014 (pinned at FORAGE 25,
+  // HUNT 32): FORAGE 25 -> 12 and HUNT 32 -> 41 leave the bar; WATER 61,
+  // EAT 23, SEEK 14, LEAVE 1 stay inside; entries 87, maxTrust 71,
+  // trustedOpen 4. Measured twice on the merged tree, identical. Only the
+  // failing kinds move; tolerance stays ±25%; no assertion loosened.
   // Re-pinned 2026-12-18 on the merged tree (agent/w10 + garden-revamp-goals
   // 8ce002014; agent/w10's two re-pins above were taken on its own side):
   // FORAGE 25 -> 13 and HUNT 32 -> 41 leave the bar; WATER 55, EAT 34, SEEK
@@ -365,6 +394,10 @@ const BASELINE = {
   // killHarvest.temptation.gainScale 0 gives the previous panel exactly (EAT
   // 36), as does 39d0dcb7f. Measured twice, identical. Only the failing kind
   // moves; tolerance stays ±25%; no assertion loosened.
+  // 2026-12-22, agent/w8 round 8 merged (raids through causes): w8 had
+  // re-pinned FORAGE 23 and HUNT 26 on its own tree. With kill XP, the
+  // calendar and the hearth merged too, this panel measures FORAGE 15, HUNT 39,
+  // inside the pin above it, so that pin stands. Tolerance stays ±25%.
   kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 13, SEEK: 12, HUNT: 41 },
 
 };

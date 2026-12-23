@@ -631,7 +631,10 @@
     // 84103 days -18% on the full panel) with no game effect behind the
     // swing — the paired panel then measures noise, not the build.
     // Tests still pin the roll through opts.roll.
-    var decideRoll = (typeof opts.roll === 'number') ? opts.roll : bondRoll('bonddecide', day, initiator, target);
+    // (2026-12-17) No decision roll at all now: npcInviteDecision answers by
+    // the target's reasons (Steve: "ver few things in this should be 'dice3
+    // driven"). Tests still pin it through opts.roll.
+    var decideRoll = (typeof opts.roll === 'number') ? opts.roll : undefined;
     try {
       decision = G.npcInviteDecision(target, initiator, { kind: 'bond', roll: decideRoll });
     } catch (e) {

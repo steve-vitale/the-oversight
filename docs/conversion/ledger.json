@@ -1023,6 +1023,12 @@
    "disposition": "convert",
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
+  "raid-sources": {
+   "status": "native",
+   "work": "C12",
+   "disposition": "keep",
+   "why": "Built for the play loop (raidSources.js, Steve 2026-12-17 raid design): every raid has a known source, a neighbouring village or a monster den; the warnings are Haven news and the 'Coming for Haven' card in the evening asks (havenLife.js)."
+  },
   "regional-audio": {
    "status": "infrastructure",
    "disposition": "keep",
