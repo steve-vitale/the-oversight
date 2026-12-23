@@ -26,16 +26,15 @@
 //   - rivalDemands() -> [{villageId, name, kcal, day, until}]: tribute a rival is asking of Haven (the tribute ask)
 //   - answerRivalDemand(villageId, how) -> {ok, why}: pay | refuse
 //   - rivalCreditFight(ov, personId, deed): a rival's person fought (raid defence, strikes); same fight deeds as Haven's
-//   - _rivalGround(ov, r, work, day): their foragers strip their ground, their hunters take real game, what they work they learn
+//   - _rivalGround(ov, r, work, day): what their people work they learn; an unapproached fire takes its ground daily (stripUnapproached)
 //   - _rivalProfile(ov) -> knowledgeProfile: what they know (made as the catch-up sim makes it)
 //   - _rivalGroundTypes(ov) -> {tileType: true}: the ground they work
-//   - _rivalHunt(ov, r, person) -> {id, kcal} | null: one hunter's day by Haven's hunt duty (stalk; own ground first)
-//   - _rivalForage(ov, n) -> {takes, shared, avgVigor}: one forager's day, own ground first, shared ground as commons strain
+//   - rivalStrip(ov, n) -> {takes, shared}: a neighbour's take of its ground, own ground first, shared ground as commons strain
 //   - _rivalOwnTile(ov, x, y) -> bool: their own ground (nearer their fire than Haven)
 //   - _rivalHavenXY() -> [x, y]: where Haven's fire is (the commons' centre)
 //   - _rivalStripCell(t): a picked grid cell, as depleteRandomTile keeps the grid
-//   - rivalsAtWork(ov) -> bool: their people work their own days now (an unapproached fire eats its whole need)
-//   - rivalsWorked(ov) -> bool: the catch-up sim's day is one their people already worked (strip and learn nothing more)
+//   - rivalStripped(ov) -> bool: the catch-up sim's day was already taken from the ground before Haven approached
+//   - rivalsWorked(ov) -> bool: the catch-up sim's day is one their people already worked (no random lesson)
 //   - _rivalCourts(ovs, day): a cooperative rival above Haven wins Haven's ally whose regard for Haven has fallen
 // rules:
 //   - parity: a rival's people earn the same deeds at the same rates and caps as Haven's; the ladder thresholds and cap are Haven's own
@@ -132,60 +131,31 @@
       return n;
     },
 
-    // THEIR GROUND, WORKED (Steve 2026-12-18: "Ground is contested"; the
-    // lead 2026-12-21: rivals' knowledge grows daily from what their own
-    // people do on their own ground, by Haven's rules).
-    //  - WHAT THEY TAKE IS WHAT THEY EAT (2026-12-22): a forager strips
-    //    forageStock of standing stock and brings home a Haven forager's haul
-    //    (forageKcal, Haven's mean R(300, 600), times vigorYieldMult of the
-    //    ground taken); ground with nothing left gives a Haven forager's
-    //    scraps (scrapsFrac). A hunter stalks as Haven's does (the stalk
-    //    carries from day to day, the animal's difficulty sets the day's
-    //    part) and the day it makes a whole animal brings home its calories
-    //    times Haven's duty dressing (dressFrac). That food is their day:
-    //    on a day they worked, the catch-up sim adds no abstract turf or
-    //    ranging (game.js simVillageDay) and an unapproached fire eats its
-    //    whole need (villageAgency _vaSimInner). Before, they stripped and
-    //    still ate the abstract take: food taken twice.
-    //  - WHERE THEY WORK: their own ground first (within groundReach of
-    //    their fire and nearer it than Haven); shared ground only when
-    //    theirs is bare, and there each take is commons strain (the player
-    //    hears it through commonsTick and answers it with the deals).
-    //  - WHEN GROUND IS THIN: scraps, then the hungry roads they already
-    //    have (a fire in famine all forages; hungry and bold, chaos).
-    //  What they forage and find they look at; three looks at a plant learn
-    //  it (Haven's field notes); an animal they take they know. The days
-    //  they work here, the catch-up sim neither strips nor learns again.
+    // THEIR GROUND (Steve 2026-12-18: "Same XP rules as Haven (parity)
+    // ... Ground is contested."). Parity is XP, not diet (the lead's
+    // correction, 2026-12-22): the village food sim (game.js simVillageDay,
+    // turf and ranging) alone feeds a rival, unchanged, and the ground it
+    // takes is the strip that sim already implies, once a village-day
+    // (rivalStrip). What their people do each day is what they learn: what
+    // they forage and find they look at, and three looks at a plant of their
+    // ground learn it (Haven's field notes). The days they work here, the
+    // catch-up sim rolls no random lesson. A fire Haven has not approached
+    // lives too (stripUnapproached): it takes its ground each day as the
+    // catch-up would have, and the catch-up does not take those days again.
     _rivalGround(ov, r, work, d) {
       const C = cfg();
       if (r.workedFrom == null) r.workedFrom = d;
       const prof = this._rivalProfile(ov);
-      let food = 0;
-      const haul = num(C.forageKcal, 450), scraps = num(C.scrapsFrac, 0.3);
-      if (work.foraging > 0) {
+      if (C.stripUnapproached !== false && !ov.generated && !ov.extinct) {
+        // the mean of simVillageDay's visible take (1-2 hands, 400-800 kcal
+        // each, ceil(kcal / 200) takes): carried, no draw.
         const mult = (ov.commons && ov.commons.deal === 'tribute') ? num(ov.commons.depleteMult, 0.5) : 1;
-        const per = Math.max(1, Math.round(num(C.forageStock, 3) * mult));
-        for (let i = 0; i < work.foraging; i++) {
-          let got = { takes: 0, shared: 0, avgVigor: 100 };
-          try { got = this._rivalForage(ov, per); } catch (e) { warn('forage ground', e); }
-          r.stripped = (r.stripped || 0) + got.takes;
-          r.sharedTakes = (r.sharedTakes || 0) + got.shared;
-          food += Math.round(haul * (got.takes > 0 ? (this.vigorYieldMult ? this.vigorYieldMult(got.avgVigor) : 1) : scraps));
-        }
+        r.stripCarry = num(r.stripCarry, 0) + num(C.unapproachedTakes, 4.7) * mult;
+        const n = Math.floor(r.stripCarry + 1e-9);
+        r.stripCarry -= n;
+        if (n > 0) { try { this.rivalStrip(ov, n); } catch (e) { warn('unapproached strip', e); } }
+        r.stripThrough = d;
       }
-      for (const p of (work.hunters || [])) {
-        let got = null;
-        try { got = this._rivalHunt(ov, r, p); } catch (e) { warn('hunt', e); }
-        if (!got) continue;
-        r.hunted = (r.hunted || 0) + 1;
-        food += got.kcal;
-        if (prof) {
-          prof.animals = prof.animals || {};
-          if (!prof.animals[got.id]) prof.animals[got.id] = { level: 1, learnedDay: d };
-        }
-      }
-      ov.pantryKcal = (ov.pantryKcal || 0) + food;
-      r.fed = food;
       if (prof && work.looks > 0) {
         const ground = this._rivalGroundTypes(ov);
         const plants = (this.data.plants || []).filter(p => !(prof.plants || {})[p.id] && (p.tileAffinity || []).some(t => ground[t]));
@@ -230,11 +200,13 @@
       return Math.abs(x - ov.x) + Math.abs(y - ov.y) < Math.abs(x - H[0]) + Math.abs(y - H[1]);
     },
     _rivalHavenXY() { return [4, 4]; }, // Haven at the 9x9 centre (commons, noteSharedStrain)
-    // _rivalForage(ov, n): one forager's day, n takes of standing stock. Own
-    // ground first (the fullest tile, then the nearest, then by place);
-    // shared ground within shareReach only when theirs is bare, a split deal
-    // keeping them off Haven's side; each shared take is commons strain.
-    _rivalForage(ov, n) {
+    // rivalStrip(ov, n): a neighbour's take of n standing stock (the strip
+    // its food sim implies). Own ground first (the fullest tile, then the
+    // nearest, then by place, no draw); shared ground within shareReach only
+    // when theirs is bare, a split deal keeping them off Haven's side; each
+    // shared take is commons strain (heard through commonsTick, answered
+    // with the deals). -> {takes, shared}
+    rivalStrip(ov, n) {
       const C = cfg();
       const reach = num(C.groundReach, 2), share = num(C.shareReach, 4);
       const H = this._rivalHavenXY();
@@ -257,17 +229,19 @@
         }
         return b;
       };
-      let takes = 0, sh = 0, vig = 0;
+      let takes = 0, sh = 0;
       for (let i = 0; i < n; i++) {
         let e = pick(own), isShared = false;
         if (!e) { e = pick(shared); isShared = !!e; }
         if (!e) break;
         this.stripGround(e.t, 1);
-        takes++; vig += (e.t.vigor == null ? 100 : e.t.vigor);
+        takes++;
         if (isShared) { sh++; try { this.noteSharedStrain(e.x, e.y, ov); } catch (er) { warn('strain', er); } }
         this._rivalStripCell(e.t);
       }
-      return { takes, shared: sh, avgVigor: takes ? vig / takes : 100 };
+      const r = this._rivalOf ? this._rivalOf(ov) : null;
+      if (r) { r.stripped = (r.stripped || 0) + takes; r.sharedTakes = (r.sharedTakes || 0) + sh; }
+      return { takes, shared: sh };
     },
     // The grid's truth, as depleteRandomTile keeps it: a picked cell
     // (the first forageable one, no draw) is stripped and regrows in 3 days.
@@ -284,54 +258,17 @@
         return;
       }
     },
-    // _rivalHunt(ov, r, person): one hunter's day, by Haven's hunt duty
-    // (villagerHuntResolve): the nearest tile of their own ground with prey
-    // (shared ground within groundReach only when theirs has none, as
-    // commons strain), its commonest game (by id on a tie); the stalk
-    // carries (the animal's difficulty is the day's part) and a whole
-    // animal is taken: its calories times dressFrac. -> {id, kcal} | null
-    _rivalHunt(ov, r, p) {
-      const C = cfg();
-      const reach = num(C.groundReach, 2);
-      let best = null;
-      for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
-        const x = (ov.x | 0) + dx, y = (ov.y | 0) + dy;
-        const t = this.tileAt ? this.tileAt(x, y) : null;
-        if (!t || t.type === 'haven') continue;
-        let wl = t.wildlife;
-        if (!wl && this.backfillWildlife) { try { wl = this.backfillWildlife(t, x, y); } catch (e) { warn('backfill', e); } }
-        if (!wl) continue;
-        const prey = Object.keys(wl).filter(id => (wl[id] || 0) > 0 && !/chub|bluegill|minnow|crayfish|frog|turtle/i.test(id));
-        if (!prey.length) continue;
-        const mine = this._rivalOwnTile(ov, x, y) ? 0 : 1;
-        const dist = Math.max(Math.abs(dx), Math.abs(dy));
-        if (!best || mine < best.mine || (mine === best.mine && (dist < best.dist || (dist === best.dist && (y < best.y || (y === best.y && x < best.x)))))) best = { wl, prey, dist, x, y, mine };
-      }
-      if (!best) return null;
-      const sid = best.prey.slice().sort((a, b) => (best.wl[b] - best.wl[a]) || (a < b ? -1 : 1))[0];
-      const an = (this.data.animals || []).find(q => q.id === sid) || {};
-      const part = an.difficulty === 'easy' ? 0.7 : an.difficulty === 'medium' ? 0.4 : 0.15;
-      r.stalk = r.stalk || {};
-      const k = p && p.id || '?';
-      const st = (r.stalk[k] || 0) + part;
-      if (st < 1 - 1e-9) { r.stalk[k] = st; return null; }
-      r.stalk[k] = Math.max(0, st - 1);
-      best.wl[sid] = Math.max(0, (best.wl[sid] || 0) - 1);
-      if (best.mine) { try { this.noteSharedStrain(best.x, best.y, ov); } catch (e) { warn('hunt strain', e); } }
-      return { id: sid, kcal: Math.max(50, Math.round((an.calories || 400) * num(C.dressFrac, 0.6))) };
-    },
-    // rivalsAtWork(ov): the rival's people work their own days now (from
-    // the first day rivalsDaily ran for them): an unapproached fire eats
-    // its whole need from what they brought (villageAgency _vaSimInner).
-    rivalsAtWork(ov) {
-      const r = this.state.rivals && this.state.rivals.v && this.state.rivals.v[ov && ov.id];
-      return !!(r && r.workedFrom != null && today(this) >= r.workedFrom);
-    },
     // rivalsWorked(ov): the catch-up sim's day (ov.day) is one the rival's
-    // people already worked (rivalsDaily): it strips and learns nothing more.
+    // people already worked (rivalsDaily): it rolls no random lesson.
     rivalsWorked(ov) {
       const r = this.state.rivals && this.state.rivals.v && this.state.rivals.v[ov && ov.id];
       return !!(r && r.workedFrom != null && (ov.day | 0) >= r.workedFrom);
+    },
+    // rivalStripped(ov): the catch-up sim's day was already taken from the
+    // ground while Haven had not approached (stripUnapproached).
+    rivalStripped(ov) {
+      const r = this.state.rivals && this.state.rivals.v && this.state.rivals.v[ov && ov.id];
+      return !!(r && r.stripThrough != null && (ov.day | 0) <= r.stripThrough);
     },
 
     // COURTING HAVEN'S ALLIES (Steve 2026-12-18: "court your allies"), only
@@ -489,7 +426,7 @@
           // THEIR DAY'S WORK: one deed each, the deed's own XP, at most its
           // per-day cap (the same caps as Haven's people, tracks.json).
           const per = num(C.deedsPerDay, 1);
-          const work = { foraging: 0, hunting: 0, looks: 0, hunters: [] };
+          const work = { looks: 0 };
           for (const p of adults(ov)) {
             const deed = this.rivalWork(ov, p, r.road);
             const dd = D[deed];
@@ -498,8 +435,6 @@
             const x = r.xp[p.id] = r.xp[p.id] || {};
             x[dd.track] = (x[dd.track] || 0) + times * num(dd.n, 1);
             if (deed === 'discovery') r.disc = (r.disc || 0) + times;
-            if (deed === 'foraging') work.foraging += times;
-            if (deed === 'hunting') { work.hunting += times; work.hunters.push(p); }
             if (deed === 'foraging' || deed === 'discovery') work.looks += times;
           }
           // THEIR GROUND (contested): the work is done on real tiles.

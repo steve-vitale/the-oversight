@@ -241,12 +241,7 @@
       // villages run the catch-up sim instead; never double-drain.
       if (!v.generated) {
         var mouths = v.population || 8;
-        // RIVALS (2026-12-22): once their people work their own days
-        // (rivals.js rivalsDaily brings in what they forage and hunt), the
-        // fire eats its whole need from that: no abstract forage beside it.
-        var atWork = false;
-        try { atWork = !!(this.rivalsAtWork && this.rivalsAtWork(v)); } catch (e) { console.warn('[villageAgency] rivals at work', e); }
-        v.pantryKcal = Math.max(0, (v.pantryKcal || 0) - mouths * (atWork ? 2000 : 120));
+        v.pantryKcal = Math.max(0, (v.pantryKcal || 0) - mouths * 120);
       }
       var starving = (v.pantryKcal || 0) <= 0;
 

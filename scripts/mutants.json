@@ -17124,116 +17124,12 @@
    ]
   },
   {
-   "id": "food-rivals-ground-unstripped",
-   "area": "food",
-   "why": "a rival's foragers take nothing from the ground they work",
-   "file": "src/js/rivals.js",
-   "find": "        this.stripGround(e.t, 1);\n        takes++;",
-   "replace": "        takes++;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-strip-ignores-tribute",
-   "area": "food",
-   "why": "a commons tribute deal no longer halves a rival's take",
-   "file": "src/js/rivals.js",
-   "find": "const mult = (ov.commons && ov.commons.deal === 'tribute') ? num(ov.commons.depleteMult, 0.5) : 1;",
-   "replace": "const mult = 1;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "prey-rivals-hunt-takes-nothing",
-   "area": "prey",
-   "why": "a rival's hunter takes no animal from the land",
-   "file": "src/js/rivals.js",
-   "find": "      best.wl[sid] = Math.max(0, (best.wl[sid] || 0) - 1);\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "prey-rivals-hunt-takes-fish",
-   "area": "prey",
-   "why": "a rival's hunter takes fish as game",
-   "file": "src/js/rivals.js",
-   "find": "&& !/chub|bluegill|minnow|crayfish|frog|turtle/i.test(id));",
-   "replace": ");",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "prey-rivals-hunt-farthest",
-   "area": "prey",
-   "why": "a rival's hunter passes the near prey for the farthest",
-   "file": "src/js/rivals.js",
-   "find": "(mine === best.mine && (dist < best.dist ||",
-   "replace": "(mine === best.mine && (dist > best.dist ||",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "rivals-hunted-unknown",
-   "area": "brain",
-   "why": "a rival does not know the animal it hunted",
-   "file": "src/js/rivals.js",
-   "find": "          if (!prof.animals[got.id]) prof.animals[got.id] = { level: 1, learnedDay: d };\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-catchup-strips-twice",
-   "area": "food",
-   "why": "the catch-up sim strips a day the rival's people already worked",
-   "file": "src/js/game.js",
-   "find": "      if (!rivalsWorked) this.depleteRandomTile(",
-   "replace": "      this.depleteRandomTile(",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
    "id": "rivals-catchup-learns-twice",
    "area": "brain",
    "why": "the catch-up sim rolls a random lesson on a day the rival already learned by work",
    "file": "src/js/game.js",
    "find": "if (Math.random() < 0.3 && !rivalsWorked) {",
    "replace": "if (Math.random() < 0.3) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-catchup-skips-all",
-   "area": "food",
-   "why": "the catch-up sim skips days no rival worked",
-   "file": "src/js/game.js",
-   "find": "const rivalsWorked = !!(this.rivalsWorked && this.rivalsWorked(village));",
-   "replace": "const rivalsWorked = true;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -17319,71 +17215,6 @@
    ]
   },
   {
-   "id": "food-rivals-haul-not-eaten",
-   "area": "food",
-   "why": "what a rival's people bring home never reaches their stores",
-   "file": "src/js/rivals.js",
-   "find": "      ov.pantryKcal = (ov.pantryKcal || 0) + food;\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-catchup-eats-twice",
-   "area": "food",
-   "why": "on a day the rival's people worked, the catch-up still adds the abstract turf and ranging (food taken twice)",
-   "file": "src/js/game.js",
-   "find": "const forage = rivalsWorked ? 0 : fromTurf + ranged;",
-   "replace": "const forage = fromTurf + ranged;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-unapproached-net-only",
-   "area": "food",
-   "why": "an unapproached fire at work still eats only the old 120 net a mouth beside what it brought",
-   "file": "src/js/villageAgency.js",
-   "find": "mouths * (atWork ? 2000 : 120)",
-   "replace": "mouths * 120",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "prey-rivals-hunt-no-stalk",
-   "area": "prey",
-   "why": "a rival hunter takes a whole animal every day, without Haven's stalk",
-   "file": "src/js/rivals.js",
-   "find": "      if (st < 1 - 1e-9) { r.stalk[k] = st; return null; }\n",
-   "replace": "",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
-   "id": "food-rivals-haul-flat",
-   "area": "food",
-   "why": "a rival forager brings home a full haul from bare ground (no scraps)",
-   "file": "src/js/rivals.js",
-   "find": ": scraps));",
-   "replace": ": 1));",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-rivals-ground.js"
-    }
-   ]
-  },
-  {
    "id": "food-rivals-forage-shared-first",
    "area": "food",
    "why": "rival foragers take from shared ground before their own",
@@ -17423,12 +17254,103 @@
    ]
   },
   {
-   "id": "prey-rivals-hunt-shared-first",
-   "area": "prey",
-   "why": "rival hunters hunt shared ground before their own",
+   "id": "food-rivals-catchup-random-take",
+   "area": "food",
+   "why": "the catch-up's take ignores where the rival's people work (the old random take)",
+   "file": "src/js/game.js",
+   "find": "if (rivalsOn) this.rivalStrip(village, takeN);",
+   "replace": "if (false) this.rivalStrip(village, takeN);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-catchup-retakes",
+   "area": "food",
+   "why": "the catch-up takes again a day already taken before Haven approached",
+   "file": "src/js/game.js",
+   "find": "      if (!alreadyTaken) {\n",
+   "replace": "      if (true) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-unapproached-idle",
+   "area": "food",
+   "why": "a fire Haven has not approached takes nothing from its ground while it lives",
    "file": "src/js/rivals.js",
-   "find": "if (!best || mine < best.mine ||",
-   "replace": "if (!best || mine > best.mine ||",
+   "find": "if (n > 0) { try { this.rivalStrip(ov, n); }",
+   "replace": "if (false) { try { this.rivalStrip(ov, n); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-unapproached-after-approach",
+   "area": "food",
+   "why": "an approached fire keeps its daily take beside the catch-up (taken twice)",
+   "file": "src/js/rivals.js",
+   "find": "if (C.stripUnapproached !== false && !ov.generated && !ov.extinct) {",
+   "replace": "if (C.stripUnapproached !== false && !ov.extinct) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-unapproached-switch-ignored",
+   "area": "food",
+   "why": "the stripUnapproached switch does not restore the tip's way",
+   "file": "src/js/rivals.js",
+   "find": "if (C.stripUnapproached !== false && !ov.generated && !ov.extinct) {",
+   "replace": "if (!ov.generated && !ov.extinct) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-unapproached-no-carry",
+   "area": "food",
+   "why": "an unapproached fire's daily take drops its fraction (below its food sim's mean)",
+   "file": "src/js/rivals.js",
+   "find": "        r.stripCarry -= n;\n",
+   "replace": "        r.stripCarry = 0;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-strip-emptiest",
+   "area": "food",
+   "why": "a rival takes from the thinnest tile of its ground, not the fullest",
+   "file": "src/js/rivals.js",
+   "find": "if (!b || e.t.stock > b.t.stock ||",
+   "replace": "if (!b || e.t.stock < b.t.stock ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-rivals-hunters-take-game",
+   "area": "prey",
+   "why": "rival hunters take game from the land beside their ranging (counted twice)",
+   "file": "src/js/rivals.js",
+   "find": "          const work = { looks: 0 };",
+   "replace": "          const work = { looks: 0 }; for (const p of adults(ov)) { const t = this.tileAt(ov.x, ov.y + 1) || this.tileAt(ov.x, ov.y - 1); if (t && t.wildlife) for (const k in t.wildlife) if (t.wildlife[k] > 0) { t.wildlife[k]--; break; } }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"

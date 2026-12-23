@@ -7,12 +7,15 @@
 //   1. what their people forage and find they look at; three looks at a
 //      plant that grows on their ground learn it (Haven's field notes); a
 //      fire whose people only cook learns nothing
-//   2. their foragers strip their ground (forageStock each), through the
-//      commons path; tribute halves it; cooks strip nothing
-//   3. their hunters take a real animal from the nearest tile of their
-//      ground with prey, and know the animal they took
-//   4. a day their people worked is not stripped twice, nor taught at
-//      random, by the catch-up sim; a day they did not work still is
+//   2. the ground their food sim takes (its amount and its food unchanged)
+//      comes from their own ground first, the fullest tile, no draw; only
+//      bare, from shared ground, as commons strain; a split deal holds
+//   3. a fire Haven has not approached takes its ground daily (the mean of
+//      that take), the catch-up does not take those days again, it stops
+//      once approached, and the switch restores the tip's way; their
+//      hunters take no game
+//   4. a day their people worked is not taught at random by the catch-up
+//   6. a prepared scene: courting fires through the game's own endDay
 //   5. a cooperative rival above Haven courts Haven's ally whose regard has
 //      fallen; not one still fond of Haven, not a dominating rival, not one
 //      ranked no higher than Haven, not one that does not know the ally
@@ -71,131 +74,123 @@ const T = K.reporter('test-rivals-ground');
   T.ok('CONTROL: on ground where none of them grow, no plant is watched or learned', Object.keys(ov.knowledgeProfile.plants).length === k1 && !Object.keys(G.rivalsState().v[ov.id].looks || {}).length);
   crew(ov, 0);
 
-  T.section('2. what they take is what they eat, from their own ground first');
-  // Their own ground: within groundReach of their fire and nearer it than Haven.
+  T.section('2. the ground their food sim takes, where their people work');
   const tilesOf = (o, mineOnly) => { const out = []; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (!t || t.type === 'haven' || t.type === 'ruin') continue; const dO = Math.abs(x - o.x) + Math.abs(y - o.y); if (dO > R0.shareReach) continue; const own = dO <= R0.groundReach && G._rivalOwnTile(o, x, y); if (mineOnly === own) out.push({ t, x, y }); } return out; };
   const sum = L => L.reduce((n, e) => n + (e.t.stock || 0), 0);
+  const commons0 = () => ({ strainUs: 0, strainThem: 0, tension: 0, deal: null, depleteMult: 1, strainTiles: [], rumorStage: 0 });
   fresh();
   delete ov.commons;
-  for (const e of tilesOf(ov, true)) { e.t.stock = 5; e.t.vigor = 100; }
-  for (const e of tilesOf(ov, false)) { e.t.stock = 5; e.t.vigor = 100; }
-  crew(ov, 2);
-  const own0 = sum(tilesOf(ov, true)), sh0 = sum(tilesOf(ov, false)), p0 = ov.pantryKcal;
-  const drt = G.depleteRandomTile;
-  let rand = 0;
-  G.depleteRandomTile = function (n, x, y, o) { if (o && o.byVillage === ov) rand++; return drt.apply(this, arguments); };
-  tick();
-  const rr2 = G.rivalsState().v[ov.id];
-  T.ok('two foragers take 2 x forageStock, all from their own ground while it has stock', own0 - sum(tilesOf(ov, true)) === 2 * R0.forageStock && sum(tilesOf(ov, false)) === sh0, `own ${own0}->${sum(tilesOf(ov, true))} shared ${sh0}->${sum(tilesOf(ov, false))}`);
-  const want = 2 * Math.round(R0.forageKcal * G.vigorYieldMult(100));
-  T.ok('each brings home a Haven forager\'s haul, into their stores', rr2.fed === want && ov.pantryKcal - p0 === want, `fed ${rr2.fed} want ${want} pantry +${ov.pantryKcal - p0}`);
-  T.ok('no draw: the take is not depleteRandomTile', rand === 0);
-  ov.commons = { deal: 'tribute', depleteMult: 0.5 };
-  const own1 = sum(tilesOf(ov, true));
-  tick();
-  T.ok('a tribute deal halves each forager\'s take', own1 - sum(tilesOf(ov, true)) === 2 * Math.max(1, Math.round(R0.forageStock * 0.5)));
-  delete ov.commons;
-  // Their own ground bare: they come onto shared ground, as commons strain.
+  for (const e of tilesOf(ov, true)) e.t.stock = 5;
+  for (const e of tilesOf(ov, false)) e.t.stock = 5;
+  const own0 = sum(tilesOf(ov, true)), sh0 = sum(tilesOf(ov, false));
+  const mr2 = Math.random;
+  let draws = 0;
+  Math.random = function () { draws++; return mr2(); };
+  const got = G.rivalStrip(ov, 6);
+  Math.random = mr2;
+  T.ok('a take of 6 comes from their own ground while it has stock', got.takes === 6 && own0 - sum(tilesOf(ov, true)) === 6 && sum(tilesOf(ov, false)) === sh0 && got.shared === 0);
+  const ownL = tilesOf(ov, true);
+  for (const e of ownL) e.t.stock = 5;
+  ownL[ownL.length - 1].t.stock = 9;
+  G.rivalStrip(ov, 1);
+  T.ok('the fullest tile first, no draw', draws === 0 && ownL[ownL.length - 1].t.stock === 8 && ownL.slice(0, -1).every(e => e.t.stock === 5));
   for (const e of tilesOf(ov, true)) e.t.stock = 0;
-  const st0 = ((ov.commons || {}).strainUs) | 0, sh1 = sum(tilesOf(ov, false));
+  ov.commons = commons0();
   const before = tilesOf(ov, false).map(e => [e, e.t.stock || 0]);
-  tick();
-  // Strain is the commons' own rule: a take on ground Haven uses too (within 4 of Haven).
+  const g2 = G.rivalStrip(ov, 6);
   const onHavens = before.reduce((n, [e, s0]) => n + (Math.abs(e.x - 4) + Math.abs(e.y - 4) <= 4 ? s0 - (e.t.stock || 0) : 0), 0);
-  T.ok('their own ground bare, they take from shared ground', sh1 - sum(tilesOf(ov, false)) === 2 * R0.forageStock && G.rivalsState().v[ov.id].sharedTakes >= 2 * R0.forageStock);
-  T.ok('and each shared take is commons strain on their record (what Haven hears)', onHavens > 0 && ((ov.commons || {}).strainUs | 0) - st0 === onHavens, `${onHavens} on Haven's ground, strain +${((ov.commons || {}).strainUs | 0) - st0}`);
-  ov.commons = Object.assign({ strainUs: 0, strainThem: 0, tension: 0, depleteMult: 1, strainTiles: [], rumorStage: 0 }, ov.commons || {}, { deal: 'split' });
+  T.ok('their own ground bare, they take from shared ground', g2.takes === 6 && g2.shared === 6);
+  T.ok('each take on ground Haven uses too is commons strain on their record (what Haven hears)', onHavens > 0 && ov.commons.strainUs === onHavens, `${onHavens} vs ${ov.commons.strainUs}`);
+  ov.commons = Object.assign(commons0(), { deal: 'split' });
+  for (const e of tilesOf(ov, false)) e.t.stock = 5;
   const nearHaven = tilesOf(ov, false).filter(e => Math.abs(e.x - 4) + Math.abs(e.y - 4) <= 3);
   const nh0 = sum(nearHaven);
-  tick();
-  T.ok('a split deal keeps them off Haven\'s side even then', sum(nearHaven) === nh0);
+  G.rivalStrip(ov, 6);
+  T.ok('a split deal keeps them off Haven\'s side', nearHaven.length > 0 && sum(nearHaven) === nh0);
   delete ov.commons;
-  for (const e of tilesOf(ov, false)) e.t.stock = 0;
-  tick();
-  T.ok('nothing left anywhere: a Haven forager\'s scraps', G.rivalsState().v[ov.id].fed === 2 * Math.round(R0.forageKcal * R0.scrapsFrac), String(G.rivalsState().v[ov.id].fed));
+  // The catch-up's own take goes this way, and its amount is unchanged.
   for (const e of tilesOf(ov, true)) e.t.stock = 5;
-  crew(ov, 0);
-  const own2 = sum(tilesOf(ov, true));
-  tick();
-  T.ok('CONTROL: cooks strip nothing and bring nothing home', sum(tilesOf(ov, true)) === own2 && G.rivalsState().v[ov.id].fed === 0);
-  G.depleteRandomTile = drt;
+  const calls = [];
+  const rs = G.rivalStrip, drt = G.depleteRandomTile;
+  G.rivalStrip = function (o, n) { calls.push(['strip', o.id, n]); return rs.apply(this, arguments); };
+  G.depleteRandomTile = function (n, x, y, o) { if (o && o.byVillage) calls.push(['random', o.byVillage.id, n]); return drt.apply(this, arguments); };
+  const pantryRun = (mutate) => { const sv = JSON.stringify([ov.pantryKcal, ov.day]); const out = []; const mr = Math.random; let i = 0; Math.random = () => [0.1, 0.5, 0.3, 0.7, 0.2][i++ % 5]; try { mutate(); G.simVillageDay(ov); } finally { Math.random = mr; } return out; };
+  ov.day = 0; G.rivalsState().v[ov.id] = G.rivalsState().v[ov.id] || {}; delete G.rivalsState().v[ov.id].stripThrough;
+  const snap = []; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t) snap.push([t, t.stock, t.vigor]); }
+  const restore = () => { for (const [t, st, vg] of snap) { t.stock = st; t.vigor = vg; } };
+  const pk0 = ov.pantryKcal = 20000;
+  pantryRun(() => {});
+  const fed1 = ov.pantryKcal;
+  T.ok('the catch-up takes its usual amount, through their ground', calls.length === 1 && calls[0][0] === 'strip' && calls[0][2] >= 2 && calls[0][2] <= 8, JSON.stringify(calls));
+  R0.enabled = false;
+  calls.length = 0; ov.day = 0; ov.pantryKcal = pk0;
+  restore();
+  pantryRun(() => {});
+  R0.enabled = true;
+  T.ok('the food it feeds them is the same either way (turf and ranging, unchanged)', ov.pantryKcal === fed1, `${fed1} vs ${ov.pantryKcal}`);
+  T.ok('CONTROL: with rivals off, the old random take', calls.length === 1 && calls[0][0] === 'random' && calls[0][2] === calls[0][2]);
+  G.rivalStrip = rs; G.depleteRandomTile = drt;
 
-  T.section('3. their hunters stalk real game, as Haven\'s do');
+  T.section('3. a fire Haven has not approached lives on its ground');
   fresh();
-  const reach = R0.groundReach;
-  const spots = [];
-  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
-    const x = ov.x + dx, y = ov.y + dy;
-    const t = G.tileAt(x, y);
-    if (t) { G.backfillWildlife(t, x, y); t.wildlife = {}; spots.push({ t, dx, dy, own: G._rivalOwnTile(ov, x, y) }); }
-  }
-  const ok = s => s.t.type !== 'haven';
-  const ring = n => s => Math.max(Math.abs(s.dx), Math.abs(s.dy)) === n;
-  const nearOwn = spots.find(s => ok(s) && ring(1)(s) && s.own);
-  const farOwn = spots.find(s => ok(s) && ring(reach)(s) && s.own);
-  const sharedSpot = spots.find(s => ok(s) && !s.own);
-  nearOwn.t.wildlife = { cottontail_rabbit: 1, chub: 5 };
-  farOwn.t.wildlife = { white_tailed_deer: 3 };
-  if (sharedSpot) sharedSpot.t.wildlife = { cottontail_rabbit: 4 };
-  crew(ov, 1, 'bold');
-  const ph = ov.pantryKcal;
-  tick();
-  T.ok('day one: a stalk of 0.7 (an easy animal) takes nothing yet', nearOwn.t.wildlife.cottontail_rabbit === 1 && !G.rivalsState().v[ov.id].hunted);
-  tick();
-  const rab = G.data.animals.find(a => a.id === 'cottontail_rabbit');
-  T.ok('day two the stalk makes a whole animal: the nearest of their own ground loses it (not its fish)', nearOwn.t.wildlife.cottontail_rabbit === 0 && nearOwn.t.wildlife.chub === 5 && farOwn.t.wildlife.white_tailed_deer === 3, JSON.stringify([nearOwn.t.wildlife, farOwn.t.wildlife]));
-  T.ok('its calories times Haven\'s duty dressing go into their stores', ov.pantryKcal - ph === Math.round(rab.calories * R0.dressFrac), String(ov.pantryKcal - ph));
-  T.ok('they know the animal they took', ov.knowledgeProfile.animals && ov.knowledgeProfile.animals.cottontail_rabbit && ov.knowledgeProfile.animals.cottontail_rabbit.level === 1);
-  for (let i = 0; i < 7; i++) tick();
-  T.ok('then their own ground\'s next prey, a hard one (0.15 a day): one deer in seven days; shared ground untouched', farOwn.t.wildlife.white_tailed_deer === 2 && (!sharedSpot || sharedSpot.t.wildlife.cottontail_rabbit === 4), JSON.stringify([farOwn.t.wildlife, sharedSpot && sharedSpot.t.wildlife]));
-  for (const s of spots) if (s.own) s.t.wildlife = {};
-  if (sharedSpot) {
-    const st1 = ((ov.commons || {}).strainUs) | 0;
-    for (let i = 0; i < 2; i++) tick();
-    T.ok('their own ground hunted out, they hunt shared ground, as commons strain', sharedSpot.t.wildlife.cottontail_rabbit < 4 && ((ov.commons || {}).strainUs | 0) > st1);
-  }
-  for (const s of spots) s.t.wildlife = {};
-  const h0 = G.rivalsState().v[ov.id].hunted;
+  // Only this fire is unapproached: the others' takes stay off the count.
+  const gen0 = ovs.map(o => o.generated);
+  for (const o of ovs) o.generated = true;
+  ov.generated = false;
+  for (const e of tilesOf(ov, true)) e.t.stock = 9;
+  crew(ov, 0);
+  const o0 = sum(tilesOf(ov, true));
+  for (let i = 0; i < 10; i++) tick();
+  const r3 = G.rivalsState().v[ov.id];
+  T.ok('ten days take the mean of its food sim\'s visible take (unapproachedTakes), carried, no draw', o0 - sum(tilesOf(ov, true)) === Math.floor(10 * R0.unapproachedTakes + 1e-9) && r3.stripThrough === day() - 1, `${o0 - sum(tilesOf(ov, true))} stripThrough ${r3.stripThrough}`);
+  // The catch-up does not take those days again; it takes the days after.
+  let caught = 0;
+  const rs3 = G.rivalStrip;
+  G.rivalStrip = function () { caught++; return rs3.apply(this, arguments); };
+  ov.day = r3.stripThrough;
+  G.simVillageDay(ov);
+  T.ok('the catch-up does not take a day already taken', caught === 0);
+  ov.day = r3.stripThrough + 1;
+  G.simVillageDay(ov);
+  T.ok('CONTROL: a day after, it takes', caught === 1);
+  G.rivalStrip = rs3;
+  ov.generated = true;
+  const o1 = sum(tilesOf(ov, true)), st1 = G.rivalsState().v[ov.id].stripThrough;
   for (let i = 0; i < 3; i++) tick();
-  T.ok('CONTROL: no prey on their ground, no game taken', G.rivalsState().v[ov.id].hunted === h0);
+  T.ok('once approached, the daily take stops (the catch-up takes their days)', sum(tilesOf(ov, true)) === o1 && G.rivalsState().v[ov.id].stripThrough === st1);
+  ov.generated = false;
+  R0.stripUnapproached = false;
+  const o2 = sum(tilesOf(ov, true));
+  for (let i = 0; i < 3; i++) tick();
+  T.ok('CONTROL: switched off (the tip\'s way), an unapproached fire takes nothing', sum(tilesOf(ov, true)) === o2);
+  R0.stripUnapproached = true;
+  ovs.forEach((o, i) => { o.generated = gen0[i]; });
+  ov.generated = true;
+  // No game is taken: their ranging covers traps and hunts.
+  let wl0 = 0; const wlSum = () => { let n = 0; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && t.wildlife) for (const k in t.wildlife) n += t.wildlife[k] || 0; } return n; };
+  for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && t.type !== 'haven') { G.backfillWildlife(t, x, y); t.wildlife = Object.assign({ cottontail_rabbit: 3 }, t.wildlife); } }
+  crew(ov, adults(ov).length, 'bold');
+  wl0 = wlSum();
+  for (let i = 0; i < 5; i++) tick();
+  T.ok('their hunters take no game from the land', wlSum() === wl0);
   crew(ov, 0);
 
-  T.section('4. the catch-up sim does not work their day twice');
+  T.section('4. the catch-up sim does not teach their day twice');
   const other = ovs.find(o => o !== ov);
-  let learnCalls = 0, stripCalls = 0;
+  let learnCalls = 0;
   const vl = G.villageLearn;
   G.villageLearn = function () { learnCalls++; return vl.apply(this, arguments); };
-  G.depleteRandomTile = function (n, x, y, o) { if (o && o.byVillage) stripCalls++; return drt.apply(this, arguments); };
   const rr = G.rivalsState().v[ov.id];
-  ov.day = rr.workedFrom;
   const mr = Math.random;
-  Math.random = () => 0.1; // the catch-up's own draws all say "learn"
+  ov.day = rr.workedFrom;
+  Math.random = () => 0.1;
   try { G.simVillageDay(ov); } finally { Math.random = mr; }
-  T.ok('a worked day: the catch-up strips nothing and rolls no lesson', stripCalls === 0 && learnCalls === 0, `${stripCalls}/${learnCalls}`);
+  T.ok('a worked day: the catch-up rolls no lesson', learnCalls === 0, String(learnCalls));
   ov.day = rr.workedFrom - 1;
   Math.random = () => 0.1;
   try { G.simVillageDay(ov); } finally { Math.random = mr; }
-  T.ok('CONTROL: a day before they worked, the catch-up strips and learns as before', stripCalls === 1 && learnCalls === 1, `${stripCalls}/${learnCalls}`);
-  G.villageLearn = vl; G.depleteRandomTile = drt;
-  // What they took is what they eat: a worked day adds no abstract turf or ranging.
-  const mouths = ov.population | 0;
-  const need = mouths * 2000;
-  ov.day = rr.workedFrom; ov.pantryKcal = need * 2;
-  G.simVillageDay(ov);
-  T.ok('a worked day: the catch-up adds no abstract forage (they eat their need from what they brought)', ov.pantryKcal === need, `${ov.pantryKcal} vs ${need}`);
-  ov.day = rr.workedFrom - 1; ov.pantryKcal = need * 2;
-  G.simVillageDay(ov);
-  T.ok('CONTROL: a day before they worked, the abstract forage still feeds them', ov.pantryKcal > need, String(ov.pantryKcal));
-  ov.generated = false; ov.pantryKcal = need * 3;
-  G._vaSimInner(ov);
-  T.ok('an unapproached fire at work eats its whole need', ov.pantryKcal === need * 3 - mouths * 2000, String(ov.pantryKcal));
-  const idle = ovs.find(o => o !== ov && o !== other) || other;
-  const kept = S.rivals.v[idle.id];
-  delete S.rivals.v[idle.id];
-  idle.generated = false; idle.pantryKcal = 50000;
-  G._vaSimInner(idle);
-  T.ok('CONTROL: a fire whose people do not work their own days burns the old 120 net a mouth', idle.pantryKcal === 50000 - (idle.population || 8) * 120, String(idle.pantryKcal));
-  if (kept) S.rivals.v[idle.id] = kept;
+  T.ok('CONTROL: a day before they worked, it learns as before', learnCalls === 1, String(learnCalls));
+  G.villageLearn = vl;
   T.ok('rivalsWorked reads the record', G.rivalsWorked({ id: ov.id, day: rr.workedFrom }) && !G.rivalsWorked({ id: 'nobody', day: 99 }));
 
   T.section('5. courting Haven\'s allies');

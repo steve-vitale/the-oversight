@@ -11320,12 +11320,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const fromTurf = Math.min(village.population * perPerson * strategyBonus * land, turf);
       const stillHungry = Math.max(0, need - fromTurf);
       const ranged = Math.min(stillHungry, need * 0.6 * land);
-      // RIVALS (2026-12-22): on a day their own people worked their ground
-      // (rivalsDaily), what they took is what they eat: it is already in
-      // their stores, so no abstract turf or ranging is added (food taken
-      // twice, before). The draws above stay.
-      const rivalsWorked = !!(this.rivalsWorked && this.rivalsWorked(village));
-      const forage = rivalsWorked ? 0 : fromTurf + ranged;
+      const forage = fromTurf + ranged;
       village.pantryKcal += forage;
       // VISIBLE COMPETITION (forager loop 2026-10-05): the world only sees
       // what hands take. The home village sends 1-2 villagers out a day
@@ -11342,9 +11337,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // enforced inside depleteRandomTile (turf filter).
       const dealMult = (village.commons && village.commons.deal === 'tribute')
         ? (village.commons.depleteMult || 0.5) : 1;
-      // RIVALS (2026-12-22): a day their own people already worked on their
-      // ground (rivalsDaily) is not stripped twice; the draws above stay.
-      if (!rivalsWorked) this.depleteRandomTile(Math.max(1, Math.round(Math.ceil(visibleKcal / 200) * dealMult)), village.x, village.y, { byVillage: village });
+      // RIVALS (2026-12-22; Steve 2026-12-18 "Ground is contested"): the
+      // same take, where their people work: their own ground first, shared
+      // ground only when theirs is bare, as commons strain (rivals.js
+      // rivalStrip). A day already taken before Haven approached
+      // (rivalStripped) is not taken again. The draws above stay.
+      const takeN = Math.max(1, Math.round(Math.ceil(visibleKcal / 200) * dealMult));
+      const rivalsWorked = !!(this.rivalsWorked && this.rivalsWorked(village));
+      const alreadyTaken = !!(this.rivalStripped && this.rivalStripped(village));
+      const rivalsOn = !!(this.rivalStrip && ((this.data.migration || {}).rivals || {}).enabled !== false);
+      if (!alreadyTaken) {
+        if (rivalsOn) this.rivalStrip(village, takeN);
+        else this.depleteRandomTile(takeN, village.x, village.y, { byVillage: village });
+      }
       // eat: 2000 per person
       village.pantryKcal -= need;
       // villages eat and share surplus — they don't hoard. 4 days' buffer, max.
