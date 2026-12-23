@@ -70,6 +70,14 @@ function fresh() {
 (async () => {
   await Game.init();
 
+  // DESIGN (651bfe69a7, Steve: "Decisions, not chores." / "If you don't know,
+  // it doesn't show."): the hunting reads are offered only when there is
+  // something to read. Track needs a live local animal and reads its bolt
+  // ("You follow the trail — ..."); with none it is refused and hidden ("No
+  // trail here to follow."). Read Sign reads one animal once. The checks
+  // below assert those rules; the honesty claims (no invented trail, no
+  // phantom company, true direction and distance, no raw ids, names gated
+  // by knowledge) are unchanged.
   // ============ 1. track on cold ground: honest, no invented trail ============
   console.log('\n=== 1. track: cold ground ===');
   let s = fresh();
@@ -77,8 +85,8 @@ function fresh() {
   clearSays();
   const r1 = Game.useAbility('tracker', 'track');
   const t1 = said();
-  check('track returns true', r1 === true);
-  check('cold ground says Cold ground', /Cold ground/.test(t1), t1.slice(0, 90));
+  check('track on cold ground is refused (nothing to read)', r1 !== true, 'r1=' + JSON.stringify(r1));
+  check('cold ground says there is no trail', /No trail here to follow/.test(t1), t1.slice(0, 90));
   check('cold ground invents no eastward trail', !/headed east, not long ago/.test(t1), t1.slice(0, 90));
   check('cold ground names no phantom company', !/wasn't alone/.test(t1), t1.slice(0, 90));
 
@@ -89,7 +97,7 @@ function fresh() {
   clearSays();
   Game.useAbility('tracker', 'track');
   const t2 = said();
-  check('live encounter: Fresh sign', /Fresh sign/.test(t2), t2.slice(0, 110));
+  check('live encounter: follows the trail', /You follow the trail/.test(t2), t2.slice(0, 110));
   check('live encounter: true direction+distance (3 squares east)', /3 squares east/.test(t2), t2.slice(0, 110));
   check('live encounter: no hardcoded old line', !/headed east, not long ago/.test(t2));
 
@@ -101,7 +109,7 @@ function fresh() {
   clearSays();
   Game.useAbility('tracker', 'track');
   const t3 = said();
-  check('lifetime sightings do not establish a fresh local trail', /Cold ground/.test(t3) && !/fresh enough to follow/.test(t3), t3.slice(0, 110));
+  check('lifetime sightings do not establish a fresh local trail', /No trail here to follow/.test(t3) && !/You follow the trail|fresh enough to follow/.test(t3), t3.slice(0, 110));
   check('no current sign invents no species', !/cottontail_rabbit|Cottontail Rabbit/.test(t3), t3.slice(0, 110));
 
   // ============ 4. read_sign: no raw ids, knowledge-gated ============
@@ -117,6 +125,12 @@ function fresh() {
   check('read_sign: unknown -> "something"', /something/.test(t4), t4.slice(0, 100));
   // now teach it: 3+ encounters = known
   Game.encIdentifyAnimal('gila_monster');
+  clearSays();
+  Game.useAbility('game_sense', 'read_sign');
+  const t4r = said();
+  check('read_sign: the same animal is read once', /read its sign already/.test(t4r) && !/reading the ground/.test(t4r), t4r.slice(0, 100));
+  // a new gila monster on the ground: its sign is fresh to read, and now named
+  s.animal = { id: 'gila_monster', mx: 7, my: 4, aware: 0 };
   clearSays();
   Game.useAbility('game_sense', 'read_sign');
   const t4b = said();
