@@ -1397,3 +1397,25 @@ to press; skills deepen with use; the learning rolls become causes):
   resources, recipes or upkeep come out of this; villagers do it themselves and
   the player feels the result. A skill that has no felt effect worth having is
   left alone rather than given an invented chore.
+
+## Standing go-ahead on the gaps (2026-12-23)
+
+Steve, verbatim (chat, 2026-12-23):
+
+> "Continue all as reccomended. These feel like questions that have basically
+> been answered already. This shouldn't stop you."
+
+> "Seems ultimately like a villager intelligence and behavior issue we keep
+> coming back to. Is our engine not sophisticated enough? Or maybe overly
+> complex?"
+
+> "Are we correctly pressuring people for time? What aspects of the game
+> aren't fleshed out enough? Contests? Bosses? Roguelike builds/paths? Loot?
+> Survival? Exposition? Other villages? Villagers themselves? New 2D
+> gameplay/fights? Our ability to simulate from human perspective to
+> iteratively improve without so much human in the loop?"
+
+> "Address all gaps. Make and proceed with recommendations based on specs
+> given."
+
+The lead's plan under this (not Steve's words): evidence/2026-12-23/GAP-PLAN.md.

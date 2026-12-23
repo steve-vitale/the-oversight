@@ -1,0 +1,23 @@
+# Gap plan, 2026-12-23
+
+Steve asked which parts of the game are not fleshed out enough (time pressure, contests, bosses,
+builds, loot, survival, exposition, other villages, villagers, 2D fights, simulating a person), then
+said, verbatim: "Address all gaps. Make and proceed with recommendations based on specs given."
+
+Steve's words above are the authority. Everything below is the lead's plan, not Steve's words.
+Numbers come from different rounds; each owner re-measures on the current code first.
+
+| # | Gap | What we know | Owner | Done when |
+|---|---|---|---|---|
+| 1 | Simulating a person | Bots read state; nobody measures confusion or boredom | w11 | Fresh players play from the screen alone; report joins belief to state |
+| 2 | Villagers | Plans change between choice and action; mostly one day ahead | w12 | Audit, then one choice that nothing rewrites, proven step by step |
+| 3 | Abilities and builds | Removing every ability barely changes how runs end | w6 | The two ability goals are met without a nerf elsewhere |
+| 4 | Pressure over time | Daily damage rises late in 19% of careful runs; runs average 122 days | w5 | Pressure rises by causes; runs average 80-120 days |
+| 5 | Player's part in survival | Player brought about 3% of Haven's food (Dec 18) | w5 | The player's day visibly matters, through decisions, not hauling |
+| 6 | Other villages | Unvisited villages never gather food; diplomacy never played by a bot | w10, w8, w9 | Same food causes for all; a bot uses every verb |
+| 7 | Contests | Decisions converted; arena and phases on classic screens | w14 | Every contest is played in the place screen |
+| 8 | Final boss | Never reached in 2,560 runs | w14 | Reached by a real path; fight proven from a prepared scene |
+| 9 | Loot | Ammo has almost no source; 9 entries unwired | w14 | Each has a cause in the world, or a recorded reason |
+| 10 | Exposition | Unmeasured | after 1 | Fixes follow what fresh players misread |
+
+Order: ship the merged work first. None of these may hold it up, and each lands on its own.
