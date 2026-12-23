@@ -62,10 +62,20 @@ function ok(name, cond, extra) {
   await quietLog(() => Game.tbPlayerStrike(mon.key));
   ok('fists strike', p.acted || mon.hp < hp0, `hp ${hp0}->${mon.hp}`);
 
-  // Not on its turn.
+  // Not on its turn. 2026-12-22 (w11): a swap to a weapon with no ammo is
+  // refused on any turn now, so the bow gets arrows here and only the turn
+  // rule can refuse it (control: the same loaded swap on your own turn).
+  const arrows = { itemId: 'arrow', material: 'arrow', name: 'Arrow', units: 5, kcalEach: 0, kg: 0.05 };
+  s.inventory.push(arrows);
+  ok('the bow is loaded for this check', Game.weaponChoices().some(c => c.key === 'ranged' && c.ready));
+  const myTurn = Game.tbfight.turnIdx;
   Game.tbfight.turnIdx = Game.tbfight.order.indexOf(mon.key);
   const refused = await quietLog(() => Game.tbSwapWeapon('ranged'));
   ok('no swapping on its turn', !refused && Game.equippedWeapon().unarmed);
+  Game.tbfight.turnIdx = myTurn;
+  const mine = await quietLog(() => Game.tbSwapWeapon('ranged'));
+  ok('control: the same loaded swap on your own turn goes through', mine && Game.equippedWeapon().name === def('crude_bow').name);
+  s.inventory = s.inventory.filter(i => i !== arrows);
   await quietLog(() => Game.tbEnd('fled'));
   ok('after the fight, the worn weapon is in hand again', Game.equippedWeapon().name === def('crude_bow').name);
 

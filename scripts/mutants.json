@@ -17634,6 +17634,23 @@
      "cmd": "scripts/godpath/test-dry-shot.js"
     }
    ]
+  },
+  {
+   "id": "ws-swap-any-turn",
+   "area": "combat",
+   "why": "tbSwapWeapon lets you swap on the enemy's turn (the turn rule removed); test-weapon-swap gives the bow arrows so only this rule can refuse",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "if (!this.tbIsPlayerTurn()) { this.say('Not your turn — hold.'); return false; }",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-weapon-swap.js"
+    }
+   ]
   }
  ]
 }
