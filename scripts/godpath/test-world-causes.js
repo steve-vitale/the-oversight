@@ -484,8 +484,12 @@ const T = K.reporter('test-world-causes');
     const hk0 = G.pantryKcalLive(v);
     G.state.pendingRaid = { target: tv.id, fighters: three.slice(), day: day() };
     G.answerRaid('strike');
-    const spoils = (v.pantry || []).find(it => /Raid spoils/.test(it.name || ''));
-    T.ok('the strike takes its spoils out of their stores and into Haven\'s', tv.pantryKcal === 100000 - want.loot && !!spoils && spoils.kcalEach === want.loot && G.pantryKcalLive(v) - hk0 === want.loot, JSON.stringify({ left: tv.pantryKcal, loot: want.loot, spoils: spoils && spoils.kcalEach }));
+    // IN PIECES (agent/w10-granary-pieces 2026-12-23): the spoils land as
+    // 500-kcal pieces (depositPantryPieces, as tribute grain), so their sum
+    // is the loot and no piece is larger than 500.
+    const spoilRows = (v.pantry || []).filter(it => /Raid spoils/.test(it.name || ''));
+    const spoilSum = spoilRows.reduce((t, it) => t + (it.kcalEach || 0) * (it.units || 1), 0);
+    T.ok('the strike takes its spoils out of their stores and into Haven\'s', tv.pantryKcal === 100000 - want.loot && spoilRows.length > 0 && spoilSum === want.loot && spoilRows.every(it => it.kcalEach <= 500) && G.pantryKcalLive(v) - hk0 === want.loot, JSON.stringify({ left: tv.pantryKcal, loot: want.loot, spoils: spoilRows.map(it => [it.kcalEach, it.units]) }));
     T.ok('their fallen are the defenders no fighter of ours met', tv.population <= 50 - want.theirFallen.length, String(tv.population));
     // The plunder: their fallen, then the fire takes its share of what is left.
     G.breakLink && G.linkWith && G.linkWith(tv.id) && G.breakLink(G.linkWith(tv.id).id, 'test');

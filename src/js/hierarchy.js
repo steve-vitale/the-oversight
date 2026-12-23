@@ -3918,7 +3918,10 @@
         // HAGGLE (god-path 2026-10-14, dealer): routes pay the haggler more.
         try { rate = Math.round(this.modTarget('trade.tariff_mult', rate, {})); } catch (eH) { console.warn('[godpath] tariff', eH); }
         var v = this.state.village || {}; v.pantry = v.pantry || [];
-        v.pantry.push({ name: 'Route tariff — ' + onm, kcalEach: rate, units: 1, spoilDay: day + 21 });
+        // IN PIECES (agent/w10-granary-pieces 2026-12-23): the same 500-kcal
+        // pieces tribute grain lands in (depositPantryPieces), so a tariff is
+        // food for several mouths, not one indivisible slab one villager eats.
+        this.depositPantryPieces(v, { name: 'Route tariff — ' + onm, kcalEach: rate, units: 1, spoilDay: day + 21 }, 500);
         var upkeep = this._removePantryKcal(400);
         this._trustGain(link, 1);
         this._linkNote(link, 'tariff', 'Tariff +' + rate.toLocaleString() + ' kcal; upkeep -' + upkeep.toLocaleString() + ' kcal.');
@@ -3951,7 +3954,10 @@
       this.state.leaguePoolKcal = pool - take;
       var day = (this.state.scholar || {}).day || 0;
       var v = this.state.village || {}; v.pantry = v.pantry || [];
-      v.pantry.push({ name: 'League granary draw', kcalEach: take, units: 1, spoilDay: day + 14 });
+      // IN PIECES (agent/w10-granary-pieces 2026-12-23): famine relief lands
+      // in 500-kcal pieces like tribute grain; as one slab the first villager
+      // ate the whole draw and the rest went hungry on a "fed" day.
+      this.depositPantryPieces(v, { name: 'League granary draw', kcalEach: take, units: 1, spoilDay: day + 14 }, 500);
       this.say(`🌾 Haven draws ${take.toLocaleString()} kcal from the league granary — real food, written in the council's book. ${this.leaguePool().toLocaleString()} kcal remain under no one's roof.`);
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'pool-draw:' + take); } catch (e) {}
       return take;
@@ -4301,7 +4307,7 @@
       if (ov && loot > 0) ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - loot);
       try {
         var v = this.state.village || {}; v.pantry = v.pantry || [];
-        if (loot > 0) v.pantry.push({ name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 });
+        if (loot > 0) this.depositPantryPieces(v, { name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 }, 500); // in pieces, as tribute grain
       } catch (e) { console.warn('[hierarchy] strike spoils', e && e.message); }
       var wnames = [];
       for (var wni = 0; wni < wounded.length; wni++) {

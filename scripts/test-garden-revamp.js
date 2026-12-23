@@ -176,6 +176,21 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     ok('the caretaker brings it in even with full shelves', (v.throttleRedirects || 0) === r1 && bed.lastHarvest === today() && G.pantryKcal() > p0, JSON.stringify({ bed, p0, p1: G.pantryKcal() }));
   }
 
+  // 9. The calibrated yield scale (gardening.json yieldScale) reaches every
+  // bed: today's beds (cultivation version 2, gardenBedKcal) and the beds
+  // older saves planted (version 1, gardenHarvestUnits). It is 1 in the data,
+  // so a doubled scale is what shows it is read (agent/w10-granary-pieces:
+  // garden-yield-unscaled survived only because 1 x anything is the same).
+  {
+    const sc0 = R.yieldScale;
+    const v2 = { pid: plant.id, cultivation: { version: 2, ...G.gardenProfile(plant.id) }, weeds: 0, magicYield: 1, wildDays: 0, practices: {} };
+    const v1 = { pid: plant.id, cultivation: { version: 1, units: 6 }, weeds: 0, magicYield: 1 };
+    const at = (sc) => { R.yieldScale = sc; try { return [G.gardenHarvestUnits(v2), G.gardenHarvestUnits(v1)]; } finally { R.yieldScale = sc0; } };
+    const [a2, a1] = at(1), [b2, b1] = at(2);
+    ok('the yield scale reaches today\'s beds (twice the scale, about twice the harvest)', a2 > 0 && Math.abs(b2 - 2 * a2) <= 1, JSON.stringify({ a2, b2 }));
+    ok('and the beds older saves planted (cultivation version 1)', a1 > 0 && b1 === 2 * a1, JSON.stringify({ a1, b1 }));
+  }
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
