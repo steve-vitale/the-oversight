@@ -11337,7 +11337,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // enforced inside depleteRandomTile (turf filter).
       const dealMult = (village.commons && village.commons.deal === 'tribute')
         ? (village.commons.depleteMult || 0.5) : 1;
-      this.depleteRandomTile(Math.max(1, Math.round(Math.ceil(visibleKcal / 200) * dealMult)), village.x, village.y, { byVillage: village });
+      // RIVALS (2026-12-22; Steve 2026-12-18 "Ground is contested"): the
+      // same take, where their people work: their own ground first, shared
+      // ground only when theirs is bare, as commons strain (rivals.js
+      // rivalStrip). A day already taken before Haven approached
+      // (rivalStripped) is not taken again. The draws above stay.
+      const takeN = Math.max(1, Math.round(Math.ceil(visibleKcal / 200) * dealMult));
+      const rivalsWorked = !!(this.rivalsWorked && this.rivalsWorked(village));
+      const alreadyTaken = !!(this.rivalStripped && this.rivalStripped(village));
+      const rivalsOn = !!(this.rivalStrip && ((this.data.migration || {}).rivals || {}).enabled !== false);
+      if (!alreadyTaken) {
+        if (rivalsOn) this.rivalStrip(village, takeN);
+        else this.depleteRandomTile(takeN, village.x, village.y, { byVillage: village });
+      }
       // eat: 2000 per person
       village.pantryKcal -= need;
       // villages eat and share surplus — they don't hoard. 4 days' buffer, max.
@@ -11400,7 +11412,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // knowledge grows: they learn what they forage. SLOWLY, like real people.
       // each day, small chance to deepen knowledge of a plant from their profile.
-      if (Math.random() < 0.3) {
+      // RIVALS: on a day their people worked, they learned by Haven's rules
+      // (three looks) in rivalsDaily; no second, random lesson.
+      if (Math.random() < 0.3 && !rivalsWorked) {
         this.villageLearn(village);
       }
       village.day++;

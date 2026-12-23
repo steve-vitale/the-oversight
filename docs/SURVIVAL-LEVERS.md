@@ -2761,3 +2761,25 @@ ladder. Survival levers it adds:
 On 64101-64108 (playloop, varied landing, 120 days) neither of these fired.
 Haven's deaths, food and resident-days are identical with and without
 rivals.
+
+## Contested ground (2026-12-22, rivals part B second slice)
+
+Read `evidence/2026-12-22/rivals-ground`. The amount a neighbour takes
+from the ground is unchanged. Two things change: where it lands, and when.
+- **Where.** Their own ground first: within `groundReach` 2 of their fire
+  and nearer it than Haven. They take shared ground within `shareReach` 4
+  only when their own is bare. That take is commons strain, and a split
+  deal keeps them off Haven's side.
+- **When.** A fire Haven has not approached takes `unapproachedTakes` 4.7
+  stock a day (`stripUnapproached`), instead of everything at once when
+  Haven approaches.
+- Rivals take no game, and their food is unchanged.
+
+On 64301-64364, famine losses out of 64: tip 18, null 12, branch 11.
+Branch vs tip: -10.9 points, 95% interval -22.6 to +0.7. Branch vs null:
+-1.6, -11.8 to +8.7. There is no sign of harm, but this is not a famine cut:
+the null alone moved the tip by 9 points. Takes within 2 of Haven fell from
+5,891 (tip) to 3,304. Neighbours' people at day 30 held (2,219 vs 2,180).
+Lever decision: kept, because Steve asked for contested ground and it costs
+Haven no measurable famine. Two builds that failed (food taken twice, and
+food parity) are recorded in the evidence README.

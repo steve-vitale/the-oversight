@@ -17464,6 +17464,305 @@
      "cmd": "scripts/godpath/test-sling-no-stones.js"
     }
    ]
+  },
+  {
+   "id": "rivals-ground-learn-at-once",
+   "area": "brain",
+   "why": "a rival learns a plant at its first look, not Haven's three",
+   "file": "src/js/rivals.js",
+   "find": "if (r.looks[pl.id] >= num(C.looksToLearn, 3)) {",
+   "replace": "if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-ground-learn-nothing",
+   "area": "brain",
+   "why": "a rival's looks never become knowledge",
+   "file": "src/js/rivals.js",
+   "find": "            prof.plants[pl.id] = { level: 1, learnedDay: d };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-ground-learns-foreign",
+   "area": "brain",
+   "why": "a rival learns plants that do not grow on its ground",
+   "file": "src/js/rivals.js",
+   "find": "(p.tileAffinity || []).some(t => ground[t]));",
+   "replace": "true);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-cooks-look",
+   "area": "brain",
+   "why": "a rival learns plants from cooking, not only from foraging and finding",
+   "file": "src/js/rivals.js",
+   "find": "if (deed === 'foraging' || deed === 'discovery') work.looks += times;",
+   "replace": "work.looks += times;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-catchup-learns-twice",
+   "area": "brain",
+   "why": "the catch-up sim rolls a random lesson on a day the rival already learned by work",
+   "file": "src/js/game.js",
+   "find": "if (Math.random() < 0.3 && !rivalsWorked) {",
+   "replace": "if (Math.random() < 0.3) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-fond-allies",
+   "area": "brain",
+   "why": "a rival wins an ally still fond of Haven",
+   "file": "src/js/rivals.js",
+   "find": "          if (num(o.opinion, 0) >= num(C.courtOpinion, 20)) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-any-road",
+   "area": "brain",
+   "why": "a dominating rival courts Haven's allies",
+   "file": "src/js/rivals.js",
+   "find": "        if (r.road !== 'cooperation') continue;\n        if (this.rivalLadder(ov).stage <= havenPeak) continue;",
+   "replace": "        if (this.rivalLadder(ov).stage <= havenPeak) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-below-haven",
+   "area": "brain",
+   "why": "a rival ranked no higher than Haven courts its allies",
+   "file": "src/js/rivals.js",
+   "find": "        if (this.rivalLadder(ov).stage <= havenPeak) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-strangers",
+   "area": "brain",
+   "why": "a rival courts an ally it does not know",
+   "file": "src/js/rivals.js",
+   "find": "          if (!knows) continue;\n          ms.allies",
+   "replace": "          ms.allies",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-keeps-haven",
+   "area": "brain",
+   "why": "a courted ally stays in Haven's alliance too",
+   "file": "src/js/rivals.js",
+   "find": "          ms.allies = ms.allies.filter(id => id !== o.id);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-never-court",
+   "area": "brain",
+   "why": "the rivals' day never courts anyone",
+   "file": "src/js/rivals.js",
+   "find": "      try { this._rivalCourts(ovs, d); } catch (e) { warn('courts', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-forage-shared-first",
+   "area": "food",
+   "why": "rival foragers take from shared ground before their own",
+   "file": "src/js/rivals.js",
+   "find": "        let e = pick(own), isShared = false;\n        if (!e) { e = pick(shared); isShared = !!e; }",
+   "replace": "        let e = pick(shared), isShared = !!e;\n        if (!e) { e = pick(own); isShared = false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-shared-no-strain",
+   "area": "food",
+   "why": "a rival's take on shared ground is not commons strain (Haven never hears it)",
+   "file": "src/js/rivals.js",
+   "find": "if (isShared) { sh++; try { this.noteSharedStrain(e.x, e.y, ov); }",
+   "replace": "if (isShared) { sh++; try { void 0; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-split-ignored",
+   "area": "food",
+   "why": "a split deal does not keep rival foragers off Haven's side",
+   "file": "src/js/rivals.js",
+   "find": "if (!mine && split && ",
+   "replace": "if (false && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-catchup-random-take",
+   "area": "food",
+   "why": "the catch-up's take ignores where the rival's people work (the old random take)",
+   "file": "src/js/game.js",
+   "find": "if (rivalsOn) this.rivalStrip(village, takeN);",
+   "replace": "if (false) this.rivalStrip(village, takeN);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-catchup-retakes",
+   "area": "food",
+   "why": "the catch-up takes again a day already taken before Haven approached",
+   "file": "src/js/game.js",
+   "find": "      if (!alreadyTaken) {\n",
+   "replace": "      if (true) {\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-unapproached-idle",
+   "area": "food",
+   "why": "a fire Haven has not approached takes nothing from its ground while it lives",
+   "file": "src/js/rivals.js",
+   "find": "if (n > 0) { try { this.rivalStrip(ov, n); }",
+   "replace": "if (false) { try { this.rivalStrip(ov, n); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-unapproached-after-approach",
+   "area": "food",
+   "why": "an approached fire keeps its daily take beside the catch-up (taken twice)",
+   "file": "src/js/rivals.js",
+   "find": "if (C.stripUnapproached !== false && !ov.generated && !ov.extinct) {",
+   "replace": "if (C.stripUnapproached !== false && !ov.extinct) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-unapproached-switch-ignored",
+   "area": "food",
+   "why": "the stripUnapproached switch does not restore the tip's way",
+   "file": "src/js/rivals.js",
+   "find": "if (C.stripUnapproached !== false && !ov.generated && !ov.extinct) {",
+   "replace": "if (!ov.generated && !ov.extinct) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-unapproached-no-carry",
+   "area": "food",
+   "why": "an unapproached fire's daily take drops its fraction (below its food sim's mean)",
+   "file": "src/js/rivals.js",
+   "find": "        r.stripCarry -= n;\n",
+   "replace": "        r.stripCarry = 0;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "food-rivals-strip-emptiest",
+   "area": "food",
+   "why": "a rival takes from the thinnest tile of its ground, not the fullest",
+   "file": "src/js/rivals.js",
+   "find": "if (!b || e.t.stock > b.t.stock ||",
+   "replace": "if (!b || e.t.stock < b.t.stock ||",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "prey-rivals-hunters-take-game",
+   "area": "prey",
+   "why": "rival hunters take game from the land beside their ranging (counted twice)",
+   "file": "src/js/rivals.js",
+   "find": "          const work = { looks: 0 };",
+   "replace": "          const work = { looks: 0 }; for (const p of adults(ov)) { const t = this.tileAt(ov.x, ov.y + 1) || this.tileAt(ov.x, ov.y - 1); if (t && t.wildlife) for (const k in t.wildlife) if (t.wildlife[k] > 0) { t.wildlife[k]--; break; } }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-profile-shifts-stream",
+   "area": "brain",
+   "why": "a rival profile made early draws from the game's own stream, shifting every later draw",
+   "file": "src/js/rivals.js",
+   "find": "        Math.random = this.mulberry32 ? this.mulberry32(h || 1) : mr;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
   }
  ]
 }
