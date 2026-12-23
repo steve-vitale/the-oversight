@@ -18222,13 +18222,16 @@
   {
    "id": "skills2-pantry-preservers-stack",
    "area": "food",
-   "why": "every preserver at home adds their days instead of the best one counting",
+   "why": "every preserver at home adds their days and clock instead of the best one counting",
    "file": "src/js/villager-learning.js",
-   "find": "if (dd > out.days) { out.vid = id; out.days = dd; }",
-   "replace": "if (dd > 0) { out.vid = out.vid || id; out.days += dd; }",
+   "find": "if (score > best) { best = score; out.vid = id; out.days = dd; out.slow = m; }",
+   "replace": "if (score > 0) { best = score; out.vid = out.vid || id; out.days += dd; out.slow *= m; }",
    "checks": [
     {
      "cmd": "scripts/test-villager-skills-2.js"
+    },
+    {
+     "cmd": "scripts/test-preserve-slow.js"
     }
    ]
   },
