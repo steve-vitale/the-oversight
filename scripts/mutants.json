@@ -18416,6 +18416,19 @@
      "cmd": "scripts/test-break-knowledge-r2-20261010.js"
     }
    ]
+  },
+  {
+   "id": "donate-pantry-from-afar",
+   "area": "food",
+   "why": "food can be donated to Haven's pantry from anywhere, with no hands in the hall",
+   "file": "src/js/game.js",
+   "find": "      if (this.havenStoresAccess && this.havenStoresAccess() === 'none') return fail('The pantry is in the hall. Your hands are not.');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-miser-20261008.js"
+    }
+   ]
   }
  ]
 }

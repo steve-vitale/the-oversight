@@ -4,44 +4,19 @@
 // BEFORE the fix: A1/A3 FAIL (breaks demonstrated); A2/A4/A5/A6 held (regression guards).
 // AFTER: all PASS.
 'use strict';
-const fs = require('fs');
-const path = require('path');
 
 const SEED = parseInt(process.env.SEED || '20261008', 10);
-let _s = SEED;
-const R = () => { _s |= 0; _s = (_s + 0x6D2B79F5) | 0; let t = Math.imul(_s ^ (_s >>> 15), 1 | _s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-R.reset = (s) => { _s = (s == null ? SEED : s) | 0; };
-global.Math.random = R;
+// STALE SETUP (agent/w10-triage 2026-12-23): this test loaded a hand-written
+// list of 45 source files with no game data and its own rng stub; game code
+// that now reads data on these paths (metabolicMult reads data.abilities)
+// threw. It loads through the shared harness (sim-harness.js loadGame: the
+// real script list and data) and the shared seeded dispatcher.
+const H = require('./sim-harness');
+const D = H.rngDispatcher(SEED);
+const R = D.rng;
+(async () => {
+const { Game } = await H.loadGame({ seed: SEED });
 
-global.window = global;
-global.document = undefined;
-global.localStorage = { _d: {}, getItem(k) { return this._d[k] || null; }, setItem(k, v) { this._d[k] = String(v); }, removeItem(k) { delete this._d[k]; } };
-
-const ROOT = path.join(__dirname, '..');
-const FILES = [
-  'src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
-  'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
-  'src/js/game.js', 'src/js/encounters.js', 'src/js/conversation.js',
-  'src/js/convo-mood.js', 'src/js/convoTopics.js', 'src/js/convo-wants.js',
-  'src/js/convo-dialogue.js', 'src/js/convo-beats.js', 'src/js/convo-scene.js',
-  'src/js/examine.js', 'src/js/equipment.js', 'src/js/journal.js', 'src/js/party.js',
-  'src/js/party-formal.js', 'src/js/truth.js', 'src/js/contests.js',
-  'src/js/contestEngine.js', 'src/js/alienPlayers.js', 'src/js/storage.js', 'src/js/perceive.js',
-  'src/js/carexplore.js', 'src/js/justice.js', 'src/js/food.js', 'src/js/betrayal.js',
-  'src/js/corpses.js', 'src/js/lifeseed.js', 'src/js/progression.js', 'src/js/ledger.js',
-  'src/js/abilityActions.js', 'src/js/monsterBehaviors.js', 'src/js/statusEffects.js',
-  'src/js/villager-agency.js', 'src/js/fieldFights.js', 'src/js/villager-objectives.js',
-  'src/js/codex-people.js', 'src/js/membership.js', 'src/js/hierarchy.js',
-  'src/js/debug-scenarios.js', 'src/js/build.js',
-];
-for (const f of FILES) {
-  const code = fs.readFileSync(path.join(ROOT, f), 'utf8');
-  try { eval.call(global, code + `\n//# sourceURL=${f}`); }
-  catch (e) { console.error('LOAD FAIL', f, e.message); process.exit(2); }
-}
-delete global.window;
-
-const Game = global.Scattering.Game;
 let pass = 0, fail = 0;
 function ok(cond, name, extra) {
   if (cond) { pass++; console.log('  PASS', name); }
@@ -232,4 +207,6 @@ console.log('A6: cacheTheftChance falls with distance; stash Take clamps');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
+D.uninstall();
 process.exit(fail ? 1 : 0);
+})().catch(e => { console.error('FATAL', e); process.exit(2); });
