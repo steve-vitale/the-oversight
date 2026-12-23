@@ -1086,8 +1086,11 @@
     //     inventing one is out of scope. The line names the dead, which
     //     is the weight-carrying part for now. Recorded, not hidden.
 
+    // On in play (w14 2026-12-23, ledger C17): it was an experiment flag no
+    // browser ever set, so no villager ever took up a dead friend's gun.
+    // REARM_CELLS=0 turns it off for a measurement's control leg.
     _rearmCellsOn() {
-      try { return typeof process !== 'undefined' && process.env && process.env.REARM_CELLS === '1'; } catch (e) { return false; }
+      try { return !(typeof process !== 'undefined' && process.env && process.env.REARM_CELLS === '0'); } catch (e) { return true; }
     },
 
     _rearmCellCount(person) {
