@@ -8,8 +8,11 @@
 //   2. Live Game (seeded, full module list): villageStanding() returns the
 //      documented breakdown shape; standingCfg() carries t4=100/t5=200;
 //      scripted ledger kills move war by +25/pt (per-type cap respected);
-//      scripted feastLog entries move plenty by +20; unlockedWave() honors
-//      the Standing gate (wave 4 at total>=100, wave 5 needs wave-4 faced).
+//      scripted feastLog entries move plenty by +20. Since the exam
+//      calendar (1ade0a9617, Steve 2026-12-18: "Waves come by date on the
+//      30-day seasons the ladder already uses.") Standing gates no wave:
+//      the cfg carries no t4/t5, and standing plus met readiness leave
+//      unlockedWave() on the calendar's wave for the day.
 'use strict';
 const assert = require('assert');
 const { loadGame, setupGame } = require('./sim-harness');
@@ -51,7 +54,7 @@ async function liveGame() {
   await setupGame(Game);
   // shape
   const cfg = Game.standingCfg();
-  ok('cfg t4=100 t5=200', cfg.t4 === 100 && cfg.t5 === 200);
+  ok('cfg carries no wave thresholds (calendar sets the waves)', !('t4' in cfg) && !('t5' in cfg));
   ok('cfg weights 25/34/20', cfg.warPerKill === 25 && cfg.diplomacyPerLink === 34 && cfg.plentyPerFeast === 20);
   let s = Game.villageStanding();
   ok('breakdown shape', ['total', 'war', 'diplomacy', 'plenty', 'warPts', 'links', 'feasts'].every(k => k in s));
@@ -66,11 +69,12 @@ async function liveGame() {
   for (const id of ['redactor', 'gavel', 'focus_group', 'spool']) Game.recordWaveKill(id);
   s = Game.villageStanding();
   ok('4 distinct w3 kills = 100 war', s.war === 100 && s.warPts === 4);
-  ok('standing 100 alone holds an unready village at wave 3', Game.unlockedWave() === 3);
+  const calWave = Game.calendarWave(30) | 0;
+  ok('day 30 calendar wave is 3', calWave === 3);
+  ok('standing 100 alone leaves the calendar wave', Game.unlockedWave() === calWave);
   const readiness = prepareReadiness(Game, 4);
   ok('real worn gear, known counters and living veterans meet readiness', readiness.ready);
-  ok('wave 4 unlocks at standing 100 once ready', Game.unlockedWave() === 4);
-  ok('wave 5 locked without w4 faced', Game.unlockedWave() !== 5);
+  ok('standing 100 and met readiness still leave the calendar wave', Game.unlockedWave() === calWave);
   // per-type cap: 3 more redactor kills add at most 1 (cap is 2 pts/type)
   Game.recordWaveKill('redactor'); Game.recordWaveKill('redactor'); Game.recordWaveKill('redactor');
   s = Game.villageStanding();
@@ -83,7 +87,9 @@ async function liveGame() {
   ok('thin feasts excluded', (() => { Game.state.feastLog.push({ quality: 0, day: 99 }); return Game.villageStanding().feasts === 5; })());
   // standingLine sane
   const line = Game.standingLine();
-  ok('standingLine mentions wave 4', /wave 4 at 100/.test(line));
+  const sb = Game.villageStanding();
+  ok('standingLine reads the breakdown and promises no wave',
+    line === `Standing ${sb.total} (war ${sb.war} \u00b7 bonds ${sb.diplomacy} \u00b7 bread ${sb.plenty})` && !/wave/i.test(line));
 }
 
 (async () => {
