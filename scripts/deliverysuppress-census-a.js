@@ -10,11 +10,12 @@ const CORPORA = [
   { name: 'feasttiming', dir: 'evidence/2026-12-19/sim-feasttiming-a-corpus', seeds: [288101,288102,288103,288104,288105,288106,288107,288108] },
 ];
 
-function readJson(p) { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { return null; } }
+// Raw corpus files were gzipped in place (f1871449bf): read name or name.gz.
+const GZ = require('./lib/maybe-gz');
+function readJson(p) { try { return p ? GZ.readJson(p) : null; } catch (e) { return null; } }
 function findFile(dir, kind, seed, ext) {
   const suf = `-${kind}-${seed}.${ext}`;
-  const f = fs.readdirSync(dir).find(x => x.endsWith(suf));
-  return f ? path.join(dir, f) : null;
+  return GZ.findPlain(dir, suf);
 }
 function rate(n, days) { return days > 0 ? +(n * 10 / days).toFixed(2) : null; }
 function rowAt(rows, day) { // last row with row.day <= day
@@ -43,7 +44,7 @@ function censusSeed(corpus, leg, seed) {
   const regional = readJson(findFile(dir, 'regional', seed, 'json'));
   const traderoad = readJson(findFile(dir, 'traderoad', seed, 'json'));
   const lePath = findFile(dir, 'ladderevents', seed, 'txt');
-  const leText = lePath ? fs.readFileSync(lePath, 'utf8') : '';
+  const leText = lePath ? GZ.readText(lePath) : '';
   const daily = (bundle && bundle.daily) || [];
   const fp = (bundle && bundle.fullpriceDaily) || [];
   const attempts = (bundle && bundle.attempts) || [];
@@ -80,7 +81,7 @@ function censusSeed(corpus, leg, seed) {
   }
   const pantryAt = (day) => { const r = rowAt(daily, day); return r && r.feast ? r.feast.pantryKcal : null; };
   const tePath = findFile(dir, 'trustevents', seed, 'txt');
-  const teText = tePath ? fs.readFileSync(tePath, 'utf8') : '';
+  const teText = tePath ? GZ.readText(tePath) : '';
   const tendedDays = [];
   for (const line of teText.split('\n')) {
     const m = line.match(/^d(\d+) .*\[tended\]/);
