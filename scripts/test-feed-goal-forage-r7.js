@@ -58,6 +58,19 @@ function countForage(Game, vid, hx, hy, trials) {
     Game.state.village.bgGoals[vid] = g;
   };
 
+  // DESIGN CHANGED (6b19aaf434, work food; Steve 2026-12-17 in
+  // foodStore.js foodWorkPick: some gather more, others hunt, others stay
+  // home and cook): everyone now weighs food trips by how short Haven is, so
+  // a control villager also goes out at pantry 5000. That is shown first;
+  // the r7 goal dial is then measured with the work-food pick held out.
+  pantryStub = 5000;
+  setGoal('belong');
+  const ctrlWork = countForage(Game, vid, hx, hy, 300);
+  console.log(`work food on (pantry 5000): control FORAGE ${ctrlWork}/300`);
+  assert(ctrlWork > 0, 'with work food, a control villager also makes food trips when Haven is short');
+  const realWorkPick = Game.foodWorkPick;
+  Game.foodWorkPick = () => null;
+
   // ---------- 1. GATE: pantry 5000 (the 4000-6000 early-worry bracket) ----------
   pantryStub = 5000;
   setGoal('feed');
@@ -96,6 +109,7 @@ function countForage(Game, vid, hx, hy, trials) {
   assert(feedFull === 0, 'feed must not forage into a full pantry');
 
   Game.npcNeeds = realNeeds;
+  Game.foodWorkPick = realWorkPick;
   Game.pantryKcalLive = realPantry;
 
   console.log('GREEN: feed-goal forage dial proven (gate + weight + guards)');

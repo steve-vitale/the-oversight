@@ -177,7 +177,14 @@ const setKcalPerDay = (vid, n) => { const p = personOf(vid); if (p) p.kcalPerDay
   {
     const ids = freshGame();
     const v = Game.state.village;
-    fullPantry(v);
+    // DESIGN CHANGED (the pot, Steve 2026-12-15 "Everyone has to eat"; the
+    // nearest piece, work food 2026-12-17): a sharing villager pools the
+    // day's catch and eats whole pieces from the pantry, taking the next
+    // piece when short by half a piece or more, so with 500-kcal grain an
+    // 1800 need eats 2000. 100-kcal pieces divide both needs exactly, so the
+    // stretch still shows to the calorie.
+    v.pantry = [];
+    for (let i = 0; i < 300; i++) v.pantry.push({ name: 'Test grain', kcalEach: 100, units: 2, spoilDay: 9999, safe: true, foodKind: 'plant' });
     v.havenTier = 1; // hearthStretch -> 0.9
     const vid = ids[0];
     setKcalPerDay(vid, 2000);

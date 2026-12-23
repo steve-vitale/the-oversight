@@ -200,10 +200,15 @@ console.log('K3. teach-loop trust farming (30 bad-education lessons)');
   const P = pickPartsPlant();
   const me = Game.villagerId;
   // a bad-education teacher: knows the plant, wrong occupation for the lesson
+  // STALE FIXTURE (agent/w10-triage 2026-12-23): the teacher must also be
+  // honest about this plant. A teacher who is wrong about it (villager-
+  // WrongAbout, Steve 2026-10-06 bad knowledge) teaches a false name that
+  // identifies it, by design; this seed's first pick was such a teacher.
+  const honest = (id) => !((Game.villagerWrongAbout && Game.villagerWrongAbout(id)) || {})[P.id];
   const vid = Game.state.village.roster.filter(id => id !== me).find(id => {
     const p = (Game.data.villagers || []).find(x => x.id === id) || {};
-    return !/cook|chef|hunter|nurse|medic/i.test(String(p.formerOccupation || ''));
-  }) || Game.state.village.roster.filter(id => id !== me)[0];
+    return !/cook|chef|hunter|nurse|medic/i.test(String(p.formerOccupation || '')) && honest(id);
+  }) || Game.state.village.roster.filter(id => id !== me && honest(id))[0];
   Game.state.village.taught[vid] = [P.id];
   const clock0 = Game.state.scholar.actionClock || 0;
   for (let i = 0; i < 30; i++) Game.teachPlant(vid, P.id);

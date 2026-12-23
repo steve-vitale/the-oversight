@@ -18364,6 +18364,149 @@
      "cmd": "scripts/test-preserve-slow.js"
     }
    ]
+  },
+  {
+   "id": "rival-strip-takes-nothing",
+   "area": "food",
+   "why": "a joined village's people take nothing from their ground through the rivals route",
+   "file": "src/js/rivals.js",
+   "find": "        this.stripGround(e.t, 1);\n        takes++;",
+   "replace": "        break;",
+   "checks": [
+    {
+     "cmd": "scripts/test-drifter-joinstay.js"
+    }
+   ]
+  },
+  {
+   "id": "haul-takes-rot",
+   "area": "food",
+   "why": "the homecoming haul pools food that is spoiled for the bearer into Haven's pantry",
+   "file": "src/js/game.js",
+   "find": "        // fills only the truly absent.\n        for (let gi = give.length - 1; gi >= 0; gi--) {\n          if (this.isSpoiled && this.isSpoiled(give[gi])) give.splice(gi, 1);",
+   "replace": "        // fills only the truly absent.\n        for (let gi = give.length - 1; gi >= 0; gi--) {\n          if (false) give.splice(gi, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-food-20261011.js"
+    }
+   ]
+  },
+  {
+   "id": "hearth-stretch-none",
+   "area": "food",
+   "why": "the longhouse hearth no longer stretches a meal eaten at Haven",
+   "file": "src/js/havenGrowth.js",
+   "find": "return this.havenTier() >= 1 ? 0.9 : 1;",
+   "replace": "return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-crisis-ration-famine-20261011.js"
+    }
+   ]
+  },
+  {
+   "id": "teach-bad-education-identifies",
+   "area": "conversation",
+   "why": "any honest teacher identifies a plant at once, so bad education is free knowledge",
+   "file": "src/js/game.js",
+   "find": "const isGoodTeacher = (occ.includes('cook')",
+   "replace": "const isGoodTeacher = true || (occ.includes('cook')",
+   "checks": [
+    {
+     "cmd": "scripts/test-break-knowledge-r2-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "donate-pantry-from-afar",
+   "area": "food",
+   "why": "food can be donated to Haven's pantry from anywhere, with no hands in the hall",
+   "file": "src/js/game.js",
+   "find": "      if (this.havenStoresAccess && this.havenStoresAccess() === 'none') return fail('The pantry is in the hall. Your hands are not.');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-miser-20261008.js"
+    }
+   ]
+  },
+  {
+   "id": "throttle-ignores-putby",
+   "area": "food",
+   "why": "food work eases off on a full fresh pantry even while a hard season is here and too little is put by",
+   "file": "src/js/game.js",
+   "find": "      try { if (this.winterPutByOpen && this.winterPutByOpen()) return false; } catch (eW) { console.warn('[foodStore] put-by', eW); }\n      return this.pantryFreshDays() > 4;",
+   "replace": "      return this.pantryFreshDays() > 4;",
+   "checks": [
+    {
+     "cmd": "scripts/test-prodthrottle-20261013.js"
+    }
+   ]
+  },
+  {
+   "id": "throttle-never-engages",
+   "area": "food",
+   "why": "a pantry overflowing with fresh food never eases off fresh food work",
+   "file": "src/js/game.js",
+   "find": "      try { if (this.winterPutByOpen && this.winterPutByOpen()) return false; } catch (eW) { console.warn('[foodStore] put-by', eW); }\n      return this.pantryFreshDays() > 4;",
+   "replace": "      try { if (this.winterPutByOpen && this.winterPutByOpen()) return false; } catch (eW) { console.warn('[foodStore] put-by', eW); }\n      return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-prodthrottle-20261013.js"
+    }
+   ]
+  },
+  {
+   "id": "knack-refuser-granted",
+   "area": "abilities",
+   "why": "a villager who refuses the System is still given the first gift",
+   "file": "src/js/spawn-knack.js",
+   "find": "          if (this.villagerRefusesSystem && this.villagerRefusesSystem(vid).refuses) {",
+   "replace": "          if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-spawn-knack.js"
+    }
+   ]
+  },
+  {
+   "id": "knack-villagers-none",
+   "area": "abilities",
+   "why": "villagers who take the System get no first knack",
+   "file": "src/js/spawn-knack.js",
+   "find": "            v.npcKnacks[vid] = id;",
+   "replace": "            continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-spawn-knack.js"
+    }
+   ]
+  },
+  {
+   "id": "intuition-lines-repeat",
+   "area": "paths",
+   "why": "night lines ignore what was said on recent nights, so quiet nights repeat",
+   "file": "src/js/intuitions.js",
+   "find": "          if (!seen.includes(line)) return line;",
+   "replace": "          return line;",
+   "checks": [
+    {
+     "cmd": "scripts/test-intuitions.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-goal-label-only",
+   "area": "brain",
+   "why": "the feed goal is a label again: no earlier forage gate and no extra weight",
+   "file": "src/js/villager-objectives.js",
+   "find": "      var feedDrive = (goal === 'feed');",
+   "replace": "      var feedDrive = false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-feed-goal-forage-r7.js"
+    }
+   ]
   }
  ]
 }

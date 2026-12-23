@@ -14,24 +14,16 @@
 const K = require('./godpath/lib');
 const H = require('./sim-harness');
 const SEED = parseInt(process.env.SEED || process.argv[2] || '777010', 10);
-// Modules capture Math.random during load. Keep that captured dispatcher while
-// allowing the shared harness to install its real seeded stream. Scoped tapes
-// below control only prepared probability contracts; ordinary calls use H's RNG.
-let stream = H.mulberry32(SEED), tape = null, tapeUsed = 0;
-function rng() {
-  if (tape && tape.length) { tapeUsed++; return tape.shift(); }
-  return stream();
-}
-rng.reset = seed => { stream = H.mulberry32(seed); };
-const originalRandom = Object.getOwnPropertyDescriptor(Math, 'random');
-Object.defineProperty(Math, 'random', { configurable: true,
-  get: () => rng, set: value => { stream = value; } });
-function withRolls(values, fn) {
-  if (tape) throw new Error('nested RNG tape');
-  tape = values.slice(); tapeUsed = 0;
-  try { return { result: fn(), used: tapeUsed, remaining: tape.length }; }
-  finally { tape = null; }
-}
+// Modules capture Math.random during load. The shared dispatcher
+// (sim-harness.js rngDispatcher) keeps that captured function while the
+// harness installs its seeded stream. Scoped tapes control only prepared
+// probability contracts; ordinary calls use the seeded stream.
+// STALE SETUP (agent/w10-triage 2026-12-23): the test's own stub set the
+// stream to whatever was assigned, so rivals.js _rivalProfile (70ed409347,
+// merged in f6650580fb), which borrows Math.random and puts it back, made the
+// stub its own stream and every draw recursed (stack overflow in endDay).
+const D = H.rngDispatcher(SEED);
+const rng = D.rng, withRolls = D.withRolls;
 (async () => {
 const Game = await K.load({ seed: SEED, narration: true });
 
@@ -480,4 +472,4 @@ sec('10. debug scenario');
 console.log('\n==== aid-comms: ' + pass + ' passed, ' + fail + ' failed (seed ' + SEED + ') ====');
 process.exitCode = fail ? 1 : 0;
 })().catch(e => { console.error(e.stack || e); process.exitCode = 1; })
-  .finally(() => Object.defineProperty(Math, 'random', originalRandom));
+  .finally(() => D.uninstall());
