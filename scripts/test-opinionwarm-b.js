@@ -175,8 +175,10 @@ if (process.env.OW_EQUIV) {
     });
     assert.strictEqual((ov.opinion || 0) - before, 5, 'share +3 (day total 5)');
     assert.ok(Game.playerPackKcal() < packBefore, 'gift cost real');
-    assert.ok(says.some(l => /food shared at their fire/.test(l) &&
-      /Opinion \+3/.test(l)), 'share voiced');
+    // c51fd5be6e (sim-opinionrejudge-b) voices regard by stage and verb:
+    // a share after the +2 talk (verb total 2) is the middle share line.
+    assert.ok(says.some(l => /regard for Haven warms — they pass your food around the fire and name Haven as they share it\./.test(l) &&
+      /Opinion \+3, now -?\d+/.test(l)), 'share voiced: ' + says.join(' | '));
     pass++; console.log('ok ' + pass + ' - real fixture: share 700, opinion +3, pack spent, voiced');
 
     await quietLog(async () => { Game.villageShareFood(ov.id, { giftKcal: 700 }); });
