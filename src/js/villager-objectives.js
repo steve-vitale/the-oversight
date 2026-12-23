@@ -1320,7 +1320,12 @@
       // Haven runs short of food for its people (havenFoodNeed), the hall's
       // other work (sweeping, mending, visits, lessons, wandering, hauling
       // salvage) gives way: nobody sweeps while the bins are bare. Food work,
-      // water, cooking, the bins and the garden keep their weight.
+      // water, cooking, the bins and the garden keep their weight. So does
+      // hall work that is tending the sick (sickCare: the live game's
+      // FRAGILEFLOOR=3 / HEALHANDS care floor, opt-in): nursing is not
+      // sweeping, and a hungry hall with sick in it still keeps a carer.
+      // (Merge review 2026-12-23: the food lean had pulled the floor's 3.6
+      // to 0.54.)
       try {
         if (this.workFoodOn && this.workFoodOn() && this.havenFoodNeed) {
           var _hn = this.havenFoodNeed(pantry);
@@ -1328,7 +1333,7 @@
             var _keep = Math.max(0.15, 1 - _hn);
             for (var _hi = 0; _hi < cands.length; _hi++) {
               var _hc = cands[_hi];
-              var _side = (_hc.kind === 'HAVEN_CHORE' && _hc.chore !== 'cook' && _hc.chore !== 'build' && _hc.chore !== 'garden') ||
+              var _side = (_hc.kind === 'HAVEN_CHORE' && !_hc.sickCare && _hc.chore !== 'cook' && _hc.chore !== 'build' && _hc.chore !== 'garden') ||
                 _hc.kind === 'VISIT' || _hc.kind === 'SEEK' || _hc.kind === 'EXPLORE' || _hc.kind === 'HAUL';
               if (_side) _hc.w = _hc.w * _keep;
             }

@@ -59,7 +59,10 @@ const FOLK_RE = /can't doctor|keep the sick company|healer's training/;
     return cands.find(c => c.kind === chooseKind && c.sickCare) ||
       cands.find(c => c.kind === chooseKind) || cands[0];
   };
-  const cand = (kind) => (captured || []).find(c => c.kind === kind);
+  // Work food (cfeccd4afa) adds food-role candidates (a cook HAVEN_CHORE
+  // tagged foodRole) beside the hall chore; the care floor lives on the
+  // hall chore, so the lookup skips food-role work.
+  const cand = (kind) => (captured || []).find(c => c.kind === kind && !(kind === 'HAVEN_CHORE' && c.foodRole));
   const pick = (id) => { captured = null; return Game.objPick(id || vid, hx, hy); };
   const setDay = (d) => { Game.state.scholar.day = d; };
   const warm = (id, day) => { Game.objOf(id).ffThinDays = [{ day: day - 2, perCap: 800 }, { day: day - 1, perCap: 800 }]; };

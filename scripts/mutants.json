@@ -18857,6 +18857,19 @@
      "cmd": "scripts/test-sim-seekflip-a.js"
     }
    ]
+  },
+  {
+   "id": "hungry-haven-sweeps-the-sick",
+   "area": "care",
+   "why": "the hungry-haven food lean pulls the live care floor's sick-tending chore down like sweeping",
+   "file": "src/js/villager-objectives.js",
+   "find": "var _side = (_hc.kind === 'HAVEN_CHORE' && !_hc.sickCare && _hc.chore !== 'cook'",
+   "replace": "var _side = (_hc.kind === 'HAVEN_CHORE' && _hc.chore !== 'cook'",
+   "checks": [
+    {
+     "cmd": "scripts/test-healhands-b.js"
+    }
+   ]
   }
  ]
 }
