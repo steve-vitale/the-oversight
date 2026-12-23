@@ -268,19 +268,19 @@
         return lv >= 2 ? 1.4 : lv >= 1 ? 1.2 : 0;
       } catch (e) { warn('craftKnowTier', e); return 0; }
     },
-    // craftKnowUse(vid, task): at the work itself. When the craft lifted the
-    // hand above what job, practice and temper make it, that day is a use
-    // of the craft and is told.
+    // craftKnowUse(vid, task): at the work itself. A day of the work is a
+    // use of the craft they know; when the craft lifted the hand above what
+    // job, practice and temper make it, it is told.
     craftKnowUse(vid, task) {
       try {
         const sid = CRAFT_TASK[task];
         if (!sid || !this.villagerCompetence || this.npcSkillLevel(vid, sid) <= 0) return false;
+        this.npcSkillUse(vid, sid, 1);
         const withIt = this.villagerCompetence(vid, task);
         this._noCraftKnow = true;
         let without;
         try { without = this.villagerCompetence(vid, task); } finally { this._noCraftKnow = false; }
         if (!(withIt > without)) return false;
-        this.npcSkillUse(vid, sid, 1);
         try { this.tele('skill_changed', { skill: sid, who: vid, kind: task }); } catch (e2) { warn('tele craft', e2); }
         return true;
       } catch (e) { warn('craftKnowUse', e); return false; }
@@ -307,6 +307,7 @@
           if (c && (id === c.a || id === c.b)) continue;
           const ks = this.knowledgeSkillsOf ? this.knowledgeSkillsOf(id) : {};
           if (!ks.mediate) continue;
+          if (!out.learner) out.learner = id;
           const mods = S2.modifiers.collectKnowledgeModifiers({ mediate: ks.mediate }, this.data.knowledge || []);
           const val = S2.modifiers.resolve(0, 'social.conflict_resolve', mods, {});
           if (val > out.val) { out.vid = id; out.val = val; }
@@ -322,7 +323,13 @@
       try {
         if (!c || c.resolved) return false;
         const m = this.havenMediator(c);
-        if (!m.vid) { if (c.tension > 30) c.tension -= 1; return false; }
+        if (!m.vid) {
+          // someone at home who knows mediation but not yet enough to move it
+          // (level 1 adds nothing) still sits with it: a use, no change
+          if (m.learner) this.personSkillUse(m.learner, 'mediate', 1);
+          if (c.tension > 30) c.tension -= 1;
+          return false;
+        }
         c.tension = Math.max(0, (c.tension || 0) - (1 + m.val));
         this.personSkillUse(m.vid, 'mediate', 1);
         try { this.tele('skill_changed', { skill: 'mediate', who: m.vid, kind: 'cool' }); } catch (e2) { warn('tele cool', e2); }
@@ -465,8 +472,16 @@
         if (v && vid) { v.healDays = v.healDays || {}; v.healDays[vid] = (v.healDays[vid] || 0) + 1; }
       } catch (e) { warn('heal days', e); }
       const kb = this.knowHealBonus(vid);
+      // the patch is the work: what they know of it is used whether or not
+      // its level adds yet (wound care's and anatomy's first levels add
+      // nothing to a patch, and use is how they deepen); told only when it added
+      for (const sid of HEAL_KNOW) {
+        const known = (this._knowIsPlayer && this._knowIsPlayer(vid))
+          ? (((((this.state.codex || {}).skills) || {})[sid] || {}).level || 0) >= 1
+          : this.npcSkillLevel(vid, sid) > 0;
+        if (known) this.personSkillUse(vid, sid, 1);
+      }
       for (const sid of kb.by) {
-        this.personSkillUse(vid, sid, 1);
         try { this.tele('skill_changed', { skill: sid, who: vid, kind: 'patch' }); } catch (e) { warn('tele patch', e); }
       }
       return Math.round(PATCH * h + kb.add);

@@ -445,9 +445,11 @@
             if (!out.mendHand) out.mendHand = id;
             try {
               this.npcSkillUse(id, 'mending', 1);
-              // the hand-craft that counted (villager-learning.js mendHandCraft)
-              const hc = this.mendHandCraft ? this.mendHandCraft(id) : { sid: 'cordage' };
-              if (hc.sid) { this.npcSkillUse(id, hc.sid, 1); if (hc.sid === 'sewing') this.tele('skill_changed', { skill: 'sewing', who: id, kind: 'mend' }); }
+              // each hand-craft they know is used on a mending day; sewing is
+              // told when it was the one that counted (villager-learning.js mendHandCraft)
+              this.npcSkillUse(id, 'cordage', 1); this.npcSkillUse(id, 'sewing', 1);
+              const hc = this.mendHandCraft ? this.mendHandCraft(id) : { sid: null };
+              if (hc.sid === 'sewing') this.tele('skill_changed', { skill: 'sewing', who: id, kind: 'mend' });
             } catch (e) { console.warn('[havenWork] mend use', e); }
           }
 

@@ -1009,9 +1009,12 @@
         if (role === 'fish') { try { fishKnow = this.fishingYield ? this.fishingYield(vid) : 1; } catch (e) { warn('take fishing', e); } }
         const skill = (role === 'fish' ? fishHand * fishKnow : tier * (1 + wb)) * find * mult * snare;
         const want = Math.floor(parts * per * skill + roll);
+        // a day on the water is a use of what they know of fishing, whether
+        // or not its level adds yet (level 1 adds nothing); told when it did
+        if (role === 'fish') { try { this.npcSkillUse(vid, 'fishing', 1); } catch (e) { warn('take fishing use', e); } }
         if (fishKnow > 1) {
           out.byFishing = want - Math.floor(parts * per * (skill / fishKnow) + roll);
-          if (out.byFishing > 0) { try { this.npcSkillUse(vid, 'fishing', 1); this.tele('skill_changed', { skill: 'fishing', who: vid, kind: 'take' }); } catch (e) { warn('take fishing use', e); } }
+          if (out.byFishing > 0) { try { this.tele('skill_changed', { skill: 'fishing', who: vid, kind: 'take' }); } catch (e) { warn('take fishing tell', e); } }
         }
         out.bySnare = snare > 1 ? want - Math.floor(parts * per * (skill / snare) + roll) : 0;
         // THE BAIT (villager-learning.js trapCatchChance): scarecrow's and

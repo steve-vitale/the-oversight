@@ -126,8 +126,11 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     check('wound care level 3: +42 (5 and 12, the levels add as the player\'s do)', G.healerPatch(a) === 42);
     give(a, 'anatomy', 3);
     check('and anatomy level 3: +50 (heal_bonus 8)', G.healerPatch(a) === 50);
-    strip(a, 'wound_care'); give(a, 'anatomy', 2);
+    strip(a, 'wound_care'); strip(a, 'anatomy'); give(a, 'anatomy', 2);
+    s.day += 1;
     check('control: anatomy level 2 adds nothing to a patch (its heal_bonus is level 3)', G.healerPatch(a) === 25);
+    check('but the patch is still a use of it, so it can reach level 3', (((v.npcSkillXp || {})[a] || {}).anatomy || 0) >= 1, JSON.stringify((v.npcSkillXp || {})[a]));
+    s.day -= 1;
     // the bearer by the same rule
     const codex = G.state.codex.skills = G.state.codex.skills || {};
     const keepSteady = codex.steady_hands; delete codex.steady_hands;
@@ -271,10 +274,17 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     const none = days(null);
     check('control: nobody to mediate: the quarrel cools to 30 and stays', !none.resolved && near(none.tension, 30), JSON.stringify(none));
     const l1 = days(c, 1);
-    check('control: mediation level 1 (no conflict_resolve in the data) changes nothing', !l1.resolved && near(l1.tension, 30));
     const l2 = days(c, 2), l3 = days(c, 3);
+    check('mediation level 1 adds nothing on its days (no conflict_resolve in the data), but sitting with it is a use: six days make level 2, and it ends later than a level-2 start', l1.resolved && l1.ended > l2.ended, JSON.stringify(l1));
     check('a housemate at mediation level 2 ends it: 1.3 a day, 1.6 once twelve days of it make level 3 (day 22)', l2.resolved && l2.ended === 22 && l2.told === 1, JSON.stringify(l2));
     check('level 3 ends it sooner (1.6 a day: day 19)', l3.resolved && l3.ended === 19, JSON.stringify(l3));
+    {
+      reset(); const v1 = V(); v1.away = {}; G.map.px = (v1.px ?? 4); G.map.py = (v1.py ?? 4);
+      for (const id of ids) strip(id, 'mediate'); delete (G.state.codex.skills || {}).mediate;
+      give(c, 'mediate', 1); v1.conflicts = [{ a: a, b: b, tension: 40, known: true }];
+      G.quarrelCool(v1.conflicts[0]);
+      check('control: a level-1 mediator\'s day cools it by the plain 1, and counts a use', near(v1.conflicts[0].tension, 39) && (((v1.npcSkillXp || {})[c] || {}).mediate || 0) === 1, JSON.stringify(v1.conflicts[0]));
+    }
     const away = days(c, 3, { away: true });
     check('control: the mediator away from Haven does nothing', !away.resolved && near(away.tension, 30));
     const party = days(a, 3);

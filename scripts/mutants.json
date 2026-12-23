@@ -18257,6 +18257,19 @@
      "cmd": "scripts/test-villager-skills-2.js"
     }
    ]
+  },
+  {
+   "id": "skills2-use-needs-bonus",
+   "area": "abilities",
+   "why": "a healer's wound care and anatomy deepen only when they already add to the patch, so their first levels never deepen",
+   "file": "src/js/villager-learning.js",
+   "find": "        if (known) this.personSkillUse(vid, sid, 1);",
+   "replace": "        if (known && kb.by.indexOf(sid) >= 0) this.personSkillUse(vid, sid, 1);",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
   }
  ]
 }
