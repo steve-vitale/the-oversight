@@ -83,9 +83,25 @@ function freshGame(Game) {
   console.log(`  INFO gut rot cases in 30 forced dirty days: ${gut}`);
 
   // ---- Q2: WATER DUTY HAULS DIRTY; HEARTH BOILS WITH WOOD ----
+  // 0aa27e10ac (standing asks, lead 2026-12-18 "an ask stands until the
+  // player changes it, the person refuses, or they can't"): a person whose
+  // trust is under the task's gate (water: 20) refuses, by cause. A fresh
+  // newcomer's trust is under it, so the hauler is first shown refusing at
+  // 19, then trusted at exactly 20 for the haul.
+  freshGame(Game);
+  {
+    const rid = (Game.state.village.roster || []).filter(id => id !== Game.villagerId)[0];
+    (Game.state.village.trust = Game.state.village.trust || {})[rid] = 19;
+    const w0 = Game.state.village.water.dirty || 0;
+    Game.state.village.assignments = { [rid]: { task: 'water', assignedDay: 1 } };
+    Game.resolveAssignments();
+    ok('water duty under the trust gate (19 < 20) is refused: no haul, ask ended',
+      (Game.state.village.water.dirty || 0) === w0 && !Game.state.village.assignments[rid] && messages.some(t => /Trust too low/.test(t)));
+  }
   freshGame(Game);
   const cleanStart = Game.state.village.water.clean;
   const ids = (Game.state.village.roster || []).filter(id => id !== Game.villagerId);
+  (Game.state.village.trust = Game.state.village.trust || {})[ids[0]] = 20;
   Game.state.village.assignments = { [ids[0]]: { task: 'water', assignedDay: 1 } };
   Game.resolveAssignments();
   ok('water duty hauls dirty (not clean)', Game.state.village.water.dirty > 0 && Game.state.village.water.clean === cleanStart);
