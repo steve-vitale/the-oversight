@@ -7968,8 +7968,8 @@
    "area": "instruments",
    "why": "the play loop fights with the grid player's fixed plan only, so a juggernaut almost never presses rage, trade of blows or unbreakable (w7, 2026-12-17); test-playloop-sense.js must see the build's verbs pressed in a real fight",
    "file": "scripts/policies/playloop.js",
-   "find": "st: FB.state({ committed: army, build: buildKit(P, ctx) })",
-   "replace": "st: FB.state({ committed: army })",
+   "find": "st: FB.state({ committed: army, build: buildKit(P, ctx), weapons: P.weapons })",
+   "replace": "st: FB.state({ committed: army, weapons: P.weapons })",
    "checks": [
     {
      "cmd": "scripts/test-playloop-sense.js"
