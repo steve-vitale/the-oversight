@@ -66,6 +66,13 @@ const recipe = (id) => Game.data.recipes.find(r => r.id === id);
     s.inventory.push({ name: 'Snare wire', itemId: 'snare_wire', kg: 0.1 });
     Game.log = [];
     Game.setTrap('snare');
+    check('wire snare at Haven: refused, wire kept (snares are set in the wild only)',
+      !(Game.playerTile().traps || []).some(x => x.recipeId === 'snare') && s.inventory.some(i => i.itemId === 'snare_wire'), '');
+    // Steve, STEVE-ANSWERS.md: "Seems like snares should be wilderness only"
+    // (f2144e399e wraps setTrap): the improvised snare goes on a wild tile.
+    K.standWild(Game);
+    Game.log = [];
+    Game.setTrap('snare');
     const t = Game.playerTile();
     const trap = (t.traps || []).find(x => x.recipeId === 'snare');
     check('wire snare: improvised 2-use trap', trap && trap.uses === 2, `uses=${trap && trap.uses}`);
