@@ -16,9 +16,11 @@
 //      hunters take no game
 //   4. a day their people worked is not taught at random by the catch-up
 //   6. a prepared scene: courting fires through the game's own endDay
-//   5. a cooperative rival above Haven courts Haven's ally whose regard has
-//      fallen; not one still fond of Haven, not a dominating rival, not one
-//      ranked no higher than Haven, not one that does not know the ally
+//   5. a cooperative fire with a real tie (alliance, pact, a visit) to
+//      Haven's cooled ally courts it: Haven is warned that day, the ally
+//      leaves after answerDays unless its regard recovers (a gift keeps it);
+//      not at the line, not a dominating fire, not without a tie, not by a
+//      yoke; rank plays no part
 //
 // Run: node scripts/godpath/test-rivals-ground.js
 'use strict';
@@ -206,57 +208,83 @@ const T = K.reporter('test-rivals-ground');
   G.villageLearn = vl;
   T.ok('rivalsWorked reads the record', G.rivalsWorked({ id: ov.id, day: rr.workedFrom }) && !G.rivalsWorked({ id: 'nobody', day: 99 }));
 
-  T.section('5. courting Haven\'s allies');
+  T.section('5. courting Haven\'s allies through ties already in the world');
   const ms = G.mshipState();
-  const kvv = G.villageKnowsVillage, hp = G.ladderPeakStage;
-  const court = (o) => { const x = {}; for (const p of adults(o)) x[p.id] = { field: 1000, craft: 1000, combat: 1000 }; G._rivalOf(o).xp = x; };
+  const wait = R0.answerDays;
+  const said = [];
+  const shn = G.sayHavenNews;
+  G.sayHavenNews = function (t) { said.push(String(t)); return shn.apply(this, arguments); };
+  const third = ovs.find(o => o !== ov && o !== other);
+  // setup: Haven allied with 'other'; 'ov' the suitor; tie as asked.
   const setup = (opts) => {
     fresh();
-    S.systemArrived = true;
-    for (const o of ovs) lead(o, 'steady');
+    for (const o of ovs) { lead(o, 'steady'); o.allies = []; }
     lead(ov, opts.lead || 'steady');
-    court(ov);
     ms.allies = [other.id];
     other.allies = ['haven'];
-    ov.allies = [];
     other.opinion = opts.opinion == null ? 5 : opts.opinion;
-    G.ladderPeakStage = () => (opts.havenPeak || 0);
-    G.villageKnowsVillage = function (a, b) { if (a === ov.id && b === other.id) return opts.knows !== false; return kvv.call(this, a, b); };
-    tick();
-    G.villageKnowsVillage = kvv; G.ladderPeakStage = hp;
+    S.foreignPolities = [];
+    for (const x of ovs) for (const y of ovs) if (x !== y) { const m = G.villageLoreOf('village:' + x.id); delete m[y.id]; }
+    if (opts.tie === 'alliance') { ov.allies = [other.id]; other.allies.push(ov.id); }
+    if (opts.tie === 'pact') S.foreignPolities = [{ primary: ov.id, subs: [other.id], day: 0 }];
+    if (opts.tie === 'visit') G.recordVillageLore('village:' + ov.id, other.id, { how: 'visit' });
+    if (opts.tie === 'yoke') { G.rivalsState(); G._rivalOf(other).yoked = { by: ov.id, day: day() }; }
+    said.length = 0;
   };
-  setup({});
-  T.ok('a cooperative rival above Haven wins the ally that thinks little of Haven', ms.allies.indexOf(other.id) < 0 && other.allies.indexOf('haven') < 0 && other.allies.indexOf(ov.id) >= 0 && ov.allies.indexOf(other.id) >= 0, JSON.stringify([ms.allies, other.allies, ov.allies]));
-  T.ok('it is in the rivals log', G.rivalsState().log.some(l => l.kind === 'courted' && l.village === other.id && l.by === ov.id));
-  T.ok('the ally is no longer Haven\'s (isAllied)', !G.isAllied('haven', other.id));
-  setup({ opinion: R0.courtOpinion });
-  T.ok('CONTROL: an ally still fond of Haven stays', ms.allies.indexOf(other.id) >= 0);
-  setup({ lead: 'hotheaded' });
-  T.ok('CONTROL: a dominating rival courts no one', ms.allies.indexOf(other.id) >= 0);
-  setup({ havenPeak: 3 });
-  T.ok('CONTROL: a rival ranked no higher than Haven courts no one', ms.allies.indexOf(other.id) >= 0);
-  setup({ knows: false });
-  T.ok('CONTROL: a rival that does not know the ally courts no one', ms.allies.indexOf(other.id) >= 0);
+  const courting = () => (G.rivalsState().courts || {})[other.id];
+  setup({ tie: 'alliance' });
+  tick();
+  T.ok('day one: a cooperative fire allied with Haven\'s cooled ally starts courting it; the ally is still Haven\'s', courting() && courting().by === ov.id && G.isAllied('haven', other.id), JSON.stringify(courting()));
+  T.ok('Haven is warned the same day: who courts whom, why, and what keeps them', said.some(t => t.indexOf(ov.name) >= 0 && t.indexOf(other.name) >= 0 && /done little for them/.test(t) && /Gifts, aid or trade/.test(t)), said.join(' | '));
+  for (let k = 1; k < wait; k++) tick();
+  T.ok('inside the answer window the ally stays', G.isAllied('haven', other.id));
+  tick();
+  T.ok('answerDays on, its regard still under the line: it leaves Haven for the suitor', !G.isAllied('haven', other.id) && (other.allies || []).indexOf(ov.id) >= 0 && G.rivalsState().log.some(l => l.kind === 'courted' && l.village === other.id && l.by === ov.id));
+  T.ok('and Haven hears it', said.some(t => /left Haven's alliance/.test(t)));
+  setup({ tie: 'alliance' });
+  tick();
+  G._nudgeOpinion(other.id, 30, 'gift');
+  for (let k = 0; k < wait + 1; k++) tick();
+  T.ok('CONTROL: a gift inside the window lifts its regard: the courting ends and the ally stays', G.isAllied('haven', other.id) && !courting() && G.rivalsState().log.some(l => l.kind === 'court-kept' && l.village === other.id), JSON.stringify(other.opinion));
+  T.ok('and Haven hears that it stays', said.some(t => /stays with Haven/.test(t)));
+  for (const t of ['pact', 'visit']) {
+    setup({ tie: t });
+    for (let k = 0; k <= wait; k++) tick();
+    T.ok(`a ${t} is a real tie: courted and gone after the window`, !G.isAllied('haven', other.id));
+  }
+  const stays = (opts, why) => { setup(opts); for (let k = 0; k <= wait + 1; k++) tick(); T.ok('CONTROL: ' + why, G.isAllied('haven', other.id) && !G.rivalsState().log.some(l => l.kind === 'courted' || l.kind === 'courting')); };
+  stays({ tie: 'alliance', opinion: R0.courtOpinion }, 'an ally whose regard is at the line is not courted');
+  stays({ tie: 'alliance', lead: 'hotheaded' }, 'a dominating fire courts no one');
+  stays({}, 'a fire with no tie to the ally courts no one');
+  // (A yoke is force, not a tie; a yoke holds only under a dominating master,
+  // who courts no one, so it can never stand in for a tie.)
+  stays({ tie: 'yoke' }, 'a yoke is force, not a tie: no courting');
+  // No rank: a rival ranked far below Haven still courts through a tie.
+  setup({ tie: 'alliance' });
+  S.systemArrived = true;
+  const hp0 = G.ladderPeakStage; G.ladderPeakStage = () => 3;
+  for (let k = 0; k <= wait; k++) tick();
+  G.ladderPeakStage = hp0;
+  T.ok('rank plays no part: a rival below a Haven at the top rung still courts', !G.isAllied('haven', other.id));
+  G.sayHavenNews = shn;
+  void third;
 
   T.section('6. a prepared scene: courting through the game\'s own day');
-  // Real conditions, no stubs: Haven allied with a fire that thinks little of
-  // it; a cooperative rival above Haven that knows that fire; endDay.
+  // Real conditions, no stubs: a real alliance, a real visit between the two
+  // fires, a cooled ally; the game's own endDay, answerDays + 1 times.
   fresh();
-  S.systemArrived = true;
-  for (const o of ovs) lead(o, 'steady');
-  court(ov);
-  ms.allies = []; other.allies = []; ov.allies = [];
+  for (const o of ovs) { lead(o, 'steady'); o.allies = []; }
+  ms.allies = [];
+  S.foreignPolities = [];
   G.formAlliance(other.id);
   other.opinion = 5;
-  G.recordVillageLore('village:' + ov.id, other.id, { how: 'visit' });
+  G.recordVillageLore('village:' + other.id, ov.id, { how: 'visit' });
   const said6 = [];
-  const shn = G.sayHavenNews;
   G.sayHavenNews = function (t) { said6.push(String(t)); return shn.apply(this, arguments); };
-  T.ok('the scene: Haven and the fire are allies, and the rival knows the fire', G.isAllied('haven', other.id) && G.villageKnowsVillage(ov.id, other.id) && G.ladderPeakStage() < G.rivalLadder(ov).stage);
-  await (K.quietDay ? K.quietDay(G) : G.endDay());
+  T.ok('the scene: Haven and the fire are allies, and it has visited the suitor', G.isAllied('haven', other.id) && G._courtTie(ov, other) === 'visit');
+  for (let k = 0; k <= wait; k++) { other.opinion = Math.min(other.opinion, 5); await (K.quietDay ? K.quietDay(G) : G.endDay()); }
   G.sayHavenNews = shn;
-  T.ok('the day runs: the rival courts the fire away from Haven', !G.isAllied('haven', other.id) && (other.allies || []).indexOf(ov.id) >= 0 && G.rivalsState().log.some(l => l.kind === 'courted'), JSON.stringify([ms.allies, other.allies]));
-  T.ok('Haven hears it', said6.some(t => /left Haven's alliance/.test(t)), said6.join(' | '));
+  T.ok('the days run: warned, then the fire leaves Haven for the suitor', !G.isAllied('haven', other.id) && (other.allies || []).indexOf(ov.id) >= 0 && said6.some(t => /is courting/.test(t)) && said6.some(t => /left Haven's alliance/.test(t)), said6.join(' | '));
 
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
