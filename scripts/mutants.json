@@ -18390,6 +18390,19 @@
      "cmd": "scripts/test-break-food-20261011.js"
     }
    ]
+  },
+  {
+   "id": "hearth-stretch-none",
+   "area": "food",
+   "why": "the longhouse hearth no longer stretches a meal eaten at Haven",
+   "file": "src/js/havenGrowth.js",
+   "find": "return this.havenTier() >= 1 ? 0.9 : 1;",
+   "replace": "return 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-crisis-ration-famine-20261011.js"
+    }
+   ]
   }
  ]
 }
