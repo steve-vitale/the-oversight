@@ -18364,6 +18364,19 @@
      "cmd": "scripts/test-preserve-slow.js"
     }
    ]
+  },
+  {
+   "id": "rival-strip-takes-nothing",
+   "area": "food",
+   "why": "a joined village's people take nothing from their ground through the rivals route",
+   "file": "src/js/rivals.js",
+   "find": "        this.stripGround(e.t, 1);\n        takes++;",
+   "replace": "        break;",
+   "checks": [
+    {
+     "cmd": "scripts/test-drifter-joinstay.js"
+    }
+   ]
   }
  ]
 }

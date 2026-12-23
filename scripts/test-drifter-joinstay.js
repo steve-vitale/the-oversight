@@ -169,13 +169,27 @@ function nearestVillage() {
         }
       }
       const turf0 = Game.turfKcal(v.x, v.y), harvests = [];
-      const deplete = Game.depleteRandomTile;
+      // DESIGN CHANGED (rivals, 70ed409347 merged in f6650580fb; Steve
+      // 2026-12-18 "Ground is contested"): a village's people now take
+      // through rivalStrip (their own ground first, shared ground when theirs
+      // is bare) instead of depleteRandomTile. Either route is the same
+      // harvest; both are watched, so the old route still counts.
+      const deplete = Game.depleteRandomTile, strip = Game.rivalStrip;
       Game.depleteRandomTile = function (...args) {
         const before = this.turfKcal(v.x, v.y);
         const result = deplete.apply(this, args);
         if (args[3]?.byVillage === v) harvests.push({
           day: this.state.scholar.day, requested: args[0], takes: result.takes,
           before, after: this.turfKcal(v.x, v.y), x: args[1], y: args[2],
+        });
+        return result;
+      };
+      if (strip) Game.rivalStrip = function (ov, n) {
+        const before = this.turfKcal(v.x, v.y);
+        const result = strip.apply(this, arguments);
+        if (ov === v) harvests.push({
+          day: this.state.scholar.day, requested: n, takes: result.takes,
+          before, after: this.turfKcal(v.x, v.y), x: ov.x, y: ov.y, via: 'rivalStrip',
         });
         return result;
       };
@@ -186,7 +200,7 @@ function nearestVillage() {
           Game.endDay();
           if (Game.over) break;
         }
-      } finally { Game.depleteRandomTile = deplete; }
+      } finally { Game.depleteRandomTile = deplete; if (strip) Game.rivalStrip = strip; }
       ok(v.day === day0 + 3,
         `seed ${s}: joined village day watermark advanced exactly 3 (${day0} -> ${v.day})`);
       ok(turf0 > 0 && harvests.length === 3,
