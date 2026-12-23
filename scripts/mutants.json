@@ -18179,6 +18179,32 @@
      "cmd": "scripts/test-villager-skills-2.js"
     }
    ]
+  },
+  {
+   "id": "skills2-patch-knowledge-unread",
+   "area": "abilities",
+   "why": "what the healer knows of wounds and the body (wound_care, anatomy heal_bonus) does not reach the camp patch",
+   "file": "src/js/villager-learning.js",
+   "find": "return Math.round(PATCH * h + kb.add);",
+   "replace": "return Math.round(PATCH * h);",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
+  },
+  {
+   "id": "skills2-heal-need-none",
+   "area": "abilities",
+   "why": "a healer's work never makes anatomy a need, so a skill with no ability is never taught by a housemate",
+   "file": "src/js/villager-learning.js",
+   "find": "if (HEAL_KNOW.indexOf(sid) >= 0) return ((v.healDays || {})[vid] || 0) > 0 ? 1 : 0;",
+   "replace": "if (HEAL_KNOW.indexOf(sid) >= 0) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-skills-2.js"
+    }
+   ]
   }
  ]
 }

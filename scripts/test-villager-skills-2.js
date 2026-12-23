@@ -4,6 +4,8 @@
 // Each part has a control: the same call without the skill.
 //   1. scarecrow and poisoner: the bait on the wire, in the work-food hunt
 //   2. Haven's pantry keeps by the best preserver at home (preserve_food)
+//   3. the healer's patch: what they know of wounds and the body (wound_care, anatomy)
+//      and a skill with no ability spreads between housemates by need
 // Usage: node scripts/test-villager-skills-2.js [seed]
 'use strict';
 const { loadGame, setupGame, quietLog } = require('./sim-harness.js');
@@ -104,6 +106,66 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     give(a, 'preserve_food');
     check('control: a preserver at home, no need', G.skillNeedFor(c, 'preserve_food') === 0);
   }
+  reset();
+
+  // 3. the healer's patch
+  {
+    const v = V();
+    for (const sid of ['steady_hands', 'wound_care', 'anatomy']) strip(a, sid);
+    check('control: a healer who knows nothing of wounds patches +25', G.healerPatch(a) === 25);
+    give(a, 'wound_care');
+    check('wound care level 1 (the unlock only): still +25', G.healerPatch(a) === 25);
+    give(a, 'wound_care', 2);
+    tele.length = 0;
+    check('wound care level 2: +30 (heal_bonus 5)', G.healerPatch(a) === 30);
+    check('the patch it raised is told and is a use', tele.some(([k, dd]) => k === 'skill_changed' && dd.skill === 'wound_care') && (((v.npcSkillXp || {})[a] || {}).wound_care || 0) === 1);
+    give(a, 'wound_care', 3);
+    check('wound care level 3: +42 (5 and 12, the levels add as the player\'s do)', G.healerPatch(a) === 42);
+    give(a, 'anatomy', 3);
+    check('and anatomy level 3: +50 (heal_bonus 8)', G.healerPatch(a) === 50);
+    strip(a, 'wound_care'); give(a, 'anatomy', 2);
+    check('control: anatomy level 2 adds nothing to a patch (its heal_bonus is level 3)', G.healerPatch(a) === 25);
+    // the bearer by the same rule
+    const codex = G.state.codex.skills = G.state.codex.skills || {};
+    const keepSteady = codex.steady_hands; delete codex.steady_hands;
+    delete codex.wound_care; delete codex.anatomy;
+    check('control: the bearer who knows nothing of wounds patches +25', G.healerPatch(G.villagerId) === 25);
+    codex.wound_care = { level: 2, learnedDay: 1, via: 'test' };
+    check('the bearer with wound care level 2 patches +30, as a villager does', G.healerPatch(G.villagerId) === 30);
+    s.day += 1; codex.wound_care.xp = 11;
+    G.healerPatch(G.villagerId);
+    check('the bearer\'s twelfth day of it deepens wound care to level 3 (the same 12)', codex.wound_care.level === 3, JSON.stringify(codex.wound_care));
+    s.day -= 1;
+    if (keepSteady) codex.steady_hands = keepSteady; delete codex.wound_care;
+    // need and the lesson between housemates
+    v.healDays = {};
+    check('control: someone who never heals does not need anatomy', G.skillNeedFor(b, 'anatomy') === 0);
+    v.healDays = { [b]: 2 };
+    check('a healer needs anatomy and wound care', G.skillNeedFor(b, 'anatomy') === 1 && G.skillNeedFor(b, 'wound_care') === 1);
+  }
+  reset();
+  // the lesson: anatomy carries no ability (skillFit 0.25), so a housemate
+  // taught it only when the learner's work needs it
+  const lessonDays = (needIt) => {
+    reset();
+    const v = V();
+    v.away = {};
+    for (const id of ids) { strip(id, 'anatomy'); }
+    give(a, 'anatomy', 2);
+    // only a and b at home, so the one lesson there is to give is a's
+    v.roster = [G.villagerId, a, b];
+    for (const sid of (v.npcSkills[b] || []).slice()) strip(b, sid);
+    for (const sid of (v.npcSkills[a] || []).slice()) if (sid !== 'anatomy') strip(a, sid);
+    v.healDays = needIt ? { [b]: 3 } : {};
+    v.skillLessonDay = {};
+    const d0 = s.day;
+    for (let i = 0; i < 30 && !G.npcKnowsSkill(b, 'anatomy'); i++) { s.day = d0 + i; G.villagerSkillLessonsDay(); }
+    const got = G.npcKnowsSkill(b, 'anatomy');
+    s.day = d0;
+    return got;
+  };
+  check('control: without the need, a housemate never teaches anatomy (no ability, fit 0.25)', lessonDays(false) === false);
+  check('a healer who needs it is taught anatomy by a housemate within a month', lessonDays(true) === true);
   reset();
 
   console.log(`\nvillager-skills-2: ${pass} passed, ${fail} failed`);

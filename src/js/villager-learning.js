@@ -16,6 +16,7 @@
 //   - hearthBoiler() -> {vid, perLog}: the best boiler at Haven and the litres one log boils
 //   - havenPreserver() -> {vid, days}: the best preserver at Haven (bearer at home included) and the days the pantry keeps longer
 //   - personSkillUse(who, sid, n) -> a day's use of a skill by a villager or the bearer, same thresholds (6 / 12)
+//   - knowHealBonus(vid) -> {add, by}: what wound_care and anatomy add to a patch (heal_bonus on healing.amount)
 //   - healerHands(vid) -> the camp healer's patching factor from steady hands (villager or bearer, the same rule)
 //   - villagerCraftSucceeds(vid, recipeId, level) -> boolean: a bench craft from recipe level, hands and practice (cause tally)
 //   - noteWorkedTask(vid, task) -> records a day's work for side-by-side days and need
@@ -56,6 +57,8 @@
   const PATCH = 25;
   // The skill-lane bait skills on the trap line (abilities.json hunt.trap_catch).
   const TRAP_LANE = ['scarecrow', 'poisoner'];
+  // What a healer knows of wounds and the body (knowledge.json heal_bonus).
+  const HEAL_KNOW = ['wound_care', 'anatomy'];
 
   const methods = {
     // ---------- C. depth ----------
@@ -318,6 +321,24 @@
       catch (e) { warn('healerHands', e); return 1; }
     },
 
+    // knowHealBonus: what the healer knows of wounds and the body adds to a
+    // patch: the knowledge heal_bonus on healing.amount (knowledge.json:
+    // wound_care L2 +5, L3 +12 more; anatomy L3 +8), read from the person's
+    // knowledge only, the same rule for the bearer and a villager.
+    knowHealBonus(vid) {
+      const out = { add: 0, by: [] };
+      try {
+        const S2 = globalThis.Scattering || {};
+        const ks = this.knowledgeSkillsOf ? this.knowledgeSkillsOf(vid) : {};
+        for (const sid of HEAL_KNOW) {
+          if (!ks[sid]) continue;
+          const mods = S2.modifiers.collectKnowledgeModifiers({ [sid]: ks[sid] }, this.data.knowledge || []);
+          const add = S2.modifiers.resolve(0, 'healing.amount', mods, {});
+          if (add > 0) { out.add += add; out.by.push(sid); }
+        }
+      } catch (e) { warn('knowHealBonus', e); }
+      return out;
+    },
     healerPatch(vid) {
       const h = this.healerHands(vid);
       if (h > 1) {
@@ -325,8 +346,17 @@
         if (this._knowIsPlayer && this._knowIsPlayer(vid)) { try { if (this.gainSkillLaneXP) this.gainSkillLaneXP('steady_hands', 1); } catch (e) { warn('bearer hands xp', e); } }
         else this.npcSkillUse(vid, 'steady_hands', 1);
       }
-
-      return Math.round(PATCH * h);
+      // a day of healing is healer's work (need for what a healer knows)
+      try {
+        const v = this.state.village;
+        if (v && vid) { v.healDays = v.healDays || {}; v.healDays[vid] = (v.healDays[vid] || 0) + 1; }
+      } catch (e) { warn('heal days', e); }
+      const kb = this.knowHealBonus(vid);
+      for (const sid of kb.by) {
+        this.personSkillUse(vid, sid, 1);
+        try { this.tele('skill_changed', { skill: sid, who: vid, kind: 'patch' }); } catch (e) { warn('tele patch', e); }
+      }
+      return Math.round(PATCH * h + kb.add);
     },
 
     // ---------- D. the bench, without a coin ----------
@@ -379,6 +409,7 @@
         if (sid === 'mending' || sid === 'cordage') return (w.mend || 0) > 0 ? 1 : 0;
         if (sid === 'steady_hands') return ((w.tend || 0) + (w.craft || 0)) > 0 ? 1 : 0;
         if (sid === 'soft_step') return (w.road || 0) > 0 ? 1 : 0;
+        if (HEAL_KNOW.indexOf(sid) >= 0) return ((v.healDays || {})[vid] || 0) > 0 ? 1 : 0;
         if (sid === 'preserve_food') {
           // Haven needs a preserver when its stores can rot and nobody at home keeps them
           const rots = ((v.pantry || []).some(it => it && (it.kcalEach || 0) > 0 && it.spoilDay != null && it.spoilDay < 9999));
