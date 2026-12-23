@@ -3,7 +3,7 @@
 // (w6 r6). Before, a rival's envoy, fewer mouths and a merit claim were
 // answered by the card's first choice: a weekly tribute paid down to the
 // last of the stores, and every hungry mouth fed whatever the scattering
-// clock said. The put-by was always taken, even with the woodpile out.
+// clock said. (The put-by stays always taken: see playloop.js.)
 // The cards are havenLife.js's own (their text and choices as the card
 // draws them); the Haven view is a stub. The control is PL_NEWCARDS=old.
 // Usage: node scripts/test-playloop-new-cards.js
@@ -62,11 +62,7 @@ const meritKeep = { kind: 'merit', text: 'Cy asks to run it.', choices: [ch('kee
 ok('merit is judged, not the first choice (keep drawn first)', pick(deep, meritKeep) === 'give' && pick(deep, meritKeep, 'old') === 'keep');
 
 // Put food by.
-ok('put-by with wood and water in hand: food put by', pick(haven({ days: 10, kcal: 50000, people: 4, stores: { water: 6, wood: 5 } }), putby) === 'putby');
-const cold = haven({ days: 10, kcal: 50000, people: 4, stores: { water: 6, wood: 1 } });
-const pctx = {};
-ok('put-by with one day of wood left: the hands stay on the pile', pick(cold, putby, null, pctx) === 'later' && pctx.plPutByLater === 1);
-ok('control PL_NEWCARDS=old: food put by with the woodpile out', pick(cold, putby, 'old') === 'putby');
-ok('put-by with the cistern nearly dry: hands to water', pick(haven({ days: 10, kcal: 50000, people: 4, stores: { water: 1, wood: 5 } }), putby) === 'later');
+// Put food by: always (the stores exception lost 64001; see playloop.js).
+ok('put-by: food is put by, the woodpile low or not', pick(haven({ days: 10, kcal: 50000, people: 4, stores: { water: 6, wood: 1 } }), putby) === 'putby');
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

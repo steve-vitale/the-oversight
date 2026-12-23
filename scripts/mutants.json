@@ -17202,19 +17202,6 @@
    ]
   },
   {
-   "id": "instruments-playloop-putby-stores-unread",
-   "area": "instruments",
-   "why": "w6 2026-12-22 (the new evening cards): food is not put by with the woodpile or cistern under PUTBY_LOW_DAYS",
-   "file": "scripts/policies/playloop.js",
-   "find": "if (d && ((d.wood != null && d.wood < PUTBY_LOW_DAYS) || (d.water != null && d.water < PUTBY_LOW_DAYS))) {",
-   "replace": "if (false) {",
-   "checks": [
-    {
-     "cmd": "scripts/test-playloop-new-cards.js"
-    }
-   ]
-  },
-  {
    "id": "instruments-fightbot-bare-hands-kept",
    "area": "instruments",
    "why": "w6 2026-12-22 (w10's sling question): bare hands with a weapon in the pack draws the one that hits hardest",
