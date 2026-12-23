@@ -18838,7 +18838,7 @@
   },
   {
    "id": "agency-sign-leg-coin-back",
-   "area": "expeditions",
+   "area": "brain",
    "why": "the per-leg monster coin and its sign-ground boost come back (70ed63687c: what they meet is what is there)",
    "file": "src/js/villager-agency.js",
    "find": "if (roll < 0.14) { this.expeditionCache(vid, dist); return; }",
@@ -18860,7 +18860,7 @@
   },
   {
    "id": "hungry-haven-sweeps-the-sick",
-   "area": "care",
+   "area": "brain",
    "why": "the hungry-haven food lean pulls the live care floor's sick-tending chore down like sweeping",
    "file": "src/js/villager-objectives.js",
    "find": "var _side = (_hc.kind === 'HAVEN_CHORE' && !_hc.sickCare && _hc.chore !== 'cook'",
@@ -18873,7 +18873,7 @@
   },
   {
    "id": "medadmin-pass-idle",
-   "area": "care",
+   "area": "brain",
    "why": "the administration pass never gives a dose (live MEDADMIN)",
    "file": "src/js/game.js",
    "find": "if (!this.medAdminOn()) return 0;",
@@ -18889,7 +18889,7 @@
   },
   {
    "id": "meddepart-tier-flat",
-   "area": "care",
+   "area": "brain",
    "why": "medic-eligible or heal-goal searchers lose their high commitment (live MEDDEPART)",
    "file": "src/js/villager-objectives.js",
    "find": "try { if (goal === 'heal' || (this.isMedicDutyEligible && this.isMedicDutyEligible(vid))) return 'high'; } catch (e) {}",
@@ -18902,7 +18902,7 @@
   },
   {
    "id": "duty-pharmacy-blind",
-   "area": "care",
+   "area": "brain",
    "why": "the duty tender cannot find pharmacy medicine (the administration channel medbehind pins)",
    "file": "src/js/game.js",
    "find": "const entry = meds.find(m => m && m.medType === k.kind && (m.doses || 0) > 0);",
@@ -18915,7 +18915,7 @@
   },
   {
    "id": "medsupply-never-offers",
-   "area": "care",
+   "area": "brain",
    "why": "no one is ever offered the medicine search (live MEDSUPPLY)",
    "file": "src/js/villager-objectives.js",
    "find": "medSupplyCandidate(vid, hx, hy, maxD, goal) {",
