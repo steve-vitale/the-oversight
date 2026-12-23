@@ -4,26 +4,17 @@
 // stop — wallpaper, not invitation. Densities were halved; these tests pin
 // the new band and confirm no feature type was eliminated and examine
 // payoffs still fire.
-const fs = require('fs');
-const path = require('path');
-const ROOT = path.join(__dirname, '..');
-global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-['src/js/engine/state.js', 'src/js/engine/modifiers.js', 'src/js/engine/calories.js',
- 'src/js/engine/day.js', 'src/js/engine/forage.js', 'src/js/engine/combat.js',
- 'src/js/text.js', 'src/js/game.js', 'src/js/encounters.js', 'src/js/food.js', 'src/js/conversation.js', 'src/js/journal.js', 'src/js/party.js',
- 'src/js/truth.js', 'src/js/storage.js', 'src/js/perceive.js', 'src/js/carexplore.js',
- // statusEffects: combat (reachable from clearBlockage) calls seMoveMod (2026-11-18)
- 'src/js/statusEffects.js'
-].forEach(f => eval(fs.readFileSync(path.join(ROOT, f), 'utf8')));
-const Game = globalThis.Scattering.Game;
+// Shared harness: current browser module order, seeded RNG and frozen clock
+// (was a hand-written module list that fell behind the game: travel threw
+// "noteSoftStepTile is not a function", w6 2026-12-23).
+const K = require('./godpath/lib');
+let Game;
 
 let pass = 0, fail = 0;
 function ok(name, cond) { if (cond) pass++; else { fail++; console.log(`FAIL ${name}`); } }
-let rngState = 20261005 >>> 0;
-Math.random = () => { rngState = (rngState * 1664525 + 1013904223) >>> 0; return rngState / 4294967296; };
 
 (async () => {
-  await Game.init();
+  Game = await K.load({ seed: 20261005 });
   Game.genRoster('Columbus, Ohio');
   Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
   Game.depart();
