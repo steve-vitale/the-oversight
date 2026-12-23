@@ -86,3 +86,21 @@ node process. See `summary.json`.
   - `stuck-fight-card-no-way-round`
   - `stuck-fight-stranger-stun-ignored`
 - No goals-eval, and no goal or confirm seeds were used.
+
+## Lead's panel before merging (2026-12-23)
+
+Tip 8a55de4663 against the same tip with this branch; 64 paired non-goal
+seeds 66101-66164, 120 days, varied landing. Plan and stop rule were written
+before any run. The stop rule was not met.
+
+| | playloop before | after | capable before | after |
+|---|---|---|---|---|
+| Havens lost | 9 | 12 (p 0.58) | 8 | 8 |
+| Wins | 34 | 35 | 9 | 6 (p 0.45) |
+| Human deaths a run, difference (95%) | | -0.08 (-1.23 to +1.07) | | -0.25 (-0.98 to +0.48) |
+| Deaths by alien beam, all runs | 136 | 87 | 22 | 13 |
+
+No sign that Strangers who walk cost more lives. Beam deaths fell; the
+likely reasons are turns spent walking and stuns that now cost turns, but
+neither was isolated, and causes were not a planned test. 64 pairs do not
+rule out a rise of about 15 points in Havens lost.
