@@ -24997,6 +24997,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (action === 'make') return this.gardenMakeGate();
       if(action==='reclaim')return {ok:deadBedReady(),short:'no dead bed',reason:'No dead bed needs clearing.'};
       if(action==='cultivate'){const g=this.gardenMagicGate();return {ok:g.ok,short:'not ready',reason:g.why};}
+      if(action==='build'){const make=this.gardenMakeGate();if(make.ok)return make;const o=this.gardenGlazeOffer();return o.hidden?make:{ok:o.ok,short:o.ok?'':'not now',reason:o.ok?'':o.reason};}
       if(action==='glaze'){const o=this.gardenGlazeOffer();return o.hidden?{ok:false,short:'not now',reason:o.why}:{ok:o.ok,short:o.ok?'':'not now',reason:o.ok?'':o.reason};}
       function deadBedReady(){return plots.some(p=>p.dead);}
       if (action === 'sow') {
@@ -25031,6 +25032,23 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return { ok: false, short: 'unknown', reason: 'Unknown garden action.' };
     },
 
+    // gardenBuildStep(gs, choice): the garden's build step as one choice.
+    // A new bed while Haven has room for one; where the player knows garden
+    // magic is at work (gardenGlazeOffer, glaze_one_decision), the light over
+    // the next bed is built from the same step. One thing to build: the step
+    // is that thing (its id 'make' when it is the bed alone, so the old card
+    // reads the same); two: 'build', whose options open as a list.
+    // -> {id, label, ok, reason, options:[{id, label, ok, reason}]} | null
+    gardenBuildStep(gs, choice) {
+      const make = gs.count < gs.capacity ? choice('make', 'New bed · 120 kcal') : null;
+      let glaze = null;
+      try { const o = this.gardenGlazeOffer(); if (!o.hidden) glaze = { id: o.id, label: o.label, ok: !!o.ok, reason: o.reason || '' }; } catch (e) { console.warn('[garden] glaze offer', e); }
+      if (!glaze) return make ? Object.assign(make, { options: [Object.assign({}, make)] }) : null;
+      const options = [make, glaze].filter(Boolean);
+      if (options.length === 1) return Object.assign({}, glaze, { id: 'build', options });
+      const live = options.filter(c => c.ok);
+      return { id: 'build', label: 'Build · a new bed or a light', ok: live.length > 0, reason: live.length ? '' : options.map(c => c.reason).filter(Boolean).join(' '), options };
+    },
     // gardenChoices(): the garden's choices as data, for the play loop's
     // garden card and the sim bots (ledger C14: food is the limiter). The
     // same actions, gates and costs gardenStripHtml draws for the classic
@@ -25049,14 +25067,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (gs.ripe) choices.push(choice('harvest', 'Harvest the garden'));
         if (gs.needsTend) choices.push(choice('tend', 'Tend · 40 kcal'));
         if (gs.empty) choices.push(choice('sow', 'Sow seeds'));
-        if (gs.count < gs.capacity) choices.push(choice('make', 'New bed · 120 kcal'));
+        // The build step: a new bed, and the greenhouse's light where the
+        // player knows garden magic is at work (gardenGlazeOffer: one
+        // decision, not presses; you give today's work and whoever keeps the
+        // garden finishes the light). The light is not a row of its own: it
+        // is built from the build step (gardenBuildStep).
+        const build = this.gardenBuildStep(gs, choice);
+        if (build) choices.push(build);
         if (gs.dead) choices.push(choice('reclaim', 'Clear a dead bed · 40 kcal'));
         const magic = this.gardenMagicPlan ? this.gardenMagicPlan() : null;
         if (magic && gs.live) choices.push(choice('cultivate', `Cultivate · ${magic.costKcal} kcal · ${magic.growth}d growth`));
-        // The greenhouse: one decision, not presses (gardenGlazeOffer):
-        // shown where someone at Haven works garden magic; you give today's
-        // work and whoever keeps the garden finishes the light.
-        try { const o = this.gardenGlazeOffer(); if (!o.hidden) choices.push({ id: o.id, label: o.label, ok: o.ok, reason: o.reason || '' }); } catch (e) { console.warn('[garden] glaze offer', e); }
         // The pantry and stores are in the hall (havenStoresAccess): the play
         // loop has no door, so the garden always offers the way back in.
         choices.push({ id: 'inside', label: 'Back into the hall', ok: true, reason: '' });
@@ -25095,11 +25115,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!best || rate > best.rate) best = { o, w, k, rate, withMagic, plainPerLabour: val.laborDays > 0 ? (o.kcalHarvest || 0) / val.laborDays : 0 };
         }
         const who = this.gardenMagicWho(outlook.magic);
-        for (const c of choices) {
+        for (const c of choices.flatMap(x => [x].concat(x.options || []))) {
           if (c.id === 'sow' && best) c.note = `Best: ${best.o.name}, a harvest worth ${this.gardenForageWords(best.k, best.w.forageDay)}${best.withMagic ? ` with ${who} magic` : ''}`;
           if (c.id === 'make' && !outlook.magic) c.note = 'Without garden magic a bed gives little';
           if (c.id === 'glaze') c.note = outlook.magic ? `Under it ${who} garden magic grows in the cold` : 'Nothing grows under it without garden magic';
         }
+        // A build step with one thing to build reads as that thing.
+        for (const c of choices) if (c.id === 'build' && c.options.length === 1 && c.options[0].note) c.note = c.options[0].note;
       } catch (e) { console.warn('[garden] outlook', e); }
       // Worth sowing: the best seed's plain harvest pays its labour at least
       // a forage day a person-day (the bar a resident sows by without magic,
@@ -25119,6 +25141,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (id === 'inside') return this.state.scholar.insideHaven ? true : this.enterBuilding();
       // A caretaker is asked from the hall or the beds (setGardenKeeper checks its own gates).
       if (id === 'keeper') return this.setGardenKeeper(arg || null);
+      // The build step: what to build (arg 'make' or 'glaze'), or the one
+      // thing it offers.
+      if (id === 'build') {
+        let gs = null;
+        try { gs = this.gardenStatus(); } catch (e) { console.warn('[garden] status', e); }
+        const step = gs && !this.state.scholar.insideHaven ? this.gardenBuildStep(gs, (bid, label) => { const g = this.gardenGate(bid) || {}; return { id: bid, label, ok: !!g.ok, reason: g.ok ? '' : (g.reason || g.short || '') }; }) : null;
+        const opts = step ? step.options : [];
+        const pick = opts.find(c => c.id === arg) || (!arg && opts.length === 1 ? opts[0] : null);
+        if (!pick) { const why = step ? 'Build a new bed or a light?' : 'Nothing to build in the garden now.'; this.say(why); return { ok: false, reason: why }; }
+        return this.gardenDo(pick.id);
+      }
       const gate = id === 'seed' ? this.gardenGate('sow') : this.gardenGate(id);
       if (gate && !gate.ok) { this.say(gate.reason || 'Not now.'); return { ok: false, reason: gate.reason }; }
       if (id === 'outside') return this.exitBuilding();

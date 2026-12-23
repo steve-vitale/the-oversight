@@ -1213,7 +1213,10 @@ function garden(P, ctx) {
   for (let i = 0; i < 6 && !P.over(); i++) {
     const gc = P.gardenChoices();
     if (!gc) break;
-    const ok = id => gc.choices.find(c => c.id === id && c.ok);
+    // The new bed is built from the garden's build step (gardenBuildStep):
+    // its own row when the bed is all there is to build, else an option.
+    const build = gc.choices.find(c => c.id === 'build');
+    const ok = id => gc.choices.find(c => c.id === id && c.ok) || (build && (build.options || []).find(c => c.id === id && c.ok));
     const s = P.st().scholar;
     let did = null;
     if (ok('outside')) {
@@ -1226,7 +1229,7 @@ function garden(P, ctx) {
     else if (ok('tend')) did = (P.gardenDo('tend'), 'tend');
     else if (ok('sow') && sowable(gc)) did = (P.gardenDo('seed', sowable(gc).pid), 'sow');
     else if (ok('reclaim') && (s.kcal || 0) > 400) did = (P.gardenDo('reclaim'), 'reclaim');
-    else if (ok('make') && gc.status.count < bedTarget(gc.status, ctx) && (s.kcal || 0) > 900) did = (P.gardenDo('make'), 'make');
+    else if (ok('make') && gc.status.count < bedTarget(gc.status, ctx) && (s.kcal || 0) > 900) did = (P.gardenDo(build ? 'build' : 'make', build ? 'make' : undefined), 'make');
     if (!did) break;
     bump(ctx, 'plGarden'); bump(ctx, 'plGarden_' + did);
   }

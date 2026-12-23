@@ -51,6 +51,7 @@
     gardenSow: false,        // the garden's seed list is open
     gardenKeep: false,       // the garden's caretaker list is open
     gardenMore: false,       // the garden's full list of choices is open
+    gardenBuild: false,      // the garden's build step is open (a bed or a light)
     gardenOut: false,        // the garden took the bearer out of the hall (its card holds the way back in)
     gardenX: false,          // the garden card was put aside this evening
     cast: null,              // tonight's broadcast {day, top, rest} (taken once a night)
@@ -775,6 +776,8 @@
       const head = `${gs.count}/${gs.capacity} beds${gs.ripe ? ` · ${gs.ripe} ripe` : ''}${gs.empty ? ` · ${gs.empty} empty` : ''}${gs.dead ? ` · ${gs.dead} dead` : ''}`;
       const btns = ui.gardenSow
         ? gc.seeds.map(o => `<button type="button" class="pl-choice" data-pl-garden="seed" data-pid="${esc(o.pid)}"><span>Sow ${esc(o.name)}</span><small>${esc(g.gardenSeedNote ? g.gardenSeedNote(o, o.units) : `ripe on day ${o.ripeDay}`)}</small></button>`)
+        : ui.gardenBuild
+        ? gardenRows(((gc.choices.find(c => c.id === 'build') || {}).options) || [])
         : ui.gardenKeep
         ? (gc.keepers || []).map(k => `<button type="button" class="pl-choice" data-pl-garden="keeper" data-pid="${esc(k.vid)}"><span>${esc(k.name)}</span>${k.vid === gc.keeper ? '<small>Keeps it now</small>' : ''}</button>`)
           .concat(gc.keeper ? ['<button type="button" class="pl-choice" data-pl-garden="nokeeper"><span>No standing caretaker</span></button>'] : [])
@@ -785,7 +788,7 @@
       // What a bed is worth here, with the magic, glass and season known (gardenOutlook).
       // The full list (More in the garden) was opened after the line was read: it takes the room.
       const say = !ui.gardenMore && gc.outlook && gc.outlook.say ? `<div class="pl-garden-say">${esc(gc.outlook.say)}</div>` : '';
-      const listing = ui.gardenSow || ui.gardenKeep;
+      const listing = ui.gardenSow || ui.gardenKeep || ui.gardenBuild;
       const more = !listing && gc.choices.filter(c => c.id !== 'inside').length > 2
         ? `<button type="button" class="pl-text left" data-pl="garden-more">${ui.gardenMore ? 'Fewer' : `More in the garden (${gc.choices.filter(c => c.id !== 'inside').length - 2})`}</button>` : '';
       // One row under the choices: more of them on the left, the way out on
@@ -849,7 +852,7 @@
     const feedRow = !pending && !counter && PF ? PF.row() : '';
     // An opened list (the counter's, the garden's seeds or caretakers) is a
     // management list: the line was already read.
-    const listOpen = (ui.counterMore && /pl-counter/.test(counter)) || ((ui.gardenSow || ui.gardenKeep || ui.gardenMore) && /pl-garden/.test(counter));
+    const listOpen = (ui.counterMore && /pl-counter/.test(counter)) || ((ui.gardenSow || ui.gardenKeep || ui.gardenBuild || ui.gardenMore) && /pl-garden/.test(counter));
     // Haven's people opened by the player (the list, a person, a talk), or an
     // ask's "More choices", is a management list too: the line was already read, and the card needs its
     // room to keep "Go to the fire" on one phone screen (w13, 2026-12-18: a
@@ -1079,14 +1082,19 @@
     on('[data-pl-garden]', el => {
       const id = el.dataset.plGarden;
       if (id === 'sow') { ui.gardenSow = true; rerender(); return; }
+      // The build step with a bed and a light to choose from opens them.
+      if (id === 'build') {
+        const row = ((g.gardenChoices() || {}).choices || []).find(c => c.id === 'build');
+        if (row && (row.options || []).length > 1) { ui.gardenBuild = true; ui.gardenMore = false; rerender(); return; }
+      }
       if (id === 'keeper' && !el.dataset.pid) { ui.gardenKeep = true; rerender(); return; }
-      ui.gardenSow = false; ui.gardenKeep = false; ui.gardenMore = false;
+      ui.gardenSow = false; ui.gardenKeep = false; ui.gardenMore = false; ui.gardenBuild = false;
       if (id === 'nokeeper') { act(() => g.gardenDo('keeper', null)); return; }
       if (id === 'outside') ui.gardenOut = true;
       act(() => g.gardenDo(id, el.dataset.pid));
     });
     on('[data-pl="garden-x"]', () => {
-      if (ui.gardenSow || ui.gardenKeep) { ui.gardenSow = false; ui.gardenKeep = false; }
+      if (ui.gardenSow || ui.gardenKeep || ui.gardenBuild) { ui.gardenSow = false; ui.gardenKeep = false; ui.gardenBuild = false; }
       else {
         ui.garden = false; ui.gardenX = true;
         if (ui.gardenOut && !g.state.scholar.insideHaven) { try { g.gardenDo('inside'); } catch (e) { console.warn('[playloop] inside', e); } }

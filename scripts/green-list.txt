@@ -1099,7 +1099,6 @@ scripts/test-goals-fed-arm.js quick
 scripts/test-bulk-pantry-honest.js quick
 scripts/test-playloop-arrival-save.js quick
 # Live-game tests (merged by f1871449bf, 2026-12-23): all pass on the merged tree.
-# Left out: test-speak-it-back.js (fails the same way on live: the transcript shows the "(try your Italian)" label, not what was said).
 scripts/test-answer-react-r20-20261017.js
 scripts/test-askwarm-b.js slow
 scripts/test-cabinet-b.js
@@ -1169,3 +1168,4 @@ scripts/test-thirdsupply-b.js slow
 scripts/test-speak-it-back.js quick
 scripts/godpath/test-dry-shot.js quick
 scripts/godpath/test-ammo-stock.js quick
+scripts/test-garden-glaze-build.js quick

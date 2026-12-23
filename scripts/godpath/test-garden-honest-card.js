@@ -63,7 +63,9 @@ const K = require('./lib');
   s.inventory = (s.inventory || []).filter(i => i.plantId !== plant.id).concat([{ id: plant.id + '_seed', plantId: plant.id, name: plant.name, units: 6, kcalEach: plant.caloriesPerUnit }]);
   const forageDay = G.data.characterGen.workFood.kcalPerPart * 3;
   const seedOf = gc => (gc.seeds || []).find(o => o.pid === plant.id);
-  const choiceOf = (gc, id) => (gc.choices || []).find(c => c.id === id);
+  // The new bed and the light are built from the build step (w11 2026-12-23):
+  // a choice is a row or one of the build step's options.
+  const choiceOf = (gc, id) => (gc.choices || []).flatMap(c => [c].concat(c.options || [])).find(c => c.id === id);
   const caster = (v.roster || []).find(id => id !== G.villagerId && G.getPerson(id) && !G.getPerson(id).dead);
   T.ok('a living resident to hold magic', !!caster);
 
