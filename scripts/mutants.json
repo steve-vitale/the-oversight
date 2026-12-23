@@ -1280,8 +1280,8 @@
    "area": "conversation",
    "why": "a deal does not stop raids",
    "file": "src/js/game.js",
-   "find": "if (!c.deal && c.tension >= 70 && (ov.trust || 0) < 15 && Math.random() < 0.08) {",
-   "replace": "if (c.tension >= 70 && (ov.trust || 0) < 15 && Math.random() < 0.08) {",
+   "find": "        if (c.deal || c.tension < 70 || (ov.trust || 0) >= 15) { c.raidMind = 0; c.torchSeen = false; }",
+   "replace": "        if (c.tension < 70 || (ov.trust || 0) >= 15) { c.raidMind = 0; c.torchSeen = false; }",
    "checks": [
     {
      "cmd": "scripts/test-commons-deal.js 7 engine"
@@ -3528,22 +3528,22 @@
   {
    "id": "haven-raid-drafts-titans",
    "area": "godpath",
-   "why": "the raid draft takes titan and campaign pieces again (the census: a Herald met at Haven up to 42 times a run)",
-   "file": "src/js/havenGrowth.js",
-   "find": "try { monsters = monsters.filter(m => !(m.titan || m.campaign || m.networkNode || (this.isTitan && this.isTitan(m.id)))); } catch (e) { console.warn('raid draft titans', e); }",
-   "replace": "/* titans drafted */",
+   "why": "a titan or campaign piece makes a raid den again, so its raids bring it to Haven (the census: a Herald met at Haven up to 42 times a run). Moved 2026-12-17: the raid draft is gone; raids come from dens (raidSources.js raidDens)",
+   "file": "src/js/raidSources.js",
+   "find": "const notTitan = (m, id) => !(m && (m.titan || m.campaign || m.networkNode)) && !(this.isTitan && this.isTitan(id));",
+   "replace": "const notTitan = () => true;",
    "checks": [
     {
-     "cmd": "scripts/godpath/test-haven-scatter.js"
+     "cmd": "scripts/godpath/test-raid-sources.js"
     }
    ]
   },
   {
    "id": "haven-raiders-stay-at-door",
    "area": "godpath",
-   "why": "a raider the door met and that still stands stays on Haven's tile and walks onto the bearer (the commonest Haven fight in the census)",
+   "why": "a raider the door met and that still stands stays on Haven's tile and walks onto the bearer (the commonest Haven fight in the census). Moved 2026-12-17: every raider is a den's and goes home to it after the night",
    "file": "src/js/havenGrowth.js",
-   "find": "        try { this.raiderWithdraw(m); } catch (e) { console.warn('raid withdraw', e); }",
+   "find": "        try { if (this.raidGoHome) this.raidGoHome(m); } catch (e) { console.warn('raid go home', e); }",
    "replace": "",
    "checks": [
     {
@@ -5718,8 +5718,8 @@
    "id": "roaming-thins-headliners",
    "why": "a headliner or raider moves on to make room, cutting its story",
    "file": "src/js/game.js",
-   "find": "        if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign) continue;",
-   "replace": "        if (m.lairOf || m.holds || m.held || m.heldPlace) continue;"
+   "find": "        if (m.lairOf || m.holds || m.held || m.heldPlace || m.lingering || m.raidBorn || m.headliner || m.campaign || m.broodOf || m.claimsGround) continue;",
+   "replace": "        if (m.lairOf || m.holds || m.held || m.heldPlace || m.broodOf || m.claimsGround) continue;"
   },
   {
    "area": "combat",
@@ -12965,7 +12965,12 @@
     },
     {
      "file": "src/js/heldPlaces.js",
-     "find": "      m = pm && pm.holds ? pm : (G.map ? liveHolder(placeAt(G.map.px, G.map.py)) : null);",
+     "find": "    if (!m && G.map) m = liveHolder(placeAt(G.map.px, G.map.py));\n",
+     "replace": ""
+    },
+    {
+     "file": "src/js/heldPlaces.js",
+     "find": "      m = pm && pm.holds ? pm : null;",
      "replace": "      m = pm;"
     }
    ],
@@ -15525,8 +15530,8 @@
    "area": "instruments",
    "why": "w6 2026-12-18 (w5 pressure goals, part A): the play loop lists fightaverse in honorsArms, so goals-eval runs the arm for it",
    "file": "scripts/policies/playloop.js",
-   "find": "  honorsArms: ['fightaverse'],",
-   "replace": "  honorsArms: [],",
+   "find": "honorsArms: ['nofood', 'fightaverse'],",
+   "replace": "honorsArms: ['nofood'],",
    "checks": [
     {
      "cmd": "scripts/test-playloop-fightaverse.js"
