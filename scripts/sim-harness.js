@@ -137,6 +137,42 @@ function swallowReport() {
   return Object.keys(o).map(k => ({ site: k, n: o[k].n, msg: o[k].msg })).sort((a, b) => b.n - a.n);
 }
 
+// rngDispatcher(seed): one fixed Math.random function, installed as a
+// getter/setter, for tests that script a few rolls (withRolls) while every
+// other draw stays seeded. Modules capture Math.random at load, so the
+// function itself never changes; an assignment swaps the stream behind it.
+// Game code that borrows Math.random and puts it back (rivals.js
+// _rivalProfile, game.js world rng) assigns the dispatcher itself on the
+// restore: that pops back to the stream it replaced, never makes the
+// dispatcher call itself. Call uninstall() at the end.
+function rngDispatcher(seed) {
+  let stream = mulberry32(seed), tape = null, tapeUsed = 0;
+  const stack = [];
+  function rng() {
+    if (tape && tape.length) { tapeUsed++; return tape.shift(); }
+    return stream();
+  }
+  rng.reset = (sd) => { stream = mulberry32(sd); stack.length = 0; };
+  const original = Object.getOwnPropertyDescriptor(Math, 'random');
+  Object.defineProperty(Math, 'random', {
+    configurable: true,
+    get: () => rng,
+    set: (value) => {
+      if (value === rng) { if (stack.length) stream = stack.pop(); return; }
+      if (typeof value !== 'function') throw new Error('Math.random set to a non-function');
+      stack.push(stream); stream = value;
+    },
+  });
+  function withRolls(values, fn) {
+    if (tape) throw new Error('nested RNG tape');
+    tape = values.slice(); tapeUsed = 0;
+    try { return { result: fn(), used: tapeUsed, remaining: tape.length }; }
+    finally { tape = null; }
+  }
+  function uninstall() { if (original) Object.defineProperty(Math, 'random', original); else delete Math.random; }
+  return { rng, withRolls, uninstall, depth: () => stack.length };
+}
+
 // loadGame({seed, mode, fullTelemetry}) -> { Game, manifest }
 // fullTelemetry sets TELEMETRY_FULL=1 so Game.tele() keeps the whole stream
 // (production keeps the 300-event ring cap — memory).
@@ -990,4 +1026,4 @@ function landingOf(Game, man) {
   } catch (e) { out.error = 'season: ' + e.message; }
   return out;
 }
-module.exports = { applyMutants, swallowReport, instrumentCatches, mulberry32, loadGame, setupGame, runDays, manifest, driveFights, driveContests, quietLog, snapshotVillagers, landingOf, ROOT };
+module.exports = { applyMutants, swallowReport, instrumentCatches, mulberry32, rngDispatcher, loadGame, setupGame, runDays, manifest, driveFights, driveContests, quietLog, snapshotVillagers, landingOf, ROOT };
