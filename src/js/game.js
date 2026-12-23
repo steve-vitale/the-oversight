@@ -18260,9 +18260,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const c = this.weaponChoices().find(x => x.key === key);
       if (!c) return false;
       if (c.held) return true;
+      // No ammo, no swap (w11 2026-12-22): an empty sling or bow in hand
+      // only refuses the strike, so the swap would spend nothing and do nothing.
+      if (!c.ready) { this.say(`No ${c.ammo || 'ammo'} for the ${String(c.name).toLowerCase()}.`); return false; }
       const before = this.equippedWeapon();
       if (c.from === 'pack') {
-        if (!this.equip(c.idx, c.slot)) return false;
+        // equip() returns null either way: the drawn weapon is worn when the
+        // slot holds it (w11 2026-12-22: the old test of its return refused
+        // every draw, so a sling drawn behind a worn blade never reached the hand).
+        const sch = this.state.scholar;
+        const want = ((sch.inventory || [])[c.idx] || {}).itemId;
+        this.equip(c.idx, c.slot);
+        if (!want || ((sch.equipped || {})[c.slot] || {}).itemId !== want) return false;
         f.held = c.slot;
       } else f.held = key;
       const now = this.equippedWeapon();

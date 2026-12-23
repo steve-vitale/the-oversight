@@ -18837,6 +18837,271 @@
    ]
   },
   {
+   "id": "ds-hunt-weapon-ignores-ammo",
+   "area": "prey",
+   "why": "the hunt's weapon ignores ammo: an empty sling in hand still shoots on the hunt (w11 2026-12-22)",
+   "edits": [
+    {
+     "file": "src/js/encounters.js",
+     "find": "if (w && !w.unarmed && w.ammo && this.ammoCount && this.ammoCount(w.ammo) < 1) {",
+     "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dry-shot.js"
+    }
+   ]
+  },
+  {
+   "id": "ds-method-reads-hand",
+   "area": "prey",
+   "why": "encWeaponMethod reads the hand, not the hunt's weapon: an empty sling counts as a ready bow",
+   "edits": [
+    {
+     "file": "src/js/encounters.js",
+     "find": "try { w = this.encHuntWeapon(); } catch (e) { console.warn('[hunt] method', e); }",
+     "replace": "try { w = this.equippedWeapon(); } catch (e) { console.warn('[hunt] method', e); }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dry-shot.js"
+    }
+   ]
+  },
+  {
+   "id": "ds-strike-reads-hand",
+   "area": "prey",
+   "why": "huntAnimal shoots from the empty sling's reach",
+   "edits": [
+    {
+     "file": "src/js/encounters.js",
+     "find": "try { w = this.encHuntWeapon(); } catch (e) { console.warn('[hunt] strike weapon', e); }",
+     "replace": "try { w = this.equippedWeapon(); } catch (e) { console.warn('[hunt] strike weapon', e); }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dry-shot.js"
+    }
+   ]
+  },
+  {
+   "id": "ds-dry-row-missing",
+   "area": "prey",
+   "why": "where the empty sling would reach, the card shows nothing instead of the blocked shot saying why",
+   "edits": [
+    {
+     "file": "src/js/fieldChoices.js",
+     "find": "if (dry && r.dist <= (dry.range || 1)) return {",
+     "replace": "if (false) return {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dry-shot.js"
+    }
+   ]
+  },
+  {
+   "id": "ds-card-reads-hand",
+   "area": "prey",
+   "why": "the field card reads the hand's reach and name, so an empty sling still offers a live shot",
+   "edits": [
+    {
+     "file": "src/js/fieldChoices.js",
+     "find": "function hw() { return G.encHuntWeapon ? G.encHuntWeapon() : G.equippedWeapon(); }",
+     "replace": "function hw() { return G.equippedWeapon(); }"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dry-shot.js"
+    }
+   ]
+  },
+  {
+   "id": "ds-swap-empty-allowed",
+   "area": "combat",
+   "why": "tbSwapWeapon puts a weapon with no ammo in hand mid-fight",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "if (!c.ready) { this.say(`No ${c.ammo || 'ammo'} for the ${String(c.name).toLowerCase()}.`); return false; }",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dry-shot.js"
+    }
+   ]
+  },
+  {
+   "id": "ds-swap-row-live",
+   "area": "combat",
+   "why": "the fight's swap to an empty weapon is a live row",
+   "edits": [
+    {
+     "file": "src/js/fightChoices.js",
+     "find": "}, c.ready ? {} : { ok: false }));",
+     "replace": "}, {}));"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dry-shot.js"
+    }
+   ]
+  },
+  {
+   "id": "ds-fight-choose-blocked",
+   "area": "combat",
+   "why": "fightChoose runs a row shown as not pressable instead of refusing it with its reason",
+   "edits": [
+    {
+     "file": "src/js/fightChoices.js",
+     "find": "if (c.ok === false) return { ok: false, why: c.promise, choice: c };",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dry-shot.js"
+    }
+   ]
+  },
+  {
+   "id": "ds-fight-row-drawn-live",
+   "area": "combat",
+   "why": "the fight card draws a blocked row as a live button",
+   "edits": [
+    {
+     "file": "src/js/playloop-fight.js",
+     "find": "data-pl-fc=\"${esc(c.id)}\"${off ? ' disabled' : ''}>",
+     "replace": "data-pl-fc=\"${esc(c.id)}\">"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dry-shot.js"
+    }
+   ]
+  },
+  {
+   "id": "ds-draw-refused",
+   "area": "combat",
+   "why": "a weapon drawn from the pack mid-fight is worn but never put in hand (equip() returns null)",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "if (!want || ((sch.equipped || {})[c.slot] || {}).itemId !== want) return false;",
+     "replace": "return false;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-dry-shot.js"
+    }
+   ]
+  },
+  {
+   "id": "ws-swap-any-turn",
+   "area": "combat",
+   "why": "tbSwapWeapon lets you swap on the enemy's turn (the turn rule removed); test-weapon-swap gives the bow arrows so only this rule can refuse",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "if (!this.tbIsPlayerTurn()) { this.say('Not your turn — hold.'); return false; }",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/test-weapon-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-ammo-takeback-blind",
+   "area": "instruments",
+   "why": "w11 2026-12-23 (ammo before the bow): the bot never takes back its own gift from the stash",
+   "file": "scripts/policies/ammo-stock.js",
+   "find": "if (mine > 0 && mine - took - n <= 0) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ammo-stock.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-ammo-stock-skipped",
+   "area": "instruments",
+   "why": "w11 2026-12-23 (ammo before the bow): a material round (the sling's stones) comes from the stash's Take",
+   "file": "scripts/policies/ammo-stock.js",
+   "find": "      if (take(Game, ctx, ammo, act) > 0) acts++;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ammo-stock.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-ammo-craft-unfunded",
+   "area": "instruments",
+   "why": "w11 2026-12-23 (ammo before the bow): a recipe known by its materials is funded from the stash before the craft",
+   "file": "scripts/policies/ammo-stock.js",
+   "find": "            if (take(Game, ctx, m, act) > 0) acts++;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ammo-stock.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-wear-dry-bow",
+   "area": "instruments",
+   "why": "w11 2026-12-23 (ammo before the bow): playloop's wearGear never takes up an empty ranged weapon",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (!blind && def.weapon && !AMMO.loaded(P.game, def.weapon)) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ammo-stock.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-playloop-stash-ammo",
+   "area": "instruments",
+   "why": "w11 2026-12-23 (ammo before the bow): playloop's Stash keeps two fights of a held sling's stones",
+   "file": "scripts/policies/playloop.js",
+   "find": "    const k = Math.min(keep[x.mat] || 0, x.units);",
+   "replace": "    const k = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ammo-stock.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-capable-ammo-uncalled",
+   "area": "instruments",
+   "why": "w11 2026-12-23 (ammo before the bow): capable stocks ammo in daily before the base gearUp",
+   "file": "scripts/policies/capable.js",
+   "find": "    try { AMMO.stockAmmo(Game, ctx); } catch (e) { note(ctx, 'ammo: ' + e.message); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ammo-stock.js"
+    }
+   ]
+  },
+  {
    "id": "ffight-armor-absorbs-nothing",
    "area": "combat",
    "why": "fieldFight armor must absorb part of each hit (armorReduction). If worn armor absorbs nothing, bark armor and a spear no longer usually kill a Highbeam Deer alone; both deer tests must see it.",

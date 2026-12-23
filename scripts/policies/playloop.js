@@ -40,6 +40,7 @@ const FB = require('../lib/fight-choice-bot');
 const { counterPlay, workWater, releaseAsks } = require('./competent');
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
+const AMMO = require('./ammo-stock');
 
 // The play loop's own choices: nothing else is reached on Game.
 const SURFACE = [
@@ -62,6 +63,10 @@ const SURFACE = [
   // accessory Wear: equipAccessory), its Drop ("Left for the woods") and,
   // in the hall, a material's Stash (donateMaterial).
   'equip', 'equipAccessory', 'dropItem', 'donateMaterial',
+  // The pack sheet's Craft row (app.js craftButtonHTML: the known recipes)
+  // and the Haven panel's stash Take (data-stash-take, 5 at a time):
+  // ammo before the bow (ammo-stock.js).
+  'craft', 'takeMaterial',
   // The classic pantry sheet's Pack (reached from "Everyone at Haven":
   // people, stores, plans): food and the well's water into the pack.
   'takeFromPantryBulk',
@@ -94,6 +99,9 @@ function surface(Game) {
   // status; sims slim status() for speed and keep the full one aside.
   P.status = () => (Game._fullStatus || Game.status).call(Game);
   P.st = () => Game.state;
+  // Read-only: the pack sheet's ammo count and the stash panel's rows
+  // (ammo-stock.js reads them; it presses only through this surface).
+  P.game = Game;
   // The bearer's weapons as the player knows them (fight-choice-bot.js
   // handSwap): what is in hand, whether it can strike now (its ammo), how
   // hard it hits, and each weapon the fight's swap can take up.
@@ -996,9 +1004,15 @@ function wearGear(P, ctx) {
       if (def.class === 'weapon' && def.weapon || def.armor) {
         const slot = E.slotForItem(def);
         if (!slot) return;
+        // A bow with no arrows (a sling with no stones) is not taken up,
+        // and one in hand gives way to anything that strikes (the pack
+        // sheet counts the ammo; ammo-stock.js). PL_GEAR_BLIND=1: old bot.
+        const blind = process.env.PL_GEAR_BLIND === '1';
+        if (!blind && def.weapon && !AMMO.loaded(P.game, def.weapon)) return;
         const sc = E.equipScore(def.id, slot, pers, defs);
         const cur = eq[slot];
-        const was = cur ? E.equipScore(cur.itemId, slot, pers, defs) : 0;
+        const curDef = cur && P.itemDef(cur);
+        const was = !cur ? 0 : (!blind && curDef && curDef.weapon && !AMMO.loaded(P.game, curDef.weapon)) ? 0 : E.equipScore(cur.itemId, slot, pers, defs);
         if (sc > 0 && sc > was && (!best || sc - was > best.gain)) best = { idx, slot, gain: sc - was, acc: false };
       } else if (/^acc[1-4]?$/.test(def.slot || '') && ['acc1', 'acc2', 'acc3', 'acc4'].some(k => !eq[k]) && !best) best = { idx, acc: true, gain: 0 };
     });
@@ -1044,12 +1058,24 @@ function stashHome(P, ctx) {
   const cap = st.packCap || 0;
   if (!cap || kg < cap * STASH_FRAC) return 0;
   const inv = (P.st().scholar || {}).inventory || [];
+  // The rounds for a weapon in the pack stay in the pack (ammo-stock.js):
+  // the sling's stones, and for a bow or crossbow whose recipe names its
+  // materials, the stick, stone and fiber the next arrows are made from.
+  const keep = process.env.AMMO_STOCK === '0' ? {} : ammoKeep(P);
   // One Stash per material: the stash counts a material across the pack.
   const by = {};
   for (const it of inv) {
     if (!it || !it.material || it.bonded) continue;
     const x = by[it.material] || (by[it.material] = { mat: it.material, units: 0, w: 0 });
     x.units += it.units || 1; x.w += (it.kg || 0.1) * (it.units || 1);
+  }
+  // Only the surplus over what is kept back is offered.
+  for (const x of Object.values(by)) {
+    const k = Math.min(keep[x.mat] || 0, x.units);
+    if (!k) continue;
+    bump(ctx, 'plStashKeptAmmo');
+    x.w *= (x.units - k) / x.units; x.units -= k;
+    if (x.units <= 0) delete by[x.mat];
   }
   const rows = Object.values(by).sort((a, b) => b.w - a.w);
   let n = 0;
@@ -1067,6 +1093,29 @@ function stashHome(P, ctx) {
     kg = k1; n++;
   }
   if (n) { bump(ctx, 'plStashHome'); ctx.plStashRows = (ctx.plStashRows || 0) + n; }
+  return n;
+}
+// The materials kept back from the Stash for the weapons' ammo: two
+// fights' worth of stones, or two makes' worth of a known recipe's materials.
+function ammoKeep(P) {
+  const keep = {}, G = P.game;
+  if (!G || !G.state) return keep; // a surface with no game behind it holds no weapons to keep for
+  for (const am of AMMO.ammoNeeds(G)) {
+    const r = ((G.data && G.data.recipes) || []).find(x => x.id === am);
+    if (!r) keep[am] = Math.max(keep[am] || 0, 2 * AMMO.AMMO_WANT);
+    else if (((((G.state.codex || {}).recipes || {})[am]) || {}).level >= 2) for (const [m, n] of Object.entries(r.materials || {})) keep[m] = Math.max(keep[m] || 0, 2 * n);
+  }
+  return keep;
+}
+// At home, before the day and after it: the pack's ranged weapons get their
+// ammo from the stash or the Craft row (ammo-stock.js), then the hand is
+// worn again so an empty bow does not stay in it.
+function homeAmmo(Game, P, ctx) {
+  if (process.env.AMMO_STOCK === '0' || P.over() || P.inCombat()) return 0;
+  let n = 0;
+  try { n = AMMO.stockAmmo(Game, ctx, P); } catch (e) { note(ctx, 'ammo: ' + e.message); }
+  if (n) bump(ctx, 'plAmmoStocked');
+  wearGear(P, ctx);
   return n;
 }
 // The counter, by what the village needs (w13, 2026-12-17: 79% of home
@@ -2286,6 +2335,7 @@ const playloop = {
         // The dawn screen takes the overnight broadcast before the day is chosen.
         const cast = P.feedDawn();
         if (cast) { bump(ctx, 'plDawnCast', cast.top.length); bump(ctx, 'plDawnListed', cast.rest.length); }
+        homeAmmo(Game, P, ctx);
         dayOut(P, ctx);
       } else if (P.journeyAtHome() && P.part() === 2 && !P.st().journey && !process.env.PL_NODUSK) {
         finishAtHome(P, ctx);
@@ -2301,6 +2351,7 @@ const playloop = {
       else strandedHome(P, ctx);
       if (P.journeyAtHome() && !P.st().journey) {
         finishAtHome(P, ctx);
+        homeAmmo(Game, P, ctx);
         if (!process.env.PL_NOGARDEN) garden(P, ctx);
         staffHaven(Game, P, ctx);
         talkAtHaven(Game, P, ctx);
