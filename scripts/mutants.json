@@ -18899,6 +18899,19 @@
      "cmd": "scripts/test-break-monsters3-fieldfights-20261008.js"
     }
    ]
+  },
+  {
+   "id": "pantry-remove-cache-stale",
+   "area": "food",
+   "why": "_removePantryKcal must keep the cached v.pantryKcal equal to the pantry items, as depositPantryPieces does; without it a route's weekly upkeep leaves v.pantryKcal 400 kcal high. test-pantry-pieces.js must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "      if (removed > 0 && v.pantry) v.pantryKcal = pantry.reduce(",
+   "replace": "      if (false) v.pantryKcal = pantry.reduce(",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-pieces.js"
+    }
+   ]
   }
  ]
 }

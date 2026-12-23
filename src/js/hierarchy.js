@@ -1233,6 +1233,9 @@
           removed += need; need = 0;
         }
       }
+      // The cached total follows the items, as depositPantryPieces keeps it
+      // (w12 2026-12-23): a route's upkeep left v.pantryKcal 400 high.
+      if (removed > 0 && v.pantry) v.pantryKcal = pantry.reduce(function (t, x) { return t + (x.kcalEach || 0) * (x.units || 1); }, 0);
       return Math.round(removed);
     },
 
