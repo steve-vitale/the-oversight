@@ -19689,6 +19689,45 @@
      "cmd": "scripts/godpath/test-villager-magic.js"
     }
    ]
+  },
+  {
+   "id": "field-use-unrecorded",
+   "area": "abilities",
+   "why": "A brace, a tag or a cry used off-screen was used, and the record must say so. Keeping it only on the fight hides it from every count; test-field-quiet-abilities.js must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": " G.villagerAbilityEffect(vid, id, { field: true });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-field-quiet-abilities.js"
+    }
+   ]
+  },
+  {
+   "id": "field-pull-only-loaded",
+   "area": "abilities",
+   "why": "A pull breaks up a losing fight by itself. Allowing it only before a loaded strike leaves gravity_well unused; test-field-quiet-abilities.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "(G.nextN || packN >= 2 || hp < 0.6)",
+   "replace": "G.nextN",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-field-quiet-abilities.js"
+    }
+   ]
+  },
+  {
+   "id": "field-retribution-early",
+   "area": "abilities",
+   "why": "Retribution at 20 damage taken returns less than a strike and costs the turn: its holders died more often than people without it. test-field-quiet-abilities.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "((c.taken || 0) >= 50 || ((c.taken || 0) >= 20 && (c.taken || 0) * 0.5 * pw >= c.lead.hp))",
+   "replace": "(c.taken || 0) >= 20",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-field-quiet-abilities.js"
+    }
+   ]
   }
  ]
 }

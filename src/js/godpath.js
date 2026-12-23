@@ -2115,7 +2115,8 @@
       };
       if (c.lead.hp > 12 && dmgAct('cheese_wheel', 'hurl', [25, 35], 'Cheese Wheel', 'hurls a homing wheel of cheese at the ' + c.mName)) return out;
       if (c.lead.hp > 12 && dmgAct('static_toss', 'toss', [20, 30], 'Static Toss', 'hurls a crackling ball of static at the ' + c.mName)) return out;
-      if (h.retribution && !u('retribution') && (c.taken || 0) >= 20 && fieldPay(G, 'retribution', 'unleash')) {
+      // Worth the turn when it returns more than a strike would, or ends it.
+      if (h.retribution && !u('retribution') && ((c.taken || 0) >= 50 || ((c.taken || 0) >= 20 && (c.taken || 0) * 0.5 * pw >= c.lead.hp)) && fieldPay(G, 'retribution', 'unleash')) {
         const d = Math.round(Math.max(8, (c.taken || 0) * 0.5) * pw);
         c.lead.hp -= d; out.dealt = (out.dealt || 0) + d; if (c.lead.hp <= 0) c.lead.alive = false;
         L.push('R' + c.round + ': the System returns ' + c.vName + '\'s pain as force — ' + d + ' into the ' + c.mName + '. (Retribution)');
@@ -2185,7 +2186,8 @@
         L.push('R' + c.round + ': snap — ' + c.vName + ' is where the ' + c.mName + ' was. Its wind-up hits empty air. (Switcheroo)');
         out.consumed = true; return out;
       }
-      if (h.gravity_well && !u('gravity_well') && G.nextN && fieldPay(G, 'gravity_well', 'pull')) {
+      // to set up loaded strikes, or to break up a pack or a losing fight
+      if (h.gravity_well && !u('gravity_well') && (G.nextN || packN >= 2 || hp < 0.6) && fieldPay(G, 'gravity_well', 'pull')) {
         out.abStun = 1;
         L.push('R' + c.round + ': the ' + c.mName + ' slides toward ' + c.vName + ' and lands staggered. (Gravity Well)');
         // a pull sets up the strike: not a whole turn off-screen
