@@ -18559,6 +18559,32 @@
      "cmd": "scripts/test-break-monsters2-lockpick-20261008.js"
     }
    ]
+  },
+  {
+   "id": "board-line-w4-always-cleared",
+   "area": "conversation",
+   "why": "the producers say CLEARED THE BOARD when the act only opened by date",
+   "file": "src/js/game.js",
+   "find": "        if (_cleared) this.say('\\u{1F4FA} \"CLEARED THE BOARD!",
+   "replace": "        if (true) this.say('\\u{1F4FA} \"CLEARED THE BOARD!",
+   "checks": [
+    {
+     "cmd": "scripts/test-board-line-honesty.js"
+    }
+   ]
+  },
+  {
+   "id": "board-line-nextact-always-cleared",
+   "area": "conversation",
+   "why": "the System says you've cleared the board when the act only opened by date",
+   "file": "src/js/scaleDiscovery.js",
+   "find": "this.say(`◈ SYSTEM: \"Okay. ${cleared ?",
+   "replace": "this.say(`◈ SYSTEM: \"Okay. ${true ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-board-line-honesty.js"
+    }
+   ]
   }
  ]
 }
