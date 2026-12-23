@@ -18364,6 +18364,19 @@
      "cmd": "scripts/test-preserve-slow.js"
     }
    ]
+  },
+  {
+   "id": "fight-wave-held-line-grammar",
+   "area": "combat",
+   "why": "the full-bar wave beat says \"1 of its held place still stands\": the old broken line for one held place",
+   "file": "src/js/waveLedger.js",
+   "find": "? (heldLeft === 1 ? 'One held place still stands; clear it and the wave is mastered.'",
+   "replace": "? (heldLeft === 1 ? '1 of its held place still stands; clear it and the wave is mastered.'",
+   "checks": [
+    {
+     "cmd": "scripts/test-wave-bar-counting-20261012.js"
+    }
+   ]
   }
  ]
 }
