@@ -336,7 +336,11 @@ async function run(browser, base, height) {
     // ---- a real conversation: everyone at Haven, by the classic field ----
     // Walk (d-pad taps) to the nearest person on your side of the door; with
     // nobody out here, to the lodge and in. Steering reads the board only.
-    await tap('[data-pl="classic"]'); await page.waitForTimeout(700);
+    // The counter's "Everyone at Haven" shows only with a haul on the counter;
+    // otherwise the menu's Classic view opens the same field (2026-12-23).
+    if (await page.locator('[data-pl="classic"]').count()) await tap('[data-pl="classic"]');
+    else { await tap('[data-pl="menu"]'); await tap('[data-pl-menu="classic"]'); }
+    await page.waitForTimeout(700);
     let talked = false;
     for (let i = 0; i < 24 && !talked; i++) {
       const st = await page.evaluate(() => {
