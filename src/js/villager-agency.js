@@ -2701,9 +2701,11 @@
       } finally {
         // All handlers, including gesture, invitation and confrontation
         // shortcuts, record exactly the choice the player actually selected.
+        // An entry marked actual holds the words said for a stage-direction
+        // choice ("(try your Italian)"); those words stay.
         if (selectedWords) {
           const spoken = (menuConvo.transcript || []).find(e => e.who === 'you' && !priorEntries.has(e));
-          if (spoken) spoken.text = selectedWords;
+          if (spoken && !spoken.actual) spoken.text = selectedWords;
         }
       }
     };

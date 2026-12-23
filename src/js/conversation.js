@@ -7502,8 +7502,13 @@
       const cg = (this.data.characterGen || {}).convo || {};
       const temp = this.npcTemper(vid);
       const mood = this.npcMood(vid);
-      let line = null, youSaid = null;
+      let line = null, youSaid = null, youActual = false;
       const done = (l, you) => { line = l; youSaid = you || null; };
+      // SAID, NOT LABELED (w12 2026-12-23): a stage-direction choice such as
+      // "(try your Italian)" names an attempt; the handler composes what was
+      // actually said. doneSaid marks that 'you' entry so the selected-words
+      // rule (villager-agency.js) keeps the words instead of the label.
+      const doneSaid = (l, you) => { done(l, you); youActual = !!youSaid; };
       // STRUCTURAL TURN (journey-social r17 2026-10-15): resume/recap beats
       // are conversation grammar, not content — exempt from the run-ledger
       // block (see sayLine's structural flag). Set by the branch before
@@ -8474,8 +8479,8 @@
         if (r && r.text) this.say(r.text);
         const react = (this.drawTruthLine && this.drawTruthLine('observedReact', vid))
           || '"Something on your mind?"';
-        done(this.voiceLine(vid, react),
-          r && r.found ? '"I\'ve been watching you. Keep talking."' : '(watch them for a while)');
+        if (r && r.found) doneSaid(this.voiceLine(vid, react), '"I\'ve been watching you. Keep talking."');
+        else done(this.voiceLine(vid, react), '(watch them for a while)');
       } else if (choiceId === 'offer_help') {
         c.offeredHelp = true;
         // A promise is a FORMAL tracked commitment now — not just +2 trust.
@@ -8699,7 +8704,7 @@
       } else if (choiceId === 'speak_back') {
         // SPEAK IT BACK: the human path. One beat, trust is the currency.
         const r = this.speakBack(vid);
-        done(r.line, r.youSaid);
+        doneSaid(r.line, r.youSaid);
       } else if (choiceId === 'invite_party') {
         // INVITE-ASK (journey-succession r112): the dialogue layer may
         // already have spoken this choice ("Want to come with us?") —
@@ -8983,7 +8988,7 @@
       if (line) this.convoNoteFlora(vid, line);
       if (line && !answeredGeneric && !answeredReactive && !extraQ && !rumorPrompt) this.convoGenericQ(vid, line);
 
-      if (youSaid) c.transcript.push({ who: 'you', text: youSaid });
+      if (youSaid) c.transcript.push(youActual ? { who: 'you', text: youSaid, actual: true } : { who: 'you', text: youSaid });
       c.exchanges++;
       // BEAT COMPOSITION (convo rebuild 2026-10-11): the beat acknowledges
       // what the player just said BEFORE emission — the transcript holds the
