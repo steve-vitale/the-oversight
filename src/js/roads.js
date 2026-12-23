@@ -185,7 +185,7 @@
       var loot = ov ? Math.max(0, meet.loot | 0) : 0;
       try {
         var v = this.state.village || {}; v.pantry = v.pantry || [];
-        if (loot > 0) this.depositPantryPieces(v, { name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 }, 500); // in pieces, as tribute grain (agent/w10-granary-pieces)
+        if (loot > 0) this.depositPantryPieces(v, { name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500); // in pieces, as tribute grain (agent/w10-granary-pieces)
       } catch (e) { console.warn('[roads] plunder loot', e && e.message); }
       this._roadsChaosDeed('plunder', pr.target);
       var cost = (dead.length ? this.pluralize(dead.length, 'of ours') + ' dead' : 'none of ours dead') + (wounded.length ? ', ' + wounded.length + ' wounded' : '');

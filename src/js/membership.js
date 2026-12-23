@@ -1082,7 +1082,7 @@
                 } catch (e4a) {}
                 if (_repayGot > 0) {
                   var v = this.state.village || {}; v.pantry = v.pantry || [];
-                  this.depositPantryPieces(v, { name: 'Favor repaid — ' + tonm, kcalEach: _repayGot, units: 1, spoilDay: day + 21 }, 500); // in pieces, as tribute grain (agent/w10-granary-pieces)
+                  this.depositPantryPieces(v, { name: 'Favor repaid — ' + tonm, kcalEach: _repayGot, units: 1, spoilDay: day + 21, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500); // in pieces, as tribute grain (agent/w10-granary-pieces)
                 }
                 if (_repayGot >= _repayWant) {
                   this.say(`🤝 The favor comes home with them: ${_repayGot.toLocaleString()} kcal repaid, real food, into the pantry.`);

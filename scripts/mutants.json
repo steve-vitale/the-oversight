@@ -18656,7 +18656,7 @@
    "area": "food",
    "why": "the league granary draw lands as one slab that the first villager eats whole",
    "file": "src/js/hierarchy.js",
-   "find": "      this.depositPantryPieces(v, { name: 'League granary draw', kcalEach: take, units: 1, spoilDay: day + 14 }, 500);",
+   "find": "      this.depositPantryPieces(v, { name: 'League granary draw', kcalEach: take, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500);",
    "replace": "      v.pantry.push({ name: 'League granary draw', kcalEach: take, units: 1, spoilDay: day + 14 });",
    "checks": [
     {
@@ -18669,7 +18669,7 @@
    "area": "food",
    "why": "a route tariff lands as one slab",
    "file": "src/js/hierarchy.js",
-   "find": "        this.depositPantryPieces(v, { name: 'Route tariff — ' + onm, kcalEach: rate, units: 1, spoilDay: day + 21 }, 500);",
+   "find": "        this.depositPantryPieces(v, { name: 'Route tariff — ' + onm, kcalEach: rate, units: 1, spoilDay: day + 21, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500);",
    "replace": "        v.pantry.push({ name: 'Route tariff — ' + onm, kcalEach: rate, units: 1, spoilDay: day + 21 });",
    "checks": [
     {
@@ -18682,7 +18682,7 @@
    "area": "food",
    "why": "raid spoils land as one slab",
    "file": "src/js/hierarchy.js",
-   "find": "this.depositPantryPieces(v, { name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 }, 500);",
+   "find": "this.depositPantryPieces(v, { name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500);",
    "replace": "v.pantry.push({ name: 'Raid spoils — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 });",
    "checks": [
     {
@@ -18695,7 +18695,7 @@
    "area": "food",
    "why": "plunder lands as one slab",
    "file": "src/js/roads.js",
-   "find": "this.depositPantryPieces(v, { name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 }, 500);",
+   "find": "this.depositPantryPieces(v, { name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500);",
    "replace": "v.pantry.push({ name: 'Plunder — ' + nm, kcalEach: loot, units: 1, spoilDay: day + 14 });",
    "checks": [
     {
@@ -18708,7 +18708,7 @@
    "area": "food",
    "why": "a repaid favor lands as one slab",
    "file": "src/js/membership.js",
-   "find": "this.depositPantryPieces(v, { name: 'Favor repaid — ' + tonm, kcalEach: _repayGot, units: 1, spoilDay: day + 21 }, 500);",
+   "find": "this.depositPantryPieces(v, { name: 'Favor repaid — ' + tonm, kcalEach: _repayGot, units: 1, spoilDay: day + 21, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500);",
    "replace": "v.pantry.push({ name: 'Favor repaid — ' + tonm, kcalEach: _repayGot, units: 1, spoilDay: day + 21 });",
    "checks": [
     {
@@ -18721,7 +18721,7 @@
    "area": "food",
    "why": "a succession tribute lands as one slab",
    "file": "src/js/villageAgency.js",
-   "find": "this.depositPantryPieces(vp, { name: 'Tribute — ' + nm, kcalEach: paid, units: 1, spoilDay: day + 14 }, 500);",
+   "find": "this.depositPantryPieces(vp, { name: 'Tribute — ' + nm, kcalEach: paid, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500);",
    "replace": "vp.pantry.push({ name: 'Tribute — ' + nm, kcalEach: paid, units: 1, spoilDay: day + 14 });",
    "checks": [
     {
@@ -18794,6 +18794,45 @@
    "checks": [
     {
      "cmd": "scripts/test-playloop-arrival-save.js"
+    }
+   ]
+  },
+  {
+   "id": "bulk-granary-unflagged",
+   "area": "food",
+   "why": "The league granary draw's pieces must be good food (safe: true), as tribute grain is; without it the pantry list reads them UNSAFE. test-bulk-pantry-honest.js must see it.",
+   "file": "src/js/hierarchy.js",
+   "find": "{ name: 'League granary draw', kcalEach: take, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }",
+   "replace": "{ name: 'League granary draw', kcalEach: take, units: 1, spoilDay: day + 14, kgPerKcal: this.bulkFoodKgPerKcal() }",
+   "checks": [
+    {
+     "cmd": "scripts/test-bulk-pantry-honest.js"
+    }
+   ]
+  },
+  {
+   "id": "bulk-pieces-weightless",
+   "area": "food",
+   "why": "depositPantryPieces must weigh calorie-only food by bulkFoodKgPerKcal (stockSurplus's 0.2 kg per 200 kcal); ignoring kgPerKcal puts every bulk piece back on the 0.01 kg floor (50,000 kcal/kg on the pantry list). test-bulk-pantry-honest.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      const perKcal = Number(src.kgPerKcal) || 0;",
+   "replace": "      const perKcal = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-bulk-pantry-honest.js"
+    }
+   ]
+  },
+  {
+   "id": "tribute-grain-weightless",
+   "area": "food",
+   "why": "Weekly tribute grain passed safe:true but no weight; it must weigh its calories like the other bulk food. test-bulk-pantry-honest.js must see a tribute piece on the 0.01 kg floor.",
+   "file": "src/js/hierarchy.js",
+   "find": "'Tribute grain from ' + self._ovName(link.subordinate), kcalEach: _amt, units: 1, spoilDay: _day + 21, safe: true, kgPerKcal: self.bulkFoodKgPerKcal() }",
+   "replace": "'Tribute grain from ' + self._ovName(link.subordinate), kcalEach: _amt, units: 1, spoilDay: _day + 21, safe: true }",
+   "checks": [
+    {
+     "cmd": "scripts/test-bulk-pantry-honest.js"
     }
    ]
   }
