@@ -13,6 +13,8 @@
 //   - magicBody(who, need, away) -> what a villager must eat today after their magic and its price
 //   - (magicWork reads travel.cost_mult; magicLoad reads carry.weight_mult)
 //   - magicLoad(who, load) -> how much a person brings home in one trip
+//   - magicHearthTold() -> the hearth's saving, on record and now and then felt
+//   - magicHearth() -> {vid, mult}: the best fire-tender at Haven, and the part of the wood the hearth then burns
 // consumes:
 //   - Game.data.abilities, Game.data.synergies, Game.data.plants
 //   - state.village.npcAbilities, npcSynergies, npcReserve, water, away, party, roster, state.weather
@@ -191,6 +193,25 @@
     },
     // ---------- the road ----------
     magicLoad(who, load) { return load / Math.max(0.1, this.magicTarget(who, 'carry.weight_mult', 1)); },
+    // ---------- the hearth ----------
+    magicHearthTold() {
+      const h = this.magicHearth();
+      if (!h.vid) return;
+      this.magicDid(h.vid, 'fire.heat', { wood: Math.round(100 * (1 - h.mult)) });
+      this.skillFelt('magic_fire', `${nameOf(this, h.vid)} banked the hearth last night with their bare hands. It is still going this morning, and the woodpile has hardly moved.`);
+    },
+    // fire.heat: each point is a quarter more burn from the same wood
+    // (game.js, the player's own fires).
+    magicHearth() {
+      const out = { vid: null, mult: 1 };
+      try {
+        for (const id of atHome(this)) {
+          const m = 1 / (1 + 0.25 * Math.max(0, this.magicTarget(id, 'fire.heat', 0)));
+          if (m < out.mult) { out.mult = m; out.vid = id; }
+        }
+      } catch (e) { warn('magicHearth', e); }
+      return out;
+    },
   };
   Object.assign(Game, methods);
 })();

@@ -102,6 +102,15 @@ const K = require('./lib'), T = K.reporter('villager-magic');
   T.ok('...and more of the carcass', s0 === 0.6 && G.magicLoad(vid, 0.6) > 0.8);
   hold(['second_skin']);
   T.ok('an easier mile leaves more of the day for the work', Math.abs(G.magicWork(vid, 'gather').mult - 1 / 0.85) < 1e-9);
+
+  T.section('the hearth');
+  v.away = {}; v.party = [];
+  hold([]); const logs = G.havenHearthBurn().logs;
+  hold(['pyrokinesis']);
+  T.ok('a fire-tender at Haven keeps the same fire on less wood', Math.abs(G.havenHearthBurn().logs - logs / 1.25) < 1e-9 && G.havenHearthBurn().heat > 0);
+  v.away = { [vid]: { purpose: 'forage' } };
+  T.ok('...only while they are there', G.havenHearthBurn().logs === logs);
+  v.away = {};
   G.villagerAbilityEffect = effect;
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });

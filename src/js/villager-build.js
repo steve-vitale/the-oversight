@@ -147,6 +147,8 @@
     'body.sun_kcal', 'body.cold_need', 'food.bank_mult', 'food.eat_target_mult', 'healing.amount',
     // the road
     'travel.cost_mult', 'carry.weight_mult',
+    // the hearth
+    'fire.heat',
   ];
   function npcVerbKnown(verb) {
     try { const GP = (globalThis.Scattering || {}).Godpath; return !!(GP && GP.VERBS && GP.VERBS[verb]); }

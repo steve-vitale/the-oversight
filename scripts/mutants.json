@@ -19676,6 +19676,19 @@
      "cmd": "scripts/godpath/test-villager-magic.js"
     }
    ]
+  },
+  {
+   "id": "magic-hearth-unread",
+   "area": "abilities",
+   "why": "A fire-tender's gift keeps the same fire on less wood. Burning the full pile leaves pyrokinesis doing nothing at Haven; test-villager-magic.js must see it.",
+   "file": "src/js/havenWork.js",
+   "find": "(heat + cook) * tend",
+   "replace": "(heat + cook)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
   }
  ]
 }
