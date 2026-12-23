@@ -72,7 +72,28 @@ function ok(name, cond, extra) {
   // spread is probabilistic per part — wait for it like a player would
   for (let i = 0; i < 30 && dep.heard.length <= 2; i++) Game.spreadGossip();
   ok('departure: spreads beyond initial hearers', dep.heard.length > 2, `heard=${dep.heard.length}`);
-  const hit4 = askUntil(dep.heard[dep.heard.length - 1], (r) => r.gossip && r.aboutOther === subj && r.gossip.action === 'departure');
+  // GRAPEVINE SALIENCE (game.js askAbout, journey social r39 2026-10-22):
+  // reputation rumors outrank routine news, so a hearer who also carries the
+  // stingy rumor serves it first; the departure comes on the walk-down, a
+  // "tell me more" in the same sitting (conversation.js convoGossipBeat
+  // passes the served sigs back as skipSigs, landing r28). On the current
+  // tree the departure's last hearer also carries the stingy rumor (who
+  // hears what depends on the seeded draws, which every upstream change
+  // shifts), so fresh one-ask sittings never reach the departure.
+  // Ask as the conversation does: sittings of up to 8 beats, 40 beats in all.
+  function sitUntil(vid, want) {
+    for (let sit = 0; sit < 5; sit++) {
+      const skip = [];
+      for (let i = 0; i < 8; i++) {
+        said.length = 0;
+        const r = Game.askAbout(vid, 'gossip', { inConvo: true, skipSigs: skip });
+        if (r && want(r, said.join(' '))) return { r, text: said.join(' '), beat: i, sit };
+        if (r && r.gossipSig) skip.push(r.gossipSig);
+      }
+    }
+    return null;
+  }
+  const hit4 = sitUntil(dep.heard[dep.heard.length - 1], (r) => r.gossip && r.aboutOther === subj && r.gossip.action === 'departure');
   ok('departure: rumor surfaces with walked-away line', !!hit4 && /walked away/i.test(hit4.text),
     hit4 ? hit4.text.slice(0, 140) : '');
 
