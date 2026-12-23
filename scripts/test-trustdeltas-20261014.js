@@ -176,6 +176,11 @@ async function main() {
     td.classifyDelta({ delta: -1, caller: 'crowdingTick' }) === 'drain:overcrowding');
   ok('R6: tickNeeds -2 -> drain:ignored-ask',
     td.classifyDelta({ delta: -2, caller: 'tickNeeds' }) === 'drain:ignored-ask');
+  ok('R6: counterHandsTurn +2 -> gain:hands-shelve',
+    td.classifyDelta({ delta: 2, caller: 'counterHandsTurn' }) === 'gain:hands-shelve');
+  ok('R6: confrontDoubt +5 -> gain:confront-doubt, -3 -> drain:confront-doubt',
+    td.classifyDelta({ delta: 5, caller: 'confrontDoubt' }) === 'gain:confront-doubt' &&
+    td.classifyDelta({ delta: -3, caller: 'confrontDoubt' }) === 'drain:confront-doubt');
 
   // Exact boundaries exclude pre-bearer gains, not just the SET itself.
   {
