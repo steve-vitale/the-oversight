@@ -110,6 +110,10 @@ async function main() {
   ok(ctx.plShelterHeld === 3 && !ctx.plAsk_shelter, 'the bot held the card three times and pressed nothing');
   G.shelterStandDown();
   ok(!v.shelterMustered && G.shelteredVillagers().length === 0, 'stood down by hand: everyone out');
+  ok(only.havenAsks().length === 0, 'the stand-down answered the card: no shelter ask the same day');
+  // The next evening is a later day (an answered ask goes away for the day it
+  // was answered: havenLife.js shelter ask, w10 2026-12-23).
+  G.state.scholar.day += 1;
   table.eveningAsks(only, ctx);
   ok(!!v.shelterMustered && G.shelteredVillagers().length >= 2, 'the next evening the bot musters them back inside');
   G._removePantryKcal(G.pantryKcal());

@@ -2738,8 +2738,11 @@
     },
 
     // stashClock(it): the visible spoilage clock.
+    // What never spoils (no spoilDay, or the 9999 "keeps" mark: shell, bone,
+    // stone) shows no clock at all (w10 2026-12-23: "Shell · spoils in 9911d").
     stashClock(it) {
-      const left = (it.spoilDay ?? 9999) + this.spoilBonusDays() - this.state.scholar.day;
+      if (!it || it.spoilDay == null || it.spoilDay >= 9999) return ''; // keeps: no clock
+      const left = it.spoilDay + this.spoilBonusDays() - this.state.scholar.day;
       if (left <= 0) return 'spoiled'; // same honesty fix as spoilClockShort
       if (left === 1) return 'spoils tomorrow';
       return `spoils in ${left}d`;

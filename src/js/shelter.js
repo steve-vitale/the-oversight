@@ -283,6 +283,7 @@
     let n = 0;
     try { n = this.shelterAllClear({ quiet: true }); } catch (e) { n = 0; }
     delete v.shelterMustered;
+    v.shelterStoodDay = (this.state.scholar || {}).day || 0;
     delete v.musterWill; delete v.musterOut; delete v.musterWork; delete v.musterSaidDay; delete v.musterSortieDay;
     if (n > 0) {
       let noun = 'the threat';

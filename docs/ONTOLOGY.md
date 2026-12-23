@@ -1221,6 +1221,7 @@ Haven's social life as the play loop's evening decisions (ledger C12, Steve 2026
 - authored_words: the text of each ask is the classic beat's own sentence (app.js beatsRowHTML, the Haven panel), its emoji dropped (code: ASKS[].text)
 - one_at_a_time: asks come in the classic row's order; the play loop shows the first (code: havenAsks)
 - adults_only: naming is a use-name for a living adult resident, through useNameAvailable and bestowUseName; there are no newborns (code: havenPersonActs 'usename')
+- distinct_names: two residents never show the same name; a shared use-name or first name shows the true first name or the look beside it (code: distinctNames)
 - doesnt_show: people show as Haven knows them (displayName), trust as the game's own bands (trustTone), never numbers (code: havenPeople)
 - table_never_gates_on_godhood: the seat is offered exactly when tablePreview says it is ready; nothing here reads godhood (code: havenGatherings table)
 - early_call_row: the exam calendar's early call (Steve 2026-12-18) is a standing row ('wave:call') shown only while waveEarlyCallOffer says it is open; choosing it runs callNextWaveEarly (code: havenGatherings, havenGatherDo 'wave')
