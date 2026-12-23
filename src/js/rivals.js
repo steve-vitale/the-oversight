@@ -35,7 +35,8 @@
 //   - _rivalStripCell(t): a picked grid cell, as depleteRandomTile keeps the grid
 //   - rivalStripped(ov) -> bool: the catch-up sim's day was already taken from the ground before Haven approached
 //   - rivalsWorked(ov) -> bool: the catch-up sim's day is one their people already worked (no random lesson)
-//   - _rivalCourts(ovs, day): a cooperative rival above Haven wins Haven's ally whose regard for Haven has fallen
+//   - _rivalCourts(ovs, day): a cooperative fire tied to Haven's cooled ally courts it; Haven is warned, and the ally leaves after answerDays unless its regard recovers
+//   - _courtTie(ov, o) -> 'alliance' | 'pact' | 'visit' | null: a real tie between two fires
 // rules:
 //   - parity: a rival's people earn the same deeds at the same rates and caps as Haven's; the ladder thresholds and cap are Haven's own
 //   - no_roll: what each person does is their temperament, their village's hunger and its road
@@ -280,35 +281,75 @@
     },
 
     // COURTING HAVEN'S ALLIES (Steve 2026-12-18: "court your allies"), only
-    // through what is already there: a rival on the road of cooperation,
-    // ranked above Haven, that knows one of Haven's allies whose regard for
-    // Haven has fallen under courtOpinion, wins it: the ally leaves Haven's
-    // alliance and allies with the rival. Haven keeps its allies by keeping
-    // them well disposed (gifts, aid, trade: what already moves opinion).
+    // through ties already in the world (the lead 2026-12-22): an ally of
+    // Haven whose opinion of Haven has fallen under courtOpinion, and that
+    // already has a real tie to a fire on the road of cooperation (an
+    // alliance between them, the two in one foreign pact, or lore that one
+    // has visited the other; never a yoke, which is force), is courted.
+    // The day it starts, Haven hears who is courting whom and why. The ally
+    // leaves only if its opinion is still under the line answerDays later
+    // (the answer window a rival's envoy gives); raising it by what already
+    // moves opinion (gifts, aid, trade) ends the courting. No rank, no draw.
+    _courtTie(ov, o) {
+      if (!ov || !o || ov === o) return null;
+      if ((ov.allies || []).indexOf(o.id) >= 0 || (o.allies || []).indexOf(ov.id) >= 0) return 'alliance';
+      try {
+        for (const p of (this.foreignPolities ? this.foreignPolities() : [])) {
+          const m = [p.primary].concat(p.subs || []);
+          if (m.indexOf(ov.id) >= 0 && m.indexOf(o.id) >= 0) return 'pact';
+        }
+      } catch (e) { warn('court pact', e); }
+      try {
+        const a = this.villageLoreEntry ? this.villageLoreEntry('village:' + ov.id, o.id) : null;
+        const b = this.villageLoreEntry ? this.villageLoreEntry('village:' + o.id, ov.id) : null;
+        if ((a && a.how === 'visit') || (b && b.how === 'visit')) return 'visit';
+      } catch (e) { warn('court lore', e); }
+      return null;
+    },
     _rivalCourts(ovs, d) {
       const C = cfg(), R = this.rivalsState();
-      let havenPeak = 0;
-      try { havenPeak = this.ladderPeakStage ? (this.ladderPeakStage() | 0) : 0; } catch (e) { warn('court peak', e); }
+      R.courts = R.courts || {};
       const ms = this.mshipState ? this.mshipState() : null;
-      if (!ms || !(ms.allies || []).length) return;
-      for (const ov of ovs) {
-        const r = this._rivalOf(ov);
-        if (r.road !== 'cooperation') continue;
-        if (this.rivalLadder(ov).stage <= havenPeak) continue;
-        for (const o of ovs) {
-          if (o === ov || (ms.allies || []).indexOf(o.id) < 0) continue;
-          if (num(o.opinion, 0) >= num(C.courtOpinion, 20)) continue;
-          let knows = false;
-          try { knows = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, o.id)); } catch (e) { warn('court knows', e); }
-          if (!knows) continue;
+      if (!ms) return;
+      const line = num(C.courtOpinion, 20), wait = num(C.answerDays, 3);
+      const TIE = { alliance: 'their alliance', pact: 'the pact that binds them', visit: 'the visits between their fires' };
+      const RANK = { alliance: 0, pact: 1, visit: 2 };
+      for (const o of ovs) {
+        if ((ms.allies || []).indexOf(o.id) < 0) { delete R.courts[o.id]; continue; }
+        const c = R.courts[o.id];
+        if (num(o.opinion, 0) >= line) {
+          if (c) {
+            delete R.courts[o.id];
+            R.log.push({ day: d, kind: 'court-kept', village: o.id, by: c.by });
+            try { this.sayHavenNews(`${o.name} stays with Haven: their regard for Haven has come back, and they send ${(ovs.find(x => x.id === c.by) || {}).name || 'their suitor'} home.`, 'rival'); } catch (e) { warn('court kept news', e); }
+          }
+          continue;
+        }
+        if (c) {
+          const by = ovs.find(x => x.id === c.by);
+          if (!by || this._rivalOf(by).road !== 'cooperation' || !this._courtTie(by, o)) { delete R.courts[o.id]; continue; }
+          if (d - c.day < wait) continue;
           ms.allies = ms.allies.filter(id => id !== o.id);
           o.allies = (o.allies || []).filter(id => id !== 'haven');
-          if (o.allies.indexOf(ov.id) < 0) o.allies.push(ov.id);
-          ov.allies = ov.allies || [];
-          if (ov.allies.indexOf(o.id) < 0) ov.allies.push(o.id);
-          R.log.push({ day: d, kind: 'courted', village: o.id, by: ov.id, opinion: Math.round(num(o.opinion, 0)) });
-          try { this.sayHavenNews(`${o.name} has left Haven's alliance for ${ov.name}'s. They thought too little of Haven to stay.`, 'rival'); } catch (e) { warn('court news', e); }
+          if (o.allies.indexOf(by.id) < 0) o.allies.push(by.id);
+          by.allies = by.allies || [];
+          if (by.allies.indexOf(o.id) < 0) by.allies.push(o.id);
+          delete R.courts[o.id];
+          R.log.push({ day: d, kind: 'courted', village: o.id, by: by.id, opinion: Math.round(num(o.opinion, 0)), tie: c.tie });
+          try { this.sayHavenNews(`${o.name} has left Haven's alliance for ${by.name}'s. They thought too little of Haven to stay.`, 'rival'); } catch (e) { warn('court news', e); }
+          continue;
         }
+        let best = null, tie = null;
+        for (const ov of ovs) {
+          if (ov === o || this._rivalOf(ov).road !== 'cooperation') continue;
+          const t = this._courtTie(ov, o);
+          if (!t) continue;
+          if (!best || RANK[t] < RANK[tie] || (RANK[t] === RANK[tie] && ov.id < best.id)) { best = ov; tie = t; }
+        }
+        if (!best) continue;
+        R.courts[o.id] = { by: best.id, day: d, tie };
+        R.log.push({ day: d, kind: 'courting', village: o.id, by: best.id, tie, opinion: Math.round(num(o.opinion, 0)) });
+        try { this.sayHavenNews(`${best.name} is courting ${o.name}, Haven's ally, through ${TIE[tie]}. ${o.name}'s people say Haven has done little for them lately. Gifts, aid or trade could keep them; they decide in ${wait} days.`, 'rival'); } catch (e) { warn('courting news', e); }
       }
     },
 

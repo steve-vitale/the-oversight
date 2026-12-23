@@ -17533,10 +17533,10 @@
   {
    "id": "rivals-court-fond-allies",
    "area": "brain",
-   "why": "a rival wins an ally still fond of Haven",
+   "why": "a rival courts an ally still fond of Haven",
    "file": "src/js/rivals.js",
-   "find": "          if (num(o.opinion, 0) >= num(C.courtOpinion, 20)) continue;\n",
-   "replace": "",
+   "find": "        if (num(o.opinion, 0) >= line) {\n",
+   "replace": "        if (false) {\n",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -17548,8 +17548,8 @@
    "area": "brain",
    "why": "a dominating rival courts Haven's allies",
    "file": "src/js/rivals.js",
-   "find": "        if (r.road !== 'cooperation') continue;\n        if (this.rivalLadder(ov).stage <= havenPeak) continue;",
-   "replace": "        if (this.rivalLadder(ov).stage <= havenPeak) continue;",
+   "find": "          if (ov === o || this._rivalOf(ov).road !== 'cooperation') continue;",
+   "replace": "          if (ov === o) continue;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -17559,10 +17559,10 @@
   {
    "id": "rivals-court-below-haven",
    "area": "brain",
-   "why": "a rival ranked no higher than Haven courts its allies",
+   "why": "courting is gated on rank again: a rival below Haven never courts",
    "file": "src/js/rivals.js",
-   "find": "        if (this.rivalLadder(ov).stage <= havenPeak) continue;\n",
-   "replace": "",
+   "find": "          const t = this._courtTie(ov, o);\n          if (!t) continue;",
+   "replace": "          const t = this._courtTie(ov, o);\n          if (!t || this.rivalLadder(ov).stage <= (this.ladderPeakStage ? this.ladderPeakStage() | 0 : 0)) continue;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -17572,10 +17572,10 @@
   {
    "id": "rivals-court-strangers",
    "area": "brain",
-   "why": "a rival courts an ally it does not know",
+   "why": "a fire with no tie to the ally courts it",
    "file": "src/js/rivals.js",
-   "find": "          if (!knows) continue;\n          ms.allies",
-   "replace": "          ms.allies",
+   "find": "      return null;\n    },\n    _rivalCourts(ovs, d) {",
+   "replace": "      return 'visit';\n    },\n    _rivalCourts(ovs, d) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rivals-ground.js"
@@ -17757,6 +17757,71 @@
    "why": "a rival profile made early draws from the game's own stream, shifting every later draw",
    "file": "src/js/rivals.js",
    "find": "        Math.random = this.mulberry32 ? this.mulberry32(h || 1) : mr;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-unwarned",
+   "area": "brain",
+   "why": "Haven is not warned when a rival starts courting its ally",
+   "file": "src/js/rivals.js",
+   "find": "        try { this.sayHavenNews(`${best.name} is courting ${o.name}, Haven's ally, through ${TIE[tie]}. ${o.name}'s people say Haven has done little for them lately. Gifts, aid or trade could keep them; they decide in ${wait} days.`, 'rival'); } catch (e) { warn('courting news', e); }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-no-window",
+   "area": "brain",
+   "why": "a courted ally leaves the day the courting starts, with no time to answer",
+   "file": "src/js/rivals.js",
+   "find": "          if (d - c.day < wait) continue;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-gift-ignored",
+   "area": "brain",
+   "why": "a courted ally whose regard recovers (a gift) still leaves",
+   "file": "src/js/rivals.js",
+   "find": "        if (num(o.opinion, 0) >= line) {\n          if (c) {",
+   "replace": "        if (num(o.opinion, 0) >= line && !c) {\n          if (c) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-pact-ignored",
+   "area": "brain",
+   "why": "a foreign pact is not a tie for courting",
+   "file": "src/js/rivals.js",
+   "find": "          if (m.indexOf(ov.id) >= 0 && m.indexOf(o.id) >= 0) return 'pact';\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals-ground.js"
+    }
+   ]
+  },
+  {
+   "id": "rivals-court-visit-ignored",
+   "area": "brain",
+   "why": "a visit between the fires is not a tie for courting",
+   "file": "src/js/rivals.js",
+   "find": "        if ((a && a.how === 'visit') || (b && b.how === 'visit')) return 'visit';\n",
    "replace": "",
    "checks": [
     {
