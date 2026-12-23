@@ -321,3 +321,8 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pl-feed .pl-body { max-height: none; }
 .pl-feed .pl-body p { margin: 0; }
 .pl-feed .pl-choices.scroll { max-height: 22dvh; }
+/* BLOCKED LOOKS BLOCKED (the lead 2026-12-21): a refused choice (disabled, or
+   marked .dim by its card) reads as refused before it is pressed: no fill,
+   a thin outline, the label dimmed; its reason (small) stays readable. */
+.pl-choice:disabled, .pl-choice.dim { background: transparent; box-shadow: inset 0 0 0 1.5px var(--pl-line); cursor: default; }
+.pl-choice:disabled span, .pl-choice.dim span { color: var(--pl-dim); font-weight: 500; }

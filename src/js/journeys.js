@@ -417,9 +417,14 @@
     const left = {};
     for (const id of hands) left[id] = (G.TIME && G.TIME.TICKS_PER_PART) || 128;
     const plan = [];
+    // A cold hearth (Form A 2026-12-21): the hands still clean carcasses
+    // and shell nuts; nothing goes on to cook or smoke.
+    let cold = false;
+    try { cold = !!(G.havenHearthCold && G.havenHearthCold()); } catch (e) { console.warn('[journeys] hearth', e); }
     st.forEach((it, idx) => {
       const task = handTask(it, mode);
       if (!task) return;
+      if (cold && (task === 'cook' || task === 'preserver')) return;
       const cost = HAND_TICKS[task];
       const best = hands.map(id => ({ id, k: handSkill(id, task) }))
         .filter(h => h.k > 0 && left[h.id] >= cost)
@@ -887,11 +892,13 @@
           else if (o.id === 'cook') {
             opt('cook', 'Cook it', o.detail, null, o.blocked || null);
             const sp = (G.specialistsHere && G.specialistsHere('cook')) || [];
-            if (sp.length) opt('askcook', 'Ask someone to cook it', sp[0].name, sp[0].id);
+            // A cold hearth (Form A 2026-12-21): nobody cooks at Haven, so the
+            // ask is offered blocked with the same reason.
+            if (sp.length) opt('askcook', 'Ask someone to cook it', sp[0].name, sp[0].id, o.blocked === 'the hearth is cold' ? o.blocked : null);
           } else if (o.id === 'smoke') {
             opt('smoke', 'Smoke it', o.detail, null, o.blocked || null);
             const sp = (G.specialistsHere && G.specialistsHere('preserver')) || [];
-            if (sp.length) opt('asksmoke', 'Ask someone to smoke it', sp[0].name, sp[0].id);
+            if (sp.length) opt('asksmoke', 'Ask someone to smoke it', sp[0].name, sp[0].id, o.blocked === 'the hearth is cold' ? o.blocked : null);
           }
         }
       }

@@ -124,11 +124,14 @@ const K = require('./lib'), T = K.reporter('haven-fuel');
   const b2 = boil(10, 4, 6, 30);
   T.ok('the pile burns first: the stash is untouched while the pile covers it', b2.clean === 30 && b2.pile === 5 && b2.logs === 4 && b2.branches === 6, JSON.stringify(b2));
   // The fires on a cold night: the stash keeps the hall warm when the pile is gone.
-  const cold0 = G.havenColdNow, burn0 = G.havenFireBurn;
-  G.havenColdNow = () => true; G.havenFireBurn = () => 3;
-  const night = (logs) => { v.wood = 0; mats.wood = logs; mats.branch = 0; v.water = { clean: 0, dirty: 0 }; v.havenWork = { wear: 0 }; G.state.worldMonsters = []; place(0); return G.havenUpkeepDay(); };
+  // Re-pinned 2026-12-21 (Form A, an intended design change): the night's
+  // burn is the hearth's own (havenHearthBurn), stubbed to three logs; the
+  // hearth starts lit with nothing owed.
+  const cold0 = G.havenColdNow, burn0 = G.havenHearthBurn;
+  G.havenColdNow = () => true; G.havenHearthBurn = () => ({ hearths: 1, heat: 2.5, cook: 0.5, logs: 3 });
+  const night = (logs) => { v.wood = 0; mats.wood = logs; mats.branch = 0; v.water = { clean: 0, dirty: 0 }; v.havenWork = { wear: 0 }; v.hearth = { cold: false, owed: 0 }; G.state.worldMonsters = []; place(0); return G.havenUpkeepDay(); };
   const warm = night(3), chill = night(0);
-  G.havenColdNow = cold0; G.havenFireBurn = burn0;
+  G.havenColdNow = cold0; G.havenHearthBurn = burn0;
   T.ok('a cold night with the woodlot shut: the fires burn the stash\'s logs and nobody is cold', !warm.cold && warm.burned === 3 && warm.cut === 0, JSON.stringify(warm));
   T.ok('control: the same night with an empty stash is cold', chill.cold === true, JSON.stringify(chill));
 

@@ -7274,7 +7274,7 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "const maxN = Math.floor(hands.length * (c.maxShare || 0.5));",
+     "find": "const maxN = Math.max(Math.floor(hands.length * (c.maxShare || 0.5)), fuelShort && woodJobs > 0 && hands.length ? 1 : 0);",
      "replace": "const maxN = hands.length;"
     }
    ],
@@ -14025,8 +14025,8 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "      const fire = this.havenBurnLogs(burn);",
-     "replace": "      const fire = (() => { const p = Math.min(v.wood || 0, burn); v.wood = (v.wood || 0) - p; return { logs: p, stash: 0, branches: 0 }; })();"
+     "find": "      const fire = this.havenBurnLogs(want);",
+     "replace": "      const fire = (() => { const p = Math.min(v.wood || 0, want); v.wood = (v.wood || 0) - p; return { logs: p, stash: 0, branches: 0 }; })();"
     }
    ],
    "checks": [
@@ -14151,6 +14151,261 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-stash-refusal.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-hearth-always-lit",
+   "area": "food",
+   "why": "the hearth burns only while Haven has fuel; here it is always lit, so a cold Haven still cooks, boils and sleeps warm",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "return this.havenFuelLogs() >= 1;",
+     "replace": "return true;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-nearfire-ignores-hearth",
+   "area": "food",
+   "why": "nearFire at Haven skips the hearth cells while it is cold; here a cold hearth is still a fire",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "detail[y][x] === 'fire' && !this.havenHearthCellCold(x, y)) return true;",
+     "replace": "detail[y][x] === 'fire') return true;"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-cold-said-nightly",
+   "area": "food",
+   "why": "the hearth going cold is said once; here every cold night says it again",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "if (!hearth.cold) {",
+     "replace": "if (true) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-burn-scaled-by-curve",
+   "area": "food",
+   "why": "the hearth burns its night and its cooking from day 1, nothing scaled by the curve; here the old upkeep scaling returns",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "return { hearths, heat, cook, logs: heat + cook };",
+     "replace": "return { hearths, heat, cook, logs: (heat + cook) * this.upkeepScale(day) };"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-cook-at-cold-hearth",
+   "area": "food",
+   "why": "the cook duty cooks nothing at a cold hearth; here meals are stretched and racks worked with no fire",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "} else if (a.task === 'cook' && this.havenHearthCold && this.havenHearthCold()) {",
+     "replace": "} else if (a.task === 'cook' && false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-hands-cook-cold",
+   "area": "food",
+   "why": "the counter's hands neither cook nor smoke at a cold hearth; here they do",
+   "edits": [
+    {
+     "file": "src/js/journeys.js",
+     "find": "if (cold && (task === 'cook' || task === 'preserver')) return;",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-specialist-cold",
+   "area": "food",
+   "why": "a specialist cooks nothing at a cold Haven; here they cook with no fire",
+   "edits": [
+    {
+     "file": "src/js/food.js",
+     "find": "if ((task === 'cook' || task === 'preserver') && this.havenHearthCold && this.playerAtHaven && this.playerAtHaven() && this.havenHearthCold()) {",
+     "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-sleep-warm",
+   "area": "food",
+   "why": "the hall sleeps cold at a cold hearth, bunks and all; here the bearer sleeps warm",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "if (atHaven && this.havenHearthCold && this.havenHearthCold()) return 'coldhall';",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-stash-no-relight",
+   "area": "food",
+   "why": "logs set in the stash light a cold hearth, said once; here nothing is said and the hearth stays marked cold",
+   "edits": [
+    {
+     "file": "src/js/storage.js",
+     "find": "if ((mat === 'wood' || mat === 'branch') && this.havenHearthRelight) {",
+     "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-ask-rolls",
+   "area": "food",
+   "why": "a wood ask yields one part of the cutter's cut, no roll; here the old R(5,9) roll returns",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "const wood = this.havenCutLogs ? this.havenCutLogs(vid, 1, eff) : Math.max(2, Math.round(7 * eff));",
+     "replace": "const wood = Math.max(2, Math.round(R(5, 9) * eff));"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-no-warning",
+   "area": "food",
+   "why": "nobody able to cut and under warnDays of fuel, the hearth warns once ahead; here it goes cold unannounced",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "if (stuck) {",
+     "replace": "if (false) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-lone-hand-idle",
+   "area": "food",
+   "why": "short of fuel a lone fit hand at home still cuts; here the half-the-hands cap leaves them idle and the hearth goes cold",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "Math.max(Math.floor(hands.length * (c.maxShare || 0.5)), fuelShort && woodJobs > 0 && hands.length ? 1 : 0)",
+     "replace": "Math.floor(hands.length * (c.maxShare || 0.5))"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-cold-hurts-always",
+   "area": "food",
+   "why": "a cold hearth hurts only in a cold season; here it hurts in any season",
+   "edits": [
+    {
+     "file": "src/js/havenWork.js",
+     "find": "        if (cold) {",
+     "replace": "        if (true) {"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-boil-nags",
+   "area": "food",
+   "why": "a cold hearth is said once; here the boiling adds its no-wood line every night",
+   "edits": [
+    {
+     "file": "src/js/game.js",
+     "find": "if (canBoil <= 0 && this.havenHearthCold && this.havenHearthCold()) return;",
+     "replace": ""
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
+    }
+   ]
+  },
+  {
+   "id": "hh-counter-ask-cold",
+   "area": "food",
+   "why": "at a cold hearth the counter offers asking someone to cook blocked, with the reason; here it is offered as if it would be done, and the press is refused",
+   "edits": [
+    {
+     "file": "src/js/journeys.js",
+     "find": "if (sp.length) opt('askcook', 'Ask someone to cook it', sp[0].name, sp[0].id, o.blocked === 'the hearth is cold' ? o.blocked : null);",
+     "replace": "if (sp.length) opt('askcook', 'Ask someone to cook it', sp[0].name, sp[0].id);"
+    }
+   ],
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-hearth.js"
     }
    ]
   }

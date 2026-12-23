@@ -77,7 +77,35 @@ villages lost went from 14/28 to 13/28, and 7112 is now kept to the end. The 41
 cold nights left on 7112 all fall while a monster sits within one square of
 Haven (days 31-92). The 6-day lay-in is untuned; boiling burns most of it.
 Evidence: [evidence/2026-12-18/haven-muster](../evidence/2026-12-18/haven-muster/README.md).
-### Haven's fuel and asks under a muster (2026-12-18, agent/w11 round 7)
+### Haven's hearth, Form A (2026-12-21, agent/w11-fire)
+
+Steve 2026-12-21: "Warm work needs it but don't let this get tedious. We
+don't want this game to feel like a grind." Evidence:
+[evidence/2026-12-21/haven-fire](../evidence/2026-12-21/haven-fire/README.md).
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The hearth's burn | havenWork.js havenHearthBurn, haven-work.json fire | havenFireBurn: 0.5 log a head above 6 people, times the curve's upkeepScale, doubled in a cold season. It was 0 early and 0 for a small Haven | the night's heat (nightTicks 256) plus the day's cooking (cookTicks 96), at the field fire's rate of a log every 192 ticks. One hearth per seatsPerHearth (12); heat doubles in a cold season; a fraction of a log carries over. About 1.8 logs a day warm and 3.2 cold for one hearth. The boiling burns its own, as before |
+| A cold hearth | havenHearthLit; game.js nearFire, sleepQuality, the cook duty, hearthBoil; food.js askSpecialist; journeys.js handsPlan and counterOptions | only villagers were hurt on a cold-season night with the pile short; everything else went on | from a night the fuel cannot feed until wood reaches Haven: nothing cooks or smokes at Haven (the counter's choices and asks are offered blocked with the reason), nothing boils, and the hall sleeps cold (coldhall, heal 20). In a cold season the night costs everyone at home coldHurt, the bearer too. Talk and gatherings are not gated |
+| Voice | havenUpkeepDay, havenHearthRelight, havenHearthCause | "The woodpile ran out: a cold night by a small fire." every cold night | one line when it goes cold, with its cause; one when it is lit again; one warning warnDays (2) ahead when nobody can cut |
+| Who keeps it | havenUpkeepDay | wood came first only in a cold season; at most half the hands | under a day's fuel, wood comes first in any season, and a lone fit hand at home still cuts |
+| A wood ask | game.js resolveOneAssignment wood, havenCutLogs | R(5,9) × skill | one part of the person's cut, no roll: 6.5 × skill and nerve × body × the best woodcut edge they or the stash hold (fell ×1.25, prune ×1.1) |
+
+Measured on seeds 62001-62016, base ae4c4ad5d4 against 2d311a4a7d:
+
+| | Capable, 90 days | Play loop, 90 days | Capable, 200 days, varied |
+|---|---|---|---|
+| Wood asks per day | 0.131 -> 0.086 | 0.083 -> 0.057 | 0.108 -> 0.085 |
+| Cold-hearth nights | 76 -> 108, all in a shut muster | 326 -> 312, all but 5 in a shut muster (5 had nobody fit home) | 0 -> 95, all in a shut muster |
+| Villages lost | 2 -> 3 | 8 -> 6 | 8 -> 7 |
+
+Before, a cold night was counted only in a cold season. Now any cold night
+counts, though all of them fell in a cold season. No cold night came from
+an ordinary day. No survival gain or loss is claimed on 16 seeds. musterKeepDays at 10
+instead of 6 moved capable's cold nights only from 108 to 105, because the
+shut stretches last weeks. It stays at 6.
+
+
 
 These fix four defects w6 found (seeds 62001-62008). Evidence:
 [evidence/2026-12-18/haven-fuel](../evidence/2026-12-18/haven-fuel/README.md).

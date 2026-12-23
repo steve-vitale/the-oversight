@@ -408,6 +408,10 @@
       // Logs and branches are Haven's fuel too (havenWork.js havenFuelLogs):
       // the hearth burns them when the woodpile runs short.
       this.say(`Set ${n} ${matName(mat, n)} in the village stash. The pile grows.${mat === 'wood' || mat === 'branch' ? ' The hearth burns them when the woodpile runs short.' : ''}`);
+      // Wood set down at a cold hearth lights it (havenWork.js).
+      if ((mat === 'wood' || mat === 'branch') && this.havenHearthRelight) {
+        try { this.havenHearthRelight(); } catch (e) { console.warn('[stash] hearth relight', e); }
+      }
       return this.tickAction(2) || this.status();
     },
     takeMaterial(mat, n) {

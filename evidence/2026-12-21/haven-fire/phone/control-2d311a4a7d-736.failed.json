@@ -1,0 +1,404 @@
+{
+ "height": 736,
+ "seed": 4242,
+ "prepared": {
+  "key": "scattering-save-v1-gen_3uowwtn-1797909943884",
+  "bearer": "gen_3uowwtn",
+  "lit": false,
+  "fuel": 0
+ },
+ "taps": [
+  "button[data-load=\"scattering-save-v1-gen_3uowwtn-1797909943884\"]",
+  "[data-sheetbtn]",
+  "[data-pl=\"stay\"]",
+  "[data-pl=\"counter-more\"]",
+  "swipe"
+ ],
+ "trace": [
+  {
+   "label": "loaded",
+   "day": 1,
+   "part": 0,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [],
+   "more": false,
+   "says": [
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_3uowwtn-1797909943884\">"
+    },
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+   },
+   "touches": 2,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "cold counter",
+   "day": 1,
+   "part": 0,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [
+    {
+     "verb": "askcook",
+     "label": "Ask someone to cook it",
+     "small": "A man, maybe 40s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 347.46875,
+     "bottom": 403.46875
+    },
+    {
+     "verb": "asksmoke",
+     "label": "Ask someone to smoke it",
+     "small": "A man, maybe 30s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 411.46875,
+     "bottom": 467.46875
+    }
+   ],
+   "more": true,
+   "says": [
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_3uowwtn-1797909943884\">"
+    },
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button>"
+   },
+   "touches": 3,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "cold counter, more",
+   "day": 1,
+   "part": 0,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [
+    {
+     "verb": "askcook",
+     "label": "Ask someone to cook it",
+     "small": "A man, maybe 40s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 289.46875,
+     "bottom": 345.46875
+    },
+    {
+     "verb": "asksmoke",
+     "label": "Ask someone to smoke it",
+     "small": "A man, maybe 30s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 353.46875,
+     "bottom": 409.46875
+    },
+    {
+     "verb": "raw",
+     "label": "Eat raw now",
+     "small": "fast, no time · risky (35% sick) · 900/portion · spoils in 11d",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 417.46875,
+     "bottom": 490.46875
+    },
+    {
+     "verb": "cook",
+     "label": "Cook it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 498.46875,
+     "bottom": 554.46875
+    },
+    {
+     "verb": "smoke",
+     "label": "Smoke it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 562.46875,
+     "bottom": 618.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: by the season",
+     "small": "Meat cooked now, smoked when a hard season is coming",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 626.46875,
+     "bottom": 699.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: cook it",
+     "small": "Meat cooked, to eat soon",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 707.46875,
+     "bottom": 763.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: smoke it",
+     "small": "Meat smoked, to keep",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 771.46875,
+     "bottom": 827.46875
+    }
+   ],
+   "more": true,
+   "says": [
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text left\" data-pl=\"counter-more\">More at the co"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button type=\"button\" class=\"pl-text left\" data-pl=\"counter-more\">More at the counter (6)<"
+   },
+   "touches": 4,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "cold cook in view",
+   "day": 1,
+   "part": 0,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [
+    {
+     "verb": "askcook",
+     "label": "Ask someone to cook it",
+     "small": "A man, maybe 40s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 172.46875,
+     "bottom": 228.46875
+    },
+    {
+     "verb": "asksmoke",
+     "label": "Ask someone to smoke it",
+     "small": "A man, maybe 30s",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 236.46875,
+     "bottom": 292.46875
+    },
+    {
+     "verb": "raw",
+     "label": "Eat raw now",
+     "small": "fast, no time · risky (35% sick) · 900/portion · spoils in 11d",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 300.46875,
+     "bottom": 373.46875
+    },
+    {
+     "verb": "cook",
+     "label": "Cook it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 381.46875,
+     "bottom": 437.46875
+    },
+    {
+     "verb": "smoke",
+     "label": "Smoke it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 445.46875,
+     "bottom": 501.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: by the season",
+     "small": "Meat cooked now, smoked when a hard season is coming",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 509.46875,
+     "bottom": 582.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: cook it",
+     "small": "Meat cooked, to eat soon",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 590.46875,
+     "bottom": 646.46875
+    },
+    {
+     "verb": "hands",
+     "label": "Hands: smoke it",
+     "small": "Meat smoked, to keep",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 654.46875,
+     "bottom": 710.46875
+    }
+   ],
+   "more": true,
+   "says": [
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text left\" data-pl=\"counter-more\">More at the co"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button type=\"button\" class=\"pl-choice\" data-pl-stash=\"raw\" data-i=\"0\"><span>Eat raw now</"
+   },
+   "touches": 5,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  }
+ ],
+ "errors": [],
+ "failure": "Error: a fire choice is offered open at a cold hearth [{\"verb\":\"askcook\",\"label\":\"Ask someone to cook it\",\"small\":\"A man, maybe 40s\",\"disabled\":false,\"dim\":false,\"bg\":\"rgb(31, 32, 28)\",\"shadow\":\"none\",\"labelColor\":\"rgb(243, 241, 234)\",\"top\":172.46875,\"bottom\":228.46875},{\"verb\":\"asksmoke\",\"label\":\"Ask someone to smoke it\",\"small\":\"A man, maybe 30s\",\"disabled\":false,\"dim\":false,\"bg\":\"rgb(31, 32, 28)\",\"shadow\":\"none\",\"labelColor\":\"rgb(243, 241, 234)\",\"top\":236.46875,\"bottom\":292.46875},{\"verb\":\"cook\",\"label\":\"Cook it\",\"small\":\"The hearth is cold\",\"disabled\":true,\"dim\":true,\"bg\":\"rgba(0, 0, 0, 0)\",\"shadow\":\"rgb(46, 47, 42) 0px 0px 0px 1.5px inset\",\"labelColor\":\"rgb(163, 163, 154)\",\"top\":381.46875,\"bottom\":437.46875},{\"verb\":\"smoke\",\"label\":\"Smoke it\",\"small\":\"The hearth is cold\",\"disabled\":true,\"dim\":true,\"bg\":\"rgba(0, 0, 0, 0)\",\"shadow\":\"rgb(46, 47, 42) 0px 0px 0px 1.5px inset\",\"labelColor\":\"rgb(163, 163, 154)\",\"top\":445.46875,\"bottom\":501.46875}]\n    at run (C:\\ow\\w11\\evidence\\2026-12-21\\haven-fire\\hearth-browser.js:179:107)\n    at async C:\\ow\\w11\\evidence\\2026-12-21\\haven-fire\\hearth-browser.js:222:17"
+}

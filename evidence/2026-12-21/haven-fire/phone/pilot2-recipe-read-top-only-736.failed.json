@@ -1,0 +1,124 @@
+{
+ "height": 736,
+ "seed": 4242,
+ "prepared": {
+  "key": "scattering-save-v1-gen_3uowwtn-1797909881343",
+  "bearer": "gen_3uowwtn",
+  "lit": false,
+  "fuel": 0
+ },
+ "taps": [
+  "button[data-load=\"scattering-save-v1-gen_3uowwtn-1797909881343\"]",
+  "[data-sheetbtn]",
+  "[data-pl=\"stay\"]"
+ ],
+ "trace": [
+  {
+   "label": "loaded",
+   "day": 1,
+   "part": 0,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [],
+   "more": false,
+   "says": [
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_3uowwtn-1797909881343\">"
+    },
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small\">The dark"
+   },
+   "touches": 2,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  },
+  {
+   "label": "cold counter",
+   "day": 1,
+   "part": 0,
+   "lit": false,
+   "fuel": 0,
+   "quality": "coldhall",
+   "counter": [
+    {
+     "verb": "raw",
+     "label": "Eat raw now",
+     "small": "fast, no time · risky (35% sick) · 900/portion · spoils in 11d",
+     "disabled": false,
+     "dim": false,
+     "bg": "rgb(31, 32, 28)",
+     "shadow": "none",
+     "labelColor": "rgb(243, 241, 234)",
+     "top": 347.46875,
+     "bottom": 420.46875
+    },
+    {
+     "verb": "cook",
+     "label": "Cook it",
+     "small": "The hearth is cold",
+     "disabled": true,
+     "dim": true,
+     "bg": "rgba(0, 0, 0, 0)",
+     "shadow": "rgb(46, 47, 42) 0px 0px 0px 1.5px inset",
+     "labelColor": "rgb(163, 163, 154)",
+     "top": 428.46875,
+     "bottom": 484.46875
+    }
+   ],
+   "more": true,
+   "says": [
+    "💭 Night Eyes. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)"
+   ],
+   "page": {
+    "scrollH": 736,
+    "inner": 736
+   },
+   "clicks": [
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-load=\"scattering-save-v1-gen_3uowwtn-1797909881343\">"
+    },
+    {
+     "trusted": true,
+     "b": "<button class=\"btn sm\" data-sheetbtn=\"0\"><b>Night Eyes</b><br><span class=\"small"
+    },
+    {
+     "trusted": true,
+     "b": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button"
+    }
+   ],
+   "lastTouch": {
+    "trusted": true,
+    "control": "<button type=\"button\" class=\"pl-text\" data-pl=\"stay\">Stay and tend Haven</button>"
+   },
+   "touches": 3,
+   "trusted": true,
+   "phone": {
+    "touch": 1,
+    "coarse": true,
+    "hover": false
+   }
+  }
+ ],
+ "errors": [],
+ "failure": "Error: a fire choice is offered open at a cold hearth [{\"verb\":\"cook\",\"label\":\"Cook it\",\"small\":\"The hearth is cold\",\"disabled\":true,\"dim\":true,\"bg\":\"rgba(0, 0, 0, 0)\",\"shadow\":\"rgb(46, 47, 42) 0px 0px 0px 1.5px inset\",\"labelColor\":\"rgb(163, 163, 154)\",\"top\":428.46875,\"bottom\":484.46875}]\n    at run (C:\\ow\\w11\\evidence\\2026-12-21\\haven-fire\\hearth-browser.js:178:107)\n    at async C:\\ow\\w11\\evidence\\2026-12-21\\haven-fire\\hearth-browser.js:221:17"
+}

@@ -86,7 +86,10 @@ const K = require('./lib'), T = K.reporter('haven-work');
   T.section('4. upkeep is work, never kcal');
   s.day = 90; G.state.weather = 'clear';
   v.water = { clean: 50, dirty: 0 }; v.wood = 0; v.waterKit = 'cart'; v.waterCapL = 100000;
-  v.havenWork = { wear: 60 };
+  // 2026-12-21 (Form A): the hearth's own burn needs less wood than the old
+  // upkeep burn, so wear enough for more jobs than half the hands, or the
+  // half-the-hands cap is never reached here.
+  v.havenWork = { wear: 200 };
   v.pantry = (v.pantry || []).concat([{ id: 't_grain', name: 'grain', kcalEach: 500, units: 400 }]);
   const k0 = G.pantryKcalLive(v);
   const hands = G.havenUpkeepHands(90);
@@ -133,7 +136,10 @@ const K = require('./lib'), T = K.reporter('haven-work');
   T.ok('a muster with the monster beyond the yard: wood is cut, in pairs', G.havenWoodlotOpen() && oo.cut > 0 && cutters >= 2, JSON.stringify(oo));
   // Laying in: a pile of four days' burn is enough on an ordinary day and
   // short for a siege while the yard is open.
-  const burn4 = G.havenFireBurn(s.day) * 4;
+  // Re-pinned 2026-12-21 (Form A, an intended design change): the hearth's
+  // own burn (havenHearthBurn: the night's heat and the day's cooking)
+  // replaced the upkeep burn havenFireBurn; four days of it, in whole logs.
+  const burn4 = Math.ceil(G.havenHearthBurn(s.day).logs * 4);
   v.wood = burn4; v.havenWork = { wear: 0 };
   const lay = G.havenUpkeepDay();
   v.shelterMustered = mv; G.worldMonsters = wm;
@@ -204,9 +210,14 @@ const K = require('./lib'), T = K.reporter('haven-work');
   T.ok('days of water and wood, for the evening header', typeof sd.water === 'number' && (sd.wood === null || typeof sd.wood === 'number'));
 
   T.section('6. zero early');
-  s.day = 1; v.havenWork = { wear: 0 }; v.wood = 0;
+  // Re-pinned 2026-12-21 (Form A, an intended design change: "The separate
+  // upkeep burn number goes. The burn is the cooking, the boiling and the
+  // night's heat."): day 1 has no wear, and the hearth burns only its own
+  // night and cooking, nothing scaled by the curve.
+  s.day = 1; v.havenWork = { wear: 0 }; v.wood = 10; v.hearth = { cold: false, owed: 0 };
   const o1 = G.havenUpkeepDay();
-  T.ok('day 1: no wear, no extra fire to feed', (v.havenWork.wear || 0) === 0 && o1.burned === 0 && G.havenFireBurn(1) === 0);
+  const hb1 = G.havenHearthBurn(1);
+  T.ok('day 1: no wear; the hearth burns its night and its cooking, no more', (v.havenWork.wear || 0) === 0 && o1.burned === Math.floor(hb1.logs) && hb1.logs === hb1.heat + hb1.cook && !o1.cold, JSON.stringify({ o1, hb1 }));
 
   T.section("7. the hall's cup");
   // The bearer at the hall meal (villageMeal through every wrap), with food
