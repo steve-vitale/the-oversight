@@ -53,12 +53,15 @@
 //   - tableBar(T) -> {main, bar, have} the bar the chosen door closes on, or null (a smaller door, or a walk saved before 2026-11-14)
 //   - tableDoorReads(pathId, moral) / tableDoorLine(pathId) / tableStakesLine(T) -> the door's run-reading options and the text the door list and beats print
 //   - tableClose() -> the bar check before the finals; tableSettle(T, rockBottom) -> ends the run as won / downgraded / rockbottom
+//   - lateWarNote(who, deed, wave, extra) / lateWarAnswer(how, wave, extra) -> record a wave-4/5 deed or a threat answered without loss (called from shelter.js, comms.js, heldPlaces.js and the battle-rescue hook)
+//   - tableLateWarVeterans() -> {ids, by}; tableLateWarAnswered() -> {n, kills, deeds, by}; tableLateWarDeedLine() -> the Table line naming who did which deed
 // rules:
+//   - late_war_deeds_count: veterans and lateKills read deeds, not only kills (Steve 2026-12-19, "Yes, deeds count"); weights in table-beats.json price.lateWar (code: tableLateWarVeterans, tableLateWarAnswered)
 //   - priced_never_gated: the price only moves a door's opening meter; no run fact refuses a door (code: tablePrice)
 //   - losable: the chosen door fails if its main meter is under the bar at the close (code: tableClose)
 //   - lost_door_is_not_a_win: a run that lost a door at this sitting ends over, with its resolution kept, and won false (code: tableSettle)
 // consumes:
-//   - state.scholar, state.village, progState()
+//   - state.scholar, state.village, progState(), state.lateWar, state.waveKillLog, livingVeteranIds()
 //   - ledger(), deedGateReady(), deedState(), scaleRank(), integrationStage(), havenViewership()
 //   - say, sysSay, recordMoment, recordLegend, wipe, save
 //   - metaNoteTable(), metaNoteTableChoice() (called directly — metaProgression's wraps bound at ITS load time to ledger.js's versions, so the wraps don't see these overrides)
@@ -807,7 +810,10 @@
       try { rec = this.tableDeedRecords(seat); } catch (e) { return []; }
       const has = (rec.kills && rec.kills.length) || (rec.engagements && rec.engagements.length)
         || (rec.titans && rec.titans.length) || (rec.bars && rec.bars.length);
-      if (!has) return [];
+      // THE LATE WAR WITHOUT TEETH (Steve 2026-12-19, "Yes, deeds count"):
+      // the Table names the people and the deeds that made them veterans.
+      const lw = this.tableLateWarDeedLine();
+      if (!has) return lw ? [lw] : [];
       let R = null;
       try {
         const digest = (rec.kills || []).map(k => k.mid + ':' + k.day).join(',') + '|'
@@ -892,12 +898,35 @@
           else lines.push(`◈ THE WAR PATH — ${framings[frame]} ${bits.join(' ')}`);
         }
       } catch (e) {}
+      if (lw) lines.push(lw);
       if (!lines.length && has) {
         // Records exist but every name failed (never happens in prod —
         // kills earn the codex 'slain' stage). Fall back to the frame only.
         lines.push(`◈ THE WAR PATH — ${framings[frame]}`);
       }
       return lines;
+    },
+
+    // tableLateWarDeedLine(): one line naming who did which late-war deed
+    // other than a kill (kills are the war path's own line above). Up to
+    // three people by name, then the honest remainder. '' when none.
+    tableLateWarDeedLine() {
+      try {
+        const WORD = { carried: 'carried someone out of the fight', sheltered: 'held the shelter through the muster', runner: 'ran for help and came back', creep: 'crept a held place under its nose' };
+        const v = this.tableLateWarVeterans();
+        const people = [];
+        for (const id of v.ids) {
+          const ds = (v.by[id] || []).filter(d => WORD[d]);
+          if (!ds.length) continue;
+          let who = 'someone';
+          try { who = String(id) === String(this.villagerId) ? 'you' : ((typeof this.disp === 'function' ? this.disp(id) : null) || 'someone'); } catch (e) { console.warn('lateWar line name', e && e.message); }
+          people.push(`${who} ${ds.map(d => WORD[d]).join(' and ')}`);
+        }
+        if (!people.length) return '';
+        const named = people.slice(0, 3).join('; ');
+        const more = people.length > 3 ? ` ${people.length - 3} more besides.` : '';
+        return `◈ THE LATE WAR — not every veteran killed anything. ${named.charAt(0).toUpperCase() + named.slice(1)}.${more}`;
+      } catch (e) { console.warn('tableLateWarDeedLine', e && e.message); return ''; }
     },
 
     // ============ EARNED PATHS ============
@@ -1070,7 +1099,10 @@
       rd('seat', () => ({ none: 0, lesser: 1, full: 2 })[this.tableSeat().seat] || 0);
       rd('bearers', () => (this.lineage() || []).filter(e => e && e.outcome !== 'table').length);
       rd('people', () => (((this.state || {}).village || {}).roster || []).length);
-      rd('veterans', () => (typeof this.waveCombatReadiness === 'function' ? ((this.waveCombatReadiness(5) || {}).veterans | 0) : 0));
+      // LATE-WAR DEEDS (Steve 2026-12-19, "Yes, deeds count"): a veteran is a
+      // living person who came through waves 4-5 with a deed, a kill or
+      // another (tableLateWarVeterans). Kills alone were the old read.
+      rd('veterans', () => this.tableLateWarVeterans().ids.length);
       rd('keepsake', () => (typeof this.wornKeepsakes === 'function' ? this.wornKeepsakes() : []).reduce((m, it) => Math.max(m, this.keepsakeLevel(it) | 0), 0));
       rd('monsters', () => Object.keys(((typeof this.deedState === 'function' ? this.deedState() : {}) || {}).wavesFaced || {}).length);
       rd('ladder', () => (this._ladderSeatRead().counted | 0));
@@ -1095,7 +1127,10 @@
       // war-comes-home). These read play instead: late-war monsters killed
       // by Haven's people (wave 5 counts double), synergies discovered by
       // use, and ability levels earned by practice (levels above 1).
-      rd('lateKills', () => ((this.state || {}).waveKillLog || []).reduce((n, e) => n + (((e && e.w) | 0) >= 5 ? 2 : (((e && e.w) | 0) >= 4 ? 1 : 0)), 0));
+      // lateKills is now "the late war answered" (Steve 2026-12-19): the
+      // kills, plus each wave-4/5 threat Haven ended without loss by a
+      // neighbour's help or a runner (tableLateWarAnswered). Same bands.
+      rd('lateKills', () => this.tableLateWarAnswered().n);
       rd('discovered', () => ((((this.state || {}).scholar || {}).synergies) || []).length);
       rd('practice', () => ((((this.state || {}).scholar || {}).abilities) || []).reduce((n, a) => n + Math.max(0, ((a && a.level) | 0) - 1), 0));
       // THE CHAOS ROAD (Steve 2026-11-19: "Chaos must actually be a viable
@@ -1105,6 +1140,126 @@
       rd('victims', () => (typeof this.roadsState === 'function' ? new Set(((this.roadsState() || {}).chaosLog || []).filter(e => e && e.target != null).map(e => e.target)).size : 0));
       if (pathId) rd('standing', () => { const p = (this.tableEarnedPaths() || []).find(x => x.id === pathId); return p && p.earned ? p.strength : 0; });
       return f;
+    },
+    // ============ THE LATE WAR: DEEDS, NOT ONLY KILLS ============
+    // Steve 2026-12-19 chose "Yes, deeds count (Recommended)": the two price
+    // terms that only combat could fill (veterans, lateKills) read the
+    // late-war deeds too. Kills still count; a careful non-combat run can
+    // win. Deeds are written at their source, once, by the module where
+    // they happen (shelter.js muster all-clear, comms.js runner home and
+    // crisis ended, heldPlaces.js creep, the battle rescue noteCareRescue) through
+    // lateWarNote / lateWarAnswer. Only waves 4-5 count. How much a deed
+    // weighs is data (table-beats.json price.lateWar), set by simulation.
+    lateWarState() {
+      const s = this.state;
+      if (!s.lateWar || typeof s.lateWar !== 'object') s.lateWar = { deeds: [], answered: [] };
+      s.lateWar.deeds = s.lateWar.deeds || []; s.lateWar.answered = s.lateWar.answered || [];
+      return s.lateWar;
+    },
+    lateWarMonsterWave(mid) {
+      try { const md = ((this.data || {}).monsters || []).find(m => m && m.id === mid); return (md && md.wave) | 0; } catch (e) { console.warn('lateWar wave', e && e.message); return 0; }
+    },
+    // lateWarNote(who, deed, wave, extra): a person did a late-war deed.
+    // deed: kill is read from waveKillLog; the others are carried (a battle
+    // rescue), sheltered (held the shelter through a muster), runner (ran for
+    // help and came back), creep (took a held place by creeping).
+    lateWarNote(who, deed, wave, extra) {
+      try {
+        if (who == null || (wave | 0) < 4 || this.over) return false;
+        const L = this.lateWarState(), day = ((this.state.scholar || {}).day) | 0;
+        if (L.deeds.some(d => d.who === who && d.deed === deed && d.day === day)) return false;
+        L.deeds.push(Object.assign({ who, deed, wave: wave | 0, day }, extra || {}));
+        if (L.deeds.length > 400) L.deeds.splice(0, L.deeds.length - 400);
+        try { if (this.tele) this.tele('late_war_deed', { who, deed, wave: wave | 0, day }); } catch (e) { console.warn('lateWar tele', e && e.message); }
+        return true;
+      } catch (e) { console.warn('lateWarNote', e && e.message); return false; }
+    },
+    // lateWarAnswer(how, wave, extra): Haven ended a wave-4/5 threat without
+    // loss, by a neighbour's help ('help') or a runner's call ('runner').
+    lateWarAnswer(how, wave, extra) {
+      try {
+        if ((wave | 0) < 4 || this.over) return false;
+        const L = this.lateWarState(), day = ((this.state.scholar || {}).day) | 0;
+        L.answered.push(Object.assign({ how, wave: wave | 0, day }, extra || {}));
+        if (L.answered.length > 200) L.answered.splice(0, L.answered.length - 200);
+        try { if (this.tele) this.tele('late_war_answered', { how, wave: wave | 0, day }); } catch (e) { console.warn('lateWar tele', e && e.message); }
+        return true;
+      } catch (e) { console.warn('lateWarAnswer', e && e.message); return false; }
+    },
+    _lateWarCfg() {
+      const D = (this.data || {}).tableBeats || {};
+      return ((D.price || {}).lateWar) || {};
+    },
+    // tableLateWarVeterans(): the living people who came through the late war
+    // with deeds worth at least veteranNeeds points. A wave-4+ kill counts as
+    // its kill weight. -> { ids, by: { id: [deeds] } }
+    tableLateWarVeterans() {
+      const out = { ids: [], by: {} };
+      try {
+        const C = this._lateWarCfg(), W = C.veteranDeeds || {}, need = C.veteranNeeds != null ? +C.veteranNeeds : 1;
+        const roster = ((this.state.village || {}).roster) || [];
+        const living = (id) => {
+          if (id === this.villagerId) return true;
+          if (roster.indexOf(id) < 0) return false;
+          let vp = null; try { vp = this.vpOf ? this.vpOf(id) : null; } catch (e) { vp = null; }
+          return !!(vp && !vp.dead);
+        };
+        const pts = {};
+        const add = (id, deed) => { if (id == null || !living(id)) return; (out.by[id] = out.by[id] || []); if (out.by[id].indexOf(deed) < 0) out.by[id].push(deed); };
+        const killers = (typeof this.livingVeteranIds === 'function') ? (this.livingVeteranIds(5) || []) : [];
+        for (const id of killers) { add(id, 'kill'); }
+        for (const d of (this.lateWarState().deeds || [])) if (d && (d.wave | 0) >= 4) add(d.who, d.deed);
+        for (const id of Object.keys(out.by)) {
+          // Each kind of deed counts once per person: a veteran is made by
+          // what they did, not by doing the same thing every night.
+          let p = 0;
+          for (const deed of out.by[id]) p += (W[deed] != null ? +W[deed] : 1);
+          pts[id] = p;
+          if (p >= need) out.ids.push(id);
+        }
+        // Keys may be numbers in the kill log and strings here: one person once.
+        out.ids = Array.from(new Set(out.ids.map(String)));
+      } catch (e) { console.warn('tableLateWarVeterans', e && e.message); }
+      return out;
+    },
+    // tableLateWarAnswered(): the late war answered. Kills as before (wave 4
+    // one, wave 5 two), plus each threat ended without loss, weighted by
+    // answeredPoints[how] and doubled at wave 5. -> { n, kills, deeds }
+    tableLateWarAnswered() {
+      const out = { n: 0, kills: 0, deeds: 0, by: {} };
+      try {
+        out.kills = ((this.state || {}).waveKillLog || []).reduce((n, e) => n + (((e && e.w) | 0) >= 5 ? 2 : (((e && e.w) | 0) >= 4 ? 1 : 0)), 0);
+        const A = this._lateWarCfg().answeredPoints || {};
+        let p = 0;
+        for (const a of (this.lateWarState().answered || [])) {
+          if (!a || (a.wave | 0) < 4) continue;
+          const w = (A[a.how] != null ? +A[a.how] : 1) * ((a.wave | 0) >= 5 ? 2 : 1);
+          p += w; out.by[a.how] = (out.by[a.how] || 0) + w;
+        }
+        out.deeds = Math.floor(p);
+        out.n = out.kills + out.deeds;
+      } catch (e) { console.warn('tableLateWarAnswered', e && e.message); }
+      return out;
+    },
+    // _lateWarDeedPhrase(fact): what the price line names, in deeds.
+    _lateWarDeedPhrase(fact) {
+      const WORD = { kill: 'killed', carried: 'carried someone out', sheltered: 'held the shelter', runner: 'ran for help and came back', creep: 'crept a held place' };
+      try {
+        if (fact === 'veterans') {
+          const v = this.tableLateWarVeterans(), c = {};
+          for (const id of v.ids) for (const d of (v.by[id] || [])) c[d] = (c[d] || 0) + 1;
+          const parts = Object.keys(WORD).filter(k => c[k]).map(k => `${c[k]} ${WORD[k]}`);
+          return parts.length ? parts.join(', ') : 'no one';
+        }
+        if (fact === 'lateKills') {
+          const a = this.tableLateWarAnswered(), parts = [];
+          if (a.kills) parts.push(`${a.kills} by kills`);
+          if (a.by.help) parts.push(`${Math.floor(a.by.help)} by a neighbour's help`);
+          if (a.by.runner) parts.push(`${Math.floor(a.by.runner)} by a runner`);
+          return parts.length ? parts.join(', ') : 'none';
+        }
+      } catch (e) { console.warn('lateWar phrase', e && e.message); }
+      return '';
     },
     _tableRules(pathId) {
       const D = (this.data || {}).tableBeats || null;
@@ -1127,7 +1282,8 @@
           else if (t.per != null) n = Math.round(have * t.per);
           if (t.min != null) n = Math.max(t.min, n);
           if (t.max != null) n = Math.min(t.max, n);
-          const say = String(t.say || t.fact).replace('{have}', String(have));
+          let say = String(t.say || t.fact).replace('{have}', String(have));
+          if (say.indexOf('{deeds}') >= 0) say = say.replace('{deeds}', this._lateWarDeedPhrase(t.fact));
           out.terms.push({ fact: t.fact, have, n, say });
           out.open += n;
         }

@@ -14,6 +14,7 @@
 //   - shelterStandDown()
 //   - musterPlan(pairs) -> null | {work:Set, yard, out, held, partner} (who of the sheltered works this part; village.musterWork {day, ids} keeps who it put to work today)
 //   - musterYardOpen()
+//   - musterHeldNote() -> {id: 'worked'|'watch'|'tended'} who did something to hold the shelter during a muster (late-war deed, read by table.js)
 //   - musterKnown() -> {noun, feel, trick, slain, dist, days, help, called, monster} | null
 //   - shelterSortie()
 //   - shelterCallHelp()
@@ -169,7 +170,7 @@
       this.say(`📯 MUSTER — scouts report ${noun} hunting near Haven, and it is beyond us. Everyone inside. No one walks the treeline alone — the garden crews double up, the hunters stand down. We outlast it.`);
       let n = 0;
       try { n = this.shelterEveryoneBut([], { reason: 'muster', threatName: noun, quiet: true }); } catch (e) { n = 0; }
-      v.shelterMustered = { since: day, threat: noun };
+      v.shelterMustered = { since: day, threat: noun, wave: threat.wave | 0 };
       // The village remembers the muster — the lately system carries it
       // (convoTopics.js 'muster' kind). Every sheltered villager lived it.
       try {
@@ -179,11 +180,24 @@
       } catch (e) {}
       return { mustered: true, n };
     } else if (!threat && mustered) {
+      // LATE-WAR DEED (Steve 2026-12-19, "Yes, deeds count"): the ones who
+      // held the shelter through a wave-4/5 muster until the treeline went
+      // quiet. A stand-down (shelterStandDown) is not this; it earns nothing.
+      // Those who DID something to hold it (stood watch, worked the partial
+      // muster, tended the hurt), not everyone who sat inside (Lead's ruling).
+      const heldIn = (() => { try { const r = v.roster || []; return Object.keys(this.musterHeldNote() || {}).filter(id => r.includes(id)); } catch (e) { console.warn('[shelter] held in', e && e.message); return []; } })();
       try { this.shelterAllClear(); } catch (e) {}
+      const mw = (v.shelterMustered && v.shelterMustered.wave) | 0;
+      if (mw >= 4 && typeof this.lateWarNote === 'function') {
+        for (const vid of heldIn) {
+          try { this.lateWarNote(vid, 'sheltered', mw, { threat: v.shelterMustered.threat }); } catch (e) { console.warn('[shelter] late-war deed', e && e.message); }
+        }
+      }
       delete v.shelterMustered;
       delete v.musterWill; delete v.musterOut; delete v.musterWork; delete v.musterSaidDay; delete v.musterSortieDay;
       return { mustered: false };
     } else if (threat && mustered) {
+      try { this.musterHeldNote(); } catch (e) { console.warn('[shelter] held note', e && e.message); }
       // LATECOMERS (w12 agent decision, 2026-12-17): the muster took in
       // whoever was on the roster the day it barred the door. Someone who
       // joins Haven or comes home while it holds was left outside with the
@@ -207,6 +221,40 @@
       return { mustered: true, n };
     }
     return { mustered };
+  }
+
+  // musterHeldNote(): who did something to hold the shelter while it is
+  // mustered, from records the game already keeps: worked the partial muster
+  // (village.musterWork, not those put down to rest), stood the watch
+  // (onWatchIds), tended the hurt or sick inside (the camp healer, when
+  // someone sheltered is hurt or sick). Accumulated on the muster and, when
+  // one is at the door, on the aid crisis (crisis.heldBy). Read by the late
+  // war (Steve 2026-12-19, "Yes, deeds count"). Returns the muster's map.
+  function musterHeldNote() {
+    const v = this.state.village;
+    if (!v || !v.shelterMustered) return {};
+    const day = (this.state.scholar || {}).day || 0;
+    const add = {};
+    const mw = v.musterWork;
+    if (mw && (mw.day === day || mw.day === day - 1)) {
+      for (const id of (mw.ids || [])) {
+        const a = v.assignments && v.assignments[id];
+        if (a && a.task === 'rest') continue;
+        add[id] = add[id] || 'worked';
+      }
+    }
+    try { for (const id of (this.onWatchIds ? this.onWatchIds() : [])) add[id] = add[id] || 'watch'; } catch (e) { console.warn('[shelter] held watch', e && e.message); }
+    try {
+      const inside = this.shelteredVillagers();
+      const hurt = inside.some(id => ((v.health || {})[id] !== undefined && v.health[id] < 70) || (v.sick && v.sick[id]));
+      const carer = hurt && this.campHealerId ? this.campHealerId('haven') : null;
+      if (carer) add[carer] = add[carer] || 'tended';
+    } catch (e) { console.warn('[shelter] held tend', e && e.message); }
+    const m = v.shelterMustered.heldBy || (v.shelterMustered.heldBy = {});
+    const crisis = this.aidCrisis ? this.aidCrisis() : null;
+    const c = crisis && !crisis.resolved ? (crisis.heldBy || (crisis.heldBy = {})) : null;
+    for (const id of Object.keys(add)) { if (!m[id]) m[id] = add[id]; if (c && !c[id]) c[id] = add[id]; }
+    return m;
   }
 
   // Manual re-muster (Haven panel): clears stand-down stamps, then runs the
@@ -549,6 +597,7 @@
     isSheltered,
     shelteredVillagers,
     shelterMusterCheck,
+    musterHeldNote,
     shelterMuster,
     shelterStandDown,
     musterCfg,

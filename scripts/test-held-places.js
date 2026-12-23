@@ -342,9 +342,16 @@ function stepOff(G, p) {
   // ---------- creeping in: unheard ----------
   const inv0 = G.state.scholar.inventory.length;
   const left0 = A.prize.left;
+  // LATE-WAR DEED (Steve 2026-12-19, "Yes, deeds count"): prepared, the
+  // holder is a wave-4 thing, so taking from it unseen is a late-war creep.
+  const wave0 = A.holder.wave;
+  A.holder.wave = 4;
+  G.state.lateWar = null;
   let says = captureSays(G);
   const r1 = firstDraw(0.999, () => G.heldAct(A.id, 'creep'));
   says.restore();
+  const lwCreeps = () => ((G.state.lateWar || {}).deeds || []).filter(d => d.deed === 'creep');
+  ok('late war: creeping a wave-4 held place unseen is a creep deed for the bearer', lwCreeps().length === 1 && lwCreeps()[0].who === G.villagerId && lwCreeps()[0].wave === 4, JSON.stringify(G.state.lateWar));
   ok('creeping unheard takes part of the prize as real pack items', r1 && r1.ok && !r1.alerted && G.state.scholar.inventory.length > inv0 && A.prize.left < left0 && A.prize.left > 0, JSON.stringify(r1));
   ok('the creep is counted', G.state.held.log.creeps === 1 && G.state.held.log.creepKcal > 0);
   const got = G.state.scholar.inventory.slice(inv0);
@@ -363,10 +370,13 @@ function stepOff(G, p) {
   }
   if (G.inCombat()) G.tbEnd('fled');
   says = captureSays(G);
+  G.state.lateWar = null; // so the control is not hidden by the same-day dedupe
   const r2 = firstDraw(0, () => G.heldAct(A.id, 'creep'));
   says.restore();
   ok('heard: it comes for you through the ordinary fight (startCombat)', r2 && r2.alerted && G.inCombat() && G.tbfight.fighters.some(f => f.kind === 'monster' && ((f.mdef && f.mdef.id) || f.monsterId || f.id) === A.holder.id), JSON.stringify(r2));
   ok('heard: it says so', says.some(l => /hears you, and comes for you/.test(l)), says.join(' | '));
+  ok('late war control: a heard creep is no deed', lwCreeps().length === 0, JSON.stringify(G.state.lateWar));
+  A.holder.wave = wave0;
   {
     const pf = G.tbFighter('p'), mf2 = G.tbfight.fighters.find(f => f.kind === 'monster');
     const dd = pf && mf2 ? G.fighterDistTo(mf2, pf.mx, pf.my) : 99;

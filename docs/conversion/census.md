@@ -129,7 +129,7 @@ Systems: 172. Reached from the play loop: 72. Classic screens only: 36. Engine o
 | safety-nets | `safetynets.js` | play-loop | 10/23 | 0 |
 | scaleDiscovery | `scaleDiscovery.js` | engine | 0/2 | 0 |
 | scatter | `scatter.js` | play-loop | 5/12 | 0 |
-| shelter | `shelter.js` | play-loop | 8/16 | 0 |
+| shelter | `shelter.js` | play-loop | 8/17 | 0 |
 | sig-w3b | `sigW3b.js` | classic | 0/12 | 2 |
 | sig-w3c | `sigW3c.js` | classic | 0/12 | 2 |
 | sig-w4 | `sigW4.js` | classic | 0/26 | 2 |
@@ -143,7 +143,7 @@ Systems: 172. Reached from the play loop: 72. Classic screens only: 36. Engine o
 | standoff | `standoff.js` | play-loop | 6/10 | 0 |
 | statusEffects | `statusEffects.js` | classic | 0/24 | 4 |
 | systemFeed | `systemFeed.js` | play-loop | 4/8 | 0 |
-| table | `table.js` | play-loop | 4/51 | 0 |
+| table | `table.js` | play-loop | 4/53 | 0 |
 | table-assimilated | `table-assimilated.js` | unwired | 0/0 | 0 |
 | table-beloved | `table-beloved.js` | unwired | 0/0 | 0 |
 | table-defiant | `table-defiant.js` | unwired | 0/0 | 0 |
