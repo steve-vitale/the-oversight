@@ -745,10 +745,12 @@
         }
         // PROPOSE: the villages you have heard of and are not linked with.
         if (G.proposeLink) {
-          const linked = {};
-          for (const l of ((G.villageLinks ? G.villageLinks('haven') : []) || [])) { linked[l.primary] = 1; linked[l.subordinate] = 1; }
+          // Linked is linkWith, the test every proposal here refuses on
+          // (overlord, underling, covenant and trade alike): a village
+          // already bound to Haven is offered none of them.
+          const linked = id => { try { return !!(G.linkWith && G.linkWith(id)); } catch (e) { console.warn('[havenLife] linkWith', e && e.message); return false; } };
           const knows = v => !G.knowsVillage || G.knowsVillage(v);
-          for (const v of (G.state.otherVillages || []).filter(x => x.id !== 'haven' && !linked[x.id] && knows(x))) {
+          for (const v of (G.state.otherVillages || []).filter(x => x.id !== 'haven' && !linked(x.id) && knows(x))) {
             const op = v.opinion || 0;
             const opTxt = op >= 20 ? 'They think well of us' : op <= -20 ? 'They think poorly of us' : '';
             const nm = v.name || v.id;
@@ -757,7 +759,12 @@
             if (canPledge) out.push({ id: 'covenant:' + v.id, group: 'neighbours', label: `Covenant with ${nm} (league of equals)`, sub: '', ok: true },
               { id: 'trade:' + v.id, group: 'neighbours', label: `Trade league with ${nm}`, sub: '', ok: true },
               { id: 'muster:' + v.id, group: 'neighbours', label: `Muster a war party against ${nm}`, sub: 'Three days gone, blood on the table', ok: true });
-            if (!(G.isAllied && G.isAllied('haven', v.id))) out.push({ id: 'understanding:' + v.id, group: 'neighbours', label: `An understanding with ${nm}`, sub: '', ok: true });
+            // The understanding reads allianceBlock, the rule proposeAlliance
+            // refuses on: held already, no row; short of regard or the
+            // feast, the row shows shut with the refusal's own words.
+            let blk = null;
+            try { blk = G.allianceBlock ? G.allianceBlock(v.id) : null; } catch (e) { console.warn('[havenLife] allianceBlock', e && e.message); }
+            if (blk ? blk.gate !== 'allied' : !(G.isAllied && G.isAllied('haven', v.id))) out.push({ id: 'understanding:' + v.id, group: 'neighbours', label: `An understanding with ${nm}`, sub: '', ok: blk ? blk.ok : true, why: blk && !blk.ok ? blk.why : '' });
           }
           // SOW A FEUD (roads.js): two neighbours against each other.
           if (G.feudPairs && canPledge) {

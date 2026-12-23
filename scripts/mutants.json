@@ -18051,6 +18051,84 @@
    ]
   },
   {
+   "id": "convo-link-raise-no-price",
+   "area": "conversation",
+   "why": "the villager's link suggestion no longer says the village would bow to Haven and that a bound village has no understanding",
+   "file": "src/js/bond-initiation.js",
+   "find": "      : 'We should link with them — we\\'d be stronger together. They\\'d bow to Haven, and once they\\'re bound to us there\\'s no understanding with them as equals.\"';",
+   "replace": "      : 'We should link with them — we\\'d be stronger together.\"';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-honest.js"
+    }
+   ]
+  },
+  {
+   "id": "convo-link-raise-allied-ignored",
+   "area": "conversation",
+   "why": "a village Haven already has an understanding with is told the link closes one",
+   "file": "src/js/bond-initiation.js",
+   "find": "    try { alliedNow = !!(pending && pending.villageId && G.isAllied && G.isAllied('haven', pending.villageId)); } catch (e) { bondWarn('linkRaiseLine:isAllied', e); }",
+   "replace": "    alliedNow = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-honest.js"
+    }
+   ]
+  },
+  {
+   "id": "brain-fire-list-linked-overlord-only",
+   "area": "brain",
+   "why": "the fire's list goes back to the overlord/underling map, offering proposals to covenant and trade partners that the game refuses",
+   "file": "src/js/havenLife.js",
+   "find": "          const linked = id => { try { return !!(G.linkWith && G.linkWith(id)); } catch (e) { console.warn('[havenLife] linkWith', e && e.message); return false; } };",
+   "replace": "          const linkedM = {}; for (const l of ((G.villageLinks ? G.villageLinks('haven') : []) || [])) { linkedM[l.primary] = 1; linkedM[l.subordinate] = 1; } const linked = id => !!linkedM[id];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-honest.js"
+    }
+   ]
+  },
+  {
+   "id": "brain-fire-list-understanding-always-open",
+   "area": "brain",
+   "why": "the understanding row is pressable whatever the regard or feast, to be refused on the press",
+   "file": "src/js/havenLife.js",
+   "find": "ok: blk ? blk.ok : true, why:",
+   "replace": "ok: true, why:",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-honest.js"
+    }
+   ]
+  },
+  {
+   "id": "brain-fire-list-understanding-held-shown",
+   "area": "brain",
+   "why": "an understanding Haven already holds is offered again",
+   "file": "src/js/havenLife.js",
+   "find": "if (blk ? blk.gate !== 'allied' : ",
+   "replace": "if (blk ? true : ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-honest.js"
+    }
+   ]
+  },
+  {
+   "id": "brain-alliance-block-no-link-gate",
+   "area": "brain",
+   "why": "the understanding is no longer refused for a village already bound to Haven",
+   "file": "src/js/membership.js",
+   "find": "      if (this.linkWith && this.linkWith(villageId)) return { ok: false, gate: 'linked', why: 'There is already a link. One organization, one link — tend it.' };\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-link-honest.js"
+    }
+   ]
+  },
+  {
    "id": "learn-bearer-hands-unread",
    "area": "abilities",
    "why": "the bearer's steady hands do not count for the healer's patch, as a villager's do",
