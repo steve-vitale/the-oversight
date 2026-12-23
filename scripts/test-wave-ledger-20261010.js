@@ -16,8 +16,8 @@
 //      fieldFight vFlee/mFlee outcomes -> 0 ledger points, while wavesFaced
 //      (the endgame deed gate) is still fed — endgame feed untouched
 //   6. villager kill path: recordWaveKill scores (villagers' kills count)
-//   7. day floor: ledger full for wave 2 at day 10 -> unlockedWave() < 3;
-//      at day 25 -> >= 3
+//   7. the exam calendar (1ade0a9617, Steve 2026-12-18): a full ledger
+//      moves no date; wave 3 opens on its calendar day, ledger or not
 //   8. ledger survives a scholar swap (lives on state, not the scholar)
 //   9. System announce at 50% and 100% is idempotent (fires once each)
 // Green across 3 seeds: SEED=1/2/3 node scripts/test-wave-ledger-20261010.js
@@ -47,7 +47,13 @@ const ok = (name, cond, detail) => {
   ok('config loads (barsPerWave 1..5)', cfg.barsPerWave[1] === 5 && cfg.barsPerWave[2] === 4 && // calibrated 2026-10-11 (was 5)
     cfg.barsPerWave[3] === 4 && cfg.barsPerWave[4] === 3 && cfg.barsPerWave[5] === 2,
     JSON.stringify(cfg.barsPerWave));
-  ok('config loads (dayFloor=25, wave2DayFloor=8)', cfg.dayFloor === 25 && cfg.wave2DayFloor === 8);
+  // THE EXAM CALENDAR (1ade0a9617, Steve 2026-12-18 "Calendar, early call":
+  // "Waves come by date on the 30-day seasons the ladder already uses."): the
+  // day floors are retired; each wave's date is the calendar's.
+  const cal = Game.waveCalendarCfg();
+  ok('config loads (day floors retired; calendar wave 2 day 12, wave 3 day 30)',
+    cfg.dayFloor === undefined && cfg.wave2DayFloor === undefined && cal.arrivalDay[2] === 12 && cal.arrivalDay[3] === 30,
+    JSON.stringify({ dayFloor: cfg.dayFloor, wave2DayFloor: cfg.wave2DayFloor, arrival: cal.arrivalDay }));
 
   // ---- 1. kill scores 1 point ----
   resetLedger();
@@ -134,14 +140,20 @@ const ok = (name, cond, detail) => {
   ok('recordWaveKill (villager kill path) scores', Game.waveLedgerPoints(1) === 1,
     'got ' + Game.waveLedgerPoints(1));
 
-  // ---- 7. day floor holds on the ledger-only gate ----
-  resetLedger(); s.day = 10;
+  // ---- 7. the calendar, not the ledger, sets the wave (1ade0a9617) ----
+  const d2 = Game.waveCalendarDay(2), d3 = Game.waveCalendarDay(3);
+  resetLedger(); Game.state.waveCalendar = { arrived: {}, called: {}, calls: [], callSaid: {} };
+  s.day = 10;
   for (const id of ['voice_mimic_radio', 'mirror_stag', 'review_drone', 'bright_idea', 'memory_projector'])
     Game.recordWaveKill(id); // 5 w2 points = full bar
   ok('wave-2 ledger full', Game.waveLedgerPoints(2) === 5, 'got ' + Game.waveLedgerPoints(2));
-  ok('day floor holds (day 10, ledger full) -> no wave 3', Game.unlockedWave() < 3, 'uw=' + Game.unlockedWave());
-  s.day = 25;
-  ok('day 25 + ledger full -> wave 3', Game.unlockedWave() >= 3, 'uw=' + Game.unlockedWave());
+  ok('ledger full before wave 2\'s date -> still wave 1', Game.unlockedWave() === 1 && 10 < d2, 'uw=' + Game.unlockedWave() + ' d2=' + d2);
+  s.day = d3 - 1;
+  ok('the day before wave 3\'s date, ledger full -> wave 2', Game.unlockedWave() === 2, 'uw=' + Game.unlockedWave());
+  s.day = d3;
+  ok('wave 3\'s date -> wave 3', Game.unlockedWave() === 3, 'uw=' + Game.unlockedWave());
+  resetLedger(); Game.state.waveCalendar = { arrived: {}, called: {}, calls: [], callSaid: {} };
+  ok('wave 3\'s date with an empty ledger -> wave 3 all the same', Game.unlockedWave() === 3, 'uw=' + Game.unlockedWave());
 
   // ---- 8. ledger survives a scholar swap (cumulative across deaths) ----
   resetLedger();

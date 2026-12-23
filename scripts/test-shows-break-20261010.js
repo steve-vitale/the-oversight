@@ -17,29 +17,11 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const SEED = parseInt(process.env.SEED || process.argv[2] || '777001', 10);
 
-// ---------- data preload (verified fresh vs HEAD 2026-10-10) ----------
-const PAIRS = [
-  ['plants.json', 'plants'], ['biomes.json', 'biomes'], ['monsters.json', 'monsters'],
-  ['villagers.json', 'villagers'], ['abilities.json', 'abilities'], ['items.json', 'items'],
-  ['background_survivors.json', 'background_survivors'], ['cell_defs.json', 'cellDefs'],
-  ['animals.json', 'animals'], ['recipes.json', 'recipes'], ['books.json', 'books'],
-  ['relicEnhancements.json', 'relicEnhancements'], ['locations.json', 'locations'],
-  ['characterGen.json', 'characterGen'], ['knowledge.json', 'knowledge'],
-  ['nameCultures.json', 'nameCultures'], ['originPicker.json', 'originPicker'],
-  ['foreignSpeech.json', 'foreignSpeech'], ['lifeseeds.json', 'lifeseeds'],
-  ['arrivalText.json', 'arrivalText'], ['justiceVoice.json', 'justiceVoice'],
-  ['alienPlayers.json', 'alienPlayers'], ['regions.json', 'regions'],
-  ['monsterBehaviors.json', 'monsterBehaviors'],
-  ['contests.json', 'contests'], ['events.json', 'events'],
-  ['statusEffects.json', 'statusEffects'], ['cooking.json', 'cooking'],
-];
-global.SCATTER_DATA = {};
-for (const [f, key] of PAIRS) {
-  try { global.SCATTER_DATA[key] = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data', f), 'utf8')); }
-  catch (e) { global.SCATTER_DATA[key] = key === 'contests' || key === 'items' || key === 'monsters' ? [] : {}; }
-}
-
-// ---------- seeded RNG BEFORE eval (modules capture Math.random at load) ----------
+// ---------- the shared harness (triage 2026-12-23) ----------
+// This test used to preload 28 data files and eval a hand list of 48 of the
+// game's ~100 modules. The shared harness loads every module in index.html
+// order with Math.random seeded before eval; the rng below is installed
+// after load so each section can reset it (rng.reset), as before.
 function mulberry32(a) {
   return function() {
     a |= 0; a = (a + 0x6D2B79F5) | 0;
@@ -51,29 +33,11 @@ function mulberry32(a) {
 let _rng = mulberry32(SEED);
 function rng() { return _rng(); }
 rng.reset = (s) => { _rng = mulberry32(s); };
-Math.random = rng;
+let Game = null;
 
-// ---------- eval FULL script list in index.html order, minus DOM-only ----------
-// DOM-only: app.js, sprites.js, tile-scenes.js, move-anim.js, drama.js
-global.window = global; // equipment.js needs window at load; deleted after eval
-const LIST = ['engine/state.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
-  'engine/forage.js', 'engine/combat.js', 'text.js', 'game.js', 'encounters.js', 'conversation.js',
-  'convo-mood.js', 'convoTopics.js', 'convo-wants.js', 'convo-dialogue.js', 'convo-beats.js',
-  'convo-scene.js', 'examine.js', 'equipment.js', 'journal.js', 'party.js', 'party-formal.js',
-  'truth.js', 'contests.js', 'broadcast.js', 'contestEngine.js', 'alienPlayers.js', 'storage.js',
-  'perceive.js', 'carexplore.js', 'justice.js', 'food.js', 'betrayal.js', 'corpses.js',
-  'corruption.js', 'lifeseed.js', 'progression.js', 'ledger.js', 'abilityActions.js',
-  'monsterBehaviors.js', 'statusEffects.js', 'villager-agency.js', 'fieldFights.js',
-  'villager-objectives.js', 'codex-people.js', 'membership.js', 'hierarchy.js',
-  'debug-scenarios.js', 'build.js'];
-for (const f of LIST) {
-  try { eval(fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8')); }
-  catch (e) { console.error('EVAL FAIL ' + f + ': ' + e.message); process.exit(2); }
-}
-delete global.window; // sync combat path for the harness
-const Game = globalThis.Scattering.Game;
-Game.data = global.SCATTER_DATA;
-
+(async () => {
+  ({ Game } = await require('./sim-harness.js').loadGame({ seed: SEED }));
+  Math.random = rng;
 // ---------- plumbing ----------
 let pass = 0, fail = 0;
 function ok(name, cond, detail) {
@@ -322,7 +286,13 @@ sec('SOFTLOCK S4 — show with no authored beat falls back to a playable generic
   said.length = 0;
   Game.fireShow({ id: 'mystery_show_xyz', name: 'Mystery Show', desc: 'A test.' });
   const ac = Game.state.activeContest;
-  ok('generic fallback produces phases', !!(ac && ac.phases && ac.phases.length && ac.phases[0].choices.length === 3));
+  // BUILD OPTIONS (ee09b26bcc, 2026-11-14 challengeOptions: "one helper
+  // that reads the build for contests and events"): with every module
+  // loaded the beat also carries the build's gated options. The generic
+  // beat is still exactly three plain choices; anything more is gated.
+  const _gch = (ac && ac.phases && ac.phases[0] && ac.phases[0].choices) || [];
+  ok('generic fallback produces phases', !!(ac && ac.phases && ac.phases.length && _gch.filter(c => !c.gated).length === 3 && _gch.filter(c => c.gated).every(c => c.need)),
+    JSON.stringify(_gch.map(c => c.label)));
   const r = Game.contestChoose(0);
   ok('generic beat choice resolves', !!(r && r.done) && Game.state.activeContest === null);
 }
@@ -404,13 +374,28 @@ sec("HONESTY H3 — the System's whim announces itself on show pulls");
 sec('HONESTY H4 — casting is notability-first: the star is pulled, never the unknown');
 {
   freshGame(15);
-  const roster = (Game.state.village.roster || []).filter(id => id !== Game.villagerId);
-  for (let i = 0; i < 3; i++) Game.addNotability(roster[0], 'contestWin'); // the star
+  // The star must be someone the show can pull (showEligible: aged 15-72,
+  // a member, not gravely wounded). The fixture used to take roster[0]
+  // blind; this roster's first villager is 74, too old to be cast.
+  const castable = Game.showEligible().filter(c => c.id !== 'player').map(c => c.id);
+  const star = castable[0];
+  ok('a castable villager to make the star', !!star, JSON.stringify(castable));
+  for (let i = 0; i < 3; i++) Game.addNotability(star, 'contestWin'); // the star
   const _rnd = Math.random;
   Math.random = () => 0.5; // no whim (needs < 0.10), no tie
   let who = null;
   try { who = Game.showCastPull().who; } finally { Math.random = _rnd; }
-  ok('highest-weight notable pulled', who === roster[0], 'who=' + who);
+  ok('highest-weight notable pulled', who === star, 'who=' + who);
+  // control: the same three wins on a villager too old to cast never pull them
+  const old = (Game.state.village.roster || []).find(id => id !== Game.villagerId && ((Game.vpOf(id) || {}).age || 30) > 72);
+  if (old) {
+    freshGame(15);
+    for (let i = 0; i < 3; i++) Game.addNotability(old, 'contestWin');
+    Math.random = () => 0.5;
+    let w2 = null;
+    try { w2 = Game.showCastPull().who; } finally { Math.random = _rnd; }
+    ok('control: a star too old to cast is never pulled', w2 !== old, 'who=' + w2);
+  }
 }
 
 // ================= DEAD CODE =================
@@ -460,3 +445,4 @@ sec('DEAD CODE D3 — ticker renders while live, silent when dead');
 console.log('\n========================================');
 console.log('shows-break: ' + pass + ' passed, ' + fail + ' failed (seed ' + SEED + ')');
 process.exit(fail ? 1 : 0);
+})().catch(e => { console.error('HARNESS ERROR', e && e.stack || e); process.exit(2); });

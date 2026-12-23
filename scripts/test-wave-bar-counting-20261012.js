@@ -16,13 +16,13 @@
 //      share the cap of 2).
 //   4. The counter bonus is killer-blind: a counter-known kill scores 2
 //      whether the village or the player earned it.
-//   5. Villager kills ALONE can unlock a wave: w1 bar filled purely by
-//      "villager" kills at day >= 8 -> unlockedWave() >= 2.
-//   6. LEDGER-ANNOUNCE HONESTY (fix this run): the full-beat gate sentence
-//      names the day floor only when it's still in the future. Bar fills
-//      after the floor passed -> no stale "opens once day N passes"
-//      (the unlock beat fires in the same stack). Bar fills before the
-//      floor -> the honest future gate is still named.
+//   5. Villager kills ALONE can master a wave: the w1 bar filled purely by
+//      "villager" kills (its held places cleared) -> waveMastered(1).
+//   6. LEDGER-ANNOUNCE HONESTY: the full beat names what is left for
+//      mastery (held places still standing) and never a date; with them
+//      cleared it names none. (The exam calendar, 1ade0a9617, Steve
+//      2026-12-18 "Calendar, early call", retired the day floors this
+//      section used to name.)
 //
 // The kill channels themselves (TB, patrol/wild/expedition field fights,
 // aid, contests) were audited in test-wave-kill-channels-20261012.js —
@@ -57,11 +57,15 @@ const stripComments = (src) => String(src || '')
   ok('bar w2 = 4 (canon: 4 wave-2 points -> wave 3)', cfg.barsPerWave[2] === 4);
   ok('bar w3 = 4 (canon: 4 wave-3 points -> wave 4)', cfg.barsPerWave[3] === 4);
   ok('bar w4 = 3 (canon: 3 wave-4 points -> wave 5)', cfg.barsPerWave[4] === 3);
-  ok('floors: wave2DayFloor=8, dayFloor=25', cfg.wave2DayFloor === 8 && cfg.dayFloor === 25);
+  // THE EXAM CALENDAR (1ade0a9617, Steve 2026-12-18 "Calendar, early call"):
+  // the floors are retired; each bar is its wave's MASTERY bar.
+  ok('floors retired (the calendar dates the waves)', cfg.wave2DayFloor === undefined && cfg.dayFloor === undefined);
+  const clearHeld = (w) => { for (const p of Game.heldEnsure()) if ((p.cohort | 0) === w && !p.cleared) p.cleared = { day: Game.state.scholar.day, by: null, how: 'test', who: null }; };
+  const standHeld = (w) => { let n = 0; for (const p of Game.heldEnsure()) if ((p.cohort | 0) === w) { p.cleared = null; n++; } return n; };
 
   // ---- 2. killer-blindness, structural ----
   const DENY = ['killer', 'killerId', 'villagerId', 'isPlayer', 'playerKill', 'villKill', 'byPlayer', 'byVillager'];
-  for (const fn of ['recordWaveKill', 'scoreLedgerKill', 'waveLedgerPoints', 'unlockedWave']) {
+  for (const fn of ['recordWaveKill', 'scoreLedgerKill', 'waveLedgerPoints', 'unlockedWave', 'waveMastered']) {
     const src = stripComments(Game[fn].toString());
     const hits = DENY.filter(t => new RegExp('\\b' + t + '\\b').test(src));
     ok(fn + ' has no killer branching', hits.length === 0, 'found: ' + hits.join(','));
@@ -104,35 +108,42 @@ const stripComments = (src) => String(src || '')
     Game.waveLedgerPoints(1) === 4 && Game.waveLedgerPoints(2) === 1,
     `w1=${Game.waveLedgerPoints(1)} w2=${Game.waveLedgerPoints(2)}`);
   Game.recordWaveKill('gallowdeer'); // third type -> the 5th point
-  ok('villager kills alone unlock wave 2 at day>=8', Game.unlockedWave() >= 2,
-    'unlockedWave=' + Game.unlockedWave());
+  clearHeld(1);
+  ok('villager kills alone master wave 1', !!Game.waveMastered(1).ok,
+    JSON.stringify(Game.waveMastered(1)));
   // ---- 6. ledger-announce honesty (the fix) ----
   const said = [];
   Game.sysSay = function (...a) { said.push(String(a.join(' '))); };
-  // (a) bar fills AFTER the floor passed -> no stale gate sentence
+  // (a) bar fills with the wave's held places cleared -> no held-place
+  // sentence, and no date claimed (the calendar owns the dates)
   resetLedger();
   Game.state.monsterCounters = {};
   Game.state.scholar.day = 60;
   Game.state._waveAnnounced = 2;
+  clearHeld(2);
   said.length = 0;
   for (const id of ['voice_mimic_radio', 'voice_mimic_radio', 'heckler', 'heckler']) Game.recordWaveKill(id);
   const full2 = said.find(s => s.includes("wave 2's bar is full"));
   ok('w2 full beat fires', !!full2);
   ok('no stale "opens once day 25 passes" after floor passed',
     full2 && !full2.includes('opens once day'), full2);
-  // (b) bar fills BEFORE the floor -> honest future gate still named
+  // (b) bar fills with held places standing -> what is left is named
   resetLedger();
   Game.state.scholar.day = 10;
   Game.state._waveAnnounced = 2;
+  const standing2 = standHeld(2);
   said.length = 0;
   for (const id of ['voice_mimic_radio', 'voice_mimic_radio', 'heckler', 'heckler']) Game.recordWaveKill(id);
   const full2b = said.find(s => s.includes("wave 2's bar is full"));
-  ok('future gate still named when floor not yet met',
-    full2b && full2b.includes('opens once day 25 passes'), full2b);
+  const leftLine = standing2 === 1 ? 'One held place still stands; clear it and the wave is mastered.'
+    : `${standing2} of its held places still stand; clear them and the wave is mastered.`;
+  ok('what is left for mastery still named while held places stand',
+    standing2 > 0 && full2b && full2b.includes(leftLine) && !full2b.includes('opens once day'), `${standing2}: ${full2b}`);
   // (c) same for the w1 bar / day-8 floor
   resetLedger();
   Game.state.scholar.day = 30;
   Game.state._waveAnnounced = 1;
+  clearHeld(1);
   said.length = 0;
   for (const id of ['bulldozer', 'bulldozer', 'hummice', 'hummice', 'gallowdeer']) Game.recordWaveKill(id);
   const full1 = said.find(s => s.includes("wave 1's bar is full"));

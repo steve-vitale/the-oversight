@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // test-bal-waves-20261010.js — proof test for the bal-waves rework.
-// 1. Wave unlock engagement lanes: facing/fleeing distinct wave-N monsters
-//    blow-by-blow opens the next wave's gate (kills stay the faster lane).
-//    Day/scale floors unchanged. Deed bars (5/5/4/3/2) untouched.
+// 1. The exam calendar (1ade0a9617, Steve 2026-12-18): each wave on its
+//    date; kills, engagements, rank and Standing move none. (This section
+//    proved the kill lanes and the Standing gate the calendar retired.)
+//    Deed bars (5/5/4/3/2) untouched.
 // 2. Feast-surge rework: mastery lane (3x L3) kept; devotion lane
 //    (surgeResonance >= 35 from uses/level-ups/synergies) added; channel XP
 //    is focused (+6 to closest gift), not sprayed.
@@ -55,70 +56,57 @@ async function main() {
   };
   const realScaleRank = Game.scaleRank;
   const setRank = (r) => { Game.scaleRank = () => r; };
-  // ============ 1. WAVE LEDGER GATES (Steve 2026-10-10 — REVERSAL of the
-  // bal-waves engagement lanes, commit 8730921c). Unlocks are ledger-only:
-  // kills score (player or villager), engagements score NOTHING toward
-  // unlocks. Bars: w1->2: 5 pts, w2->3: 5 pts.
-  // STANDING (Steve 2026-10-13 — flexible route): waves 4-5 unlock on
-  // village Standing (>= 100 / >= 200 + wave-4 faced), not the old
-  // two-rung kill+scale gate. War = 25/kill pt, bonds = 34/seasoned link,
-  // bread = 20/major feast; pure or hybrid paths.
-  // The endgame deed gate (5/5/4/3/2) is untouched.
-  // w2: ledger lane — 5 w1 points, day 10
-  setDay(10); setLedger({ 1: W1 }); setFaced([]);
-  check('w2 ledger lane (5 w1 kills, day 10) unlocks', Game.unlockedWave() >= 2, 'uw=' + Game.unlockedWave());
-  // w2: engagements score nothing now (REVERSED 8730921c)
-  setDay(10); setLedger({}); setFaced(['bulldozer', 'hushwolf', 'gallowdeer', 'mirrormoth']);
-  check('w2 engagement-only (4 faced, 0 kills) stays locked', Game.unlockedWave() < 2, 'uw=' + Game.unlockedWave());
-  // w2: day floor holds
+  // ============ 1. THE EXAM CALENDAR (1ade0a9617; Steve 2026-12-18,
+  // "Calendar, early call": "Waves come by date on the 30-day seasons the
+  // ladder already uses. Kills pay in XP, codex, standing and loot."). The
+  // ledger lanes, day floors and the Standing gate on waves 4-5 this section
+  // proved are retired. Every case the old gate locked or opened is kept,
+  // and each must now sit exactly on its calendar date: kills, engagements,
+  // scale rank and Standing move no wave, either way.
+  const due = (w) => Game.waveCalendarDay(w);
+  const onDate = (name, day, want) => {
+    Game.state.waveCalendar = { arrived: {}, called: {}, calls: [], callSaid: {} };
+    Game.state._waveAnnounced = null;
+    check(name, Game.unlockedWave() === want && Game.calendarWave(day) === want, 'uw=' + Game.unlockedWave() + ' want ' + want);
+  };
+  const lastBefore = (w) => due(w) - 1;
+  // wave 2's date
+  setDay(lastBefore(2)); setLedger({ 1: W1 }); setFaced([]);
+  onDate('w1 ledger full, the day before wave 2\'s date: wave 1', s.day, 1);
+  setDay(due(2)); setLedger({}); setFaced([]);
+  onDate('wave 2\'s date, no kills: wave 2', s.day, 2);
+  setDay(due(2)); setLedger({}); setFaced(['bulldozer', 'hushwolf', 'gallowdeer', 'mirrormoth']);
+  onDate('engagements move no date (4 faced, 0 kills, wave 2\'s date): wave 2', s.day, 2);
   setDay(7); setLedger({ 1: W1 }); setFaced([]);
-  check('w2 day floor (day 7, ledger full) stays locked', Game.unlockedWave() < 2, 'uw=' + Game.unlockedWave());
-  // w2: bar is 5, not 4
-  setDay(10); setLedger({ 1: W1.slice(0, 4) }); setFaced([]);
-  check('w2 needs 5 points (4 is not enough)', Game.unlockedWave() < 2, 'uw=' + Game.unlockedWave());
-
-  // w3: ledger lane — 5 w2 points, day 30
-  setDay(30); setLedger({ 2: W2 }); setFaced([]);
-  check('w3 ledger lane (5 w2 kills, day 30) unlocks', Game.unlockedWave() >= 3, 'uw=' + Game.unlockedWave());
-  // w3: engagements score nothing
-  setDay(30); setLedger({}); setFaced(W2);
-  check('w3 engagement-only (5 faced, 0 kills) stays locked', Game.unlockedWave() < 3, 'uw=' + Game.unlockedWave());
-  // w3: day floor holds
-  setDay(24); setLedger({ 2: W2 }); setFaced([]);
-  check('w3 day floor (day 24, ledger full) stays locked', Game.unlockedWave() < 3, 'uw=' + Game.unlockedWave());
-  // w3: bar is 4, not 3 (calibrated 5->4, 2026-10-11)
-  setDay(30); setLedger({ 2: W2.slice(0, 3) }); setFaced([]);
-  check('w3 needs 4 points (3 is not enough)', Game.unlockedWave() < 3, 'uw=' + Game.unlockedWave());
-
-  // w4: STANDING lane (2026-10-13, Steve: flexible route — the old two-rung
-  // kill+scale gate is replaced by village Standing >= 100). 4 w3 points =
-  // 100 standing -> wave 4 at ANY rank: the war path needs no links.
-  // (audit 2026-10-14: the standing rungs now also need the wave-3 rung —
-  // 5 w2 points past the day floor — so W2 is credited too.)
-  setDay(60); setLedger({ 2: W2, 3: W3 }); setFaced([]); setRank('regional');
-  stripReadiness(Game);
-  check('standing 100 does not promote an unready village', Game.unlockedWave() === 3);
+  onDate('day 7, ledger full: wave 1', s.day, 1);
+  setDay(due(2)); setLedger({ 1: W1.slice(0, 4) }); setFaced([]);
+  onDate('4 w1 points on wave 2\'s date: wave 2 (the bar gates no wave)', s.day, 2);
+  // wave 3's date
+  setDay(lastBefore(3)); setLedger({ 2: W2 }); setFaced([]);
+  onDate('w2 ledger full, the day before wave 3\'s date: wave 2', s.day, 2);
+  setDay(due(3)); setLedger({}); setFaced(W2);
+  onDate('wave 3\'s date, 5 faced and 0 kills: wave 3', s.day, 3);
+  setDay(due(3)); setLedger({ 2: W2.slice(0, 3) }); setFaced([]);
+  onDate('3 w2 points on wave 3\'s date: wave 3', s.day, 3);
+  // wave 4's date: Standing gates nothing
+  setDay(lastBefore(4)); setLedger({ 2: W2, 3: W3 }); setFaced([]); setRank('regional');
+  prepareReadiness(Game, 5);
   check('prepared live village meets wave-5 capability bars', prepareReadiness(Game, 5).ready);
-  check('w4 standing lane (4 w3 kills = 100) unlocks', Game.unlockedWave() >= 4, 'uw=' + Game.unlockedWave());
-  // w4: engagements score nothing (unchanged)
-  setDay(60); setLedger({}); setFaced(['redactor', 'gavel', 'spool']); setRank('regional');
-  check('w4 engagement-only (3 faced + regional) stays locked', Game.unlockedWave() < 4, 'uw=' + Game.unlockedWave());
-  // w4: no rank floor anymore — war path at village rank unlocks via standing
-  setDay(60); setLedger({ 2: W2, 3: W3 }); setFaced([]); setRank('village');
-  check('w4 war path (ledger full, village rank) unlocks via standing', Game.unlockedWave() >= 4, 'uw=' + Game.unlockedWave());
-
-  // w5: STANDING lane — 200 standing AND wave-4 faced. 3 w4 kills = 75 < 200.
-  setDay(90); setLedger({ 2: W2, 4: W4 }); setFaced([]); setRank('national');
-  check('w5 needs 200 standing (3 w4 kills = 75) stays locked', Game.unlockedWave() < 5, 'uw=' + Game.unlockedWave());
-  // w5: 200 standing via war (8 w3 pts, 2/type cap) + wave-4 faced -> unlocks
-  setDay(90); setLedger({ 2: W2, 3: W3.concat(W3) }); setFaced(['congregation']); setRank('village');
-  check('w5 standing lane (200 + w4 faced) unlocks', Game.unlockedWave() >= 5, 'uw=' + Game.unlockedWave());
-  // w5: 200 standing but wave-4 never faced -> stays locked
-  setDay(90); setLedger({ 2: W2, 3: W3.concat(W3) }); setFaced([]); setRank('national');
-  check('w5 without wave-4 faced stays locked', Game.unlockedWave() < 5, 'uw=' + Game.unlockedWave());
-  // w5: engagements score nothing (unchanged)
-  setDay(90); setLedger({}); setFaced(['congregation', 'strike']); setRank('national');
-  check('w5 engagement-only (2 faced + national) stays locked', Game.unlockedWave() < 5, 'uw=' + Game.unlockedWave());
+  onDate('standing 100 and ready, the day before wave 4\'s date: wave 3', s.day, 3);
+  setDay(due(4)); setLedger({}); setFaced([]); setRank('village');
+  stripReadiness(Game);
+  onDate('wave 4\'s date, standing 0, unready, village rank: wave 4', s.day, 4);
+  setDay(due(4)); setLedger({}); setFaced(['redactor', 'gavel', 'spool']); setRank('regional');
+  onDate('wave 4\'s date, engagements only: wave 4', s.day, 4);
+  // wave 5's date
+  setDay(lastBefore(5)); setLedger({ 2: W2, 3: W3.concat(W3) }); setFaced(['congregation']); setRank('national');
+  prepareReadiness(Game, 5);
+  onDate('200 standing, wave 4 faced and ready, the day before wave 5\'s date: wave 4', s.day, 4);
+  setDay(due(5)); setLedger({}); setFaced([]); setRank('village');
+  stripReadiness(Game);
+  onDate('wave 5\'s date, standing 0 and wave 4 never faced: wave 5', s.day, 5);
+  setDay(due(5)); setLedger({}); setFaced(['congregation', 'strike']); setRank('national');
+  onDate('wave 5\'s date, engagements only: wave 5', s.day, 5);
   setRank('village');
   if (realScaleRank) Game.scaleRank = realScaleRank;
 

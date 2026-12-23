@@ -44,10 +44,25 @@ function freshGame() {
   Game.depart();
   return Game.state.village;
 }
+// RAIDS HAVE A KNOWN SOURCE (5fa1f80259, Steve 2026-12-17: "raids arent
+// random, they are a known onsequence of an enemy village getting more and
+// more powerr without being cheked"): havenRaidTick no longer rolls a raid
+// from whatever stands nearby; it launches only the den whose resolve has
+// climbed its warnings to the top (raidSources.js denRaidLaunch). A ripe raid
+// is now a hushwolf den by Haven (a head claiming its ground, four of its
+// brood) whose warnings have run and whose raid is due.
 function ripeRaid(v) {
   v.pantry = []; Game.stockPantry(90000, 'Bait');
   v.lastRaidDay = -99;
-  for (let k = 0; k < 5; k++) Game.spawnWorldMonster({ id: 'hushwolf' }, 0, k, {});
+  const day = Game.state.scholar.day || 1;
+  const wolves = [];
+  for (let k = 0; k < 5; k++) wolves.push(Game.spawnWorldMonster({ id: 'hushwolf' }, 0, k, {}));
+  const head = wolves[0];
+  head.claimsGround = { key: 'test-den', x: 0, y: 0, day };
+  for (const m of wolves.slice(1)) m.broodOf = 'claim:test-den';
+  const R0 = Game.raidState();
+  R0.dens['claim:test-den'] = { intent: 1.2, stage: 2, stageDay: day - 3, lastRaid: -999, since: day, launch: true };
+  return wolves;
 }
 
 (async () => {
@@ -55,7 +70,8 @@ await Game.init();
 
 console.log('== raid raises an aid crisis ==');
 let v = freshGame();
-ripeRaid(v);
+const wolves = ripeRaid(v);
+const kcalStocked = Game.pantryKcalLive(v);
 // weaken defenders so at least one raider goes unmet: mark most villagers away
 const me = Game.state.scholar.villagerId;
 v.away = v.away || {};
@@ -69,16 +85,24 @@ ok(!!crisis, 'raid raised an aid crisis');
 ok(crisis && crisis.raiders === true, 'crisis flagged as raid-raised');
 ok(said.some(s => /Four ways to call/i.test(s)), 'the four call options are said aloud');
 
-console.log('== unmet raiders linger ==');
+// A DEN'S RAIDER GOES HOME (5fa1f80259): nobody met it, so it eats its fill
+// of the stores that night and goes back to its den after the night. The
+// den, not the treeline, is the standing threat (hunt it, or check it).
+console.log('== unmet raiders eat their fill once, then go home to the den ==');
+const kcalRaid = Game.pantryKcalLive(v);
+ok(kcalRaid < kcalStocked, 'unmet raiders eat from the real pantry on the raid night', `${Math.round(kcalStocked)} → ${Math.round(kcalRaid)}`);
+const standing = wolves.filter(m => m && (m.hp || 0) > 0 && Game.worldMonsters().includes(m));
+ok(standing.length > 0 && standing.every(m => m.raidHome && m.tx === m.raidHome.x && m.ty === m.raidHome.y && !m.lingering),
+  'every raider still standing is back on its den ground, not lingering at Haven',
+  JSON.stringify(standing.map(m => ({ t: [m.tx, m.ty], home: m.raidHome, lingering: !!m.lingering }))));
+ok(said.some(s => /go back to its den/i.test(s)), 'going home is narrated');
 const lingerers = (Game.worldMonsters ? Game.worldMonsters() : []).filter(m => m.lingering);
-ok(lingerers.length > 0, 'unmet raiders linger at the treeline (not instant pillage)', lingerers.length + ' lingering');
-ok(said.some(s => /treeline/i.test(s)), 'lingering is narrated');
 
-console.log('== nightly gorge ==');
+console.log('== no nightly gorge once they are home ==');
 const kcalBefore = Game.pantryKcalLive(v);
 Game.havenGrowthDaily();
 const kcalAfter = Game.pantryKcalLive(v);
-ok(kcalAfter < kcalBefore, 'lingering raiders gorge nightly from the real pantry', `${Math.round(kcalBefore)} → ${Math.round(kcalAfter)}`);
+ok(kcalAfter === kcalBefore, 'raiders gone home do not gorge the pantry again the next night', `${Math.round(kcalBefore)} → ${Math.round(kcalAfter)}`);
 
 console.log('== crisis resolves when cleared ==');
 // drive off the lingerers (kill them)

@@ -5,9 +5,11 @@
 // Verifies the measurement is honest:
 //   1. Standing math on scripted inputs: war/diplomacy/plenty weights on a
 //      fresh Game (pure helper path, no sim involved).
-//   2. The T5 gate logic: standing >= 200 WITHOUT wave-4 faced -> wave 4
-//      (not 5); standing >= 200 WITH wave-4 faced (recordDeedFight, the
-//      engine's own feed) -> wave 5; standing < 100 -> below wave 4.
+//   2. THE EXAM CALENDAR (1ade0a9617, Steve 2026-12-18 "Calendar, early
+//      call": "Waves come by date on the 30-day seasons the ladder already
+//      uses."): the T4/T5 Standing gate is retired. Every case the old gate
+//      held or released now sits on its calendar date: standing, readiness
+//      and wave-4 faced move no wave; wave 5 airs on its date with none.
 //   3. waveEngaged(4) reads the deed feed (wavesFaced), not the kill
 //      ledger — a wave-4 kill counts faced; facing without killing counts
 //      too (fleeing counts).
@@ -47,7 +49,8 @@ async function liveGate() {
   Game.debugRegion = 'na_eastern_woodlands';
   K.newRun(Game);
   const cfg = Game.standingCfg();
-  ok('cfg t4=100 t5=200', cfg.t4 === 100 && cfg.t5 === 200);
+  ok('the Standing gate thresholds are retired (cfg has no t4/t5)', cfg.t4 === undefined && cfg.t5 === undefined);
+  const due = (w) => Game.waveCalendarDay(w);
   ok('cfg weights 25/34/20', cfg.warPerKill === 25 && cfg.diplomacyPerLink === 34 && cfg.plentyPerFeast === 20);
   let s = Game.villageStanding();
   ok('fresh game standing 0', s.total === 0);
@@ -64,14 +67,18 @@ async function liveGate() {
   stripReadiness(Game);
   ok('plenty alone does not promote an unready village', Game.unlockedWave() === 3);
   ok('live village meets wave-5 readiness bars', prepareReadiness(Game, 5).ready);
-  ok('ready bread-only village is held below wave 5', Game.unlockedWave() === 4);
+  ok('a ready village with 200 standing is on the calendar: wave 3 on day 30', Game.unlockedWave() === 3 && due(4) > 30);
 
   // wave-4 faced via the engine's own feed (fleeing counts — no kill needed)
   Game.recordDeedFight('congregation');
   ok('w4 faced reads the deed feed', Game.waveEngaged(4) >= 1);
-  ok('facing wave 4 does not bypass the plenty cap', Game.unlockedWave() === 4);
+  ok('facing wave 4 moves no date', Game.unlockedWave() === 3);
   for (const id of ['redactor', 'gavel', 'focus_group', 'spool']) Game.recordWaveKill(id);
-  ok('non-bread standing plus readiness and w4 faced releases wave 5', Game.unlockedWave() === 5);
+  ok('war standing plus readiness and w4 faced moves no date: still wave 3', Game.unlockedWave() === 3);
+  Game.state.scholar.day = due(4);
+  ok('wave 4 airs on its date', Game.unlockedWave() === 4);
+  Game.state.scholar.day = due(5) - 1;
+  ok('the day before wave 5\'s date: still wave 4, whatever the standing', Game.unlockedWave() === 4);
 
   // a wave-4 kill also registers faced (single path integrity)
   const G2 = Game;
@@ -81,12 +88,17 @@ async function liveGate() {
   G2.state.feastLog = [];
   for (let i = 0; i < 10; i++) G2.state.feastLog.push({ quality: 1, day: 10 + i });
   for (const id of ['redactor', 'gavel', 'focus_group', 'spool']) G2.recordWaveKill(id);
-  ok('G2 qualifying standing and readiness, no faced -> still wave 4', G2.unlockedWave() === 4);
+  ok('G2 qualifying standing and readiness, no faced -> the calendar\'s wave 3', G2.unlockedWave() === 3);
   G2.scoreLedgerKill('congregation');
-  ok('ledger points alone do not invent a faced deed', G2.waveEngaged(4) === 0 && G2.unlockedWave() === 4);
+  ok('ledger points alone do not invent a faced deed', G2.waveEngaged(4) === 0 && G2.unlockedWave() === 3);
   // progression.js wraps the real kill recorder to feed the faced deed.
   G2.recordWaveKill('congregation', G2.villagerId);
-  ok('actual kill recorder also records facing and releases wave 5', G2.waveEngaged(4) >= 1 && G2.unlockedWave() === 5);
+  ok('actual kill recorder also records facing, and moves no date', G2.waveEngaged(4) >= 1 && G2.unlockedWave() === 3);
+  // wave 5 on its date with no standing, no readiness and nothing faced
+  K.newRun(G2);
+  stripReadiness(G2);
+  G2.state.scholar.day = G2.waveCalendarDay(5);
+  ok('wave 5 airs on its date with standing 0 and nothing faced', G2.villageStanding().total === 0 && (G2.waveEngaged(4) | 0) === 0 && G2.unlockedWave() === 5);
 
   // below T4 the gate holds
   const G3 = Game;
@@ -96,7 +108,7 @@ async function liveGate() {
   for (const id of ['redactor', 'gavel', 'focus_group']) G3.recordWaveKill(id);
   s = G3.villageStanding();
   ok('3 w3 kills = 75 standing (below T4)', s.total === 75);
-  ok('ready village below standing 100 stays at wave 3', G3.unlockedWave() === 3);
+  ok('ready village below standing 100 is at the calendar\'s wave 3', G3.unlockedWave() === 3);
 }
 
 (async () => {

@@ -8,10 +8,10 @@
 //
 // Proves:
 //   1. waveLedgerCfg reads the calibrated bar: barsPerWave = {5,4,4,3,2}
-//   2. unlockedWave: day>=25 + 4 wave-2 points -> 3; 3 points + day>=25 -> 2
-//      (bar is the gate, unchanged shape)
-//   3. day floor still binds: 4+ wave-2 points at day 10 -> stays 2
-//   4. wave-1 bar UNCHANGED: 5 points + day>=8 -> 2; 4 points -> stays 1
+//   2. mastery (the exam calendar, 1ade0a9617): 4 wave-2 points master
+//      wave 2; 3 do not (the bar is the gate, unchanged shape)
+//   3. kills set no date: 4+ wave-2 points at day 10 -> still wave 1
+//   4. wave-1 bar UNCHANGED: 5 points master wave 1; 4 do not
 //   5. perTypeCap=2 intact: 3rd kill of one type scores 0
 //   6. counter-known kill still scores 2 (mastery bonus untouched)
 //   7. breadth preserved: 4 points needs 2+ types (2+2), one type caps at 2
@@ -51,9 +51,17 @@ function mulberry32(a) {
     cfg.barsPerWave[1] === 5 && cfg.barsPerWave[2] === 4 && cfg.barsPerWave[3] === 4 &&
     cfg.barsPerWave[4] === 3 && cfg.barsPerWave[5] === 2,
     JSON.stringify(cfg.barsPerWave));
-  ok('other levers untouched (cap 2, floors 8/25, 1pt/2pt)',
-    cfg.perTypeCap === 2 && cfg.wave2DayFloor === 8 && cfg.dayFloor === 25 &&
+  // THE EXAM CALENDAR (1ade0a9617, Steve 2026-12-18 "Calendar, early call":
+  // "Waves come by date ... A village that has mastered its wave can call the
+  // next one early"): the day floors are retired and the bar is now each
+  // wave's MASTERY bar (waveMastered: the bar met and its held places
+  // cleared). The gate checks below assert mastery where they asserted the
+  // kill clock, and the calendar where they asserted a floor.
+  ok('other levers untouched (cap 2, 1pt/2pt); the day floors retired',
+    cfg.perTypeCap === 2 && cfg.wave2DayFloor === undefined && cfg.dayFloor === undefined &&
     cfg.pointsPerKill === 1 && cfg.pointsPerCounterKill === 2);
+  const clearHeld = (w) => { for (const p of Game.heldEnsure()) if ((p.cohort | 0) === w && !p.cleared) p.cleared = { day: s.day, by: null, how: 'test', who: null }; };
+  const mastered = (w) => { clearHeld(w); return !!Game.waveMastered(w).ok; };
 
   // helper: score n kills of distinct wave-2 types
   const w2types = () => Game.data.monsters.filter(m => (m.wave || 1) === 2).map(m => m.id);
@@ -69,24 +77,24 @@ function mulberry32(a) {
   Game.scoreLedgerKill(types[0]); Game.scoreLedgerKill(types[0]); // 2 pts, one type
   Game.scoreLedgerKill(types[1]); Game.scoreLedgerKill(types[1]); // 2 pts, second type
   ok('4 w2 points = 4 ledger points', Game.waveLedgerPoints(2) === 4, String(Game.waveLedgerPoints(2)));
-  ok('4 w2 pts + day 30 -> unlockedWave 3', Game.unlockedWave() === 3, String(Game.unlockedWave()));
+  ok('4 w2 pts -> wave 2 mastered (the bar is 4)', mastered(2), JSON.stringify(Game.waveMastered(2)));
   resetLedger(); setDay(30); fillW1();
   Game.scoreLedgerKill(types[0]); Game.scoreLedgerKill(types[0]);
   Game.scoreLedgerKill(types[1]); // 3 pts
-  ok('3 w2 pts + day 30 -> stays wave 2', Game.unlockedWave() === 2, String(Game.unlockedWave()));
+  ok('3 w2 pts -> wave 2 not mastered', !mastered(2), JSON.stringify(Game.waveMastered(2)));
 
-  // 3. day floor still binds
-  resetLedger(); setDay(10); fillW1();
+  // 3. kills set no date: before wave 2's date it is still wave 1
+  resetLedger(); setDay(10); fillW1(); Game.state.waveCalendar = { arrived: {}, called: {}, calls: [], callSaid: {} };
   Game.scoreLedgerKill(types[0]); Game.scoreLedgerKill(types[0]);
   Game.scoreLedgerKill(types[1]); Game.scoreLedgerKill(types[1]);
-  ok('4 w2 pts at day 10 -> stays wave 2 (floor binds)', Game.unlockedWave() === 2, String(Game.unlockedWave()));
+  ok('4 w2 pts at day 10 -> still wave 1 (the calendar binds)', Game.unlockedWave() === 1 && 10 < Game.waveCalendarDay(2), String(Game.unlockedWave()));
 
   // 4. wave-1 bar unchanged (5)
   resetLedger(); setDay(30);
   for (let i = 0; i < 4; i++) Game.scoreLedgerKill(w1types[i % w1types.length]);
-  ok('4 w1 pts + day 30 -> stays wave 1', Game.unlockedWave() === 1, String(Game.unlockedWave()));
+  ok('4 w1 pts -> wave 1 not mastered', !mastered(1), JSON.stringify(Game.waveMastered(1)));
   Game.scoreLedgerKill(w1types[4 % w1types.length]);
-  ok('5 w1 pts + day 30 -> wave 2', Game.unlockedWave() === 2, String(Game.unlockedWave()));
+  ok('5 w1 pts -> wave 1 mastered', mastered(1), JSON.stringify(Game.waveMastered(1)));
 
   // 5. perTypeCap=2 intact: 3rd kill of one type scores 0
   resetLedger();
@@ -110,7 +118,7 @@ function mulberry32(a) {
   for (let i = 0; i < 5; i++) Game.scoreLedgerKill(w1types[i % w1types.length]);
   for (let i = 0; i < 6; i++) Game.scoreLedgerKill(types[3]);
   ok('one type caps at 2 points', Game.waveLedgerPoints(2) === 2, String(Game.waveLedgerPoints(2)));
-  ok('one type alone cannot unlock wave 3', Game.unlockedWave() === 2, String(Game.unlockedWave()));
+  ok('one type alone cannot master wave 2', !mastered(2), JSON.stringify(Game.waveMastered(2)));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

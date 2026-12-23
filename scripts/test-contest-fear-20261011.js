@@ -15,15 +15,8 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const H = require('./sim-harness.js');
 
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 const ROOT = path.resolve(__dirname, '..');
 const SEED = parseInt(process.env.SEED || '424242', 10);
 let pass = 0, fail = 0;
@@ -32,17 +25,10 @@ function ok(cond, name) {
 }
 
 (async () => {
-  Math.random = mulberry32(SEED);
-  global.fetch = (f) => Promise.resolve({
-    json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')))
-  });
-  const order = Buffer.from([...require('fs').readFileSync(require('path').join(ROOT, 'index.html'), 'utf8').matchAll(/src\/js\/[^"']*?\.js/g)].map(m => m[0]).slice(0, 80).join('\n') + '\n')
-    .toString().split('\n')
-    .filter(s => s && !/app\.js|sprites\.js|tile-scenes\.js|move-anim\.js|drama\.js/.test(s));
-  global.window = global;
-  for (const f of order) { try { eval(fs.readFileSync(path.join(ROOT, f), 'utf8')); } catch (e) { console.log('LOAD FAIL', f, e.message); process.exit(1); } }
-  delete global.window;
-  const Game = globalThis.Scattering.Game;
+  // SHARED HARNESS (triage 2026-12-23): the old hand loader read only the
+  // first 80 scripts of index.html with its own rng stub; the game loads
+  // ~100 now. sim-harness seeds Math.random before eval and loads them all.
+  const { Game } = await H.loadGame({ seed: SEED });
   const said = [];
   Game.say = function () {}; Game.audioEvent = function () {};
   Game.sysSay = (t) => { said.push(String(t)); };
@@ -50,13 +36,17 @@ function ok(cond, name) {
   Game.genRoster('Columbus, Ohio');
   Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
   Game.depart();
-  Game.state.scholar.day = 20;
+  // THE EXAM CALENDAR (1ade0a9617, Steve 2026-12-18 "Calendar, early call"):
+  // day 20 is wave 2 now (wave 2 airs on its date, day 12). F1 measures the
+  // wave-1 pool, so it stands on the last day of wave 1.
+  Game.state.scholar.day = Game.waveCalendarDay(2) - 1;
 
   // --- F1: blood weight — 400 picks at wave 1, blood share ~18% (was ~5%).
-  ok(Game.unlockedWave() <= 1, 'F1: at wave 1 (got ' + Game.unlockedWave() + ')');
+  ok(Game.unlockedWave() === 1, 'F1: at wave 1 (got ' + Game.unlockedWave() + ')');
   let blood = 0; const N = 400;
   for (let i = 0; i < N; i++) { try { if (Game.pickContest().cat === 'blood') blood++; } catch (e) {} }
   const share = blood / N;
+  console.log(`F1 blood share ${(share * 100).toFixed(1)}% of ${N} picks at wave 1 (seed ${SEED})`);
   ok(share > 0.10 && share < 0.28, `F1: blood share ~18% (got ${(share * 100).toFixed(1)}%, n=${N})`);
 
   // --- F2: high-risk phase damage x1.5, said aloud once.

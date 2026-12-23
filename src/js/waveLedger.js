@@ -200,7 +200,8 @@
           try { heldLeft = (this.waveMastered(wave) || {}).heldLeft | 0; } catch (e) { console.warn('[waveLedger] mastery', e && e.message); }
           try { offer = this.waveEarlyCallOffer(); } catch (e) { console.warn('[waveLedger] offer', e && e.message); }
           const gate = heldLeft > 0
-            ? `${heldLeft} of its held place${heldLeft === 1 ? '' : 's'} still stand${heldLeft === 1 ? 's' : ''}; clear ${heldLeft === 1 ? 'it' : 'them'} and the wave is mastered.`
+            ? (heldLeft === 1 ? 'One held place still stands; clear it and the wave is mastered.'
+              : `${heldLeft} of its held places still stand; clear them and the wave is mastered.`)
             : (offer && offer.ok && offer.wave === wave ? 'The wave is mastered: Haven can call the next act early.' : null);
           this.sysSay(`📺 WAVE LEDGER — wave ${wave}'s bar is full (${bar}/${bar} — kills only, not near-misses).` + (gate ? ` ${gate}` : ''));
         } else if (points >= bar / 2 && !st._ledgerAnn50[wave]) {
