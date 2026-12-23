@@ -899,9 +899,11 @@
       const x = away && away.nx, y = away && away.ny;
       if (role === 'hunt' || role === 'fish') {
         const got = this.takeGameNear(vid, x, y, role, n, r, season * body);
-        // FELT (villager-learning.js skillFelt): the take only the wire made.
-        if (got.bySnare > 0 && got.takes > 0 && this.skillFelt) {
-          try { this.skillFelt('snare_wire', `${this._learnName(vid)}'s snares held along the runs: more came home than the hunt alone would have brought.`); } catch (e) { warn('trip snare felt', e); }
+        // FELT (villager-learning.js skillFelt): only when the wire is why
+        // they did not come home empty (every take was the snare's).
+        if (got.bySnare > 0 && got.takes > 0 && got.bySnare >= got.takes && this.skillFelt) {
+          try { this.skillFelt('snare_wire', `${this._learnName(vid)}'s snares held along the runs: the hunt alone would have come home empty.`); } catch (e) { warn('trip snare felt', e); }
+
         }
 
         if (got.kcal > 0 || role === 'hunt') return Object.assign({ role, kind: role === 'fish' ? 'fish' : 'meat' }, got);
