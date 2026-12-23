@@ -50,6 +50,10 @@ function countCarcasses(Game) {
     Game.setTrap('pit_trap');
     s.day = 1;
     t.wildlife = { white_tailed_deer: 8 };
+    // The fixed roll also draws the neighbour theft (fieldStores.js,
+    // f2144e399e: p up to 0.25 near another haven), so a 0.05 catch would be
+    // stolen; this measures shyness, so theft is off for the call.
+    const restoreTheft = require('./godpath/lib').noSnareTheft(Game);
     const orig = Math.random;
     Math.random = () => randVal;
     let caught = false;
@@ -57,7 +61,7 @@ function countCarcasses(Game) {
       const before = countCarcasses(Game);
       Game.checkTraps();
       caught = countCarcasses(Game) > before;
-    } finally { Math.random = orig; }
+    } finally { Math.random = orig; restoreTheft(); }
     return caught;
   }
   check('fresh trap catches on 0.30 roll (0.30 < 0.40)', await catchWithFixedRandom(0, 0.30));

@@ -20,6 +20,9 @@ function fresh() {
   Game.genRoster('Columbus, Ohio');
   Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
   Game.depart();
+  // Snares are set in the wild only (Steve, STEVE-ANSWERS.md: "Seems like
+  // snares should be wilderness only"; f2144e399e wraps setTrap).
+  K.standWild(Game);
   const s = Game.state.scholar;
   s.health = 500; s.kcal = 2400; s.hydration = 100; s.mx = 4; s.my = 4;
   s.inventory.push({ material: 'vine', units: 8, name: 'vine' }, { material: 'stick', units: 12, name: 'stick' },

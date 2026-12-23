@@ -44,7 +44,19 @@ function wildTile(Game) {
   return null;
 }
 
+// RE-PIN (w6 2026-12-23, the player's craft by the cause tally, a54d0c14ba,
+// lead 2026-12-22 (a) from Steve 2026-12-17 "very few things dice-driven"):
+// craft() no longer reads Math.random; it holds when the recipe's tally plus
+// its odds reaches 1. Every craft in this test is the snare, so starting its
+// tally at 1 - roll before each pinned call is the old coin exactly (holds iff
+// odds >= roll), and every assertion below is unchanged.
+// Bisect: failed first at 8b82390718 (w10's merge), passed at 0836ec2392.
+let PIN_GAME = null;
 function withRoll(value, fn) {
+  if (PIN_GAME) {
+    const T0 = PIN_GAME.state.causeTally = PIN_GAME.state.causeTally || {};
+    (T0.craft = T0.craft || {})['p:snare'] = 1 - value;
+  }
   const real = Math.random;
   Math.random = () => value;
   try { return fn(); } finally { Math.random = real; }
@@ -53,6 +65,7 @@ function withRoll(value, fn) {
 (async () => {
   // One load per process; scenarios start fresh runs on the shared Game.
   const Game = await K.load({ seed: SEED });
+  PIN_GAME = Game;
   Game.debugRegion = 'na_eastern_woodlands';
   // ============ E1: hunter on-ramp ============
   {

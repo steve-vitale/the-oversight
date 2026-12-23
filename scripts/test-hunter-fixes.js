@@ -15,6 +15,17 @@ function withRoll(value, fn) {
   Math.random = () => value;
   try { return fn(); } finally { Math.random = prior; }
 }
+// RE-PIN (w6 2026-12-23, the player's craft by the cause tally, a54d0c14ba,
+// lead 2026-12-22 (a) from Steve 2026-12-17 "very few things dice-driven"):
+// craft() no longer reads Math.random; it holds when the recipe's tally plus
+// its odds reaches 1. Starting the tally at 1 - roll is the old coin exactly
+// (holds iff odds >= roll), so every assertion below is unchanged.
+// Bisect: failed first at 8b82390718 (w10's merge), passed at 0836ec2392.
+function withCraftRoll(recipeId, value, fn) {
+  const T0 = Game.state.causeTally = Game.state.causeTally || {};
+  (T0.craft = T0.craft || {})['p:' + recipeId] = 1 - value;
+  return withRoll(value, fn);
+}
 function wildTile() {
   for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
     const tile = Game.tileAt(x, y);
@@ -68,10 +79,10 @@ function lastSay() { return Game.log.slice(-1)[0] || ''; }
   const bait = () => units(s, i => i.plantId === 'blackberry');
   const random = Math.random;
   ok('prepared learned craft retains failure odds', Game.modTarget('craft.success', 0.85) < 0.999999);
-  const failed = withRoll(0.999999, () => Game.craft('deadfall'));
+  const failed = withCraftRoll('deadfall', 0.999999, () => Game.craft('deadfall'));
   ok('failed learned craft grants no deadfall', !failed && s.tools.length === 0);
   ok('failed craft consumes one complete material set', material('stick') === 2 && material('stone') === 1 && bait() === 6);
-  const made = withRoll(0.01, () => Game.craft('deadfall'));
+  const made = withCraftRoll('deadfall', 0.01, () => Game.craft('deadfall'));
   ok('deadfall with berries as bait: crafts', !!made);
   ok('success consumes one complete material set', material('stick') === 0 && material('stone') === 0 && bait() === 5);
   ok('deadfall lands in tools with authored uses', s.tools.some(t => t.recipeId === 'deadfall' && t.uses === 5));
@@ -79,7 +90,7 @@ function lastSay() { return Game.log.slice(-1)[0] || ''; }
   // snare still crafts the old way (regression)
   Game.learnRecipe('snare', 3);
   s.inventory.push({ material: 'vine', units: 2, name: 'Vine' }, { material: 'stick', units: 2, name: 'Stick' });
-  const snare = withRoll(0.01, () => Game.craft('snare'));
+  const snare = withCraftRoll('snare', 0.01, () => Game.craft('snare'));
   ok('snare still crafts normally', !!snare);
   const snareMats = Game.data.recipes.find(r => r.id === 'snare').materials;
   ok('snare consumes its authored material set', material('vine') === 2 - snareMats.vine && material('stick') === 2 - snareMats.stick);

@@ -9,29 +9,12 @@
 //   T6 HONESTY: glasswing "monster trap" (game.js ~17516) — real fight or roll?
 //   T7 HONESTY: pit-own-trap (~8976) — 50% self-fall, warned, death handled?
 // Usage: node scripts/proof-hunter-traps-20261010.js
-const fs = require('fs');
-const path = require('path');
-const ROOT = path.join(__dirname, '..');
+// Shared harness: current browser module order, seeded RNG and frozen clock
+// (was a hand-written module list that fell behind the game, w6 2026-12-23).
+const K = require('./godpath/lib');
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const SEED = parseInt(process.env.SEED || '20261010', 10);
-Math.random = mulberry32(SEED);
-global.fetch = (f) => Promise.resolve({ json: () => Promise.resolve(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))) });
-global.window = global;
-const ORDER = ['src/js/engine/state.js','src/js/engine/modifiers.js','src/js/engine/calories.js',
- 'src/js/engine/day.js','src/js/engine/forage.js','src/js/engine/combat.js',
- 'src/js/text.js', 'src/js/game.js','src/js/encounters.js','src/js/conversation.js','src/js/convo-mood.js',
- 'src/js/convoTopics.js','src/js/convo-wants.js','src/js/convo-dialogue.js','src/js/convo-beats.js',
- 'src/js/convo-scene.js','src/js/examine.js','src/js/equipment.js','src/js/journal.js','src/js/party.js',
- 'src/js/party-formal.js','src/js/truth.js','src/js/contests.js','src/js/contestEngine.js',
- 'src/js/alienPlayers.js','src/js/storage.js','src/js/perceive.js','src/js/carexplore.js',
- 'src/js/justice.js','src/js/food.js','src/js/betrayal.js','src/js/corpses.js','src/js/lifeseed.js',
- 'src/js/progression.js','src/js/ledger.js','src/js/abilityActions.js','src/js/monsterBehaviors.js',
- 'src/js/statusEffects.js','src/js/villager-agency.js','src/js/fieldFights.js',
- 'src/js/villager-objectives.js','src/js/codex-people.js','src/js/membership.js',
- 'src/js/hierarchy.js','src/js/debug-scenarios.js','src/js/build.js'];
-for (const f of ORDER) eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-delete global.window;
-const Game = globalThis.Scattering.Game;
+let Game;
 
 let pass = 0, fail = 0;
 const fails = [];
@@ -57,7 +40,7 @@ function freshGame() {
 const recipe = (id) => Game.data.recipes.find(r => r.id === id);
 
 (async () => {
-  await Game.init();
+  Game = await K.load({ seed: SEED, narration: true });
 
   console.log('== T1. USES: crafted vs wire snare ==');
   {
@@ -83,11 +66,23 @@ const recipe = (id) => Game.data.recipes.find(r => r.id === id);
     s.inventory.push({ name: 'Snare wire', itemId: 'snare_wire', kg: 0.1 });
     Game.log = [];
     Game.setTrap('snare');
+    check('wire snare at Haven: refused, wire kept (snares are set in the wild only)',
+      !(Game.playerTile().traps || []).some(x => x.recipeId === 'snare') && s.inventory.some(i => i.itemId === 'snare_wire'), '');
+    // Steve, STEVE-ANSWERS.md: "Seems like snares should be wilderness only"
+    // (f2144e399e wraps setTrap): the improvised snare goes on a wild tile.
+    K.standWild(Game);
+    Game.log = [];
+    Game.setTrap('snare');
     const t = Game.playerTile();
     const trap = (t.traps || []).find(x => x.recipeId === 'snare');
-    check('wire snare: improvised 2-use trap', trap && trap.uses === 2, `uses=${trap && trap.uses}`);
+    // a3a595aecf (Steve: "Knowledge is the pity system."): a person who knows
+    // Wire Snares (unlock make_snare) sets the wire properly, 4 uses; anyone
+    // else improvises 2. This character's knowledge decides which applies.
+    const knows = Game.hasKnowledgeUnlock('make_snare');
+    const want = knows ? 4 : 2;
+    check('wire snare: ' + want + '-use trap (' + (knows ? 'knows' : 'does not know') + ' Wire Snares)', trap && trap.uses === want, `uses=${trap && trap.uses}`);
     const log = (Game.log || []).join('\n').toLowerCase();
-    check('wire snare: the 2-use limit is said out loud', /2 uses/.test(log), Game.log.join(' | ').slice(0, 120));
+    check('wire snare: the ' + want + '-use limit is said out loud', new RegExp(want + ' uses').test(log), Game.log.join(' | ').slice(0, 120));
   }
 
   console.log('== T2. CATCH CONSUMES A USE; BREAKS AT 0 ==');

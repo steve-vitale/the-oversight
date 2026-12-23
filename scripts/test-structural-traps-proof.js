@@ -62,7 +62,21 @@ async function t1() {
     if (!!c.knowsSnare !== !!occ.knowsSnare) { bad++; }
   }
   check('generated 60 characters', n === 60, `n=${n}`);
-  check('hunting guides generated (spot check)', hunters > 0, `hunters=${hunters}`);
+  // The hunting guide is the knowsSnare:true case. A uniform pick over 78
+  // occupations puts one in 60 draws only ~78% of the time (measured 312/400
+  // sets, w6 2026-12-23), and this seed's draws hold none, so the case is
+  // drawn on purpose: the pool is the hunting guide alone for one character.
+  console.log('  info: hunting guides in the 60 = ' + hunters);
+  {
+    const pool0 = cg.occupations;
+    cg.occupations = pool0.filter(o => o.id === 'hunting_guide');
+    let hg = null;
+    try { hg = Game.genCharacter({ origin: 'Georgia, USA', usedNames, usedOccs: new Set() }); }
+    finally { cg.occupations = pool0; }
+    check('a hunting guide profile carries knowsSnare (occupation knowsSnare=true)',
+      !!(hg && hg.occupationId === 'hunting_guide' && hg.knowsSnare === true && occById.hunting_guide.knowsSnare === true),
+      hg ? 'occ=' + hg.occupationId + ' knowsSnare=' + hg.knowsSnare : 'no character');
+  }
   check('knowsSnare matches occupation on every profile', bad === 0, `mismatches=${bad}`);
 }
 

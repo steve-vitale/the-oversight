@@ -51,6 +51,10 @@ function lingeringList(Game) {
   return out;
 }
 
+// OBSERVER PURITY (w6 2026-12-23): every wrapper forwards ALL of its call's
+// arguments. startCombat(monsterId, options) lost its options through the
+// one-argument forward, which changed the played campaign (seed 7's pantry
+// parted from the unobserved run on day 13).
 function installPredation(Game) {
   const track = {
     gorgeNights: [],   // {day, events:[{key,id,wave,asked,got}], totalGorged, pantryBefore, pantryAfter}
@@ -100,7 +104,7 @@ function installPredation(Game) {
           track.sayBeats.push({ day: gday(this), text: s.slice(0, 420) });
         }
       } catch (e) { note('say', e); }
-      return origSay(msg);
+      return origSay.apply(null, arguments);
     };
   } catch (e) { note('wrapSay', e); }
 
@@ -115,7 +119,7 @@ function installPredation(Game) {
       const wasIn = inGorge;
       let pb = 0, got = 0;
       try { if (wasIn) pb = pantryKcal(this); } catch (e) {}
-      got = origRaid(v, kcal);
+      got = origRaid.apply(null, arguments);
       try {
         if (wasIn) pillageEvents.push({ asked: Math.round(kcal || 0), got: Math.round(got || 0), pantryBefore: pb });
       } catch (e) { note('raidPillage', e); }
@@ -131,7 +135,7 @@ function installPredation(Game) {
       pillageEvents = [];
       inGorge = true;
       let ret;
-      try { ret = origHGD(); } finally { inGorge = false; }
+      try { ret = origHGD.apply(null, arguments); } finally { inGorge = false; }
       try {
         if (pillageEvents.length) {
           const events = pillageEvents.map((pe, i) => {
@@ -158,7 +162,7 @@ function installPredation(Game) {
       const origAid = Game.resolveAidCrisis.bind(Game);
       Game.resolveAidCrisis = function (type) {
         try { track.aidResolutions.push({ day: gday(this), type: String(type || '') }); } catch (e) {}
-        return origAid(type);
+        return origAid.apply(null, arguments);
       };
     }
   } catch (e) { note('wrapAid', e); }
@@ -176,7 +180,7 @@ function installPredation(Game) {
                 wasLingering: lm.indexOf(mkey(m)) >= 0,
                 hpBefore: Math.round((m && m.hp) || 0) };
       } catch (e) { note('rwme-pre', e); }
-      const ret = origRWME(vid, m, opts);
+      const ret = origRWME.apply(null, arguments);
       try {
         if (rec) {
           rec.hpAfter = Math.round((m && m.hp) || 0);
@@ -213,7 +217,7 @@ function installPredation(Game) {
             wasLingering: !!found.lingering, outcome: null });
         }
       } catch (e) { note('startCombat', e); }
-      return origSC(monsterId);
+      return origSC.apply(null, arguments);
     };
   } catch (e) { note('wrapSC', e); }
 
@@ -248,7 +252,7 @@ function installPredation(Game) {
           }
         }
       } catch (e) { note('tbEnd', e); }
-      return origTbEnd(result);
+      return origTbEnd.apply(null, arguments);
     };
   } catch (e) { note('wrapTbEnd', e); }
 
@@ -258,7 +262,7 @@ function installPredation(Game) {
       const origCFH = Game.callForHelp.bind(Game);
       Game.callForHelp = function (tier, opts) {
         try { track.helpCalls.push({ day: gday(this), tier: String(tier || '') }); } catch (e) {}
-        return origCFH(tier, opts);
+        return origCFH.apply(null, arguments);
       };
     }
   } catch (e) { note('wrapCFH', e); }
@@ -277,7 +281,7 @@ function installPredation(Game) {
         track.removals.push({ day: gday(this), key: mkey(m), id: m && m.id,
           hp: Math.round((m && m.hp) || 0), wasLingering: !!(m && m.lingering) });
       } catch (e) { note('removeWorldMonster', e); }
-      return origRWM(m);
+      return origRWM.apply(null, arguments);
     };
   } catch (e) { note('wrapRWM', e); }
 

@@ -14,6 +14,7 @@
 'use strict';
 const { loadGame } = require('./sim-harness');
 const { competent, workTrapline, workTraplineSet } = require('./policies/competent');
+const { noSnareTheft } = require('./godpath/lib');
 
 const SEED = parseInt(process.env.SEED || '20261012', 10);
 let pass = 0, fail = 0;
@@ -138,9 +139,13 @@ function stripKnives(Game) {
     workTraplineSet(Game, ctx);
     ok('T5 trap set', (tile.traps || []).length === 1);
     tile.wildlife = { gray_squirrel: 50 };
+    // The pinned 0.01 would also make the neighbour theft certain
+    // (fieldStores.js, f2144e399e); T5 is the catch chain, so theft is off.
+    const restoreTheft = noSnareTheft(Game);
     const realR = Math.random; Math.random = () => 0.01; // force the catch roll
     Game.checkTraps();
     Math.random = realR;
+    restoreTheft();
     const carcass = (Game.state.scholar.inventory || []).find(i => i && i.foodState === 'carcass');
     ok('T5 dawn catch landed in pack', !!carcass, carcass && carcass.name);
     try { competent.daily(Game, ctx); } catch (e) { console.log('daily err', e.message); }

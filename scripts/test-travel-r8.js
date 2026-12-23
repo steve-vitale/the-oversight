@@ -25,60 +25,21 @@
 //        SEED=999 node scripts/test-travel-r8.js
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+// Shared harness: current browser module order, seeded RNG (seed 7 by
+// default) and frozen clock. This file evaled its own hand-written module
+// list with its own LCG, which fell behind the game (w6 2026-12-23). The old
+// BEFORE mode read pre-fix code from git HEAD; HEAD has carried the fixes
+// since 2026-10-10, so that mode proves nothing now and is retired.
+const H = require('./sim-harness');
 const ROOT = path.join(__dirname, '..');
-const BEFORE = !!process.env.BEFORE;
-function headSrc(p) {
-  execSync(`git show HEAD:${p} > /tmp/bt8-before-${p.replace(/\//g, '_')}`, { cwd: ROOT });
-  return fs.readFileSync(`/tmp/bt8-before-${p.replace(/\//g, '_')}`, 'utf8');
-}
-const gameSrc = BEFORE ? headSrc('src/js/game.js') : fs.readFileSync(path.join(ROOT, 'src/js/game.js'), 'utf8');
-const appSrc = BEFORE ? headSrc('src/js/app.js') : fs.readFileSync(path.join(ROOT, 'src/js/app.js'), 'utf8');
-console.log(BEFORE ? 'MODE: BEFORE (pre-fix HEAD code)' : 'MODE: AFTER (fixed worktree code)');
-const PAIRS = [
-  ['plants.json', 'plants'], ['biomes.json', 'biomes'], ['monsters.json', 'monsters'],
-  ['villagers.json', 'villagers'], ['abilities.json', 'abilities'], ['items.json', 'items'],
-  ['background_survivors.json', 'background_survivors'], ['cell_defs.json', 'cellDefs'],
-  ['animals.json', 'animals'], ['recipes.json', 'recipes'], ['books.json', 'books'],
-  ['relicEnhancements.json', 'relicEnhancements'], ['locations.json', 'locations'],
-  ['characterGen.json', 'characterGen'], ['synergies.json', 'synergies'],
-  ['knowledge.json', 'knowledge'], ['nameCultures.json', 'nameCultures'],
-  ['originPicker.json', 'originPicker'], ['foreignSpeech.json', 'foreignSpeech'],
-  ['lifeseeds.json', 'lifeseeds'], ['arrivalText.json', 'arrivalText'],
-  ['justiceVoice.json', 'justiceVoice'], ['alienPlayers.json', 'alienPlayers'],
-  ['regions.json', 'regions'], 
-  ['monsterBehaviors.json', 'monsterBehaviors'], ['contests.json', 'contests'],
-  ['events.json', 'events'], ['statusEffects.json', 'statusEffects'],
-];
-global.SCATTER_DATA = {};
-for (const [f, key] of PAIRS) {
-  global.SCATTER_DATA[key] = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data', f), 'utf8'));
-}
-// SEED BEFORE EVAL: modules capture Math.random at load (AGENTS.md).
-let _seed = 7;
+if (process.env.BEFORE) { console.error('BEFORE mode is retired: HEAD has carried the round-8 fixes since 2026-10-10.'); process.exit(2); }
+const BEFORE = false;
 const SEED = parseInt(process.env.SEED || '7', 10);
-function rng() { _seed = (_seed * 1103515245 + 12345) % 2147483648; return _seed / 2147483648; }
-rng.reset = (s) => { _seed = (s === undefined ? SEED : s); };
-rng.reset();
-Math.random = rng;
-global.window = global;
-const LIST = ['engine/state.js', 'engine/modifiers.js', 'engine/calories.js', 'engine/day.js',
-  'engine/forage.js', 'engine/combat.js', 'text.js', '__GAME__', 'encounters.js', 'conversation.js',
-  'convo-mood.js', 'convoTopics.js', 'convo-wants.js', 'convo-dialogue.js', 'convo-beats.js',
-  'convo-scene.js', 'examine.js', 'equipment.js', 'journal.js', 'party.js', 'party-formal.js',
-  'truth.js', 'contests.js', 'contestEngine.js', 'alienPlayers.js', 'storage.js', 'perceive.js',
-  'carexplore.js', 'justice.js', 'food.js', 'betrayal.js', 'corpses.js', 'lifeseed.js',
-  'progression.js', 'ledger.js', 'abilityActions.js', 'monsterBehaviors.js', 'statusEffects.js',
-  'villager-agency.js', 'fieldFights.js', 'villager-objectives.js', 'codex-people.js',
-  'membership.js', 'hierarchy.js', 'debug-scenarios.js', 'build.js'];
-for (const f of LIST) {
-  const src = f === '__GAME__' ? gameSrc : fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8');
-  try { eval(src); }
-  catch (e) { console.error('EVAL FAIL ' + f + ': ' + e.message); process.exit(2); }
-}
-delete global.window;
-const Game = globalThis.Scattering.Game;
-Game.data = global.SCATTER_DATA;
+const gameSrc = fs.readFileSync(path.join(ROOT, 'src/js/game.js'), 'utf8');
+const appSrc = fs.readFileSync(path.join(ROOT, 'src/js/app.js'), 'utf8');
+let Game;
+(async () => {
+({ Game } = await H.loadGame({ seed: SEED, mode: 'travel-r8', narration: true }));
 Game.checkEncounter = () => {};
 Game.checkAnimals = () => {};
 
@@ -88,7 +49,6 @@ function ok(name, cond, detail) {
   else { fail++; console.log('  FAIL ' + name + (detail ? ' — ' + detail : '')); }
 }
 function setup() {
-  rng.reset();
   Game.tbfight = null;
   Game.genRoster('Columbus, Ohio');
   Game.newGame('Columbus, Ohio', null, Game.generatedRoster[0].id);
@@ -323,3 +283,4 @@ function goWild() {
 
 console.log(`\n${pass} passed, ${fail} failed (${BEFORE ? 'BEFORE' : 'AFTER'} mode, seed ${SEED})`);
 process.exit(fail ? 1 : 0);
+})().catch(e => { console.error('HARNESS CRASH:', e); process.exit(2); });

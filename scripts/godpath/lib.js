@@ -230,8 +230,43 @@ function deedGates(Game, on = true) {
 // withDeedGates(Game): deedGates(Game, true), returning Game (wraps K.load).
 function withDeedGates(Game) { deedGates(Game, true); return Game; }
 
+// standWild(Game, test?) -> the tile. Puts the player on the nearest wild
+// tile to Haven (Game.isWildTile: not Haven, a village, a ruin, a building,
+// a street or a plaza) that passes test(tile, x, y), if given. Snares are
+// set in the wild only (Steve, docs/godpath/STEVE-ANSWERS.md: "Seems like
+// snares should be wilderness only"; fieldStores.js wraps setTrap), so a
+// trap test stands here first. Throws if the map has none.
+function standWild(Game, test) {
+  const tiles = (Game.map && Game.map.tiles) || [];
+  const hv = Game.state.village || {};
+  const hx = hv.px != null ? hv.px : 4, hy = hv.py != null ? hv.py : 4;
+  let best = null, bd = Infinity;
+  for (let y = 0; y < tiles.length; y++) for (let x = 0; x < tiles[y].length; x++) {
+    if (!Game.isWildTile(x, y)) continue;
+    const t = Game.tileAt(x, y);
+    if (test && !test(t, x, y)) continue;
+    const d = Math.abs(x - hx) + Math.abs(y - hy);
+    if (d < bd) { bd = d; best = { x, y, t }; }
+  }
+  if (!best) throw new Error('standWild: no wild tile on this map');
+  Game.map.px = best.x; Game.map.py = best.y;
+  return best.t;
+}
+
+// noSnareTheft(Game) -> restore(). A catch near a neighbour's fire can be
+// stolen (fieldStores.js, Steve: "Stealing is an event that can occur"),
+// drawn from Math.random; a test that pins Math.random low to force a catch
+// would have every catch stolen. This sets the theft chance to 0 until
+// restore() is called, for tests that measure the trap, not the theft.
+function noSnareTheft(Game) {
+  const ev = Game.data.earlyVariety = Game.data.earlyVariety || {};
+  const had = Object.prototype.hasOwnProperty.call(ev, 'snares'), old = ev.snares;
+  ev.snares = Object.assign({}, old || {}, { theftNear: 0 });
+  return () => { if (had) ev.snares = old; else delete ev.snares; };
+}
+
 module.exports = {
   ROOT, H, readJSON, readSrc, phase, reporter, load, newRun, abilityIds,
   giveAbility, openSlots, fight, captureSays, teleEvents, findConvoChoice,
-  deedGates, withDeedGates, raidDen,
+  deedGates, withDeedGates, raidDen, standWild, noSnareTheft,
 };

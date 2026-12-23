@@ -52,6 +52,14 @@ async function main() {
   };
   const packKcal = () => s.inventory.reduce((a, i) => a + ((i.edible === false ? 0 : (i.kcalEach || 0)) * (i.units || 1)), 0);
 
+  // bca3ba4f5c (region temperature, 2026-10-15, after this test) charges
+  // exposure at each day-part change: below 0 C in the open, -12 kcal
+  // shivering. A press that crosses a day-part on a freezing day pays it
+  // (seed 777: press 8, -72). H1/H2 measure the press's own 16 ticks and
+  // 60 kcal, so the forager stands out of the weather while pressing; the
+  // weather's own costs are temperature.js's to prove.
+  const shelter0 = G.shelteredFromSky;
+  G.shelteredFromSky = () => true;
   // H1/H2/H3: press until the tile is picked clean.
   let presses = 0, blocked = 0, cleanMsg = null;
   let costOk = true, msgKcalOk = true, note = '';
@@ -88,6 +96,7 @@ async function main() {
     }
     if (/worked out|nothing within reach/i.test(msg)) { cleanMsg = msg; break; }
   }
+  G.shelteredFromSky = shelter0;
   check('H1 every press advanced exactly 16 ticks', costOk && presses > 0, note || `${presses} presses, ${blocked} blocked-free`);
   check('H2 every press charged exactly 60 kcal', costOk, note || `${presses} presses, ${blocked} blocked-free`);
   check('H3 message kcal == pack kcal gained', msgKcalOk, note || `${presses} presses`);

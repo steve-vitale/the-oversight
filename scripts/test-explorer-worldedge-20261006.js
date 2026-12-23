@@ -71,11 +71,15 @@ function ok(name, cond, note) {
   try { res = Game.travelTo(7, 3); } catch (e) { threw = e; }
   ok('travelTo(7,3) does not throw', !threw, threw && threw.message);
   ok('travelTo(7,3) returns null (not adjacent)', res === null, JSON.stringify(res));
-  const t = Game.travelTargets().find(tt => tt.x === 1 && tt.y === 3);
+  // The fixture assumed (1,3) was open ground; on this seed's map a creek
+  // runs there (travelTo answers a creek blockage: "no crossing without a
+  // bridge or a swim"). The sanity check wants a real adjacent move, so it
+  // takes the first in-bounds neighbour on the home board with no blockage.
+  const t = Game.travelTargets().find(tt => tt.d === 1 && tt.x >= 0 && tt.x <= 8 && tt.y >= 0 && tt.y <= 8 && !Game.travelBlockage(tt.x, tt.y));
   ok('in-bounds target exists', !!t);
   said.length = 0;
-  Game.travelTo(1, 3);
-  ok('in-bounds travel still moves', Game.map.px === 1 && Game.map.py === 3, `at ${Game.map.px},${Game.map.py}`);
+  if (t) Game.travelTo(t.x, t.y);
+  ok('in-bounds travel still moves', !!t && Game.map.px === t.x && Game.map.py === t.y, `at ${Game.map.px},${Game.map.py} want ${t && t.x},${t && t.y}`);
   ok('arrival said something', said.some(x => /Travel 1 tile/.test(x)));
 
   console.log(`\nRESULT: ${pass} pass, ${fail} fail`);
