@@ -18049,6 +18049,19 @@
      "cmd": "scripts/test-player-craft-tally.js"
     }
    ]
+  },
+  {
+   "id": "learn-bearer-hands-unread",
+   "area": "abilities",
+   "why": "the bearer's steady hands do not count for the healer's patch, as a villager's do",
+   "file": "src/js/villager-learning.js",
+   "find": "try { return vid ? this.npcLaneTarget(vid, 'craft.success', 1) : 1; }",
+   "replace": "try { return (vid && vid !== this.villagerId) ? this.npcLaneTarget(vid, 'craft.success', 1) : 1; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-villager-learning.js"
+    }
+   ]
   }
  ]
 }

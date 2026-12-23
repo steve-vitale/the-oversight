@@ -9,7 +9,7 @@
 //   3. a villager's skill deepens by use on the player's thresholds (6 / 12, a use a day)
 //   4. a mender who knows mending mends more in Haven's day of upkeep
 //   5. a boiler who knows boiling stretches the hearth's wood
-//   6. the camp healer's steady hands close more of the hurt
+//   6. the camp healer's steady hands close more of the hurt (the bearer's too, the same rule)
 //   7. a quiet companion adds no noise on the road (party.js monsterComing)
 //   8. bench crafts: no coin, the long-run share of the old odds, practice carries
 //   9. lessons: the day's pull from side-by-side days, need, teacher level
@@ -140,6 +140,20 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
   check('control: a healer without steady hands patches +25', G.healerPatch(a) === 25);
   give(a, 'steady_hands');
   check('steady hands at level 1 patch +31 (x1.25)', G.healerPatch(a) === 31, G.healerPatch(a));
+  // The bearer as the healer, by the same rule (Steve, On parity: "when in
+  // doubt we treat them the same way"). Before agent/w10-hands the bearer
+  // patched +25 whatever their hands; nothing else read their hands there.
+  {
+    const P = G.villagerId, cs = G.state.codex.skills = G.state.codex.skills || {};
+    delete cs.steady_hands;
+    check('control: a bearer without steady hands patches +25', G.healerPatch(P) === 25, G.healerPatch(P));
+    cs.steady_hands = { level: 1 };
+    check('a bearer with steady hands at level 1 patches +31, as a villager does', G.healerPatch(P) === 31 && G.healerPatch(P) === G.healerPatch(a), G.healerPatch(P));
+    cs.steady_hands = { level: 2 };
+    give(a, 'steady_hands', 2);
+    check('level 2: +39 (x1.25 squared), bearer and villager alike', G.healerPatch(P) === 39 && G.healerPatch(a) === 39, G.healerPatch(P) + ' / ' + G.healerPatch(a));
+    delete cs.steady_hands;
+  }
 
   // 7. a quiet companion on the road
   {
