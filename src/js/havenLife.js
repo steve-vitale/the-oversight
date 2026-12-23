@@ -897,7 +897,7 @@
       try { if (!gathers) gathers = G.havenGatherings(); } catch (e) { warn('gatherings', e); gathers = []; }
       const d = day(), wk = Math.floor(d / 7);
       let links = [];
-      try { links = G.villageLinks ? G.villageLinks('haven') : []; } catch (e) { warn('links', e); }
+      try { links = (G.villageLinks ? G.villageLinks('haven') : []) || []; } catch (e) { warn('links', e); }
       const otherOf = l => (l.subordinate === 'haven' ? l.primary : (l.subordinate || (G._linkOther ? G._linkOther(l, 'haven') : null)));
       const linkById = {};
       for (const l of links) linkById[l.id] = l;
