@@ -302,7 +302,7 @@ sec('6. refusals aloud and fast');
   const r = Game.callForHelp('cry', { abilityId: 'war_cry' });
   Game.state.scholar.abilities.push({ id: 'war_cry', name: 'War Cry', desc: 'x', level: 1, xp: 0 });
   const r2 = Game.callForHelp('cry', { abilityId: 'war_cry' });
-  ok('low standing: refused aloud, number named', r2 === 'refused' && /trust 20/.test(joinedSaid()) && /stay home/.test(joinedSaid()));
+  ok('low standing: refused aloud, the standing said as a word and never a number', r2 === 'refused' && joinedSaid().includes('trust between us is ' + Game.trustWord(20) + ',') && !/trust[^.]*\d/i.test(joinedSaid()) && /stay home/.test(joinedSaid()));
   ok('no party marches on refusal', Game.state.pendingHelp.length === 0);
 }
 {

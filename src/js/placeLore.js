@@ -19,7 +19,7 @@
 //   - placeLoreWhoList(vids) -> the listeners as one phrase inside a line ('Ann and a man, maybe 60s,'), '' for none; a description's closing comma is never doubled
 //   - placeLoreVillagerHaul(vid, away, kcal) / placeLoreVillagerHunt(vid, at, kcal, aid): a forager or hunter who came home tells where they worked (game.js)
 //   - placeLoreTalk(vid) -> {heard, told}: a held conversation trades best ground both ways (conversation.js)
-//   - placeLoreToldTonight() -> [{x, y, act, gave, ground, story, to:[vid]}]: what you told the fire tonight (gave = what you got; story = the yield they hear, scaled by the ground you left)
+//   - placeLoreToldTonight() -> [{x, y, act, gave, got, units, gotText, ground, story, to:[vid]}]: what you told the fire tonight (gave = the kcal you got; got/gotText = what you got there today, food of unknown kcal and finds included; story = the yield they hear, scaled by the ground you left)
 // rules:
 //   - learned_not_given: placeYield reads only state.placeGains. bountyFor, tile stock, wildlife and loot tables are never read (Steve: "Risk is learned, not given"; the same rule for reward).
 //   - hauls_are_measured: an account is what actually came into the pack (inventory diff), or water drunk or bottled, around the real verb (cellInteract, huntAnimal, fish, searchRoom, fillWater, gatherFallen, pruneBranches, cutTree, clearBrush). No verb outcome is predicted.
@@ -282,7 +282,19 @@
         let terrain = null;
         try { const t = G.tileAt && G.tileAt(x, y); terrain = (t && t.type) || null; } catch (e) { console.warn('[placeLore] terrain', e); }
         for (const vid of present) G.vbrainNotePlace(vid, x, y, { secondhand: true, toldBy: G.villagerId, terrain, forage: story });
-        told.push({ x, y, act: a.act, gave: kcal, ground: a.ground || null, story, to: present.slice() });
+        // What you say you got there today: food whose calories you cannot
+        // know yet (nuts in the shell, an unsorted bag) and what the place
+        // gave by another act (a book from a ruin) count. "It gave nothing"
+        // is only for nothing (blind play 2026-12-23: "gave nothing" over 115
+        // handfuls of Brazil nuts, and over the ruin that gave a book).
+        const got = {};
+        for (const b of list) {
+          if (b.who !== 'you' || b.day !== day() || b.empty || !['forage', 'hunt', 'fish', 'salvage', 'material'].includes(b.act)) continue;
+          for (const [n, u] of Object.entries(b.items || {})) got[n] = (got[n] || 0) + (u || 0);
+        }
+        const units = a.empty ? 0 : (a.units || 0);
+        const gotText = itemsText(got) || (units > 0 ? `${units} handfuls` : '');
+        told.push({ x, y, act: a.act, gave: kcal, got, units, gotText, ground: a.ground || null, story, to: present.slice() });
       }
     }
     return told;

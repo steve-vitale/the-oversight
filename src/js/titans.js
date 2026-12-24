@@ -16,6 +16,8 @@
 //     council, call, and commit buttons in the camp self bar (app.js)
 //   - titanOutfit(villageId, itemIds[]) -> real gear transfer; real effectiveness
 //   - titanMusterState(titanId) / titanMusterReady(titanId)
+//   - titanTargetFell(f, ids) -> is what the fight was for at 0 health, not fled, nothing more coming
+//   - titanFellNote(result, f, ids, snap) / titanFellSaid(snap, title) -> a foe dead when the bearer's death loses the fight counts as fallen, at the price of the bearer
 //   - titanFightRefusal(mid) -> null | {gate:'campaign'|'muster', why}: would startCombat refuse this titan now (no side effects; the startCombat wrap decides by it, the place scene reads it)
 //   - titanCallReadiness(titanId) -> the faithful sum-readiness
 //     projection: who the call would bring if sounded now
@@ -240,6 +242,10 @@
     } catch (e) {}
     return null;
   }
+  // A climax fell: the show says what is left on the road to the Network (overtime.js networkKeyLine).
+  function titanRoadSaid() {
+    try { var keyLine = Game.networkKeyLine ? Game.networkKeyLine() : null; if (keyLine) Game.sysSay(keyLine); } catch (e) { console.warn('titan key line', e); }
+  }
   function titanReconcileFieldSlain(day) {
     var st = titanState();
     var defs = titanDefs();
@@ -268,6 +274,7 @@
       Game.say(line);
       try { if (Game.ledgerAdd) Game.ledgerAdd('titan', 'slew:' + tid); } catch (e) {}
       try { if (Game.recordMoment) Game.recordMoment(def.title + ' slain in the field.'); } catch (e) {}
+      titanRoadSaid();
       titanRecordOutcome(tid, 'slain-field', { killer: killerId || null });
     });
   }
@@ -1707,7 +1714,7 @@
       var pot = (muster.campStores || 0) + foraged + garden;
       var potEach = pot / blades.length;
       var v = Game.state.village || {};
-      var restocked = [], hungry = 0, fedAll = 0, leave = [];
+      var restocked = [], hungry = 0, fedAll = 0, leave = [], mended = 0;
       blades.forEach(function (b) {
         var ate = Math.min(need, potEach);
         pot -= ate;
@@ -1723,7 +1730,20 @@
         }
         fedAll += ate;
         if (b.kind === 'haven') { try { var n = Game.npcNeeds ? Game.npcNeeds(b.vid) : null; if (n) n.hunger = ate >= need ? Math.max(0, (n.hunger || 0) - 25) : Math.min(100, (n.hunger || 0) + Math.round(25 * (1 - ate / need))); } catch (e) { console.warn('[titans] camp needs', e && e.message); } }
-        if (ate >= need * (C.fedShare || 0.8)) { b.rec.campHungry = 0; return; }
+        if (ate >= need * (C.fedShare || 0.8)) {
+          b.rec.campHungry = 0;
+          // A fed night in camp mends an allied blade as it mends anyone at
+          // Haven (game.js: +3 a day when nobody starves). Haven's own already
+          // mended; an ally's wounds were for life, so waiting between two
+          // fights of a march only cost food (w14 2026-12-23).
+          if (b.kind === 'ally' && (b.rec.hp == null ? 100 : b.rec.hp) < 100) {
+            b.rec.hp = Math.min(100, b.rec.hp + (C.restHp || 0));
+            var theirs = Game._otherVillage ? Game._otherVillage(b.villageId) : null;
+            ((theirs && theirs.roster) || []).forEach(function (r) { if (r && r.id === b.vid) r.health = b.rec.hp; });
+            mended++;
+          }
+          return;
+        }
         hungry++;
         b.rec.campHungry = (b.rec.campHungry || 0) + 1;
         var hurt = Math.round((C.hungerHp || 0) * (1 - ate / need));
@@ -1738,6 +1758,7 @@
       muster.lastCamp = { day: day, blades: blades.length, foraged: foraged, garden: garden, packed: packed, packs: Math.round(packs), restocked: restocked.length, hungry: hungry, share: Math.round(fedAll / (blades.length * need) * 100) / 100, land: Math.round(land * 100) / 100 };
       if (packed > 0) Game.say('🎒 The camp against ' + title + ' fills: they come geared up, with ' + packed.toLocaleString() + ' kcal packed from home.');
       if (garden > 0) Game.say('🌿 The Living Garden feeds the camp — ' + garden.toLocaleString() + ' kcal from the harvest. The coalition marches because you feed it.');
+      if (mended) Game.say('🩹 The camp against ' + title + ' eats and sleeps. ' + mended + (mended === 1 ? ' wounded blade mends' : ' wounded blades mend') + ' a little.');
       if (restocked.length) Game.say('🏠 ' + restocked.join(', ') + (restocked.length === 1 ? ' went' : ' went') + ' home to restock and came back with a full pack.');
       if (leave.length) titanCampDesert(titanId, muster, leave, day);
       else if (hungry) Game.say('🍲 The camp against ' + title + ' ate short today: ' + hungry + ' of ' + blades.length + ' went hungry, with nothing left at home to spare. The land nearby is ' + (land < 0.6 ? 'picked over' : 'thinning') + '.');
@@ -2006,7 +2027,7 @@
       var endWrapped = function (result) {
         var snap = null;
         try {
-          var tf = Game.state.titans._fight;
+          var tf = (Game.state.titans || {})._fight; // no titan state yet: an ordinary fight
           if (tf && this.tbfight && this.tbfight.fighters && !(this.tableTrialFight && this.tableTrialFight())) {
             snap = {
               titan: tf.titan,
@@ -2015,15 +2036,17 @@
                 // injected ally fighters carry their id as villagerId (titanInjectAllies), not vid
                 .map(function (f) { return { key: f.key, name: f.name, villageId: f.villageId, vid: f.vid || f.villagerId, alive: !!f.alive }; })
             };
+            var tdef = titanDefs()[tf.titan];
+            if (tdef) Game.titanFellNote(result, this.tbfight, [tdef.monster], snap);
           }
-        } catch (e) {}
+        } catch (e) { console.warn('[titans] fight snapshot', e); }
         var r = origEnd.apply(this, arguments);
         try {
           if (snap) {
             Game.state.titans._fight = null;
             titanResolveFight(snap);
           }
-        } catch (e) {}
+        } catch (e) { console.warn('[titans] fight resolve', e); }
         return r;
       };
       endWrapped.__titanWrapped = true;
@@ -2140,6 +2163,35 @@
     for (var person of (home && home.roster) || []) if (person.id === f.villagerId) person.health = hp;
   }
 
+  // titanTargetFell(f, ids): is what this fight was for really dead? Every
+  // fighter that is the target (ids; none given: every monster on the field)
+  // is at 0 health and did not run, and no more of them are on the way. The
+  // one place the coalition's resolvers ask it (here, finale-campaign.js,
+  // network-campaign.js). Helpers do not count for it, nor against it.
+  function titanTargetFell(f, ids) {
+    if (!f || !f.fighters) return false;
+    if (Game._pendingPack && Game._pendingPack.count > 0) return false;
+    var t = f.fighters.filter(function (x) {
+      return x.kind === 'monster' && (!ids || ids.indexOf((x.mdef || {}).id || x.monsterId) >= 0);
+    });
+    return t.length > 0 && t.every(function (x) { return !x.fled && !((x.hp || 0) > 0); });
+  }
+  // titanFellNote(result, f, ids, snap): the fight is LOST when the bearer
+  // dies, even with the foe dead too (game.js tbEndCheck, DOUBLE-KO), and the
+  // death and the mantle run as for any loss. The foe is still dead: this
+  // says so to the resolver. No save can fall between the two: tbEnd commits
+  // whole (timeSettlement.js).
+  function titanFellNote(result, f, ids, snap) {
+    if (result !== 'lost' || !titanTargetFell(f, ids)) return false;
+    snap.fell = true;
+    try { snap.bearer = Game.displayName ? Game.displayName(Game.villagerId) : null; } catch (e) { console.warn('[titans] bearer name', e); }
+    return true;
+  }
+  // The price, said once, before the fall is told.
+  function titanFellSaid(snap, title) {
+    if (!snap.fell) return;
+    Game.say('🕯️ ' + (snap.bearer || 'The bearer') + ' did not come out of that fight. Neither did ' + title + '. It is dead, and that was the price.');
+  }
   function titanResolveFight(snap) {
     var st = titanState();
     var def = titanDefs()[snap.titan];
@@ -2181,7 +2233,8 @@
       } catch (e) {}
     }
     titanReleaseCommitted(snap.titan);
-    if (snap.result === 'won') {
+    if (snap.result === 'won' || snap.fell) {
+      titanFellSaid(snap, def.title);
       titanVictory(snap.titan, def);
       titanResolveOutcome(snap.titan, 'slain', snap.result);
     } else {
@@ -2213,6 +2266,9 @@
       if (vv) vv.viewership = (vv.viewership == null && Game.havenViewership ? Game.havenViewership() : (vv.viewership || 0)) + 10;
     } catch (e) {}
     Game.sysSay('"UNBELIEVABLE! ' + def.title + ' — SLAIN! The ratings are HISTORIC! The sponsors are weeping! WE are weeping! (We do not weep. Moving on!)"');
+    // What the fall was a third of: the road to the Network, said out loud.
+    titanRoadSaid();
+    if (Game.over) return; // nobody left at Haven to carry anything home to
     // relic drop: apex-tier, LOW rate, on its own terms. Never a fountain.
     if (def.relic && R() < 0.25) {
       titanGrantRelic(def.relic);
@@ -2571,6 +2627,9 @@
     // exposed for THE NETWORK (network-campaign.js): the committed come home
     titanReleaseCommitted: titanReleaseCommitted,
     titanRestoreAbsent: titanRestoreAbsent,
+    titanTargetFell: titanTargetFell,
+    titanFellNote: titanFellNote,
+    titanFellSaid: titanFellSaid,
     titanMend: titanMend,
   };
 

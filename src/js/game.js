@@ -50545,6 +50545,19 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // resolveWildMonsterEncounter, as at a raid's door). If it is still
     // standing at Haven after that, it lingers at the treeline and eats from
     // the stores each night until driven off (havenGrowthDaily).
+    // AN ESCAPE IS GROUND COVERED (blind study 1, 2026-12-23: "It says I got
+    // away but it's standing 3 paces from me"): from where the fight left you
+    // both, you end up off it (standoff.js standoffApart). Only while the two
+    // of you are still on the same place.
+    escapeApart(f, o, foe) {
+      // A coalition arena has its own larger squares and its own way home (titanLeaveArena).
+      if (f.coalitionArena) return;
+      if (!this.standoffApart || o.tx !== this.map.px || o.ty !== this.map.py) return;
+      const p = (f.fighters || []).find(x => x && x.key === 'p');
+      if (p && p.mx != null) { this.state.scholar.mx = p.mx; this.state.scholar.my = p.my; }
+      if (foe && foe.mx != null) { o.mx = foe.mx; o.my = foe.my; }
+      this.standoffApart(o);
+    },
     havenLeftBehind(f) {
       f = f || this.tbfight;
       const lh = f && f.leftHaven;
@@ -50571,6 +50584,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         o.hp = Math.max(1, Math.min(pre, Math.round((standing[0] && standing[0].hp) || pre)));
         if (!door) {
           o.lostYou = true; o.warned = false; o.warnTurns = 0;
+          this.escapeApart(f, o, standing[0]);
           wms.push(o);
           this.touchTileScene(o.tx, o.ty);
           this.syncMonsterAlias();
@@ -50707,6 +50721,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // lost you (monsterTurn) until you leave its place. A loss is
               // no escape.
               if ((result === 'fled' || result === 'routed') && !isLingerer) { o.lostYou = true; o.warned = false; o.warnTurns = 0; }
+              if (result === 'fled' && !isLingerer) this.escapeApart(f, o, standing[0]);
               this.worldMonsters().push(o);
               this.touchTileScene(o.tx, o.ty);
               this.syncMonsterAlias();

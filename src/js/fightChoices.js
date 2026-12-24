@@ -469,7 +469,10 @@
     } catch (e) { warn('swap', e); }
     if (p.acted) return out;
     // SIGNATURE counters (the monster's own answers).
-    for (const s of sigActions(R)) {
+    // The answer to a count that is running (feeding the finale's title card)
+    // comes first: the card shows one signature up front, the rest behind More.
+    const due = s => (/^tbFiSacrifice:/.test(s.key) ? 0 : 1);
+    for (const s of sigActions(R).slice().sort((a, b) => due(a) - due(b))) {
       if ((f._fcRefused || {})[s.key]) continue; // refused once this fight: not offered again
       out.push({ id: 'act:sig:' + s.key, group: 'act', label: s.label, promise: s.hint || 'Its answer.', sig: true });
     }
@@ -875,8 +878,16 @@
   }
   function inPlace() {
     const R = read();
+    // A titan or a piece of its march is no raid on Haven, however near it
+    // stands. The Network's heart holds Haven's own sector, so its place is
+    // always one step from the fire: read as "at Haven", the last boss was
+    // always sent to the classic grid.
+    if (R && R.foes.some(m => familyOf(m) === 6)) return R.foes.every(m => m.kind === 'hostile' || FAMILIES.includes(familyOf(m)));
     if (!R || !R.foes.length) return false;
-    try { if (G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }
+    // A contest's arena is the System's own ground, wherever it took you
+    // from (nearly always Haven): played here like any other fight (C2).
+    const arena = !!(G.state && G.state.arenaContest);
+    try { if (!arena && G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }
     return R.foes.every(m => m.kind === 'hostile' || FAMILIES.includes(familyOf(m)));
   }
 

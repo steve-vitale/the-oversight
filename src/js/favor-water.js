@@ -8,16 +8,24 @@
 //   - waterFavorAction(vid, favor) -> pure readiness and progress
 //   - performWaterFavor(vid, favor) -> checked departure, canonical fills or physical handoff
 //   - migrateWaterFavors() -> give previously unplayable saved promises a fair window once
+//   - waterToPour() -> {clean, dirty, bottles}: what of your own carried water the cistern has room for, at Haven
+//   - pourWater() -> {ok, line}: it goes in by the joint trip's unload rule
+//   - waterAsk() -> null, {vid, name} the one to ask when Haven has under three nights of water and nobody fetches it, or {vid: null, why}
+//   - askForWater() -> {ok, vid}: the ordinary ask (assignTask); a no is remembered for the day
+//   - callName(vid) -> what you call them mid-sentence: a first name, or "the one with a limp" before you know it
 //   - favorHomePoint() -> where joint outings start and settle: the village square, else the haven tile, else 4,4 (shared by favor-forage and favor-outing)
 // consumes:
 //   - state.village
 //   - state.scholar
 //   - fillWater()
+//   - cisternRoomL(), havenStoresDays(), havenYardHeld() (havenWork.js)
+//   - assignTask(), villagerCompetence()
 //   - checkPromises(kind, vid, opts)
 //   - travelingWith()
 //   - placePartyAtPlayer()
 // rules:
 //   - actual_joint_deed: only collected cargo delivered at home keeps the favor (code: performWaterFavor, game.js checkPromises)
+//   - one_unload: carried water and a joint trip's water enter the cistern by one rule, by quality (code: unload)
 //   - physical_water: filling pays its costs; cargo keeps quality, mass and save identity (code: performWaterFavor, game.js fillWater)
 //   - temporary_companion: no permanent party membership or successor escort (code: waterFavorCompanions, travelingWith wrapper)
 (function(){
@@ -26,6 +34,13 @@
  const liveRun=f=>f?.kind==='water_haul'&&f.waterRun&&!f.waterRun.returned;
  const liters=xs=>(xs||[]).reduce((n,b)=>n+(Number.isFinite(b.liters)&&b.liters>0?b.liters:0),0);
  const cargo=(g,f)=>(g.state.scholar.water||[]).filter(b=>b.favorId===f.id);
+ // Into the cistern by what it is: clean water stays clean, the rest waits
+ // for the hearth. The joint trip and your own carried water, one rule.
+ function unload(vw,bottles){
+  const clean=liters(bottles.filter(b=>b.quality==='clean')),dirty=liters(bottles.filter(b=>b.quality!=='clean'));
+  vw.clean=(vw.clean||0)+clean;vw.dirty=(vw.dirty||0)+dirty;
+  return{clean,dirty};
+ }
  function homePoint(g){
   const v=g.state.village;
   if(Number.isFinite(v.px)&&Number.isFinite(v.py))return{x:v.px,y:v.py};
@@ -34,6 +49,15 @@
   return{x:4,y:4};
  }
  G.favorHomePoint=function(){return homePoint(this);};
+ // What you call them in a sentence: a first name once you know it, else the
+ // short of what you can see ("the one with a limp", "the woman"), never the
+ // first word of a description ("A shrugs", phone proof 2026-12-24).
+ G.callName=function(vid){
+  const n=String(this.displayName(vid)||'');
+  if(!/^(a|an|the)\s/i.test(n))return n.split(' ')[0]||'someone';
+  const trait=n.match(/,\s*(with .+)$/);
+  return trait?'the one '+trait[1]:'the '+n.replace(/^(a|an|the)\s+/i,'').split(',')[0];
+ };
  function knownCreek(g){
   const candidates=[];
   for(let y=0;y<g.map.tiles.length;y++)for(let x=0;x<g.map.tiles[y].length;x++){
@@ -46,6 +70,50 @@
   return (dy<0?'north':dy>0?'south':'')+(dx!==0&&dy!==0?'-':'')+(dx<0?'west':dx>0?'east':'');
  }
  Object.assign(G,{
+  // YOUR OWN WATER INTO THE CISTERN (blind study 1, 2026-12-23: a player home
+  // with full bottles and Haven short of water had no way to give it). What
+  // fits goes in, risky water last so the clean never waits outside; water
+  // of an unfinished joint trip belongs to that trip.
+  waterToPour(){
+   const v=this.state.village||{},s=this.state.scholar,none={clean:0,dirty:0,bottles:[]};
+   if(!v.roster||!this.playerAtHaven||!this.playerAtHaven()||this.inCombat())return none;
+   let room=this.cisternRoomL();
+   const own=(s.water||[]).filter(b=>b&&!b.favorId&&b.liters>0).sort((a,b)=>(a.quality==='clean'?0:1)-(b.quality==='clean'?0:1)),bottles=[];
+   for(const b of own)if(b.liters<=room){bottles.push(b);room-=b.liters;}
+   return{clean:liters(bottles.filter(b=>b.quality==='clean')),dirty:liters(bottles.filter(b=>b.quality!=='clean')),bottles};
+  },
+  pourWater(){
+   const p=this.waterToPour();
+   if(!p.bottles.length)return{ok:false,line:'There is nothing to pour.'};
+   const v=this.state.village,s=this.state.scholar;
+   unload(v.water||(v.water={clean:0,dirty:0}),p.bottles);
+   s.water=s.water.filter(b=>!p.bottles.includes(b));
+   const line='You pour '+(p.clean+p.dirty)+'L into the cistern.'+(p.dirty?(p.clean?' '+p.dirty+'L of it still needs boiling.':' It still needs boiling.'):'');
+   this.say(line);this.tele('water_pour',{clean:p.clean,dirty:p.dirty});this.save();
+   return{ok:true,line};
+  },
+  // SHORT OF WATER, ASK SOMEONE: the person at Haven best at it who has no
+  // work of their own from you yet, by their skill and their trust. The
+  // asking is the ordinary ask (assignTask): they may still say no.
+  waterAsk(){
+   const v=this.state.village||{},s=this.state.scholar;
+   if(!v.roster||!this.playerAtHaven||!this.playerAtHaven()||this.havenStoresDays().water>=3)return null;
+   const jobs=v.assignments||{},live=(v.roster||[]).filter(id=>id!==this.villagerId&&this.getPerson(id)&&!this.getPerson(id).dead&&!(v.away||{})[id]);
+   if(live.some(id=>(jobs[id]||{}).task==='water'))return null;
+   const no=(v.waterNo&&v.waterNo.day===s.day)?v.waterNo.ids:[],trust=id=>(v.trust||{})[id]||10;
+   const who=live.filter(id=>!jobs[id]&&v.gardenKeeper!==id&&trust(id)>=20&&!no.includes(id)&&!((v.health||{})[id]<40)&&!this.havenYardHeld(id,'water'))
+    .sort((a,b)=>this.villagerCompetence(b,'water')-this.villagerCompetence(a,'water')||trust(b)-trust(a)||(a<b?-1:1))[0];
+   return who?{vid:who,name:this.callName(who)}:{vid:null,why:no.length?'Nobody else will go today.':'Nobody here would go on your word yet.'};
+  },
+  askForWater(){
+   const a=this.waterAsk();
+   if(!a||!a.vid)return{ok:false,line:a?a.why:''};
+   const v=this.state.village,s=this.state.scholar;
+   this.assignTask(a.vid,'water');
+   const ok=((v.assignments||{})[a.vid]||{}).task==='water';
+   if(!ok){if(!v.waterNo||v.waterNo.day!==s.day)v.waterNo={day:s.day,ids:[]};v.waterNo.ids.push(a.vid);}
+   return{ok,vid:a.vid};
+  },
   waterFavorCompanions(){
    const v=this.state.village;
    return Object.values(v.favorLedger||{}).filter(f=>liveRun(f)&&f.waterRun.bearer===this.villagerId&&f.vid!==this.villagerId&&
@@ -177,9 +245,8 @@
    // what they carry (cargo, matched from their own pack).
    const bearerGone=(()=>{try{const bp=this.getPerson(r.bearer);return !bp||!!bp.dead||!(v.roster||[]).includes(r.bearer);}catch(e){return false;}})();
    const bottles=bearerGone?[...cargo(this,f)]:[...cargo(this,f),...r.partnerWater],vw=v.water||(v.water={clean:0,dirty:0});
-   const clean=liters(bottles.filter(b=>b.quality==='clean')),dirty=liters(bottles.filter(b=>b.quality!=='clean'));
+   const{clean,dirty}=unload(vw,bottles);
    s.water=(s.water||[]).filter(b=>b.favorId!==f.id);r.partnerWater=[];r.returned=true;r.returnedDay=s.day;r.deliveredLiters=clean+dirty;
-   vw.clean=(vw.clean||0)+clean;vw.dirty=(vw.dirty||0)+dirty;
    // The exact run and completed cargo, not an arbitrary 'task', are the
    // receipt. Expiry is checked before credit and still allows real unloading.
    if(status.action==='water_end'){

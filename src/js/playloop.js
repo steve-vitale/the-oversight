@@ -5,7 +5,7 @@
 //   One phone screen per moment of the day, drawn from the live game:
 //   dawn (the real map, choose what the day is for), a place on the route
 //   (a painted scene, what you know of it, the real actions there), evening
-//   at Haven (one decision at a time) and night (what the day made of you).
+//   at Haven (the fire: one line per village, the stores one line) and night (what the day made of you).
 //   DOM only: in node it does nothing. The engine is journeys.js.
 // provides:
 //   - Scattering.PlayLoop.takes(st, ctx) -> true when the play loop owns the screen (a fight only when playloop-fight.js draws it; not mid-conversation, not in a tent, not in classic view)
@@ -14,6 +14,8 @@
 //   - Scattering.PlayLoop.afterClassic(): shows the "Back to the day" pill when the classic view is open by choice
 // rules:
 //   - one_screen: board, current message and the actions stay on one phone screen; only opened lists scroll (DIRECTIVES, PHONE-FRAME)
+//   - evening_fire: one line per village the player knows, Haven's stores one line, an ask a line, Haven's people one line (a villager's word on their own road on their row), the titan, the Table, the show, the relay and the work around Haven a line each; a line opens alone, at rest the list fits (asks share a line, then the quietest villages fold) (code: fireLines, fitFire; Game.havenFireLines)
+//   - fire_said_in_full: what a press says is read in full where it was pressed (that line's panel, the person's card and row, or a line of its own when the press took its line away); Haven's people sit right under the stores every evening; Go to the fire says what daylight it costs (code: fireLines, wireFire, PlayLoopHaven.saidHere)
 //   - real_engine: every action runs the game's own function (journeyLeg, the area's cellActions through app.js doContextAction, contestChoose, startCombat, sleep)
 //   - doesnt_show: risk and plants show only what the player could know; growth is felt at night (intuitions.js), never named or counted (Steve 2026-12-14)
 //   - one_place: a monster on the place is met in the place screen, its distance and attention drawn in the scene and the moves (standoff.js) offered as choices; the grid comes back only for the fight itself, from where you stood (Steve 2026-12-15: "not two games glued together")
@@ -21,7 +23,7 @@
 // consumes:
 //   - Game.journeyKinds/journeyStart/journeyLeg/journeyHeadHome/journeyEnd/journeyAtHome/journeyPlaceName/placeRecord/placeRisk/areaActions/areaPrepare/placeSkillActions/placeSkillDo (journeys.js)
 //   - Game.status, tileAt, mapSeen, nodeEpithet, playerMonster, monsterDisplayName, contestChoose, startCombat, sleep, godpathLean, godpathData, playerTracks, whereLine
-//   - Scattering.PlayLoopRoads.nightSec/eveningLine (playloop-roads.js): villagers' own roads at the fire and the evening (C6)
+//   - Scattering.PlayLoopRoads.nightSec, Game.villagerRoadsTonight, Game.havenFireLines (playloop-roads.js): villagers' own roads at the fire and the evening (C6)
 //   - Scattering.ui (app.js): rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings
 (function () {
   'use strict';
@@ -113,7 +115,9 @@
     try { return g.playShow ? g.playShow(items, surface) : (items || []).map(it => it.text).join(' '); }
     catch (e) { console.warn('[playloop] show', e); return ''; }
   }
-  function lastLine(surface) { return showLines(recentLines().slice(-3), surface || 'haven'); }
+  // The last three, or every line that waited for a contest to end.
+  function lately(items) { return items.some(l => l.held) ? items : items.slice(-3); }
+  function lastLine(surface) { return showLines(lately(recentLines()), surface || 'haven'); }
   // A System line without its 📺 SYSTEM: mark; the section says whose it is.
   function castBody(t) { return String(t).replace(/^\u{1F4FA}\s*(SYSTEM:\s*)?/u, ''); }
 
@@ -131,7 +135,7 @@
     trail_edge: ['#9A9474', '#6F6A50', '#4B4735'], ruin: ['#8C8577', '#625C51', '#433F37'],
     building: ['#8C8577', '#625C51', '#433F37'], street: ['#7E7A72', '#5A574F', '#3D3B36'],
     plaza: ['#8A857A', '#615D55', '#423F39'], cache: ['#7F8F6A', '#4F6140', '#33432C'],
-    haven: ['#8C8A6E', '#5E604A', '#3A3B2E'], village: ['#8C8A6E', '#5E604A', '#3A3B2E'],
+    arena: ['#5A5148', '#3B342E', '#2A2521'], haven: ['#8C8A6E', '#5E604A', '#3A3B2E'], village: ['#8C8A6E', '#5E604A', '#3A3B2E'],
   };
   function darken(hex, f) {
     const n = parseInt(hex.slice(1), 16);
@@ -176,7 +180,7 @@
   // Drawn where it really is: how many paces off (smaller and higher on the
   // land when far) and which side of you (dx on the place's grid). Out of
   // its sight, it is half lost in the scene.
-  function creatureLayer(c, H, x, y, light) {
+  function creatureLayer(c, H, x, y, light, clear, floor) {
     if (!c) return '';
     let sz = 84 + 26 * Math.max(0, Math.min(3, (c.size || 1)) - 1);
     let cx = 200 + Math.round(hash(x, y, 31) * 110);
@@ -186,6 +190,19 @@
       sz = Math.round(sz * (far ? 0.55 : close ? 1.25 : 0.85));
       foot = far ? Math.round(H * 0.64) : close ? H - 44 : H - 74;
       cx = 195 + Math.max(-4, Math.min(4, c.dx || 0)) * 38;
+    }
+    // A fight's labels lie across the top of its scene (opts.clear: their
+    // lower edge). Its head stays under them: it stands lower first, and only
+    // then is drawn smaller (a big one, close, on a short phone).
+    if (clear && foot + 6 - sz < clear) {
+      foot = Math.min(H - 20, clear + sz - 6);
+      sz = Math.min(sz, foot + 6 - clear);
+    }
+    // Its own name lies across the foot of the scene (opts.floor: the upper
+    // edge): it stands above that, smaller if the two labels leave less room.
+    if (floor && foot + 6 > floor) {
+      foot = floor - 6;
+      if (clear) sz = Math.min(sz, floor - clear);
     }
     const shade = `<ellipse cx="${cx}" cy="${foot}" rx="${Math.round(sz * 0.36)}" ry="${c.dist >= 5 ? 3 : 6}" fill="#000" opacity="0.28"/>`;
     const fx = [];
@@ -247,6 +264,16 @@
       fg += `<g fill="${darken('#7A7263', f)}"><path d="M60 ${H - 60} V${H - 150} H110 V${H - 120} H130 V${H - 170} H170 V${H - 60} Z"/><path d="M240 ${H - 60} V${H - 130} H262 V${H - 112} H300 V${H - 140} H330 V${H - 60} Z"/></g>`;
       fg += `<g fill="${darken('#2E2B25', f)}"><rect x="72" y="${H - 132}" width="14" height="18"/><rect x="142" y="${H - 150}" width="14" height="18"/><rect x="276" y="${H - 104}" width="12" height="16"/></g>`;
       fg += `<g stroke="${darken('#4F7040', f)}" stroke-width="3" fill="none" stroke-linecap="round"><path d="M64 ${H - 60} c10 -30 -6 -50 8 -80"/><path d="M326 ${H - 60} c-8 -20 6 -40 -4 -64"/></g>`;
+    } else if (kind === 'arena') {
+      // The System's arena (contests.js: "sand and old bone"): tiers of a
+      // held-breath crowd under its lights, the gate, the sand, and what the
+      // contest's own authored arena puts on it (opts.props).
+      fg += `<rect width="390" height="${H}" fill="#14121A"/>`;
+      fg += `<g fill="#F6E7C6" opacity="0.13"><path d="M60 0 L-30 ${H} H150 Z"/><path d="M330 0 L240 ${H} H420 Z"/></g><g fill="#FFF6DE"><circle cx="60" cy="6" r="9"/><circle cx="330" cy="6" r="9"/></g>`;
+      for (let r = 0; r < 4; r++) fg += `<g fill="${['#2B2733', '#37313C', '#443B43', '#52464A'][r]}">` + Array.from({ length: 20 }, (_, i) => `<circle cx="${i * 21 + (r % 2) * 10}" cy="${Math.round(H * 0.34) + r * 18 + W(5, i + r * 20)}" r="10"/>`).join('') + '</g>';
+      fg += `<rect y="${H - 122}" width="390" height="40" fill="#6B5B48"/><g fill="#241E1A"><path d="M165 ${H - 82} V${H - 116} Q195 ${H - 142} 225 ${H - 116} V${H - 82} Z"/></g><g stroke="#8E7C62" stroke-width="3">${[175, 185, 195, 205, 215].map(cx => `<path d="M${cx} ${H - 82} V${H - 124}"/>`).join('')}</g>`;
+      fg += `<rect y="${H - 84}" width="390" height="84" fill="#B79E74"/><g fill="#A48B63">` + Array.from({ length: 9 }, (_, i) => `<ellipse cx="${W(390, i + 60)}" cy="${H - 74 + W(60, i + 80)}" rx="${18 + W(16, i)}" ry="3"/>`).join('') + '</g>';
+      fg += (opts.props || []).map((p, i) => `<text x="${[62, 328, 118][i]}" y="${H - 52 + [0, 2, 12][i]}" text-anchor="middle" font-size="${[34, 34, 26][i]}">${esc(p)}</text>`).join('');
     } else if (kind === 'haven' || kind === 'village') {
       fg += `<rect y="${H - 92}" width="390" height="92" fill="${darken('#4B4434', f)}"/>`;
       fg += `<g fill="${darken('#2F2A20', f)}">` + Array.from({ length: 26 }, (_, i) => `<path d="M${i * 15} ${H - 60} V${H - 108 - W(8, i)} l6 -8 l6 8 V${H - 60} Z"/>`).join('') + '</g>';
@@ -268,7 +295,7 @@
       <path d="${hills(x, y, Math.round(H * 0.73), 2, 14)}" fill="${land[2]}"/>
       ${fg}
       ${opts.fire ? `<circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="18" fill="#F5A524" opacity="0.2"/><circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="3.5" fill="#FFC861"/>` : ''}
-      ${creatureLayer(opts.creature, H, x, y, night ? 0.55 : part === 2 ? 0.82 : 1)}
+      ${creatureLayer(opts.creature, H, x, y, night ? 0.55 : part === 2 ? 0.82 : 1, opts.clear, opts.floor)}
       <rect y="${H - 70}" width="390" height="70" fill="url(#${id}f)"/>
     </svg>`;
   }
@@ -403,6 +430,17 @@
   };
   // What the day is for, never which track it feeds (growth is felt, not named).
   const KIND_SUB = { forage: 'What grows', hunt: 'What runs', explore: 'What lies past', visit: 'Social' };
+  // What the night brought (nightWord.js): its first line under the day's
+  // header, the rest in an opened list in place of the map, each with the way
+  // to act on it when there is one. The broadcast's lines follow it there.
+  function nightStrip(word, morning, open) {
+    const more = word.length - 1 + morning.top.length + morning.rest.length;
+    return `<button type="button" class="pl-cast-strip pl-night-strip" data-pl="dawn-cast"><span class="pl-cast-line">${esc(word[0].text)}</span><small>${open ? 'Map' : more ? `+${more} more` : 'Read'}</small></button>`;
+  }
+  function nightList(word, morning) {
+    const cast = morning.top.concat(morning.rest);
+    return `<div class="pl-pad"><div class="pl-sec pl-cast"><div class="pl-eyebrow">First light</div><div class="pl-cast-lines scroll">${word.map(w => `<p class="pl-cast-line">${esc(w.text)}</p>${w.go ? `<button type="button" class="pl-choice" data-pl-word="${esc(w.go.kind)}" data-vid="${esc(w.go.vid || '')}"><span>${esc(w.go.label)}</span></button>` : ''}`).join('')}${cast.length ? `<div class="pl-eyebrow">On the broadcast overnight</div>${cast.map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join('')}` : ''}</div></div></div>`;
+  }
   function dawnScreen(st) {
     const g = G();
     // Out at dusk (C4): the same choice of a day out, read for the dark.
@@ -410,12 +448,21 @@
     const when = dark ? 'dark' : 'light';
     const kinds = g.journeyKinds();
     const shown = ['forage', 'hunt', 'explore', 'visit'];
-    if (!kinds.find(k => k.id === ui.pick && k.plans.length)) {
+    // Someone is at the door to walk out with you (nightWord.js): theirs is
+    // the first way out shown that morning; the others are under "Another way".
+    let meet = null, word = [];
+    if (!dark) {
+      try { meet = g.dawnMeetingPlan ? g.dawnMeetingPlan() : null; word = g.nightWord ? g.nightWord() : []; }
+      catch (e) { console.warn('[playloop] night word', e); }
+    }
+    if (meet && ui.meetDay !== st.day) { ui.meetDay = st.day; ui.pick = 'forage'; ui.plan = 0; }
+    if (ui.meetNo && ui.meetNo.day === st.day) word = [{ kind: 'meet', text: ui.meetNo.line }].concat(word.filter(w => w.kind !== 'meet'), word.filter(w => w.kind === 'meet'));
+    if (!kinds.find(k => k.id === ui.pick && (k.plans.length || (k.id === 'forage' && meet)))) {
       const first = kinds.find(k => shown.includes(k.id) && k.plans.length);
       if (first) { ui.pick = first.id; ui.plan = 0; }
     }
     const kind = kinds.find(k => k.id === ui.pick) || kinds[0];
-    const plans = kind ? kind.plans : [];
+    const plans = (kind && kind.id === 'forage' && meet ? [meet] : []).concat(kind ? kind.plans : []);
     if (ui.plan >= plans.length) ui.plan = 0;
     const plan = plans[ui.plan] || null;
     // The season shows only as well as you know it ("If you don't know, it
@@ -427,7 +474,7 @@
       if (pk && se && se.id && pk.season >= 1) season = cap(se.id) + (pk.season >= 2 ? '' : '?');
     } catch (e) { console.warn('[playloop] season', e); }
     const head = `${season ? esc(season) + ' · ' : ''}${esc(partLabel(g, st))}`;
-    const routeTxt = plan ? plan.names.map(esc).join(' → ') : 'Nothing known that way yet.';
+    const routeTxt = plan && plan.outing ? esc(cap(plan.spot)) : plan ? plan.names.map(esc).join(' → ') : 'Nothing known that way yet.';
     // The worst risk you know of on the way (placeRisk reads only what you
     // have seen and met there). A known killer on the route is shown.
     let worst = '', nightNew = false;
@@ -451,14 +498,15 @@
       if (a) gives = ` · ${cap(a.word)} ${LORE_ACT[want]}${ly.knownWord ? ', ' + ly.knownWord.toLowerCase() : ''}`;
       else if (ly && ly.knownWord) gives = ` · ${ly.knownWord}`;
       // A spot you found and haven't worked yet (journeys offers it first).
-      if (plan && plan.target && plan.target.spot) gives = ` · ${cap(plan.target.spot)}, ${plan.target.spotHeard ? 'heard of' : 'not yet worked'}`;
+      if (plan && plan.outing) gives = plan.withName === 'them' ? ' · They walk with you' : ` · ${plan.withName} beside you`;
+      else if (plan && plan.target && plan.target.spot) gives = ` · ${cap(plan.target.spot)}, ${plan.target.spotHeard ? 'heard of' : 'not yet worked'}`;
     } catch (e) { console.warn('[playloop] route lore', e); }
     const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}back ${esc(plan.backBy)}${esc(gives)}${riskTxt}` : '';
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
-      const sub = id === 'visit' && k && k.plans[0] ? `${esc(k.plans[0].target.name || 'A village')}` : (k && k.plans.length ? KIND_SUB[id] : 'Nothing known');
-      return `<button type="button" class="pl-kind${on ? ' on' : ''}" data-pl-kind="${id}" ${k && k.plans.length ? '' : 'disabled'} aria-pressed="${on}">
+      const sub = id === 'forage' && meet ? `With ${esc(meet.withName)}` : id === 'visit' && k && k.plans[0] ? `${esc(k.plans[0].target.name || 'A village')}` : (k && k.plans.length ? KIND_SUB[id] : 'Nothing known');
+      return `<button type="button" class="pl-kind${on ? ' on' : ''}" data-pl-kind="${id}" ${k && (k.plans.length || (id === 'forage' && meet)) ? '' : 'disabled'} aria-pressed="${on}">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KIND_ICON[id]}</svg>
         <span><b>${esc(k ? k.label : id)}</b><small>${sub}</small></span></button>`;
     }).join('');
@@ -469,12 +517,13 @@
     let morning = ui.dawnCast && ui.dawnCast.day === st.day ? ui.dawnCast : null;
     if (dark) morning = { day: st.day, top: [], rest: [] }; // first light's line, not dusk's
     if (!morning) {
-      try { const r = g.feedDawn ? g.feedDawn(st.day) : { top: [], rest: [] }; morning = ui.dawnCast = { day: st.day, top: r.top || [], rest: r.rest || [] }; }
+      // With word from the night, the broadcast is read in the opened list.
+      try { const r = word.length && g.feedTake ? g.feedTake(st.day, 0, 'dawn') : g.feedDawn ? g.feedDawn(st.day) : { top: [], rest: [] }; morning = ui.dawnCast = { day: st.day, top: r.top || [], rest: r.rest || [] }; }
       catch (e) { console.warn('[playloop] dawn broadcast', e); morning = { day: st.day, top: [], rest: [] }; }
     }
-    const castOpen = !!ui.dawnCastOpen && morning.top.length > 0;
-    const strip = morning.top.length ? `<button type="button" class="pl-cast-strip" data-pl="dawn-cast"${morning.rest.length ? '' : ' disabled'}><span class="pl-cast-line">${esc(castBody(morning.top[0]))}</span>${morning.rest.length ? `<small>${castOpen ? 'Fewer' : `+${morning.rest.length} more`}</small>` : ''}</button>` : '';
-    const castList = castOpen ? `<div class="pl-pad"><div class="pl-sec pl-cast"><div class="pl-eyebrow">On the broadcast overnight</div><div class="pl-cast-lines scroll">${morning.top.concat(morning.rest).map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join('')}</div></div></div>` : '';
+    const castOpen = !!ui.dawnCastOpen && (morning.top.length > 0 || word.length > 0);
+    const strip = word.length ? nightStrip(word, morning, castOpen) : morning.top.length ? `<button type="button" class="pl-cast-strip" data-pl="dawn-cast"${morning.rest.length ? '' : ' disabled'}><span class="pl-cast-line">${esc(castBody(morning.top[0]))}</span>${morning.rest.length ? `<small>${castOpen ? 'Fewer' : `+${morning.rest.length} more`}</small>` : ''}</button>` : '';
+    const castList = castOpen && word.length ? nightList(word, morning) : castOpen ? `<div class="pl-pad"><div class="pl-sec pl-cast"><div class="pl-eyebrow">On the broadcast overnight</div><div class="pl-cast-lines scroll">${morning.top.concat(morning.rest).map(t => `<p class="pl-cast-line">${esc(castBody(t))}</p>`).join('')}</div></div></div>` : '';
     return `<div class="pl pl-dawn${strip && !pending ? ' cast' : ''}">
       <header class="pl-head"><div><div class="pl-sub">${head}</div><h1>Day ${esc(st.day)}</h1></div><div class="pl-head-r">${menuBtn()}${meters(st)}</div></header>
       ${pending ? '' : strip}
@@ -482,7 +531,7 @@
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan)}</div>
         <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
-      <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>Set out</button>
+      <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>${plan && plan.outing ? `Go with ${esc(plan.withName)}` : 'Set out'}</button>
         <button type="button" class="pl-text" data-pl="stay">${dark ? 'Stay in tonight' : 'Stay and tend Haven'}</button></div>`}
       ${menuSheet()}</div>`;
   }
@@ -633,7 +682,10 @@
     // is why you walked here; it comes first, before a crow on a branch.
     const askIn = vRows.filter(r => /data-pl-vc="askin"/.test(r));
     const vRest = vRows.filter(r => !/data-pl-vc="askin"/.test(r));
-    const rows = askIn.concat(held.first, encShown, fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
+    // Someone walked out here with you: what the two of you came to do.
+    let duo = [];
+    try { duo = (!enc && g.outingChoices ? g.outingChoices() : []).map(o => `<button type="button" class="pl-choice" data-pl-duo="${esc(o.vid)}"><span>${esc(o.label)}</span><small>${esc(o.sub)}</small></button>`); } catch (e) { console.warn('[playloop] outing', e); }
+    const rows = askIn.concat(held.first, encShown, duo, fsTop, fh, vRest, lmRows, fo.slice(0, 1), actRows.slice(0, 1), held.later, sk.ready, fo.slice(1), actRows.slice(1), fsRows, sk.later);
     const main = rows.slice(0, nMain), rest = rows.slice(nMain);
     // Leaving: under its eye you walk to the edge first (standoffGoPlan).
     const go = enc ? enc.go : null;
@@ -645,7 +697,7 @@
     // message, in the classic perception line's manner (docs/PERCEPTION.md).
     let taught = [];
     try { taught = g.placeTaught ? g.placeTaught(x, y).slice(0, 2) : []; } catch (e) { console.warn('[playloop] lessons', e); }
-    let line = (ui.msg || showLines(recent.filter(l => l !== sight).slice(-3), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
+    let line = (ui.msg || showLines(lately(recent.filter(l => l !== sight)), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     return `<div class="pl pl-place">
       <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.aware : null, enc) })}
         ${threat || (fv && !pending0 ? fv.pill : '')}<div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>
@@ -725,7 +777,12 @@
       const all = open.filter(o => o.verb !== 'raw').concat(open.filter(o => o.verb === 'raw'), c.options.filter(o => o.blocked));
       const top = all.slice(0, c.putAway ? 1 : 2);
       if (c.putAway) top.push(c.putAway);
-      const rest = all.slice(top.length - (c.putAway ? 1 : 0)).concat(c.batch || []);
+      let rest = all.slice(top.length - (c.putAway ? 1 : 0)).concat(c.batch || []);
+      // Nothing raw and nothing to shelve: the counter's own choices (unpack
+      // the pack, pack food for the road) come up front, never a card of
+      // words with its only real press hidden under More (blind play
+      // 2026-12-23). Haven's standing choice stays under More.
+      if (!top.length) { const up = rest.filter(o => o.verb !== 'hands' && !o.blocked).slice(0, 2); top.push(...up); rest = rest.filter(o => !up.includes(o)); }
       // Haven's hands (journeys.js counterHandsTurn): their standing choice
       // sits under More; a counter that is all theirs needs no card.
       if (!top.length && !rest.some(o => o.verb !== 'hands')) return '';
@@ -735,7 +792,7 @@
       const handsLine = h.waiting && !ui.counterMore ? `<p class="pl-sub">${esc(who)} will see to ${h.waiting} more on the counter.</p>` : '';
       const head = c.item
         ? `<p><b>${esc(g.itemDisplayName ? g.itemDisplayName(c.item) : (c.item.name || 'A haul'))}</b>${c.clock ? ` · ${esc(c.clock)}` : ''}</p>`
-        : `<p>${esc(c.full || 'Food, ready to eat.')}</p>`;
+        : (c.head || c.full) ? `<p>${esc(c.head || c.full)}</p>` : '';
       // Under the item, and only while the list is shut: open, the card would leave one screen.
       const fullLine = c.item && c.full && !ui.counterMore ? `<p class="pl-sub">${esc(c.full)}</p>` : '';
       const list = ui.counterMore ? top.concat(rest) : top;
@@ -757,7 +814,7 @@
     const list = ui.gardenMore ? ordered : ordered.slice(0, 2);
     return list.map(c => `<button type="button" class="pl-choice${c.ok ? '' : ' dim'}" data-pl-garden="${c.id}"${c.ok ? '' : ' disabled'}><span>${esc(c.label)}</span>${c.reason || c.note ? `<small>${esc([c.note, c.reason].filter(Boolean).join('. '))}</small>` : ''}</button>`);
   }
-  function gardenCard() {
+  function gardenCard(force) {
     const g = G();
     try {
       const gc = g.gardenChoices ? g.gardenChoices() : null;
@@ -771,7 +828,7 @@
       // and seed worth sowing (gardenChoices raise). A plain bed that would
       // give little waits for the Garden action.
       const needs = gc.raise;
-      if (!ui.garden && !outside && !needs) return '';
+      if (!ui.garden && !outside && !needs && !force) return '';
       const gs = gc.status;
       const head = `${gs.count}/${gs.capacity} beds${gs.ripe ? ` · ${gs.ripe} ripe` : ''}${gs.empty ? ` · ${gs.empty} empty` : ''}${gs.dead ? ` · ${gs.dead} dead` : ''}`;
       const btns = ui.gardenSow
@@ -817,73 +874,237 @@
     } catch (e) { console.warn('[playloop] trader', e); return ''; }
   }
   // A villager's own road, in their words (C6, playloop-roads.js).
-  function roadsLine() { const R = S.PlayLoopRoads; return R ? R.eveningLine(G(), esc) : ''; }
+  // ---------- evening at Haven: the fire (w10 2026-12-23) ----------
+  // One line per village the player knows, Haven's stores as one line, an
+  // ask a line, Haven's people a line (each person's word on their own road
+  // on their row), the run's standing rows (the titan, the Table, the show,
+  // the relay) a line each, the work around Haven a line. Tapping a line
+  // opens its choices under it and closes any other; at rest the list fits
+  // one phone screen, and an opened list scrolls in its own box
+  // (docs/prototypes/evening-fire, Steve 2026-12-23: "Address all gaps.
+  // Make and proceed with recommendations based on specs given.").
+  // Every choice is the same engine call as before: the same buttons and
+  // data attributes, wired by the same handlers.
+  const fire = {
+    open: null,     // the line open, by id
+    expand: null,   // a fold open ('more-v' or 'quiet')
+    cap: 99,        // villages that want something, shown before the rest fold
+    merged: false,  // Haven's asks share one line ("Tonight · n waiting")
+    day: null,      // the evening these were set for
+    art: null,      // the scene's height at rest, measured
+  };
+  const nights = d => d == null ? '' : d < 1 ? 'under a night' : Math.floor(d) === 1 ? '1 night' : Math.floor(d) + ' nights';
+  function fireLine(l, on) {
+    return `<button type="button" class="pf-line${on ? ' on' : ''}" data-pl-line="${esc(l.id)}"${l.inFold ? ' data-pl-infold="1"' : ''}><b>${esc(l.name)}</b><i>${esc(l.words || '')}</i>${l.want ? `<em class="${l.hot ? 'hot' : ''}">${esc(l.want)}</em>` : '<em></em>'}</button>`;
+  }
+  function firePanel(id, html) { return `<div class="pf-panel" data-pl-panel="${esc(id)}">${html}</div>`; }
+  function fireLines(st) {
+    const g = G(), H = PLH();
+    if (fire.day !== st.day) Object.assign(fire, { day: st.day, open: null, expand: null, cap: 99, merged: false, pressAt: null });
+    if (H) H.dayCheck();
+    const out = [];
+    // The evening's own news (the lines since the last press): a line that
+    // names a village is that village's; the rest is Haven's line on top.
+    const walkLine = t => /^Travel \d+ tiles? to /.test(String(t || ''));
+    const items = lately(recentLines()).filter(l => !walkLine(l.text));
+    let fl = { villages: [], asks: [], haven: { stores: [], fire: [], table: [], titan: [], show: [], relay: [] }, news: [] };
+    // After a press in a line, every line it said stays together, for that line (below), not split among villages.
+    const pressed = !!fire.pressAt && items.length > 0;
+    try { fl = g.havenFireLines({ news: pressed ? [] : items.map(it => it.text) }); } catch (e) { console.warn('[playloop] fire lines', e); }
+    const havenItems = pressed ? items : items.filter(it => fl.news.indexOf(String(it.text)) >= 0);
+    const villageItems = pressed ? [] : items.filter(it => fl.news.indexOf(String(it.text)) < 0);
+    const said = {};
+    for (const it of villageItems) said[it.text] = showLines([it], 'haven') || it.text;
+    const news = (!walkLine(ui.msg) && ui.msg) || (havenItems.length ? showLines(havenItems, 'haven') : '');
+    // What the game waits on comes first, open (a contest, trouble at the gate, the river trader).
+    const dec = decisionCard(), tr = dec ? '' : troubleCard(), trader = dec || tr ? '' : traderCard(st);
+    const pending = dec || tr || trader;
+    if (pending) out.push({ id: 'pending', name: dec ? 'A decision' : tr ? 'Trouble' : 'At the gate', words: dec ? 'Waiting on you' : tr ? 'It is not going around' : 'A trader, here till dusk', want: 'Now', hot: !!tr, pinned: true, panel: () => pending });
+    // Haven's stores, one line: nights of food, and the one thing running shortest.
+    let sd = null;
+    try { sd = g.havenStoresDays ? g.havenStoresDays() : null; } catch (e) { console.warn('[playloop] stores days', e); }
+    let counter = null;
+    try { counter = g.counterOptions ? g.counterOptions() : null; } catch (e) { console.warn('[playloop] counter', e); }
+    const onCounter = counter && counter.item ? 1 + Math.max(0, counter.more || 0) : 0;
+    const short = [['Water', sd && sd.water], ['Wood', sd && sd.wood], ['Food', st.pantryDays]].filter(x => x[1] != null).sort((a, b) => a[1] - b[1])[0];
+    const outside = !!ui.gardenOut && !g.state.scholar.insideHaven;
+    const people0 = st.rosterCount || ((g.state.village || {}).roster || []).length;
+    // What the stores want tonight: running out first, then the garden's own
+    // decision (ripe, a dead bed, weeds), then running short, then plenty to feed.
+    let gardenRaise = false, feedable = false;
+    try { const gc = g.gardenChoices ? g.gardenChoices() : null; gardenRaise = !!(gc && gc.raise); } catch (e) { console.warn('[playloop] garden raise', e); }
+    try { feedable = !!(S.PlayloopFeed && S.PlayloopFeed.row()); } catch (e) { console.warn('[playloop] feed row', e); }
+    const storesWant = short && short[1] < 1 ? `${short[0]}: ${nights(short[1])}` : gardenRaise ? 'The garden' : short && short[1] < 3 ? `${short[0]}: ${nights(short[1])}` : feedable ? 'Feed it' : '';
+    const storesSay = `Food for ${nights(st.pantryDays)} for ${people0} ${people0 === 1 ? 'person' : 'people'}${sd ? `; water for ${nights(sd.water)}${sd.wood != null ? `, wood for ${nights(sd.wood)}` : ''}` : ''}.`;
+    out.push({ id: 'stores', name: 'Stores', words: `Food ${nights(st.pantryDays)}${onCounter ? ` · ${onCounter} on the counter` : ''}`,
+      want: storesWant, hot: !!(short && short[1] < 1), pinned: outside,
+      panel: () => {
+        const PF = S.PlayloopFeed;
+        const pantry = H ? H.gatherRows(fl.haven.stores) : '';
+        return [`<p>${esc(storesSay)}</p>`, counterCard(), PF ? (PF.card() || PF.row()) : '', gardenCard(true), pantry ? `<div class="pf-sec">The pantry</div><div class="pl-choices">${pantry}</div>` : ''].filter(Boolean).join('');
+      } });
+    // Haven's people, right under the stores: who is at the fire; a word on
+    // their own road is on their row. Sitting with someone is there every
+    // evening, not only the first (blind study 1, 2026-12-23: players lost
+    // the way back to talking after night 1).
+    let people = 0, roads = {}, word = null;
+    try { people = (g.havenPeople() || []).length; } catch (e) { console.warn('[playloop] people count', e); }
+    try { for (const r of (g.villagerRoadsTonight ? g.villagerRoadsTonight() : [])) { if (!roads[r.vid]) roads[r.vid] = r.text; if (!word) word = r; } } catch (e) { console.warn('[playloop] roads', e); }
+    out.push({ id: 'people', name: "Haven's people", words: `${people} at the fire`, want: word ? `A word from ${String(word.name).split(' ')[0]}` : people ? 'Sit and talk' : '', pinned: !!(H && H.peopleOpen() && H.ui.open !== 'list'),
+      panel: () => (H ? H.peoplePanel(roads, fl.haven.fire) : '<div class="pl-choices"><button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button></div>') });
+    // Tonight's asks at Haven's own door: a line each, or one shared line when the screen needs the room.
+    const asks = (fl.asks || []).filter(a => !(H && H.asideTonight(a.id)));
+    if (fire.merged && asks.length > 1) out.push({ id: 'asks', name: 'Tonight', words: asks.map(a => a.eyebrow).join(' · '), want: `${asks.length} waiting`, merge: true, first: asks[0].id });
+    else for (const a of asks) out.push({ id: 'ask:' + a.id, name: a.eyebrow, words: a.text, want: 'Waiting', panel: () => (H ? H.askPanel(a) : '') });
+    // The run's standing rows, once it has them.
+    const stand = [['titan', 'The titan'], ['table', 'The Table'], ['show', 'The show'], ['relay', 'The relay']];
+    for (const [k, name] of stand) {
+      const rows = fl.haven[k] || [];
+      if (!rows.length) continue;
+      out.push({ id: k, name, words: k === 'table' ? (rows[0].sub || 'Set') : k === 'show' ? rows[0].label : `${rows.length} ${rows.length === 1 ? 'choice' : 'choices'}`, want: '', panel: () => `<div class="pl-choices">${H ? H.gatherRows(rows) : ''}</div>` });
+    }
+    // One line per village; the least pressing fold when the screen needs the room.
+    const vLine = v => ({ id: 'v:' + v.id, name: v.name, words: v.words, want: v.top ? v.top.text : '', hot: !!(v.top && v.top.hot),
+      panel: () => {
+        const say = v.say.map(s => `<p class="${s.hot ? 'hot' : ''}">${esc(s.text)}</p>`).join('');
+        const told = v.news.slice(-2).map(t => `<p class="pf-news">${esc(said[t] || t)}</p>`).join('');
+        const vAsks = v.asks.filter(a => !(H && H.asideTonight(a.id))).map(a => (H ? H.askPanel(a) : '')).join('');
+        const rows = H ? H.gatherRows(v.gathers) : '';
+        return `${told}${say}${vAsks}${rows ? `<div class="pl-choices">${rows}</div>` : (vAsks ? '' : '<p>Nothing to do with them tonight.</p>')}`;
+      } });
+    const loud = fl.villages.filter(v => !v.quiet), quiet = fl.villages.filter(v => v.quiet);
+    const shown = loud.slice(0, fire.cap), folded = loud.slice(fire.cap);
+    for (const v of shown) out.push(vLine(v));
+    if (folded.length) {
+      out.push({ id: 'more-v', fold: true, name: `${folded.length} more ${folded.length === 1 ? 'village' : 'villages'}`, words: folded.map(v => v.name).join(', '), want: folded[0].top ? folded[0].top.text : '', hot: !!(folded[0].top && folded[0].top.hot) });
+      if (fire.expand === 'more-v') for (const v of folded) out.push(Object.assign(vLine(v), { inFold: true }));
+    }
+    if (quiet.length) {
+      out.push({ id: 'quiet', fold: true, name: 'Quiet tonight', words: quiet.map(v => v.name).join(', '), want: '' });
+      if (fire.expand === 'quiet') for (const v of quiet) out.push(Object.assign(vLine(v), { inFold: true }));
+    }
+    // Around Haven: the place's actions, the bearer's ready skills, the self-bar verbs.
+    let acts = [];
+    try { acts = g.areaActions().filter(a => !/^(Examine|Fight|Hunt|Stalk)$/.test(a.label)); } catch (e) { console.warn('[playloop] haven actions', e); }
+    acts.sort((a, b) => (ACTION_ORDER.indexOf(a.label) + 1 || 99) - (ACTION_ORDER.indexOf(b.label) + 1 || 99));
+    const sk = skillRows();
+    out.push({ id: 'around', name: 'Around Haven', words: acts.slice(0, 3).map(a => actionLabel(a)).join(', ').toLowerCase(), want: sk.ready.length ? `${sk.ready.length} ready` : '',
+      panel: () => `<div class="pl-choices">${sk.ready.join('')}${acts.map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`).join('')}${sk.later.join('')}</div>${selfBar(st, { noTitan: true })}` });
+    // What a press said is read in full where it was pressed (blind study 1:
+    // answers cut off with "..." on the top line, or only in the log): on that
+    // line's panel, on the person's card and row, or, when the press took its
+    // own line away (an ask answered), on a line of its own that stays till
+    // the next press.
+    let top = news;
+    const at = fire.pressAt;
+    if (at && news && !pending) {
+      if (at.id === 'people' && H) { if (H.saidHere(news, at.stamp)) top = ''; }
+      else {
+        const l = out.find(x => x.id === at.id && x.panel);
+        if (l) { const inner = l.panel; l.panel = () => `<p class="pl-result pf-said">${esc(news)}</p>` + inner(); top = ''; }
+        else { out.splice(pending ? 1 : 0, 0, { id: 'said', name: at.name || 'Said', words: news, want: '', panel: () => `<p class="pl-result pf-said">${esc(news)}</p>` }); if (fire.open === at.id || fire.saidOpen !== at.stamp) { fire.open = 'said'; fire.saidOpen = at.stamp; } top = ''; }
+      }
+    }
+    return { lines: out, news: top, pending: !!pending };
+  }
+  // The line that is open: the one the game waits on, the one the player
+  // opened, the people line while a person or a talk is open.
+  function fireOpen(lines) {
+    const pin = lines.find(l => l.pinned);
+    if (pin) return pin.id;
+    if (PLH() ? PLH().peopleOpen() : fire.open === 'people') return 'people';
+    return lines.some(l => l.id === fire.open && !l.fold) ? fire.open : null;
+  }
   function eveningScreen(st) {
     const g = G();
     const part = g.dayPart || 0;
     const people = st.rosterCount || ((g.state.village || {}).roster || []).length;
-    const pantry = st.pantryDays != null ? `Pantry ${Math.max(0, Math.round(st.pantryDays))} ${Math.round(st.pantryDays) === 1 ? 'day' : 'days'}` : '';
-    // Haven's work (havenWork.js): days of water in the cistern and of wood
-    // on the pile at today's use, where the evening already shows the pantry.
-    let stores = '';
-    try {
-      const d = g.havenStoresDays ? g.havenStoresDays() : null;
-      if (d) stores = [`Water ${Math.max(0, Math.floor(d.water))}d`, d.wood != null ? `Wood ${Math.max(0, Math.floor(d.wood))}d` : ''].filter(Boolean).join(' · ');
-    } catch (e) { console.warn('[playloop] stores days', e); }
-    const meta = [people ? `${people} people` : '', pantry, stores].filter(Boolean).join(' · ');
+    const season = (() => { try { const k = g.placeKnown ? g.placeKnown().season : 0; const s = g.season ? g.season().id : ''; return k >= 2 ? s : k === 1 && s ? s + '?' : ''; } catch (e) { console.warn('[playloop] season', e); return ''; } })();
+    const meta = [`Day ${st.day}`, season, people ? `${people} people` : ''].filter(Boolean).join(' · ');
+    const art = sceneSVG('haven', part, 4, 4, { label: 'Haven' });
+    // The bearer's death is the biggest moment in a run: its own card, alone, until Carry on.
     const fallen = fallenCard();
-    const pre = fallen || decisionCard() || troubleCard() || traderCard(st);
-    // Haven's evening card (playloop-haven.js) gets the scene's room as the
-    // counter and garden cards do: one phone screen at 736.
-    const plh = pre ? '' : (PLH() ? PLH().eveningCard(st) : '');
-    const pending = pre || plh;
-    let acts = [];
-    try { acts = g.areaActions().filter(a => !/^(Examine|Fight|Hunt|Stalk)$/.test(a.label)); } catch (e) { console.warn('[playloop] haven actions', e); }
-    acts.sort((a, b) => (ACTION_ORDER.indexOf(a.label) + 1 || 99) - (ACTION_ORDER.indexOf(b.label) + 1 || 99));
-    // The bearer's own camp actions (a butcher dresses the kill, a nurse
-    // treats a wound): up to two of the three rows.
-    const skReady = skillRows().ready.slice(0, 2);
+    if (fallen) return `<div class="pl pl-evening has-card"><div class="pl-art short">${art}<div class="pl-art-menu">${menuBtn()}</div></div>
+      <div class="pl-pad"><div class="pl-title"><h1>Haven</h1><span>${esc(meta)}</span></div>${fallen}</div>${menuSheet()}</div>`;
+    const F = fireLines(st);
+    fire.last = F.lines;
+    const open = fireOpen(F.lines);
+    const body = F.lines.map(l => fireLine(l, open === l.id || (l.fold && fire.expand === l.id)) + (open === l.id && l.panel ? firePanel(l.id, l.panel()) : '')).join('');
     const light = part < 2;
-    // Taken out by the garden, its card comes first: it holds the way back in.
-    const outside = !!ui.gardenOut && !g.state.scholar.insideHaven;
-    // Feed it (playloop-feed.js): the stores' plenty, a decision; its card waits behind the counter.
-    const PF = S.PlayloopFeed;
-    const counter = pending ? '' : outside ? (gardenCard() || counterCard()) : (counterCard() || (PF ? PF.card() : '') || (ui.gardenX ? '' : gardenCard()));
-    const feedRow = !pending && !counter && PF ? PF.row() : '';
-    // An opened list (the counter's, the garden's seeds or caretakers) is a
-    // management list: the line was already read.
-    const listOpen = (ui.counterMore && /pl-counter/.test(counter)) || ((ui.gardenSow || ui.gardenKeep || ui.gardenBuild || ui.gardenMore) && /pl-garden/.test(counter));
-    // Haven's people opened by the player (the list, a person, a talk), or an
-    // ask's "More choices", is a management list too: the line was already read, and the card needs its
-    // room to keep "Go to the fire" on one phone screen (w13, 2026-12-18: a
-    // person's card ran the page to 782-809 px at 736).
-    const plhOpen = !pre && !!(PLH() && PLH().ui && (PLH().ui.open || PLH().ui.more)) && !!plh;
-    // The walk's own last step ("Travel 1 tile to grove. — Nut trees — The
-    // canopy...") is the ground you stepped onto, not Haven tonight: the
-    // evening drops it, as the place drops its prefix (w11 2026-12-23).
-    const walkLine = t => /^Travel \d+ tiles? to /.test(String(t || ''));
-    const evLine = () => showLines(recentLines().slice(-3).filter(l => !walkLine(l.text)), 'haven');
-    const line = fallen || listOpen || plhOpen ? '' : ((!walkLine(ui.msg) && ui.msg) || evLine());
-    // A villager's word on their own road takes the third row's room, so the
-    // evening stays one phone screen (rows are already cut to the top three).
-    const voice = pending || counter || listOpen ? '' : roadsLine();
-    const rows = voice ? 2 : 3;
-    return `<div class="pl pl-evening${counter || plh ? ' has-card' : ''}">
-      <div class="pl-art${counter || plh ? ' short' : ''}">${sceneSVG('haven', part, 4, 4, { label: 'Haven' })}<div class="pl-art-menu">${menuBtn()}</div></div>
+    return `<div class="pl pl-evening pl-fire${open || fire.expand ? ' pf-opened' : ''}">
+      <div class="pl-art">${art}<div class="pl-art-menu">${menuBtn()}</div></div>
       <div class="pl-pad">
-        <div class="pl-title"><h1>Haven</h1><span>${esc(meta)}</span></div>
-        ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
-        ${voice}
-        ${pending || counter}
-        ${pending || counter ? '' : `<div class="pl-choices">
-          ${feedRow}${skReady.slice(0, Math.max(0, rows - (feedRow ? 1 : 0))).concat(acts.slice(0, Math.max(0, rows - (feedRow ? 1 : 0) - skReady.length)).map(a => `<button type="button" class="pl-choice" data-pl-act="${esc(a.raw)}" data-cx="${a.cx}" data-cy="${a.cy}"><span>${esc(actionLabel(a))}</span><small>${esc(ACTION_META[a.label] || '')}</small></button>`)).join('')}
-          ${PLH() ? PLH().peopleRow() : '<button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button>'}
-        </div>`}
-        ${selfBar(st, { noTitan: true })}
-        ${fallen ? '' : `<div class="pl-foot">
-          ${light ? `<button type="button" class="pl-secondary" data-pl="again">Set out again</button>` : part === 2 && !pending ? `<button type="button" class="pl-secondary" data-pl="again">Out after dark</button>` : ''}
-          <button type="button" class="pl-primary${pending ? ' dim' : ''}" data-pl="fire">Go to the fire</button></div>`}
+        <div class="pf-head"><h1>Haven</h1><span>${esc(meta)}</span></div>
+        ${F.news ? `<p class="pl-line" data-pl="line">${esc(F.news)}</p>` : ''}
+        <div class="pf-lines" id="pf-lines">${body}</div>
+        <div class="pf-foot">
+          ${light ? `<button type="button" class="pl-secondary" data-pl="again">Set out again</button>` : part === 2 && !F.pending ? `<button type="button" class="pl-secondary" data-pl="again">Out after dark</button>` : ''}
+          <button type="button" class="pl-primary${F.pending ? ' dim' : ''}" data-pl="fire">Go to the fire${part === 0 ? '<small>The whole day goes with it</small>' : part === 1 ? '<small>The afternoon goes with it</small>' : ''}</button></div>
       </div>${menuSheet()}</div>`;
+  }
+  // At rest the list fits: Haven's asks share a line first, then the least
+  // pressing villages fold; room to spare goes to the scene.
+  function fitFire(root) {
+    const list = root.querySelector('#pf-lines');
+    if (!list) return;
+    const atRest = !root.querySelector('.pf-opened');
+    if (atRest) {
+      let guard = 12;
+      while (list.isConnected && list.scrollHeight > list.clientHeight + 1 && guard-- > 0) {
+        const lines = fire.last || [];
+        const asks = lines.filter(l => /^ask:/.test(l.id)).length;
+        const villages = lines.filter(l => /^v:/.test(l.id)).length;
+        if (!fire.merged && asks > 1) fire.merged = true;
+        else if (villages > 1) fire.cap = villages - 1;
+        else break;
+        rerender();
+        return;
+      }
+      const art = root.querySelector('.pl-fire > .pl-art');
+      const last = list.lastElementChild;
+      if (art && last) {
+        const spare = list.clientHeight - (last.getBoundingClientRect().bottom - list.getBoundingClientRect().top) - 8;
+        const h = Math.min(Math.max(240, Math.round(window.innerHeight * 0.42)), Math.round(art.getBoundingClientRect().height + Math.max(0, spare)));
+        if (spare > 4) { fire.art = h; art.style.height = h + 'px'; }
+      }
+    }
+    if (fire.open) {
+      const l = list.querySelector(`[data-pl-line="${fire.open.replace(/"/g, '\\"')}"]`);
+      if (l) { const r = l.getBoundingClientRect(), b = list.getBoundingClientRect(); if (r.top < b.top || r.top > b.top + 40) list.scrollTop += r.top - b.top; }
+    }
+  }
+  function wireFire(root) {
+    // Which line a press was made on: a button in a line's panel; any other
+    // press (the foot, Around's verbs run from elsewhere) clears it.
+    if (!root.pfPress) {
+      root.pfPress = true;
+      root.addEventListener('click', ev => {
+        const b = ev.target.closest && ev.target.closest('button, [data-pl-act]');
+        if (!b || b.closest('[data-pl-line], [data-pl-menu], .pl-sheet') || b.matches('[data-pl-menu], [data-pl="line"]')) return;
+        const p = b.closest('[data-pl-panel]');
+        if (!p) { fire.pressAt = null; return; }
+        const id = p.dataset.plPanel, line = root.querySelector(`[data-pl-line="${id.replace(/"/g, '')}"] b`);
+        fire.pressAt = { id: id === 'said' && fire.pressAt ? fire.pressAt.id : id, name: id === 'said' && fire.pressAt ? fire.pressAt.name : line ? line.textContent : '', stamp: Date.now() };
+      }, true);
+    }
+    root.querySelectorAll('[data-pl-line]').forEach(el => {
+      el.onclick = (ev) => {
+        ev.preventDefault();
+        const id = el.dataset.plLine, H = PLH();
+        ui.msg = null;
+        if (id === 'more-v' || id === 'quiet') { fire.expand = fire.expand === id ? null : id; fire.open = null; rerender(); return; }
+        if (id === 'asks') { fire.merged = false; const a = (fire.last || []).find(l => l.merge); fire.open = a && a.first ? 'ask:' + a.first : null; rerender(); return; }
+        if (id === 'pending') return;
+        if (!el.dataset.plInfold) fire.expand = null;
+        const was = fireOpen(fire.last || []);
+        fire.open = was === id ? null : id;
+        // The people line is Haven's people list; closing it closes a person or a talk with it.
+        if (H) { if (fire.open === 'people') { fire.open = null; if (!H.peopleOpen()) { H.ui.open = 'list'; H.ui.result = null; } } else if (H.peopleOpen() && H.ui.open !== 'talk') { H.ui.open = null; H.ui.vid = null; } }
+        if (id === 'stores' && fire.open !== 'stores') { ui.counterMore = false; ui.gardenSow = false; ui.gardenKeep = false; ui.gardenMore = false; ui.gardenBuild = false; }
+        if (!fire.open && !fire.expand) { fire.cap = 99; fire.merged = false; }
+        rerender();
+      };
+    });
   }
 
   // ---------- night ----------
@@ -906,7 +1127,9 @@
       const list = g.placeLoreWhoList ? g.placeLoreWhoList(t.to || []) : '';
       if (list) to = list;
     } catch (e) { console.warn('[playloop] told names', e); }
-    const what = t.gave > 0 ? `it gave about ${Math.round(t.gave / 10) * 10} kcal` : 'it gave nothing';
+    // Calories when you know them, else what you got (nuts in the shell, a
+    // book); "nothing" only when nothing came from the place today.
+    const what = t.gave > 0 ? `it gave about ${Math.round(t.gave / 10) * 10} kcal` : t.gotText ? `it gave ${t.gotText}` : 'it gave nothing';
     const left = LEFT_WORD[t.ground] ? `, and you left it ${LEFT_WORD[t.ground]}` : '';
     return `You told ${to} ${what}${left}`;
   }
@@ -984,11 +1207,17 @@
         ${cast.rest.length ? `<div class="pl-foot-row"><button type="button" class="pl-text left" data-pl="cast-more">${castMore ? 'Fewer' : `More from the broadcast (${cast.rest.length})`}</button><span></span></div>` : ''}</div>` : '';
     const roomy = !cast.top.length;
     const roads = castMore || !S.PlayLoopRoads ? '' : S.PlayLoopRoads.nightSec(g, esc, 1);
+    // Before you sleep: an ally being courted away decides in days, not at
+    // the next fire (the evening fire's village line says it too).
+    let courted = [];
+    try { courted = castMore || !g.havenFireLines ? [] : g.havenFireLines({ asks: [], gathers: [] }).villages.filter(v => v.court); } catch (e) { console.warn('[playloop] courted', e); }
+    const warnSec = courted.length ? `<div class="pl-sec"><div class="pl-eyebrow">Before you sleep</div>${courted.slice(0, 2).map(v => `<div class="pl-learn pf-warn"><b>${esc(v.name)} decides in ${v.court.left} ${v.court.left === 1 ? 'day' : 'days'}</b><span>${esc(v.court.by)} is courting them. Gifts, aid or trade could keep them.</span></div>`).join('')}</div>` : '';
     return `<div class="pl pl-night">
       <div class="pl-art short">${sceneSVG('meadow', 3, st.day, 7, { label: 'Night over Haven', h: 220, fire: 200 })}</div>
       <div class="pl-pad">
         <div class="pl-title"><span class="pl-sub">The day is done</span><h1>Night ${esc(st.day)}</h1></div>
         ${felt.length && !castMore ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
+        ${warnSec}
         ${castSec}
         ${castMore ? '' : told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, roomy ? 2 : 1).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : ''}
         ${roads}
@@ -1025,10 +1254,35 @@
     const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => { el.onclick = (ev) => { ev.preventDefault(); fn(el); }; });
     on('[data-pl-kind]', el => { ui.pick = el.dataset.plKind; ui.plan = 0; rerender(); });
     on('[data-pl="other"]', () => { ui.plan++; rerender(); });
+    // Out with whoever is at the door: they come to you, and the walk is
+    // aimed at the ground they named (nightWord.js goWithThem).
+    const goMeet = (vid) => {
+      const p = g.dawnMeetingPlan(vid);
+      if (!p) { rerender(); return; }
+      const r = g.goWithThem(p.outing);
+      if (!r.ok) { ui.meetNo = { day: g.state.scholar.day, line: r.line }; rerender(); return; }
+      ensureSnap(g.status());
+      ui.dawnCastOpen = false; ui.duskPick = null; ui.meetNo = null;
+      g.journeyStart(p);
+      walkOn(false);
+    };
+    on('[data-pl-word]', el => {
+      const w = g.nightWord().find(q => q.go && q.go.kind === el.dataset.plWord && (q.go.vid || '') === (el.dataset.vid || ''));
+      if (!w) return;
+      if (w.go.kind === 'meet') { goMeet(w.go.vid); return; }
+      const p = g.journeyPlanTo('explore', w.go.target);
+      if (!p) { rerender(); return; }
+      ensureSnap(g.status());
+      ui.dawnCastOpen = false; ui.duskPick = null;
+      g.journeyStart(p);
+      walkOn(false);
+    });
     on('[data-pl="setout"]', () => {
       ui.dawnCastOpen = false;
       const k = g.journeyKinds().find(kk => kk.id === ui.pick);
-      const p = k && k.plans[ui.plan];
+      const mt = ui.pick === 'forage' && (g.dayPart || 0) < 2 && g.dawnMeetingPlan ? g.dawnMeetingPlan() : null;
+      if (mt && ui.plan === 0) { goMeet(mt.outing); return; }
+      const p = k && k.plans[ui.plan - (mt ? 1 : 0)];
       if (!p) return;
       ensureSnap(g.status());
       ui.duskPick = null;
@@ -1110,6 +1364,8 @@
     }));
     try { if (UI().wireSelfBar) UI().wireSelfBar(); } catch (e) { console.warn('[playloop] wire self bar', e); }
     try { if (PLH()) PLH().wire(root, { rerender }); } catch (e) { console.warn('[playloop] wire haven', e); }
+    wireFire(root);
+    on('[data-pl-duo]', el => act(() => g.outingDo(el.dataset.plDuo)));
     on('[data-pl-lm]', el => act(() => g.landmarkAct(el.dataset.plLm, el.dataset.lm)));
     if (S.PlayloopFeed) S.PlayloopFeed.wire(root, act, rerender);
     on('[data-pl-vc]', el => act(() => {
@@ -1121,7 +1377,7 @@
     if (S.fieldWire) S.fieldWire(root, act);
     on('[data-pl-act]', el => {
       const cx = +el.dataset.cx, cy = +el.dataset.cy, label = el.dataset.plAct;
-      if (/^Garden/.test(label)) { ui.garden = true; ui.gardenX = false; rerender(); return; }
+      if (/^Garden/.test(label)) { ui.garden = true; ui.gardenX = false; fire.open = 'stores'; fire.expand = null; if (PLH()) { PLH().ui.open = null; } rerender(); return; }
       act(() => { if (g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label); });
     });
     on('[data-pl="fire"]', () => {
@@ -1291,6 +1547,8 @@
       const g = G();
       if (!this.enabled() || ui.classic) return false;
       if (!g || !g.journeyKinds || !g.map) return false;
+      // C2: a contest takes you out of whatever you were doing (a tent, a talk, the road): playloop-contest.js.
+      if (!st.over && S.PlayLoopContest && S.PlayLoopContest.takes(g, ui)) return true;
       // C11: a fight whose family has passed parity is drawn in the place (playloop-fight.js).
       if (!st.over && (st.inCombat || (g.inCombat && g.inCombat()))) return !!(S.PlayLoopFight && !(ctx && (ctx.chat || ctx.inline)) && S.PlayLoopFight.takes(g, ui));
       if (st.over || st.inCombat || (g.inCombat && g.inCombat())) return false;
@@ -1312,6 +1570,12 @@
       // A game with the play loop off never draws here and keeps the cinematic.
       try { if (g && g.playLoopArrivalTold) g.playLoopArrivalTold(); }
       catch (e) { console.warn('[playloop] arrival told', e); }
+      if (S.PlayLoopContest && S.PlayLoopContest.takes(g, ui)) {
+        document.body.classList.add('playloop');
+        document.body.classList.remove('in-combat', 'titan-fight', 'pl-fight', 'pl-enter');
+        pill().classList.add('hidden');
+        return S.PlayLoopContest.render(root, st, this);
+      }
       if (S.PlayLoopFight && S.PlayLoopFight.takes(g, ui)) {
         document.body.classList.add('playloop');
         document.body.classList.remove('in-combat', 'titan-fight', 'pl-fight', 'pl-enter');
@@ -1330,6 +1594,7 @@
       const html = table ? table : kit ? sc.screen(st, m, kit) : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
       root.innerHTML = html;
       wire(root);
+      if (m === 'evening' && !table && !kit) { try { fitFire(root); } catch (e) { console.warn('[playloop] fit', e); } }
       if (kit) sc.wire(root, kit);
       pill().classList.add('hidden');
       try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }

@@ -1,0 +1,18 @@
+A ["oversight.runs.v1","scattering-save-v1-gen_9ca8m2m-1773101001500 day 3 kcal 1406","oversight.meta.v1","scattering-saves-index"]
+B ["oversight.runs.v1","scattering-save-v1-gen_9ca8m2m-1773101001500 day 3 kcal 1406","oversight.meta.v1","scattering-saves-index"]
+C ["oversight.runs.v1","scattering-save-v1-gen_9ca8m2m-1773101001500 day 3 kcal 1406","oversight.meta.v1","scattering-saves-index"]
+ok   the script reaches day 2 or later (not vacuous)
+ok   a saved game exists
+ok   noise floor: the same commands without the logger give the same saved game twice
+ok   neutral: with the logger the saved game is the same
+ok   neutral control: one press fewer gives a different saved game
+ok   the logged session answered the day's questions (they gate the run)
+ok   the operator log saw page text to check against
+ok   leak: session A showed the player only fixed lines, no page words
+ok   leak: session B showed the player only fixed lines, no page words
+ok   leak: session C showed the player only fixed lines, no page words
+ok   leak: session D showed the player only fixed lines, no page words
+ok   leak control: a line of page text fed through the same check is caught
+ok   the player's folder holds only screenshots
+ok   the player saw screenshot paths, ok lines and the questions
+blind-play-check: 14 passed, 0 failed
