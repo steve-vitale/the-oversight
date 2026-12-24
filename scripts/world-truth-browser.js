@@ -156,6 +156,22 @@ const SCENES = {
     H.check('you wake with it there, and the line says what brought it', /smell of the meat/i.test(body), body.slice(0, 400));
     await H.shot('woken'); await H.fits('woken');
   },
+  // Haven gone, the party camps in the open: the night screen there warns.
+  async roadmeat(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar;
+      s.day = 9; G.state.journey = null; s.animal = null; G.state.worldMonsters = [];
+      G.scatterHaven('raid');
+      const deer = G.data.animals.find(a => a.id === 'white_tailed_deer') || G.data.animals.find(a => a.calories > 9000);
+      s.inventory = [G.foodCarcass(deer, deer.calories, s.day, 'hunted')];
+      s.meatLesson = 4; s.dayTicks = 300; G.dayPart = 2; s.knackChosen = true;
+    });
+    await H.sheets();
+    await H.tap('[data-pl="fire"]');
+    const body = await H.text('.pl-night') || '';
+    H.check('at a road camp the night screen warns about raw meat before you sleep', /no fire to last the night/i.test(body), body.slice(0, 400));
+    await H.shot('roadmeat'); await H.fits('roadmeat');
+  },
   // Item 9: the first sight of a camp, and the first sit at its fire.
   async camp(H) {
     await H.newRun(() => {

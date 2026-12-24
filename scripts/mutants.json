@@ -20316,6 +20316,19 @@
      "cmd": "scripts/test-ledger-hoard-betray-20261014.js"
     }
    ]
+  },
+  {
+   "id": "road-camp-unwarned",
+   "area": "food",
+   "why": "the night screen at a road camp says nothing of the raw meat you lie down beside",
+   "file": "src/js/game.js",
+   "find": "        warn, meatWarn,",
+   "replace": "        warn, meatWarn: '',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-meat-scent.js"
+    }
+   ]
   }
  ]
 }

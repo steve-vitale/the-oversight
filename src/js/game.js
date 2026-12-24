@@ -23300,8 +23300,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // Asleep in the open beside raw meat (party.js nightScent). Said once
       // you have learned it; the first time, the waking teaches it.
+      let meatWarn = '';
       try {
-        if (this.meatScent && this.knowsMeatSmell() && !this.isSafeTile(this.map.px, this.map.py) && this.meatScent() && !(q === 'fireside' && this.fireLastsTillDawn())) warn = 'Raw meat, and no fire to last the night: you know what the smell brings in. Smoke it, eat it, leave it somewhere else, or build a fire that lasts.' + (warn ? ' ' + warn : '');
+        if (this.meatScent && this.knowsMeatSmell() && !this.isSafeTile(this.map.px, this.map.py) && this.meatScent() && !(q === 'fireside' && this.fireLastsTillDawn())) {
+          meatWarn = 'Raw meat, and no fire to last the night: you know what the smell brings in. Smoke it, eat it, leave it somewhere else, or build a fire that lasts.';
+          warn = meatWarn + (warn ? ' ' + warn : '');
+        }
       } catch (e) { console.warn('[sleep] meat', e); }
       return {
         quality: q,
@@ -23318,7 +23322,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         heal: { bunk: 44, tent: 33, hall: 30, fireside: 24, coldhall: 20, ground: 16 }[q] || 16,
         name: { bunk: 'a bunk', tent: 'a tent', hall: 'the hall floor', fireside: 'your fireside', coldhall: 'the cold hall', ground: 'the cold ground' }[q] || 'the ground',
         note: { bunk: 'Best rest. Deep sleep, real healing.', tent: 'Sheltered. Decent rest.', hall: 'By the fire. Good enough.', fireside: 'Warm by your own fire. Better than cold ground.', coldhall: 'The hearth is cold. Walls and a roof, no fire.', ground: 'Exposed. You\'ll wake stiff.' }[q] || '',
-        warn,
+        warn, meatWarn,
       };
     },
     sleep() {
