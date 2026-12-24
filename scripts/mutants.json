@@ -21947,6 +21947,45 @@
      "cmd": "scripts/godpath/test-pieces-hold.js"
     }
    ]
+  },
+  {
+   "id": "honestdraw-silent-waste",
+   "area": "food",
+   "why": "The excess of a whole piece the body cannot bank vanished behind a line that claimed all of it.",
+   "file": "src/js/game.js",
+   "find": "if (taken > room) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "honestdraw-joined-uncapped",
+   "area": "food",
+   "why": "At a joined fire the full share left their pantry though the body could hold only part of it.",
+   "file": "src/js/game.js",
+   "find": "const meal = Math.min(meal0, jvRoom);",
+   "replace": "const meal = meal0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "honestdraw-halfshare-uncapped",
+   "area": "food",
+   "why": "The half share for new mouths left their pantry though the body could hold only part of it.",
+   "file": "src/js/betrayal.js",
+   "find": "const meal = Math.min(meal0, Math.max(0, _cap - (s.kcal || 0)));",
+   "replace": "const meal = meal0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
   }
  ]
 }

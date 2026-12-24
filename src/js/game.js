@@ -32809,17 +32809,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // calls villageMeal unguarded, so the day never advanced: a shipped
       // softlock (parity-hunt commit 4960fe7). Hoisted to the top.
       const v = this.state.village;
-      // CAPDRAW2 (bank-cap honest draw, loop B 2026-10-15, sim-findings
-      // #313/#315): opt-in via CAPDRAW2=1, default OFF. The scholar's
-      // pantry draw ceils indivisible pieces (no fractionating — Steve's
-      // standing rule), so taken can exceed the room under the bank cap.
-      // Pristine banks only room and lets (taken - room) vanish SILENTLY
-      // behind a "+{taken} kcal" beat. Armed: the piece is still taken
-      // whole, but the unbannable excess goes back in the bins as
-      // 'Meal leftovers', the beat reports NET banked and names the
-      // return, and the ledgers record net. Gate OFF runs the exact
-      // pristine path (det-gate C1).
-      const capdraw2 = (typeof process !== 'undefined' && process.env && process.env.CAPDRAW2 === '1');
+      // HONEST DRAW (was the CAPDRAW2 arm, loop B 2026-10-15, sim-findings
+      // #313/#315; default since w13 2026-12-24 — Steve: food never
+      // vanishes silently). The scholar's pantry draw ceils indivisible
+      // pieces (no fractionating — Steve's standing rule), so taken can
+      // exceed the room under the bank cap. The piece is still taken whole,
+      // but what the body can't bank goes back in the bins as 'Meal
+      // leftovers', the beat reports what was really banked and names the
+      // return, and the ledgers record that. Before, (taken - room) vanished
+      // behind a "+{taken} kcal" beat.
       // JOINED VILLAGE: their pantry is physical too — you only eat from it
       // when you're actually at their fire. (BUG 2026-10-05: the joined meal
       // drew from the joined pantry from anywhere on the map, including while
@@ -32833,12 +32831,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (jv && atJv) {
         // other villages use pantryKcal (abstract). Convert to meal.
         const meal0 = Math.min(2000, jv.pantryKcal || 0);
-        // CAPDRAW2: cap the meal at what the body can bank — the unbannable
-        // rest stays in their pantry (abstract pantry: no item bins, so no
+        // HONEST DRAW: cap the meal at what the body can bank — the rest
+        // stays in their pantry (abstract pantry: no item bins, so no
         // leftover return across villages; the meal itself just shrinks).
-        // Gate OFF: meal0, the pristine path.
         const jvRoom = Math.max(0, this.kcalCap() - (scholar.kcal || 0));
-        const meal = capdraw2 ? Math.min(meal0, jvRoom) : meal0;
+        const meal = Math.min(meal0, jvRoom);
         jv.pantryKcal = Math.max(0, (jv.pantryKcal || 0) - meal);
         // BANK CAP (break-it food r3 2026-10-08): the meal is a kcal source
         // like any other — kcalCap() is the one number, not a 3000 literal.
@@ -32941,14 +32938,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const exposure = this.freshExposure();
       const drawn = this.pantryDraw(v, want, { cook: true, exposure });
       const taken = drawn.taken;
-      // CAPDRAW2 (see gate at top of villageMeal): the draw ceils
+      // HONEST DRAW (see the top of villageMeal): the draw ceils
       // indivisible pieces, so taken can exceed room — the unbannable
       // excess goes back in the bins as granular 'Meal leftovers'
       // (stockPantry splits <=500 and merges by stacksMatch), and banked /
-      // beat / ledgers go NET. Gate OFF: netBanked === taken, excess === 0
-      // — the pristine path, byte-identical.
+      // beat / ledgers record what was banked.
       let netBanked = taken, excess = 0, leftoverName = null;
-      if (capdraw2 && taken > room) {
+      if (taken > room) {
         excess = taken - room;
         netBanked = room;
         let biggest = null;
@@ -32963,7 +32959,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       const nourishment=Math.max(0,Math.min(netBanked,room));
       scholar.kcal = this.bellyAfter((scholar.kcal || 0) + netBanked);
-      // Record the settled consumed portion, excluding CAPDRAW2's real return.
+      // Record the settled consumed portion, excluding the leftovers returned.
       const consumed=taken-excess;
       this.queueHarvestMeal(intakeEater,{taken:consumed,items:drawn.items.map(d=>({...d,
         units:d.units*(taken>0?consumed/taken:0)}))},'pantry',nourishment);
@@ -32979,18 +32975,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // takeFromPantry recorded takes).
       if (taken > 0) {
         v.takes = v.takes || {};
-        // CAPDRAW2: the ledger records the NET banked — pristine's gross
+        // HONEST DRAW: the ledger records what was banked — the gross
         // inflated the freeloader math with kcal the body never banked.
-        v.takes[this.villagerId] = (v.takes[this.villagerId] || 0) + Math.round(capdraw2 ? netBanked : taken);
+        v.takes[this.villagerId] = (v.takes[this.villagerId] || 0) + Math.round(netBanked);
       }
-      v.lastPlayerMeal = capdraw2 ? netBanked : taken;
+      v.lastPlayerMeal = netBanked;
       // WATER with the meal: drunk from the cistern at the table (hallCup
       // above). HONEST (survivalist loop 2026-10-07): the beat names water
       // only when water was really drunk; a dry cistern says so.
       if (taken > 0) {
-        // CAPDRAW2: the beat reports the NET banked and names the return —
-        // pristine's "+{taken} kcal" claimed kcal the body never banked.
-        // Gate OFF: excess is 0 and the string is the pristine one.
+        // HONEST DRAW: the beat reports what was banked and names the
+        // return — "+{taken} kcal" claimed kcal the body never banked.
         this.say(`Village meal: +${Math.round(netBanked)} kcal from the communal pantry.${cup.line}${halfRation ? ' (Half ration — they don\'t trust you yet.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
       } else {
         this.say(`No food in the pantry. The village is hungry.${cup.line}`);
