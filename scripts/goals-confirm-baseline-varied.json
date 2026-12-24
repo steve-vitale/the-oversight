@@ -142,21 +142,47 @@
     "capable": {
      "met": false,
      "metrics": {
-      "spearman": -0.236,
+      "spearman": 0.044,
+      "spearmanOld": -0.236,
       "meanIntakePerResidentDay": 317.144,
-      "meanPowerPerResident": 5.895
+      "meanPowerPerResident": 7.078,
+      "meanPowerPerResidentOld": 5.895
      }
     },
     "playloop": {
      "met": false,
      "metrics": {
-      "spearman": 0.255,
+      "spearman": 0.23,
+      "spearmanOld": 0.255,
       "meanIntakePerResidentDay": 68.421,
-      "meanPowerPerResident": 1.311
+      "meanPowerPerResident": 1.593,
+      "meanPowerPerResidentOld": 1.311
      }
     }
    },
-   "met": false
+   "met": false,
+   "rescored": "2026-12-23 (coordinator under Steve's \"Change scoring when justified like this.\"): re-measured with power over villagers present 30 days or more, on the same reference game (3766f83883 with the a5ba54c3b eval scripts), rerun; the old arithmetic on the rerun reproduces every stored figure (spearmanOld). beforeRescore is the entry as it stood. evidence/2026-12-23/goal-scoring/",
+   "beforeRescore": {
+    "met": false,
+    "perPolicy": {
+     "capable": {
+      "met": false,
+      "metrics": {
+       "spearman": -0.236,
+       "meanIntakePerResidentDay": 317.144,
+       "meanPowerPerResident": 5.895
+      }
+     },
+     "playloop": {
+      "met": false,
+      "metrics": {
+       "spearman": 0.255,
+       "meanIntakePerResidentDay": 68.421,
+       "meanPowerPerResident": 1.311
+      }
+     }
+    }
+   }
   },
   {
    "id": "skills-make-or-break",
