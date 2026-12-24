@@ -2804,6 +2804,17 @@
         var vp = this.vpOf(victim) || {};
         var vname = this.displayName ? this.displayName(victim) : (vp.name || 'a villager');
 
+        // A REFUSAL OF DEATH IS ASKED FIRST (2026-12-24), as for any wound
+        // taken out in the world (game.js hurtVillager): the stranger leaves
+        // them for dead, and they walk home.
+        try {
+          var _vh = v.health = v.health || {}, _was = _vh[victim] == null ? 100 : _vh[victim];
+          var kept = S.Godpath && S.Godpath.npcDeathRefusal ? S.Godpath.npcDeathRefusal(this, victim, { hp: 0, maxHp: Math.max(100, _was), cause: 'alien', emberAvailable: false, scene: 'world' }) : null;
+          if (kept) _vh[victim] = kept.hp;
+          else if (S.GodVerbs && S.GodVerbs.phoenixVillagerWorld && S.GodVerbs.phoenixVillagerWorld(this, victim, 'alien')) { kept = true; _vh[victim] = Math.max(1, _was); }
+          if (kept) { ap.lastVillagerKillDay = day; return true; }
+        } catch (e) { console.warn('[alienPlayers] refusal of death', e); }
+
         // Mark dead and register
         try {
           vp.dead = true;
@@ -3571,20 +3582,15 @@
           if (player) s.health = t.hp;
           var who = player ? 'You take' : (t.name || 'They take');
           this.say('🔆 ' + who + ' ' + final + ' beam damage' + (n > 0 ? ' (' + n + ' resistant ' + (n === 1 ? 'piece' : 'pieces') + ' absorbing)' : ' (no resistance)') + ' — ' + sourceLabel + '.');
-          if (t.hp <= 0) {
-            t.alive = false;
-            // DEATH PROCESSING (sim audit 2026-10-14): this called this.tbKill,
-            // which never existed — beam deaths skipped the fall + death record
-            // (swallowed in every run that had one). Mirror tbDamage's branches.
-            try {
-              if (t.kind === 'player') this.say('You go down.');
-              else if (t.kind === 'villager' || (t.kind === 'ally' && t.villageId === 'haven' && t.villagerId)) {
-                this.say('☠ ' + t.name + ' falls.');
-                this.tbVillagerFalls(t);
-                this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'alien_beam', witnesses: this.fightWitnesses ? this.fightWitnesses(t.villagerId) : [] });
-              }
-            } catch (e) { console.warn('apBeamHit death', e && e.message); }
-          }
+          // ONE ROUTE TO DEATH (w6, 2026-12-24: two people holding Molt and
+          // Ember Heart died to a beam and nothing asked). A beam used to do
+          // its own killing here; it now asks and falls the way any blow does
+          // (game.js tbWouldFall, tbPersonFalls). The bearer's own refusals
+          // are asked in tbEndCheck, as after any blow.
+          this.tbWouldFall(t);
+          if (t.hp <= 0 && !this.tbPersonFalls(t, { cause: 'alien_beam' })) t.alive = false;
+          this.tbSyncHumanHealth(t);
+          if (!t.alive) this.trig('onKill', { actor: (opts && opts.by) || null, target: t, amount: final, label: sourceLabel });
         }
       } catch (e) { console.warn('apBeamHit damage', e && e.message); return 0; }
       return final;
@@ -3992,7 +3998,7 @@
         this.say('🔆 ' + mName + ' fires — the beam scorches a line through ' + aimed + ' and finds no one.');
         return { hit: null, dmg: 0 };
       }
-      var dmg = this.apBeamHit(hit.key === 'p' ? 'player' : hit.key, 0, tg.beamName || 'a beam weapon', { damageType: 'alien_beam', pid: tg.pid });
+      var dmg = this.apBeamHit(hit.key === 'p' ? 'player' : hit.key, 0, tg.beamName || 'a beam weapon', { damageType: 'alien_beam', pid: tg.pid, by: fighter.key });
       return { hit: hit.key, dmg: dmg };
     },
   };

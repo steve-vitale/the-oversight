@@ -20694,6 +20694,45 @@
      "cmd": "scripts/godpath/test-rival-returns.js"
     }
    ]
+  },
+  {
+   "id": "beam-kills-unasked",
+   "area": "combat",
+   "why": "A stranger's beam kills without asking what the person holds; scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "          this.tbWouldFall(t);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-prey-unasked",
+   "area": "combat",
+   "why": "Someone caught alone by a stranger dies whatever they hold; scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "          if (kept) { ap.lastVillagerKillDay = day; return true; }",
+   "replace": "          kept = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-fall-off-the-record",
+   "area": "combat",
+   "why": "A beam death skips the shared fall (roster, the fallen, the record); scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "!this.tbPersonFalls(t, { cause: 'alien_beam' })",
+   "replace": "!!t",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
   }
  ]
 }
