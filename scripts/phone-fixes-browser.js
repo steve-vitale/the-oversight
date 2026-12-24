@@ -141,10 +141,13 @@ async function session(browser, base, height, scene, body) {
 }
 
 // The long lines: said through the game's own narration so the screen's line clamps.
+// The evening's line reads in full when the fire has room (w10 8c11978490), so
+// the last (the one the evening shows) is longer than any room the day-1 fire leaves at 390x844: still cut,
+// and long enough that the opened line scrolls inside itself.
 const LONG = [
-  'The creek ran high all afternoon and the ford at the bend is gone under brown water; whoever crosses tomorrow goes by the fallen oak upstream, and the far bank there is soft.',
-  'Someone at the fire swears the smoke to the north is a second camp, not a burn, and three people argued it until the light went; nobody agreed, and nobody went to look.',
-  'The pantry shelves were counted twice and came out different both times; the second count was the honest one, and it was the lower one, and everybody heard it.',
+  'The creek ran high all afternoon and the ford at the bend is gone under brown water; whoever crosses tomorrow goes by the fallen oak upstream, and the far bank there is soft. The rope that was strung across it last week is gone too, and nobody saw it go.',
+  'Someone at the fire swears the smoke to the north is a second camp, not a burn, and three people argued it until the light went; nobody agreed, and nobody went to look. Two of them say they will go at first light, and the third says that is how people stop coming back.',
+  'The pantry shelves were counted twice and came out different both times; the second count was the honest one, and it was the lower one, and everybody heard it. Nobody said who had been at the shelves, and nobody had to; the quiet afterwards said enough for all of them. Later someone counted a third time, alone, by the last of the fire, and did not say the number, only put the lid back on the jar and sat with their hands between their knees until the others had gone to sleep. In the morning the jar was where it had been, and the number was still nobody\'s to say, and the shelves looked the same as they always had, which was the worst of it. By noon three people had found reasons to walk past the pantry, and each of them looked at the jar and none of them touched it, and the cook said, to nobody, that a count is only a count until someone has to go without, and then it is a name. There used to be stories about a jar like that, in the world before; people tell them to each other here, badly, by the fire, when the wind is up and nobody can sleep, and every telling ends with someone going without.',
 ];
 async function sayLong(H) {
   H.prepared('three long lines said through Game.say, then the screen redrawn');
@@ -165,13 +168,20 @@ async function openedLine(H, scene, where) {
   check(H.height, scene, 'with the line open the page is no taller than the viewport', st.page <= st.inner, st);
   check(H.height, scene, 'the opened line keeps at least two lines and sits on screen', st.ch >= 46 && st.top >= 0 && st.bottom <= st.inner, st);
   // read it to its end by touch
-  for (let i = 0; i < 12; i++) {
-    const end = await H.page.evaluate(s => { const l = document.querySelector(s); return l.scrollTop + l.clientHeight >= l.scrollHeight - 1; }, sel);
-    if (end) break;
-    await H.swipeUp(sel);
+  // The swipe budget is worked out, not fixed: the first swipe's measured
+  // travel sets how many it takes to cover the rest, plus 2. A line whose
+  // scroll stalls or slows after the first swipe runs out of budget and fails;
+  // a first swipe that moves nothing leaves no budget at all.
+  const pos = () => H.page.evaluate(s => { const l = document.querySelector(s); return { top: l.scrollTop, left: l.scrollHeight - l.clientHeight - l.scrollTop }; }, sel);
+  let budget = 1, swipes = 0;
+  for (let i = 0; i < budget; i++) {
+    const p0 = await pos();
+    if (p0.left <= 1) break;
+    await H.swipeUp(sel); swipes++;
+    if (i === 0) { const moved = (await pos()).top - p0.top; budget = moved > 0 ? 1 + Math.ceil((p0.left - moved) / moved) + 2 : 1; }
   }
   const end = await H.page.evaluate(s => { const l = document.querySelector(s); return { top: l.scrollTop, ch: l.clientHeight, sh: l.scrollHeight, page: document.documentElement.scrollHeight, inner: innerHeight, scrolled: scrollY }; }, sel);
-  check(H.height, scene, 'touch swipes read the line to its end, inside the line (the page does not move)', end.top + end.ch >= end.sh - 1 && end.scrolled === 0 && end.page <= end.inner, end);
+  check(H.height, scene, 'touch swipes read the line to its end, inside the line (the page does not move)', end.top + end.ch >= end.sh - 1 && end.scrolled === 0 && end.page <= end.inner, Object.assign(end, { swipes, budget }));
   await H.shot(where + ' line read to its end');
   await H.tap(sel);
   const closed = await H.page.evaluate(s => { const l = document.querySelector(s); return { open: l.classList.contains('open'), maxHeight: l.style.maxHeight, page: document.documentElement.scrollHeight, inner: innerHeight }; }, sel);

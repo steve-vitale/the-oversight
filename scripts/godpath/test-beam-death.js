@@ -76,6 +76,18 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   G.tbEndCheck();
   T.ok("a friend's Lifeline holds the bearer", !f.over && p.alive && p.hp === 1, p.alive + ' ' + p.hp);
 
+  // The same with a stranger on the other side, whose fights end elsewhere (encounters.js).
+  for (const [held, both] of [[[], false], [['lifeline'], false], [[], true]]) {
+    fresh([], held); G.tbfight = null;
+    const st = G.apBuildFighter('vex_marlowe', 8, 4), you = { key: 'p', kind: 'player', name: 'You', hp: 0, maxHp: 100, alive: false, fled: false, mx: 4, my: 4 };
+    const pal = { key: 'v_pal', kind: 'villager', villagerId: other, name: G.displayName(other), hp: 60, maxHp: 100, alive: true, fled: false, mx: 3, my: 4 };
+    if (both) Object.assign(st, { hp: 0, alive: false });
+    f = G.tbfight = { id: 'st', over: false, round: 2, fighters: [you, st, pal], order: ['p', st.key, pal.key], turnIdx: 0 };
+    G.tbEndCheck();
+    if (held.length) T.ok("a friend's Lifeline holds the bearer against a stranger too", !f.over && you.alive && you.hp === 1, f.result + ' ' + you.hp);
+    else T.ok(both ? 'falling together is not a win' : 'control: with no such friend, the fight is lost', f.over && f.result === 'lost', f.result);
+  }
+
   // caught alone by a stranger, off the screen
   const prey0 = G.apPlaygroundPrey;
   for (const held of [[], ['molt']]) {

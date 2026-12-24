@@ -36,7 +36,19 @@ module.exports.driver = async function driver(browser, url, height, shotsDir, ta
       H.taps++; H.log.push({ tap: label, why: why || '' }); await page.waitForTimeout(450);
     },
     async has(sel) { return page.evaluate(s => [...document.querySelectorAll(s)].some(b => b.offsetParent && !b.disabled), sel); },
-    async swipeTo(sel) {
+    // A System sheet that opened over the fire (a level-up, a bond offer) is
+    // answered as a player would before going on: its first choice, reached
+    // by touch. Logged as an answered sheet.
+    async answerSheet(sel) {
+      for (let n = 0; n < 3; n++) {
+        const open = await page.evaluate((s) => { const b = [...document.querySelectorAll('[data-sheetbtn]')].find(x => x.offsetParent); if (!b) return false; const t = document.querySelector(s); return !(t && t.closest('#inlineslot')); }, sel);
+        if (!open) return;
+        H.log.push({ sheet: 'answered before ' + sel });
+        await H.swipeTo('[data-sheetbtn]', true); await H.tap('[data-sheetbtn]', 'answer a System sheet');
+      }
+    },
+    async swipeTo(sel, inSheet) {
+      if (!inSheet) await H.answerSheet(sel);
       for (let i = 0; i < Number(process.env.SWIPE_CAP || 40); i++) {
         const st = await page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
           let p = e.parentElement; while (p && p !== document.body) { const cs = getComputedStyle(p); if (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight) break; p = p.parentElement; }
@@ -75,8 +87,10 @@ async function loadSave(H, file) {
   for (let i = 0; i < 4 && await H.has('[data-sheetbtn]'); i++) await H.tap('[data-sheetbtn]', 'sheet');
 }
 async function toEvening(H) {
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     if (await H.has('.pl-evening')) return;
+    // Since lead/next c077c726ae the bearer's death card stands at first light, until Carry on.
+    if (await H.has('[data-pl="fallen"]')) { H.prepared.push('the save holds an unacknowledged bearer death card: Carry on tapped by touch at first light'); await H.tap('[data-pl="fallen"]', 'Carry on (bearer death card)'); continue; }
     if (await H.has('[data-pl="stay"]')) { await H.tap('[data-pl="stay"]', 'stay home'); for (let k = 0; k < 4 && await H.has('[data-sheetbtn]'); k++) await H.tap('[data-sheetbtn]', 'sheet'); continue; }
     if (await H.has('[data-pl="home"]')) { await H.tap('[data-pl="home"]', 'head home'); continue; }
     await H.page.waitForTimeout(600);

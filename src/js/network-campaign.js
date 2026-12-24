@@ -154,6 +154,13 @@
     try { Game.tele('network_lost', { node: (current() || {}).id || null }); } catch (e) { console.warn('network tele', e); }
   }
 
+  // Would falling back now leave fewer blades than the march needs? The dead
+  // of this fight are still on the muster until campaignGrieve.
+  Game.networkBreaksUp = function (f) {
+    const dead = ((f && f.fighters) || []).filter(x => x.kind === 'ally' && !x.alive).length;
+    return survivors() - dead < (campCfg().floor || 5);
+  };
+
   function networkResolve(snap) {
     const c = camp();
     const node = nodeById(snap.node);

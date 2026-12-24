@@ -293,7 +293,7 @@ function finish(G, A, cat, days, meta) {
     // An arm label and the bot switches it ran under (sim-value.js SV_ARM;
     // table-judgment.js TABLE_LATE_SIT, playloop.js PL_TABLE_STRICT).
     arm: process.env.SV_ARM || null,
-    knobs: Object.fromEntries(['TABLE_LATE_SIT', 'PL_TABLE_STRICT', 'TABLE_JUDGE'].filter(k => process.env[k] != null).map(k => [k, process.env[k]])),
+    knobs: Object.fromEntries(['TABLE_LATE_SIT', 'PL_TABLE_STRICT', 'TABLE_JUDGE', 'TABLE_SIT_RULE'].filter(k => process.env[k] != null).map(k => [k, process.env[k]])),
     lean: { days: Object.values(A.lean || {}).filter(x => x === 1).length, seen: Object.keys(A.lean || {}).length },
     outcome: {
       won, over, days: Math.min(days, over ? endDay : days), gameDay: over ? endDay : (s.day || 0), havenKept: !villageLost, endReason: meta.endReason || null,

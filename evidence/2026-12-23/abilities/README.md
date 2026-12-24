@@ -231,3 +231,122 @@ everyone was in good health when offered (0 to 2 of any row were under 60), so t
 says nothing about how someone hurt would weigh it.
 
 Per-run summary of the 256 measured runs: old-new-64.json.gz.
+
+## XP for using a gift (agent/w6-ability-xp, 2026-12-24)
+
+Pressing a gift gives nobody track XP. What it did gives it: the deed, and one extra
+point a day for a fight won with a gift in play.
+
+| Use | Bearer | Villager before | Villager now |
+|---|---|---|---|
+| Fight on the board, won with a gift that takes the turn | win +1 | win +1 | same |
+| The same, with a gift that takes no turn (Stoke, Coin Guard) | win +1 | win only | win +1 |
+| Fight away from the board, won with a paid gift | always on the board | win only | win +1 |
+| Mending your own wound (Mending Hands) | healing | nothing | healing |
+| Pulling someone back from the edge (Mending Hands, Lifeline) | healing +2 | healing +2 | same |
+| Food work (hunt, forage, fish, garden, cook) | by the catch | by the catch | same |
+
+Test: scripts/godpath/test-ability-xp-parity.js, 4 mutants. How large: 8 seeds a policy
+(80001-80008, 60 days asked for; playloop runs on to day 81-98): 36 of 14,944 villager
+XP in playloop (0.24%), 55 of 9,887 in capable (0.56%). The most for one person was 16.
+Healing in a fight away from the board never came up in the 16 runs.
+
+Still different, left alone because the brief covered only what the villager lacks:
+- The bearer's gift deepens with use (6 uses, then 12). A villager's never does,
+  except a garden gift kept as a full record. This is the big one.
+- The bearer has five once-only deeds worth 3 XP (first win, a bad beating and so on).
+- The other way: a villager gets healing XP for Field Medicine on themself and
+  gardening XP for growing a bed by magic; the bearer gets neither. Away from the
+  board a villager's win also counts gifts that are simply always on.
+
+## Who plots against the bearer
+
+The count first reported, 24 people to 36 [-1, 25], was wrong. It marked a plot by who
+was bearer when the run ended. By who was bearer the day the plot armed it is
+**30 to 36, +6 [-5, 18]** (64 playloop pairs, 80101-80164). No shift is shown.
+22 plotted only on the new side, 16 only on the old, 14 on both. The cautious bot's
+20 to 17 has the same fault and was not recounted. 73 runs were replayed with a
+recorder and every one ended as first measured; the other 55 have no plot whose
+target could have been the bearer.
+
+The 22 found only on the new side:
+- A grudge: 14, of whom 13 had been voted guilty at a moot by the bearer. For 7 it
+  was the difference. On the old side it was 12 of 16.
+- Envy of what the bearer holds was the difference for 14 (11 of 16 on the old side).
+  Four had nothing else, all people who came to Haven later with little of their own.
+- Wanting to lead or to prove themself was the difference for 9. Fear played in 1.
+- Hunger adds to the envy: 17 of 22 were at 70 or more out of 100 (11 of 16).
+(These overlap. "The difference" means the score falls short of 45 without it.)
+
+Where the same person stood on the old side: not at Haven 8, a smaller grudge 6, less
+envy 3, already ready to plot 3, run already over 1, not replayed 1. So living longer
+explains one of them.
+
+The saved runs lacked the parts of each score. The record that has them is the leader's
+grudge, goal, fear and envy when the plot arms, with the target's role that day.
+
+## Two proposals (agent proposals, nothing built, 2026-12-24)
+
+### Someone who has nearly died weighs a refusal of death by it
+
+What happens today: a villager scores Second Wind, Molt, Ember Heart, Phoenix Clause
+and Lifeline like any other card: what they hold, the build they want, their job.
+Two hunters get the same score though one of them crawled home last week.
+
+What the game already keeps: how low each field fight took a person (`minHpFrac` on
+the fight record, not saved after it), the scars an expedition left (`agencyState().scars`),
+the days a caregiver pulled someone back, and who has died at Haven and when.
+
+What I would build: one small memory per person, bearer included, of the closest
+calls: the day, what did it, how low, and whether someone else pulled them out. The
+one scoring function reads it, for refusals of death only.
+- Their own close call pulls toward the four that keep *them* alive.
+- Being pulled out by someone, or watching a friend fall beside them, pulls toward
+  Lifeline, which keeps *others* alive.
+- Temperament decides how much: the cautious carry it long; the bold and reckless
+  shrug it off, or take the opposite lesson and want a harder hit.
+- It fades over weeks unless it happens again. No roll anywhere.
+
+What the player sees: the villager's own words on taking it ("I have been that close
+once. Not again.") and the same thought behind the choice in talk. For the bearer
+nothing is chosen for them; at most the sheet's feeling is written by what happened.
+
+Risk: Second Wind already costs 200 kcal a day. If a hard winter makes everyone take
+one, Haven eats more in the season it has least. Measure food per person before
+believing any survival gain. Size: about a day, mostly tests.
+
+Choice for the lead: does a death at Haven that they did not see count? I would say
+only if they were bonded, and weaker than their own.
+
+### What Calm is for in a fight
+
+What happens today: Calm (a rare thing to know, Animal Ken) takes a turn and works only
+on a fighter that is not a monster, a player or a villager. With strangers excluded
+there is no such fighter, so the button can never be pressed. Its rule is also a coin
+toss, which nothing else new is allowed to be.
+
+What it should be: the way out of a fight the *animal* does not want either. Stare Down
+makes something afraid of you. Calm does the reverse: it takes away its reason to
+fight. Each monster's entry already says why it comes (territorial, hungry, skittish
+and so on) and the fight knows when it is hurt, so Calm should read that:
+- It was cornered: calm it by opening a way out. You step aside, it goes.
+- It is hurt and has turned desperate: it goes, if you stop hitting it. Strike it after
+  and it never trusts the gesture again in that fight.
+- It is hungry: it goes for food you put down. Real food, off your own store.
+- It is guarding its ground or its young: it lets you leave, and does not follow.
+- It hunts people, or is a made thing: no. The fight says so before the turn is spent.
+
+It ends the fight as "calmed" (already a result, already paid like getting away) with
+no meat, hide or kill. One turn, no kcal, because it is a person's skill and not a
+gift. The same press for a villager who knows it. The answer shows on the button
+first ("It wants past you", "It smells the food"), so it is a decision and not a try.
+
+It suits the ones who do not fight. Beast-calm, the first gift, could make more
+creatures willing to listen; that pairing is the reason to hold both.
+
+Risk: the hungry case is a cheap escape if the food asked is small. Tie it to the
+creature's size and count what it costs against what a fight costs. If the lead would
+rather keep fights hard, build the first two cases only.
+
+Choice for the lead: which of the 72 monsters can be calmed at all. The data has no
+such mark today; someone would go through the list once.
