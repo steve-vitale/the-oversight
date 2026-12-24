@@ -1217,12 +1217,14 @@
     // At a camp on the road the night is spent in the open (sleepPreview).
     let meat = '';
     try { meat = castMore || !g.sleepPreview ? '' : g.sleepPreview().meatWarn || ''; } catch (e) { console.warn('[playloop] meat', e); }
-    const warnSec = meat || courted.length ? `<div class="pl-sec"><div class="pl-eyebrow">Before you sleep</div>${meat ? `<p class="pl-line">${esc(meat)}</p>` : ''}${courted.slice(0, 2).map(v => `<div class="pl-learn pf-warn"><b>${esc(v.name)} decides in ${v.court.left} ${v.court.left === 1 ? 'day' : 'days'}</b><span>${esc(v.court.by)} is courting them. Gifts, aid or trade could keep them.</span></div>`).join('')}</div>` : '';
+    const meatSec = meat ? `<div class="pl-sec"><div class="pl-eyebrow">Before you sleep</div><p class="pl-line">${esc(meat)}</p></div>` : '';
+    const warnSec = courted.length ? `<div class="pl-sec"><div class="pl-eyebrow">Before you sleep</div>${courted.slice(0, 2).map(v => `<div class="pl-learn pf-warn"><b>${esc(v.name)} decides in ${v.court.left} ${v.court.left === 1 ? 'day' : 'days'}</b><span>${esc(v.court.by)} is courting them. Gifts, aid or trade could keep them.</span></div>`).join('')}</div>` : '';
     return `<div class="pl pl-night">
       <div class="pl-art short">${sceneSVG('meadow', 3, st.day, 7, { label: 'Night over Haven', h: 220, fire: 200 })}</div>
       <div class="pl-pad">
         <div class="pl-title"><span class="pl-sub">The day is done</span><h1>Night ${esc(st.day)}</h1></div>
         ${felt.length && !castMore ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
+        ${meatSec}
         ${warnSec}
         ${castSec}
         ${castMore ? '' : told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, roomy ? 2 : 1).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : ''}
