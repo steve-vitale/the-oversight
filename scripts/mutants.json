@@ -19900,6 +19900,32 @@
      "cmd": "scripts/godpath/test-contest-place.js"
     }
    ]
+  },
+  {
+   "id": "double-fall-scored-as-standing",
+   "area": "combat",
+   "why": "A bearer who dies with the coalition's target dead brings it down. Without the note the heart stands again at 1 health, or the key is lost for the run; test-double-fall.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "    snap.fell = true;",
+   "replace": "    snap.fell = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-double-fall.js"
+    }
+   ]
+  },
+  {
+   "id": "double-fall-standing-target-counts",
+   "area": "combat",
+   "why": "Only a target at 0 health that did not run has fallen. If any loss counted, dying would win the Network; test-double-fall.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "return !x.fled && !((x.hp || 0) > 0); });",
+   "replace": "return true; });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-double-fall.js"
+    }
+   ]
   }
  ]
 }

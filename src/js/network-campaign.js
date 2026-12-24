@@ -136,7 +136,7 @@
     try { if (Game.titanReleaseCommitted) Game.titanReleaseCommitted(NET); } catch (e) { console.warn('network release', e); }
     removePieces();
     Game.say('🌅 THE NETWORK FALLS. Every screen in the sky goes to static, then to sky. For the first time since the Scattering, nobody is watching. The show is off the air.');
-    Game.say('The coalition walks home across a map that is only a map again. Whatever the Table offers now, it cannot price you: the thing that did the pricing is dead.');
+    if (!Game.over) Game.say('The coalition walks home across a map that is only a map again. Whatever the Table offers now, it cannot price you: the thing that did the pricing is dead.');
     try { if (Game.recordMoment) Game.recordMoment('The Network fell. The show went off the air.'); } catch (e) { console.warn('network moment', e); }
     try { if (Game.ledgerAdd) Game.ledgerAdd('titan', 'slew:' + NET); } catch (e) { console.warn('network ledger', e); }
     try { Game.tele('network_fallen', { day: (Game.state.scholar || {}).day || 0, survivors: survivors() }); } catch (e) { console.warn('network tele', e); }
@@ -160,7 +160,8 @@
     if (!node) return;
     try { if (Game.campaignGrieve) Game.campaignGrieve(snap, NET); } catch (e) { console.warn('network grieve', e); }
     const n = survivors();
-    if (snap.result === 'won' || (snap.result === 'routed' && snap.pieceDead)) {
+    if (snap.result === 'won' || (snap.result === 'routed' && snap.pieceDead) || snap.fell) {
+      if (Game.titanFellSaid) Game.titanFellSaid(snap, node.title);
       removePieces(node.id);
       c.cleared.push(node.id);
       c.idx++;
@@ -292,6 +293,7 @@
                 .map(f => ({ id: (f.mdef || {}).id || f.monsterId, hp: Math.round(f.hp) })),
             } : null,
           };
+          if (Game.titanFellNote) Game.titanFellNote(result, this.tbfight, [pmid], snap);
         }
       } catch (e) { console.warn('network snap', e); }
       const r = orig.apply(this, arguments);

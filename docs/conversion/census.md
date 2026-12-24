@@ -161,7 +161,7 @@ Systems: 177. Reached from the play loop: 78. Classic screens only: 35. Engine o
 | text | `text.js` | unwired | 0/1 | 0 |
 | tile-scenes | `tile-scenes.js` | classic | 0/5 | 3 |
 | timeSettlement | `timeSettlement.js` | classic | 0/3 | 1 |
-| titans | `titans.js` | play-loop | 3/22 | 0 |
+| titans | `titans.js` | play-loop | 3/24 | 0 |
 | tools-stashes | `storage.js` | play-loop | 7/42 | 13 |
 | tracks | `tracks.js` | play-loop | 3/39 | 6 |
 | trial-deeds | `trial-deeds.js` | engine | 0/4 | 0 |
