@@ -96,3 +96,18 @@ they were deleted. The old side does not contain the rule and stands. The merge
 rule and the two watch items are unchanged. Plots are also counted by distinct
 person and grievance, because one unresolved grievance can re-form every few days
 (an older fault, passed on).
+
+The same three runs on the corrected rule (nights rested; "fed" is 90% of need or
+more by bedtime). Dawns judged starving stand for nights rested on the old rule.
+
+| run | old rule: rested, of those fed | new rule: rested, of those fed | nights short by the rule |
+|---|---|---|---|
+| 80013 | 70, 69 | 0, 0 | 1 (day 5, nothing held yet that costs) |
+| 80007 | 28, 27 | 0, 0 | 1 (day 6, the same) |
+| 80015 | 42, 27 | 28, 0 | 28 |
+
+New side measured: snapshot dd5f969512 (agent/w6-abilities-next c6271ac153 with
+w8's hunger work 5038096106), full quick 638 passed and the three known stale
+proofs failed. Old side: lead/next 978d5ecbee with the same hunger work. From old
+playloop seed 80105 or so on, the observer also records who led a plot; it changes
+nothing in play.
