@@ -874,12 +874,13 @@
       // header's own nights: the put-by (reserveNights of everyone's eating,
       // the newcomer too) over the header's draw with them in, so the card
       // carries one kind of night and the two counts compare.
-      var want = fs.reserveShown > 0 ? 'Haven keeps ' + fs.reserveShown + ' nights put by before it takes one more' : 'Haven has not put by enough for one more';
-      if (fs.hardSeason && fs.dailyOk) return 'A hard season is ahead and ' + want + '; ' + held + '.';
+      // Advice, not a gate (the lead 2026-12-25): Accept is always there.
+      var want = fs.reserveShown > 0 ? 'Haven\'s people would want ' + fs.reserveShown + ' nights put by before taking anyone in' : 'Haven\'s people would want more put by before taking anyone in';
+      if (fs.hardSeason && fs.dailyOk) return 'A hard season is ahead, and ' + want + '; ' + held + '.';
       // In a hard season a short day is a no whatever the stores hold
       // (foodSupports): the card says that, not a reserve it may already have.
-      if (fs.hardSeason) return 'Haven cannot carry one more: the day\'s food falls short, and with a hard season ahead the stores are not spent on another mouth; ' + held + '.';
-      return 'Haven cannot carry one more: the day\'s food falls short and ' + want + '; ' + held + '.';
+      if (fs.hardSeason) return 'The day\'s food falls short of one more, and with a hard season ahead Haven\'s people would not spend the stores on another mouth; ' + held + '.';
+      return 'The day\'s food falls short of one more, and ' + want + '; ' + held + '.';
     },
     // judgeApplication: the pipeline. Reputation, skills, mouths, roof —
     // and, for village-to-village applicants, the home village's standing.

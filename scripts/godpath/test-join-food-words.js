@@ -49,6 +49,7 @@ const K = require('./lib');
   let hard = false; G.hardSeasonAhead = () => hard;
   const words = () => { const fs = G.foodSupports(1); return { fs, w: G.applicationFoodWords(fs) }; };
   T.ok('fixture: Haven has people (' + living + ')', living > 0);
+  T.ok('before any draw is measured, the header and the card divide by the same heads x 2000', (() => { v.burnHistory = []; setStores(60000); return G.pantryDaysEstimate() === Math.floor(60000 / G.havenDrawWithMore(0)); })());
 
   // 1. stores for the put-by, a short day, no hard season
   short(); setStores((living + 1) * 2000 * (reserve + 5));
@@ -58,18 +59,20 @@ const K = require('./lib');
   // control: the same day, stores emptied
   setStores(0);
   const c = words();
-  T.ok('control: the same short day with no stores cannot feed one more, says there are none and the reserve it keeps', c.fs.ok === false && /Haven cannot carry one more/.test(c.w) && /there are no stores/.test(c.w) && !/hold \d+ nights?/.test(c.w) && new RegExp('keeps ' + reserve + ' nights put by').test(c.w) && (c.w.match(/\d+ nights?/g) || []).length === 1, c.w);
+  T.ok('control: the same short day with no stores cannot feed one more, says there are none and the reserve it keeps', c.fs.ok === false && /falls short of one more/.test(c.w) && /there are no stores/.test(c.w) && !/hold \d+ nights?/.test(c.w) && new RegExp('would want ' + reserve + ' nights put by').test(c.w) && (c.w.match(/\d+ nights?/g) || []).length === 1, c.w);
   // just short of the put-by
   setStores((living + 1) * 2000 * (reserve - 1));
   const d = words();
-  T.ok('stores one night short of the put-by: not fed, and the card gives the nights', d.fs.ok === false && /cannot carry one more/.test(d.w) && new RegExp((reserve - 1) + ' nights').test(d.w), d.w);
+  T.ok('stores one night short of the put-by: not fed, and the card gives the nights', d.fs.ok === false && /falls short of one more/.test(d.w) && new RegExp((reserve - 1) + ' nights').test(d.w), d.w);
   // 5. the header's count, once the draw is measured
   v.burnHistory = [9000, 9000, 9000];
   setStores(9000 * 30);
   const e5 = words(), burn = G.pantryNetBurn();
   T.ok('with a measured draw the nights are the header\'s, with their need added: stores / (draw + 2000)', e5.fs.nightsShown === Math.floor(9000 * 30 / (burn + 2000)) && G.pantryDaysEstimate() === Math.floor(9000 * 30 / burn) && new RegExp('hold ' + e5.fs.nightsShown + ' nights').test(e5.w), JSON.stringify({ shown: e5.fs.nightsShown, header: G.pantryDaysEstimate(), w: e5.w }));
   const wantN = Math.ceil((living + 1) * 2000 * reserve / (burn + 2000));
-  T.ok('one kind of night on the card: what it holds and the reserve it keeps, both over the header\'s draw; the put-by count (' + e5.fs.storeNights + ') is not printed', (e5.w.match(/\d+ nights?/g) || []).length === 2 && e5.fs.reserveShown === wantN && new RegExp('keeps ' + wantN + ' nights put by').test(e5.w) && (e5.fs.storeNights === e5.fs.nightsShown || e5.fs.storeNights === wantN || e5.w.indexOf(e5.fs.storeNights + ' night') < 0), JSON.stringify({ wantN, w: e5.w }));
+  T.ok('one kind of night on the card: what it holds and the reserve it keeps, both over the header\'s draw; the put-by count (' + e5.fs.storeNights + ') is not printed', (e5.w.match(/\d+ nights?/g) || []).length === 2 && e5.fs.reserveShown === wantN && new RegExp('would want ' + wantN + ' nights put by').test(e5.w) && (e5.fs.storeNights === e5.fs.nightsShown || e5.fs.storeNights === wantN || e5.w.indexOf(e5.fs.storeNights + ' night') < 0), JSON.stringify({ wantN, w: e5.w }));
+  T.ok('the card and the header agree on the stores: the header is the stores over the same draw the card adds the newcomer to', G.pantryDaysEstimate() === Math.floor(9000 * 30 / G.havenDrawWithMore(0)) && e5.fs.nightsShown === Math.floor(9000 * 30 / G.havenDrawWithMore(1)), JSON.stringify({ head: G.pantryDaysEstimate(), d0: G.havenDrawWithMore(0) }));
+  T.ok('a no reads as advice, never as a bar (no "cannot")', !/cannot|can\'t/.test(e5.w) && !/cannot|can\'t/.test(c.w), e5.w);
   T.ok('the two counts compare: refused, it holds fewer nights than it keeps', e5.fs.ok === false && e5.fs.nightsShown < e5.fs.reserveShown, JSON.stringify(e5.fs));
   v.burnHistory = [];
 
@@ -77,7 +80,7 @@ const K = require('./lib');
   fed(); G.workFoodOn = () => true; G.foodLately = () => 20000; hard = true;
   setStores((living + 1) * 2000 * 3);
   const h = words();
-  T.ok('a hard season ahead with 3 nights of stores: not fed, the card names the season and the nights, no second count', h.fs.ok === false && h.fs.hardSeason === true && /hard season is ahead/.test(h.w) && /hold 3 nights/.test(h.w) && new RegExp('keeps ' + reserve + ' nights put by').test(h.w) && (h.w.match(/\d+/g) || []).length === 2, h.w);
+  T.ok('a hard season ahead with 3 nights of stores: not fed, the card names the season and the nights, no second count', h.fs.ok === false && h.fs.hardSeason === true && /hard season is ahead/.test(h.w) && /hold 3 nights/.test(h.w) && new RegExp('would want ' + reserve + ' nights put by').test(h.w) && (h.w.match(/\d+/g) || []).length === 2, h.w);
   hard = false;
 
   // 4. a day that carries them
@@ -97,6 +100,7 @@ const K = require('./lib');
   const m6 = G.mshipState(); m6.applications.push({ id: 'mig_t', name: 'C', reputation: 'unknown', reason: 'x' });
   const ask = (G.havenAsks() || []).find(x => x.id === 'app:mig_t');
   T.ok('the ask carries it, false when Haven cannot carry them', ask && ask.fed === false, JSON.stringify(ask && { fed: ask.fed }));
+  T.ok('and Accept stays plainly there on a no', ask && ask.choices.some(x => x.id === 'accept' && x.ok !== false), JSON.stringify(ask && ask.choices));
   m6.applications.length = 0;
 
   // 7. the newcomer's own work

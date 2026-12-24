@@ -23939,10 +23939,10 @@
   {
    "id": "join-card-reserve-unsaid",
    "area": "food",
-   "why": "A no on the join card states the reserve Haven keeps, in the header's nights (the lead's joining c). test-join-food-words must see the reserve missing.",
+   "why": "A no on the join card states, as advice, the reserve Haven's people would want, in the header's nights (the lead's joining c). test-join-food-words must see the reserve missing.",
    "file": "src/js/membership.js",
-   "find": "      var want = fs.reserveShown > 0 ? 'Haven keeps ' + fs.reserveShown + ' nights put by before it takes one more' : 'Haven has not put by enough for one more';",
-   "replace": "      var want = 'Haven has not put by enough for one more';",
+   "find": "      var want = fs.reserveShown > 0 ? 'Haven\\'s people would want ' + fs.reserveShown + ' nights put by before taking anyone in' : 'Haven\\'s people would want more put by before taking anyone in';",
+   "replace": "      var want = 'Haven\\'s people would want more put by before taking anyone in';",
    "checks": [
     {
      "cmd": "scripts/godpath/test-join-food-words.js"
