@@ -23118,6 +23118,32 @@
      "cmd": "scripts/test-asked-day.js"
     }
    ]
+  },
+  {
+   "id": "early-knowledge-duty-no-look",
+   "area": "brain",
+   "why": "A curious person asked to forage looks at the plants they do not know as they work.",
+   "file": "src/js/game.js",
+   "find": "try { this.villagerCuriousExamine(vid); } catch (e) {}",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-knowledge-early-flow.js"
+    }
+   ]
+  },
+  {
+   "id": "early-knowledge-third-look-lost",
+   "area": "brain",
+   "why": "The third look at a plant names it, for them and for Haven.",
+   "file": "src/js/game.js",
+   "find": "if (looks >= 3) {",
+   "replace": "if (looks >= 99) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-knowledge-early-flow.js"
+    }
+   ]
   }
  ]
 }
