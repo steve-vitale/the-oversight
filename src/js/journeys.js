@@ -100,7 +100,7 @@
   }
   // endOpen: the end itself may be a known blockage (a re-aim toward a
   // journey's own end walks up to it and meets it as 'blocked').
-  function route(from, to, allowFogEnd, blind, endOpen) {
+  function route(from, to, allowFogEnd, blind, endOpen, avoid) {
     const key = (x, y) => x + ',' + y;
     const prev = new Map([[key(from.x, from.y), null]]);
     const q = [from];
@@ -110,6 +110,7 @@
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = c.x + dx, ny = c.y + dy, k = key(nx, ny);
         if (prev.has(k) || !onBoard(nx, ny)) continue;
+        if (avoid && avoid[k]) continue;
         const isEnd = nx === to.x && ny === to.y;
         if (!known(nx, ny) && !(isEnd && allowFogEnd) && !blind) continue;
         let blocked = null;
@@ -625,11 +626,13 @@
       return { ok: true, arrived: { x: next.x, y: next.y }, done: j.at >= j.path.length, combat: !!(G.inCombat && G.inCombat()) };
     },
 
-    journeyHomePlan() {
+    // avoid (optional): {'x,y': 1} steps the way home has met blocked
+    // (journeyWalk), left out of the plan.
+    journeyHomePlan(avoid) {
       const h = home();
       if (G.map.px === h.x && G.map.py === h.y) return plan('home', h, []);
       const from = { x: G.map.px, y: G.map.py };
-      return plan('home', h, route(from, h, false) || route(from, h, true, true));
+      return plan('home', h, route(from, h, false, false, false, avoid) || route(from, h, true, true, false, avoid));
     },
 
     journeyHeadHome() {
@@ -1045,12 +1048,31 @@
 
     // Walk on: one leg, or (heading home) legs until home or trouble.
     // -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', blocked, interrupted}
+    // Turning for home after the way home met a block it cannot pass (a
+    // fast creek with no bridge, no wood, no swimmer) plans the way home
+    // again around every step it has met blocked; with no other way, the
+    // way stays as it was (2026-12-24: "Turn for home" walked back into the
+    // same creek, and the play loop's block card came back unchanged).
     journeyWalk(home) {
-      if (home && (!G.state.journey || G.state.journey.kind !== 'home')) G.journeyHeadHome();
+      const j0 = G.state.journey;
+      if (home && (!j0 || j0.kind !== 'home')) G.journeyHeadHome();
+      else if (home && j0 && j0.kind === 'home' && j0.blockedAt) {
+        // a block since cleared or bridged is a way again
+        for (const k of Object.keys(j0.blockedAt)) {
+          const [bx, by] = k.split(',').map(Number), t = G.tileAt(bx, by);
+          if (!(t && (t.blockFrom || (t.type === 'creek' && t.needsBridge && !t.bridged)))) delete j0.blockedAt[k];
+        }
+        const p = G.journeyHomePlan(j0.blockedAt);
+        if (p && p.path.length) { j0.path = p.path.map(q => ({ x: q.x, y: q.y })); j0.at = 0; }
+      }
       let guard = 0;
       do {
         const r = G.journeyLeg();
-        if (r.blocked) return { stop: 'blocked', blocked: r.blocked };
+        if (r.blocked) {
+          const jb = G.state.journey;
+          if (jb && jb.kind === 'home' && r.at) { jb.blockedAt = jb.blockedAt || {}; jb.blockedAt[r.at.x + ',' + r.at.y] = 1; }
+          return { stop: 'blocked', blocked: r.blocked };
+        }
         if (!r.ok) return { stop: 'interrupted', interrupted: r.interrupted || null };
         if (r.done && G.state.journey && G.state.journey.kind === 'home') { G.journeyEnd(); return { stop: 'home' }; }
         if (!home || r.done) return { stop: 'arrived', done: !!r.done };

@@ -24241,6 +24241,32 @@
      "cmd": "scripts/godpath/test-beat-pump.js"
     }
    ]
+  },
+  {
+   "id": "home-replan-ignores-block",
+   "area": "paths",
+   "why": "Turning for home after a block plans around the step met blocked (journeys.js journeyWalk); walking the same path back into a fast creek leaves the play loop's block card up forever. test-home-around-block must see Haven reached.",
+   "file": "src/js/journeys.js",
+   "find": "        const p = G.journeyHomePlan(j0.blockedAt);",
+   "replace": "        const p = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-home-around-block.js"
+    }
+   ]
+  },
+  {
+   "id": "home-replan-keeps-bridged",
+   "area": "paths",
+   "why": "A block since cleared or bridged is a way again for the home re-plan; keeping it avoided sends the bearer into the other block. test-home-around-block must see the walk home over the bridge.",
+   "file": "src/js/journeys.js",
+   "find": "          if (!(t && (t.blockFrom || (t.type === 'creek' && t.needsBridge && !t.bridged)))) delete j0.blockedAt[k];",
+   "replace": "          if (false) delete j0.blockedAt[k];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-home-around-block.js"
+    }
+   ]
   }
  ]
 }
