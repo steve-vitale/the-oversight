@@ -37,7 +37,7 @@
 const { capable, chooseOffers, scoreTableOption, watchBeatRules, capableTalk, heldReadsWinning, wearKeepsakes, kcalFiled } = require('./capable');
 const { priceReady: tablePriceReady } = require('./table-judgment');
 const FB = require('../lib/fight-choice-bot');
-const { counterPlay, workWater, releaseAsks } = require('./competent');
+const { counterPlay, workWater, releaseAsks, havenTakeKcal } = require('./competent');
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
 const KS = require('./knack-sheet');
@@ -1605,10 +1605,9 @@ function bedtimeTakeKcal(P, st, kcal) {
   const cap = st.kcalCap || 2400;
   if (process.env.PL_BANKALL) return Math.max(0, cap - kcal);
   const fed = Math.min(cap, st.fullLine || 2400);
-  const need = Math.max(0, fed - kcal);
-  const room = Math.max(0, cap - Math.max(kcal, fed));
-  const spare = room > 0 && P.feedHeadroomKcal ? Math.max(0, P.feedHeadroomKcal() || 0) : 0;
-  return need + Math.min(room, spare);
+  // The same reader capable eats by (competent.js havenTakeKcal).
+  const spare = cap > Math.max(kcal, fed) && P.feedHeadroomKcal ? P.feedHeadroomKcal() : 0;
+  return havenTakeKcal(kcal, cap, fed, spare);
 }
 function bedtime(P, ctx) {
   if (process.env.PL_NOBEDTIME || P.over() || P.inCombat()) return;

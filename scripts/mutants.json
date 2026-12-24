@@ -22815,18 +22815,33 @@
    "mustKill": "coordinator 2026-12-24; Steve: abilities \"were always meant to be powered by food\" (evidence/2026-10-14/food-powered-abilities.md)"
   },
   {
-   "id": "playloop-bedtime-bank-ignores-plenty",
+   "id": "haven-take-ignores-plenty",
    "area": "instruments",
-   "why": "the bearer never banks out of the stores' plenty, so a food-powered build is starved of the food Haven can spare; test-playloop-bedtime-bank.js must see the plenty banked",
-   "file": "scripts/policies/playloop.js",
-   "find": "  return need + Math.min(room, spare);",
+   "why": "A bot banks above the fed line from Haven only out of the stores' plenty (the Feed it headroom), so a food-powered build still banks when Haven is full. Dropping the plenty makes it never bank from Haven; test-playloop-bedtime-bank.js and test-competent-haven-take.js must see it.",
+   "file": "scripts/policies/competent.js",
+   "find": "  return need + Math.min(room, room > 0 ? Math.max(0, headroom || 0) : 0);",
    "replace": "  return need;",
    "checks": [
     {
      "cmd": "scripts/test-playloop-bedtime-bank.js"
+    },
+    {
+     "cmd": "scripts/test-competent-haven-take.js"
     }
-   ],
-   "mustKill": "coordinator 2026-12-24; Steve: abilities \"were always meant to be powered by food\" (evidence/2026-10-14/food-powered-abilities.md)"
+   ]
+  },
+  {
+   "id": "competent-eat-banks-from-pantry",
+   "area": "instruments",
+   "why": "The cautious bots eat from Haven what the day and coming night need, not a five-day bank (the 76106 drain). Dropping the take budget fills the bank from the pantry again; test-competent-haven-take.js must see it.",
+   "file": "scripts/policies/competent.js",
+   "find": "(s.kcal || 0) - k0 < budget && ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-take.js"
+    }
+   ]
   }
  ]
 }
