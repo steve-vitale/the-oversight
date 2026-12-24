@@ -107,4 +107,31 @@ restarted at 10:14 with nohup, with the same commit, seeds, goals and
 options. No partial output existed, so nothing was mixed or reused. The
 after arm (started at 09:36 with nohup) ran unbroken.
 
-SCREEN_RESULTS
+### Results
+
+Both arms played all 160 runs (playloop and capable; the none, fed, skills
+and abilities arms, plus fightaverse and nofood for playloop), 120 days,
+varied landing.
+
+- **Identical runs.** 149 of 160 runs were byte-identical between the arms.
+  The 11 that differ: playloop none 76316, fed 76313 and 76316, fightaverse
+  76316, nofood 76313; capable none 76316, fed 76313 and 76314, skills 76305
+  and 76307, abilities 76307.
+- **The 14 goal verdicts** are the same in both arms. The judged goals all
+  read NO in both, with the same per-policy yes/no. The small differences in
+  the judged numbers come from the 11 differing runs.
+
+| | playloop before | playloop after | capable before | capable after |
+|---|---|---|---|---|
+| windowed resident-days, pairs better / worse / equal | | 0 / 1 / 15 | | 1 / 0 / 15 |
+| pooled resident-days loss, windowed (unwindowed) | | 0.000 (-0.002) | | -0.000 (-0.000) |
+| lost Havens | 0 | 0 | 1 | 1 |
+| wins | 5 | 5 | 2 | 2 |
+| human deaths | 65 | 63 | 26 | 25 |
+
+No side effects shown: the two arms match on the 14 goals, on lost Havens and
+on wins, and resident-days moved by at most one pair per policy. On these
+seeds the two-day share is seldom crossed, so this screen says the change is
+quiet. It does not measure the share's effect where it binds.
+
+Raw runs are kept outside the repo, under D:/owtmp/w9/screen/{before,after}.
