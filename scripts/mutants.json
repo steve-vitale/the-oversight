@@ -21573,6 +21573,45 @@
    ]
   },
   {
+   "id": "missed-asked-work-stopped",
+   "area": "conversation",
+   "why": "Someone who stops the work you asked for is among the lines offered at night.",
+   "file": "src/js/systemFeed.js",
+   "find": "if (/\"I'm not doing that for you any more\\.\"|\\bstop .{3,40} until you ask again\\./.test(t)) w += 4;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "missed-bare-ground",
+   "area": "conversation",
+   "why": "Food ground that has given out is among the lines offered at night.",
+   "file": "src/js/systemFeed.js",
+   "find": "if (/The village needs new ground\\.|the water's fished out\\./.test(t)) w += 3;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-lines.js"
+    }
+   ]
+  },
+  {
+   "id": "bare-ground-said-every-part",
+   "area": "conversation",
+   "why": "Bare ground is said in full once a day, not by every forager each part.",
+   "file": "src/js/foodStore.js",
+   "find": "if (said[key] === day) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-missed-lines.js"
+    }
+   ]
+  },
+  {
    "id": "counter-time-in-ticks",
    "area": "food",
    "why": "The counter says time in words, never ticks (2026-12-24: players do not know what a tick is). test-time-on-the-button.js must see ticks.",

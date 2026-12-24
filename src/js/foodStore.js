@@ -19,7 +19,7 @@
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
 //   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
 //   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes}; workerBody(vid); fishWaterNear()
-//   - foodTripHaul(vid, away, parts, roll) -> {kcal, got}: any food trip's pay; dutyFood(vid, role) -> {kcal, kind, what, bare, stripped, at} | null: one part of an asked forager's or fisher's day; foodGround(vid, role, hx, hy); fishWaters()
+//   - foodTripHaul(vid, away, parts, roll) -> {kcal, got}: any food trip's pay; dutyFood(vid, role) -> {kcal, kind, what, bare, stripped, at} | null: one part of an asked forager's or fisher's day; foodGround(vid, role, hx, hy); fishWaters(); firstToday(key) -> true once a day
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
 //   - noteFoodLately(vid, kcal), foodLately(vid) -> kcal a day this person's work has been bringing home lately (null before a week)
@@ -1040,6 +1040,15 @@
       const theirs = (x, y) => (this.state.otherVillages || []).some(o => o.commons && o.commons.deal === 'split' && Math.abs(x - o.x) + Math.abs(y - o.y) <= 3);
       if (spot && !theirs(spot.tx, spot.ty)) return { x: spot.tx, y: spot.ty };
       return this.forageTilesInZone(this.forageZone(vid), 1, vid)[0] || null;
+    },
+
+    // firstToday(key) -> true the first time today: news about the land is
+    // said in full once a day.
+    firstToday(key) {
+      const v = this.state.village, day = dayOf(this), said = v.landSaid = v.landSaid || {};
+      if (said[key] === day) return false;
+      said[key] = day;
+      return true;
     },
 
     // dutyFood(vid, role) -> {kcal, kind, what, bare, stripped, at} | null: one

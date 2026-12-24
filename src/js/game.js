@@ -175,6 +175,8 @@
   const havenGardenIndex = (x, y) => x < 3 || x > 5 || y < 0 || y > 2 ? -1 : y === 0 ? 6 + x - 3 : (y - 1) * 3 + x - 3;
   const DAY_PARTS = ['dawn', 'midday', 'dusk', 'night'];
   // Standing asks with a once-a-day shape (resolveAssignments): a hunt's stalk, the racks, the garden's keeping.
+  // A task as a word in a sentence ("stops foraging", "the hang of the hunt").
+  const TASK_WORDS = { hunt: 'the hunt', forage: 'foraging', garden: 'the garden', fish: 'fishing', wood: 'woodcutting', stone: 'stonework', deadfall: 'deadfall', water: 'the water run', scout: 'scouting', patrol: 'patrol', cook: 'cooking', tend: 'tending the haven', teach: 'teaching', mend: 'mending' };
   const STANDING_ONCE_A_DAY = ['hunt', 'cook', 'garden'];
   // Asked for these, the day's work is the asked work, at Haven's own edge: all
   // three daylight parts, with no trip after them (the lead 2026-12-24).
@@ -6808,8 +6810,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const after = this.villagerPracticeSteps(vp, task);
       if (after > before) {
         const first = this.displayName(vid);
-        const names = { hunt: 'the hunt', forage: 'foraging', garden: 'the garden', fish: 'fishing', wood: 'woodcutting', stone: 'stonework', deadfall: 'deadfall', water: 'the water run', scout: 'scouting', patrol: 'patrol', cook: 'cooking', tend: 'tending the haven', teach: 'teaching', mend: 'mending' };
-        const what = names[task] || task;
+        const what = TASK_WORDS[task] || task;
         this.say(`🌱 ${first} is getting the hang of ${what} — all that doing it, day after day, is making them surer.`);
       }
       return after;
@@ -7175,7 +7176,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (_outdoor2.indexOf(a.task) >= 0) {
             var _hp2 = ((v.health || {})[vid] !== undefined) ? v.health[vid] : 100;
             if (_hp2 < 40) {
-              this.say(`${this.displayName(vid)} is in no shape for the treeline (${Math.max(0, Math.round(_hp2))} HP) — they rest at Haven instead, and stop the ${((this.delegateTasks()[a.task] || {}).name || a.task).toLowerCase()} until you ask again.`);
+              this.say(`${this.displayName(vid)} is in no shape for the treeline (${Math.max(0, Math.round(_hp2))} HP) — they rest at Haven instead, and stop ${TASK_WORDS[a.task] || a.task} until you ask again.`);
               delete asg[vid]; continue;
             }
           }
@@ -7184,7 +7185,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // gate: food work 10, the rest 20).
         const trustNow = ((v.trust || {})[vid]) || 10;
         if (trustNow < ((a.task === 'fish' || a.task === 'garden') ? 10 : 20)) {
-          this.say(`${this.displayName(vid)} stops the ${((this.delegateTasks()[a.task] || {}).name || a.task).toLowerCase()}: "I'm not doing that for you any more." (Trust too low.)`);
+          this.say(`${this.displayName(vid)} stops ${TASK_WORDS[a.task] || a.task}: "I'm not doing that for you any more." (Trust too low.)`);
           delete asg[vid]; continue;
         }
         const wt = (v.workedToday || {})[vid];
@@ -7545,7 +7546,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { if (this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought forage', eB); }
         let landNote = '';
         if (trip.bare) {
-          landNote = ` The ground is picked clean; ${first} found scraps. The village needs new ground.`;
+          // said in full once a day, however many come back with little
+          landNote = this.firstToday('bareGround') ? ' The ground is picked clean; they found scraps. The village needs new ground.' : ' Scraps, off ground picked clean.';
         } else if (trip.stripped) {
           landNote = ' That patch is stripped bare now.';
         }
@@ -7830,7 +7832,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // every part, and a full gathering trip walked after it. It is now
         // their own fishing trip's pay, a part at a time (foodStore.js dutyFood).
         if ((((this.state.village.dutyTrip || {})[vid] || {}).day) !== this.state.scholar.day && !this.fishWaterNear()) {
-          this.say(`🎣 ${first} walked the banks — the water's fished out. Nothing to catch. It'll come back if it rests.`);
+          this.say(this.firstToday('fishedOut') ? `🎣 ${first} walked the banks — the water's fished out. Nothing to catch. It'll come back if it rests.` : `🎣 ${first} found the water empty too.`);
         } else {
           const trip = this.dutyFood(vid, 'fish');
           if (!trip) return; // the daylight is worked: home by night
