@@ -68,5 +68,31 @@ const T = K.reporter('ambusher-comes-closer' + (CONTROL ? ' (control)' : ''));
   }
   T.ok('nobody idles in silence more than two rounds together', !quiet.length, quiet.join(' '));
   T.ok('the ones with no ordinary fight are the known ones', none.every(id => /^(nielsen|finale|herald|network_)/.test(id)), none.join(' '));
+  T.section('on real ground');
+  // The ground as the game makes it, trees and water and all, from places all over it.
+  {
+    K.newRun(G, 'Columbus, Ohio'); G.state.village.party = [];
+    const snap = JSON.stringify(G.state); let fits = 0, came = 0, shut = 0, told = 0; const missed = [];
+    for (let k = 0; k < 324; k++) {
+      G.state = JSON.parse(snap); G.over = false; G.tbfight = null; G.map.px = k % 9; G.map.py = Math.floor(k / 9) % 9;
+      G.state.scholar.insideHaven = false; G.startCombat('anaconda_empress'); const f = G.tbfight; if (!f) continue;
+      for (const o of f.fighters) if (o.kind === 'villager') o.fled = true;
+      const p = G.tbFighter('p'), m = f.fighters.find(o => o.kind === 'monster'), cells = G.genDetail(G.map.px, G.map.py), n = cells.length;
+      p.hp = p.maxHp = 1e5; G.state.scholar.health = 1e5; m.hp = m.maxHp = 1e5;
+      p.mx = (k * 5 + 1) % n; p.my = (k * 7 + (k >> 4) + 6) % n; m.mx = (k * 3 + (k >> 3) + 5) % n; m.my = (k * 11 + (k >> 5) + 2) % n;
+      if (G.cellProps(cells[p.my][p.mx]).blocks || !G.tbCanOccupy(m, m.mx, m.my) || G.fighterDistTo(m, p.mx, p.my) < 3) continue;
+      // Is there any way at all for a body this size?
+      const from = [m.mx, m.my], seen = new Set([from.join()]), queue = [from]; let way = false;
+      for (const [a, b] of queue) {
+        m.mx = a; m.my = b; if (G.fighterDistTo(m, p.mx, p.my) <= 1) { way = true; break; }
+        for (let c = 0; c < 9; c++) { const to = [a + c % 3 - 1, b + Math.floor(c / 3) - 1]; if (!seen.has(to.join()) && G.tbCanOccupy(m, to[0], to[1])) { seen.add(to.join()); queue.push(to); } }
+      }
+      [m.mx, m.my] = from; said = [];
+      let near = false; for (let i = 0; i < 14 && !near; i++) { G.tbMonsterTurn(m); near = G.fighterDistTo(m, p.mx, p.my) <= 1; }
+      if (way) { fits++; if (near) came++; else missed.push(k); } else { shut++; if (said.filter(t => /can't get any closer to you/.test(t)).length === 1) told++; }
+    }
+    T.ok('on real ground it comes from wherever its body can get through', fits >= 5 && came === fits, JSON.stringify({ fits, came, missed }));
+    T.ok('and where it cannot, that is said, once', shut >= 1 && told === shut, JSON.stringify({ shut, told }));
+  }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -23649,6 +23649,19 @@
      "cmd": "scripts/godpath/test-ambusher-comes-closer.js"
     }
    ]
+  },
+  {
+   "id": "big-ambusher-walks-its-corner",
+   "why": "w15 2026-12-24: routed by its top-left corner, the anaconda could not come from two sides of four on real ground",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "const to = this.tbBodyStep(m, near.f, blocked, danger);",
+   "replace": "const to = { x: near.f.mx, y: near.f.my };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ambusher-comes-closer.js"
+    }
+   ]
   }
  ]
 }

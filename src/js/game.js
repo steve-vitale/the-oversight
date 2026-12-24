@@ -43886,16 +43886,52 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (const c of S.combat.patternCells(pattern, x, y, foe.mx, foe.my, this.tbGridMax())) cells.set(c.cx + ',' + c.cy, c);
       return [...cells.values()];
     },
+    // The first step of the shortest way to a place where some part of this body
+    // touches them, or failing that, to the nearest place it fits. Walking its
+    // top-left corner onto their square asks them to stand in the way of
+    // themselves: from two sides of four there is no such way.
+    tbBodyStep(m, foe, blocked, danger) {
+      const at = (x, y) => Math.min(...this.fighterTiles(foe).map(([a, b]) => this.fighterDistTo({ ...m, mx: x, my: y }, a, b)));
+      const seek = shut => {
+        const seen = new Set([m.mx + ',' + m.my]), queue = [{ x: m.mx, y: m.my, first: null }];
+        let best = { d: at(m.mx, m.my), first: null };
+        for (const q of queue) {
+          const d = at(q.x, q.y);
+          if (d < best.d) best = { d, first: q.first };
+          if (d <= 1) break;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const x = q.x + dx, y = q.y + dy, k = x + ',' + y;
+            if (seen.has(k) || shut(x, y)) continue;
+            seen.add(k); queue.push({ x, y, first: q.first || { x, y } });
+          }
+        }
+        return best;
+      };
+      let way = seek(blocked);
+      if (danger && danger.size) {
+        const clear = seek((x, y) => danger.has(x + ',' + y) || blocked(x, y));
+        if (clear.first && clear.d <= way.d) way = clear;
+      }
+      return way.first;
+    },
     tbAmbushApproach(m, blocked, danger) {
       const from = m.mx + ',' + m.my;
       let near = this.tbNearestToBody(m);
       for (let i = 0; near && near.d > 1 && i < (m.speed || 1); i++) {
-        const s = this.tbStepToward(m, near.f.mx, near.f.my, blocked, danger);
+        const to = this.tbBodyStep(m, near.f, blocked, danger);
+        const s = to && this.tbStepToward(m, to.x, to.y, blocked, danger);
         if (!s) break;
         m.mx = s.x; m.my = s.y;
         near = this.tbNearestToBody(m);
       }
-      if (!near || from === m.mx + ',' + m.my) return;
+      if (!near || from === m.mx + ',' + m.my) {
+        const f = this.tbfight;
+        if (near && f && !this.tbBodyStep(m, near.f, blocked, danger) && !(f._noWay || (f._noWay = {}))[m.key]) {
+          f._noWay[m.key] = true;
+          this.say(`${this.encSubject(m)} can't get any closer to ${near.f.kind === 'player' ? 'you' : near.f.name} from there. It waits.`);
+        }
+        return;
+      }
       const who = near.f.kind === 'player' ? 'you' : near.f.name;
       this.say(near.d <= 1 ? `${this.encSubject(m)} has come right up to ${who}.` : `${this.encSubject(m)} comes closer, in no hurry.`);
     },
