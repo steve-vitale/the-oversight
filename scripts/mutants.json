@@ -22551,7 +22551,7 @@
    "area": "combat",
    "why": "Someone caught alone by a stranger dies whatever they hold; scripts/godpath/test-beam-death.js must see it.",
    "file": "src/js/alienPlayers.js",
-   "find": "          if (kept) { ap.lastVillagerKillDay = day; return true; }",
+   "find": "          if (kept) { ap.lastVillagerKillDay = day; this.apNearMiss(victim, [], true); return true; }",
    "replace": "          kept = null;",
    "checks": [
     {
