@@ -71,7 +71,7 @@ const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : ''));
 
   T.section('get behind it');
   S = setup([[3, 3]], { mx: 4, my: 4 }, [1, 4]); c = offers().find(x => /:flank:/.test(x.id));
-  T.ok('offered when there is a way round this turn, saying how far', !!c && /^\w.* \d steps? round/.test(c.promise.replace('Free to say. ', 'x ')), JSON.stringify(offers()));
+  T.ok('offered when there is a way round this turn, saying how far', !!c && /^\w.* \d steps? round/.test(c.promise.replace('Free to you. ', 'x ')), JSON.stringify(offers()));
   if (c) G.fightChoose(c.id); hp = S.m.hp; turn(S.v[0]);
   T.ok('and it is what they do', G.tbIsBehind(S.m, S.v[0].mx, S.v[0].my) && hp > S.m.hp && said.some(s => s.includes('strikes from behind')), at(S.v[0]) + ' ' + (hp - S.m.hp));
   S = setup([[3, 3, 1, { ai: 'cautious' }]], { mx: 4, my: 4 }, [1, 4]); S.v[0].speciesFought = false;
@@ -101,5 +101,9 @@ const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : ''));
   T.ok('it asks, then strikes in the same turn', /^free:order:carry/.test(log[0]) && log.some(x => /^act:/.test(x)), log.join(' '));
   process.env.FB_NOASK = '1'; log = play(); delete process.env.FB_NOASK; G.tbVillagerTurn = vt; G.tbMonsterTurn = mt;
   T.ok('FB_NOASK=1: it never asks', !log.some(x => /^free:order/.test(x)), log.join(' '));
+
+  T.section('one is enough');
+  S = setup([[2, 5], [2, 3, 0.3], [1, 5]], { mx: 4, my: 4 }, [1, 4]); c = offers().find(x => /:carry:/.test(x.id)); if (c) G.fightChoose(c.id);
+  T.ok('with one on the way to them, nobody else is asked to go', !!c && !/carry/.test(kinds()), kinds());
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

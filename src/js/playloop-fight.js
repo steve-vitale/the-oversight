@@ -124,7 +124,9 @@
     main.splice(max);
     const end = ends[0];
     const run = runs.filter(c => c.check && c.check.clear)[0] || runs[0];
-    const rest = list.filter(c => !main.includes(c) && c !== end && c !== run && !free.includes(c)).concat(free.filter(c => !main.includes(c)).sort((a, b) => /^free:order:/.test(b.id) - /^free:order:/.test(a.id)));
+    // Under More: what you could ask of somebody first, then the rest, swaps last.
+    const asks = free.filter(c => /^free:order:/.test(c.id) && !main.includes(c));
+    const rest = asks.concat(list.filter(c => !main.includes(c) && c !== end && c !== run && !free.includes(c)), free.filter(c => !/^free:order:/.test(c.id)));
     return { main, end, run, rest };
   }
 

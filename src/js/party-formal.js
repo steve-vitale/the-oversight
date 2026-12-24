@@ -508,27 +508,31 @@
         try { if (this.applyFighterState) this.applyFighterState(v); } catch (e) { console.warn('[party] order state', e); }
         return !this.tbVillagerWouldRun(v);
       });
+      const spent = 'Free to you, costs their turn.';
+      // Somebody already sent to carry or to draw it off: one is enough.
+      const underway = {};
+      for (const o of f.fighters) if (o.alive && !o.fled && (o.order === 'carry' || o.order === 'distract')) underway[o.order] = true;
       const asks = { carry: [], distract: [], hold: [], flank: [] };
       for (const v of can) {
         const own = this.roleDefaultOrder(v, f), foe = this.orderNearestFoe(v, f), nm = short(v.villagerId), role = this.roleOf(v.villagerId);
         if (!foe) continue;
-        const add = (order, rank, label, promise) => { if (order !== own && !(order === 'flank' && v.flankKey)) asks[order].push({ order, vid: v.villagerId, name: nm, rank, label, promise }); };
+        const add = (order, rank, label, promise) => { if (order !== own && !underway[order] && !(order === 'flank' && v.flankKey)) asks[order].push({ order, vid: v.villagerId, name: nm, rank, label, promise }); };
         const hurt = this.orderWounded(v, f), haul = hurt && this.orderHaul(v, hurt, f);
         if (haul) {
-          const heal = role === 'healer' ? 12 : 6, who = called(hurt), spent = `Free to say; it is ${nm}'s turn spent.`;
-          if (haul.gain > 0) add('carry', haul.steps - heal, `Ask ${nm} to get ${who} clear`, `${spent} Pulls ${who} ${haul.gain} square${haul.gain === 1 ? '' : 's'} further from it and binds the wound: ${heal} health.`);
+          const heal = role === 'healer' ? 12 : 6, who = called(hurt);
+          if (haul.gain > 0) add('carry', haul.steps - heal, `Ask ${nm} to get ${who} clear`, `${spent} ${haul.gain} square${haul.gain === 1 ? '' : 's'} further off, and ${heal} health.`);
           else add('carry', haul.steps - heal, `Ask ${nm} to see to ${who === 'you' ? 'your wound' : who}`, `${spent} Binds the wound: ${heal} health.`);
         }
         const after = this.encUsesFifo && this.encUsesFifo(foe) ? this.encCurrentTarget(foe) : null;
-        if (after && after.key !== v.key && left(after) < 0.5 && left(v) >= 0.5) add('distract', -left(v), `Ask ${nm} to draw it off`, `Free to say; it is ${nm}'s turn spent. It goes for ${nm} next, not ${called(after)}.`);
+        if (after && after.key !== v.key && left(after) < 0.5 && left(v) >= 0.5) add('distract', -left(v), `Ask ${nm} to draw it off`, `${spent} It goes for ${nm} next, not ${called(after)}.`);
         const blow = f.fighters.find(m => m.alive && !m.fled && C.isFoe(v, m) && m.telegraph && m.telegraph.kind === 'direct' && m.telegraph.targetKey === v.key &&
           (m.telegraph.turnsLeft || 0) <= 1 && this.encTelegraphKnown(m) && turnsTo(v.key) < turnsTo(m.key));
-        if (blow && !v.holding) add('hold', left(v), `Ask ${nm} to stand fast`, `Free to say; it is ${nm}'s turn spent. The blow coming at ${nm} lands two fifths lighter.`);
+        if (blow && !v.holding) add('hold', left(v), `Ask ${nm} to stand fast`, `${spent} The blow coming lands two fifths lighter.`);
         const round = left(v) >= 0.5 && this.flankPath(v, foe);
         if (round && round.length && round.length <= (v.speed || 3)) {
           const [mx, my] = round[round.length - 1], there = Object.assign({}, v, { mx, my });
           const dec = C.villagerDecide(there, f.fighters, (x, y) => !this.tbCanOccupy(v, x, y), this.tbDangerCells(), foe.key, this.tbGridMax());
-          if (!dec.moves.length && dec.action.type === 'strike' && dec.action.target === foe.key) add('flank', round.length, `Ask ${nm} to get behind it`, `Free to say. ${round.length} step${round.length === 1 ? '' : 's'} round, then a blow from behind: half as hard again.`);
+          if (!dec.moves.length && dec.action.type === 'strike' && dec.action.target === foe.key) add('flank', round.length, `Ask ${nm} to get behind it`, `Free to you. ${round.length} step${round.length === 1 ? '' : 's'} round, then a blow half as hard again.`);
         }
       }
       const out = [];
