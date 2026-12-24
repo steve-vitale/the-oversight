@@ -1055,7 +1055,13 @@
       // the record names which held abilities/skills changed the fight. The
       // telemetry-hooks wrap on fieldFight emits one skill_used row per
       // unique id. Record-only: no RNG, no state writes, no behaviour change.
-      var ffFired = function (id) { try { (rec.ffFired || (rec.ffFired = [])).push(id); } catch (e) { console.warn('[fieldAbilities] fired record', e); } };
+      // On the fight's own record, and on the same telemetry a villager's
+      // cast writes anywhere else (a brace, a cry or a tag off-screen was
+      // used, and nothing said so).
+      var ffFired = function (id) {
+        try { (rec.ffFired || (rec.ffFired = [])).push(id); G.villagerAbilityEffect(vid, id, { field: true }); }
+        catch (e) { console.warn('[fieldAbilities] fired record', e); }
+      };
       // "Controlled" in the tactical engine's own terms (tbPlayerShove /
       // tbPlayerBind gates): stunned, rooted, bound, blinded or hesitating.
       // Off-screen those states are: a stun landing this round or queued

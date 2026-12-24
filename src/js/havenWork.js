@@ -81,7 +81,8 @@
       let wf = 1;
       try { wf = this.seasonWaterFactor ? this.seasonWaterFactor() : 1; } catch (e) { console.warn('[havenWork] season water', e); }
       const e = typeof eff === 'number' && isFinite(eff) ? eff : 1;
-      return Math.max(2, Math.round(base * e * wf));
+      const load = base * e * wf;
+      return Math.max(2, Math.round(this.magicLoad ? this.magicLoad(vid, load) : load));
     },
     cisternRoomL() {
       const v = this.state.village || {};
@@ -127,7 +128,10 @@
       const logT = this.FIRE_BURN_TICKS || 192;
       const heat = hearths * (f.nightTicks || 256) / logT * (this.havenColdNow(day) ? (f.coldMult || 2) : 1);
       const cook = hearths * (f.cookTicks || 96) / logT;
-      return { hearths, heat, cook, logs: heat + cook };
+      // A fire-tender at Haven gets the same heat from less wood
+      // (villager-magic.js magicHearth).
+      const tend = this.magicHearth ? this.magicHearth().mult : 1;
+      return { hearths, heat, cook, logs: (heat + cook) * tend };
     },
     // The hearth is lit while it has fuel: it goes cold on a night the pile
     // and the stash cannot feed (havenUpkeepDay) and is lit again by the
@@ -389,6 +393,7 @@
       hw.wear = (hw.wear || 0) + extra * (m.wearPerHead || 1) * scale * this.havenWeatherWear();
       const hb = this.havenHearthBurn(day);
       const burn = hb.logs;
+      if (this.magicHearthTold) this.magicHearthTold();
       const hearth = v.hearth = v.hearth || { cold: false, owed: 0 };
       const w = v.water || {};
       // The boiling's wood, at the best boiler's litres a log (villager-learning.js hearthBoiler).

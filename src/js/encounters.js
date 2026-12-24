@@ -1854,6 +1854,8 @@
     try {
       if (this.isNight && this.isNight() && this.skillKnown && this.skillKnown('night_hunting', 2)) rate *= 0.7;
     } catch (e) {}
+    // The beasts are easy around some people (beast_calm, animal.notice_mult).
+    try { rate *= this.modTarget('animal.notice_mult', 1); } catch (e) { console.warn('[encounters] beast calm', e); }
     var wasWary = a.aware >= 0.5;
     a.aware = Math.min(1, a.aware + rate);
     if (!wasWary && a.aware >= 0.5 && a.pstate === 'graze') {
@@ -2389,7 +2391,7 @@
         // KNOWLEDGE (2026-11-14): data-driven (knowledge.json night_hunt ->
         // hunt.night_bonus), same numbers as the old hard-coded ladder.
         nightHuntBonus = this.modTarget ? this.modTarget('hunt.night_bonus', 0) : 0;
-        if (this.hasAbility && this.hasAbility('night_eyes')) nightHuntBonus += 0.1;
+        if (this.giftOn && this.giftOn('night_eyes')) nightHuntBonus += 0.1;
       }
     } catch (e) {}
     var luck = 1;

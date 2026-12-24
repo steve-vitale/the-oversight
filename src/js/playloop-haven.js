@@ -366,6 +366,7 @@
     on('[data-plh-field]', el => {
       const id = el.dataset.plhField;
       if (id === 'bury') { ui.open = 'bury'; PLui().more = true; rr(); return; }
+      PLui().up = day(); // the waking line has been dealt with (playloop.js act)
       run(() => { ui.open = null; g.fieldStoreDo(id); });
     });
     on('[data-plh="bury-x"]', () => { ui.open = null; rr(); });

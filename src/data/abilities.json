@@ -333,7 +333,13 @@
     "unlock": {
       "type": "system_offer"
     },
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "forage.yield",
+        "op": "multiply",
+        "value": 1.5
+      }
+    ],
     "metabolic": {
       "daily": 50
     },
@@ -697,7 +703,13 @@
     "unlock": {
       "type": "system_offer"
     },
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "body.sun_kcal",
+        "op": "add",
+        "value": 100
+      }
+    ],
     "metabolic": {
       "daily": 150
     },
@@ -1397,7 +1409,13 @@
     "unlock": {
       "type": "system_offer"
     },
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "body.cold_need",
+        "op": "multiply",
+        "value": 0.8
+      }
+    ],
     "metabolic": {
       "daily": 25
     },
@@ -1879,7 +1897,13 @@
     "unlock": {
       "type": "system_offer"
     },
-    "modifiers": [],
+    "modifiers": [
+      {
+        "target": "water.purify",
+        "op": "add",
+        "value": 1
+      }
+    ],
     "metabolic": {
       "daily": 200
     },
@@ -1992,10 +2016,10 @@
     },
     "modifiers": [
       {
-        "op": "multiply",
+        "op": "add",
         "scale": "level",
         "target": "stealth.move_silent",
-        "value": 1.3
+        "value": 0.1
       }
     ],
     "metabolic": {
@@ -2935,7 +2959,7 @@
       {
         "op": "multiply",
         "scale": "level",
-        "target": "monster.detect_chance",
+        "target": "animal.notice_mult",
         "value": 0.75
       }
     ],
@@ -2964,10 +2988,10 @@
     "memory": "{kin} watched you press your palm to dry soil at {place} and find water underneath. ‘How?’ they asked. You didn’t have an answer. You still don’t.",
     "modifiers": [
       {
-        "op": "multiply",
+        "op": "add",
         "scale": "level",
         "target": "forage.gift_chance",
-        "value": 1.4
+        "value": 0.2
       }
     ],
     "name": "Green Whisper",
