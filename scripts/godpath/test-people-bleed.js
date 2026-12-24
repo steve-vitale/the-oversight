@@ -62,6 +62,36 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   o = person(a3, 'villager', { mx: 5, my: 5 }); h = cut(person(a2, 'hostile', { hp: 5, mx: 5, my: 4 })); fight(o, h); G.tbHoldTurn(o);
   T.ok('nor yours theirs', !!G.hasStatus(h, 'bleed'));
 
+  T.section('and you can spare them');
+  const nt = G.npcTemper; let how = 'steady'; G.npcTemper = () => how; const ends = []; const te = G.tbEnd; G.tbEnd = function (r) { ends.push(r); this.tbfight.over = true; };
+  const after = G.tbAfterPlayerAction; G.tbAfterPlayerAction = () => {}; // what they do next is their own turn
+  const near = (hp, o) => { h = cut(person(a2, 'hostile', Object.assign({ hp, mx: 5, my: 4 }, o))); const q = fight(h); ends.length = 0; return q; };
+  const spare = () => G.fightChoices().choices.find(c => c.id === 'act:hold:' + h.key);
+  near(5); let row = G.fightScene().bleeding[0], c = spare();
+  T.ok('the card says they are bleeding their last', row && row.key === h.key && row.ends && /is bleeding, and has little left/.test(row.text), JSON.stringify(row));
+  T.ok('and offers your hands, saying what happens without', !!c && c.check.kind === 'spare' && c.check.ends && /bleed to death without it/.test(c.promise), JSON.stringify(c));
+  T.ok('it stops, and that is where the fight ends', G.fightChoose(c.id).ok && h.alive && !G.hasStatus(h, 'bleed') && h.yielded === true && ends.join() === 'betrayal_yielded', ends.join());
+  how = 'bold'; const p2 = near(5); G.tbHoldWound(h.key);
+  T.ok('a bold one lives and does not yield', h.alive && !G.hasStatus(h, 'bleed') && !h.yielded && !ends.length && p2.acted); how = 'steady';
+  near(60); G.tbHoldWound(h.key);
+  T.ok('nor does one who was not dying', !G.hasStatus(h, 'bleed') && !h.yielded && !ends.length);
+  near(5, { mx: 7 }); T.ok('control: out of reach it is shown, not offered', !spare() && G.fightScene().bleeding.length === 1);
+
+  T.section('whoever kneels, and whoever bleeds');
+  const tr = v.trust = v.trust || {}; hot = false;
+  const met = (hurt, helper) => { G.applyStatus(hurt, 'bleed', { source: 'x', by: 'x', silent: true }); const q = fight(hurt, helper); ends.length = 0; G.tbHoldTurn(helper); return q; };
+  let x = person(a2, 'hostile', { hp: 5, mx: 5, my: 4 }), y = person(a3, 'villager', { mx: 5, my: 5 }); dislike = 25; met(x, y);
+  T.ok('a friend of yours stops the wound of an attacker dear to them, and that ends it', !G.hasStatus(x, 'bleed') && x.yielded && ends.join() === 'betrayal_yielded');
+  x = person(a2, 'villager', { hp: 5, mx: 5, my: 4 }); y = person(a3, 'hostile', { mx: 5, my: 5 }); met(x, y);
+  T.ok('an attacker does the same for one of yours, and is done fighting', !G.hasStatus(x, 'bleed') && y.yielded && !x.yielded && ends.join() === 'betrayal_yielded');
+  dislike = 0; x = person(a2, 'villager', { hp: 5, mx: 5, my: 4 }); y = person(a3, 'hostile', { mx: 5, my: 5 }); met(x, y);
+  T.ok('control: not for somebody they do not care for', !!G.hasStatus(x, 'bleed') && !ends.length);
+  for (const [t0, want] of [[60, true], [10, false]]) {
+    tr[a3] = t0; y = person(a3, 'hostile', { mx: 5, my: 5 }); const q = fight(y); q.hp = 5; s.health = 5; cut(q); ends.length = 0; G.tbHoldTurn(y);
+    T.ok(want ? 'yours, from one who trusted you' : 'control: not from one who never did', !G.hasStatus(q, 'bleed') === want && (ends.join() === 'betrayal_yielded') === want);
+  }
+  G.tbEnd = te; G.npcTemper = nt; G.tbAfterPlayerAction = after;
+
   G.lureTemper = temper; G.pairAffinity = aff; G.tbDamage = hit; G.tbfight = null;
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

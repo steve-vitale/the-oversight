@@ -543,6 +543,11 @@
       if (!b || cheb(o.mx, o.my, p.mx, p.my) > 1) continue;
       out.push({ id: 'act:hold:' + o.key, group: 'act', label: o === p ? 'Hold your wound' : `Hold ${o.name}'s wound`, promise: `${b.ends ? 'It would finish ' + (o === p ? 'you' : 'them') + '. ' : 'Stops the bleeding. '}Your action.`, check: { kind: 'hold', key: o.key, ends: b.ends } });
     }
+    // A person who came at you can be spared: their wound is within reach too.
+    if (G.bleedOf) for (const o of foes) {
+      const b = o.kind === 'hostile' && o.villagerId && !o.alienPid && G.bleedOf(o);
+      if (b && cheb(o.mx, o.my, p.mx, p.my) <= 1) out.push({ id: 'act:hold:' + o.key, group: 'act', label: `Hold ${o.name}'s wound`, promise: `${b.ends ? 'They will bleed to death without it. ' : 'Stops the bleeding. '}Your action.`, check: { kind: 'spare', key: o.key, ends: b.ends } });
+    }
     if (p.hp < (p.maxHp || 100)) out.push({ id: 'act:eat', group: 'act', label: 'Eat a ration', promise: 'Up to 250 kcal for up to 25 health. Costs the action, not your steps.' });
     out.push({ id: 'act:study', group: 'act', label: 'Study it', promise: 'Watch how it moves. Costs the action.' });
     return out;
@@ -773,7 +778,7 @@
     const allyRows = allies.map(a => ({ key: a.key, kind: a.kind, name: a.name, dist: cheb(a.mx, a.my, p.mx, p.my), dx: a.mx - p.mx, hp: Math.max(0, Math.min(1, (a.hp || 0) / (a.maxHp || 1))) }));
     // Who is bleeding, for as long as they are; and when it is all they have.
     const bleeding = [];
-    if (G.bleedOf) for (const o of [p].concat(allies)) {
+    if (G.bleedOf) for (const o of [p].concat(allies, foes.filter(x => x.kind === 'hostile' && x.villagerId && !x.alienPid))) {
       const b = G.bleedOf(o);
       if (b) bleeding.push({ key: o.key, ends: b.ends, harder: b.cuts > 1, text: `${o === p ? 'You ' : o.name + ' '}${b.cuts > 1 ? 'took another cut and ' : ''}${o === p ? 'are' : 'is'} bleeding${b.cuts > 1 ? ' harder' : ''}${b.ends ? (o === p ? ', and you have little left.' : ', and has little left.') : '.'}` });
     }

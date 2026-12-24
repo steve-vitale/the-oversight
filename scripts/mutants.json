@@ -23260,6 +23260,32 @@
      "cmd": "scripts/godpath/test-people-bleed.js"
     }
    ]
+  },
+  {
+   "id": "people-dying-unseen",
+   "area": "combat",
+   "why": "A person bleeds to death in front of you and the fight card says nothing; scripts/godpath/test-people-bleed.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "concat(allies, foes.filter(x => x.kind === 'hostile' && x.villagerId && !x.alienPid))",
+   "replace": "concat(allies)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
+  },
+  {
+   "id": "people-spared-fight-on",
+   "area": "combat",
+   "why": "You stop the wound that was killing them and they get up and hit you; scripts/godpath/test-people-bleed.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (last) this.tbSpared(by, t);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
   }
  ]
 }

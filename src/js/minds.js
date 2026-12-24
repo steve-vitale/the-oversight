@@ -633,8 +633,15 @@
       };
       // whoever fights beside them: yours for yours, theirs for theirs
       const side = o => v.kind === 'hostile' ? o.kind === 'hostile' && !o.alienPid : ['player', 'villager', 'ally'].includes(o.kind);
-      const need = f.fighters.filter(o => side(o) && o.alive && !o.fled && (this.bleedOf(o) || {}).ends && would(o))
-        .sort((a, b) => (a.hp - b.hp) || (cheb(a, v.mx, v.my) - cheb(b, v.mx, v.my)));
+      // Across the line too, for somebody they hold dear (game.js tbSpared); their own come first.
+      const dear = (o) => {
+        const pair = v.kind === 'hostile' ? ['player', 'villager'].includes(o.kind) : o.kind === 'hostile' && !o.alienPid;
+        if (!pair || !v.villagerId || (this.lureTemper && this.lureTemper(v.villagerId) === 'hot')) return false;
+        if (o.kind === 'player') return (((this.state.village.trust || {})[v.villagerId]) || 0) >= 40;
+        return !!o.villagerId && !!this.pairAffinity && this.pairAffinity(v.villagerId, o.villagerId) >= 25;
+      };
+      const need = f.fighters.filter(o => o.alive && !o.fled && (this.bleedOf(o) || {}).ends && (side(o) ? would(o) : dear(o)))
+        .sort((a, b) => (side(b) - side(a)) || (a.hp - b.hp) || (cheb(a, v.mx, v.my) - cheb(b, v.mx, v.my)));
       if (!need.length) return false;
       const danger = this.tbDangerCells(null, v), blocked = (x, y) => !this.tbCanOccupy(v, x, y);
       for (const o of need) {

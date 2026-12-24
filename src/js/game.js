@@ -41981,7 +41981,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // A WOUND CAN BE HELD (2026-12-24): bleeding killed friends with nothing on
     // the screen to say so and nothing you could do. Within reach, your hands on
-    // it stop it; it takes the action a blow would have. Yours or a friend's.
+    // it stop it; it takes the action a blow would have. Yours, a friend's, or
+    // that of somebody who came at you.
     tbHoldWound(key) {
       const f = this.tbfight;
       if (!f || !this.tbIsPlayerTurn()) return false;
@@ -41991,18 +41992,34 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (t !== p && Math.max(Math.abs(t.mx - p.mx), Math.abs(t.my - p.my)) > 1) { this.say(`${t.name} is out of reach.`); return false; }
       if (!this.holdWound(p, t)) return false;
       p.acted = true;
+      if (f.over || this.tbfight !== f) return true; // hands across the line ended it
       this.tbAfterPlayerAction();
       return true;
     },
     // holdWound: the hold itself, the same for you and for anyone of yours
     // (minds.js tbHoldTurn). The price, a turn's action, is the caller's.
     holdWound(by, t) {
-      const own = by === t, you = by.kind === 'player', yours = t.kind === 'player';
+      const own = by === t, you = by.kind === 'player', yours = t.kind === 'player', last = (this.bleedOf(t) || {}).ends;
       if (!this.cureStatus(t, 'bleed', own ? 'a hand, hard on it' : 'two hands, hard on it')) return false;
       this.say(you ? (own ? 'You press until it stops.' : `You get both hands on it and lean. ${t.name} goes white, and it stops.`)
         : own ? `${by.name} presses their own wound until it stops.` : `${by.name} gets both hands on ${yours ? 'your' : t.name + "'s"} wound and leans. It stops.`);
       const who = you ? this.villagerId : by.villagerId;
       if (who && this.creditDeed) this.creditDeed(who, 'healing');
+      if (last) this.tbSpared(by, t);
+      return true;
+    },
+    // tbSpared: a wound that would have killed, stopped by somebody on the
+    // other side of the fight. That is where it ends, as any yield does: the
+    // one who came at you stays down, unless they are bold; or it was they who
+    // knelt, and they are done. The same whoever's hands and whoever's blood.
+    tbSpared(by, t) {
+      const theirs = o => o.kind === 'hostile' && !!o.villagerId && !o.alienPid;
+      if (!this.tbfight || this.tbfight.over || theirs(by) === theirs(t)) return false;
+      const h = theirs(t) ? t : by, whose = by.kind === 'player' ? 'your' : `${by.name}'s`;
+      if (h === t && this.npcTemper && this.npcTemper(t.villagerId) === 'bold') { this.say(`${t.name} shoves ${by.kind === 'player' ? 'you' : by.name} off. "Don't."`); return false; }
+      h._yielded = h.yielded = true;
+      this.say(h === t ? `${t.name} looks at ${whose} hands, and stays down.` : `${h.name} does not pick the weapon up again.`);
+      this.tbEnd('betrayal_yielded');
       return true;
     },
     // bleedOf: null, or what a bleeding body still has coming: {left, ends, cuts};

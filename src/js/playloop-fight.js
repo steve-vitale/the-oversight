@@ -112,6 +112,9 @@
     // Somebody within reach is bleeding their last: that is offered up front.
     const hold = acts.find(c => c.check && c.check.kind === 'hold' && c.check.ends);
     if (hold) main.push(hold);
+    // So is sparing somebody who came at you and will bleed to death.
+    const spare = acts.find(c => c.check && c.check.kind === 'spare' && c.check.ends);
+    if (spare) main.push(spare);
     // What you know works on it comes first after the dodge.
     for (const c of list) if (c.counter && (c.group === 'move' || c.group === 'act') && !main.includes(c) && main.length < max) main.push(c);
     const sig = acts.filter(c => /^act:sig:/.test(c.id) && !main.includes(c));
