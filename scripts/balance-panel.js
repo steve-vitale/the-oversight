@@ -113,11 +113,16 @@ function deathMetrics(deaths) {
   const finite = v => Number.isFinite(v) ? v : 0;
   // Keep ruling753's historical all-death series intact. It includes slain
   // monsters, so it cannot establish village mortality or a bad outcome.
-  // A missing/invalid/unknown-kind record cannot establish human mortality.
-  const known = deaths && typeof deaths === 'object' && !Array.isArray(deaths) && entries.every(([k,v]) => /^(player|villager|monster):/.test(k) && Number.isSafeInteger(v) && v >= 0);
+  // People are three kinds: the bearer (player:), and the villager: and
+  // person: records registerDeath writes for the same people by different
+  // paths (needs and contests say villager, fights and raids say person). Until
+  // 2026-12-24 person: was not known here, so one death in a fight blanked the
+  // whole run. A missing/invalid/unknown-kind record still cannot establish
+  // human mortality: null, never 0.
+  const known = deaths && typeof deaths === 'object' && !Array.isArray(deaths) && entries.every(([k,v]) => /^(player|villager|person|monster):/.test(k) && Number.isSafeInteger(v) && v >= 0);
   return { playerDeaths: entries.filter(([k]) => k.startsWith('player:')).reduce((n, [, v]) => n + finite(v), 0),
     villageDeaths: entries.reduce((n, [, v]) => n + finite(v), 0),
-    humanDeaths: known ? entries.filter(([k]) => /^(player|villager):/.test(k)).reduce((n,[,v])=>n+v,0) : null };
+    humanDeaths: known ? entries.filter(([k]) => /^(player|villager|person):/.test(k)).reduce((n,[,v])=>n+v,0) : null };
 }
 function tableSitting(row) { return row && row.entered ? 1 : 0; }
 function install(G) {
