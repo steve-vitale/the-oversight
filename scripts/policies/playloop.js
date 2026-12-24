@@ -1142,7 +1142,8 @@ function counterHome(P, ctx) {
     const refused = ctx.putawayRefusedDay === day;
     const packKcal = ((P.st().scholar || {}).inventory || []).reduce((t, it) => t + (it && !it.needsCooking && (it.kcalEach || 0) > 0 ? (it.kcalEach || 0) * (it.units || 1) : 0), 0);
     const road = refused && packKcal < PACK_ROAD_KCAL ? (c.batch || []).find(o => o.verb === 'packfood') : null;
-    const pick = by('clean') || by('askclean') || (winter && (by('smoke') || by('asksmoke'))) || by('cook') || by('shell') || by('sortask') || by('sort') || by('test')
+    const own = NOFOODCALLS(); // the neglectful player's own hands only
+    const pick = by('clean') || (!own && by('askclean')) || (!own && winter && (by('smoke') || by('asksmoke'))) || by('cook') || by('shell') || (!own && by('sortask')) || by('sort') || by('test')
       || (H.days < AFFORD_DAYS && by('meattest')) || (!refused && c.putAway) || road;
     if (!pick) break;
     if (pick.blocked) bump(ctx, 'plCounterBlocked');
@@ -1236,7 +1237,7 @@ function garden(P, ctx) {
   // A crop outlives days away only with a caretaker: ask the one who knows
   // the most plants, once there is a bed and none keeps it.
   const gk = P.gardenChoices();
-  if (!process.env.PL_NOKEEPER && gk && gk.status.count && !gk.keeper && (gk.keepers || []).length) {
+  if (!process.env.PL_NOKEEPER && !NOFOODCALLS() && gk && gk.status.count && !gk.keeper && (gk.keepers || []).length) {
     if (P.gardenDo('keeper', gk.keepers[0].vid)) bump(ctx, 'plGardenKeeper');
   }
   // The garden card's close walks back into the hall (the pantry is there).
@@ -1273,6 +1274,16 @@ function answerOffer(Game, P, ctx) {
 // rations when the bins are empty, no bigger bins. Water and everything else
 // stay. The paired panel against the default asks whether the player's food
 // decisions move Haven's famine losses (PRESSURE-PROPOSAL.md D, F).
+// 2026-12-24 (lead's ruling: the arm answers no food decision at all): it
+// also endures every relief card plain (triage spends 800 kcal of Haven's
+// food), asks nobody in the evening or at the counter to get, clean or keep
+// food, smokes nothing for the lean weeks, appoints no garden caretaker,
+// shares no meal, calls no feast, takes no offered food, asks no link or
+// league for any, calls in no food debt, and sends nobody away for eating.
+// What it still does: its own work with its own hands (its trips, its beds,
+// its cooking, a promise of food kept to one person, its own Feed row), and
+// the cards about other villages and new people (a beg, a tribute, a guest).
+// goals-probe.js watchFood counts every food decision answered (foodAnswers).
 // PL_PUTBY_NO=1 (measurement only): the attentive player who answers the
 // season's put-by with "Hands to other work" and nothing else changed.
 // The goals probe's nofood arm (part D, goal food-decisions-matter) is this
@@ -1691,7 +1702,7 @@ function askChoice(P, a, ctx) {
       if (averse(ctx)) { bump(ctx, 'plAverseRaidGive'); return by('give') || by('hold'); }
       return (H.people >= 3 && H.days < 2 && by('fight')) || by('give');
     case 'fold': return (H.days < 1 && H.roster <= 5) ? by('join') : by('hold');
-    case 'aidoffer': return H.days < AFFORD_DAYS * 2 ? by('accept') : by('refuse');
+    case 'aidoffer': return !NOFOODCALLS() && H.days < AFFORD_DAYS * 2 ? by('accept') : by('refuse');
     case 'aqoffer': return H.hp >= 60 ? by('accept') : by('refuse');
     case 'aqactive': { const m = /\((\d+)d left\)/.exec(String(a.text || '')); return (m && +m[1] <= 0) ? by('abandon') : by('handin'); }
     // The season's put-by (pressure D): a player who reads the dawn tells the
@@ -1702,9 +1713,10 @@ function askChoice(P, a, ctx) {
     // putting food by lived to day 93; evidence/2026-12-22/bot-cards-hand).
     case 'putby': return (NOFOODCALLS() || process.env.PL_PUTBY_NO) ? by('later') : by('putby');
     case 'relief': {
+      if (NOFOODCALLS()) return by('dismiss');
       const t = String(a.text || '');
       if (/the fever/.test(t) && by('triage') && H.kcal >= 800 * 4) return by('triage');
-      if (/empty bins/.test(t)) return NOFOODCALLS() ? by('dismiss') : (H.people >= 3 && by('hunt')) || by('rations') || by('dismiss');
+      if (/empty bins/.test(t)) return (H.people >= 3 && by('hunt')) || by('rations') || by('dismiss');
       return by('dismiss');
     }
     case 'aid': return by('signal') || by('system') || open[0];
@@ -1791,6 +1803,7 @@ function askChoice(P, a, ctx) {
     // the rest together. Its price (their friends' trust, the bearer's
     // corruption) is on the card.
     case 'mouths': {
+      if (NOFOODCALLS()) return by('feed');
       if (NEWCARDS_OLD()) return open[0];
       const eats = cardKcal(a);
       const bm = /bring in (nothing|about ([\d,]+))/.exec(String(a.text || ''));
@@ -2094,8 +2107,8 @@ function people(P, ctx, days) {
     // Food for someone hungry when the pantry is deep; a hand with food when
     // it is short (the People row shows who is hungry, the meter the pantry).
     const hungry = (((P.st().village || {}).needs || {})[p.vid] || {}).hunger >= 40;
-    if (has('give') && days >= 8 && hungry) { const o = (has('give').opts || [])[0]; if (o) act('give', o.id); }
-    if (has('ask') && days < FOOD_ASK_DAYS) { const o = (has('ask').opts || []).find(x => x.id === 'forage' || x.id === 'hunt'); if (o) act('ask', o.id); }
+    if (has('give') && !NOFOODCALLS() && days >= 8 && hungry) { const o = (has('give').opts || [])[0]; if (o) act('give', o.id); }
+    if (has('ask') && !NOFOODCALLS() && days < FOOD_ASK_DAYS) { const o = (has('ask').opts || []).find(x => x.id === 'forage' || x.id === 'hunt'); if (o) act('ask', o.id); }
   }
 }
 // The watch (w5's dice conversions, 2026-12-17: a night theft is seen only
@@ -2229,7 +2242,7 @@ function gatherings(P, ctx, days) {
   for (const x of gs.filter(y => /^respects:/.test(y.id) && y.ok !== false)) go(x);
   for (const x of gs.filter(y => /^tribute:/.test(y.id) && y.ok !== false)) go(x);
   const last = ctx.plFeastDay == null ? -99 : ctx.plFeastDay, d = (P.st().scholar || {}).day || 0;
-  if (g('feast') && days >= 8 && d - last >= 10) { if ((go(g('feast')) || {}).ok) ctx.plFeastDay = d; }
+  if (g('feast') && !NOFOODCALLS() && days >= 8 && d - last >= 10) { if ((go(g('feast')) || {}).ok) ctx.plFeastDay = d; }
   // Shelter when the card says everyone's roof is full (room for the next
   // who would join).
   const sh = g('shelter');
@@ -2253,7 +2266,7 @@ function gatherings(P, ctx, days) {
   if (days >= GRAIN_DAYS) for (const x of gs.filter(y => /^grain:/.test(y.id) && y.ok !== false)) go(x);
   for (const x of gs.filter(y => /^capstone:/.test(y.id) && y.ok !== false)) go(x);
   // Short: ask the links for food and draw the league's famine relief.
-  if (days < 2) { const a = first(/^aidreq:.*:food$/); if (a) go(a); const p = first(/^pool:2000$/); if (p) go(p); }
+  if (days < 2 && !NOFOODCALLS()) { const a = first(/^aidreq:.*:food$/); if (a) go(a); const p = first(/^pool:2000$/); if (p) go(p); }
   // Deep: the aid debt is repaid, a starving neighbour fed (one a week each).
   if (days >= 8) {
     const r = first(/^repay:/); if (r) go(r);
@@ -2262,7 +2275,7 @@ function gatherings(P, ctx, days) {
   // An old debt owed to Haven: called in while the pantry is not deep,
   // forgiven (their trust) once Haven has food to spare.
   const arr = first(/^arrears:/);
-  if (arr && days < ARREARS_CALL_DAYS) go(arr);
+  if (arr && days < ARREARS_CALL_DAYS) { if (!NOFOODCALLS()) go(arr); }
   else if (arr && days >= FORGIVE_DAYS) { const fg = gs.find(y => y.id === 'forgive:' + arr.id.slice(8) && y.ok !== false); if (fg) go(fg); }
   // The feast bundle's buy-out when the pantry keeps 8 days after paying.
   const bo = g('buyout');

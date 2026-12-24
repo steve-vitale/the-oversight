@@ -125,6 +125,42 @@ function npcUses(tel) {
   return out;
 }
 
+// watchFood(G) -> { answered: {what: n}, promises }: every decision about
+// Haven's food the player answers, counted where the game takes it, in any
+// arm and for any policy, so the nofood arm is checked and not trusted
+// (food-decisions-matter reads out.foodAnswers; the arm must report 0).
+// A decision is a choice that gets, keeps or shares out Haven's food, or
+// sets its people to it. Not counted: refusing or enduring (the no the arm
+// gives), the player's own work, food promised to one person and brought
+// (promises, reported apart), and cards about other villages.
+const FOOD_TASKS = ['forage', 'garden', 'fish', 'hunt', 'cook'];
+const FOOD_GATHERS = /^(feast$|storage$|pool:|arrears:|aidreq:.*:food$)/;
+const FOOD_COUNTER = ['askclean', 'askcook', 'asksmoke', 'sortask', 'smoke'];
+function watchFood(G) {
+  const F = { answered: {}, promises: 0 };
+  let promise = 0;
+  const watch = (fn, what) => {
+    const orig = G[fn];
+    if (typeof orig !== 'function') return;
+    G[fn] = function (...a) { const k = what(a); if (k) F.answered[k] = (F.answered[k] || 0) + 1; return orig.apply(this, arguments); };
+  };
+  watch('answerRelief', ([opt]) => opt !== 'dismiss' && 'relief:' + opt);
+  watch('answerPutBy', ([c]) => c === 'putby' && 'putby');
+  watch('answerAidOffer', ([c]) => c === 'accept' && 'aidoffer');
+  watch('darkAnswerMouths', ([c]) => c === 'send' && 'mouths:send');
+  watch('setGardenKeeper', ([vid]) => vid && 'keeper');
+  watch('havenGatherDo', ([id]) => FOOD_GATHERS.test(String(id)) && 'gather:' + String(id).split(':')[0]);
+  watch('counterDo', ([verb]) => FOOD_COUNTER.includes(verb) && 'counter:' + verb);
+  // Only the player's own asks carry `via`; the game's own orders do not.
+  watch('assignTask', ([, task, o]) => o && o.via && FOOD_TASKS.includes(task) && 'ask:' + task);
+  for (const fn of ['completeVillageQuest', 'convoPerformFavor']) {
+    const orig = G[fn];
+    if (typeof orig === 'function') G[fn] = function () { promise++; try { return orig.apply(this, arguments); } finally { promise--; } };
+  }
+  watch('giveFood', () => { if (promise) { F.promises++; return null; } return 'give'; });
+  return F;
+}
+
 async function probe({ seed, policyName, days, arm }) {
   if (!ARMS.includes(arm)) throw Error('unknown arm ' + arm);
   const pmod = require(path.join(__dirname, 'policies', policyName + '.js'));
@@ -143,6 +179,7 @@ async function probe({ seed, policyName, days, arm }) {
     forageTrips: 0, forageKcal: 0, forageDays: 0, work: {}, present: {}, startLevels: {}, startAbilities: {}, startRoster: 0, maxRoster: 0, fedKcal: 0,
     pantryShareSum: 0, pantryShareMax: 0, plentyDays: 0, maxHungryDays: 0,
   };
+  const food = watchFood(G);
   let curTask = null;
 
   // Where pantry food comes from, attributed to the assignment being worked.
@@ -386,6 +423,7 @@ async function probe({ seed, policyName, days, arm }) {
     asks: Object.assign({}, ((G.state.havenLifeLog || {}).answers) || {}),
     leanOnset: A.leanOnset || null,
     putBy: (() => { const a = ((G.state.havenLifeLog || {}).answers) || {}; return { told: a['putby:putby'] || 0, later: a['putby:later'] || 0, called: !!((G.state.village || {}).putByCall) }; })(),
+    foodAnswers: Object.values(food.answered).reduce((a, b) => a + b, 0), foodAnswered: food.answered, foodPromises: food.promises,
     humanDeaths: human.length, deathCauses: count(e => e.type === 'death' && (e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player'), e => String(e.cause || '?')),
     hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays, residentsByDay: A.residentsByDay,
     start, leanDays: A.leanDays,
@@ -423,4 +461,4 @@ if (require.main === module) {
     .then(out => { const s = JSON.stringify(out); if (process.env.OUT) fs.writeFileSync(process.env.OUT, s); else process.stdout.write(s + '\n'); })
     .catch(e => { console.error(e && e.stack || e); process.exit(1); });
 }
-module.exports = { probe, runOutcome, ARMS, POLICY_ARMS, honorsArm, readPressure, npcUses, FED };
+module.exports = { probe, runOutcome, ARMS, POLICY_ARMS, honorsArm, readPressure, npcUses, watchFood, FED };

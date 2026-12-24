@@ -12736,6 +12736,66 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
   },
   {
+   "id": "nofood-arm-takes-triage",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the nofood arm takes the relief card like any other player, so the arm that makes no food decision spends and hunts",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (NOFOODCALLS()) return by('dismiss');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-arm-asks-at-evening",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the nofood arm still asks people in the evening to forage or hunt when the stores run short",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (has('ask') && !NOFOODCALLS() && days",
+   "replace": "if (has('ask') && days",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-counter-blind-to-asks",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the counter misses the player asking someone to food work, so a leaking arm reports zero",
+   "file": "scripts/goals-probe.js",
+   "find": "FOOD_TASKS.includes(task) && 'ask:' + task",
+   "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-counter-always-zero",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the probe reports zero food decisions whatever the bot did",
+   "file": "scripts/goals-probe.js",
+   "find": "foodAnswers: Object.values(food.answered).reduce((a, b) => a + b, 0)",
+   "replace": "foodAnswers: 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "id": "instruments-goals-pressure-arm-unheard",
    "area": "instruments",
    "proves": "food-decisions-matter",
