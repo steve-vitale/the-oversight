@@ -407,3 +407,5 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pl-talk-who { font-family: inherit; color: var(--pl-amber); background: none; border: 0; padding: 6px 0; margin: 0; cursor: pointer; text-align: left; min-height: 36px; }
 .pl-talk-head .pl-text { min-height: 36px; }
 .pl-talk .pl-body.pl-talk-said { max-height: 34dvh; }
+/* The evening's line in full when the screen has the room (fitFire). */
+.pl-fire .pl-line.pf-full { -webkit-line-clamp: unset; display: block; }

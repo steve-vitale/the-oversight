@@ -1135,6 +1135,17 @@
       }
       const art = root.querySelector('.pl-fire > .pl-art');
       const last = list.lastElementChild;
+      // Room to spare goes first to the evening's line, read in full (blind
+      // study 1: lines cut with "..."), then to the scene.
+      const news = root.querySelector('.pl-fire [data-pl="line"]');
+      if (news && last && news.scrollHeight > news.clientHeight + 1) {
+        const room = list.clientHeight - (last.getBoundingClientRect().bottom - list.getBoundingClientRect().top) - 8;
+        // Read in full: no "more", and not left unread for the night's "You may have missed" (w11).
+        if (room >= news.scrollHeight - news.clientHeight) {
+          news.classList.add('pf-full'); news.classList.remove('cut');
+          try { const g = G(); if (g.playShow) g.playShow(ui.topItems || [], 'opened'); } catch (e) { console.warn('[playloop] full line', e); }
+        }
+      }
       if (art && last) {
         const spare = list.clientHeight - (last.getBoundingClientRect().bottom - list.getBoundingClientRect().top) - 8;
         const h = Math.min(Math.max(240, Math.round(window.innerHeight * 0.42)), Math.round(art.getBoundingClientRect().height + Math.max(0, spare)));

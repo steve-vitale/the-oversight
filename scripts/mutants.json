@@ -22805,6 +22805,19 @@
      "cmd": "scripts/godpath/test-pack-talk.js"
     }
    ]
+  },
+  {
+   "id": "fire-line-cut-with-room",
+   "area": "conversation",
+   "why": "The evening's line is read in full when the screen has room (blind study 1: lines cut with '...'). Keeping it clamped must be seen by test-fire-said.js.",
+   "file": "src/js/playloop.js",
+   "find": "if (room >= news.scrollHeight - news.clientHeight) news.classList.add('pf-full');",
+   "replace": "if (false) news.classList.add('pf-full');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
+    }
+   ]
   }
  ]
 }

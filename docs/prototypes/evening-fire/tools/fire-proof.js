@@ -19,6 +19,9 @@ async function rest(H, scene) {
   check(scene, 'at rest the page fits the screen', m.page <= m.inner, m);
   check(scene, 'at rest every line is in the list box (nothing below the fold)', m.list != null && m.list <= m.box + 1, m);
   check(scene, 'Go to the fire is on screen', m.fire != null && m.fire <= m.inner, m);
+  const n = await H.page.evaluate(() => { const e = document.querySelector('.pl-fire [data-pl="line"]'), l = document.getElementById('pf-lines'), last = l && l.lastElementChild; if (!e || !last) return null; return { cut: e.scrollHeight > e.clientHeight + 1, more: e.classList.contains('cut') && !e.classList.contains('open') && e.scrollHeight <= e.clientHeight + 1, need: e.scrollHeight - e.clientHeight, room: l.clientHeight - (last.getBoundingClientRect().bottom - l.getBoundingClientRect().top) - 8 }; });
+  check(scene, 'the evening line is read in full when the screen has room for it', !n || !n.cut || n.room < n.need, n);
+  check(scene, 'a line shown whole says no "more" (w11 more only when it truly does not fit)', !n || !n.more, n);
   return m.lines;
 }
 async function eachLine(H, scene, lines) {
