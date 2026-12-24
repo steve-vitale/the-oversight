@@ -41,6 +41,7 @@
     plan: 0,                 // which of its routes
     night: false,            // the night screen is up
     duskPick: null,          // the day whose dusk reopened the choice of a day out (C4)
+    up: null,                // the day you were up and about on: its waking line is dealt with
     menu: false,             // the ••• sheet
     more: false,             // the place's "more here" list
     snap: null,              // {day, tracks} at the start of the day
@@ -736,12 +737,15 @@
     // message, in the classic perception line's manner (docs/PERCEPTION.md).
     let taught = [];
     try { taught = g.placeTaught ? g.placeTaught(x, y).slice(0, 2) : []; } catch (e) { console.warn('[playloop] lessons', e); }
-    // What a first gift tells you here takes that line's room (giftSense).
-    const sense = !enc && !pending0 && g.giftSense ? g.giftSense() : '';
-    if (sense) taught = [{ text: sense }];
-    // Woken out here: what the night did beside you (nightWord.js).
+    // Woken out here: what the night did beside you (nightWord.js), until
+    // you have done something about the morning (ui.up, see act).
     let woke = '';
-    try { woke = !ui.msg && g.nightWordHere ? g.nightWordHere().slice(0, 2).map(w => w.text).join(' ') : ''; } catch (e) { console.warn('[playloop] woke', e); }
+    try { woke = !ui.msg && ui.up !== g.state.scholar.day && g.nightWordHere ? g.nightWordHere().slice(0, 2).map(w => w.text).join(' ') : ''; } catch (e) { console.warn('[playloop] woke', e); }
+    // What a first gift tells you here (giftSense) is a line of its own, in
+    // full size, in the room of the place's lesson. It waits for the waking
+    // line to be dealt with, so it is never small print under it.
+    const sense = !enc && !pending0 && !woke && g.giftSense ? g.giftSense() : '';
+    if (sense) taught = [];
     // lately holds back older lines unless one is held open; those it
     // holds back, or that a message or the waking line stands in front of,
     // are never shown, so they stay unread (missed).
@@ -756,6 +760,7 @@
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
         <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span></div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
+        ${sense && !pending ? `<p class="pl-sense">${esc(sense)}</p>` : ''}
         ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? rows : main).join('')}
@@ -1329,6 +1334,7 @@
   function rerender() { const r = UI().rerender; if (r) r(); }
   function act(fn) {
     ui.msg = null; markLog();
+    ui.up = (G().state.scholar || {}).day; // up and about: the waking line has been dealt with
     const run = UI().runCellAction;
     // A choice that gives its own one-line account (fieldDo 'work:N': the
     // stay's summary) has that account as the place's line; the steps it

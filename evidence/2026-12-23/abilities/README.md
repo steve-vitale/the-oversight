@@ -195,8 +195,9 @@ looked in the wrong place, and these come from the replays.
 
 ## What the merge of lead/next (d376e88c87) changes about the measured game
 
-The 64 pairs were run before it, with w8's hunger work, which lead/next does not
-hold. New here and not measured with this branch: raw meat draws hunters at night,
+The 64 pairs were run before it. Both sides of every pair had w8's hunger work
+(agent/w8-hunger 5038096106), so it is in none of the differences; lead/next did not
+hold it at this merge. New here and not measured with this branch: raw meat draws hunters at night,
 a clean escape puts real distance between you, Haven's people share ammunition,
 allied blades mend in camp, and a titan already at 0 falls even as the bearer dies.
 
@@ -210,3 +211,21 @@ allied blades mend in camp, and a titan already at 0 falls even as the bearer di
 - Calm has no target left in a fight once strangers are excluded (w15).
 - A bleed that finishes someone (statusEffects.js, about line 592) kills without
   asking. To be fixed on w15's shared route once both branches are in.
+
+## What villagers do when offered a refusal of death
+
+27 playloop seeds with every offer recorded on both sides (from 80113-80144, less
+those replayed before offers were logged). Level-ups 2,603 old, 2,655 new.
+
+| | offered, old -> new | taken, old -> new |
+|---|---|---|
+| Second Wind | 51 -> 51 | 20 (39%) -> 13 (25%) |
+| Molt | 50 -> 43 | 12 (24%) -> 8 (19%) |
+| Ember Heart | 35 -> 28 | 20 (57%) -> 17 (61%) |
+| Lifeline | 40 -> 38 | 31 (78%) -> 32 (84%) |
+
+They are offered about as often. Only Second Wind is clearly taken less, and 51
+offers a side is too few to be sure. What people took instead is spread thin: on the
+new side for Second Wind, Pack Hunt 3, Green Thumb 3, then ones and twos. Almost
+everyone was in good health when offered (0 to 2 of any row were under 60), so this
+says nothing about how someone hurt would weigh it.
