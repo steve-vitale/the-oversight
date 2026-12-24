@@ -89,5 +89,17 @@ const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : ''));
   T.section('at most two, for different people');
   S = setup([[2, 5], [3, 3], [3, 4, 0.3]], { mx: 4, my: 4 }, [1, 4], 0.4); target = S.p;
   const two = offers(); T.ok('never more than two', two.length === 2 && new Set(two.map(x => x.id.split(':').slice(3).join(':'))).size === 2, kinds());
+
+  T.section('the choice bot asks too, and still has its turn');
+  const FB = require('../lib/fight-choice-bot'), play = () => {
+    S = setup([[2, 5], [2, 3, 0.3]], { mx: 3, my: 4 }, [2, 4]); const st = FB.state({}); let n = 0;
+    G.tbVillagerTurn = () => {}; G.tbMonsterTurn = () => {};
+    while (S.f.round === 1 && G.tbIsPlayerTurn() && n++ < 9) FB.turn({ fightChoices: () => G.fightChoices(), fightChoose: id => G.fightChoose(id) }, st);
+    return st.log;
+  };
+  const vt = G.tbVillagerTurn, mt = G.tbMonsterTurn; let log = play();
+  T.ok('it asks, then strikes in the same turn', /^free:order:carry/.test(log[0]) && log.some(x => /^act:/.test(x)), log.join(' '));
+  process.env.FB_NOASK = '1'; log = play(); delete process.env.FB_NOASK; G.tbVillagerTurn = vt; G.tbMonsterTurn = mt;
+  T.ok('FB_NOASK=1: it never asks', !log.some(x => /^free:order/.test(x)), log.join(' '));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
