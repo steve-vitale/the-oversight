@@ -13,6 +13,7 @@
 //   - preyBoltPreview(a) -> {x, y, dir, edge} | {boxed} | {scatter} | {water} | {spent} | {stuck}: where a struck animal would bolt from where you stand now, by preyReaction's own rule (Track reads it: sense review 2026-12-17 #14)
 //   - carcassToMeat()
 //   - cookFood()
+//   - detoxOf(it) / needsDetox(it) / detoxFood(idx, container): a plant whose data names a detox (bitter manioc) is unprocessed until it is grated and fermented, then pressed and roasted (blind study 1, H)
 //   - renderFat()
 //   - pemmicanSets()
 //   - pemmicanPlan()     (per-set picks + honest bar counts, no consumption)
@@ -2679,10 +2680,48 @@
       return { ok: true, taken, remaining: have - taken, name };
     },
 
+    // needsDetox(it): a plant whose data names a detox (plants.json
+    // "detox": bitter manioc's grate, ferment, press, roast) stays on the
+    // counter until it is done (blind study 1, H: Bitter Manioc counted as
+    // finished food and went into the pantry with the rest).
+    detoxOf(it) {
+      if (!it || it.detoxed || it.lump || !it.plantId) return null;
+      const p = (this.data.plants || []).find(x => x.id === it.plantId);
+      return (p && p.detox) || null;
+    },
+    needsDetox(it) { return !!this.detoxOf(it); },
+    // detoxFood(idx, container): the detox in two steps, as the plant's data
+    // says: grate and set the mash to ferment, then (after its days) press
+    // and roast it into what keeps. -> the item, or null when it cannot.
+    detoxFood(idx, container) {
+      const cont = container || this.prepStash();
+      const it = cont[idx];
+      const dx = this.detoxOf(it);
+      if (!dx) { this.say('Nothing there needs that.'); return null; }
+      const day = this.state.scholar.day || 1;
+      const name = (this.itemDisplayName ? this.itemDisplayName(it) : it.name) || 'It';
+      if (it.detoxFrom == null) {
+        it.detoxFrom = day;
+        it.spoilDay = Math.max(it.spoilDay || 0, day + (dx.days || 2) + 1);
+        this.tickAction(dx.startTicks || 24);
+        this.say(`You peel and grate the ${String(name).toLowerCase()}, and set the mash to ferment. It can be pressed and roasted from day ${day + (dx.days || 2)}.`);
+        return it;
+      }
+      const ready = it.detoxFrom + (dx.days || 2);
+      if (day < ready) { this.say(`The mash is still fermenting. It can be pressed and roasted from day ${ready}.`); return null; }
+      this.tickAction(dx.finishTicks || 32);
+      it.detoxed = true;
+      it.foodState = 'preserved';
+      it.name = dx.into || it.name;
+      it.spoilDay = day + (dx.keepsDays || 30);
+      this.say(`You press every drop of juice out of the mash and roast it dry: ${dx.into || 'food'} that keeps for months.`);
+      return it;
+    },
     // isUnprocessed: belongs on the counter, not in the pantry.
     isUnprocessed(it) {
       if (!it || !it.foodKind) return false;
       if (it.foodState === 'unknown') return true;
+      if (this.needsDetox && this.needsDetox(it)) return true;
       if (it.foodState === 'carcass') return true;
       if (it.foodState === 'in_shell') return true;
       if (it.foodState === 'cleaned') return true; // raw meat: the how-far decision

@@ -19832,6 +19832,45 @@
      "cmd": "scripts/godpath/test-forage-work.js"
     }
    ]
+  },
+  {
+   "id": "manioc-finished-without-detox",
+   "area": "food",
+   "why": "Bitter manioc is unprocessed until detoxed (blind study 1, H: it went into the pantry as finished food). Dropping the detox test from isUnprocessed is the bug; test-manioc-detox.js must see it.",
+   "file": "src/js/food.js",
+   "find": "      if (this.needsDetox && this.needsDetox(it)) return true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-button-counts-only",
+   "area": "food",
+   "why": "'Into the pantry' names what it puts away (blind study 1, H: '2 finished' put away food the player kept back). A count alone is the bug; test-manioc-detox.js must see it.",
+   "file": "src/js/journeys.js",
+   "find": "detail: fitNames.length <= 2 ? fitNames.join(' and ') : `${fitNames.slice(0, 2).join(', ')} and ${fitNames.length - 2} more` } : null;",
+   "replace": "detail: fits.length === 1 ? fitNames[0] : fits.length + ' finished' } : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-detox.js"
+    }
+   ]
+  },
+  {
+   "id": "detox-presses-early",
+   "area": "food",
+   "why": "The mash ferments its days before it can be pressed (plants.json detox.days). Pressing at once skips the ferment; test-manioc-detox.js must see it.",
+   "file": "src/js/food.js",
+   "find": "      if (day < ready) { this.say(`The mash is still fermenting. It can be pressed and roasted from day ${ready}.`); return null; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-manioc-detox.js"
+    }
+   ]
   }
  ]
 }

@@ -52825,6 +52825,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // matter". Only real plants get the knowledge-gated plant name;
         // everything else shows its stored name.
         if (!(this.data.plants || []).some(x => x.id === it.plantId)) return (it && it.name) || 'something';
+        // A detoxed plant is what it was made into (food.js detoxFood: manioc farinha).
+        if (it.detoxed && it.name) return it.name;
         return this.plantDisplayName(it.plantId);
       }
       return (it && it.name) || 'something';
@@ -52844,7 +52846,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // (fresh L1, no wrongAs possible), wrongTeaching (lie lands), and
         // resolveWrongName (truth lands) — all three keep pack and codex in
         // agreement about what you call it.
-        if (it.plantId === pid) { it.name = this.plantCalledName(pid); it.prep = this.itemPrepFor(pid); }
+        if (it.plantId === pid && !it.detoxed) { it.name = this.plantCalledName(pid); it.prep = this.itemPrepFor(pid); }
       }
     },
     // THE identification event. One path, every source. Names are earned here.

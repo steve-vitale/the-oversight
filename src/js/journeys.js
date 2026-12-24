@@ -26,7 +26,7 @@
 //   - areaPrepare(cx, cy) -> bool: put the bearer within reach of (cx,cy) before the real action runs
 //   - areaDo(cx, cy, label, extra) -> {ok, ran} | {ok:false, ui}: run a place action by its label (the classic cell buttons and the play loop both use it); Talk, Garden, Set up camp and Leave the village need their own screen
 //   - counterOptions() -> {item, idx, more, clock, needs, head (no item: what the card says is there), options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
-//   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway | hands (i = season|cook|smoke|off, the standing choice): the counter's real engine calls
+//   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | detox | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway | hands (i = season|cook|smoke|off, the standing choice): the counter's real engine calls
 //   - counterHandsTurn() -> {done:{butcher,cook,preserver,shell}, shelved, hands:[vid], held:[vid]}: at each part's turn (resolveAssignments), residents at Haven free this part do the counter's obvious work at their own skill; knife and fire work holds them their next part (a HAVEN_CHORE cook objective), shelling and shelving are done in passing
 //   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble
 //   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then supper (at Haven's own fire the bearer drinks from the cistern, game.js hallCup, kept in scholar.supperCup for the night screen), then the fire (placeLoreHearFire); each telling carries voice {shared} or {shared:false, lang, tongue, words}: a teller you share no words with tells it in their tongue and you hear it (langExposureGain)
@@ -825,7 +825,11 @@
       try { if (G.pantryCapKcal && G.pantryKcal) room = G.pantryCapKcal() - G.pantryKcal(); } catch (e) { console.warn('[journeys] pantry room', e); }
       const fits = ready.filter(it => (it.kcalEach || 0) * (it.units ?? 1) <= room);
       const shelving = fits.length && handsMode() !== 'off' && bearerAtHaven() && freeHands().length > 0;
-      const putAway = fits.length && !shelving ? { verb: 'putaway', idx: -1, label: 'Into the pantry', detail: fits.length === 1 ? (G.itemDisplayName ? G.itemDisplayName(fits[0]) : 'Food') : fits.length + ' finished' } : null;
+      // The button names what it puts away (blind study 1, H: "N finished"
+      // put away food the player meant to keep).
+      const nameOf = it => (G.itemDisplayName ? G.itemDisplayName(it) : it.name) || 'Food';
+      const fitNames = [...new Set(fits.map(nameOf))];
+      const putAway = fits.length && !shelving ? { verb: 'putaway', idx: -1, label: 'Into the pantry', detail: fitNames.length <= 2 ? fitNames.join(' and ') : `${fitNames.slice(0, 2).join(', ')} and ${fitNames.length - 2} more` } : null;
       const mode = handsMode();
       const hands = { mode, waiting: plan.length + (shelving ? fits.length : 0), names: [...new Set(plan.map(p => p.vid))].map(id => G.displayName ? G.displayName(id) : 'Someone'), modes: HANDS_MODES.filter(m => m.id !== mode).map(m => ({ verb: 'hands', idx: m.id, label: m.label, detail: m.detail })) };
       const full = ready.length && !fits.length ? `The pantry is full. ${ready.length === 1 ? 'This stays' : ready.length + ' finished batches stay'} on the counter until there is room.` : '';
@@ -913,6 +917,18 @@
         }
       }
       if (it.foodKind === 'fat' && it.foodState === 'raw') opt('render', 'Render', '12 ticks · keeps ~3 months');
+      // A plant that must be detoxed (bitter manioc): two steps, days apart.
+      try {
+        const dx = G.detoxOf && G.detoxOf(it);
+        if (dx) {
+          const day = G.state.scholar.day || 1;
+          if (it.detoxFrom == null) opt('detox', 'Grate and ferment it', `The first step of the detox · ferments ${dx.days || 2} days · ${dx.startTicks || 24} ticks`);
+          else {
+            const ready = it.detoxFrom + (dx.days || 2);
+            opt('detox', 'Press and roast it', `${dx.finishTicks || 32} ticks · keeps ~${Math.max(1, Math.round((dx.keepsDays || 30) / 30))} ${Math.round((dx.keepsDays || 30) / 30) > 1 ? 'months' : 'month'}`, null, day < ready ? `fermenting until day ${ready}` : null);
+          }
+        }
+      } catch (e) { console.warn('[journeys] detox', e); }
       return { item: it, idx, more: order.length - 1, clock: G.stashClock ? G.stashClock(it) : '', needs: G.prepNeeds ? G.prepNeeds(it) : '', options, batch, putAway, full, hands };
     },
     // Haven's hands work the counter at the turn of the part (called once
@@ -997,6 +1013,7 @@
         case 'smoke': return G.preserveFood(i, st);
         case 'asksmoke': return G.askSpecialist(vid, i, st, 'preserver');
         case 'render': return G.renderFat(i, st);
+        case 'detox': return G.detoxFood(i, st);
         case 'raw': return G.eatStashOne(i);
         case 'takemat': return G.takePrepMaterial(i);
         case 'cleanall': return G.cleanCarcass(undefined, st);

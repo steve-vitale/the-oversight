@@ -94,3 +94,24 @@ any state past that is PREPARED and labelled in the scene).
   (forage-work-account-full-unsaid, known-greens-route-ignored,
   known-greens-card-always, known-greens-card-never,
   stay-unfamiliar-hidden, stay-unfamiliar-no-lookahead).
+
+## H: Into the pantry names what it puts away; bitter manioc waits for its detox (p1)
+
+- "Into the pantry" read "2 finished" and put away the bitter manioc p1
+  kept back. The button now names what it puts away: one or two names,
+  else two and "N more" (`h-counter-names.png`: "Stinging Nettle").
+- Bitter manioc is unprocessed until detoxed (the decision given for H).
+  The detox is data: plants.json bitter_cassava "detox" (2 days, 24 ticks
+  to grate and set to ferment, 32 to press and roast, into "Manioc
+  farinha" that keeps 90 days), taken from the plant's own preparation
+  text. The counter offers "Grate and ferment it"; then "Press and roast
+  it", shut with "Fermenting until day N" until the days pass
+  (`h-manioc-fermenting.png`). food.js detoxOf/needsDetox/detoxFood; a
+  detoxed item keeps its made name (itemDisplayName, refreshItemNames).
+- Proof: `scripts/godpath/test-manioc-detox.js` (12) and
+  `screen-truth-check.js --only h-pantry-names` (5). Control on base:
+  `h-control-on-base.txt` (the button read "2 finished"). Mutants killed:
+  manioc-finished-without-detox, pantry-button-counts-only,
+  detox-presses-early.
+- Note: scripts/validate-data.js already crashes on base ("spec.endsWith
+  is not a function"), before and after this change.
