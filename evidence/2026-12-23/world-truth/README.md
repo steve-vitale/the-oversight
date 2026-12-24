@@ -71,3 +71,7 @@ look for the facts line that every sighting carries. Screens: `camp-*`.
 ## M1: no echoes in a cast
 `lifeseed.js` fresh; a new `new_england_inland` in `lifeseeds.json`.
 `test-cast-no-repeats.js`, two mutants.
+
+## M2: the portrait matches the words
+`game.js` personHair, read by `app.js` villagerSpriteHtml and drawn in
+`sprites.js`. `test-hair-matches.js`, two mutants. Screen: `hair-portraits`.

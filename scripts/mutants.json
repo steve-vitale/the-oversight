@@ -19978,6 +19978,32 @@
      "cmd": "scripts/godpath/test-cast-no-repeats.js"
     }
    ]
+  },
+  {
+   "id": "portrait-ignores-the-words",
+   "area": "social",
+   "why": "a shaved head is drawn with hair",
+   "file": "src/js/sprites.js",
+   "find": "const said = v.hair || '';",
+   "replace": "const said = '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hair-matches.js"
+    }
+   ]
+  },
+  {
+   "id": "hair-words-unheard",
+   "area": "social",
+   "why": "the hair the words give never reaches the portrait",
+   "file": "src/js/game.js",
+   "find": "const known = (this.state.personLooks || {})[vid];\n      const look = known",
+   "replace": "const known = '';\n      const look = known",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-hair-matches.js"
+    }
+   ]
   }
  ]
 }

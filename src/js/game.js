@@ -18937,6 +18937,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return 'with a tired face';
       }
     },
+    // personHair: the hair the words give someone, for the portrait to draw
+    // (blind study 1 item M2, 2026-12-23: "a shaved head" over long hair).
+    // null when nothing has been said of it: the portrait keeps its own.
+    personHair(vid) {
+      const known = (this.state.personLooks || {})[vid];
+      const look = known || (vid !== this.villagerId && this.villagePersonIds().includes(vid) ? this.personVisibleTrait(vid) : '');
+      return { 'with a shaved head': 'shaved', 'with a buzz cut': 'buzz', 'with a long braid': 'braid', 'with grey-streaked hair': 'streaked' }[look] || null;
+    },
     // displayName: THE funnel. Names pre-System only if earned socially.
     displayName(vid) {
       // YOU KNOW YOUR OWN NAME (playtest 2026-10-11, landing leg): the arrival
