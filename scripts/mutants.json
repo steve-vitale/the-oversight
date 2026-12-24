@@ -20108,6 +20108,19 @@
      "cmd": "scripts/godpath/test-reasons-to-join.js"
     }
    ]
+  },
+  {
+   "id": "join-food-ignores-stores",
+   "area": "food",
+   "why": "A request to join is fed when the stores hold everyone, the newcomer too, for the winter put-by, out of a hard season. Ignoring the stores (the old card's \"can't feed\") must be seen by test-join-food-words.js.",
+   "file": "src/js/membership.js",
+   "find": "if (!ok && !hard && storeNights >= reserve0) ok = true;",
+   "replace": "if (false) ok = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
   }
  ]
 }

@@ -10,6 +10,7 @@
 //   - refuseApplication(app)
 //   - genApplicant()
 //   - judgeApplication(app)
+//   - applicationFoodWords(fs) -> the card's food line from the real stores (foodSupports(1)): whether the day carries one more and the nights the stores hold with them in; "can't feed" on every no (w10 2026-12-24)
 //   - considerApplications()
 //   - applicationAsks(app) -> what a request to join puts to you: its cause, the card's reasons and the home's state; a refusal is held against this until it changes; applicationHeld(app) -> true while a refused person (or the same ask from their village) has nothing new to say (w13 r5)
 //   - havenDecisionsWaiting(), havenPointerTick() -> what waits in the Haven card, and the one-time line saying where to answer (2026-11-19)
@@ -328,7 +329,21 @@
         pantryDays = net > 0 ? pk / net : 999;
       } catch (e) {}
       var extraNeed = (extra || 0) * 2000;
-      var ok = (net + extraNeed) <= Math.max(give * 0.5 + 4000, 2000);
+      var dailyOk = (net + extraNeed) <= Math.max(give * 0.5 + 4000, 2000);
+      var ok = dailyOk;
+      // THE STORES COUNT (the lead 2026-12-24: the card said "can't feed"
+      // without looking at the stores): out of a hard season, stores that hold
+      // everyone, the newcomer too, for the winter put-by (leanReserveDays)
+      // feed one more even when the day's food falls short.
+      var living0 = 0;
+      for (var l0 = 0; l0 < roster.length; l0++) { var lp0 = null; try { lp0 = this.getPerson(roster[l0]); } catch (eL0) { lp0 = null; } if (lp0 && !lp0.dead) living0++; }
+      var reserve0 = Number(((((this.data || {}).tracks || {}).feed) || {}).leanReserveDays) || 20;
+      var stores0 = 0;
+      try { stores0 = this.pantryKcal ? this.pantryKcal() : 0; } catch (eSt) { console.warn('[membership] stores', eSt && eSt.message); }
+      var storeNights = Math.floor(stores0 / Math.max(1, (living0 + (extra || 0)) * 2000));
+      var hard = false;
+      try { hard = !!(this.workFoodOn && this.workFoodOn() && this.hardSeasonAhead && this.hardSeasonAhead()); } catch (eH0) { console.warn('[membership] hard season', eH0 && eH0.message); }
+      if (!ok && !hard && storeNights >= reserve0) ok = true;
       // A HARD SEASON AHEAD (work food, 2026-12-17): with a lean season here or
       // coming, Haven's people know the land will not carry more mouths
       // through it; one more is fed only if the stores already hold the
@@ -342,7 +357,7 @@
           if (stores < (living + (extra || 0)) * 2000 * reserve) ok = false;
         }
       } catch (eHS) { console.warn('[membership] hard season', eHS && eHS.message); }
-      return { ok: ok, shortfall: Math.round(net), pantryDays: Math.round(pantryDays), extraNeed: extraNeed };
+      return { ok: ok, dailyOk: dailyOk, hardSeason: hard, stores: Math.round(stores0), storeNights: storeNights, reserveNights: reserve0, shortfall: Math.round(net), pantryDays: Math.round(pantryDays), extraNeed: extraNeed };
     },
 
     growthStatus() {
@@ -680,6 +695,21 @@
         reason: reasons[pick1.cause],
       };
     },
+    // applicationFoodWords(fs): what the card says about feeding one more,
+    // from the real stores (foodSupports(1)): the nights the stores hold with
+    // them in, and whether the day's food carries them. It says only what it
+    // knows: no nights when the stores are empty, no season it cannot see.
+    // The phrase "can't feed" stays on a no (the play-loop bot reads it).
+    applicationFoodWords(fs) {
+      fs = fs || {};
+      var n = fs.storeNights | 0;
+      var nights = n === 1 ? '1 night' : n + ' nights';
+      var held = (fs.stores | 0) > 0 ? 'the stores hold ' + nights + ' with them in' : 'there are no stores';
+      if (fs.ok && fs.dailyOk) return 'The day\'s food carries one more; ' + held + '.';
+      if (fs.ok) return 'The day\'s food falls short, but ' + held + '.';
+      if (fs.hardSeason && fs.dailyOk) return 'Another mouth the pantry can\'t feed through the hard season ahead: ' + held + ', short of the ' + (fs.reserveNights | 0) + ' it takes.';
+      return 'Another mouth the pantry can\'t feed: the day\'s food falls short, and ' + held + '.';
+    },
     // judgeApplication: the pipeline. Reputation, skills, mouths, roof —
     // and, for village-to-village applicants, the home village's standing.
     judgeApplication(app) {
@@ -698,8 +728,8 @@
       if (needy) { score += 10; reasons.push('A ' + app.formerOccupation + ' — the village could use one.'); }
       // FOOD: another mouth the pantry can (or can't) feed
       var fs = this.foodSupports(1);
-      if (fs.ok) { score += 15; reasons.push('The pantry can carry one more.'); }
-      else { score -= 20; reasons.push('Another mouth the pantry can\'t feed.'); }
+      if (fs.ok) score += 15; else score -= 20;
+      reasons.push(this.applicationFoodWords(fs));
       // ROOF
       var g = this.growthStatus();
       if (g.room > 0) { score += 10; reasons.push('There\'s roof to spare.'); }
