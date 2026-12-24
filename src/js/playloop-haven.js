@@ -322,7 +322,7 @@
     const g = G();
     const rr = () => h.rerender();
     const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => { el.onclick = (ev) => { ev.preventDefault(); fn(el); }; });
-    const run = (fn) => { mark(); try { fn(); } catch (e) { console.warn('[playloop-haven] press', e); } rr(); };
+    const run = (fn) => { mark(); try { fn(); } catch (e) { console.warn('[playloop-haven] press', e); } if (S.PlayLoop && S.PlayLoop.settled) S.PlayLoop.settled(); rr(); };
     on('[data-plh="list"]', () => { ui.open = 'list'; ui.result = null; rr(); });
     on('[data-plh="close"]', () => { ui.open = null; ui.vid = null; ui.result = null; rr(); });
     on('[data-plh="back"]', () => { ui.open = 'person'; ui.sub = null; rr(); });

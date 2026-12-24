@@ -5,6 +5,7 @@
 // start) it waits in its place for the next settled press, never lost and
 // never opened over the fight. Real engine calls on one game (one harness a
 // process); each part starts with the queue and the modal clear.
+const fs = require('fs'), path = require('path');
 const K = require('./lib'), T = K.reporter('beat pump');
 const memory = new Map();
 globalThis.localStorage = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, String(v)), removeItem: k => memory.delete(k), key: i => [...memory.keys()][i] ?? null, get length() { return memory.size; } };
@@ -44,17 +45,44 @@ globalThis.localStorage = { getItem: k => memory.get(k) ?? null, setItem: (k, v)
   const ok = G.load(G.state.runKey);
   T.ok('loading the save opens the waiting beat', ok !== false && (G.state.activeContest || {}).beatId === 'trial_offer' && !q(G).length, JSON.stringify({ ok, q: q(G), ac: (G.state.activeContest || {}).beatId, kind: (G.state.activeContest || {}).kind }));
   // The play loop's presses settle through the pump; its drawing does not
-  // (scripts/screen-truth/s-beat-pump.js taps them on the phone). Source
-  // read: each press handler that runs the game calls settled() once done.
+  // (scripts/screen-truth/s-beat-pump.js taps them on the phone). Guard: every
+  // press handler in src/js/playloop*.js that calls the engine (g., G(),
+  // Game.) settles after it (act, Haven's run (which settles; elsewhere run is the
+  // app's runCellAction, which does not), settled, the road's walkOn),
+  // unless all it calls are reads or sleep, which pumps itself. A new press
+  // that calls the engine directly and does not settle fails here.
+  const READS = new Set(['status', 'journeyKinds', 'dawnMeetingPlan', 'nightWord', 'journeyPlanTo', 'journeyPlaceName', 'inCombat', 'standoffGoPlan', 'gardenChoices', 'scatterOutlook', 'say', 'havenPersonActs', 'sleep']);
+  const bodyFrom = (src, i) => {
+    const open = src[i], close = open === '(' ? ')' : '}'; let d = 0;
+    for (let j = i; j < src.length; j++) {
+      const c = src[j];
+      if (c === '/' && src[j + 1] === '/') { while (j < src.length && src[j] !== '\n') j++; continue; }
+      if (c === '/' && src[j + 1] === '*') { j = src.indexOf('*/', j + 2) + 1; continue; }
+      if (c === "'" || c === '"' || c === '`') { const q = c; j++; while (j < src.length && src[j] !== q) { if (src[j] === '\\') j++; j++; } continue; }
+      if (c === open) d++; else if (c === close && !--d) return src.slice(i, j + 1);
+    }
+    return src.slice(i);
+  };
+  const unsettled = (src, at) => {
+    const hs = [];
+    for (const m of src.matchAll(/\bon\('([^']+)',/g)) hs.push([m[1], bodyFrom(src, m.index + 2)]);
+    for (const m of src.matchAll(/\.onclick = \([^)]*\) => \{/g)) hs.push(['onclick line ' + src.slice(0, m.index).split('\n').length, bodyFrom(src, m.index + m[0].length - 1)]);
+    return hs.filter(([, b]) => [...b.matchAll(/\b(?:g|G\(\)|Game|S\.Game)\.(\w+)\(/g)].some(x => !READS.has(x[1]))
+      && !(at === 'playloop-haven.js' ? /\b(?:act|run|settled|settle|walkOn)\(/ : /\b(?:act|settled|settle|walkOn)\(/).test(b)).map(([sel]) => at + ' ' + sel);
+  };
+  const plFiles = fs.readdirSync(path.join(K.ROOT, 'src/js')).filter(f => /^playloop.*\.js$/.test(f));
+  let handlersRead = 0;
+  const loose = plFiles.flatMap(f => { const src = K.readSrc('src/js/' + f); handlersRead += (src.match(/\bon\('|\.onclick = \(/g) || []).length; return unsettled(src, f); });
+  T.ok(`every play-loop press that calls the engine settles after it (${handlersRead} handlers in ${plFiles.length} files)`, plFiles.length >= 8 && handlersRead > 60 && !loose.length, loose.join('; '));
+  T.ok('control: a planted press that calls the engine and does not settle is caught; one that settles, or only reads, is not',
+    unsettled("on('[data-x]', () => { g.journeyReplan(); rerender(); });", 'planted').length === 1
+    && !unsettled("on('[data-x]', () => { g.journeyReplan(); settled(); rerender(); });", 'planted').length
+    && !unsettled("on('[data-x]', () => { const k = g.journeyKinds(); rerender(); });", 'planted').length
+    && unsettled("el.onclick = (ev) => { // it's a comment\n g.tbBarrierExit(1, 0); rerender(); };", 'planted').length === 1);
   const pl = K.readSrc('src/js/playloop.js');
-  const presses = [
-    ['act()', /const go = \(\) => \{ const r = fn\(\);[^\n]*settled\(\); return r; \};/],
-    ['the road (walkOn)', /const r = g\.journeyWalk\(home\);[\s\S]{0,400}?settled\(\);\s*rerender\(\);/],
-    ['Stay at Haven', /g\.journeyStay\(\); settled\(\); rerender\(\);/],
-    ['the standoff', /console\.warn\('\[playloop\] standoff', e\); \}\s*settled\(\);/],
-    ['the fire', /g\.fireEvening\(\); \} catch[^\n]*\n\s*settled\(\);/],
-  ];
-  for (const [name, re] of presses) T.ok('the play loop pumps after ' + name, re.test(pl));
+  T.ok('act() itself settles once the press is done', /const go = \(\) => \{ const r = fn\(\);[^\n]*settled\(\); return r; \};/.test(pl));
+  T.ok("the road (walkOn) settles", /const r = g\.journeyWalk\(home\);[\s\S]{0,400}?settled\(\);\s*rerender\(\);/.test(pl));
+  T.ok("Haven's run settles", /const run = \(fn\) => \{[^\n]*S\.PlayLoop\.settled\(\)/.test(K.readSrc('src/js/playloop-haven.js')));
   const pumpLines = pl.split('\n').filter(l => /challengePump/.test(l));
   T.ok('drawing never pumps: the play loop pumps only inside settled()', pumpLines.length === 1 && /^\s*function settled\(\) \{/.test(pumpLines[0]), pumpLines.join(' | '));
   // Control: a refused load (no such save) opens nothing on the live game.

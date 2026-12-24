@@ -1410,7 +1410,7 @@
       walkOn(false);
     });
     on('[data-pl="stay"]', () => { ui.dawnCastOpen = false; ui.duskPick = null; g.journeyStay(); settled(); rerender(); });
-    on('[data-pl="again"]', () => { if ((g.dayPart || 0) === 2) ui.duskPick = g.state.scholar.day; g.journeyReplan(); rerender(); });
+    on('[data-pl="again"]', () => { if ((g.dayPart || 0) === 2) ui.duskPick = g.state.scholar.day; g.journeyReplan(); settled(); rerender(); });
     on('[data-pl="next"]', () => walkOn(false));
     on('[data-pl="home"]', () => walkOn(true));
     on('[data-pl="more"]', () => { ui.more = !ui.more; rerender(); });
@@ -1425,14 +1425,15 @@
       el.style.maxHeight = '';
       if (!open) return;
       try { if (g.playShow) g.playShow(ui.topItems || [], 'opened'); } catch (e) { console.warn('[playloop] opened', e); }
+      settled();
       const over = document.documentElement.scrollHeight - window.innerHeight;
       if (over > 0) el.style.maxHeight = Math.max(46, Math.floor(el.getBoundingClientRect().height - over)) + 'px';
     });
     // Carry on: the death has been said; its unfinished line goes with it.
     on('[data-pl="fallen"]', () => { const lf = g.state.lastFall; g.state.fallenSeen = lf ? lf.n : null; ui.msg = null; g.spentWord = null; markLog(); ui.mark.quiet = true; rerender(); });
     on('[data-pl="clear"]', () => { const b = ui.block; ui.block = null; act(() => g.clearBlockage(b.x ?? b.tx, b.y ?? b.ty)); });
-    on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } rerender(); });
-    on('[data-pl="fight"]', el => { ui.msg = null; try { g.startCombat(el.dataset.mid); } catch (e) { console.warn('[playloop] fight', e); } rerender(); });
+    on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } settled(); rerender(); });
+    on('[data-pl="fight"]', el => { ui.msg = null; try { g.startCombat(el.dataset.mid); } catch (e) { console.warn('[playloop] fight', e); } settled(); rerender(); });
     // The encounter: every choice is the engine's own (standoff.js); a walk
     // stops when it notices you more, and you choose again from there.
     on('[data-pl-sd]', el => {
@@ -1484,7 +1485,7 @@
       if (ui.gardenSow || ui.gardenKeep || ui.gardenBuild) { ui.gardenSow = false; ui.gardenKeep = false; ui.gardenBuild = false; }
       else {
         ui.garden = false; ui.gardenX = true;
-        if (ui.gardenOut && !g.state.scholar.insideHaven) { try { g.gardenDo('inside'); } catch (e) { console.warn('[playloop] inside', e); } }
+        if (ui.gardenOut && !g.state.scholar.insideHaven) { try { g.gardenDo('inside'); } catch (e) { console.warn('[playloop] inside', e); } settled(); }
         ui.gardenOut = false;
       }
       rerender();
@@ -1658,7 +1659,7 @@
     wrap.querySelectorAll('button').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();
-        try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); }
+        try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); } settled();
         rerender();
       };
     });
@@ -1676,6 +1677,9 @@
 
   S.PlayLoop = {
     ui,
+    // The pump after a settled press, for the play loop's other screens
+    // (Haven's asks, the contest, the fight): see settled().
+    settled() { settled(); },
     markReach,
     edgeRun,
     sceneSVG,
