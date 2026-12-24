@@ -21201,6 +21201,58 @@
      "cmd": "scripts/screen-truth-check.js --only night-fall-hook"
     }
    ]
+  },
+  {
+   "id": "death-count-person-unknown",
+   "area": "instruments",
+   "why": "a person who died in a fight blanks the run's count of people again",
+   "file": "scripts/balance-panel.js",
+   "find": "/^(player|villager|person|monster):/.test(k)",
+   "replace": "/^(player|villager|monster):/.test(k)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-death-count.js"
+    }
+   ]
+  },
+  {
+   "id": "death-count-person-uncounted",
+   "area": "instruments",
+   "why": "people who died in fights are left out of the count without a word",
+   "file": "scripts/balance-panel.js",
+   "find": "filter(([k]) => /^(player|villager|person):/.test(k))",
+   "replace": "filter(([k]) => /^(player|villager):/.test(k))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-death-count.js"
+    }
+   ]
+  },
+  {
+   "id": "death-count-monsters-as-people",
+   "area": "instruments",
+   "why": "slain monsters are counted as people",
+   "file": "scripts/balance-panel.js",
+   "find": "filter(([k]) => /^(player|villager|person):/.test(k))",
+   "replace": "filter(([k]) => /^(player|villager|person|monster):/.test(k))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-death-count.js"
+    }
+   ]
+  },
+  {
+   "id": "death-count-uncounted-is-zero",
+   "area": "instruments",
+   "why": "a run nobody counted reads as a run where nobody died",
+   "file": "scripts/sweep-compare.js",
+   "find": "if (!Array.isArray(list)) return null;",
+   "replace": "if (!Array.isArray(list)) return {};",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-death-count.js"
+    }
+   ]
   }
  ]
 }
