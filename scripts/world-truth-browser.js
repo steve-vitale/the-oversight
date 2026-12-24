@@ -333,6 +333,7 @@ const SCENES = {
       for (const id of G.npcIds()) v.trust[id] = 15;
       G.recordGrievance(lead, G.villagerId, 'theft', 70);
       const p = G.armPlot(lead, [a1, a2], G.villagerId, G.motiveBetween(lead, G.villagerId));
+      p.motive = ['ambition', 'harvest']; // the longest thing they can say
       p.weakest = a2; for (const k of Object.keys(G.betrayalState().invites)) G.betrayalState().invites[k].pending = null;
       p.inviter = a1; G.inviteHistory(a1).pending = { defId: 'look', day: 12, plotId: p.id };
       G.state.__scene = { a1, a2, id: p.id }; // prepared scene only
@@ -350,7 +351,7 @@ const SCENES = {
     await H.tap('[data-pl-line="people"]'); await H.shot('told-list');
     await H.tap(`[data-plh-person="${await H.page.evaluate(() => Scattering.Game.state.__scene.a2)}"]`); await H.tap('[data-plh-do="talk"]');
     const t = await H.text('.pl-talk') || '';
-    H.check('they say it', /means to hurt you/.test(t), t);
+    H.check('they say it, and why', /means to hurt you/.test(t) && /running of this place[\s\S]*yours would pay well/.test(t), t);
     await H.shot('told-heard'); await H.fits('told heard');
     H.check('and it is over, with a case to bring', await H.page.evaluate(() => { const G = Scattering.Game, b = G.betrayalState(); return b.plots.find(p => p.id === Scattering.Game.state.__scene.id).dissolved === 'told' && b.cases.some(c => c.charge === 'plot'); }));
     let found = false;
