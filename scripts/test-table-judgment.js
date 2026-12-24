@@ -21,7 +21,7 @@ function game({ day, open, barAdd = 20 }) {
   };
 }
 function withEnv(env, fn) {
-  const keys = ['TABLE_LATE_SIT', 'TABLE_JUDGE'], was = {};
+  const keys = ['TABLE_LATE_SIT', 'TABLE_JUDGE', 'TABLE_SIT_RULE'], was = {};
   for (const k of keys) { was[k] = process.env[k]; delete process.env[k]; }
   Object.assign(process.env, env);
   try { return fn(); } finally { for (const k of keys) { if (was[k] == null) delete process.env[k]; else process.env[k] = was[k]; } }
@@ -35,6 +35,31 @@ ok(withEnv({}, () => priceReady(game({ day: LATE_DAY, open: 5 }))) === true, 'da
 ok(withEnv({ TABLE_LATE_SIT: '0' }, () => priceReady(game({ day: LATE_DAY + 10, open: 5 }))) === false, 'TABLE_LATE_SIT=0: no late sit, the bot keeps waiting on a weak price');
 ok(withEnv({ TABLE_LATE_SIT: '0' }, () => priceReady(game({ day: LATE_DAY + 10, open: 20 }))) === true, 'TABLE_LATE_SIT=0: a strong price still sits');
 ok(withEnv({ TABLE_JUDGE: '0', TABLE_LATE_SIT: '0' }, () => priceReady(game({ day: 10, open: 0 }))) === true, 'TABLE_JUDGE=0 still sits the day it opens');
+
+// The arm that reads only the seat row. The stand-in throws on any read of a
+// price or a door's standing, so a rule that peeks fails here.
+{
+  const { STALL_DAYS } = require('./policies/table-judgment.js');
+  const peek = () => { throw new Error('read a price no player has seen'); };
+  const seen = () => { const g = { state: { scholar: { day: 40 } }, tableEarnedPaths: peek, tablePrice: peek, tableDoorLine: peek, row: { seat: 'lesser', doors: ['a'], ready: true } }; Object.defineProperty(g, 'data', { get: peek }); g.tablePreview = () => g.row; return g; };
+  const sits = (g, d, row) => { g.state.scholar.day = d; Object.assign(g.row, row || {}); try { return withEnv({ TABLE_SIT_RULE: 'seen' }, () => priceReady(g)); } catch (e) { return e.message; } };
+  let g = seen();
+  ok(sits(g, 40, { seat: 'full' }) === true, 'seen: a full seat with a door open is taken, and no price is read');
+  g = seen();
+  ok(sits(g, 40, { seat: 'full', doors: [] }) === false, 'seen: no door open, no sit');
+  g = seen();
+  ok(sits(g, 40) === false && sits(g, 40 + STALL_DAYS - 1) === false, 'seen: a lesser seat waits');
+  ok(sits(g, 40 + STALL_DAYS) === true, 'seen: a lesser seat that has not improved for ' + STALL_DAYS + ' days is taken');
+  g = seen(); sits(g, 40);
+  ok(sits(g, 45, { doors: ['a', 'b'] }) === false && sits(g, 45 + STALL_DAYS - 1) === false && sits(g, 45 + STALL_DAYS) === true, 'seen: another door open starts the wait again');
+  g = seen(); sits(g, 40); g.state = { scholar: { day: 40 } };
+  ok(sits(g, 40 + STALL_DAYS) === false, 'seen: a new run remembers nothing of the last');
+  g = seen(); sits(g, 40);
+  ok(sits(g, 60, { ready: false }) === false, 'seen: a seat that cannot be taken is not');
+  let msg = ''; try { withEnv({ TABLE_SIT_RULE: 'sean' }, () => priceReady(seen())); } catch (e) { msg = e.message; }
+  ok(/only other rule/.test(msg), 'a misspelt rule is an error, not the old rule');
+  ok(withEnv({}, () => priceReady(game({ day: 40, open: 20 }))) === true && withEnv({}, () => priceReady(game({ day: 40, open: 5 }))) === false, 'the old rule is still the default');
+}
 
 console.log(`\ntest-table-judgment: ${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;

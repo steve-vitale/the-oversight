@@ -32,6 +32,10 @@
 // scene's own fight (playloop-fight.js); evening at Haven; conversation
 // choices; paged choices (resource-neutral); real reply; night; Continue
 // after reload (a fresh page, the saved dawn).
+// Since 2026-12-23 the evening is the fire, the pack opens in the fire's
+// frame (Gear, a row, Wear; Back to the day) and the conversation is the
+// fire's talk card (Haven's people, the first person, Talk; replies three a
+// page under "More replies"), not the classic sheet and field chat.
 //
 // Usage: node evidence/2026-12-16/phone-frame-playloop/replay-r1.js [outDir]
 //   writes receipt-736-r1.json and receipt-844-r1.json (and one screenshot
@@ -107,7 +111,7 @@ async function run(browser, base, height) {
   async function swipe(selector, dy) {
     const r = await page.locator(selector).first().boundingBox();
     if (!r) throw Error('Missing list ' + selector);
-    const x = r.x + r.width / 2, y0 = Math.min(r.y + r.height - 20, height - 20);
+    const x = r.x + r.width / 2, y0 = dy > 0 ? Math.min(r.y + r.height - 20, height - 20) : Math.max(r.y + 20, 20);
     await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
     for (let i = 1; i <= 8; i++) { await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 - dy * i / 8 }] }); await page.waitForTimeout(16); }
     await page.waitForTimeout(350);
@@ -115,17 +119,31 @@ async function run(browser, base, height) {
     taps.push('swipe ' + selector);
     await page.waitForTimeout(500);
   }
+  // A control inside an opened list is brought into view by a slow touch
+  // swipe of that list (never a scroll call); tap() then still refuses it
+  // if it is off screen or covered.
+  async function reach(selector, listSel, dy) {
+    const seen = () => page.locator(selector).first().evaluate(e => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.y >= 0 && r.bottom <= innerHeight && (at === e || e.contains(at)); }).catch(() => false);
+    for (let i = 0; i < 8 && !(await seen()); i++) {
+      const below = await page.locator(selector).first().evaluate(e => e.getBoundingClientRect().top > innerHeight / 2).catch(() => true);
+      await swipe(listSel, below ? (dy || 120) : -(dy || 120));
+    }
+  }
   async function frame(label, extra) {
     const r = await page.evaluate(({ label, extra }) => {
       const G = Scattering.Game, s = G.state.scholar, d = document;
       const pl = d.querySelector('.pl');
-      const screen = (d.body.classList.contains('playloop') && pl) ? (['dawn', 'place', 'evening', 'night'].find(m => pl.classList.contains('pl-' + m)) || 'unknown')
+      // The pack and the talk are drawn on the evening fire's own frame
+      // (playloop-pack.js, playloop-haven.js talkCard; 2026-12-23).
+      const screen = (d.body.classList.contains('playloop') && pl) ? (pl.classList.contains('pl-pack') ? 'pack' : pl.classList.contains('pl-fire') && pl.querySelector('.pl-talk') ? 'talk' : ['dawn', 'place', 'evening', 'night'].find(m => pl.classList.contains('pl-' + m)) || 'unknown')
         : d.querySelector('.field-layout') ? 'field' : 'unknown';
-      const SEL = { dawn: ['.pl-map', '.pl-route', '.pl-foot'], place: ['.pl-art', '.pl-title', '.pl-choices'], evening: ['.pl-art', '.pl-title', '.pl-foot'], night: ['.pl-art', '.pl-title', '.pl-foot'], field: ['.detail', '.ord-narration', '.ord-controls', '.ord-lowermenu'] }[screen] || [];
+      const SEL = { dawn: ['.pl-map', '.pl-route', '.pl-foot'], place: ['.pl-art', '.pl-title', '.pl-choices'], evening: ['.pl-art', '.pf-head', '.pf-lines', '.pf-foot'], talk: ['.pl-art', '.pf-head', '.pl-talk', '.pf-foot'], pack: ['.pf-head', '.pf-lines', '.pf-foot'], night: ['.pl-art', '.pl-title', '.pl-foot'], field: ['.detail', '.ord-narration', '.ord-controls', '.ord-lowermenu'] }[screen] || [];
       const rects = Object.fromEntries(SEL.map(q => { const e = d.querySelector(q); const b = e ? e.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0, bottom: 0 }; return [q, { x: b.x, y: b.y, width: b.width, height: b.height, bottom: b.bottom }]; }));
       const f = G.tbfight, p = f && f.fighters.find(x => x.key === 'p');
       const slot = d.querySelector('#inlineslot .inlinecard');
-      const msgEl = screen === 'field' ? d.querySelector('.ord-narration') : (d.querySelector('.pl .pl-line') || d.querySelector('.pl .pl-route') || d.querySelector('.pl .pl-title'));
+      const msgEl = screen === 'field' ? d.querySelector('.ord-narration') : screen === 'talk' ? d.querySelector('.pl-talk .pl-body') : (d.querySelector('.pl .pl-line') || d.querySelector('.pl .pl-route') || d.querySelector('.pl .pl-title') || d.querySelector('.pl .pf-head'));
+      const H = globalThis.Scattering.PlayLoopHaven, tv = H && H.ui && H.ui.vid;
+      const ts = (() => { try { return tv ? G.havenTalkState(tv) : null; } catch (e) { return null; } })();
       const ctrl = screen === 'field' ? [...d.querySelectorAll('.phone-primary-actions button')] : [...d.querySelectorAll('.pl button')];
       const sd = (() => { try { return G.standoffRead ? G.standoffRead() : null; } catch (e) { return null; } })();
       const threat = d.querySelector('.pl-threat');
@@ -138,7 +156,8 @@ async function run(browser, base, height) {
         bearer: G.villagerId, day: s.day, part: G.dayPart || 0, home: !!(G.journeyAtHome && G.journeyAtHome()),
         hp: s.health, kcal: s.kcal, ticks: s.dayTicks, pos: [G.map.px, G.map.py],
         fight: !!(f && !f.over), player: p ? { x: p.mx, y: p.my, moves: p.moveLeft, acted: !!p.acted } : null,
-        sheet: slot ? slot.innerText.trim().split('\n')[0].slice(0, 60) : null,
+        sheet: slot ? slot.innerText.trim().split('\n')[0].slice(0, 60) : screen === 'pack' ? d.querySelector('.pl-pack .pf-head h1').innerText.trim() : null,
+        talk: ts ? { vid: tv, active: !!ts.active, said: (ts.said || []).length, card: !!d.querySelector('.pl-talk') } : null,
         worn: Object.keys(eq).filter(k => eq[k]).sort().map(k => k + ':' + (eq[k].itemId || eq[k].id)),
         threat: threat ? threat.innerText.replace(/\s+/g, ' ').trim() : null,
         standoff: sd ? { aware: sd.aware, shown: !!sd.shown, dist: sd.dist } : null,
@@ -264,21 +283,19 @@ async function run(browser, base, height) {
     // Fold "More here" back so the route's next step is on the one screen.
     if (await page.locator('[data-pl="more"]').count() && /Fewer/.test(await page.locator('[data-pl="more"]').innerText())) await tap('[data-pl="more"]');
 
-    // ---- the pack: Wear and its effect ----
+    // ---- the pack (playloop-pack.js since 2026-12-23): Gear, a thing to
+    // Wear, its effect ----
     await tap('[data-pl="menu"]');
     await tap('[data-pl-menu="pack"]'); await page.waitForTimeout(500);
     await frame('pack open');
-    const wear = '#inlineslot [data-wear-acc], #inlineslot [data-equip-a]';
-    for (let i = 0; i < 6; i++) {
-      const box = await page.locator(wear).first().boundingBox();
-      if (!box) throw Error('Nothing to Wear in the pack');
-      const inView = await page.locator(wear).first().evaluate(e => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.y >= 0 && r.bottom <= innerHeight && (at === e || e.contains(at)); });
-      if (inView) break;
-      await swipe('#inlineslot', 150);
-    }
-    await tap(wear); await page.waitForTimeout(400);
-    await frame('pack worn');
-    await tap('#inlineslot [data-x]'); await page.waitForTimeout(400);
+    await reach('[data-pk-line="gear"]', '#pf-lines'); await tap('[data-pk-line="gear"]');
+    // The first Gear row that offers Wear (read only, like the walk's pathfinder).
+    const wearRow = await page.evaluate(() => { const P = Scattering.PlayLoopPack, L = P.lines().find(l => l.id === 'gear'); const idx = L && L.items.find(i => P.verbs(i).some(v => /^(wearacc|equipa)$/.test(v.k) && !v.off)); return idx == null ? null : { idx, k: P.verbs(idx).find(v => /^(wearacc|equipa)$/.test(v.k) && !v.off).k }; });
+    if (!wearRow) throw Error('Nothing to Wear in the pack');
+    await reach('[data-pk-item="' + wearRow.idx + '"]', '#pf-lines'); await tap('[data-pk-item="' + wearRow.idx + '"]');
+    await reach('[data-pk-v="' + wearRow.k + '"]', '#pf-lines'); await tap('[data-pk-v="' + wearRow.k + '"]'); await page.waitForTimeout(400);
+    await frame('pack worn', { wore: wearRow.k });
+    await tap('[data-pk="close"]'); await page.waitForTimeout(400);
 
     // ---- a monster met in the place ----
     await tap('[data-pl="next"]'); await page.waitForTimeout(700);
@@ -333,66 +350,30 @@ async function run(browser, base, height) {
     }
     await frame('evening at Haven');
 
-    // ---- a real conversation: everyone at Haven, by the classic field ----
-    // Walk (d-pad taps) to the nearest person on your side of the door; with
-    // nobody out here, to the lodge and in. Steering reads the board only.
-    // The counter's "Everyone at Haven" shows only with a haul on the counter;
-    // otherwise the menu's Classic view opens the same field (2026-12-23).
-    if (await page.locator('[data-pl="classic"]').count()) await tap('[data-pl="classic"]');
-    else { await tap('[data-pl="menu"]'); await tap('[data-pl-menu="classic"]'); }
-    await page.waitForTimeout(700);
-    let talked = false;
-    for (let i = 0; i < 24 && !talked; i++) {
-      const st = await page.evaluate(() => {
-        const G = Scattering.Game, s = G.state.scholar, pos = G.state.village.positions || {};
-        const near = (list) => { let best = null; for (const q of list) { const d = Math.max(Math.abs(q.x - s.mx), Math.abs(q.y - s.my)); if (!best || d < best.d) best = Object.assign({ d }, q); } return best; };
-        const person = near(Object.keys(pos).map(id => ({ x: pos[id].mx, y: pos[id].my })));
-        const ctx = [...document.querySelectorAll('.phone-primary-actions [data-ctx]')].filter(b => !b.disabled);
-        const talk = ctx.find(b => /^Talk\b/.test(b.innerText.trim()));
-        const inside = ctx.find(b => /^Go inside\b/.test(b.innerText.trim()));
-        let lodge = null;
-        if (!person) { const d = G.genDetail(G.map.px, G.map.py), cells = []; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (d[y] && d[y][x] === 'lodge') cells.push({ x, y }); lodge = near(cells); }
-        return { me: [s.mx, s.my], person, lodge, talk: talk ? talk.dataset.ctx : null, inside: inside ? inside.dataset.ctx : null };
-      });
-      if (st.talk != null) { await tap('.phone-primary-actions [data-ctx="' + st.talk + '"]'); talked = true; break; }
-      if (!st.person && st.inside != null) { await tap('.phone-primary-actions [data-ctx="' + st.inside + '"]'); await page.waitForTimeout(500); continue; }
-      const to = st.person || st.lodge;
-      if (!to) throw Error('Nobody at Haven to talk to, and no way in');
-      // The next step of a walkable path to a square beside them (the board's
-      // own pathfinder, read only); straight at them when none is found.
-      const step = await page.evaluate(({ me, to }) => {
-        const G = Scattering.Game; let best = null;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          if (!dx && !dy) continue;
-          const tx = to.x + dx, ty = to.y + dy;
-          if (tx === me[0] && ty === me[1]) return null;
-          const p = G.findPath(me[0], me[1], tx, ty);
-          if (p && p.length && (!best || p.length < best.length)) best = p;
-        }
-        return best ? [best[0][0] - me[0], best[0][1] - me[1]] : null;
-      }, { me: st.me, to });
-      const d = step || [Math.sign(to.x - st.me[0]), Math.sign(to.y - st.me[1])];
-      await tap('button[data-dx="' + d[0] + '"][data-dy="' + d[1] + '"]');
-    }
-    if (!talked) throw Error('Never close enough to talk');
-    await page.waitForTimeout(400);
-    if (await page.locator('.phone-primary-actions [data-tidx="0"]').count()) await tap('.phone-primary-actions [data-tidx="0"]');
-    await tap('.phone-primary-actions [data-act="talk"]'); await page.waitForTimeout(1200);
-    for (let n = 0; n < 8 && await page.locator('.phone-primary-actions #dlg-next').count(); n++) { await tap('.phone-primary-actions #dlg-next'); await page.waitForTimeout(300); }
+    // ---- a real conversation at the fire (since 2026-12-23) ----
+    // Haven's people, the first person, Talk: the talk card opens in the
+    // fire's own frame (playloop-haven.js talkCard). Replies three at a time,
+    // "More replies (n/N)" pages them.
+    await reach('[data-pl-line="people"]', '#pf-lines'); await tap('[data-pl-line="people"]'); await page.waitForTimeout(300);
+    await reach('[data-plh-person]', '#pf-lines'); await tap('[data-plh-person]'); await page.waitForTimeout(300);
+    if (!(await page.locator('[data-plh-do="talk"]').count())) throw Error('No Talk on the first person at the fire');
+    await reach('[data-plh-do="talk"]', '#pf-lines .pl-choices.scroll, #pf-lines'); await tap('[data-plh-do="talk"]'); await page.waitForTimeout(1200);
+    await reach('[data-plh-reply]', '#pf-lines');
     const conversation = await frame('conversation choices');
-    const pager = page.locator('[data-reply-page]');
+    const pager = page.locator('[data-plh="reply-page"]');
     const label = await pager.count() ? await pager.textContent() : '';
     const pages = Number((label.match(/\/\s*(\d+)/) || [])[1] || 1);
     const choices = [];
-    for (let n = 0; n < pages; n++) { choices.push(await page.locator('.phone-primary-actions').innerText()); if (await pager.count()) await tap('[data-reply-page]'); }
+    for (let n = 0; n < pages; n++) { choices.push(await page.locator('.pl-talk .pl-choices').innerText()); if (await pager.count()) { await reach('[data-plh="reply-page"]', '#pf-lines'); await tap('[data-plh="reply-page"]'); } }
+    await reach('[data-plh-reply]', '#pf-lines');
     const paged = await frame('paged choices', { pages, pageTaps: pages, choices });
-    if (paged.kcal !== conversation.kcal || paged.ticks !== conversation.ticks || paged.message !== conversation.message || JSON.stringify(paged.controls) !== JSON.stringify(conversation.controls)) throw Error('Browsing replies changed the conversation');
-    await tap('.phone-primary-actions [data-cid]'); await page.waitForTimeout(1400);
+    if (paged.kcal !== conversation.kcal || paged.ticks !== conversation.ticks || paged.message !== conversation.message || JSON.stringify(paged.controls) !== JSON.stringify(conversation.controls) || JSON.stringify(paged.talk) !== JSON.stringify(conversation.talk)) throw Error('Browsing replies changed the conversation');
+    await tap('[data-plh-reply]'); await page.waitForTimeout(1400);
+    if (await page.locator('.pl-talk').count()) await reach('.pl-talk [data-plh="talk-end"]', '#pf-lines');
     await frame('real reply');
-    for (let n = 0; n < 8 && await page.locator('.phone-primary-actions #dlg-next').count(); n++) { await tap('.phone-primary-actions #dlg-next'); await page.waitForTimeout(300); }
-    if (await page.locator('#dlg-end').count()) await tap('#dlg-end');
+    if (await page.locator('[data-plh="talk-end"]').count()) { await reach('[data-plh="talk-end"]', '#pf-lines'); await tap('[data-plh="talk-end"]'); }
     await page.waitForTimeout(500);
-    await tap('#pl-return'); await page.waitForTimeout(500);
+    if (await page.locator('[data-plh="close"]').count()) { await reach('[data-plh="close"]', '#pf-lines'); await tap('[data-plh="close"]'); }
 
     // ---- the night, then Continue after a reload ----
     await tap('[data-pl="fire"]'); await page.waitForTimeout(600);

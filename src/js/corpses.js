@@ -148,6 +148,8 @@
     //        name, mx, my, cause, killerId?, items?}
     registerDeath(opts) {
       opts = opts || {};
+      // The cause rides to removeVillager's departure line (betrayal.js noteDeparture).
+      if (opts.villagerId) this._deathCause = { vid: opts.villagerId, cause: opts.cause || null };
       // DOUBLE-DEATH GUARD (journey-social 2026-10-11): two systems can both
       // process the same death (observed: a field-fight kill and a disease
       // tick on the same day → two fallen entries, two corpses, double
@@ -1086,8 +1088,11 @@
     //     inventing one is out of scope. The line names the dead, which
     //     is the weight-carrying part for now. Recorded, not hidden.
 
+    // On in play (w14 2026-12-23, ledger C17): it was an experiment flag no
+    // browser ever set, so no villager ever took up a dead friend's gun.
+    // REARM_CELLS=0 turns it off for a measurement's control leg.
     _rearmCellsOn() {
-      try { return typeof process !== 'undefined' && process.env && process.env.REARM_CELLS === '1'; } catch (e) { return false; }
+      try { return !(typeof process !== 'undefined' && process.env && process.env.REARM_CELLS === '0'); } catch (e) { return true; }
     },
 
     _rearmCellCount(person) {

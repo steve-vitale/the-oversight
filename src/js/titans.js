@@ -16,6 +16,8 @@
 //     council, call, and commit buttons in the camp self bar (app.js)
 //   - titanOutfit(villageId, itemIds[]) -> real gear transfer; real effectiveness
 //   - titanMusterState(titanId) / titanMusterReady(titanId)
+//   - titanTargetFell(f, ids) -> is what the fight was for at 0 health, not fled, nothing more coming
+//   - titanFellNote(result, f, ids, snap) / titanFellSaid(snap, title) -> a foe dead when the bearer's death loses the fight counts as fallen, at the price of the bearer
 //   - titanFightRefusal(mid) -> null | {gate:'campaign'|'muster', why}: would startCombat refuse this titan now (no side effects; the startCombat wrap decides by it, the place scene reads it)
 //   - titanCallReadiness(titanId) -> the faithful sum-readiness
 //     projection: who the call would bring if sounded now
@@ -56,6 +58,7 @@
 //   - stolen_gear_is_lost: the loot law holds. No refunds except by force. (code: titans.js)
 //   - odds_are_entertainment: the System's posted odds are wrong on purpose. That's the joke. (code: titans.js)
 //   - knowledge_gates_titans: omen stages 0 (something) -> 1 (named) -> 2 (located). No name before exposure. (code: titans.js)
+//   - omens_have_causes: an omen starts and advances by a daily pull made of what the titan is and what the run gives it (titans.json _omens), never by a draw; the line that announces it says the strongest cause (code: titanPull, titanMaybeOmen, titanAdvanceOmen)
 //   - garden_army_muster_feed: Living Garden ARMY scale — titanMusterUpkeep honors Game.gardenMusterFeedFor before/alongside playerPackSpend when an ascended Garden holder has harvestDay active; covered kcal skip pack debit and hunger trust bleed (code: titanMusterUpkeep, godverbs.js gardenMusterFeedFor; OVE-116)
 //   - market_army_outfit_lean: Market God ARMY scale — titanOutfit honors Game.marketOutfitLeanFor so the same transferred pieces yield higher force wbonus/varmor/gearValue when an ascended Market holder is active (code: titanOutfit, godverbs.js marketOutfitLeanFor; OVE-120)
 //   - all_seeing_army_council_lean: All-Seeing ARMY scale — titanWarCouncil honors Game.allSeeingCouncilLeanFor so readiness honesty, scout-intel clarity, and counter-hint reveal lean when an ascended All-Seeing holder is active (code: titanWarCouncil, godverbs.js allSeeingCouncilLeanFor; OVE-128)
@@ -240,6 +243,10 @@
     } catch (e) {}
     return null;
   }
+  // A climax fell: the show says what is left on the road to the Network (overtime.js networkKeyLine).
+  function titanRoadSaid() {
+    try { var keyLine = Game.networkKeyLine ? Game.networkKeyLine() : null; if (keyLine) Game.sysSay(keyLine); } catch (e) { console.warn('titan key line', e); }
+  }
   function titanReconcileFieldSlain(day) {
     var st = titanState();
     var defs = titanDefs();
@@ -268,6 +275,7 @@
       Game.say(line);
       try { if (Game.ledgerAdd) Game.ledgerAdd('titan', 'slew:' + tid); } catch (e) {}
       try { if (Game.recordMoment) Game.recordMoment(def.title + ' slain in the field.'); } catch (e) {}
+      titanRoadSaid();
       titanRecordOutcome(tid, 'slain-field', { killer: killerId || null });
     });
   }
@@ -286,11 +294,11 @@
       try { rank = Game.scaleRank ? Game.scaleRank() : 'village'; } catch (e) {}
       var rankOk4 = ['regional', 'national', 'global'].indexOf(rank) >= 0;
       var rankOk5 = ['national', 'global'].indexOf(rank) >= 0;
-      if (wave >= 4 && rankOk4) titanMaybeOmen(cast.herald, day, 0.10);
+      if (wave >= 4 && rankOk4) titanMaybeOmen(cast.herald, day);
       // P2 (eggomen 2026-10-26, landed 2026-10-28): the FINALE's omen needs only regional.
       // A nielsen cast keeps the national leg — nielsen omens untouched.
       var rankOkApoc = (cast.apocalypse === 'finale') ? rankOk4 : rankOk5;
-      if (wave >= 5 && rankOkApoc) titanMaybeOmen(cast.apocalypse, day, 0.08);
+      if (wave >= 5 && rankOkApoc) titanMaybeOmen(cast.apocalypse, day);
       // OVERTIME (Steve 2026-10-14: "waiting should have a cost"): a run
       // that keeps the Table waiting gets the OTHER climax too — the
       // apocalypse this run did not cast airs as a rerun. Without it,
@@ -298,9 +306,7 @@
       var live = [cast.herald, cast.apocalypse];
       var third = (typeof Game.overtimeThirdTitan === 'function') ? Game.overtimeThirdTitan() : null;
       if (third) {
-        var otc = 0.25;
-        try { otc = ((Game.data.titans || {})._overtime || {}).thirdTitanOmenChance || 0.25; } catch (e) { console.warn('titans overtime cfg', e); }
-        titanMaybeOmen(third, day, otc);
+        titanMaybeOmen(third, day);
         live.push(third);
       }
       // advance omens, escalation, muster upkeep, turn tick
@@ -323,38 +329,123 @@
       // last, after attemptWaitingOutings, so the line names the pool a
       // call sounded that morning would actually find.
       titanTurnTick(day);
-    } catch (e) {}
+    } catch (e) { console.warn('titan dawn', e); }
   }
 
-  function titanMaybeOmen(titanId, day, p) {
-    var st = titanState();
-    if (st.slain[titanId]) return;
-    var o = st.omens[titanId];
-    if (o) return;
-    if (R() < p) {
-      st.omens[titanId] = { stage: 0, day: day, warned: {} };
-      var def = titanDefs()[titanId];
-      Game.say('🔭 Scouts come back pale. ' + (def ? def.omen0 : 'Something big is moving out there.'));
-      try { if (Game.recordMoment) Game.recordMoment('Titan omen: something stirs.'); } catch (e) {}
-    }
+  // ---------- how near it is ----------
+  // A titan comes closer each dawn by what it is and by what the world gives
+  // it, never by a draw (w14 2026-12-23). titans.json _omens holds, per titan,
+  // what pulls it on and what holds it back; the counts below read the run.
+  // The pull adds up: past `start` something stirs, past `name` it is named,
+  // past `locate` it is found. People out in the world and the allied fires
+  // help to name and find it, but do not bring it on.
+  function titanOmenCfg() { return ((Game.data && Game.data.titans) || {})._omens || {}; }
+  var OMEN_COUNTS = {
+    fires: function () { return titanAlliedLinks().length; },
+    dark: function () { return (Game.state.otherVillages || []).filter(function (v) { return v && v.id !== 'haven' && (v.extinct || v.famine); }).length; },
+    watched: function () { return Math.max(0, Game.havenViewership() - 12); },
+    moments: function (day) { return titanMomentsSince(day - 7).length; },
+    quiet: function (day) { return titanMomentsSince(day - 4).length ? 0 : 1; },
+    fallen: function () { var sl = titanState().slain || {}; return Object.keys(sl).filter(function (k) { return sl[k]; }).length; },
+    standing: function (day, tid) { var st = titanState(); return Object.keys(st.omens).filter(function (k) { return k !== tid && k !== 'the_network' && st.omens[k].stage >= 2 && !st.slain[k]; }).length; },
+    overtime: function () { return Game.overtimeTier ? Game.overtimeTier() : 0; },
+    out: function () { return Object.keys((Game.state.village || {}).away || {}).length; }
+  };
+  // The run's notable events, less the ones the titans themselves make.
+  function titanMomentsSince(from) {
+    return ((Game.progState().moments) || []).filter(function (m) {
+      return m && m.day >= from && !/^Titan omen|located\. The coalition|struck unanswered/.test(m.text || '');
+    });
   }
+  // titanPull(titanId, day) -> { total, parts: [{id, n, say}] }: today's step.
+  // rerun: the climax this run did not cast, brought out by Overtime.
+  function titanPull(titanId, day, rerun) {
+    var cfg = titanOmenCfg(), own = (cfg.pulls || {})[titanId] || [], parts = [], total = cfg.base == null ? 1 : cfg.base;
+    own.concat(rerun ? cfg.rerun || [] : []).forEach(function (c) {
+      var n = 0;
+      try { n = OMEN_COUNTS[c.count](day, titanId) || 0; } catch (e) { console.warn('titan pull ' + c.count, e); }
+      n = Math.min(c.most, n * Math.abs(c.each)) * (c.each < 0 ? -1 : 1);
+      if (n) parts.push({ id: c.count, n: n, say: c.say });
+      total += n;
+    });
+    return { total: Math.max(cfg.least || 0.25, total), parts: parts };
+  }
+  function titanEyes(day) {
+    var n = 0;
+    (titanOmenCfg().eyes || []).forEach(function (c) {
+      try { n += Math.min(c.most, (OMEN_COUNTS[c.count](day) || 0) * c.each); } catch (e) { console.warn('titan eyes ' + c.count, e); }
+    });
+    return n;
+  }
+  // The strongest cause over a stretch, in plain words ('' when it came at its own pace).
+  function titanWhy(why, slow) {
+    var best = null;
+    Object.keys(why || {}).forEach(function (id) {
+      var w = why[id];
+      if (slow === undefined ? (!best || Math.abs(w.n) > Math.abs(best.n)) : ((w.n < 0) === slow && (!best || Math.abs(w.n) > Math.abs(best.n)))) best = w;
+    });
+    return best && best.say ? ' ' + best.say : '';
+  }
+  function titanAddWhy(o, pull) {
+    o.why = o.why || {};
+    pull.parts.forEach(function (p) {
+      var w = o.why[p.id] = o.why[p.id] || { n: 0, say: p.say };
+      w.n = Math.round((w.n + p.n) * 100) / 100;
+    });
+  }
+
+  function titanMaybeOmen(titanId, day) {
+    var st = titanState();
+    if (st.slain[titanId] || st.omens[titanId]) return;
+    st.nearing = st.nearing || {};
+    var near = st.nearing[titanId] = st.nearing[titanId] || { n: 0, why: {} };
+    var pull = titanPull(titanId, day, titanIsRerun(titanId));
+    near.n += pull.total;
+    titanAddWhy(near, pull);
+    if (near.n < titanOmenCfg().start) return;
+    delete st.nearing[titanId];
+    st.omens[titanId] = { stage: 0, day: day, warned: {}, near: 0, why: {} };
+    var def = titanDefs()[titanId];
+    Game.say('🔭 Scouts come back pale. ' + (def ? def.omen0 : 'Something big is moving out there.') + titanWhy(near.why, false));
+    try { if (Game.recordMoment) Game.recordMoment('Titan omen: something stirs.'); } catch (e) { console.warn('titan omen moment', e); }
+  }
+  function titanIsRerun(titanId) { return !!(Game.overtimeThirdTitan && Game.overtimeThirdTitan() === titanId); }
 
   function titanAdvanceOmen(titanId, day) {
     var st = titanState();
     var o = st.omens[titanId];
-    if (!o || st.slain[titanId]) return;
+    if (!o || o.stage >= 2 || st.slain[titanId] || o.day === day) return;
     var def = titanDefs()[titanId];
     if (!def) return;
-    // stage 0 -> 1 (heard/named): gossip names it
-    if (o.stage === 0 && day - o.day >= 4 && R() < 0.35) {
+    var cfg = titanOmenCfg(), pull = titanPull(titanId, day, false);
+    // A save from before the pull was counted: its days so far stand for it.
+    if (o.near == null) o.near = Math.max(0, day - 1 - o.day);
+    o.near += pull.total + titanEyes(day);
+    titanAddWhy(o, pull);
+    // stage 0 -> 1 (heard/named): word of it is put together
+    if (o.stage === 0 && o.near >= cfg.name) {
       o.stage = 1;
-      Game.say('📻 ' + (def.omen1 || ('They name it: ' + def.title + '.')));
+      Game.say('📻 ' + (def.omen1 || ('They name it: ' + def.title + '.')) + titanWhy(o.why));
+      o.why = {}; o.turn = null;
+      return;
     }
     // stage 1 -> 2 (located): scouts find the lair — the titan is placed
-    if (o.stage === 1 && day - o.day >= 9 && R() < 0.4) {
+    if (o.stage === 1 && o.near >= cfg.locate) {
       o.stage = 2;
       o.day = day;
+      delete o.why; delete o.turn;
       titanPlace(titanId);
+      return;
+    }
+    // Between the two: say it when what moves it changes sides.
+    var turn = pull.total > (cfg.base || 1) ? 'on' : pull.total < (cfg.base || 1) ? 'back' : null;
+    if (turn && turn !== o.turn) {
+      if (o.turn) {
+        var today = {};
+        pull.parts.forEach(function (p) { today[p.id] = p; });
+        Game.say((turn === 'on' ? '🔭 The scouts say it is coming on faster.' : '🔭 The scouts say it has slowed.') + titanWhy(today, turn === 'back'));
+      }
+      o.turn = turn;
     }
   }
 
@@ -1707,7 +1798,7 @@
       var pot = (muster.campStores || 0) + foraged + garden;
       var potEach = pot / blades.length;
       var v = Game.state.village || {};
-      var restocked = [], hungry = 0, fedAll = 0, leave = [];
+      var restocked = [], hungry = 0, fedAll = 0, leave = [], mended = 0;
       blades.forEach(function (b) {
         var ate = Math.min(need, potEach);
         pot -= ate;
@@ -1723,7 +1814,20 @@
         }
         fedAll += ate;
         if (b.kind === 'haven') { try { var n = Game.npcNeeds ? Game.npcNeeds(b.vid) : null; if (n) n.hunger = ate >= need ? Math.max(0, (n.hunger || 0) - 25) : Math.min(100, (n.hunger || 0) + Math.round(25 * (1 - ate / need))); } catch (e) { console.warn('[titans] camp needs', e && e.message); } }
-        if (ate >= need * (C.fedShare || 0.8)) { b.rec.campHungry = 0; return; }
+        if (ate >= need * (C.fedShare || 0.8)) {
+          b.rec.campHungry = 0;
+          // A fed night in camp mends an allied blade as it mends anyone at
+          // Haven (game.js: +3 a day when nobody starves). Haven's own already
+          // mended; an ally's wounds were for life, so waiting between two
+          // fights of a march only cost food (w14 2026-12-23).
+          if (b.kind === 'ally' && (b.rec.hp == null ? 100 : b.rec.hp) < 100) {
+            b.rec.hp = Math.min(100, b.rec.hp + (C.restHp || 0));
+            var theirs = Game._otherVillage ? Game._otherVillage(b.villageId) : null;
+            ((theirs && theirs.roster) || []).forEach(function (r) { if (r && r.id === b.vid) r.health = b.rec.hp; });
+            mended++;
+          }
+          return;
+        }
         hungry++;
         b.rec.campHungry = (b.rec.campHungry || 0) + 1;
         var hurt = Math.round((C.hungerHp || 0) * (1 - ate / need));
@@ -1738,6 +1842,7 @@
       muster.lastCamp = { day: day, blades: blades.length, foraged: foraged, garden: garden, packed: packed, packs: Math.round(packs), restocked: restocked.length, hungry: hungry, share: Math.round(fedAll / (blades.length * need) * 100) / 100, land: Math.round(land * 100) / 100 };
       if (packed > 0) Game.say('🎒 The camp against ' + title + ' fills: they come geared up, with ' + packed.toLocaleString() + ' kcal packed from home.');
       if (garden > 0) Game.say('🌿 The Living Garden feeds the camp — ' + garden.toLocaleString() + ' kcal from the harvest. The coalition marches because you feed it.');
+      if (mended) Game.say('🩹 The camp against ' + title + ' eats and sleeps. ' + mended + (mended === 1 ? ' wounded blade mends' : ' wounded blades mend') + ' a little.');
       if (restocked.length) Game.say('🏠 ' + restocked.join(', ') + (restocked.length === 1 ? ' went' : ' went') + ' home to restock and came back with a full pack.');
       if (leave.length) titanCampDesert(titanId, muster, leave, day);
       else if (hungry) Game.say('🍲 The camp against ' + title + ' ate short today: ' + hungry + ' of ' + blades.length + ' went hungry, with nothing left at home to spare. The land nearby is ' + (land < 0.6 ? 'picked over' : 'thinning') + '.');
@@ -2006,7 +2111,7 @@
       var endWrapped = function (result) {
         var snap = null;
         try {
-          var tf = Game.state.titans._fight;
+          var tf = (Game.state.titans || {})._fight; // no titan state yet: an ordinary fight
           if (tf && this.tbfight && this.tbfight.fighters && !(this.tableTrialFight && this.tableTrialFight())) {
             snap = {
               titan: tf.titan,
@@ -2015,15 +2120,17 @@
                 // injected ally fighters carry their id as villagerId (titanInjectAllies), not vid
                 .map(function (f) { return { key: f.key, name: f.name, villageId: f.villageId, vid: f.vid || f.villagerId, alive: !!f.alive }; })
             };
+            var tdef = titanDefs()[tf.titan];
+            if (tdef) Game.titanFellNote(result, this.tbfight, [tdef.monster], snap);
           }
-        } catch (e) {}
+        } catch (e) { console.warn('[titans] fight snapshot', e); }
         var r = origEnd.apply(this, arguments);
         try {
           if (snap) {
             Game.state.titans._fight = null;
             titanResolveFight(snap);
           }
-        } catch (e) {}
+        } catch (e) { console.warn('[titans] fight resolve', e); }
         return r;
       };
       endWrapped.__titanWrapped = true;
@@ -2140,6 +2247,57 @@
     for (var person of (home && home.roster) || []) if (person.id === f.villagerId) person.health = hp;
   }
 
+  // titanTargetFell(f, ids): is what this fight was for really dead? Every
+  // fighter that is the target (ids; none given: every monster on the field)
+  // is at 0 health and did not run, and no more of them are on the way. The
+  // one place the coalition's resolvers ask it (here, finale-campaign.js,
+  // network-campaign.js). Helpers do not count for it, nor against it.
+  function titanTargetFell(f, ids) {
+    if (!f || !f.fighters) return false;
+    if (Game._pendingPack && Game._pendingPack.count > 0) return false;
+    var t = f.fighters.filter(function (x) {
+      return x.kind === 'monster' && (!ids || ids.indexOf((x.mdef || {}).id || x.monsterId) >= 0);
+    });
+    return t.length > 0 && t.every(function (x) { return !x.fled && !((x.hp || 0) > 0); });
+  }
+  // titanFellNote(result, f, ids, snap): the fight is LOST when the bearer
+  // dies, even with the foe dead too (game.js tbEndCheck, DOUBLE-KO), and the
+  // death and the mantle run as for any loss. The foe is still dead: this
+  // says so to the resolver. No save can fall between the two: tbEnd commits
+  // whole (timeSettlement.js).
+  function titanFellNote(result, f, ids, snap) {
+    if (result !== 'lost' || !titanTargetFell(f, ids)) return false;
+    snap.fell = true;
+    try { snap.bearer = Game.displayName ? Game.displayName(Game.villagerId) : null; } catch (e) { console.warn('[titans] bearer name', e); }
+    return true;
+  }
+  // The price, said once, before the fall is told.
+  function titanFellSaid(snap, title) {
+    if (!snap.fell) return;
+    // What the last ending says if nobody is left to carry the Codex (villageLostCopy).
+    titanState().fellWith = { title: title, name: snap.bearer || null, day: (Game.state.scholar || {}).day || 0 };
+    Game.say('🕯️ ' + (snap.bearer || 'The bearer') + ' did not come out of that fight. Neither did ' + title + '. It is dead, and that was the price.');
+  }
+  // What leaving ends, said before you choose it: the bearer's flight ends the
+  // whole assault, blades and all (w14 2026-12-24). Empty when no blades came.
+  // The callers ask only when leaving really ends the fight. What is said is
+  // what the resolvers do: a march falls back (networkResolve,
+  // finaleResolveNode), unless too few are left for the Network's; any other
+  // titan's muster is spent (titanResolveFight). Wounds stay (tbEnd).
+  function assaultLeaveNote(f) {
+    f = f || Game.tbfight;
+    var tf = (Game.state.titans || {})._fight;
+    if (!f || f.over || !tf || (Game.tableTrialFight && Game.tableTrialFight())) return '';
+    var blades = f.fighters.filter(function (x) { return x.kind === 'ally' && x.alive; });
+    if (!blades.length) return '';
+    var node = String(tf.campaign || ''), net = node.indexOf('network:') === 0, march = net || node === 'finale_crew' || node === 'finale_opening';
+    var lead = f.fighters.find(function (m) { return m.kind === 'monster' && m.alive && !m.fled && Game.tbUnmoved(m); });
+    var kept = lead && lead.hp < lead.maxHp ? ' It keeps its wounds' : '';
+    if (net && Game.networkBreaksUp && Game.networkBreaksUp(f)) return 'The march ends here for good: too few blades are left to go on.';
+    if (march) return 'The assault ends here.' + (kept ? kept + '; your' : ' Your') + ' blades fall back with you.';
+    return 'The assault ends here' + (kept ? '.' + kept + '; the' : ', and the') + ' muster breaks up.';
+  }
+
   function titanResolveFight(snap) {
     var st = titanState();
     var def = titanDefs()[snap.titan];
@@ -2181,7 +2339,8 @@
       } catch (e) {}
     }
     titanReleaseCommitted(snap.titan);
-    if (snap.result === 'won') {
+    if (snap.result === 'won' || snap.fell) {
+      titanFellSaid(snap, def.title);
       titanVictory(snap.titan, def);
       titanResolveOutcome(snap.titan, 'slain', snap.result);
     } else {
@@ -2213,6 +2372,9 @@
       if (vv) vv.viewership = (vv.viewership == null && Game.havenViewership ? Game.havenViewership() : (vv.viewership || 0)) + 10;
     } catch (e) {}
     Game.sysSay('"UNBELIEVABLE! ' + def.title + ' — SLAIN! The ratings are HISTORIC! The sponsors are weeping! WE are weeping! (We do not weep. Moving on!)"');
+    // What the fall was a third of: the road to the Network, said out loud.
+    titanRoadSaid();
+    if (Game.over) return; // nobody left at Haven to carry anything home to
     // relic drop: apex-tier, LOW rate, on its own terms. Never a fountain.
     if (def.relic && R() < 0.25) {
       titanGrantRelic(def.relic);
@@ -2542,6 +2704,9 @@
     titanDef: function (mid) { return titanDefs()[mid] || null; },
     titanCast: titanCast,
     titanDawnTick: titanDawnTick,
+    titanPull: titanPull,
+    titanMaybeOmen: titanMaybeOmen,
+    titanAdvanceOmen: titanAdvanceOmen,
     titanWarCouncil: titanWarCouncil,
     soundTitanCall: soundTitanCall,
     titanCommitOwn: titanCommitOwn,
@@ -2571,6 +2736,10 @@
     // exposed for THE NETWORK (network-campaign.js): the committed come home
     titanReleaseCommitted: titanReleaseCommitted,
     titanRestoreAbsent: titanRestoreAbsent,
+    titanTargetFell: titanTargetFell,
+    titanFellNote: titanFellNote,
+    assaultLeaveNote: assaultLeaveNote,
+    titanFellSaid: titanFellSaid,
     titanMend: titanMend,
   };
 

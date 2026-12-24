@@ -140,12 +140,13 @@ const saysMatching = (re) => (Game.log || []).filter(m => re.test(String(m))).le
   Game.state.otherVillages = Game.state.otherVillages || [];
   const vv = { x: sx + 2, y: sy, name: 'Test Hollow', population: 8, day: 0 };
   Game.state.otherVillages.push(vv);
-  const smokeBefore = saysMatching(/smoke on the horizon/);
+  // each camp is first seen in its own words (campVoices.js, 2026-12-23); the facts line is the constant
+  const smokeBefore = saysMatching(/ — \d+ people, \d+ days? in\./);
   Game.travelTo(sx + 1, sy);          // approach within 2 (dist 1), no landing on tile
-  const smokeAfterArrive = saysMatching(/smoke on the horizon/);
+  const smokeAfterArrive = saysMatching(/ — \d+ people, \d+ days? in\./);
   Game.travelTo(sx, sy);              // leave: back to haven (dist 2 — still "near")
   Game.travelTo(sx + 1, sy);          // return
-  const smokeAfterReturn = saysMatching(/smoke on the horizon/);
+  const smokeAfterReturn = saysMatching(/ — \d+ people, \d+ days? in\./);
   check('V7 arrival announces exactly once', smokeAfterArrive - smokeBefore === 1,
     `announcements=${smokeAfterArrive - smokeBefore}`);
   check('V7 leave+return does not re-announce', smokeAfterReturn === smokeAfterArrive,

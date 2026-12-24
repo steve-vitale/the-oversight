@@ -1,7 +1,7 @@
 {
   "_comment": "TITAN CLASS (Steve 2026-10-11; rebuilt 2026-10-12). Three titans total, 1-2 per run: the Herald (wave 4, tutorial), one mid wave-5, the Finale (apocalypse). Titans are flagged HERE, not by HP — isTitan() reads this file. They never spawn in the wild pool; they arrive by omen and are faced by coalition only (hard gate, 10+ allies). The Eater is NOT a titan — it's a wave-4 boss.",
   "_camp": {
-    "_doc": "THE CAMP (Steve 2026-11-20: 'Armies need to supply themselves. ... the army is made of the complex villagers that live in this world. This game doesn't turn into risk all of a sudden.' / 'They must have the intelligence like when exploring or anything else to stock up on food and supplies.'). No flat kcal per blade. On arrival each person gets ready like an expedition (gear up, ammo) and packs packDays of food by temperament, at most carryKcal, from their own home, never below reserveDays of food for everyone there. In camp they share what the camp forages (forageKcal, plus skillKcal per food skill a Haven villager knows, at most skillCap; the land thins by landDecay per camp day down to landFloor), then eat from their own pack. A pack running dry sends them home to restock if home can spare it. The bearer may carry supplyKcal from the pack. Below fedShare a person is hungry: they lose up to hungerHp health a day and walk home after `patience` hungry days by temperament. A deserting ally costs its link desertTrust.",
+    "_doc": "THE CAMP (Steve 2026-11-20: 'Armies need to supply themselves. ... the army is made of the complex villagers that live in this world. This game doesn't turn into risk all of a sudden.' / 'They must have the intelligence like when exploring or anything else to stock up on food and supplies.'). No flat kcal per blade. On arrival each person gets ready like an expedition (gear up, ammo) and packs packDays of food by temperament, at most carryKcal, from their own home, never below reserveDays of food for everyone there. In camp they share what the camp forages (forageKcal, plus skillKcal per food skill a Haven villager knows, at most skillCap; the land thins by landDecay per camp day down to landFloor), then eat from their own pack. A pack running dry sends them home to restock if home can spare it. The bearer may carry supplyKcal from the pack. Fed, a wounded person mends restHp health a day, as at Haven. Below fedShare a person is hungry: they lose up to hungerHp health a day and walk home after `patience` hungry days by temperament. A deserting ally costs its link desertTrust.",
     "needKcal": 2000,
     "forageKcal": 1100,
     "skillKcal": 350,
@@ -16,9 +16,40 @@
     "supplyKcal": 4000,
     "fedShare": 0.8,
     "hungerHp": 8,
+    "restHp": 3,
     "patience": { "stoic": 7, "steady": 6, "bold": 5, "warm": 5, "gentle": 4, "curious": 4, "hotheaded": 3, "reckless": 3, "cautious": 3, "anxious": 2 },
     "patienceDefault": 4,
     "desertTrust": 2
+  },
+  "_omens": {
+    "_doc": "HOW NEAR A TITAN IS (w14 2026-12-23, agent decision; replaces the daily draws of 0.10, 0.08, 0.25, 0.35 and 0.40). Each dawn a titan moves by base plus its pulls: count x each, at most `most`; a negative each holds it back; never under `least`. Past start an omen appears; from there its pull plus eyes (which name and find it but do not bring it) must pass name, then locate. Counts are read from the run by titans.js OMEN_COUNTS. The sizes keep the average pace of the old draws.",
+    "base": 1,
+    "least": 0.25,
+    "start": 20,
+    "name": 12,
+    "locate": 22,
+    "pulls": {
+      "herald": [
+        { "count": "fires", "each": 0.25, "most": 1.5, "say": "Every fire that answers to ours is one more light to steer by." },
+        { "count": "dark", "each": -0.25, "most": 0.75, "say": "Fires are going out across the realm, and there is less to steer by." }
+      ],
+      "nielsen": [
+        { "count": "watched", "each": 0.012, "most": 1.5, "say": "All eyes are on Haven, and it goes where the eyes go." },
+        { "count": "quiet", "each": -0.5, "most": 0.5, "say": "Nothing worth watching has happened here in days." }
+      ],
+      "finale": [
+        { "count": "moments", "each": 0.05, "most": 1, "say": "Too much has happened here lately, and a season like this one has to end big." },
+        { "count": "fallen", "each": 0.4, "most": 0.8, "say": "Something that size has already fallen, and the show wants a bigger one." },
+        { "count": "standing", "each": -0.4, "most": 0.8, "say": "Another one still stands, and an ending waits its turn." }
+      ]
+    },
+    "rerun": [
+      { "count": "overtime", "each": 2, "most": 6, "say": "The chair at the Table sits empty, and the show has to air something." }
+    ],
+    "eyes": [
+      { "count": "fires", "each": 0.05, "most": 0.25 },
+      { "count": "out", "each": 0.05, "most": 0.5 }
+    ]
   },
   "_coalition": {
     "arenaGrid": 24,
@@ -114,7 +145,6 @@
     "standingPerLoss": 3,
     "standingCap": 40,
     "thirdTitanTier": 2,
-    "thirdTitanOmenChance": 0.25,
     "lines": [
       "OVERTIME! The season was supposed to END. You didn't sit. So we kept the cameras rolling. RERUNS, folks — the hits, but HUNGRIER.",
       "OVERTIME ×2! Ratings are UP! The audience loves a stall! The OTHER climax is warming up in the wings — we had it on the shelf, why waste it?",

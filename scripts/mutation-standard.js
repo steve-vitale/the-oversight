@@ -46,7 +46,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const has = k => args.includes(k);
 const STD = JSON.parse(fs.readFileSync(path.join(__dirname, 'mutation-standard.json'), 'utf8'));
-const CATALOG = path.join(__dirname, 'mutants.json');
+const CATALOG = opt('--catalog', path.join(__dirname, 'mutants.json')); // --catalog <file>: check another catalog (test-mutation-catalog's controls)
 const BASELINE = path.join(__dirname, 'mutation-standard-baseline.json');
 
 function readList(rel) {
@@ -79,6 +79,7 @@ function catalogCheck() {
   const parseError = (file, src) => {
     try {
       if (/\.json$/.test(file)) JSON.parse(src.replace(/^﻿/, ''));
+      else if (/\.css$/.test(file)) return require('./lib/mutant-fs.js').cssParseError(src);
       else new vm.Script(src.replace(/^#!.*/, ''), { filename: file });
       return null;
     } catch (e) { return e.message; }
@@ -91,7 +92,7 @@ function catalogCheck() {
     for (const e of editsOf(m)) {
       const p = path.join(ROOT, e.file);
       const own = m.area && STD.areas[m.area] && STD.areas[m.area].files ? new RegExp(STD.areas[m.area].files) : null;
-      if (!/^src\/(js|data)\//.test(e.file) && !(own && own.test(e.file))) problems.push(`${m.id}: ${e.file} is not game source (src/js or src/data)${own ? '' : ', and its area names no instrument files'}`);
+      if (!/^src\/(js|data|css)\//.test(e.file) && !(own && own.test(e.file))) problems.push(`${m.id}: ${e.file} is not game source (src/js, src/data or src/css)${own ? '' : ', and its area names no instrument files'}`);
       if (!fs.existsSync(p)) { problems.push(`${m.id}: ${e.file} does not exist`); continue; }
       let src = byFile[e.file] != null ? byFile[e.file] : fs.readFileSync(p, 'utf8');
       const eol = src.includes('\r\n') ? '\r\n' : '\n';

@@ -65,7 +65,9 @@
         }
       } catch (e) {}
       if (!vp || !S.Sprites || !S.Sprites.villagerSprite) return '';
-      const svg = S.Sprites.villagerSprite(vp);
+      // Hair said in words is the hair that is drawn (game.js personHair).
+      const hair = Game && Game.state && Game.personHair ? Game.personHair(vp.id) : null;
+      const svg = S.Sprites.villagerSprite(hair ? Object.assign({}, vp, { hair }) : vp);
       return svg ? `<span class="vsprite">${svg}</span>` : '';
     } catch (e) { return ''; }
   }
@@ -13893,6 +13895,10 @@
     if (!chatView) return;
     const vid = chatView.vid;
     chatView = null;
+    // "All replies…" put the replies in the Actions panel; the talk is over,
+    // so the panel goes with it (blind study 1, VERDICTS C2: an empty
+    // Actions box was left over the room).
+    fieldPanel = null;
     if (sayGoodbye !== false) { try { Game.endConvo(vid, 'left'); } catch (e) {} }
     refresh();
   }
@@ -14419,7 +14425,7 @@
       const ugo = () => {
         const r = Game.bestowUseName(view.useNaming.vid, uinput.value);
         view.useNaming = null;
-        view.result = r && r.ok ? `You named them "${r.name}."` : 'No name given.';
+        view.result = r && r.ok ? `You named them "${r.name}."` : r && r.taken ? 'That name is somebody else\'s here.' : 'No name given.';
         refresh();
       };
       uz.querySelector('[data-usego]').onclick = ugo;
@@ -15759,11 +15765,25 @@
     return null;
   }
 
+  // The craft button says the odds in words, and names what is short
+  // before the press (blind study 1, F: "Make (100%)" then "Need 1 vine").
+  // Game.craftRead is craft's own reckoning.
   function craftButtonHTML(recipe, level) {
-    const base = level < 2 ? 0.35 : 0.85;
-    const chance = Math.round(Math.max(0, Math.min(1, Game.modTarget('craft.success', base))) * 100);
+    const r = Game.craftRead ? Game.craftRead(recipe.id) : null;
     const label = level >= 3 ? 'Make' : level === 2 ? 'Try' : 'Try blind';
-    return `<button class="btn ghost sm" data-craft="${recipe.id}" title="${chance}% chance of success. Materials are used even if crafting fails.">${label} (${chance}%)</button>`;
+    if (r && r.short.length) {
+      const sh = r.short[0];
+      return `<button class="btn ghost sm" data-craft="${recipe.id}" disabled title="Materials are used even if crafting fails.">Need ${sh.need - sh.have} ${sh.mat}${r.short.length > 1 ? ' and more' : ''}</button>`;
+    }
+    const odds = r ? r.odds : '';
+    return `<button class="btn ghost sm" data-craft="${recipe.id}" title="Materials are used even if crafting fails.">${label}${odds ? ' · ' + odds : ''}</button>`;
+  }
+  // have/need per material, once the materials are known (level 2+).
+  function craftMatsHTML(recipe, level) {
+    if (level < 2) return 'materials unknown \u2014 bring your best guess';
+    const r = Game.craftRead ? Game.craftRead(recipe.id) : null;
+    if (!r) return Object.entries(recipe.materials).map(([m, n]) => n + ' ' + m).join(', ');
+    return r.needs.map(n => `${Math.min(n.have, n.need)}/${n.need} ${n.mat}${n.have < n.need ? ' (short)' : ''}`).join(', ');
   }
 
   function renderInvInline(slot, view) {
@@ -15857,13 +15877,13 @@
               if (isPlant && !Game.canShow('plant', i.plantId, 'kcal')) return "?";
             }
             return (i.kcalEach || 0) * i.units;
-          } catch (e) { return (i.kcalEach || 0) * i.units; } })()} kcal · ${(((i.kg || 0.1)) * i.units).toFixed(1)} kg)${foodMark}${i.bonded ? ` <span class="small" title="Bonded relic \u2014 grown, not found">bond ${i.bond || 0}${(i.enhancements || []).length ? ' \u00B7 ' + i.enhancements.join(', ') : ''}</span>` : ''}${(Game.isKeepsake && Game.isKeepsake(i)) ? ` <span class="small" style="opacity:.8">keepsake</span>${ksPips(i)}` : ''}${(() => { try { const et = Game.keepsakeEffectText ? Game.keepsakeEffectText(i) : null; return et ? ` <span class="small" style="opacity:.75">⚙ ${et}</span>` : ''; } catch (e) { return ''; } })()}${(Game.isSpoiled && Game.isSpoiled(i)) ? ' \u26A0 spoiled' : ''}${i.bookId ? ` <button class="btn ghost sm" data-read="${i.bookId}">Read</button>` : ''}${Game.isUsable(i) && !i.bonded ? ` <button class="btn ghost sm" data-use="${idx}">Use</button>` : ''}${i.unopened ? ` <button class="btn ghost sm" data-openpkg="1">Open it (a day-part, on camera)</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-eatone="${idx}">Eat</button>` : ''}${foodBtns}${i._cookable ? ` <button class="btn ghost sm" data-cook="${idx}">Cook</button>` : ''}${Game.isWeapon(i) ? ` <button class="btn ghost sm" data-equip-w="${idx}">Equip</button>` : ''}${Game.isArmor(i) ? ` <button class="btn ghost sm" data-equip-a="${idx}">Wear</button>` : ''}${ksWearable(i) ? ` <button class="btn ghost sm" data-wear-acc="${idx}" title="Accessory slot — keepsakes and accessories share the same four">Wear</button>` : ''}${(Game.isKeepsake && Game.isKeepsake(i) && Game.sentimentTaught && Game.sentimentTaught()) ? ` <button class="btn ghost sm" data-channel="${idx}">${(() => { try { return Game.channelLabel ? Game.channelLabel() : '💛 Channel'; } catch (e) { return '💛 Channel'; } })()}</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-donate="${idx}">Donate</button>` : ''}${!i.bonded && !(Game.isKeepsake && Game.isKeepsake(i)) ? ` <button class="btn ghost sm" data-drop="${idx}">Leave it</button>` : ''}${i.material && (!Game.isStashableMaterial || Game.isStashableMaterial(i.material)) ? ` <button class="btn ghost sm" data-stashmat="${idx}">Stash</button>` : ''}${Game.isStashableTool(i) ? ` <button class="btn ghost sm" data-stashtool="${idx}">Stash</button>` : ''}${Game.isStashableWeapon(i) ? ` <button class="btn ghost sm" data-stashweapon="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isStashableArmor && Game.isStashableArmor(i) ? ` <button class="btn ghost sm" data-stasharmor="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isMedicine(i) ? ` <button class="btn ghost sm" data-stashmed="${idx}" title="Deposit to the pharmacy — becomes communal">Pharmacy</button>` : ''}</p>`;
+          } catch (e) { return (i.kcalEach || 0) * i.units; } })()} kcal · ${(((i.kg || 0.1)) * i.units).toFixed(1)} kg)${foodMark}${i.bonded ? ` <span class="small" title="Bonded relic \u2014 grown, not found">bond ${i.bond || 0}${(i.enhancements || []).length ? ' \u00B7 ' + i.enhancements.join(', ') : ''}</span>` : ''}${(Game.isKeepsake && Game.isKeepsake(i)) ? ` <span class="small" style="opacity:.8">keepsake</span>${ksPips(i)}` : ''}${(() => { try { const et = Game.keepsakeEffectText ? Game.keepsakeEffectText(i) : null; return et ? ` <span class="small" style="opacity:.75">⚙ ${et}</span>` : ''; } catch (e) { return ''; } })()}${(Game.isSpoiled && Game.isSpoiled(i)) ? ' \u26A0 spoiled' : ''}${i.bookId ? ` <button class="btn ghost sm" data-read="${i.bookId}">Read</button>` : ''}${Game.isUsable(i) && !i.bonded ? ` <button class="btn ghost sm" data-use="${idx}">Use</button>` : ''}${i.unopened ? ` <button class="btn ghost sm" data-openpkg="1">Open it (${Game.timeWords(128)}, on camera)</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-eatone="${idx}">Eat</button>` : ''}${foodBtns}${i._cookable ? ` <button class="btn ghost sm" data-cook="${idx}">Cook</button>` : ''}${Game.isWeapon(i) ? ` <button class="btn ghost sm" data-equip-w="${idx}">Equip</button>` : ''}${Game.isArmor(i) ? ` <button class="btn ghost sm" data-equip-a="${idx}">Wear</button>` : ''}${ksWearable(i) ? ` <button class="btn ghost sm" data-wear-acc="${idx}" title="Accessory slot — keepsakes and accessories share the same four">Wear</button>` : ''}${(Game.isKeepsake && Game.isKeepsake(i) && Game.sentimentTaught && Game.sentimentTaught()) ? ` <button class="btn ghost sm" data-channel="${idx}">${(() => { try { return Game.channelLabel ? Game.channelLabel() : '💛 Channel'; } catch (e) { return '💛 Channel'; } })()}</button>` : ''}${(i.kcalEach || 0) > 0 && i.edible !== false && !i.bonded ? ` <button class="btn ghost sm" data-donate="${idx}">Donate</button>` : ''}${!i.bonded && !(Game.isKeepsake && Game.isKeepsake(i)) ? ` <button class="btn ghost sm" data-drop="${idx}">Leave it</button>` : ''}${i.material && (!Game.isStashableMaterial || Game.isStashableMaterial(i.material)) ? ` <button class="btn ghost sm" data-stashmat="${idx}">Stash</button>` : ''}${Game.isStashableTool(i) ? ` <button class="btn ghost sm" data-stashtool="${idx}">Stash</button>` : ''}${Game.isStashableWeapon(i) ? ` <button class="btn ghost sm" data-stashweapon="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isStashableArmor && Game.isStashableArmor(i) ? ` <button class="btn ghost sm" data-stasharmor="${idx}" title="Deposit to the armory — becomes communal">Armory</button>` : ''}${Game.isMedicine(i) ? ` <button class="btn ghost sm" data-stashmed="${idx}" title="Deposit to the pharmacy — becomes communal">Pharmacy</button>` : ''}</p>`;
         }).join('') : '<p class="small">Empty. The world provides.</p>'}
         ${stashSectionHtml()}
         ${tools.length ? `<h3 style="margin-top:12px">🔧 Tools</h3>${tools.map(t => `<p class="small"><b>${t.name}</b> (${t.uses} uses left) <button class="btn ghost sm" data-settrap="${t.recipeId}">Set</button></p>`).join('')}` : ''}
         ${craftableRecipes.length ? `<h3 style="margin-top:12px">Craft</h3>${craftableRecipes.map(r => {
           const rlvl = ((Game.state.codex.recipes || {})[r.id] || {}).level || 0;
-          const matStr = rlvl >= 2 ? Object.entries(r.materials).map(([m, n]) => n + ' ' + m).join(', ') : 'materials unknown \u2014 bring your best guess';
+          const matStr = craftMatsHTML(r, rlvl);
           const btn = craftButtonHTML(r, rlvl);
           return `<p class="small"><b>${r.name}</b> \u2014 ${matStr} ${btn}</p>`;
         }).join('')}` : ''}`;
@@ -16015,11 +16035,9 @@
     }, 'Worn.'));
     slot.querySelectorAll('[data-unequip-slot]').forEach(b => b.onclick = rewire(() => Game.unequip(b.dataset.unequipSlot), 'Taken off.'));
     // KEEPSAKE GROWTH (Steve 2026-10-14): keepsakes and accessories wear in acc1-acc4.
-    slot.querySelectorAll('[data-wear-acc]').forEach(b => b.onclick = () => {
-      const worn = Game.equipAccessory(+b.dataset.wearAcc);
-      inlineView.result = worn ? 'Worn.' : 'Not worn.';
-      refresh();
-    });
+    // Through the pack's feedback and save, like Wear on other gear: a worn
+    // keepsake is still worn after a reload and Continue.
+    slot.querySelectorAll('[data-wear-acc]').forEach(b => b.onclick = rewire(() => Game.equipAccessory(+b.dataset.wearAcc), 'Worn.'));
     slot.querySelectorAll('[data-donate]').forEach(b => b.onclick = () => {
       const index=+b.dataset.donate,item=Game.state.scholar.inventory[index];
       if(!item)return;
@@ -16034,7 +16052,7 @@
       input.max=String(choice.maxUnits);input.disabled=!choice.ok;confirm.disabled=!choice.ok;
       slot.querySelector('[data-donation-fit]').disabled=!choice.ok;
       slot.querySelector('[data-donation-room]').textContent=choice.ok?`${choice.maxUnits} of ${choice.units} units fit in the pantry.`:choice.why;
-      const preview=()=>{const n=Number(input.value);slot.querySelector('[data-donation-preview]').textContent=choice.ok&&Number.isSafeInteger(n)&&n>0&&n<=choice.maxUnits?`${n*choice.kcalEach} kcal to the village. ${choice.units-n} units stay in your pack.`:'Choose a whole amount that fits.';};
+      const preview=()=>{const n=Number(input.value);slot.querySelector('[data-donation-preview]').textContent=choice.ok&&Number.isSafeInteger(n)&&n>0&&n<=choice.maxUnits?`${Game.kcalShown(view.donation.item)?n*choice.kcalEach:'?'} kcal to the village. ${choice.units-n} units stay in your pack.`:'Choose a whole amount that fits.';};
       input.oninput=preview;preview();
       slot.querySelector('[data-donation-fit]').onclick=()=>{if(choice.ok){input.value=String(choice.maxUnits);preview();}};
       slot.querySelector('[data-donation-cancel]').onclick=()=>{view.donation=null;view.result=null;refresh();};
@@ -17182,7 +17200,7 @@
     try {
       document.body.classList.toggle('is-night', !!st.isNight);
       document.body.classList.toggle('in-combat', !!st.inCombat);
-      document.body.style.setProperty('--sky-light', (st.lightLevel == null ? 1 : st.lightLevel).toFixed(2));
+      document.body.style.setProperty('--sky-light', Math.max(st.lightLevel == null ? 1 : st.lightLevel, Game.seesDark && Game.seesDark() ? 0.8 : 0).toFixed(2)); // night_eyes: the grid stays lit
     } catch (e) {}
     // DIAL GLITCH: played once — the System replacing your time-sense.
     if (st.dialGlitch) { try { Game.clearDialGlitch(); } catch (e) {} }
@@ -17597,7 +17615,7 @@
     // Inline interaction slot: person panels, assignment, pantry — no overlays.
     renderInlineSlot(st);
     mountPhoneField(st);
-    try { const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop; if (PL) PL.afterClassic(); } catch (e) { console.warn('[playloop] classic pill', e); }
+    try { const PL = globalThis.Scattering && globalThis.Scattering.PlayLoop; if (PL) PL.afterClassic({ chat: !!chatView, inline: !!inlineView }); } catch (e) { console.warn('[playloop] classic pill', e); }
     // Pending offers (ability/relic choices) queue as sheets — no screen takeover.
     processPendingSheets();
     // SCROLL PIN (restore): keep the world where the player's eyes were.
@@ -17621,6 +17639,9 @@
     try {
       if (document.querySelector('.system-arrival-overlay')) return;
     } catch (e) {}
+    // A contest on the place screen is read first; its "Go on" redraws and
+    // the offers open then (playloop-contest.js showing).
+    try { const CX = globalThis.Scattering.PlayLoopContest; if (CX && CX.showing()) return; } catch (e) { console.warn('[playloop] contest offers', e); }
     // SPAWN KNACK (2026-10-11): the quiet pre-System choice queues first —
     // it fills slot 1 and must be named before the System's gift arrives.
     // It opens only with a free slot (Game.knackDue): full, it waits whole
@@ -17988,7 +18009,7 @@
     const afford = plan.have >= plan.cost;
     const menuKcal=plan.menu.reduce((n,m)=>n+m.kcal,0);
     const foodBill=menuKcal>0?menuKcal:plan.cost;
-    const surgeReady=plan.armed||(Game.hasAbility&&Game.hasAbility('harvest_table'));
+    const surgeReady=plan.armed||(Game.hasAbility&&Game.hasAbility('harvest_table')&&!Game.state.scholar.giftRest);
     // BUNDLE SHEET (sim-bundlesheet-a): render plan.bundle — tonight's
     // preview sheet (count of 6, filled/missing kinds, 6-of-12 rule).
     // Knowledge-gating: only tonight's actual preview draw + the
@@ -18081,7 +18102,7 @@
       <div class="card"><h3>🏠 HAVEN — ${st.rosterCount} souls</h3>
       ${pantryReserveHTML(Game.pantryReserveStatus())}
       <p class="small"><i>${v.atmos}</i></p>
-      <div data-haven-resources><p class="small">Pantry: ${Game.fmtKcal(st.pantryKcal)} (${st.pantryKcal <= 0 ? 'no shared food left' : !pantryMeasured ? `about ${Game.pluralize(st.pantryDays, 'day')} if everyone draws 2,000 kcal/day; no full day measured yet` : st.pantryDays >= 999 ? 'recent inflows cover the measured draw; this is not a guarantee for tonight' : `about ${Game.pluralize(st.pantryDays, 'day')} at a net draw of ${st.pantryNetBurn.toLocaleString()}/day (7-day average, after inflows)`})</p>
+      <div data-haven-resources><p class="small">Pantry: ${Game.fmtKcal(st.pantryKcal)} (${st.pantryKcal <= 0 ? 'no shared food left' : !pantryMeasured ? `about ${Game.pluralize(st.pantryDays, 'day')} if everyone draws 2,000 kcal/day; no full day measured yet` : st.pantryDays >= 999 ? 'recent inflows cover the measured draw; this is not a guarantee for tonight' : `about ${Game.pluralize(st.pantryDays, 'day')} at a net draw of ${st.pantryNetBurn.toLocaleString()}/day (7-day average, after its people's inflows; what you bring is not counted)`})${Game.pantryTrendText && Game.pantryTrendText() ? ' ' + esc(Game.pantryTrendText()) : ''}</p>
       <p class="small">💧 Water: ${st.waterClean}L clean / ${st.waterDirty}L dirty</p></div>
       ${(() => {
         // One entry: controls live in the Garden panel, never duplicated
@@ -18113,7 +18134,7 @@
             const rt = Game.state.scholar && Game.state.scholar.riverTrader;
             if (!rt || rt.day !== (Game.state.scholar.day || 1)) return '';
             const price = base => Game.goodsTradePrice ? Game.goodsTradePrice(base) : base;
-            return `<p class="small" style="margin-top:8px"><b>🐪 River trader</b> (downriver village — here till dusk): news, some of it true. Feed a guest (~600 kcal from the stores) or trade a day-part away.<br><button class="btn sm" data-trader="feed">🍲 Feed them (600 kcal)</button><br><span style="opacity:.75">Trade a day-part:</span> <button class="btn sm ghost" data-trader="trade:knife">Steel knife (${price(400)} kcal)</button> <button class="btn sm ghost" data-trader="trade:salt">Downriver salt (${price(350)} kcal)</button> <button class="btn sm ghost" data-trader="trade:rope">River rope (${price(250)} kcal)</button> <button class="btn sm ghost" data-trader="trade" title="Let the trader size up what Haven needs most">Let them choose</button> <button class="btn sm ghost" data-trader="snub">Rudeness is free</button></p>`;
+            return `<p class="small" style="margin-top:8px"><b>🐪 River trader</b> (downriver village — here till dusk): news, some of it true. Feed a guest (~600 kcal from the stores) or spend ${Game.timeWords(128)} trading.<br><button class="btn sm" data-trader="feed">🍲 Feed them (600 kcal)</button><br><span style="opacity:.75">Trade (${Game.timeWords(128)}):</span> <button class="btn sm ghost" data-trader="trade:knife">Steel knife (${price(400)} kcal)</button> <button class="btn sm ghost" data-trader="trade:salt">Downriver salt (${price(350)} kcal)</button> <button class="btn sm ghost" data-trader="trade:rope">River rope (${price(250)} kcal)</button> <button class="btn sm ghost" data-trader="trade" title="Let the trader size up what Haven needs most">Let them choose</button> <button class="btn sm ghost" data-trader="snub">Rudeness is free</button></p>`;
           } catch (e) { return ''; }
         })()}`;
       })()}
@@ -20615,8 +20636,9 @@
         const days = e.day || 0;
         const dstr = `${days} ${days === 1 ? 'day' : 'days'}`;
         let tail = '';
-        if (e.outcome === 'village-lost') tail = ' — the last';
-        else if (e.outcome === 'lone-death') tail = ' — alone, the last';
+        const cause = e.cause ? ` (${esc(e.cause)})` : '';
+        if (e.outcome === 'village-lost') tail = cause + ' — the last';
+        else if (e.outcome === 'lone-death') tail = cause + ' — alone, the last';
         else if (e.outcome === 'sad-winners') tail = ' — survived, barely';
         else if (e.outcome === 'haven-endures') tail = ` — ${esc(e.epithet || e.frame || 'the ending')}`;
         else if (e.cause) tail = ` (${esc(e.cause)})`;
@@ -20985,6 +21007,10 @@
   // the same code.
   globalThis.Scattering.ui = Object.assign(globalThis.Scattering.ui || {}, {
     rerender, doContextAction, runCellAction, invSheet, codexScreen, characterSheet, openRoster, openSettings,
+    // The play loop's "Back to the day": an open card or talk closes as its ✕ would (VERDICTS C1).
+    // The play loop's pack (playloop-pack.js) runs each press through the classic pack's own feedback and save.
+    packActionFeedback, ksPips,
+    leaveClassicPanels() { if (chatView) closeChat(true); inlineView = null; fieldPanel = null; },
     selfBarHTML, wireSelfBar, evolutionOffer,
   });
 })();

@@ -219,3 +219,127 @@ output folder given.
 - The conversation, the use-name card and the garden's seed list are today's
   cards, opened in place; the mock does not draw them.
 - Physical phones, and Steve's eyes on feel. [needs-eyes]
+
+## Built (w10, 2026-12-23) [needs-eyes]
+
+The form above is now the game's evening (`src/js/playloop.js` eveningScreen,
+fireLines, fitFire; `src/js/playloop-haven.js` askPanel, peoplePanel;
+`src/js/havenLife.js` havenFireLines; `src/css/playloop.css` `.pl-fire`).
+Steve: "Address all gaps. Make and proceed with recommendations based on specs
+given." The choices made in building it are agent decisions, logged in
+docs/OPEN-QUESTIONS.md (w10 evening fire rows), not Steve's words.
+
+- Every press runs the same engine call with the same buttons and handlers as
+  before (data-plh-ask, data-plh-gather, data-plh-person, data-pl-stash,
+  data-pl-garden, data-pl-act, data-pl-sk, the self bar).
+- `havenFireLines` places every ask and every row of the fire on exactly one
+  line (setting one against another on both villages' lines); a row or ask
+  naming a village nobody listed opens a line for it. Proved in node by
+  `scripts/godpath/test-evening-fire.js` (31 checks, with controls) and four
+  mutants (`fire-*` in scripts/mutants.json), all killed.
+- The news since the last press is split: a line naming a village goes to that
+  village's panel ("News"); the rest stays the evening line on top.
+- A villager's word on their own road is on their row in Haven's people.
+- What the game waits on (a contest, trouble, the river trader) is the first
+  line, held open; the bearer's death card is still its own card.
+- The night says "Before you sleep" while an ally is being courted.
+
+Nothing the old evening showed is dropped. Changed in form only:
+- an ask shows every choice when opened (no "More choices");
+- the place's actions and every ready skill are under "Around Haven" (before,
+  the top three rows);
+- the old all-in-one fire list (Haven tonight) is split across the lines;
+  "Everyone at Haven" (the classic view) stays at the foot of Haven's people
+  and in the ••• menu;
+- the garden is always reachable in Stores (before, only when it raised itself
+  or from the Garden action, which now opens Stores).
+
+### Browser proof (real touch, real saves)
+
+`tools/fire-proof.js` in headless Chromium, trusted CDP touch, 390x736 and
+390x844, on a new run's first evening (PREPARED: newGame/depart, Continued by
+touch) and the day-45 and day-88 saves (seed 64404, as above), plus the day-88
+courting evening (PREPARED, w11 recipe). For each: at rest the page and the
+list fit; every line opens alone, its last control is reached by touch swipes
+inside the list, and it closes; each fold opens; the menu opens; a press (send
+grain or 2,000 kcal to a village), then the page is left mid-evening and
+Continued by touch: the same day's evening comes back, the press kept (stores
+as after it, grain still "Already sent this week"); Go to the fire and Not
+yet. Result: 133 checks at each height, 0 failed, no page errors, every touch
+trusted.
+
+Screenshots: `shots/real-*` (day 1, 45, 88 at rest; Stores, a village,
+Haven's people and Around Haven opened; mid-evening press and after Continue;
+the courted night).
+
+### Taps for a typical evening: the old evening against the built fire
+
+The same tasks as above, by trusted touch, both screens measured now on the
+same saves: the old evening served from lead/live-merge e15d4c270f
+(`tools/tasks-today.js`), the fire from this branch (`tools/tasks-fire.js`).
+Task taps only (loading and Continue not counted).
+
+| | 390x736 | 390x844 |
+|---|---|---|
+| Late (day 88), old | 15 taps, 111 swipes; **talk not reachable** | 15 taps, 74 swipes; **talk not reachable** |
+| Late (day 88), fire | 17 taps, 4 swipes, all done | 17 taps, 3 swipes, all done |
+| Mid (day 45), old | 9 taps, 21 swipes | 9 taps, 14 swipes |
+| Mid (day 45), fire | 13 taps, 2 swipes | 13 taps, 0 swipes |
+
+The fire costs a tap to open each village's line and one for "Quiet tonight";
+the fire's talk also counts "End it" and closing the people line (5 taps),
+and on the mid save the script opens Stores once with nothing on the counter.
+The asks no longer stay up after an answer on either screen (fixed earlier,
+agent/w10-evening-faults).
+
+## After blind study 1 (w10, 2026-12-23) [needs-eyes]
+
+Four fresh players (evidence/2026-12-23/blind-study-1) changed four things:
+
+- Talking is there every evening: Haven's people sit right under Stores,
+  and the line says "Sit and talk" when nobody has a word for you.
+- What a press says is read in full where it was pressed: a person's answer
+  on their card and on their row for the rest of the evening (a gift's
+  reaction); a village's or the stores' result at the top of that panel; an
+  answered ask, whose line goes, on a line of its own named for the ask,
+  open, until the next press. The proof caught one case the first build
+  missed: an answered call for help named two villages, so its words went
+  to their closed lines as news and the player saw nothing. What a press
+  says now stays together for the line pressed.
+- Go to the fire says what daylight it costs: "The whole day goes with it"
+  at first light, "The afternoon goes with it" at midday, nothing at dusk.
+  One tap still opens the night; no confirm box.
+- The night's list of who brought what from where is unchanged.
+
+`tools/fire-proof.js` (same saves, trusted touch): 162/162 at 390x736 and
+390x844. New checks: the people line under Stores offering talk; a gift or
+ask to one person, the answer on the card unclamped, not on the top line,
+then on their row; an answered ask's words open where asked and the line
+closing; the button's cost words at first light, midday (PREPARED: the
+clock set to midday) and none at dusk. Shots: `shots/real-*-said-*`,
+`shots/real-fire-d1-midday-*`. Node test: scripts/godpath/test-fire-said.js
+(17), mutants fire-said-* / fire-people-no-talk-word / fire-go-cost-silent,
+all killed.
+
+## Before and after, on lead/next (w10, 2026-12-23) [needs-eyes]
+
+lead/next (with w14's contests and w11's line changes) merged in; nothing they
+changed broke the fire. One fix added: the evening's news line is no longer cut
+to three lines when the screen has room below the last row (`fitFire` adds
+`pf-full`; test-fire-said check 18, mutant `fire-line-cut-with-room`).
+
+`tools/before-after.js <root> <outDir> <height> <prefix> <saves...>` reaches the
+evening on the old screen (lead/live-merge) and on the fire, with trusted touch,
+counting only the taps and swipes the evening's jobs need (read the news, check
+stores, talk to one person, answer an ask, end the night).
+
+| Save | Height | Old screen | Fire |
+|---|---|---|---|
+| Late (day 88) | 736 | 15 taps, 111 swipes; talk not reachable (behind the counter card) | 17 taps, 3 swipes; all done (talk in 5 taps) |
+| Late (day 88) | 844 | 15 taps, 74 swipes; talk not reachable | 17 taps, 3 swipes; all done |
+| Mid (day 45) | 736 | 9 taps, 21 swipes | 13 taps, 1 swipe |
+| Mid (day 45) | 844 | 9 taps, 14 swipes | 13 taps, 1 swipe |
+
+The fire costs a few more taps because talk and answers are reached in the
+open, not scrolled to. Shots: `shots/before-after/{before,after}-{d1,d45,d88}-evening-{736,844}.png`.
+fire-proof 169/169 at 390x736 and 390x844 on this tip.

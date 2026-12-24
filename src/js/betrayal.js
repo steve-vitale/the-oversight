@@ -8,6 +8,7 @@
 //   - farRecordKnows(key, lived) -> number (what a home villager knows after lived days: migration.json adoptKnow.byDay, interpolated, held at the last point)
 //   - adoptedKnowFarRecord(ov, people) -> {lived, experts, task, plants, field[], practice[], places[]}|null (an adopted neighbour's people know what a home villager knows after the days their far record lived: field XP, focus practice, plants, turf)
 //   - phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09)
+//   - noteDeparture(vid, how, opts) (from removeVillager) / departureText(d) / departuresTake(day, surface) -> [line]: who left or died and why, as Haven knows it, said once at night or first light (blind study 1, B3)
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b)
 //   - recordGrievance(g)
@@ -1310,7 +1311,76 @@
     this.say(`Days later, you'll hear what happened out past the ridge. For now: nothing. The village keeps its face still.`);
     return { ambush: true, sim: true, outcome, caseId: c.id };
   },
-  removeVillager(vid, how) {
+  // DEPARTURES (blind study 1, B3: "12 to 11, nobody said"). Every removal
+  // passes here, so Haven's count never drops without a name and a reason
+  // on the night (or first light) after. Said as Haven would know it: an
+  // ambush victim "did not come back" (the murder is a case the player
+  // hears of later), a leaver "left for another village", never where the
+  // engine sent them.
+  noteDeparture(vid, how, opts) {
+    const v = this.state.village;
+    if (!v || !vid) return null;
+    let name = 'Someone';
+    try { name = String(this.displayName ? this.displayName(vid) : vid); } catch (e) { console.warn('[departures] name', e); }
+    const dc = this._deathCause && this._deathCause.vid === vid ? this._deathCause : null;
+    this._deathCause = null;
+    // The bearer's own death is said by the play loop's "who fell" card
+    // (playloop.js fallenCard), never again under "Gone from Haven".
+    const bearer = vid === this.villagerId;
+    const rec = { vid, name, how: how || 'left', day: (this.state.scholar || {}).day || 0, cause: dc ? dc.cause : null, dest: !!(opts && opts.dest), told: bearer ? 'fallen' : null };
+    if (bearer) rec.bearer = true;
+    v.departed = (v.departed || []).concat([rec]).slice(-40);
+    return rec;
+  },
+  departureText(d) {
+    const CAUSE = { combat: 'died in a fight', monster: 'was killed by a beast', hunting: 'died out hunting', thirst: 'died of thirst', starvation: 'died of hunger', sickness: 'died of sickness', contest: 'died in a contest', raid: 'died in a raid', expedition: 'died out on an expedition', injuries: 'died of wounds', 'a stranger': 'was killed by a stranger' };
+    const n = d.name;
+    switch (d.how) {
+      case 'killed': return `${n} ${CAUSE[d.cause] || 'died'}.`;
+      case 'ambushed': return `${n} went out and did not come back.`;
+      case 'exiled': return `${n} was sent away from Haven.`;
+      case 'fled': return `${n} ran from Haven${d.dest ? ' to another village' : ''}.`;
+      case 'splinter': return `${n} left with the ones who split away.`;
+      case 'driven': return `${n} was driven out of Haven.`;
+      case 'taken': return `${n} was taken in by another village.`;
+      case 'scattered': return `${n} left Haven for the wild, alone.`;
+      case 'relay': return `${n} went on the long road as the relay.`;
+      // No spoilers (Steve 2026-10-14, STEVE-ANSWERS.md): before the Table
+      // is announced it does not exist for the player, so it is not named.
+      case 'tribute': { let pg = null; try { pg = this.progState ? this.progState() : null; } catch (e) { console.warn('[departures] progState', e); }
+        return pg && pg.tableAnnounced ? `${n} was given to the Table.` : `${n} left Haven, paid away as tribute.`; }
+      default: return `${n} left Haven${d.dest ? ' for another village' : ''}.`;
+    }
+  },
+  // The removals not yet said on a screen, up to day: their lines, oldest
+  // first; taken once (surface 'night' or 'dawn').
+  departuresTake(day, surface) {
+    const v = this.state.village || {};
+    const d = day == null ? ((this.state.scholar || {}).day || 0) : day;
+    // Several who went the same way are one line: the names Haven knows,
+    // then a count of the rest ("Mei, Raj and 7 others left Haven for the
+    // wild, alone."), never a list of strangers by description.
+    const groups = [], byKey = {};
+    for (const r of (v.departed || [])) {
+      if (r.told || r.day > d) continue;
+      r.told = surface || 'night';
+      // Grouped only when the printed line is the same but for the name.
+      const key = this.departureText(Object.assign({}, r, { name: '\u0000' }));
+      if (!byKey[key]) { byKey[key] = { r, names: [] }; groups.push(byKey[key]); }
+      byKey[key].names.push(String(r.name || 'Someone'));
+    }
+    return groups.map(gr => {
+      if (gr.names.length === 1) return this.departureText(Object.assign({}, gr.r, { name: gr.names[0] }));
+      const known = gr.names.filter(n => !/^(A|An|The|Someone)\b/.test(n));
+      const shown = known.slice(0, 2), rest = gr.names.length - shown.length;
+      const who = !shown.length ? `${gr.names.length} people`
+        : rest === 0 ? shown.join(' and ')
+        : shown.join(', ') + ` and ${rest === 1 && known.length > 2 ? known[2] : rest + (rest === 1 ? ' other' : ' others')}`;
+      const one = this.departureText(Object.assign({}, gr.r, { name: who }));
+      return who + one.slice(who.length).replace(/^ was /, ' were ');
+    });
+  },
+  removeVillager(vid, how, opts) {
     // PHOENIX (Steve 2026-10-09): a villager holding the clause doesn't die
     // quietly -- the link fires instead of the death. Bypasses: ash-deaths
     // and broken links set _phoenixResolving; dyingLinks marks a death
@@ -1323,6 +1393,7 @@
       }
     } catch (e) {}
     const v = this.state.village;
+    try { if (this.noteDeparture) this.noteDeparture(vid, how, opts); } catch (e) { console.warn('[departures] note', e); }
     // MENTORSHIP (Steve 2026-10-09): they were learning at your side, and they
     // died on your watch. That's a real social consequence — the village
     // trusted you with them.
@@ -2624,7 +2695,7 @@
     const s = this.state.scholar;
     try { this.justiceState().exiled = true; this.justiceState().exileDay = s.day; } catch (e) {}
     // CRISIS (Steve 2026-10-09): the schism — the moot cast YOU out.
-    try { if ((how === 'moot' || how === 'freeload') && this.fireCrisis) this.fireCrisis('schism', { name: 'You' }); } catch (e) {}
+    try { if ((how === 'moot' || how === 'freeload') && this.fireCrisis) this.fireCrisis('schism', { name: 'You' }); } catch (e) { console.warn('[betrayal] fireCrisis', e); }
     this.say(`Exiled. You leave with what you carry — nothing more. Behind you, Haven keeps its fire. Ahead: the world, which just got much bigger.`);
     // DEFIED-EXILE GRACE (journey-social 2026-10-11): the deadline is spoken
     // aloud — defiance has to be a choice, not a surprise. justiceTick gives
@@ -2865,7 +2936,7 @@
     this.state.pastVillages = this.state.pastVillages || [];
     if (!this.state.pastVillages.includes(old)) this.state.pastVillages.push(old);
     this.state.oldVillage = this.state.oldVillage || old.name;
-    try { old.closedOut = { day, how: 'bearer-joined-elsewhere', to: ov.name || null, bearer: pid }; } catch (e) {}
+    try { old.closedOut = { day, how: 'bearer-joined-elsewhere', to: ov.name || null, bearer: pid }; } catch (e) { console.warn('[betrayal] closedOut', e); }
     const playerChar = ((old.rosterChars || {})[pid]) || ((this.data.villagers || []).find(x => x && x.id === pid)) || null;
     // 2. their people become persons (the far record held only name/age)
     try { if (!Array.isArray(ov.roster) && typeof this.genVillageRoster === 'function') this.genVillageRoster(ov); } catch (e) { console.warn('[adopt] roster', e); }
@@ -2950,16 +3021,16 @@
     s.joinedVillage = null; s.probation = null;
     s.exiled = false; s.drifting = false; s.founding = null; s.codexCut = false;
     s.insideHaven = null;
-    try { this.justiceState().exiled = false; } catch (e) {}
-    try { this.state.pendingRaid = null; } catch (e) {}
+    try { this.justiceState().exiled = false; } catch (e) { console.warn('[betrayal] justiceState', e); }
+    try { this.state.pendingRaid = null; } catch (e) { console.warn('[betrayal] pendingRaid', e); }
     s.adoptions = s.adoptions || [];
     s.adoptions.push({ from: old.name || null, to: v.name, day, people: people.length, carried: carried.length });
-    try { this.journalNote && this.journalNote('village', 'adopted', `${v.name} is home now. ${old.name || 'The old village'} goes on without me.`); } catch (e) {}
+    try { this.journalNote && this.journalNote('village', 'adopted', `${v.name} is home now. ${old.name || 'The old village'} goes on without me.`); } catch (e) { console.warn('[betrayal] journalNote', e); }
     if (opts.carry) this.say(`🔥 ${old.name || 'Haven'} folds into ${v.name}. ${carried.length ? carried.length + ' of yours walk in beside you' : 'You walk in alone'}, and ${people.length} of theirs make room. One fire now, and it is yours to keep alive.`);
     else this.say(`🔥 ${v.name} is home now: their fire, their arguments, their dead to bury. ${people.length} people who voted you in, and they are yours to keep alive.`);
     this.say(`${old.name || 'The old village'} is behind you. Its story goes on without you, and you are not in it anymore. If you fall now, ${v.name} chooses who picks up the Codex.`);
-    try { this.recordMoment(`${this.displayName ? this.displayName(pid) : 'The bearer'} made ${v.name} home.`); } catch (e) {}
-    try { if (typeof this.metaUnlock === 'function') this.metaUnlock('mx-adopted'); } catch (e) {}
+    try { this.recordMoment(`${this.displayName ? this.displayName(pid) : 'The bearer'} made ${v.name} home.`); } catch (e) { console.warn('[betrayal] recordMoment', e); }
+    try { if (typeof this.metaUnlock === 'function') this.metaUnlock('mx-adopted'); } catch (e) { console.warn('[betrayal] metaUnlock', e); }
     return v;
   },
   // carryPersonKnowledge(old, v, id): A PERSON WALKS IN WITH WHAT THEY KNOW.
@@ -3449,9 +3520,12 @@
       }
     } else {
       // first sit: stories, not secrets. They're sizing you up.
-      this.say(`You sit with ${ov.name}. Wary eyes, polite nods. They'll trade news — who's sick, who's feuding, what the sky did last week — but nobody's showing a stranger where the good patches are. Come back. Let them learn your face.`);
+      // Each camp in its own words, by what it is and how it is doing (campVoices.js).
+      this.say(this.campFirstSit ? this.campFirstSit(ov) : `You sit with ${ov.name}. Wary eyes, polite nods. They'll trade news — who's sick, who's feuding, what the sky did last week — but nobody's showing a stranger where the good patches are. Come back. Let them learn your face.`);
       try { this.seedGossip('visit_' + ov.id + '_' + s.day, { trustworthy: 2 }, (this.npcIds ? this.npcIds() : []).slice(0, 3)); } catch (e) {}
     }
+    // Somebody boasts of a chair (tableTalk.js), once a run.
+    try { const boast = this.tableTalkBoast ? this.tableTalkBoast(ov) : ''; if (boast) this.say(boast); } catch (e) { console.warn('[table-talk] boast', e); }
     // YOU TEACH THEM: the exchange goes both ways — and generosity is remembered.
     const newToThem = Object.keys(mine).filter(pid => !theirCodex[pid]);
     if (newToThem.length) {
@@ -3507,6 +3581,7 @@
     if (gift < 700) { this.say(`You don't carry enough to make a gift of it — the pack wouldn't divide. (Eat up, pack more, come back.)`); return null; }
     const wasLean = (ov.pantryKcal || 0) <= 0;
     ov.pantryKcal = (ov.pantryKcal || 0) + gift;
+    try { if (this.fedVillage) this.fedVillage(ov.id, gift); } catch (e) { console.warn('[ledger] fed', e); }
     // trust: a 700 gift is a day of your food (+10); a 1500 feast is a statement
     // (+18). An empty pot doubles the memory (+4). Same-day repeats are
     // welcomed, not worshipped.
@@ -3964,7 +4039,7 @@
       fleeing: `They come fast and scared — a family, or what's left of one. "Please. We heard you take people in." Behind them, something worse than weather.`,
     };
     this.say(lines[type] + (visitor.fromVillageName && !visitor.returningScammer ? ` (${visitor.name}, of ${visitor.fromVillageName}.)` : ''));
-    try { this.journalNote && this.journalNote('village', 'stranger', visitor.name + ' arrived (' + type + (visitor.fromVillageName ? ', from ' + visitor.fromVillageName : '') + ').'); } catch (e) {}
+    try { this.journalNote && this.journalNote('village', 'stranger', visitor.name + ' arrived (' + type + (visitor.fromVillageName ? ', from ' + visitor.fromVillageName : '') + ').'); } catch (e) { console.warn('[betrayal] journalNote', e); }
     return visitor;
   },
   // strangerFrom(): who comes to Haven next, and why (no roll). Every
@@ -6480,14 +6555,14 @@
           (Math.abs((ov.x || 0) - this.map.px) + Math.abs((ov.y || 0) - this.map.py) <= 1);
         const onProb = !!(s.probation && s.probation.villageId === jvId);
         if (ov && atJv && (onProb || (ov.trust || 0) < 15)) {
-          // CAPDRAW2 (bank-cap honest draw, loop B 2026-10-15, sim-findings
-          // #313/#315): cap the half-share at what the body can bank —
-          // pristine banked the cap but the beat claimed the whole meal.
-          // Gate OFF (CAPDRAW2=1 unset): the pristine path.
-          const _capdraw2 = (typeof process !== 'undefined' && process.env && process.env.CAPDRAW2 === '1');
+          // HONEST DRAW (was the CAPDRAW2 arm, loop B 2026-10-15,
+          // sim-findings #313/#315; default since w13 2026-12-24): cap the
+          // half-share at what the body can bank; the rest stays in their
+          // pantry. Before, the body banked the cap but the beat claimed the
+          // whole meal.
           const _cap = this.kcalCap ? this.kcalCap() : 3000;
           const meal0 = Math.min(1000, Math.round(ov.pantryKcal || 0));
-          const meal = _capdraw2 ? Math.min(meal0, Math.max(0, _cap - (s.kcal || 0))) : meal0;
+          const meal = Math.min(meal0, Math.max(0, _cap - (s.kcal || 0)));
           ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - meal);
           // BANK CAP (break-it food r3 2026-10-08): kcalCap() is the one number.
           const nourishment=Math.max(0,Math.min(meal,_cap-(s.kcal || 0)));

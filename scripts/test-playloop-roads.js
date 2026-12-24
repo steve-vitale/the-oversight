@@ -118,8 +118,10 @@ const T = K.reporter('playloop-roads');
   T.ok('the fire\'s section carries the most telling one, by name', /Their own roads/.test(night) && night.includes(top.name) && night.includes(top.text), night);
   T.ok('the evening\'s line carries its first sentence, by name', evening.includes(top.name) && evening.includes(top.text.split(/(?<=[.!?])\s/)[0]) && !evening.includes(top.text), evening);
   const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'playloop.js'), 'utf8');
-  T.ok('playloop.js draws the fire\'s section on the night screen', /S\.PlayLoopRoads\.nightSec\(g, esc, 1\)/.test(src) && /\$\{roads\}/.test(src));
-  T.ok('playloop.js draws the evening\'s line when no card is up, in the third row\'s room', /const voice = pending \|\| counter \|\| listOpen \? '' : roadsLine\(\);/.test(src) && /const rows = voice \? 2 : 3;/.test(src) && /\$\{voice\}/.test(src));
+  T.ok('playloop.js draws the fire\'s section on the night screen', /S\.PlayLoopRoads\.nightSec\(g, esc, 1\)/.test(src) && /roads: \{ name: 'Their own roads', n: roadsN, short: roads,/.test(src) && /\$\{sec\('roads'\)\}/.test(src)); // the night's sections fold (fitNight, w10 2026-12-24): drawn through sec('roads')
+  // The evening fire (w10 2026-12-23, design changed on purpose): a villager's word on their own road is on their own row in Haven's people, its first sentence in quotes, and the people line says a word is waiting.
+  const plh = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'playloop-haven.js'), 'utf8');
+  T.ok('the evening fire puts their word on their own row in Haven\'s people', /g\.villagerRoadsTonight\(\)/.test(src) && /H\.peoplePanel\(roads, fl\.haven\.fire\)/.test(src) && /R\[p\.vid\] \? \`“\$\{first\(R\[p\.vid\]\)\}”\`/.test(plh) && /A word from /.test(src));
   const idx = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   T.ok('index.html loads it before the play loop and the time settlement', idx.indexOf('playloop-roads.js') > 0 && idx.indexOf('playloop-roads.js') < idx.indexOf('timeSettlement.js') && idx.indexOf('playloop-roads.js') < idx.indexOf('src/js/playloop.js'));
   T.done();

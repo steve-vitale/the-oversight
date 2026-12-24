@@ -1338,7 +1338,10 @@
         if (comp) core = ' is still waiting on a companion';
         else core = ' has no one to walk out with';
       } else if (kind === 'veteran') {
-        core = ' has the kills for the table, but no one to walk out with yet';
+        // No spoilers: the Table is named only once it is set (tableKnown).
+        var tk = false;
+        try { tk = !!(self.tableKnown && self.tableKnown()); } catch (e) { tk = false; }
+        core = tk ? ' has the kills for the table, but no one to walk out with yet' : ' has the kills, but no one to walk out with yet';
       } else if (kind === 'no-trail') {
         core = ' still has no trail to follow';
       } else if (kind === 'no-ammo') {
@@ -2275,7 +2278,7 @@
         // HOLDSPEAK (sim-holdspeak-a, finding #2713): the hold speaks —
         // the reason is the commit's own action (kit / companion /
         // veteran), voiced once per (holder, day) by holdVoice.
-        try { holdVoice(this, vid, hx, hy, (c.winPlanAction === 'gear_hold' || c.winPlanAction === 'gear_up') ? 'kit' : (c.winPlanAction === 'veteran_guard' ? 'veteran' : 'companion')); } catch (e) {}
+        try { holdVoice(this, vid, hx, hy, (c.winPlanAction === 'gear_hold' || c.winPlanAction === 'gear_up') ? 'kit' : (c.winPlanAction === 'veteran_guard' ? 'veteran' : 'companion')); } catch (e) { console.warn('[villager-brain] holdVoice', e); }
 
         return 'hold';
       }

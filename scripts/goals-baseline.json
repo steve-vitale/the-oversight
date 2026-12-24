@@ -40,6 +40,8 @@
      "metrics": {
       "hungryShare": 0.064,
       "residentDaysGain": 0.116,
+      "residentDaysGainOld": 0.116,
+      "windowedPairs": 0,
       "lostSaved": 1,
       "aliveGain": 0.563
      }
@@ -49,12 +51,38 @@
      "metrics": {
       "hungryShare": 0.07,
       "residentDaysGain": 0.026,
+      "residentDaysGainOld": 0.026,
+      "windowedPairs": 0,
       "lostSaved": 0,
       "aliveGain": 0
      }
     }
    },
-   "met": false
+   "met": false,
+   "rescored": "2026-12-23 (Steve: \"Change scoring when justified like this.\"): re-measured by the new arithmetic (pairs over the same days; info per day played) on the same reference game (3766f83883 with the a5ba54c3b eval scripts and the old 2,000 kcal fed floor), rerun with residentsByDay; the old arithmetic on the rerun reproduces every stored figure. No reference run was won, so the new figures equal the old. beforeRescore is the entry as it stood. evidence/2026-12-23/goal-scoring/",
+   "beforeRescore": {
+    "met": false,
+    "perPolicy": {
+     "capable": {
+      "met": true,
+      "metrics": {
+       "hungryShare": 0.064,
+       "residentDaysGain": 0.116,
+       "lostSaved": 1,
+       "aliveGain": 0.563
+      }
+     },
+     "playloop": {
+      "met": false,
+      "metrics": {
+       "hungryShare": 0.07,
+       "residentDaysGain": 0.026,
+       "lostSaved": 0,
+       "aliveGain": 0
+      }
+     }
+    }
+   }
   },
   {
    "id": "food-solution-power",
@@ -63,23 +91,49 @@
    "ledger": "C14",
    "perPolicy": {
     "capable": {
-     "met": false,
+     "met": true,
      "metrics": {
-      "spearman": 0.279,
+      "spearman": 0.426,
+      "spearmanOld": 0.279,
       "meanIntakePerResidentDay": 174.254,
-      "meanPowerPerResident": 6.062
+      "meanPowerPerResident": 6.962,
+      "meanPowerPerResidentOld": 6.062
      }
     },
     "playloop": {
      "met": true,
      "metrics": {
-      "spearman": 0.545,
+      "spearman": 0.606,
+      "spearmanOld": 0.545,
       "meanIntakePerResidentDay": 66.201,
-      "meanPowerPerResident": 1.79
+      "meanPowerPerResident": 2.266,
+      "meanPowerPerResidentOld": 1.79
      }
     }
    },
-   "met": false
+   "met": true,
+   "rescored": "2026-12-23 (coordinator under Steve's \"Change scoring when justified like this.\"): re-measured with power over villagers present 30 days or more, on the same reference game (3766f83883 with the a5ba54c3b eval scripts), rerun; the old arithmetic on the rerun reproduces every stored figure (spearmanOld). beforeRescore is the entry as it stood. evidence/2026-12-23/goal-scoring/",
+   "beforeRescore": {
+    "met": false,
+    "perPolicy": {
+     "capable": {
+      "met": false,
+      "metrics": {
+       "spearman": 0.279,
+       "meanIntakePerResidentDay": 174.254,
+       "meanPowerPerResident": 6.062
+      }
+     },
+     "playloop": {
+      "met": true,
+      "metrics": {
+       "spearman": 0.545,
+       "meanIntakePerResidentDay": 66.201,
+       "meanPowerPerResident": 1.79
+      }
+     }
+    }
+   }
   },
   {
    "id": "skills-make-or-break",
@@ -91,6 +145,8 @@
      "met": true,
      "metrics": {
       "residentDaysLoss": 0.183,
+      "residentDaysLossOld": 0.183,
+      "windowedPairs": 0,
       "lostMore": 2,
       "aliveLoss": 1.313,
       "lostNone": 12,
@@ -101,6 +157,8 @@
      "met": true,
      "metrics": {
       "residentDaysLoss": 0.138,
+      "residentDaysLossOld": 0.138,
+      "windowedPairs": 0,
       "lostMore": 0,
       "aliveLoss": 0,
       "lostNone": 16,
@@ -108,7 +166,33 @@
      }
     }
    },
-   "met": true
+   "met": true,
+   "rescored": "2026-12-23 (Steve: \"Change scoring when justified like this.\"): re-measured by the new arithmetic (pairs over the same days; info per day played) on the same reference game (3766f83883 with the a5ba54c3b eval scripts and the old 2,000 kcal fed floor), rerun with residentsByDay; the old arithmetic on the rerun reproduces every stored figure. No reference run was won, so the new figures equal the old. beforeRescore is the entry as it stood. evidence/2026-12-23/goal-scoring/",
+   "beforeRescore": {
+    "met": true,
+    "perPolicy": {
+     "capable": {
+      "met": true,
+      "metrics": {
+       "residentDaysLoss": 0.183,
+       "lostMore": 2,
+       "aliveLoss": 1.313,
+       "lostNone": 12,
+       "lostCut": 14
+      }
+     },
+     "playloop": {
+      "met": true,
+      "metrics": {
+       "residentDaysLoss": 0.138,
+       "lostMore": 0,
+       "aliveLoss": 0,
+       "lostNone": 16,
+       "lostCut": 16
+      }
+     }
+    }
+   }
   },
   {
    "id": "abilities-make-or-break",
@@ -120,6 +204,8 @@
      "met": true,
      "metrics": {
       "residentDaysLoss": 0.042,
+      "residentDaysLossOld": 0.042,
+      "windowedPairs": 0,
       "lostMore": 3,
       "aliveLoss": 1.938,
       "lostNone": 12,
@@ -130,6 +216,8 @@
      "met": true,
      "metrics": {
       "residentDaysLoss": 0.112,
+      "residentDaysLossOld": 0.112,
+      "windowedPairs": 0,
       "lostMore": 0,
       "aliveLoss": 0,
       "lostNone": 16,
@@ -137,7 +225,33 @@
      }
     }
    },
-   "met": true
+   "met": true,
+   "rescored": "2026-12-23 (Steve: \"Change scoring when justified like this.\"): re-measured by the new arithmetic (pairs over the same days; info per day played) on the same reference game (3766f83883 with the a5ba54c3b eval scripts and the old 2,000 kcal fed floor), rerun with residentsByDay; the old arithmetic on the rerun reproduces every stored figure. No reference run was won, so the new figures equal the old. beforeRescore is the entry as it stood. evidence/2026-12-23/goal-scoring/",
+   "beforeRescore": {
+    "met": true,
+    "perPolicy": {
+     "capable": {
+      "met": true,
+      "metrics": {
+       "residentDaysLoss": 0.042,
+       "lostMore": 3,
+       "aliveLoss": 1.938,
+       "lostNone": 12,
+       "lostCut": 15
+      }
+     },
+     "playloop": {
+      "met": true,
+      "metrics": {
+       "residentDaysLoss": 0.112,
+       "lostMore": 0,
+       "aliveLoss": 0,
+       "lostNone": 16,
+       "lostCut": 16
+      }
+     }
+    }
+   }
   },
   {
    "id": "abilities-used",
@@ -377,12 +491,29 @@
      "met": true,
      "metrics": {
       "runShare": 1,
-      "heardPer10": 7.236,
-      "toldPer10": 12.59
+      "runShareOld": 1,
+      "heardPer10": 11.937,
+      "toldPer10": 20.315,
+      "heardPer10Old": 7.236,
+      "toldPer10Old": 12.59
      }
     }
    },
-   "met": true
+   "met": true,
+   "rescored": "2026-12-23 (Steve: \"Change scoring when justified like this.\"): re-measured by the new arithmetic (pairs over the same days; info per day played) on the same reference game (3766f83883 with the a5ba54c3b eval scripts and the old 2,000 kcal fed floor), rerun with residentsByDay; the old arithmetic on the rerun reproduces every stored figure. No reference run was won, so the new figures equal the old. beforeRescore is the entry as it stood. evidence/2026-12-23/goal-scoring/",
+   "beforeRescore": {
+    "met": true,
+    "perPolicy": {
+     "playloop": {
+      "met": true,
+      "metrics": {
+       "runShare": 1,
+       "heardPer10": 7.236,
+       "toldPer10": 12.59
+      }
+     }
+    }
+   }
   },
   {
    "id": "run-length",

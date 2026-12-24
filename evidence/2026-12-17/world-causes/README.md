@@ -1,5 +1,7 @@
 # Neighbours' fates and arrivals from causes, not rolls (2026-12-17)
 
+Correction, 2026-12-24 (w5): "deaths in the run" (59.81 to 58.25) counts slain monsters, and says nothing about how many people died. It cannot be counted again: the probe saved only totals.
+
 w8, round 7. The lead's request, from w5's dice census
 (`evidence/2026-12-17/dice-census`), was: "convert these rolls in your lane ... Make
 each one a modelled cause, with no new dice". Steve, 2026-12-17: "ver few

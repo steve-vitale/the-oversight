@@ -1,0 +1,11 @@
+== node test on base 724e62d479
+  FAIL bitter manioc is not finished food
+  FAIL Into the pantry names what it puts away (the nettle, not the manioc) — {"verb":"putaway","idx":-1,"label":"Into the pantry","detail":"2 finished"}
+  FAIL the manioc is the counter's item, with the first step of its detox — []
+  FAIL putting away keeps the manioc on the counter — []
+TypeError: Cannot read properties of null (reading 'idx')
+== browser scene on base
+FAIL h-pantry-names: "Into the pantry" names what it puts away, not the manioc — "Into the pantry2 finished"
+FAIL h-pantry-names: the manioc offers the first step of its detox — []
+FAIL h-pantry-names: the scene ran — "missing button Grate and ferment it"
+screen-truth-check: 2 passed, 3 failed
