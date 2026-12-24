@@ -20733,6 +20733,19 @@
      "cmd": "scripts/godpath/test-beam-death.js"
     }
    ]
+  },
+  {
+   "id": "rival-seat-names-the-table",
+   "area": "social",
+   "why": "News of a rival's seat names the Table before Haven has heard of one; scripts/godpath/test-rivals.js must see it.",
+   "file": "src/js/rivals.js",
+   "find": "this.sayHavenNews(set ? ",
+   "replace": "this.sayHavenNews(true ? ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
+    }
+   ]
   }
  ]
 }
