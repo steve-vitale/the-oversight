@@ -7529,10 +7529,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // PAID BY CAUSE (w5 2026-12-24): an asked forager, or the lead who runs
         // the foraging, goes out as they do on a trip of their own: the ground
         // they know, one patch worked, and what it holds for this person in
-        // this season (foodStore.js dutyForage, the own trip's own rules). The
+        // this season (foodStore.js dutyFood, the own trip's own rules). The
         // old pay was a 300-600 kcal draw a part whatever the ground, and it
         // stripped two to four patches each part. No draw here.
-        const trip = this.dutyForage(vid);
+        const trip = this.dutyFood(vid, 'gather');
         if (!trip) return; // the daylight is worked: home by night, as on their own trips
         const BAForage = S.buildarounds;
         if (BAForage) BAForage.onForage(this, true, vid);
@@ -7820,42 +7820,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.bumpTrust(vid, 1, 'worked the garden');
         }
       } else if (a.task === 'fish') {
-        // FISH DUTY (bal-survival 2026-10-10): the second food leg. A villager
-        // works the nearest water with real fish stock — species-honest kcal
-        // (creek_chub 200, bluegill 150), the ecology pays per fish (wildlife
-        // decrement, like the player's line and the gill nets). A fished-out
-        // creek says so honestly; the stock regrows at the ecology's pace.
-        const FISH_IDS = this.regionFish();
-        let best = null;
-        for (let fy = 0; fy < 9; fy++) for (let fx = 0; fx < 9; fx++) {
-          const ft = this.tileAt(fx, fy);
-          if (!ft || (ft.type !== 'creek' && ft.type !== 'pond' && ft.type !== 'wetland')) continue;
-          const wl = ft.wildlife || this.backfillWildlife(ft, fx, fy, ft.type === 'pond' ? 'creek' : ft.type);
-          if (!Object.keys(wl).some(id => (wl[id] || 0) > 0 && (FISH_IDS.includes(id) || ((this.data.animals || []).find(q => q.id === id) || {}).waterAffinity === 'in'))) continue;
-          const fd = Math.abs(fx - 4) + Math.abs(fy - 4);
-          if (!best || fd < best.d) best = { t: ft, wl, d: fd, x: fx, y: fy };
-        }
-        if (!best) {
+        // FISH DUTY (bal-survival 2026-10-10): the second food leg, from the
+        // region's own fish and off the water's stock. ONE DAY'S FISHING FOR
+        // ONE DAY ASKED (the lead 2026-12-24): a whole day's catch was taken
+        // every part, and a full gathering trip walked after it. It is now
+        // their own fishing trip's pay, a part at a time (foodStore.js dutyFood).
+        if ((((this.state.village.dutyTrip || {})[vid] || {}).day) !== this.state.scholar.day && !this.fishWaterNear()) {
           this.say(`🎣 ${first} walked the banks — the water's fished out. Nothing to catch. It'll come back if it rests.`);
         } else {
-          // FISH BY CAUSE (w14 broken-build finding 1, 2026-12-17): the day's
-          // catch is what this water holds, what this person can land and
-          // carry, and it comes off the stock (foodStore.js takeGameNear, the
-          // same rules as a fishing trip). The old pick was uniform across the
-          // region's fish: a 30,000 kcal pirarucu as likely as a piranha. The
-          // one draw moves the count of fish by less than one.
-          const FC = (this.workFoodCfg ? this.workFoodCfg().fish : null) || {};
-          let fParts = Number(FC.dutyParts) || 3;
+          const trip = this.dutyFood(vid, 'fish');
+          if (!trip) return; // the daylight is worked: home by night
           // WATER BREATHING (2026-12-16): a holder dives once a day here; the
           // dive costs the time of one fish (godpath.js villagerDive).
-          try { const GPd = (globalThis.Scattering || {}).Godpath; if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) fParts = Math.max(0, fParts - 1 / (Number(FC.takesPerPart) || 1.5)); }
-          catch (eD) { console.warn('[godpath] villager dive', eD); }
-          const fx0 = best.x, fy0 = best.y;
-          const got = this.takeGameNear(vid, fx0, fy0, 'fish', fParts, Math.random(), eff);
-          const fkcal = got.kcal, fn = got.takes;
-          if (fkcal > 0) this.stockPantry(fkcal, 'Fish catch', { foodKind: 'meat' });
+          let share = 1;
+          try {
+            const GPd = (globalThis.Scattering || {}).Godpath, wt = trip.at ? this.tileAt(trip.at.x, trip.at.y) : null;
+            if (GPd && GPd.villagerDive && wt && GPd.villagerDive(this, vid, wt.type)) share = Math.max(0, 1 - 1 / (Number(((this.workFoodCfg() || {}).fish || {}).takesPerPart) || 1.5));
+          } catch (eD) { console.warn('[godpath] villager dive', eD); }
+          const fkcal = Math.round(trip.kcal * share), fish = trip.kind === 'fish';
+          if (fkcal > 0) {
+            if (fish) this.stockPantry(fkcal, 'Fish catch', { foodKind: 'meat' });
+            else this.stockPantry(fkcal, 'Foraged food', { harvestShares: this.harvestOrigin(vid), foodKind: 'plant' });
+          }
           try { if (fkcal > 0 && this.noteFoodBrought) this.noteFoodBrought(vid, fkcal); } catch (eB) { console.warn('[workFood] brought fish', eB); }
-          this.say(fn > 0 ? `🎣 ${first} worked the water — ${got.what}, +${fkcal} kcal to the pantry.` : `🎣 ${first} worked the water all day and landed nothing they could bring home.`);
+          const names = trip.what ? trip.what.replace(/\b\d+ /g, '') : 'fish';
+          this.say(!fkcal ? `🎣 ${first} worked the water and landed nothing they could bring home.`
+            : fish ? `🎣 ${first} works the water — ${names}, +${fkcal} kcal to the pantry.`
+              : `🎣 ${first} landed nothing and gathered along the bank: +${fkcal} kcal to the pantry.`);
           // (the fishing deed is credited by takeGameNear when a fish is landed)
           this.bumpTrust(vid, 1, 'worked the creek for fish');
         }

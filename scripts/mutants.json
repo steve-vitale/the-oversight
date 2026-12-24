@@ -2357,8 +2357,8 @@
    "area": "abilities",
    "why": "the fish duty never lets a Water Breathing holder dive (no villager path, as before 2026-12-16)",
    "file": "src/js/game.js",
-   "find": "if (GPd && GPd.villagerDive && GPd.villagerDive(this, vid, best.t.type)) fParts = Math.max(0, fParts - 1 / (Number(FC.takesPerPart) || 1.5));",
-   "replace": "if (false) fParts = Math.max(0, fParts - 1 / (Number(FC.takesPerPart) || 1.5));",
+   "find": "if (GPd && GPd.villagerDive && wt && GPd.villagerDive(this, vid, wt.type)) share =",
+   "replace": "if (false) share =",
    "checks": [
     {
      "cmd": "scripts/test-villager-leech-dive.js"
@@ -8547,7 +8547,7 @@
    "area": "food",
    "why": "gathering never takes from the ground",
    "file": "src/js/foodStore.js",
-   "find": "try { if (this.stripGround && !(away && away.patchTaken)) this.stripGround(t, 1); } catch (e) { warn('trip strip', e); }",
+   "find": "try { if (this.stripGround) this.stripGround(t, 1); } catch (e) { warn('trip strip', e); }",
    "replace": "",
    "checks": [
     {
@@ -22968,7 +22968,7 @@
    "area": "food",
    "why": "Asked foraging is paid by the ground, the person and the season, as their own trip is, never by a draw (lead 2026-12-24).",
    "file": "src/js/game.js",
-   "find": "const trip = this.dutyForage(vid);",
+   "find": "const trip = this.dutyFood(vid, 'gather');",
    "replace": "const trip = { kcal: R(300, 600) * eff };",
    "checks": [
     {
@@ -22994,7 +22994,7 @@
    "area": "food",
    "why": "The day asked is one trip to one patch: it is worked out once, not each part.",
    "file": "src/js/foodStore.js",
-   "find": "if (!d || d.day !== day) {",
+   "find": "if (!d || d.day !== day || d.role !== role) {",
    "replace": "if (true) {",
    "checks": [
     {
@@ -23007,8 +23007,8 @@
    "area": "food",
    "why": "A split commons deal keeps an asked crew off the neighbour's ground.",
    "file": "src/js/foodStore.js",
-   "find": "at = at && !theirs(at.tx, at.ty) ?",
-   "replace": "at = at ?",
+   "find": "if (spot && !theirs(spot.tx, spot.ty)) return",
+   "replace": "if (spot) return",
    "checks": [
     {
      "cmd": "scripts/test-asked-forage.js"
@@ -23020,8 +23020,8 @@
    "area": "food",
    "why": "A morning worked for an ask and the trip walked after it are one day of three parts, not four.",
    "file": "src/js/villager-objectives.js",
-   "find": "if (_dt && _dt.day === s.day) {",
-   "replace": "if (false) {",
+   "find": "if (_dt) { _day = Math.max(1, Math.min(_day, _dt.left)); _dt.left = 0; }",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/test-asked-forage.js"
@@ -23044,13 +23044,52 @@
   {
    "id": "asked-forage-wears-two-patches",
    "area": "food",
-   "why": "A morning worked for an ask and the trip after it wear one patch of ground, as one own trip does.",
-   "file": "src/js/foodStore.js",
-   "find": "if (this.stripGround && !(away && away.patchTaken)) this.stripGround(t, 1);",
-   "replace": "if (this.stripGround) this.stripGround(t, 1);",
+   "why": "The trip after a morning worked for an ask brings the rest of that day home; it is not worked and paid again, on a second patch.",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (_rest) v.away[vid].rest = _rest;",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-day-catch-every-part",
+   "area": "food",
+   "why": "A day asked to fish is one day's catch over its three parts, not a day's catch each part.",
+   "file": "src/js/game.js",
+   "find": "const trip = this.dutyFood(vid, 'fish');",
+   "replace": "const trip = this.dutyFood(vid, 'fish'); if (trip) trip.kcal *= 3;",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-day-fisher-gathers",
+   "area": "food",
+   "why": "Asked to fish, the trip after the morning is to the water, not a day of gathering.",
+   "file": "src/js/villager-brain.js",
+   "find": "if (water) { o.foodRole = 'fish';",
+   "replace": "if (water) { o.foodRole = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-day-fished-out-unsaid",
+   "area": "food",
+   "why": "Yesterday's day at the water does not hide that it is fished out today.",
+   "file": "src/js/game.js",
+   "find": "if ((((this.state.village.dutyTrip || {})[vid] || {}).day) !== this.state.scholar.day && !this.fishWaterNear()) {",
+   "replace": "if (!(this.state.village.dutyTrip || {})[vid] && !this.fishWaterNear()) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
     }
    ]
   }

@@ -30,9 +30,9 @@ const K=require('./lib'),T=K.reporter('cornucopia-wired');
  fresh();gather();BA.onDayTick(G);T.ok('dawn breaks the plant chain',BA.forageMult(G)===1);
  gather();G.startCombat('hushwolf');T.ok('a combat interruption breaks the plant chain',BA.forageMult(G)===1);G.tbfight=null;
  // Real duty: record its existing ecology result rather than replace it.
- fresh(false);v.npcAbilities[npc]=['cornucopia'];const duty=G.dutyForage;let trip;
- G.dutyForage=function(...args){trip=duty.apply(this,args);return trip;};
- try{fixed(()=>G.resolveOneAssignment(npc,{task:'forage'}));}finally{G.dutyForage=duty;}
+ fresh(false);v.npcAbilities[npc]=['cornucopia'];const duty=G.dutyFood;let trip;
+ G.dutyFood=function(...args){trip=duty.apply(this,args);return trip;};
+ try{fixed(()=>G.resolveOneAssignment(npc,{task:'forage'}));}finally{G.dutyFood=duty;}
  const raw=trip?trip.kcal:0;
  T.ok('NPC duty generates the same15percent actual pantry bonus',raw>0&&G.pantryKcal()===Math.round(raw*1.15)&&BA.forageMult(G,npc)===1.15,JSON.stringify({pantry:G.pantryKcal(),raw}));
  T.ok('NPC duty bonus retains its own harvest source',v.pantry.every(i=>i.harvestShares?.[npc]===1));

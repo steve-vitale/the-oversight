@@ -2106,6 +2106,7 @@
         };
         if (dutyTask === 'forage') {
           faceOutdoor('forage', 3);
+          if (c.kind === 'ASSIGN') o.foodRole = 'gather'; // not the hunt or the water they had picked for themselves
         } else if (dutyTask === 'water') {
           faceOutdoor('water', 2);
         } else if (dutyTask === 'cook') {
@@ -2126,9 +2127,15 @@
           faceHaven('watch');
         } else if (dutyTask === 'scout' || dutyTask === 'patrol') {
           faceOutdoor('explore', 3, 'EXPLORE');
-        } else if (c.kind === 'ASSIGN' && (dutyTask === 'wood' || dutyTask === 'stone' ||
-                   dutyTask === 'deadfall' || dutyTask === 'fish')) {
+        } else if (c.kind === 'ASSIGN' && (dutyTask === 'wood' || dutyTask === 'stone' || dutyTask === 'deadfall')) {
           faceOutdoor('forage', 3);
+        } else if (c.kind === 'ASSIGN' && dutyTask === 'fish') {
+          faceOutdoor('forage', 3);
+          // Asked to fish they go to the water; with the water fished out the
+          // day is free and they gather instead.
+          var water = this.workFoodOn && this.workFoodOn() && this.fishWaterNear() ? this.foodGround(vid, 'fish', hx, hy) : null;
+          if (water) { o.foodRole = 'fish'; o.tx = water.x; o.ty = water.y; o.tightness = Math.max(Math.abs(water.x - hx), Math.abs(water.y - hy)); o.where = 'the water with fish in it'; }
+          else o.foodRole = null;
         } else {
           // Unknown dutyTask: keep materialize; commitment still records kind.
           return o;

@@ -153,9 +153,13 @@ const ok = (name, cond, extra) => { if (cond) { pass++; console.log('ok - ' + na
     for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && (t.type === 'creek' || t.type === 'pond' || t.type === 'wetland')) t.wildlife = {}; }
     ft.wildlife = { pirarucu: 2, piranha: 10 };
     v.pantry = []; const pf0 = pk();
-    G.resolveOneAssignment(a, { task: 'fish' });
-    const dutyKcal = pk() - pf0;
-    ok('fish duty takes what the water holds and the hand can land', dutyKcal > 0 && dutyKcal % 250 === 0 && ft.wildlife.pirarucu === 2 && ft.wildlife.piranha === 10 - dutyKcal / 250, JSON.stringify({ dutyKcal, wl: ft.wildlife }));
+    // one day's catch, brought home over the day's three parts
+    const part0 = G.dayPart; v.dutyTrip = {}; v.workedToday = {}; v.away = {};
+    for (G.dayPart = 0; G.dayPart < 3; G.dayPart++) G.resolveOneAssignment(a, { task: 'fish' });
+    G.dayPart = part0;
+    const dutyKcal = 250 * Math.round((pk() - pf0) / 250);
+    ok('the parts add up to whole fish', Math.abs(pk() - pf0 - dutyKcal) <= 2, String(pk() - pf0));
+    ok('fish duty takes what the water holds and the hand can land', dutyKcal > 0 && ft.wildlife.pirarucu === 2 && ft.wildlife.piranha === 10 - dutyKcal / 250, JSON.stringify({ dutyKcal, wl: ft.wildlife }));
   } else ok('a fisher takes the fish in that water (no water on this map: skipped)', true);
 
   // 4. Who leans to what.

@@ -3,11 +3,11 @@
 // 300-600 kcal a part whatever the ground, worked the night too, and stripped
 // two to four patches each part. Someone asked to forage, or running the
 // foraging, is now paid as for a trip of their own to the same ground:
-// foodStore.js dutyForage, through foodTripHaul, the own trip's own pay.
+// foodStore.js dutyFood, through foodTripHaul, the own trip's own pay.
 // Prepared scene (labelled): a new run, day 10, one healthy resident; each
 // case starts from the same copied state and map. Parts are driven through
 // resolveOneAssignment, own trips through npcNodeTravel's return.
-// Failing control: the old draw put back in place of dutyForage must break
+// Failing control: the old draw put back in place of dutyFood must break
 // the checks that say the pay has causes and matches the own trip.
 const K = require('./godpath/lib'), T = K.reporter('asked foraging');
 (async () => {
@@ -23,16 +23,16 @@ const K = require('./godpath/lib'), T = K.reporter('asked foraging');
   const rnd = Math.random;
   const withRoll = (r, f) => { Math.random = () => r; try { return f(); } finally { Math.random = rnd; } };
   const brought = () => G.foodBroughtToday(R);
-  const duty0 = G.dutyForage;
+  const duty0 = G.dutyFood;
 
   // A day of duty: the part turns given, the kcal each part brought.
-  const work = (parts, roll) => withRoll(roll == null ? 0.5 : roll, () => parts.map(p => {
+  const work = (parts, roll, task) => withRoll(roll == null ? 0.5 : roll, () => parts.map(p => {
     G.dayPart = p; const b = brought();
-    G.resolveOneAssignment(R, { task: 'forage' });
+    G.resolveOneAssignment(R, { task: task || 'forage' });
     return Math.round(brought() - b);
   }));
   const sum = a => a.reduce((x, y) => x + y, 0);
-  const ground = () => { const d = (G.state.village.dutyTrip || {})[R]; return d && d.at; };
+  const ground = () => { const d = (G.state.village.dutyTrip || {})[R]; return d && d.got && d.got.at; };
   // The person's own trip to (x, y), out at dawn and home by night.
   const own = (x, y) => withRoll(0.5, () => {
     G.state.village.away[R] = { nx: x, ny: y, purpose: 'forage', sinceDay: 10, sincePart: 0, duration: 3 };
@@ -59,9 +59,9 @@ const K = require('./godpath/lib'), T = K.reporter('asked foraging');
   T.ok('one patch worked in the day', now.took === 1, String(now.took));
 
   // Failing control: the old draw, every part, night included.
-  G.dutyForage = function () { return { kcal: 300 + Math.floor(Math.random() * 301), bare: false, stripped: false, at: null }; };
+  G.dutyFood = function () { return { kcal: 300 + Math.floor(Math.random() * 301), bare: false, stripped: false, at: null }; };
   const old = look();
-  G.dutyForage = duty0;
+  G.dutyFood = duty0;
   T.ok('failing control: the old draw follows the dice and works the night', !noDraw(old) && !matches(old) && old.day[3] > 0, JSON.stringify(old));
 
   // The causes. Each case changes one thing from the same start.
@@ -93,16 +93,20 @@ const K = require('./godpath/lib'), T = K.reporter('asked foraging');
     G.objDepart(R, o); return o.partsLeft; };
   const free = tripLeft(false), after = tripLeft(true);
   T.ok('a trip begun after a morning\'s duty is the rest of that day', free === 3 && after === 2 && G.state.village.dutyTrip[R].left === 0, `${free} then ${after}`);
-  // One patch a day, however the day is split between the ask and the trip.
+  // The morning and the trip after it are one day: together they bring what a
+  // day at the work brings, and wear one patch.
+  const split = (task, role, taken) => {
+    reset(); const s1 = taken();
+    const b = brought(); const morning = work([0], 0.5, task)[0];
+    G.dayPart = 0; G.objDepart(R, { purpose: 'forage', foodRole: role, tx: 0, ty: 0, partsLeft: 3 });
+    const aw = G.state.village.away[R], where = { x: aw.nx, y: aw.ny }, g = G.state.village.dutyTrip[R].ground;
+    G.dayPart = 2; withRoll(0.5, () => G.npcNodeTravel());
+    return { morning, all: Math.round(brought() - b), took: s1 - taken(), same: !!g && where.x === g.x && where.y === g.y };
+  };
   {
-    reset(); const s1 = stockSum(); work([0]);
-    G.objDepart(R, { purpose: 'forage', foodRole: 'gather', tx: ground().x, ty: ground().y, partsLeft: 3 });
-    const aw = G.state.village.away[R]; G.foodTripHaul(R, aw, 2, 0.5);
-    const took = s1 - stockSum();
-    reset(); const s2 = stockSum();
-    G.objDepart(R, { purpose: 'forage', foodRole: 'gather', tx: now.at.x, ty: now.at.y, partsLeft: 3 });
-    G.foodTripHaul(R, G.state.village.away[R], 3, 0.5);
-    T.ok('the ask and the trip after it wear one patch, as an own trip does', took === 1 && s2 - stockSum() === 1, `${took} and ${s2 - stockSum()}`);
+    const o = split('forage', 'gather', stockSum);
+    T.ok('a morning\'s foraging and the trip after it are one day\'s pay', o.morning > 0 && Math.abs(o.all - base) <= 3, JSON.stringify({ o, base }));
+    T.ok('on one patch of ground', o.took === 1 && o.same, JSON.stringify(o));
   }
   reset(); G.state.village.workedToday[R] = { day: 10, task: 'forage' };
   T.ok('home at night from their own foraging: nothing more is paid', sum(work([3])) === 0);
