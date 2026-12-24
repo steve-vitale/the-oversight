@@ -27,11 +27,14 @@ function askers() {
 }
 
 (async () => {
+  const told = [], warn = console.warn; console.warn = (...a) => { told.push(a.join(' ')); };
   const G = await K.load({ seed }), found = askers(), auto = Object.keys(G).filter(n => G[n] && G[n].__whole).length;
   // The harness puts its own counters round a few (startCombat, sleep); round them again.
   G.wholeActions();
   const held = [...found].filter(([n]) => typeof G[n] === 'function' && !['tbHeld', 'tbBeginTurn', 'tbHostileTurn'].includes(n));
   const loose = held.filter(([n]) => !G[n].__whole);
+  console.warn = warn;
+  T.ok('setting them reads nothing that has not loaded', !told.some(t => /not loaded/.test(t)), told.slice(0, 2).join(' | '));
   T.ok('the scan finds them', held.length > 120, held.length);
   T.ok('everything of yours that can open a fight or spend your turn finishes first (add a missing one to ALSO in wholeAction.js)', !loose.length, JSON.stringify(loose));
   T.ok('they are set as the game loads', auto > 120, auto);
