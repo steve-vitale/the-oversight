@@ -20121,6 +20121,32 @@
      "cmd": "scripts/godpath/test-join-food-words.js"
     }
    ]
+  },
+  {
+   "id": "join-log-touches-game",
+   "area": "instruments",
+   "why": "The join log is observation only: a log write that draws a random number changes the game. It must be seen by test-join-log.js (the same seed with the log on and off).",
+   "file": "src/js/membership.js",
+   "find": "e = { key: app.logKey, id: app.id || null };",
+   "replace": "e = { key: app.logKey, id: app.id || null }; Math.random();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-log.js"
+    }
+   ]
+  },
+  {
+   "id": "join-log-misses-refusal",
+   "area": "instruments",
+   "why": "Each refusal of a request to join is logged with its day. A missing answer must be seen by test-join-log.js.",
+   "file": "src/js/membership.js",
+   "find": "this.joinLogNote(app, { answer: 'refuse', answerDay: (this.state.scholar || {}).day || 0 });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-log.js"
+    }
+   ]
   }
  ]
 }

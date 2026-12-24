@@ -18,6 +18,7 @@
 //   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
 //   - villageTroubleFor(ov, p) -> {kind, ...facts} | null: the trouble at home this person feels today: Haven-made disorder and a monster or raid crisis touch everyone; a succession's losers, the bereaved and those who walked out in a split feel their village's own crisis, the winners and bystanders do not; for roads.json plunder.disarrayDays from its start (w10 2026-12-24)
 //   - villageKnowsHavenByContact(ovId) -> true only when the village met Haven at its fire or swore a bond (lore visit/link), never by hearsay or broadcast
+//   - joinLogNote(app, fields), joinLogRequest(app, via): state.joinLog, one entry per request to join, for the probes only (never read by game code): day, via, arch, cause, trouble, village, stores kcal and nights, pantry days shown, the card's food words, hard season, then answer, answerDay, arriveDay, arriveFailed, rosterId, leftDay, leftHow (w10 2026-12-24, names agreed with w14)
 //   - tallySource(kind, src, n) -> counts what Haven gained by which road: state.sourceTally.join / .tribute (kcal)
 //   - debateIntake(app)
 //   - rejoinMembership()
@@ -415,6 +416,7 @@
         var app = this.genApplicant(pick1);
         if (!app) return;
         m.applications.push(app);
+        this.joinLogRequest(app, 'applicant');
         this.say(`📨 Word came: ${app.name} ${app.fromVillageName ? 'of ' + app.fromVillageName + ' ' : ''}wants to join Haven. "${app.reason}" — they haven't set foot here. The village will judge.`);
         try { if (this.journalNote) this.journalNote('village', 'application', app.name + ' applied remotely.'); } catch (e) {}
       } catch (e) {}
@@ -579,6 +581,50 @@
       return null;
     },
 
+    // joinLogNote(app, fields): the probes' record of one request to join
+    // (state.joinLog). Observation only: game code never reads it, it draws
+    // no random number and it changes nothing a request decides. The entry
+    // is found by app.logKey (set on its first note), so a person who asks
+    // again gets a new entry.
+    joinLogNote(app, fields) {
+      try {
+        if (!app) return null;
+        var st = this.state, L = st.joinLog || (st.joinLog = []);
+        var e = null;
+        if (app.logKey) for (var i = L.length - 1; i >= 0; i--) if (L[i].key === app.logKey) { e = L[i]; break; }
+        if (!e) {
+          app.logKey = String(app.id || 'join') + '@' + ((st.scholar || {}).day || 0) + '#' + L.length;
+          e = { key: app.logKey, id: app.id || null };
+          L.push(e);
+        }
+        for (var k in fields) if (Object.prototype.hasOwnProperty.call(fields, k)) e[k] = fields[k];
+        return e;
+      } catch (err) { console.warn('[membership] join log', err && err.message); return null; }
+    },
+    // joinLogRequest(app, via): the entry as the request is made: who, why,
+    // from where, and what the stores and the card said about feeding them.
+    joinLogRequest(app, via) {
+      try {
+        if (!app) return null;
+        var day = (this.state.scholar || {}).day || 0;
+        var ov = app.fromVillage ? ((this.state.otherVillages || []).find(function (o) { return o && o.id === app.fromVillage; }) || null) : null;
+        var trouble = null;
+        if (app.cause === 'trouble' && ov) {
+          var face = (ov.roster || []).find(function (q) { return q && q.id === app.faceId; }) || null;
+          var t = this.villageTroubleFor(ov, face); trouble = t ? t.kind : null;
+        }
+        var fs = this.foodSupports(1);
+        var shown = null;
+        try { shown = this.pantryDaysEstimate ? this.pantryDaysEstimate() : null; } catch (e1) { console.warn('[membership] join log days', e1 && e1.message); }
+        return this.joinLogNote(app, {
+          day: day, via: via || app.via || (app.road ? 'road' : 'applicant'), arch: app.arch || null,
+          cause: app.cause || null, trouble: trouble,
+          village: app.fromVillage || null, villageName: app.fromVillageName || null,
+          storesKcal: fs.stores, storesNights: fs.storeNights, pantryDaysShown: shown,
+          foodWords: this.applicationFoodWords(fs), hardSeason: !!fs.hardSeason,
+        });
+      } catch (err) { console.warn('[membership] join log request', err && err.message); return null; }
+    },
     // tallySource(kind, src, n): what Haven gained and by which road, a plain
     // count the sims read: state.sourceTally.join[src] people,
     // state.sourceTally.tribute[src] kcal.
@@ -771,6 +817,7 @@
       app.status = 'accepted';
       app.arriveDay = (this.state.scholar.day || 0) + 2 + Math.floor(R() * 3);
       m.arrivals.push(app);
+      this.joinLogNote(app, { answer: 'accept', answerDay: (this.state.scholar || {}).day || 0 });
       m.intakesThisWeek = weekIntakes + 1;
       this.say(`Accepted. ${app.name} is walking. They'll reach Haven in a few days — membership starts when they arrive, but the village already counts them.`);
       try { if (this.journalNote) this.journalNote('village', 'application', 'Accepted ' + app.name + '. Arrives ~day ' + app.arriveDay + '.'); } catch (e) {}
@@ -790,6 +837,7 @@
         if (app.fromVillage) m.turnedAway['v:' + app.fromVillage] = { asks: asks, day: day };
       } catch (e) { console.warn('[membership] turned away', e && e.message); }
       m.applications.splice(idx, 1);
+      this.joinLogNote(app, { answer: 'refuse', answerDay: (this.state.scholar || {}).day || 0 });
       this.say(`You turn ${app.name} away. The road takes them. Word travels about that, too.`);
       try {
         this.seedGossip('refused_' + app.id, { generous: -4 }, (this.npcIds ? this.npcIds().slice(0, 3) : []));
@@ -848,6 +896,8 @@
           var app = m.arrivals[i];
           if ((app.arriveDay || 0) > day) continue;
           m.arrivals.splice(i, 1);
+          // A wayfarer taken in at the gate asks and is answered at once (w14).
+          if (app.via && !app.logKey) { this.joinLogRequest(app, app.via); this.joinLogNote(app, { answer: 'accept', answerDay: app.day != null ? app.day : day }); }
           v.roster = v.roster || [];
           // ensure a character record exists
           var nid = app.charId || app.id;
@@ -860,6 +910,7 @@
           var _deadArrival = false;
           try { _deadArrival = this.deadMarked ? !!this.deadMarked(nid) : false; } catch (e2) {}
           if (_deadArrival) {
+            this.joinLogNote(app, { arriveFailed: 'dead' });
             this.say(`Word came too late: ${app.name} never made it — they're already gone.`);
             try { if (this.journalNote) this.journalNote('village', 'arrival-refused', app.name + ' never arrived — already gone.'); } catch (e2) {}
             continue;
@@ -869,17 +920,20 @@
           // come, whether it likes it or not. Only an emptied world sends no one.
           var mig = this.takeMigrant(app.fromVillage, app.name, { road: !!app.road, faceId: app.faceId || null });
           if (!mig.ok && mig.reason === 'gone') {
+            this.joinLogNote(app, { arriveFailed: 'gone' });
             this.say(`Word came back from ${app.fromVillageName || 'their village'}: ${app.name} isn't coming. They are not there to leave any more.`);
             try { if (this.journalNote) this.journalNote('village', 'arrival-refused', app.name + ' never came: gone from ' + (app.fromVillageName || 'their village') + '.'); } catch (e2) { console.warn('[membership] journal', e2 && e2.message); }
             continue;
           }
           if (!mig.ok) {
+            this.joinLogNote(app, { arriveFailed: 'none-left' });
             this.say(app.road ? `${app.name} never comes. Whoever was on that road settled somewhere else.` : `Word came back: ${app.name} isn't coming. There is no one left out there to come.`);
             try { if (this.journalNote) this.journalNote('village', 'arrival-refused', app.name + ' never came: no village has anyone left.'); } catch (e2) { console.warn('[membership] journal', e2 && e2.message); }
             continue;
           }
           if (!mig.road) { app.fromVillage = mig.id; app.fromVillageName = mig.name; }
           v.roster.push(nid);
+          if (app.logKey) this.joinLogNote(app, { arriveDay: day, rosterId: nid });
           this.tallySource('join', app.via ? app.via + (app.arch ? ':' + app.arch : '') : app.road ? 'road' : 'applicant:' + (app.cause || 'unsaid'));
           // Who they left: their village remembers where they went (a
           // partner may follow), and Haven where they came from.
