@@ -68,3 +68,31 @@ items: playloop's famine losses (1 -> 4 on the 16) and plots against the bearer
 Fixed-game seeds, not to be run before the hunting fix is in the base:
 80201-80264 normal against stripped; pairings on against off, 80301-80316 to
 screen, then 80401-80464.
+
+## Two mistakes found before the new side was run
+
+**The resting rule read the wrong moment.** The first form asked at dawn whether
+the bearer was starving. A night burns about 1,900 kcal, so a body that ate well
+all day also wakes near empty. Bedtime was measured on three replays:
+
+| run (cautious) | nights fed to 90% of need or more | nights under 60% | dawns judged starving | of those, fed the night before |
+|---|---|---|---|---|
+| 80013 | 87 | 1 | 70 | 69 |
+| 80015 | 48 | 36 | 42 | 27 |
+| 80007 | 78 | 10 | 28 | 27 |
+
+An earlier note of mine said the bearer in 80013 lived a month near starvation.
+That was wrong, from the same dawn reading: they slept fed.
+
+The rule now asks at bedtime, before the night's burn, whether the day's food
+came to under 60% of the need. That is the line Haven's people already go hungry
+by (`wentHungry`, agent/w5-gift 053f20b311), and it is asked of villagers and the
+bearer alike. "Eat first" stays at 500 kcal: it asks whether there is fuel in the
+belly for a power pressed now, not how the day went.
+
+**The new-side holdouts on the old rule were thrown away unopened.** When they
+were stopped, four had finished (cautious bot, 80101-80104). Nobody read them, and
+they were deleted. The old side does not contain the rule and stands. The merge
+rule and the two watch items are unchanged. Plots are also counted by distinct
+person and grievance, because one unresolved grievance can re-form every few days
+(an older fault, passed on).

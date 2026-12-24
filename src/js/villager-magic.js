@@ -8,8 +8,7 @@
 //   - magicFight(who, {foes, allies, first}) -> {strike, taken}: what their pairings do to a blow given and a blow taken; magicFights(who) says whether any do; magicFightTold puts it on record
 //   - magicPrice(who) -> kcal a day that person's magic eats (abilities.json metabolic.daily, every held ability, one rule)
 //   - magicResting(who) -> true on a day someone lets a gift lie because there is too little food: it costs nothing and does nothing (a gift that brings food in is kept up)
-//   - giftOwed() -> kcal a day the player's gifts that find no food ask for
-//   - settleGifts(dawn) -> after the dawn meal: the player's body pays that price, or it is starving and those gifts lie still until it has eaten (settleGifts() after a meal and each part of the day), and the line that says so
+//   - settleGifts(who, ate, need) -> when the day's eating is done: whether they went hungry and their paid gifts that find no food lie still, unpaid, until a day finds them fed; the player is told when it starts and ends
 //   - giftOn(id, who) -> they hold it and it is awake today (for gifts whose work is always on; a power pressed by choice asks hasAbility)
 //   - magicWork(who, role) -> {mult, gift}: what magic does to a day of gathering, hunting or fishing
 //   - magicWorkDone(who, role, kcal, magic) -> what it added, on record and now and then felt
@@ -22,13 +21,13 @@
 //   - magicHearth() -> {vid, mult}: the best fire-tender at Haven, and the part of the wood the hearth then burns
 // consumes:
 //   - Game.data.abilities, Game.data.synergies, Game.data.plants
-//   - scholar.giftRest, giftRestDay, giftRestSaid (written by settleGifts; giftRest read by metabolicDaily and engine/modifiers.js)
+//   - scholar.giftRest (written by settleGifts, read by metabolicDaily and engine/modifiers.js)
 //   - state.village.npcAbilities, npcSynergies, npcReserve, npcRest, water, away, party, roster, state.weather
-//   - _buildOwned, metabolicDaily, tallyCause, villagerAbilityEffect, skillFelt, cisternRoomL, havenFoodNeed, villageFoodTier, villagerBodyCanCast, vpOf
+//   - _buildOwned, metabolicDaily, tallyCause, villagerAbilityEffect, skillFelt, cisternRoomL, havenFoodNeed, wentHungry, vpOf
 // rules:
 //   - one_reader: every use asks magicTarget; no ability is named in this file (code: magicTarget)
 //   - fuel_is_real: a villager eats for their magic every day, as the player does (code: magicPrice, magicBody)
-//   - hungry_people_rest_a_gift: with under a day's food at Haven, or their own body starving, a villager's paid gifts that bring no food are off for the day, price and effect together; the player's by their own body alone (code: magicResting, held, settleGifts, giftOn, engine/modifiers.js giftRests)
+//   - hungry_people_rest_a_gift: a day on under 60% of what the body needs and a person's paid gifts that bring no food are off until a day finds them fed, price and effect together; villagers and the bearer by the same rule, asked when the day's eating is done (code: settleGifts, magicResting, held, giftOn, engine/modifiers.js giftRests)
 //   - no_dice: a chance on a card adds up in the cause tally (code: magicWork)
 //   - only_where_it_is: someone away from Haven changes nothing at Haven (code: atHome)
 (function () {
@@ -71,6 +70,9 @@
   // A gift that lies still on a hungry day: it has a price and finds no food.
   const rests = c => !!c && c.lane !== 'skill' && priceOf(c) > 0 && !feeds(c);
   if (S.modifiers) S.modifiers.giftRests = rests;
+  // One line for going hungry: game.js wentHungry (agent/w5-gift 053f20b311)
+  // where it is in; the same 60% until then. Drop the fallback once merged.
+  const hungry = (g, ate, need) => g.wentHungry ? g.wentHungry(ate, need) : ate < need * 0.6;
   const modsOn = (card, target) => (card.modifiers || []).filter(m => m && m.target === target && !m.condition);
   function atHome(g) {
     const v = (g.state && g.state.village) || {};
@@ -132,43 +134,32 @@
         return held(this, who).reduce((n, c) => n + priceOf(c), 0);
       } catch (e) { warn('magicPrice', e); return 0; }
     },
-    // Someone hungry lets a gift lie (the lead, 2026-12-23). Settled once a
-    // day per person, so a gift is not on at noon and unpaid at supper.
+    // SOMEONE HUNGRY LETS A GIFT LIE (the lead, 2026-12-23; the bearer by
+    // parity). One rule at one moment for everyone: when the day's eating is
+    // done, before the night burns it, did they go hungry (wentHungry: under
+    // 60% of what the body needed, their magic's price in it)? Then their paid
+    // gifts that find no food lie still, unpaid, until a day finds them fed.
+    // Never read at dawn: a well-fed body wakes near empty. This is not the
+    // "eat first" line (scholar.kcal < 500, foodPower.js): that asks whether
+    // there is fuel in the belly now for a power pressed now.
     magicResting(who) {
-      try {
-        if (isPlayer(this, who)) return !!(this.state.scholar || {}).giftRest;
-        const v = this.state.village || {}, day = (this.state.scholar || {}).day || 0;
-        const R = v.npcRest && v.npcRest.day === day ? v.npcRest : (v.npcRest = { day, who: {} });
-        if (R.who[who] === undefined) {
-          const thin = !!this.villageFoodTier && this.villageFoodTier() === 'starving';
-          R.who[who] = thin || (!!this.villagerBodyCanCast && !this.villagerBodyCanCast(who)) ? 1 : 0;
-        }
-        return R.who[who] === 1;
-      } catch (e) { warn('magicResting', e); return false; }
+      if (isPlayer(this, who)) return !!(this.state.scholar || {}).giftRest;
+      return !!(((this.state.village || {}).npcRest || {})[who]);
     },
-    // The player's side of the same rule (parity, the lead's yes 2026-12-23).
-    // Once the dawn meal is eaten or missed: a body that is not starving pays
-    // the day's price, and the gifts work. A starving one (the line that says
-    // "eat first", foodPower.js) pays nothing, and they lie still. Food later
-    // in the day takes its price then and wakes them, so staying hungry at
-    // dawn and eating at noon is no way to hold a gift for free.
-    giftOwed() {
-      const s = this.state.scholar, C = cards(this);
-      return (s.abilities || []).concat(s.backgroundAbilities || []).map(e => C[(e && e.id) || e]).filter(rests).reduce((n, c) => n + priceOf(c), 0);
-    },
-    settleGifts(dawn) {
+    // settleGifts(who, ate, need): 'player' at bedtime (game.js endDay), a
+    // villager when their meal is settled (villagerMealDay).
+    settleGifts(who, ate, need) {
       try {
-        const s = this.state.scholar, was = !!s.giftRest;
-        if (!dawn && !was) return false;
-        const owed = this.giftOwed(), still = owed > 0 && (s.kcal || 0) < 500;
-        if (!still && owed > 0) s.kcal = Math.max(0, s.kcal - owed);
+        const s = this.state.scholar, v = this.state.village || {}, C = cards(this), me = isPlayer(this, who);
+        const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []) : ((v.npcAbilities || {})[who] || []);
+        const holds = own.some(e => rests(C[(e && e.id) || e])), was = this.magicResting(who);
+        const still = holds && hungry(this, ate, need);
+        if (still === was) return still;
+        if (!me) { v.npcRest = v.npcRest || {}; if (still) v.npcRest[who] = 1; else delete v.npcRest[who]; return still; }
         s.giftRest = still;
-        if (this.settleBodyCaps && still !== was) this.settleBodyCaps();
-        // One line when it starts, one when it ends; mornings that follow one
-        // another hungry are one spell, not a line a day.
-        if (still && !was && !(s.giftRestDay >= s.day - 1)) { s.giftRestSaid = true; this.say('You reach for the strange part of yourself and it does not reach back. There is nothing in you to feed it. It lies still, and takes nothing.'); }
-        if (still) s.giftRestDay = s.day;
-        if (was && !still && s.giftRestSaid && owed > 0) { s.giftRestSaid = false; this.say('Food in you, and the strange part of you turns over and wakes. It is hungry too. It takes its share and goes back to work.'); }
+        if (this.settleBodyCaps) this.settleBodyCaps();
+        if (still) this.say('You reach for the strange part of yourself and it does not reach back. There is too little in you to feed it. It lies still, and takes nothing.');
+        else if (holds) this.say('Food in you, and the strange part of you turns over and wakes. It is hungry too. It takes its share and goes back to work.');
         return still;
       } catch (e) { warn('settleGifts', e); return false; }
     },

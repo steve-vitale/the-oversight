@@ -19769,12 +19769,12 @@
    ]
   },
   {
-   "id": "gift-never-settled-at-dawn",
+   "id": "gift-villager-meal-never-asks",
    "area": "abilities",
-   "why": "the day ends and nobody asks whether the player can feed their gift",
+   "why": "a villager's meal is settled and nobody asks whether they went hungry",
    "file": "src/js/game.js",
-   "find": "      if (this.settleGifts) this.settleGifts(true);",
-   "replace": "      ",
+   "find": "      if (this.settleGifts && !fasting) this.settleGifts(vid,",
+   "replace": "      if (false) this.settleGifts(vid,",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-magic.js"
@@ -19782,12 +19782,25 @@
    ]
   },
   {
-   "id": "gift-woken-for-free",
+   "id": "gift-never-settled",
    "area": "abilities",
-   "why": "hungry at dawn, fed at noon: the gift wakes and is never paid for",
-   "file": "src/js/villager-magic.js",
-   "find": "        if (!still && owed > 0) s.kcal",
-   "replace": "        if (dawn && !still && owed > 0) s.kcal",
+   "why": "the day ends and nobody asks whether the player can feed their gift",
+   "file": "src/js/game.js",
+   "find": "      if (this.settleGifts) this.settleGifts('player',",
+   "replace": "      if (false) this.settleGifts('player',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-judged-at-dawn",
+   "area": "abilities",
+   "why": "a fed body wakes near empty, and its gifts are put to rest as if it starved",
+   "file": "src/js/game.js",
+   "find": "this.settleGifts('player', scholar.kcal,",
+   "replace": "this.settleGifts('player', scholar.kcal - 2200,",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-magic.js"
@@ -19799,8 +19812,8 @@
    "area": "abilities",
    "why": "a hungry villager keeps paying for a gift that brings no food",
    "file": "src/js/villager-magic.js",
-   "find": "        return R.who[who] === 1;",
-   "replace": "        return false;",
+   "find": "if (still) v.npcRest[who] = 1; else",
+   "replace": "if (false) v.npcRest[who] = 1; else",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-magic.js"
