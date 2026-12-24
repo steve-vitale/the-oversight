@@ -24798,6 +24798,110 @@
     }
    ],
    "mustKill": "Steve: \"Abilities should be stronger, and they were always meant to be powered by food.\""
+  },
+  {
+   "id": "orders-stop-at-nine",
+   "area": "combat",
+   "why": "An order given on a titan's bigger board stops at the ninth square and quietly does nothing; scripts/godpath/test-board-size.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "const nx = v.mx + dx, ny = v.my + dy;\n          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;",
+   "replace": "const nx = v.mx + dx, ny = v.my + dy;\n          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-board-size.js"
+    }
+   ]
+  },
+  {
+   "id": "wall-stops-at-nine",
+   "area": "combat",
+   "why": "The eviction wall is planned as if every board were nine squares; scripts/godpath/test-board-size.js must see it.",
+   "file": "src/js/partyTactics.js",
+   "find": "for (i = 0; i <= this.tbGridMax(); i++) {",
+   "replace": "for (i = 0; i <= 8; i++) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-board-size.js"
+    }
+   ]
+  },
+  {
+   "id": "snake-walks-through-walls",
+   "area": "combat",
+   "why": "The ducks read the board wrong and go straight through walls; scripts/godpath/test-snake-walls.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      const cell = detail[y] && detail[y][x];\n      return !!(cell && this.cellProps(cell).blocks);\n    };\n    // The way round",
+   "replace": "      const cell = detail[y] && detail[x];\n      return !!(cell && this.cellProps(cell).blocks);\n    };\n    // The way round",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-snake-walls.js"
+    }
+   ]
+  },
+  {
+   "id": "snake-stops-at-walls",
+   "area": "combat",
+   "why": "The ducks no longer pass walls but never find the way round either, so any wall keeps you safe; scripts/godpath/test-snake-walls.js must see it.",
+   "file": "src/js/game.js",
+   "find": "const way = walled ? wayRound() : null;",
+   "replace": "const way = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-snake-walls.js"
+    }
+   ]
+  },
+  {
+   "id": "help-charges-a-dead-pack",
+   "area": "combat",
+   "why": "A volley ends the fight at range, and the ally at the door still charges in at a pack that is already dead; scripts/test-aid-comms-20261010.js must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": "rec.log.push(allyName + (rec.outcome ? _doorLate :",
+   "replace": "rec.log.push(allyName + (false ? _doorLate :",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-comms-20261010.js"
+    }
+   ]
+  },
+  {
+   "id": "carried-under-the-carrier",
+   "area": "combat",
+   "why": "Whoever is dragged clear ends on the carrier's own square; scripts/godpath/test-put-down.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "v.mx = nx; v.my = ny; this.tbStand(wounded, bx, by);",
+   "replace": "v.mx = nx; v.my = ny; wounded.mx = nx; wounded.my = ny;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-put-down.js"
+    }
+   ]
+  },
+  {
+   "id": "put-down-on-somebody",
+   "area": "combat",
+   "why": "A landing, a return or an arrival takes the square named whoever stands there; scripts/godpath/test-put-down.js must see it.",
+   "file": "src/js/game.js",
+   "find": "let to = this.tbCanOccupy(f, x, y) ? [x, y] : null;",
+   "replace": "let to = [x, y];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-put-down.js"
+    }
+   ]
+  },
+  {
+   "id": "heron-drifts-onto-somebody",
+   "area": "combat",
+   "why": "The heron's drift reads the ground and not who is on it; scripts/godpath/test-put-down.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (this.tbCanOccupy(m, nx, ny)) opts.push([nx, ny]);",
+   "replace": "opts.push([nx, ny]);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-put-down.js"
+    }
+   ]
   }
  ]
 }
