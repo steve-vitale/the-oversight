@@ -5,6 +5,7 @@
 //   - confrontStory(vid) -> the unanswered story about you that you know vid carries, or null; confrontRead(vid, g) -> {lean, clears, words}: how confronting them would go, from causes; confrontCfg()
 //   - state (scholar, village, world)
 //   - bearerNewToHaven() -> whether the bearer's body is one Haven does not know yet (14 days from arrivedDay, as isNewcomer)
+//   - tableNeed(vid, o) -> what one body (resident or bearer) needs from Haven's table today: the one need both hall meals draw
 //   - tickAction(n)
 //   - doAction(actionId)
 //   - sleep()
@@ -32895,7 +32896,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       catch (e) { return false; }
     },
     // villageMeal: you eat from the communal pantry. You're one of the 12.
-    // Trust determines your share. Newcomers get less. Contributors get more.
+    // You eat what your body needs, as everyone at the table does; a body
+    // the village doesn't know yet, at low trust, eats half (tableNeed).
     // PHYSICAL: the pantry is in the hall, not in your pack. Camp wild and
     // there's no dawn meal — eat from your pack. (Membership still has no
     // check-ins: you stay a member while away; you just don't get fed.)
@@ -32978,8 +32980,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         v.lastPlayerMeal = 0;
         return null;
       }
-      // your share: 2000 kcal (a day's food), scaled by trust
-      // trust < 30: half ration (they're watching you). 30+: full. 60+: full + bonus.
       // NEW-VILLAGER GATE (Steve 2026-10-23): the half-ration is for NEW
       // villagers the village doesn't know yet — the original body, or a
       // recent arrival. A taken-over EXISTING villager eats like the villager
@@ -32996,11 +32996,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // (arrivedDay, isNewcomer), not for the whole run. bearerNewToHaven.
       let bodyIsNew = true;
       try { bodyIsNew = this.bearerNewToHaven(); } catch (e) { console.warn('[meal] bearerNewToHaven', e); bodyIsNew = true; }
-      const share = (trust < 30 && bodyIsNew) ? 1000 : trust < 60 ? 2000 : 2200;
-      // R41: the beat must voice the same gate as the share -- a taken-over
-      // established body at trust<30 banks 2000/2200, so the beat may not
-      // claim "Half ration" (voice==share, never keyed on trust alone).
+      // BY NEED (w8 2026-12-24, agent decision on the lead's call): the bearer
+      // eats at Haven's table as a resident does, what tomorrow's body and
+      // abilities will burn (tableNeed), less what the belly still holds, and
+      // never a bank (Deep Reserves and the furnace fill from Feed it's plenty
+      // or the bearer's own food). The old fixed share by trust (1,000 /
+      // 2,000 / 2,200) read no injury, ability or day. Steve's 2026-10-23
+      // rule stays: a body the village doesn't know yet, at trust under 30,
+      // eats half.
+      // R41: the beat voices the same gate as the share (voice==share).
       const halfRation = (trust < 30 && bodyIsNew);
+      const due = this.tableNeed(this.villagerId) * (halfRation ? 0.5 : 1);
       // don't take more than you can hold — food doesn't vanish into the cap.
       // BANK CAP (break-it food r3 2026-10-08): kcalCap() is the one number —
       // the old 3000 literal let the meal overfill a 2400-cap bank.
@@ -33008,8 +33014,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const room = Math.max(0, bankCap - (scholar.kcal || 0));
       // A FULL PLATE: the bearer eats from the same plate as everyone at Haven.
       const _plateP = this.wellFedPlate ? this.wellFedPlate() : 1;
-      const want = Math.min(share * _plateP, room);
-      if (_plateP > 1) { try { this.tele('food_plate', { who: 'player', extra: Math.round(Math.max(0, want - Math.min(share, room))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
+      const belly = Math.max(0, scholar.kcal || 0);
+      const want = Math.min(Math.max(0, due * _plateP - belly), room);
+      if (_plateP > 1) { try { this.tele('food_plate', { who: 'player', extra: Math.round(Math.max(0, want - Math.min(Math.max(0, due - belly), room))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
       // THE HALL'S CUP (2026-12-17; Steve: "We want the player making
       // decisions, not just grinding out resources constantly."): at the hall
       // meal you drink from Haven's cistern like everyone at the table, so
@@ -33757,6 +33764,31 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return Math.round(1500
         * this.occupationFoodSkill(p.formerOccupation || p.occupation)
         * this.ageCapacity(p.age));
+    },
+    // tableNeed(vid, o): what one body needs from Haven's table today (w8
+    // 2026-12-24, the lead's call; Steve: "Villagers and players should get
+    // the same XP, when in doubt we treat them the same way"). A resident:
+    // their day's food by health, the longhouse hearth's stretch at home, and
+    // what their held magic eats (magicBody). The bearer: what the night will
+    // really burn, the body's day (calories.dailyNeed, injuries included) and
+    // the held abilities' price (metabolicDaily), which endDay takes once,
+    // before the night. The bearer's burn is not stretched by the hearth, so
+    // neither is their need. o: { person, healthFactor, away } for residents.
+    tableNeed(vid, o) {
+      o = o || {};
+      if (vid === this.villagerId) {
+        const sch = this.state.scholar || {};
+        return Math.max(0, Math.round(S.calories.dailyNeed(sch) + (this.metabolicDaily ? this.metabolicDaily() : 0)));
+      }
+      const person = o.person || {};
+      const hf = o.healthFactor != null ? o.healthFactor : 1;
+      const away = !!o.away;
+      let need = (person.kcalPerDay || 2000) * (0.7 + 0.3 * hf);
+      try { if (!away && this.hearthStretch) need = Math.round(need * this.hearthStretch()); } catch (e) { console.warn('[tableNeed] hearth', e); }
+      // HELD MAGIC EATS (villager-magic.js): the same daily price the
+      // player's body pays (metabolicDaily), in what this body needs.
+      if (this.magicBody) need = this.magicBody(vid, need, away);
+      return need;
     },
     // bearerNewToHaven(): is the bearer's body still one the village doesn't
     // know yet (the half-ration gate in villageMeal)? One clock for everyone:
@@ -34610,11 +34642,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ReferenceError, swallowed by the try/catch, so the hearth stretch
       // silently never applied. Declared before first use now.)
       const away = !!(v.away && v.away[vid]);
-      let need = (person.kcalPerDay || 2000) * (0.7 + 0.3 * healthFactor);
-      try { if (!away && this.hearthStretch) need = Math.round(need * this.hearthStretch()); } catch (e) {}
-      // HELD MAGIC EATS (villager-magic.js): the same daily price the
-      // player's body pays (metabolicDaily), in what this body needs.
-      if (this.magicBody) need = this.magicBody(vid, need, away);
+      // THE TABLE'S NEED (w8 2026-12-24): one function says what a body needs
+      // from Haven's table today, the bearer's too (villageMeal).
+      let need = this.tableNeed(vid, { person, healthFactor, away });
       // THE POT (Steve 2026-12-15: "Everyone has to eat." ... "To varying
       // degree of selfishness depending on personality."): a villager who
       // shares by temperament and trusts Haven carries the day's catch home

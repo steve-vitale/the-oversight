@@ -2873,13 +2873,14 @@ Lever decision: kept; people now go where you say the food was.
 
 Measured on 84001-84016 with the rest of the branch: see the evidence README.
 
-## The original body is known after 14 days (2026-12-24, w8, agent/w8-bearer-meal)
+## The bearer eats by need and is known after 14 days (2026-12-24, w8, agent/w8-bearer-meal)
 
 An agent decision applying docs/DECISIONS.md 2026-10-23 (see
 docs/OPEN-QUESTIONS.md). Why: evidence/2026-12-24/hunger-holdout.
 
 | Lever | Read in | Before | Now |
 |---|---|---|---|
+| The bearer's hall meal | game.js villageMeal -> tableNeed (villagerMealDay reads the same function) | a fixed share by trust: 1,000 new and under 30, 2,000 under 60, 2,200 at 60 and over, to the bank cap | the need the night will burn (calories.dailyNeed plus metabolicDaily) less what the belly holds, half for a new body under trust 30, never past the bank cap or into a bank |
 | The bearer's half ration (trust under 30, body new) | game.js villageMeal -> bearerNewToHaven, party-bond isNewcomer; newGame sets arrivedDay | the original body was new for the whole run: 1,000 kcal a night at trust under 30, at any day | new for 14 days from the day it joined Haven, as any arrival; then 2,000 under trust 60 and 2,200 above. Old saves: known after day 14 |
 
 Proved by scripts/godpath/test-bearer-meal.js (quick) and the bearer-meal-*

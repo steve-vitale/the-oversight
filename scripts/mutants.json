@@ -23662,6 +23662,97 @@
           "cmd": "scripts/godpath/test-bearer-meal.js"
         }
       ]
+    },
+    {
+      "id": "bearer-table-no-price",
+      "area": "food",
+      "why": "The bearer's table need leaves out the held abilities' daily price, so a bearer holding abilities eats short. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "return Math.max(0, Math.round(S.calories.dailyNeed(sch) + (this.metabolicDaily ? this.metabolicDaily() : 0)));",
+      "replace": "return Math.max(0, Math.round(S.calories.dailyNeed(sch) + 0));",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-table-price-twice",
+      "area": "food",
+      "why": "The bearer's table need counts the abilities' price twice. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "return Math.max(0, Math.round(S.calories.dailyNeed(sch) + (this.metabolicDaily ? this.metabolicDaily() : 0)));",
+      "replace": "return Math.max(0, Math.round(S.calories.dailyNeed(sch) + 2 * (this.metabolicDaily ? this.metabolicDaily() : 0)));",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-table-no-injury",
+      "area": "food",
+      "why": "The bearer's table need ignores injuries (a flat 2,200). Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "return Math.max(0, Math.round(S.calories.dailyNeed(sch) +",
+      "replace": "return Math.max(0, Math.round(2200 +",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-table-fills-bank",
+      "area": "food",
+      "why": "The hall meal fills the bearer's whole bank (Deep Reserves) instead of the need. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "const want = Math.min(Math.max(0, due * _plateP - belly), room);",
+      "replace": "const want = room;",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-table-ignores-belly",
+      "area": "food",
+      "why": "The hall meal ignores what the bearer's belly still holds. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "const want = Math.min(Math.max(0, due * _plateP - belly), room);",
+      "replace": "const want = Math.min(Math.max(0, due * _plateP), room);",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-table-no-half",
+      "area": "food",
+      "why": "The newcomer at low trust eats the whole need, not half. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "const due = this.tableNeed(this.villagerId) * (halfRation ? 0.5 : 1);",
+      "replace": "const due = this.tableNeed(this.villagerId);",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-table-resident-unhearthed",
+      "area": "food",
+      "why": "The resident's table need loses the longhouse hearth's stretch at home. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "      try { if (!away && this.hearthStretch) need = Math.round(need * this.hearthStretch()); } catch (e) { console.warn('[tableNeed] hearth', e); }\n",
+      "replace": "      need = need * 1.25;\n",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
     }
 ]
 }
