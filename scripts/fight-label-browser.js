@@ -56,7 +56,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
           const box = e => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
           const c = document.querySelector('.pl-fc .pl-creature'), art = document.querySelector('.pl-fc-art');
           if (!c) return { none: document.body.className + ' ' + (document.querySelector('.pl') || {}).className };
-          return { c: box(c), art: box(art), pills: [...document.querySelectorAll('.pl-fc .pl-pills span')].map(e => Object.assign(box(e), { text: e.textContent })) };
+          return { c: box(c), art: box(art), pills: [...document.querySelectorAll('.pl-fc .pl-pills span, .pl-fc .pl-threat')].map(e => Object.assign(box(e), { text: e.textContent })) };
         }, [size, dx, dy]);
         const hit = r.none ? null : r.pills.filter(q => q.l < r.c.r && q.r > r.c.l && q.t < r.c.b && q.b > r.c.t + 1);
         const ok = !r.none && !hit.length && r.c.t >= r.art.t;

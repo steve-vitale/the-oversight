@@ -180,7 +180,7 @@
   // Drawn where it really is: how many paces off (smaller and higher on the
   // land when far) and which side of you (dx on the place's grid). Out of
   // its sight, it is half lost in the scene.
-  function creatureLayer(c, H, x, y, light, clear) {
+  function creatureLayer(c, H, x, y, light, clear, floor) {
     if (!c) return '';
     let sz = 84 + 26 * Math.max(0, Math.min(3, (c.size || 1)) - 1);
     let cx = 200 + Math.round(hash(x, y, 31) * 110);
@@ -197,6 +197,12 @@
     if (clear && foot + 6 - sz < clear) {
       foot = Math.min(H - 20, clear + sz - 6);
       sz = Math.min(sz, foot + 6 - clear);
+    }
+    // Its own name lies across the foot of the scene (opts.floor: the upper
+    // edge): it stands above that, smaller if the two labels leave less room.
+    if (floor && foot + 6 > floor) {
+      foot = floor - 6;
+      if (clear) sz = Math.min(sz, floor - clear);
     }
     const shade = `<ellipse cx="${cx}" cy="${foot}" rx="${Math.round(sz * 0.36)}" ry="${c.dist >= 5 ? 3 : 6}" fill="#000" opacity="0.28"/>`;
     const fx = [];
@@ -289,7 +295,7 @@
       <path d="${hills(x, y, Math.round(H * 0.73), 2, 14)}" fill="${land[2]}"/>
       ${fg}
       ${opts.fire ? `<circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="18" fill="#F5A524" opacity="0.2"/><circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="3.5" fill="#FFC861"/>` : ''}
-      ${creatureLayer(opts.creature, H, x, y, night ? 0.55 : part === 2 ? 0.82 : 1, opts.clear)}
+      ${creatureLayer(opts.creature, H, x, y, night ? 0.55 : part === 2 ? 0.82 : 1, opts.clear, opts.floor)}
       <rect y="${H - 70}" width="390" height="70" fill="url(#${id}f)"/>
     </svg>`;
   }

@@ -38,6 +38,9 @@ Reach has not been measured again since the change.
 
 ## The heart itself
 
+In every one of the 8 wins below the bearer was alive when the heart fell; the
+bearers lost died in earlier assaults that failed.
+
 **Prepared scene** (`heart-prepared.js`, `heart-prepared.log.gz`): day 150, eight
 pieces marked taken, fresh blades at 100 health with fed packs, the bearer in
 Worldroot Plate. The hand strikes the weakest foe in reach and feeds the title
@@ -77,3 +80,17 @@ Continue in the middle of the count: 8 of 8 at 390x736 and 8 of 8 at 390x844, ru
 
 Titan omens still advance by a draw each day (titans.js titanMaybeOmen,
 titanAdvanceOmen). Not changed here.
+
+## The bearer who dies with it (same day)
+
+A heart, march node, titan or Finale fight that was dead when the bearer died
+counted as standing (the heart came back at 1 health; with fewer than five blades
+the key was lost for the run). It now counts as fallen, at the price of the
+bearer: `scripts/godpath/test-double-fall.js`, 118 passed, every caller, two
+mutants killed. If nobody is left to take the mantle the run is lost as before
+("THE VILLAGE DIES OUT"); that ending does not mention the heart.
+
+On the screen: the feeding names what it takes and what it costs, the creature
+stands clear of both labels (`fight-label-browser.js`, 44 of 44, now measuring the
+name plate too), and System talk about anything but a foe there stays off it.
+The pictures in `shots/` are from this version.
