@@ -23870,6 +23870,32 @@
      "cmd": "scripts/godpath/test-far-days.js"
     }
    ]
+  },
+  {
+   "id": "petition-card-without-them",
+   "area": "food",
+   "why": "The petition card counts the stores with the petitioners in (villageAgency petitionFoodWords over havenNightsWithOneMore); a count without them says the same nights twice. test-petition-food-words must see the with-them nights fall.",
+   "file": "src/js/villageAgency.js",
+   "find": "withThem = this.havenNightsWithOneMore ? this.havenNightsWithOneMore(comeIn) : null;",
+   "replace": "withThem = this.havenNightsWithOneMore ? this.havenNightsWithOneMore(0) : null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-petition-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "petition-card-beds-unsaid",
+   "area": "food",
+   "why": "Haven takes in only as many petitioners as it has beds (_vaAdmitPetitioners); the card says so and counts those. test-petition-food-words must see the beds said.",
+   "file": "src/js/villageAgency.js",
+   "find": "      if (!p.mergeVillage) { try { room = Math.max(0, Math.min(n, this.havenRoom() | 0)); }",
+   "replace": "      if (false) { try { room = Math.max(0, Math.min(n, this.havenRoom() | 0)); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-petition-food-words.js"
+    }
+   ]
   }
  ]
 }
