@@ -490,6 +490,8 @@
     }
     if (meet && ui.meetDay !== st.day) { ui.meetDay = st.day; ui.pick = 'forage'; ui.plan = 0; }
     if (ui.meetNo && ui.meetNo.day === st.day) word = [{ kind: 'meet', text: ui.meetNo.line }].concat(word.filter(w => w.kind !== 'meet'), word.filter(w => w.kind === 'meet'));
+    // A beat answered this morning (the System's trial): how it went leads the strip.
+    if (ui.beatSaid && ui.beatSaid.day === st.day) word = [{ kind: 'beat', text: ui.beatSaid.line }].concat(word);
     if (!kinds.find(k => k.id === ui.pick && (k.plans.length || (k.id === 'forage' && meet)))) {
       const first = kinds.find(k => shown.includes(k.id) && k.plans.length);
       if (first) { ui.pick = first.id; ui.plan = 0; }
@@ -1445,7 +1447,18 @@
       } catch (e) { console.warn('[playloop] standoff', e); }
       rerender();
     });
-    on('[data-pl-contest]', el => act(() => g.contestChoose(+el.dataset.plContest)));
+    // An answered beat says how it went on the screen it was answered on
+    // (the dawn plan showed the night's word instead: the System's trial,
+    // 2026-12-24). Its outcome is the last thing said: the hours it took
+    // also carry Haven's comings and goings, which would bury it.
+    on('[data-pl-contest]', el => act(() => {
+      const r = g.contestChoose(+el.dataset.plContest);
+      if (r && r.outcome === 'chosen' && !r.line) {
+        const t = showLines(recentLines().slice(-1), 'place');
+        if (t) { ui.beatSaid = { day: (G().state.scholar || {}).day, line: t }; return Object.assign({}, r, { line: t }); }
+      }
+      return r;
+    }));
     on('[data-pl-stash]', el => { ui.counterMore = false; act(() => g.counterDo(el.dataset.plStash, el.dataset.plStash === 'hands' ? el.dataset.i : +el.dataset.i, el.dataset.vid)); });
     on('[data-pl-garden]', el => {
       const id = el.dataset.plGarden;

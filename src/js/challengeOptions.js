@@ -8,7 +8,7 @@
 //   - challengeStake(d, ctx) -> the stake line for an effect object ("Cover +2 · 4-16 dmg · -150 kcal")
 //   - challengeOptions(ctx) -> {options, base, baseWhy, mods}; ctx = {kind, id, cat, phase, meter:{label,key}, dmgScale, max}
 //   - challengeApply(ctx, choices) -> authored choices with mods applied + at most ctx.max gated options appended (never at index 0)
-//   - challengeApplyDo(d, opts) -> log; the beat effect vocabulary (note, dmg, heal, kcal, give, pantry, trauma, trust, favor, fracture, unity, notability, trackXP, learn, loot, moment)
+//   - challengeApplyDo(d, opts) -> log; the beat effect vocabulary (trial / trialDecline: the System's trial, game.js; note, dmg, heal, kcal, give, pantry, trauma, trust, favor, fracture, unity, notability, trackXP, learn, loot, moment)
 //   - challengeBeat(def) -> opens (or queues) a played choice beat on the contest modal; challengePump() opens the next queued beat when nothing else holds the modal
 //   - challengeBeatChoose(idx) -> resolves a beat choice (contestChoose routes kind 'beat' here)
 //   - challengeYield() -> an open, unanswered beat gives the modal back to a firing contest and requeues
@@ -314,6 +314,9 @@
       if (d.fracture) out.push('divides the village');
       if (d.unity) out.push('binds the village');
       if (d.loot) out.push('a System gift');
+      // The System's trial (game.js evTrialOffer): the trial's own costs, as chooseTrialOption pays them.
+      if (d.trial) out.push((this.timeWords ? this.timeWords(128) : 'about six hours') + ' · ' + sign(-250) + ' kcal');
+      if (d.trialDecline) out.push('costs nothing');
       if (d.learn) out.push('you learn something');
       return out.join(' · ');
     },
@@ -465,6 +468,9 @@
         } catch (e) { warn('loot: ' + e.message); }
       }
       if (d.moment) { try { this.recordMoment(d.moment); } catch (e) { warn('moment: ' + e.message); } }
+      // The System's trial: run the one chosen, or turn it down (game.js).
+      if (d.trial) { try { this.chooseTrialOption(d.trial); log.push('trial: ' + d.trial); } catch (e) { warn('trial: ' + e.message); } }
+      if (d.trialDecline) { try { this.declineTrialOffer(); log.push('trial declined'); } catch (e) { warn('trial decline: ' + e.message); } }
       return log;
     },
 

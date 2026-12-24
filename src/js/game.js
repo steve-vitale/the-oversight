@@ -42,6 +42,8 @@
 //   - fireShow(event) -> show (delegates to contests.js)
 //   - triggerEvent(ev) (event engine: generic dispatcher reading events.json; checks once/cooldown, calls named handler)
 //   - evFirstHunt(ev), evStranger(ev), evHushwolfPack(ev), evSystemTask(ev) (event handlers; pure extraction from old if/else chain)
+//   - declineTrialOffer() -> the System's trial turned down: no cost, no reward
+//   - trialBeatPending() -> the trial's beat is open or queued; the dawn expiry waits for it
 //   - scheduleSystemEvents() (schedules from events.json scheduledDay; data-driven)
 //   - glasswingTrapCells() -> {tile, turns, splash} | null (dive-shadow grid contract)
 //   - tbTerraform(x, y, type) (monster-reshaped ground; fight-scoped)
@@ -29748,6 +29750,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.say('Each trial takes ' + this.timeWords(128) + ', all of it, and leaves you drained (−250 kcal). Pick one. The System waits — it has already run the simulations, and it is terrible at keeping secrets.');
       try { this.drama('contest', { type: 'announce', name: 'SYSTEM TRIAL' }); } catch (e) {}
       try { this.audioEvent('trialFanfare'); } catch (e) {}
+      // THE CHOICE (lead 2026-12-24): "Pick one" had no control, and the
+      // dawn expiry picked for everyone. A played beat now asks (the play
+      // loop's decision card; bots answer it as any beat): the three trials,
+      // the most flattering first, or turn it down. Costs and rewards are
+      // chooseTrialOption's own. Deferred: it opens after the night settles.
+      try {
+        this.challengeBeat({
+          kind: 'event', id: 'trial_offer', title: '◈ THE SYSTEM\'S TRIAL', max: 0,
+          text: 'The System has designed a trial just for you. Pick one, or turn it down.',
+          choices: options.map(o => ({ label: o.label, sub: o.desc, do: { trial: o.id } }))
+            .concat([{ label: 'Turn it down', sub: 'The System will take it personally.', do: { trialDecline: true } }]),
+        }, { defer: true });
+      } catch (e) { console.warn('[trial] beat', e); }
+    },
+    // declineTrialOffer(): turn the System's trial down. No cost, no reward.
+    declineTrialOffer() {
+      const s = this.state.scholar;
+      if (!s.trialOffer) return null;
+      s.trialOffer = null;
+      this.say('📺 SYSTEM: "Declined. On camera. We will be reviewing the footage. Repeatedly." The morning is still yours.');
+      return true;
+    },
+    // trialBeatPending(): the trial's beat is open or waiting in the queue.
+    trialBeatPending() {
+      const ac = this.state.activeContest;
+      if (ac && ac.kind === 'beat' && ac.beatId === 'trial_offer') return true;
+      return (this.state.challengeQueue || []).some(q => q && q.id === 'trial_offer');
     },
     // chooseTrialOption(id): run the chosen trial to completion.
     chooseTrialOption(id) {
@@ -29856,6 +29885,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const tc = s.trialOffer;
       if (!tc || !tc.options || !tc.options.length) return null;
       if ((s.day || 1) <= (tc.day || 1)) return null; // still the offer day
+      // The choice is still in front of the player (its beat is open or
+      // queued): it waits for them. Only an offer with no beat (a save from
+      // before the beat) is picked for them.
+      if (this.trialBeatPending && this.trialBeatPending()) return null;
       this.say('📺 SYSTEM: "You took too long choosing. We chose. You\'re welcome. It was the most flattering one."');
       return this.chooseTrialOption(tc.options[0].id);
     },

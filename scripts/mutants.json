@@ -22857,6 +22857,71 @@
      "cmd": "scripts/godpath/test-table-unnamed.js"
     }
    ]
+  },
+  {
+   "id": "trial-choice-runs-nothing",
+   "area": "conversation",
+   "why": "The trial beat's choices run the trial chosen (lead 2026-12-24). test-system-trial.js must see no cost paid.",
+   "file": "src/js/game.js",
+   "find": "choices: options.map(o => ({ label: o.label, sub: o.desc, do: { trial: o.id } }))",
+   "replace": "choices: options.map(o => ({ label: o.label, sub: o.desc, do: { note: o.label } }))",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-decline-runs-trial",
+   "area": "conversation",
+   "why": "Turning the trial down is free and runs no trial. test-system-trial.js must catch a decline that runs one.",
+   "file": "src/js/challengeOptions.js",
+   "find": "this.declineTrialOffer(); log.push('trial declined');",
+   "replace": "this.chooseTrialOption(((this.state.scholar.trialOffer || {}).options || [{}])[0].id); log.push('trial declined');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-expiry-ignores-beat",
+   "area": "conversation",
+   "why": "The dawn does not pick a trial while its beat waits for the player. test-system-trial.js must see the pick.",
+   "file": "src/js/game.js",
+   "find": "if (this.trialBeatPending && this.trialBeatPending()) return null;",
+   "replace": "if (false) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-cost-not-on-button",
+   "area": "conversation",
+   "why": "Each trial's button says its cost. test-system-trial.js must see the stake missing.",
+   "file": "src/js/challengeOptions.js",
+   "find": "if (d.trial) out.push(",
+   "replace": "if (false) out.push(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
+  },
+  {
+   "id": "trial-not-offered",
+   "area": "conversation",
+   "why": "The offer opens a beat at all. test-system-trial.js must see none.",
+   "file": "src/js/game.js",
+   "find": "kind: 'event', id: 'trial_offer', title: '◈ THE SYSTEM\\'S TRIAL', max: 0,",
+   "replace": "kind: 'event', id: '', title: '◈ THE SYSTEM\\'S TRIAL', max: 0,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
   }
  ]
 }
