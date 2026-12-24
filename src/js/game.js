@@ -39795,7 +39795,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let guard = 0;
       for (let t = 1; guard++ < 24; t++) {
         const cx = Math.round(mx + ux * t), cy = Math.round(my + uy * t);
-        if (cx < 0 || cx > 8 || cy < 0 || cy > 8) break;
+        if (cx < 0 || cx > this.tbGridMax() || cy < 0 || cy > this.tbGridMax()) break;
         const last = cells[cells.length - 1];
         if (last && last.cx === cx && last.cy === cy) continue;
         cells.push({ cx, cy });
@@ -40365,7 +40365,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dy) continue;
           const nx = x + dx, ny = y + dy;
-          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || seen.has(key(nx, ny))) continue;
+          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || seen.has(key(nx, ny))) continue;
           const cell = detail[ny] && detail[ny][nx];
           if (cell && this.cellProps(cell).blocks) continue;
           if (occupied.has(key(nx, ny))) continue;
@@ -42186,8 +42186,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (existing) {
           // Spawn just 1 per round (trickle, not swarm)
           for (let i = 0; i < 1; i++) {
-            const nx = Math.max(0, Math.min(8, existing.mx + (i % 2 === 0 ? 1 : -1)));
-            const ny = Math.max(0, Math.min(8, existing.my + 1));
+            const nx = Math.max(0, Math.min(this.tbGridMax(), existing.mx + (i % 2 === 0 ? 1 : -1)));
+            const ny = Math.max(0, Math.min(this.tbGridMax(), existing.my + 1));
             // Roll HP properly (mdef.hp is [min,max], not a number)
             const hpDef = pp.mdef.hp;
             const hpRoll = Array.isArray(hpDef) ? hpDef[0] + Math.random() * (hpDef[1] - hpDef[0]) : (hpDef || 20);
@@ -42217,8 +42217,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // (the chorus answers even when the pack is wiped)
           const p = this.tbFighter('p');
           const px = p ? p.mx : 4, py = p ? p.my : 4;
-          const nx = Math.max(0, Math.min(8, px + 2));
-          const ny = Math.max(0, Math.min(8, py));
+          const nx = Math.max(0, Math.min(this.tbGridMax(), px + 2));
+          const ny = Math.max(0, Math.min(this.tbGridMax(), py));
           const hpDef = pp.mdef.hp;
           const hpRoll = Array.isArray(hpDef) ? hpDef[0] + Math.random() * (hpDef[1] - hpDef[0]) : (hpDef || 20);
           const hpInt = Math.round(hpRoll);
@@ -42516,7 +42516,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     for (let i = 0; i < segs.length - 1; i++) bodySet.add(segs[i].mx + ',' + segs[i].my);
     const detail = this.genDetail(this.map.px, this.map.py);
     const tileBlocked = (x, y) => {
-      if (x < 0 || x > 8 || y < 0 || y > 8) return true;
+      if (x < 0 || x > this.tbGridMax() || y < 0 || y > this.tbGridMax()) return true;
       const cell = detail[y] && detail[y][x];
       return !!(cell && this.cellProps(cell).blocks);
     };
@@ -42565,7 +42565,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (tried.has(k2)) continue;
         tried.add(k2);
         const nx = hx + cx, ny = hy + cy;
-        if (tileBlocked(nx, ny)) { if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8) walled = true; continue; }
+        if (tileBlocked(nx, ny)) { if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax()) walled = true; continue; }
         if (nx !== p.mx || ny !== p.my) {
           if (bodySet.has(nx + ',' + ny)) continue;
           if (trail.some(t => t.x === nx && t.y === ny)) continue;
@@ -42624,13 +42624,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const fx = foe ? foe.mx : head.mx, fy = foe ? foe.my : head.my;
       let dx = Math.sign(head.mx - fx), dy = Math.sign(head.my - fy);
       // prefer the axis with more room behind the head
-      const roomX = dx >= 0 ? 8 - head.mx : head.mx;
-      const roomY = dy >= 0 ? 8 - head.my : head.my;
+      const roomX = dx >= 0 ? this.tbGridMax() - head.mx : head.mx;
+      const roomY = dy >= 0 ? this.tbGridMax() - head.my : head.my;
       if (roomY > roomX && dy !== 0) { dx = 0; } else if (dx !== 0) { dy = 0; }
       if (!dx && !dy) dx = 1;
       for (let i = 1; i < segs.length; i++) {
         const nx = head.mx + dx * i, ny = head.my + dy * i;
-        if (nx < 0 || nx > 8 || ny < 0 || ny > 8) break;
+        if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) break;
         if (this.tbBlocked(nx, ny)) break;
         segs[i].mx = nx; segs[i].my = ny;
       }
@@ -45564,7 +45564,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             bx += Math.sign(mm.mx - o.mx); by += Math.sign(mm.my - o.my);
           }
           const nx = mm.mx + Math.sign(bx), ny = mm.my + Math.sign(by);
-          if ((nx !== mm.mx || ny !== mm.my) && nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny)) {
+          if ((nx !== mm.mx || ny !== mm.my) && nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) {
             mm.mx = nx; mm.my = ny;
           }
         }
@@ -45759,7 +45759,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (phase === 'bolt') {
         // for the nearest edge, fast. it wants your stuff, not a fight.
         let ex = 0, ey = 0, bd = 99;
-        for (const [cx, cy] of [[0, m.my], [8, m.my], [m.mx, 0], [m.mx, 8]]) {
+        for (const [cx, cy] of [[0, m.my], [this.tbGridMax(), m.my], [m.mx, 0], [m.mx, this.tbGridMax()]]) {
           const dd = Math.max(Math.abs(cx - m.mx), Math.abs(cy - m.my));
           if (dd < bd) { bd = dd; ex = cx; ey = cy; }
         }
@@ -45769,7 +45769,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!stepTo(ex, ey)) break;
         }
         const boltMoved = (m.mx !== bx0 || m.my !== by0);
-        if (m.mx === 0 || m.mx === 8 || m.my === 0 || m.my === 8) {
+        if (m.mx === 0 || m.mx === this.tbGridMax() || m.my === 0 || m.my === this.tbGridMax()) {
           m.fled = true;
           const lost = m.stolen ? m.stolen.name : 'nothing';
           if (m.stolen) (f.lostItems || (f.lostItems = [])).push(lost);
@@ -45908,7 +45908,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             let cnx = m.mx, cny = m.my;
             if (Math.abs(foe.mx - m.mx) >= Math.abs(foe.my - m.my)) cnx = m.mx + cdx;
             else cny = m.my + cdy;
-            if (cnx >= 0 && cnx <= 8 && cny >= 0 && cny <= 8 && !this.tbBlocked(cnx, cny)) {
+            if (cnx >= 0 && cnx <= this.tbGridMax() && cny >= 0 && cny <= this.tbGridMax() && !this.tbBlocked(cnx, cny)) {
               m.mx = cnx; m.my = cny;
             }
           }
@@ -45924,7 +45924,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
         const dd = dirs[Math.floor(Math.random() * dirs.length)];
         const nx = m.mx + dd[0], ny = m.my + dd[1];
-        if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny)) { m.mx = nx; m.my = ny; }
+        if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) { m.mx = nx; m.my = ny; }
         if (m.catfishDark <= 0) {
           setP('lure'); m.lureSaid = false;
           this.say('A tile or two over, the green glow rekindles. Pretty. That\'s still the problem.');
@@ -46485,7 +46485,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dx = Math.sign(m.mx - px), dy = Math.sign(m.my - py);
         if (dx || dy) {
           const nx = px + dx, ny = py + dy;
-          if (!(nx === m.mx && ny === m.my) && nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny) &&
+          if (!(nx === m.mx && ny === m.my) && nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny) &&
               !((tgt.kind === 'player' || tgt.kind === 'villager') && this.keepsakeHoldsGround && this.keepsakeHoldsGround(tgt))) {
             tgt.mx = nx; tgt.my = ny;
             if (tgt.kind === 'player') { this.state.scholar.mx = nx; this.state.scholar.my = ny; }
@@ -46808,7 +46808,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
         for (let n = 0; n < 2; n++) {
           const [dx, dy] = dirs[Math.floor(Math.random() * dirs.length)];
-          const nx = Math.max(1, Math.min(7, m.mx + dx)), ny = Math.max(1, Math.min(7, m.my + dy));
+          const nx = Math.max(1, Math.min(this.tbGridMax() - 1, m.mx + dx)), ny = Math.max(1, Math.min(this.tbGridMax() - 1, m.my + dy));
           if (this.tbCanOccupy && !this.tbCanOccupy(m, nx, ny)) continue;
           m.mx = nx; m.my = ny;
         }
@@ -46825,7 +46825,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (fx) {
           for (let i = 0; i < (m.speed || 3); i++) {
             const dx = Math.sign(m.mx - fx.mx), dy = Math.sign(m.my - fx.my);
-            const nx = Math.max(1, Math.min(7, m.mx + dx)), ny = Math.max(1, Math.min(7, m.my + dy));
+            const nx = Math.max(1, Math.min(this.tbGridMax() - 1, m.mx + dx)), ny = Math.max(1, Math.min(this.tbGridMax() - 1, m.my + dy));
             if ((nx === m.mx && ny === m.my) || (this.tbCanOccupy && !this.tbCanOccupy(m, nx, ny))) break;
             m.mx = nx; m.my = ny;
           }
@@ -48870,7 +48870,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const cells = [];
           for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
             const cx = t.mx + dx, cy = t.my + dy;
-            if (cx >= 0 && cx <= 8 && cy >= 0 && cy <= 8) cells.push({ cx, cy });
+            if (cx >= 0 && cx <= this.tbGridMax() && cy >= 0 && cy <= this.tbGridMax()) cells.push({ cx, cy });
           }
           const cueText = known
             ? 'Scan-grid on the ground — a 3x3 square of your life. TWO beats. MOVE.'
@@ -49397,7 +49397,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           for (let dy = -1; dy <= 1 && spread < 3; dy++) for (let dx = -1; dx <= 1 && spread < 3; dx++) {
             if (!dx && !dy) continue;
             const nx = m.mx + dx, ny = m.my + dy;
-            if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbTerrainAt(nx, ny)) {
+            if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbTerrainAt(nx, ny)) {
               this.tbTerraform(nx, ny, 'claimed'); spread++;
             }
           }
@@ -49744,7 +49744,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(`"PICKET LINE!" A ${this.monsterNoun(pick.id)} lumbers in, holding a tiny sign. (The rep called backup — from the OLD wave.)`);
           try { this.audioEvent('unionPicket', {}); } catch (e) {}
           // Spawn adjacent to rep
-          const spot = { x: Math.min(8, m.mx + 1), y: m.my };
+          const spot = { x: Math.min(this.tbGridMax(), m.mx + 1), y: m.my };
           let hp = pick.hp[0] + Math.floor(Math.random() * (pick.hp[1] - pick.hp[0]));
           f.fighters.push({
             key: 'm_ur_' + Date.now() % 100000, kind: 'monster', monsterId: pick.id,
@@ -50168,7 +50168,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // Too far from pack — step toward centroid
             const dx = Math.sign(cx - m.mx), dy = Math.sign(cy - m.my);
             const nx = m.mx + dx, ny = m.my + dy;
-            if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8 && !this.tbBlocked(nx, ny)) {
+            if (nx >= 0 && nx <= this.tbGridMax() && ny >= 0 && ny <= this.tbGridMax() && !this.tbBlocked(nx, ny)) {
               m.mx = nx; m.my = ny;
             }
           } else if (p && Math.max(Math.abs(m.mx - p.mx), Math.abs(m.my - p.my)) <= 3) {

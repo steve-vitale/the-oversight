@@ -62,7 +62,7 @@
   // the browser (no process there) — the live game always registers.
   var SIGW3C_OFF = (typeof process !== 'undefined' && process && process.env && process.env.MECHANIC === 'off');
 
-  function clamp8(n) { return Math.max(0, Math.min(8, n)); }
+  function clampBoard(n) { return Math.max(0, Math.min(G.tbGridMax(), n)); }
   function roll(range) {
     if (!range || range.length !== 2) return 8;
     return range[0] + Math.floor(Math.random() * (range[1] - range[0] + 1));
@@ -248,7 +248,7 @@
         m.bufPending = { type: 'whiff' };
         game.say(eyesShut ? hidden : '"IT WILL STRIKE WHERE YOU ARE HEADING." You have no heading — you are perfectly still. It has nothing to catch.');
       } else {
-        var px = clamp8(p.mx + dx), py = clamp8(p.my + dy);
+        var px = clampBoard(p.mx + dx), py = clampBoard(p.my + dy);
         m.bufPending = { type: 'predict', x: px, y: py };
         game.say(eyesShut ? hidden : '"IT WILL STRIKE (' + px + ', ' + py + ') — WHERE YOU ARE HEADING." The faintest frame leans that way. (Move, or stand still — it can\'t catch what isn\'t moving.)');
       }
@@ -257,7 +257,7 @@
       var dirs = [
         { dx: -1, dy: 0, n: 'left' }, { dx: 1, dy: 0, n: 'right' },
         { dx: 0, dy: -1, n: 'up' }, { dx: 0, dy: 1, n: 'down' },
-      ].filter(function (d) { return m.mx + d.dx >= 0 && m.mx + d.dx <= 8 && m.my + d.dy >= 0 && m.my + d.dy <= 8; });
+      ].filter(function (d) { return m.mx + d.dx >= 0 && m.mx + d.dx <= game.tbGridMax() && m.my + d.dy >= 0 && m.my + d.dy <= game.tbGridMax(); });
       var d0 = dirs.length ? dirs[Math.floor(Math.random() * dirs.length)] : { dx: 0, dy: 0, n: 'in place' };
       m.bufPending = { type: 'step', dx: d0.dx, dy: d0.dy, n: d0.n };
       game.say(eyesShut ? hidden : '"IT WILL STEP ' + d0.n.toUpperCase() + '." The afterimages smear toward ' + d0.n + '.');
@@ -405,8 +405,8 @@
       // ("no one in reach, no one chasing") and fizzle the fight.
       if (p) {
         for (var step = 0; step < 2; step++) {
-          var nx = clamp8(m.mx + Math.sign(m.mx - p.mx));
-          var ny = clamp8(m.my + Math.sign(m.my - p.my));
+          var nx = clampBoard(m.mx + Math.sign(m.mx - p.mx));
+          var ny = clampBoard(m.my + Math.sign(m.my - p.my));
           if (Math.max(Math.abs(nx - p.mx), Math.abs(ny - p.my)) > 3) break;
           if (!game.tbCanOccupy(m, nx, ny)) break;
           m.mx = nx; m.my = ny;

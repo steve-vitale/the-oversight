@@ -258,7 +258,7 @@
       if (!dx && !dy) continue;
       var nx = p.mx + dx, ny = p.my + dy;
       // Interior tiles only — the grid edges are the flee-by-barrier.
-      if (nx < 1 || nx > 7 || ny < 1 || ny > 7) continue;
+      if (nx < 1 || nx > game.tbGridMax() - 1 || ny < 1 || ny > game.tbGridMax() - 1) continue;
       var blocked = false;
       for (var i = 0; i < f.fighters.length; i++) {
         var o = f.fighters[i];
@@ -464,8 +464,8 @@
     for (var i = 0; i < nEyes; i++) {
       var nx = m.mx, ny = m.my, found = false;
       for (var tries = 0; tries < 12 && !found; tries++) {
-        var cx = Math.max(1, Math.min(7, m.mx + Math.floor(Math.random() * 5) - 2));
-        var cy = Math.max(1, Math.min(7, m.my + Math.floor(Math.random() * 5) - 2));
+        var cx = Math.max(1, Math.min(game.tbGridMax() - 1, m.mx + Math.floor(Math.random() * 5) - 2));
+        var cy = Math.max(1, Math.min(game.tbGridMax() - 1, m.my + Math.floor(Math.random() * 5) - 2));
         var occ = false;
         for (var k = 0; k < f.fighters.length; k++) {
           var o = f.fighters[k];
