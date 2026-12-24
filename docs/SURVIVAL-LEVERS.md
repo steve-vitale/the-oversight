@@ -1,5 +1,28 @@
 # Survival levers and investigation register
 
+## Villagers' magic works and is paid for in food (2026-12-23, agent/w6-abilities)
+
+37 of the 94 magic abilities did nothing when a villager held them, and
+villagers are about 12 of Haven's 13 people. `src/js/villager-magic.js` is one
+reader for what a person's held magic does to a number; the numbers are the
+cards' own (`abilities.json`, `synergies.json`). Proved by
+`scripts/godpath/test-villager-magic.js` and `test-field-quiet-abilities.js`
+(quick) and the `magic-*`, `field-*` and `pairing-*` mutants. Measured results
+by group are in evidence/2026-12-23/abilities.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| What a villager's magic costs | game.js villagerMealDay -> magicBody; villager-build.js buildScore | nothing: only the player paid | every held card's daily kcal is added to their day's food; choosing a card weighs it (1 point for each 1,000 kcal a day) |
+| Gifted gathering, hunting, fishing | foodStore.js foodRoleLean, foodTripCatch | not read | the catch is multiplied by the card, and a gift tips someone toward that work |
+| Rain caught, water cleaned | magicWater, before the hearth's boil | not read | added at Haven's cistern by people at home, never past its room |
+| Cold, sun and a banked belly | magicBody | not read | the cold day's extra need falls, sun feeds three day-parts, and a bank is eaten ahead when stores are full and lived on when they are thin |
+| Healing | game.js healerRounds, villager-learning.js healerPatch | not read | the card multiplies the patch |
+| The road | magicWork, foodStore.js carcass share, havenWork.js waterCarryL | not read | cheaper miles leave more day for the work; a lighter load carries more home |
+| The hearth's wood | havenWork.js havenHearthBurn | not read | the best fire-tender at home saves wood (each point of heat is a quarter more burn) |
+| Pairings in fights | godpath.js villagerStrikeMult, absorbVillagerHit, fieldStrike, fieldIncoming | not read | the card's fight numbers, under the card's conditions |
+
+Haven's own food target still counts 2,000 kcal a head, not the magic's price.
+
 ## A lean season ahead is known through people (2026-12-18, agent/w9-pressure-d)
 
 docs/PRESSURE-PROPOSAL.md part D, "Food that needs the player". Proved by
