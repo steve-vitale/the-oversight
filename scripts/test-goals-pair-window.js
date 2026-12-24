@@ -51,6 +51,17 @@ const many = (k, f) => Array.from({ length: k }, (_, i) => f(i));
   const m = E.MEASURE['skills-make-or-break']({ none: many(8, () => runOf(30, 72, 'won')), skills: many(8, () => runOf(25, 90, null)) }, gs);
   ok(m.met && m.metrics.residentDaysLossOld < 0 && Math.abs(m.metrics.residentDaysLoss - (1 - 25 / 30)) < 0.002, 'skills: the early win read up to the win -> met; the old arithmetic read it as a loss', JSON.stringify(m.metrics));
 }
+// 1c. food-limits reads its fed pairs the same way: fed, Haven wins on
+// sampled day 60 with 20 people; unfed it plays on with 20 and hungry days.
+{
+  const gf = G('food-limits');
+  const none = many(8, () => Object.assign(runOf(20, 90, null), { hungry: 200 })), fed = many(8, () => runOf(20, 60, 'won'));
+  const m = E.MEASURE['food-limits']({ none, fed }, gf);
+  ok(m.metrics.residentDaysGainOld < -0.3 && m.metrics.residentDaysGain === 0 && m.metrics.windowedPairs === 8, 'food-limits: the fed win is read up to the win (no gain, no loss); the old arithmetic read a third fewer resident-days', JSON.stringify(m.metrics));
+  const none2 = many(8, () => Object.assign(runOf(20, 90, null), { hungry: 200 })), fed2 = many(8, () => runOf(24, 60, 'won'));
+  const m2 = E.MEASURE['food-limits']({ none: none2, fed: fed2 }, gf);
+  ok(m2.met && Math.abs(m2.metrics.residentDaysGain - 0.2) < 1e-9 && !(m2.metrics.residentDaysGainOld >= gf.threshold.residentDaysGainMin), 'food-limits: fed keeps a fifth more people up to its win -> met; the old arithmetic missed it', JSON.stringify(m2.metrics));
+}
 // 2. The fall (capable 80002's shape): stripped, Haven scatters on sampled
 // day 9; with abilities it plays all 90 days.
 {

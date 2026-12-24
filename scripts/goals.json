@@ -112,7 +112,7 @@
     "residentDaysGainMin": 0.1,
     "lostSavedMin": 2
    },
-   "rule": "hungry resident-days / resident-days >= hungryShareMin, and (resident-days(fed) / resident-days(none) - 1 >= residentDaysGainMin, or runs lost in none but not in fed, minus the reverse, >= lostSavedMin), for every policy",
+   "rule": "hungry resident-days / resident-days >= hungryShareMin, and (resident-days(fed) / resident-days(none) - 1 >= residentDaysGainMin, or runs lost in none but not in fed, minus the reverse, >= lostSavedMin), for every policy. Resident-days of each pair are read over the same sampled days (2026-12-23, Steve: \"Change scoring when justified like this.\"): a won run is cut at its win, a fallen run counts zero people after its fall; the whole-run figure is printed beside it (residentDaysGainOld)",
    "thresholdBy": "proposed",
    "arms": [
     "none",

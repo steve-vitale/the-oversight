@@ -104,9 +104,14 @@ const MEASURE = {
     const t = g.threshold, none = R.none, fed = R.fed;
     const hungryShare = sum(none.map(r => r.hungry)) / Math.max(1, sum(none.map(r => r.residentDays)));
     const gain = mean(none.map((r, i) => fed[i].alive - r.alive));
-    const rdGain = sum(fed.map(r => r.residentDays)) / Math.max(1, sum(none.map(r => r.residentDays))) - 1;
+    // Each pair over the same sampled days (pairRd): a won run cut at its
+    // win, a fallen run zero people after its fall; the whole-run gain beside it.
+    const rd = pairRd(none, fed);
+    const rdGain = rd.known ? -rd.loss : null;
     const saved = none.filter((r, i) => lost(r) && !lost(fed[i])).length - none.filter((r, i) => !lost(r) && lost(fed[i])).length;
-    return { met: hungryShare >= t.hungryShareMin && (rdGain >= t.residentDaysGainMin || saved >= t.lostSavedMin), metrics: { hungryShare: r3(hungryShare), residentDaysGain: r3(rdGain), lostSaved: saved, aliveGain: r3(gain) } };
+    const metrics = { hungryShare: r3(hungryShare), residentDaysGain: r3(rdGain), residentDaysGainOld: r3(-rd.old), windowedPairs: rd.known ? rd.windowed : null, lostSaved: saved, aliveGain: r3(gain) };
+    if (!rd.known) return pending('runs without residentsByDay (recorded before 2026-12-23): a pair cannot be read over the same days', metrics);
+    return { met: hungryShare >= t.hungryShareMin && (rdGain >= t.residentDaysGainMin || saved >= t.lostSavedMin), metrics };
   },
   'food-solution-power'(R, g) {
     const xs = [], ys = [];
