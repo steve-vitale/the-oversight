@@ -21162,6 +21162,45 @@
      "cmd": "scripts/screen-truth-check.js --only night-all"
     }
    ]
+  },
+  {
+   "id": "arc4-names-the-table",
+   "area": "table",
+   "why": "Arc IV comes before the Table is set; it must not name it (Steve 2026-10-14 no spoilers). test-screen-words.js must see the old title.",
+   "file": "src/data/stage-beats.json",
+   "find": "\"title\": \"The Case to Make\",",
+   "replace": "\"title\": \"The Road to the Table\",",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-screen-words.js"
+    }
+   ]
+  },
+  {
+   "id": "capstone-payment-names-table",
+   "area": "table",
+   "why": "The capstone deeds show at Haven before the Table is set; their payment must not name it. test-screen-words.js must see it.",
+   "file": "src/data/ladder-capstones.json",
+   "find": "\"payment\":\"Two living wave-4 veterans leave Haven for good, paid as tribute.\"",
+   "replace": "\"payment\":\"Two living wave-4 veterans leave Haven in the table's service.\"",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-screen-words.js"
+    }
+   ]
+  },
+  {
+   "id": "pit-trap-day-part",
+   "area": "prey",
+   "why": "The pit trap button says its time in words players use (2026-12-24 review). test-screen-words.js must see a day-part.",
+   "file": "src/js/fieldStores.js",
+   "find": "(t => t.charAt(0).toUpperCase() + t.slice(1))(this.timeWords(96))",
+   "replace": "'Most of a day-part'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-screen-words.js"
+    }
+   ]
   }
  ]
 }
