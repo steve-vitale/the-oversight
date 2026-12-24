@@ -23714,6 +23714,58 @@
      "cmd": "scripts/test-stranded.js"
     }
    ]
+  },
+  {
+   "id": "pl-nowayhome-as-home",
+   "area": "instruments",
+   "why": "the bot takes no journey for being home while away (finishes the day at Haven from a creek tile)",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (!j && process.env.PL_NOWAYHOME !== '0' && !P.journeyAtHome()) {",
+   "replace": "    if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "pl-block-reader-ignored",
+   "area": "instruments",
+   "why": "the bot offers itself no crossing where the card (blockCrossing) offers one",
+   "file": "scripts/policies/playloop.js",
+   "find": "    return !!(c && c.can);\n  }\n  if (CLEARABLE[b.blockType]) return true;",
+   "replace": "    return false;\n  }\n  if (CLEARABLE[b.blockType]) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "pl-strandwatch-blind",
+   "area": "instruments",
+   "why": "strandings are never counted, so panels cannot show them",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (w.n >= 3) {\n      bump(ctx, 'plStrandedDays');",
+   "replace": "    if (w.n >= 99) {\n      bump(ctx, 'plStrandedDays');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "pl-strandwatch-fed",
+   "area": "instruments",
+   "why": "a fed bearer resting on one tile is counted as stranded",
+   "file": "scripts/policies/playloop.js",
+   "find": "    const hungry = st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6;",
+   "replace": "    const hungry = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-stranded.js"
+    }
+   ]
   }
  ]
 }
