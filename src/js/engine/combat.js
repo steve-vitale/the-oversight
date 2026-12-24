@@ -230,6 +230,10 @@
     return best;
   }
 
+  // The distances a temper acts at: the helpful close on a foe this near, the
+  // cautious step back from one this near. The walk in (villagerDecide) reads the same.
+  const HELPFUL_CLOSES = 3, CAUTIOUS_KEEPS = 4;
+
   // villager AI: personality -> behavior. Returns {moves:[[x,y]..], action}.
   // action: {type:'strike', target} | {type:'harry', target} | {type:'help', target} | {type:'flee'} | {type:'wait'}
   // preferKey (2026-10-13): Rally's focus-fire mark — when set to a living
@@ -280,6 +284,22 @@
     const moveToBody = (body, toward) => moveTo(
       Math.max(body.mx, Math.min(fx, body.mx + bodySize(body) - 1)),
       Math.max(body.my, Math.min(fy, body.my + bodySize(body) - 1)), toward);
+    // THE WALK IN (2026-12-24): whoever came by muster agreed to march on this
+    // thing (titans.js placeBlade stamps `mustered`). They walk toward it until
+    // they stand near enough for their own temper to act; the temper decides
+    // from there, as for anyone. Hurt past their own line, they do not walk in.
+    // Answers whether the turn's walking was this.
+    const walkIn = (body, stop) => {
+      if (!f.mustered || (f.hp || 0) / Math.max(1, f.maxHp || 1) < (f.fleeLine != null ? f.fleeLine : 0.5)) return false;
+      while (stepsLeft > 0 && distance(body) > stop) {
+        const s = stepToward(fx, fy, Math.max(body.mx, Math.min(fx, body.mx + bodySize(body) - 1)),
+          Math.max(body.my, Math.min(fy, body.my + bodySize(body) - 1)), blocked, dangerCells, gridMax);
+        // Nobody walks into a blow they can see coming: they wait for it to land.
+        if (!s || (dangerCells && dangerCells.has(key(s.x, s.y)))) break;
+        fx = s.x; fy = s.y; moves.push([fx, fy]); stepsLeft--;
+      }
+      return true;
+    };
     const ally = (kind) => fighters.find(o => o.alive && !o.fled && o.kind === kind && o.key !== f.key);
     const player = ally('player');
 
@@ -327,7 +347,8 @@
         return { moves, action: { type: 'flee' } };
       }
       // otherwise keep distance from the fight
-      if (nearFoe && nearFoe.d <= 4) moveToBody(nearFoe.f, false);
+      if (nearFoe && nearFoe.d <= CAUTIOUS_KEEPS) moveToBody(nearFoe.f, false);
+      else if (nearFoe) walkIn(nearFoe.f, CAUTIOUS_KEEPS + 1);
       return { moves, action: { type: 'wait' } };
     }
     // helpful: stick near the player, patch them up, harry monsters
@@ -368,7 +389,8 @@
     if (foe && distance(foe.f) <= 1) {
       return { moves, action: { type: 'strike', target: foe.f.key } };
     }
-    if (foe && foe.d <= 3) {
+    const walked = !!foe && foe.d > HELPFUL_CLOSES && walkIn(foe.f, HELPFUL_CLOSES);
+    if (foe && (foe.d <= HELPFUL_CLOSES || (walked && distance(foe.f) <= HELPFUL_CLOSES))) {
       // close in to strike, but don't stand in telegraphs
       moveToBody(foe.f, true);
       if (distance(foe.f) <= 1) return { moves, action: { type: 'strike', target: foe.f.key } };
@@ -379,7 +401,7 @@
       // range <= 3; strikes are still preferred whenever adjacency is
       // reachable, so the combat-survival strike rule above stands.
       if (distance(foe.f) <= 3) return { moves, action: { type: 'harry', target: foe.f.key } };
-    } else if (player) {
+    } else if (player && !walked) {
       moveToBody(player, true);
     }
     return { moves, action: { type: 'wait' } };

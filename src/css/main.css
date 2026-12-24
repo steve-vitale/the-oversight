@@ -912,6 +912,11 @@ body.reduce-motion .cell.dozeLane, body.reduce-motion .cell.pepBurst, body.reduc
   overscroll-behavior: contain;
   font-size: 14px; line-height: 1.55;
 }
+/* The body gives way before the buttons (w10 2026-12-24: a full-slots level-up
+   at 390x736 cut "Keep what I have" inside the shrinking button box). The
+   body's large shrink weight takes nearly all the squeeze and scrolls; the
+   buttons keep their own height unless they alone overflow (max-height). */
+.sheet > .sheet-body { flex-shrink: 1000; }
 .sheet-body p { margin: 8px 0; }
 .sheet-btns {
   padding: 4px 16px 16px;

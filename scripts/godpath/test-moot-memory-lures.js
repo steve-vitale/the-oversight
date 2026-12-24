@@ -83,6 +83,8 @@ const T = K.reporter('The moot remembers; a refused lure moves the plotters');
     setTemper(leader, t);
     const p = { id: 'plot_l_' + t, leader, accomplices: [inviter], target, inviter, weakest: inviter, day: G.state.scholar.day, active: true, sprung: false, resolved: false, motiveScore: 40 };
     bs.plots.push(p);
+    // a plot needs a reason that still stands (w15 2026-12-23), so these have one
+    G.recordGrievance(leader, target, 'theft', 60);
     const g0 = G.grievanceBetween(leader, target);
     const b0 = ((G.bondGet(target, inviter) || {}).v) || 0;
     let days = 0;
@@ -91,6 +93,8 @@ const T = K.reporter('The moot remembers; a refused lure moves the plotters');
     G.state.scholar.day = day0;
     return { p, days, g0, grudge: G.grievanceBetween(leader, target) - g0, wary: b0 - (((G.bondGet(target, inviter) || {}).v) || 0) };
   };
+  // nerve alone is under test: nobody's conscience speaks (test-plots-let-go.js)
+  const pc0 = G.plotConscience; G.plotConscience = () => false;
   const live = G.npcIds();
   const hot = runLure(live[0], live[3], live[1], 'bold');
   const steady = runLure(live[2], live[4], live[5], 'steady');
@@ -100,7 +104,7 @@ const T = K.reporter('The moot remembers; a refused lure moves the plotters');
   T.ok('the hot one\'s grudge deepened with each refusal', hot.grudge === Math.min(100, hot.g0 + 7 * 4) - hot.g0 && hot.grudge > 0, JSON.stringify([hot.g0, hot.grudge]));
   T.ok('the careful one\'s did not', careful.grudge === 0 && steady.grudge === 0);
   T.ok('each target trusts the one asking less', hot.wary > 0 && steady.wary > 0 && careful.wary > 0, JSON.stringify([hot.wary, steady.wary, careful.wary]));
-  G.npcInviteDecision = nd0;
+  G.npcInviteDecision = nd0; G.plotConscience = pc0;
 
   // 4. Stood down: no re-arm on the motive that failed; a stronger one moves them.
   {

@@ -4098,7 +4098,10 @@
         }
         // SYNERGY (2026-11-05): a fight won with an ability in play teaches
         // more — the deed for the win, the bonus for the ability that fired.
-        if (vid && vid !== 'player' && rec.outcome === 'vKill' && (rec.ffFired || []).length && this.creditSynergy) {
+        // The gifts they paid for (godpath.js fieldAct: Rage, Static Toss...)
+        // are kept on gpF.used, not ffFired, and count the same: the bearer's
+        // and an ally's do on the board.
+        if (vid && vid !== 'player' && rec.outcome === 'vKill' && ((rec.ffFired || []).length || (gpF && Object.keys(gpF.used || {}).length)) && this.creditSynergy) {
           try { this.creditSynergy(vid, 'fight_with_ability'); } catch (e) { console.warn('[tracks] fight synergy', e); }
         }
         // VILLAGER KNOWLEDGE (parity 2026-10-14): whoever fought beside them

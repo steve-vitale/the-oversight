@@ -138,6 +138,38 @@ const SCENES = {
   },
   // Armor in the pack, given to somebody at home (w14 2026-12-24): the row,
   // what can be given, the press, and what they say and wear after.
+  // Leaving a titan ends the assault for every blade: said on both ways out, before the press.
+  async assault(H) {
+    const NOTE = 'The assault ends here. It keeps its wounds; your blades fall back with you.';
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar;
+      s.knackChosen = true; s.day = 120; G.state.systemArrived = true; G.state.worldMonsters = []; G.state.journey = null; s.animal = null;
+      G.state.titans = { omens: {}, musters: {}, slain: {}, cast: { herald: 'herald', apocalypse: 'finale' }, campaigns: {} };
+      G.networkSummon(); const c = G.networkCampaign(), node = G.networkNodes()[0], t = c.tiles[node.id];
+      G.state.titans.musters.the_network = { allies: Array.from({ length: 24 }, (_, i) => ({ villageId: 'x' + i, vid: 'b' + i, name: 'Blade ' + i, hp: 100, wbonus: 3, varmor: 5 })), haven: [], declared: true, day: 119 };
+      G.map.px = t.x; G.map.py = t.y; G.map.tiles[t.y][t.x].revealed = true; s.mx = 1; s.my = 4;
+      G.startCombat(node.monster);
+      const f = G.tbfight, m = f.fighters.find(x => (x.mdef || {}).id === node.monster), p = G.tbFighter('p');
+      for (const e of f.fighters) if (e.kind === 'monster' && e !== m) { e.alive = false; e.hp = 0; }
+      m.hp = Math.round(m.maxHp * 0.4); m.speed = 1; m._pursuit = 1;
+      const gm = G.tbGridMax();
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const x = t.x + dx, y = t.y + dy, u = x >= 0 && x <= 8 && y >= 0 && y <= 8 && G.tileAt(x, y); if (u && u.type !== 'haven' && !u.isHaven && !G.travelBlockage(x, y)) { p.mx = dx < 0 ? 0 : dx > 0 ? gm : 4; p.my = dy < 0 ? 0 : dy > 0 ? gm : 4; break; } }
+      p.acted = false; p.moveLeft = 3; f.turnIdx = f.order.indexOf('p');
+    });
+    await H.sheets();
+    await H.shot('fight'); await H.fits('fight');
+    H.check('the fight is on screen', await H.has('[data-plf-choice], .pl-choice, .pl-run'), (await H.text('.pl') || '').slice(0, 300));
+    const all = async () => (await H.page.evaluate(() => document.body.innerText)) || '';
+    for (const sel of ['[data-plf-group="escape"]', '[data-plf-more]']) if (!(await all()).includes(NOTE) && await H.has(sel)) await H.tap(sel);
+    H.check('running says it ends the assault', (await all()).includes(NOTE), (await all()).slice(0, 900));
+    const cut = await H.page.evaluate((n) => { const b = [...document.querySelectorAll('.pl-fc-run small')].filter(x => x.textContent.includes(n)); return b.length ? b.map(x => x.scrollHeight - x.clientHeight) : null; }, NOTE);
+    H.check('and it is read whole, not cut off', cut && cut.every(n => n <= 1), cut);
+    await H.shot('run-choice'); await H.fits('run choice');
+    // The grid's own button (fights that still use the grid): prepared, read, taken away.
+    const grid = await H.page.evaluate(() => { const o = document.createElement('div'), r = document.createElement('div'); r.className = 'phone-primary-actions'; o.appendChild(r); document.body.prepend(o); Scattering.PlayLoop.edgeRun(); const t = [...o.querySelectorAll('.pl-run button')].map(b => b.textContent); const m = Scattering.Game.tbfight.fighters.find(x => x.kind === 'monster' && x.alive); m._pursuit = 3; Scattering.PlayLoop.edgeRun(); const t2 = [...o.querySelectorAll('.pl-run button')].map(b => b.textContent); o.remove(); return { t, t2 }; });
+    H.check('the grid edge says it too, where it ends', grid.t.some(x => x.includes(NOTE)), grid);
+    H.check('and only "It may follow" where it would', grid.t2.length > 0 && grid.t2.every(x => !/assault/.test(x) && /It may follow/.test(x)), grid);
+  },
   async armor(H) {
     await H.newRun(() => {
       const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
@@ -290,6 +322,43 @@ const SCENES = {
     H.check('each is drawn as described', ['shaved', 'buzz', 'braid', 'streaked'].every(k => html.includes('data-hair="' + k + '"')));
     await H.shot('portraits');
   },
+  // A plot against you: the sign with the invitation, then the weakest of
+  // them wants a word, and what you can do with it.
+  async told(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.day = 12; s.activeQuest = null; G.dayPart = 3; s.dayTicks = 0; s.knackChosen = true; G.state.systemArrived = true;
+      s.abilities = [{ id: 'observer', level: 1 }];
+      const [lead, a1, a2] = G.npcIds();
+      for (const id of G.npcIds()) v.trust[id] = 15;
+      G.recordGrievance(lead, G.villagerId, 'theft', 70);
+      const p = G.armPlot(lead, [a1, a2], G.villagerId, G.motiveBetween(lead, G.villagerId));
+      p.motive = ['ambition', 'harvest']; // the longest thing they can say
+      p.weakest = a2; for (const k of Object.keys(G.betrayalState().invites)) G.betrayalState().invites[k].pending = null;
+      p.inviter = a1; G.inviteHistory(a1).pending = { defId: 'look', day: 12, plotId: p.id };
+      G.state.__scene = { a1, a2, id: p.id }; // prepared scene only
+    });
+    await H.sheets();
+    await H.prepare('sat down with the one who asks (an opener that is no question)', () => { const G0 = Scattering.Game, op0 = G0.convoOpening; G0.convoOpening = () => ({ line: '"Evening."' }); Scattering.PlayLoopHaven.ui.vid = G0.state.__scene.a1; G0.havenTalk(G0.state.__scene.a1); G0.convoOpening = op0; Scattering.PlayLoopHaven.ui.open = 'talk'; Scattering.ui.rerender(); });
+    let card = await H.text('.pl-talk') || '';
+    H.check('no sign before they have asked', /another pair of eyes/.test(card) || !/carrying more/.test(await H.text('.pl') || ''), card);
+    for (let i = 0; i < 4 && !/another pair of eyes/.test(card); i++) { await H.tap('[data-plh-reply]'); card = await H.text('.pl-talk') || ''; }
+    H.check('the sign comes with the invitation', /another pair of eyes[\s\S]*carrying more than usual/.test(card), card.slice(0, 500));
+    await H.shot('told-sign'); await H.fits('told sign');
+    await H.prepare('the talk ended, and a day passed', () => { const G = Scattering.Game; G.endConvo(Scattering.Game.state.__scene.a1, 'left'); G.state.village.trust[Scattering.Game.state.__scene.a2] = 60; G.state.scholar.day += 2; G.npcPlotTick(); Scattering.PlayLoopHaven.ui.open = null; Scattering.ui.rerender(); });
+    H.check('someone wants a word', /A word from/.test(await H.text('.pl') || ''), (await H.text('.pl') || '').slice(0, 400));
+    await H.shot('told-word'); await H.fits('told word');
+    await H.tap('[data-pl-line="people"]'); await H.shot('told-list');
+    await H.tap(`[data-plh-person="${await H.page.evaluate(() => Scattering.Game.state.__scene.a2)}"]`); await H.tap('[data-plh-do="talk"]');
+    const t = await H.text('.pl-talk') || '';
+    H.check('they say it, and why', /means to hurt you/.test(t) && /running of this place[\s\S]*yours would pay well/.test(t), t);
+    await H.shot('told-heard'); await H.fits('told heard');
+    H.check('and it is over, with a case to bring', await H.page.evaluate(() => { const G = Scattering.Game, b = G.betrayalState(); return b.plots.find(p => p.id === Scattering.Game.state.__scene.id).dissolved === 'told' && b.cases.some(c => c.charge === 'plot'); }));
+    let found = false;
+    for (let i = 0; i < 6 && !found; i++) { found = await H.has('[data-plh-reply^="betrayal:moot"]'); if (!found && await H.has('[data-plh="reply-page"]')) await H.tap('[data-plh="reply-page"]'); }
+    H.check('a moot is among your replies', found, await H.text('.pl-talk'));
+    await H.shot('told-moot'); await H.fits('told moot');
+  },
   // Item 12: somebody wonders, on the first-light screen.
   async talk(H) {
     await H.newRun(() => {
@@ -304,6 +373,47 @@ const SCENES = {
     H.check('somebody wonders who would speak for them', /sat down with|who would we send|speak for us|asked to send/.test(list), list);
     H.check('and nobody says table', !/table/i.test(await H.text('.pl') || ''));
     await H.shot('dawn-opened'); await H.fits('dawn opened');
+  },
+  // Someone a stranger left for dead walked home: first light has it.
+  // One name, one person: a second Lark is refused on the card, the box stays.
+  async onename(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.dayTicks = 400; G.dayPart = 3; s.knackChosen = true; G.state.systemArrived = true;
+      const ids = v.roster.filter(id => id !== G.villagerId);
+      v.trust = v.trust || {}; v.trust[ids[0]] = 80; v.trust[ids[1]] = 80;
+      G.bestowUseName(ids[0], 'Lark');
+    });
+    await H.tap('[data-pl-line="people"]');
+    const id = await H.page.evaluate(() => { const G = Scattering.Game; return G.state.village.roster.filter(x => x !== G.villagerId)[1]; });
+    await H.tap(`[data-plh-person="${id}"]`);
+    await H.tap('[data-plh-do="usename"]');
+    H.check('the card asks what you call them', await H.has('#plh-usename'));
+    await H.page.fill('#plh-usename', 'Lark'); await H.tap('[data-plh="name-go"]');
+    H.check('a second Lark is refused, and the box stays', await H.has('#plh-usename') && /has that name already/.test(await H.text('.pl-name') || ''), await H.text('.pl-name'));
+    await H.fits('the refused name'); await H.shot('refused');
+    await H.page.fill('#plh-usename', 'Sparrow'); await H.tap('[data-plh="name-go"]');
+    H.check('another name is taken up', await H.page.evaluate(v => Scattering.Game.displayName(v), id) === 'Sparrow');
+    await H.shot('taken');
+  },
+  async nearmiss(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.day = 24; s.kcal = 2400; s.activeQuest = null; G.state.systemArrived = true;
+      const id = v.roster.find(x => x !== G.villagerId); v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[id] = ['molt'];
+    });
+    await H.page.evaluate(() => {
+      const G = Scattering.Game, id = Object.keys(G.state.village.npcAbilities).find(x => (G.state.village.npcAbilities[x] || []).includes('molt'));
+      const traps = G.checkTraps; let done = false; // the stranger catches them alone, that night
+      G.apPlaygroundPrey = () => id;
+      G.checkTraps = function () { if (!done) { done = true; this.apState().lastVillagerKillDay = -999; this.apPlaygroundKill('vex_marlowe', 'villager'); } return traps.apply(this, arguments); };
+    });
+    await H.night();
+    H.check('the dawn screen', await H.has('.pl-dawn'));
+    const said = await H.text('.pl') || '';
+    H.check('first light says they met a stranger', /met a stranger and barely walked away/.test(said), said.slice(0, 1600));
+    H.check('and not who', !/vex|marlowe|alien/i.test(said));
+    await H.shot('dawn'); await H.fits('dawn');
   },
 };
 

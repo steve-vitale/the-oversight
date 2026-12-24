@@ -2204,7 +2204,10 @@
       if (!o || !(o.hp > 0)) return;
       // A Haven member can already be present as a nearby villager or party
       // member. They are one person, never an additional coalition body.
-      if (fighters.some(function (f) { return f.villagerId === o.villagerId && (f.villageId || 'haven') === (o.villageId || 'haven'); })) return;
+      // Either way they came by muster, and walk in on what they mustered against (combat.js villagerDecide).
+      var here = fighters.find(function (f) { return f.villagerId === o.villagerId && (f.villageId || 'haven') === (o.villageId || 'haven'); });
+      if (here) { here.mustered = true; return; }
+      o.mustered = true;
       o.mx = Math.max(0, Math.min(_gmax, Game.tbfight.coalitionArena ? px - 4 + (spot % 6) * 2 : px - 3 + (spot % 4)));
       o.my = Math.max(0, Math.min(_gmax, Game.tbfight.coalitionArena ? py + 2 + Math.floor(spot / 6) * 2 : py + 1 + Math.floor(spot / 4)));
       fighters.push(o);
@@ -2278,6 +2281,26 @@
     titanState().fellWith = { title: title, name: snap.bearer || null, day: (Game.state.scholar || {}).day || 0 };
     Game.say('🕯️ ' + (snap.bearer || 'The bearer') + ' did not come out of that fight. Neither did ' + title + '. It is dead, and that was the price.');
   }
+  // What leaving ends, said before you choose it: the bearer's flight ends the
+  // whole assault, blades and all (w14 2026-12-24). Empty when no blades came.
+  // The callers ask only when leaving really ends the fight. What is said is
+  // what the resolvers do: a march falls back (networkResolve,
+  // finaleResolveNode), unless too few are left for the Network's; any other
+  // titan's muster is spent (titanResolveFight). Wounds stay (tbEnd).
+  function assaultLeaveNote(f) {
+    f = f || Game.tbfight;
+    var tf = (Game.state.titans || {})._fight;
+    if (!f || f.over || !tf || (Game.tableTrialFight && Game.tableTrialFight())) return '';
+    var blades = f.fighters.filter(function (x) { return x.kind === 'ally' && x.alive; });
+    if (!blades.length) return '';
+    var node = String(tf.campaign || ''), net = node.indexOf('network:') === 0, march = net || node === 'finale_crew' || node === 'finale_opening';
+    var lead = f.fighters.find(function (m) { return m.kind === 'monster' && m.alive && !m.fled && Game.tbUnmoved(m); });
+    var kept = lead && lead.hp < lead.maxHp ? ' It keeps its wounds' : '';
+    if (net && Game.networkBreaksUp && Game.networkBreaksUp(f)) return 'The march ends here for good: too few blades are left to go on.';
+    if (march) return 'The assault ends here.' + (kept ? kept + '; your' : ' Your') + ' blades fall back with you.';
+    return 'The assault ends here' + (kept ? '.' + kept + '; the' : ', and the') + ' muster breaks up.';
+  }
+
   function titanResolveFight(snap) {
     var st = titanState();
     var def = titanDefs()[snap.titan];
@@ -2718,6 +2741,7 @@
     titanRestoreAbsent: titanRestoreAbsent,
     titanTargetFell: titanTargetFell,
     titanFellNote: titanFellNote,
+    assaultLeaveNote: assaultLeaveNote,
     titanFellSaid: titanFellSaid,
     titanMend: titanMend,
   };
