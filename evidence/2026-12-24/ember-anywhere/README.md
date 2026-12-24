@@ -18,7 +18,7 @@ Per-run records are in `runs.json.gz`.
 
 The totals are the same in every pair. In 32 runs only three killing blows off the
 board reached a villager outside a settled fight, and none of those people held
-it. At the end of a run about one person in thirty does (12 villagers and one
+it (checked by replaying seeds 82013 and 82014). At the end of a run about one person in thirty does (12 villagers and one
 bearer over 32 runs). It answered nothing, so by the lead's rule there was no
 64-pair run.
 
@@ -42,6 +42,12 @@ once, in both arms, so the new route could be seen working in a whole campaign.
 Deaths by cause, playloop: monster 9 -> 8, starvation 2 -> 1, the rest the same.
 Capable: the same.
 
+Three killing blows off the board reached a villager in the prepared runs, and
+none was answered (seeds 82202 and 82214 replayed to see why). Two of the three
+no longer held it. The third did, but was too hungry to pay: at hunger 66 the
+price would have taken them past 80, where the game stops a villager spending
+food. That is the food price working, not a missed route.
+
 ## Saves from animals
 
 Both off-board saves were from an animal: seed 82211, days 17 and 86, the bearer
@@ -52,7 +58,7 @@ saved from an animal here.
 ## What this does not show
 
 - How often it saves a villager from a raid, an ambush or a stranger's
-  off-screen kill. No such blow landed on a holder here. The routes are proved
+  off-screen kill. No such blow landed on a holder who could pay. The routes are proved
   only by `scripts/godpath/test-ember-anywhere.js`.
 - Anything about how good Ember Heart is. It is rare, and this changed only
   where it works.
