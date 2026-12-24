@@ -56,3 +56,15 @@ unchanged to the fixed game, on fresh seeds the lead gives.
 
 Old against new, both with abilities, goes on here: it decides the merge. Its
 report says how much of any difference is food from deadly trip hunts.
+
+## Old against new: the lead's merge rule, set before the 64 were seen
+
+The branch merges unless one bot shows clear harm in communities lost or in
+resident-days under the approved correction: a 95% interval that leaves out
+zero on the bad side. A mixed or unproven result does not block it. Watch
+items: playloop's famine losses (1 -> 4 on the 16) and plots against the bearer
+(16 -> 32). Every one of these runs carries the deadly-hunt counter.
+
+Fixed-game seeds, not to be run before the hunting fix is in the base:
+80201-80264 normal against stripped; pairings on against off, 80301-80316 to
+screen, then 80401-80464.
