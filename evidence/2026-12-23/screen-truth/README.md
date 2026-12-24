@@ -46,3 +46,25 @@ any state past that is PREPARED and labelled in the scene).
   departuresTake missing; browser: 3 fail). Mutants killed:
   departure-never-noted, departure-ambush-named-killed,
   departure-cause-dropped, night-gone-section-hidden.
+
+## D2 and D3: the time and the cost on the button (three of four players)
+
+- D2: the counter's "Test cautiously" now says its time, as Nibble does:
+  "Small taste, then wait · up to 64 ticks" (fewer after nibbles, 8 with
+  fieldwork), "Rush it" 16 ticks, monster-flesh test 8 ticks
+  (`d2-test-time.png`). food.js testCautiouslyTicks reads it the way the
+  test runs; the node test runs the real test and checks it takes no more.
+- D3: the feast row opens a card first (`d3-feast-card.png`): who comes by
+  name, who stays away and why, the cost against what the pantry holds,
+  and the time ("It ends the day." when it runs past the daylight, else
+  "It takes 48 ticks."). One "Host it" with the cost and time on the
+  button; Back hosts nothing. The figures are hostFeast's own: the guest
+  list and cost moved into game.js feastInvite, which hostFeast now uses,
+  and the row's cost comes from the same place (the old row reckoned it
+  separately). After hosting, the feast's own line and celebration show
+  (`d3-feast-held.png`). No other confirm was added anywhere.
+- Proof: `scripts/godpath/test-time-on-the-button.js` (14) and
+  `screen-truth-check.js --only d-time-on-button` (9). Control on base:
+  `d-control-on-base.txt`. Mutants killed: counter-test-label-no-time,
+  counter-test-ticks-understated, feast-row-hosts-at-once,
+  feast-card-cost-not-hostfeast, feast-card-never-ends-day.

@@ -919,6 +919,8 @@
       panel: () => {
         const PF = S.PlayloopFeed;
         const pantry = H ? H.gatherRows(fl.haven.stores) : '';
+        // The feast card opened from the pantry stands alone in the line (D3).
+        if (H && H.ui.open === 'feast' && !H.ui.feastFrom) return pantry;
         return [`<p>${esc(storesSay)}</p>`, counterCard(), PF ? (PF.card() || PF.row()) : '', gardenCard(true), pantry ? `<div class="pf-sec">The pantry</div><div class="pl-choices">${pantry}</div>` : ''].filter(Boolean).join('');
       } });
     // Haven's people, right under the stores: who is at the fire; a word on

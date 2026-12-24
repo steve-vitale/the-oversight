@@ -873,16 +873,19 @@
       try {
         const mid = String(it.plantId || '').replace(/^meat_/, '');
         if (it.foodKind === 'meat' && it.edible === false && (it.foodState === 'cleaned' || it.foodState === 'cooked' || it.foodState === 'preserved')
-            && mid && G.monsterMeatGated && G.monsterMeatGated(mid) && !(G.monsterFoodSafe && G.monsterFoodSafe(mid))) opt('meattest', 'Test cautiously', 'Small taste, wait: food or poison');
+            && mid && G.monsterMeatGated && G.monsterMeatGated(mid) && !(G.monsterFoodSafe && G.monsterFoodSafe(mid))) opt('meattest', 'Test cautiously', 'Small taste, wait: food or poison · 8 ticks');
       } catch (e) { console.warn('[journeys] meattest', e); }
       if (it.lump) {
         const canName = Object.keys(it.lump || {}).some(pid => (G.plantKnown && G.plantKnown(pid)) || (G.plantFieldClick && G.plantFieldClick(pid)));
         if (canName) opt('sort', 'Sort the bag', 'Name what you know');
         const kn = (G.whoKnowsLump && G.whoKnowsLump(it)) || [];
         if (kn.length) opt('sortask', `Ask ${kn[0].name}`, 'They know some of it', kn[0].id);
-        opt('test', 'Test cautiously', 'Small taste, then wait');
+        // Each says what it costs in time, as Nibble does (blind study 1, D2).
+        const tt = (r) => { try { return G.testCautiouslyTicks ? G.testCautiouslyTicks(it, r) : 0; } catch (e) { console.warn('[journeys] test ticks', e); return 0; } };
+        const tMost = tt(false), tRush = tt(true);
+        opt('test', 'Test cautiously', 'Small taste, then wait' + (tMost ? ` · up to ${tMost} ticks` : ''));
         opt('nibble', 'Nibble', 'How filling, and does your body object · 8 ticks');
-        opt('rush', 'Rush it', 'Faster, riskier');
+        opt('rush', 'Rush it', 'Faster, riskier' + (tRush ? ` · ${tRush} ticks` : ''));
         opt('watch', 'Watch the fauna', it.hint ? `Animals ${it.hint.kind === 'safe' ? 'eat it' : 'avoid it'}, not proof` : 'What eats it?');
         if (G.state.systemArrived) opt('system', 'Ask the System', '');
       }

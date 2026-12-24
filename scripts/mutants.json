@@ -19741,6 +19741,71 @@
      "cmd": "scripts/screen-truth-check.js --only b3-departures"
     }
    ]
+  },
+  {
+   "id": "counter-test-label-no-time",
+   "area": "food",
+   "why": "'Test cautiously' says its time, as Nibble does (blind study 1, D2). Dropping the ticks from the label hides an afternoon's cost; test-time-on-the-button.js must see it.",
+   "file": "src/js/journeys.js",
+   "find": "        opt('test', 'Test cautiously', 'Small taste, then wait' + (tMost ? ` · up to ${tMost} ticks` : ''));",
+   "replace": "        opt('test', 'Test cautiously', 'Small taste, then wait');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-time-on-the-button.js"
+    }
+   ]
+  },
+  {
+   "id": "counter-test-ticks-understated",
+   "area": "food",
+   "why": "The test's label must not promise less time than the test takes. A careful protocol read as half its waits understates it; test-time-on-the-button.js must see the test overrun the label.",
+   "file": "src/js/food.js",
+   "find": "      return [4, 12, 8, 16, 24].reduce((a, t) => a + Math.max(1, Math.round(t * wMul)), 0);",
+   "replace": "      return [4, 12, 8].reduce((a, t) => a + Math.max(1, Math.round(t * wMul)), 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-time-on-the-button.js"
+    }
+   ]
+  },
+  {
+   "id": "feast-row-hosts-at-once",
+   "area": "conversation",
+   "why": "The feast row opens a card first (blind study 1, D3: a stray tap hosted a feast and ate the afternoon). A row that hosts at once is the bug; screen-truth-check d-time-on-button must see it.",
+   "file": "src/js/playloop-haven.js",
+   "find": "    on('[data-plh-gather=\"feast\"]', () => { ui.feastFrom = ui.open; ui.open = 'feast'; ui.result = null; rr(); });",
+   "replace": "    on('[data-plh-gather=\"feast\"]', () => run(() => g.havenGatherDo('feast')));",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only d-time-on-button"
+    }
+   ]
+  },
+  {
+   "id": "feast-card-cost-not-hostfeast",
+   "area": "conversation",
+   "why": "The feast card's cost is hostFeast's own (feastInvite). A card that says another figure misleads; test-time-on-the-button.js must see the spend differ.",
+   "file": "src/js/havenLife.js",
+   "find": "        ok: !!inv.ok, why: inv.why || '', cost: inv.cost || 0, have: plan.have || 0,",
+   "replace": "        ok: !!inv.ok, why: inv.why || '', cost: Math.max(1500, (inv.cost || 0) - 800), have: plan.have || 0,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-time-on-the-button.js"
+    }
+   ]
+  },
+  {
+   "id": "feast-card-never-ends-day",
+   "area": "conversation",
+   "why": "Late in the day the feast card says it ends the day. Never saying so hides the afternoon it takes; test-time-on-the-button.js must see it.",
+   "file": "src/js/havenLife.js",
+   "find": "      const endsDay = (G.dayPart || 0) >= 2 || Math.floor(((s.dayTicks || 0) + ticks) / T.TICKS_PER_PART) >= 2;",
+   "replace": "      const endsDay = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-time-on-the-button.js"
+    }
+   ]
   }
  ]
 }

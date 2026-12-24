@@ -30,6 +30,7 @@
 //   - slowSpoilage()      (dawn: food in a preserver's keeping ages slower)
 //   - isPrepMaterial(it) / takePrepMaterial(idx, units) (actual counter stock into the pack)
 //   - takePrepFood(idx, units) (finished personal counter food into the pack)
+//   - testCautiouslyTicks(lump, rush) -> the most ticks a cautious test can take (the counter's label says it)
 //   - experimentWith()    (nibble: calorie/sickness knowledge without ID; bridges testCautiously)
 //   - bellyAfter(next)    (belly after an intake or cost: held to the cap; a belly a fallen cap left above it keeps what it holds and no intake raises it)
 // rules:
@@ -1850,6 +1851,30 @@
     // Real protocol: inspect -> skin -> lips -> taste -> meal, with waits.
     // Costs an afternoon. Small honest risks; rushing raises them a lot.
     // Targets the lump's plurality species ("a few that look alike").
+    // testCautiouslyTicks(lump, rush): the most ticks the test can take,
+    // read the way testCautiously reads it (fieldwork 8, rushed 16, else the
+    // careful protocol's waits, shortened by nibbles); it can end sooner.
+    // The label says it (blind study 1, D2: Nibble said its time, the test
+    // did not).
+    testCautiouslyTicks(lump, rush) {
+      const comp = lump && lump.lump;
+      const pids = comp ? Object.keys(comp) : [];
+      if (!pids.length) return 0;
+      let pid = pids[0], best = -1;
+      for (const c of pids) { if (comp[c].units > best) { best = comp[c].units; pid = c; } }
+      let fieldwork = false;
+      try {
+        const ExF = (typeof globalThis !== 'undefined' && globalThis.Scattering && globalThis.Scattering.Examine) || null;
+        const obsF = ExF && ExF.observationOf ? ExF.observationOf(pid) : null;
+        fieldwork = !!(obsF && obsF.count >= 3);
+      } catch (e) { console.warn('[food] test ticks fieldwork', e); }
+      if (rush) return 16;
+      if (fieldwork) return 8;
+      let expN = 0;
+      try { expN = ((this.state.codex.plants || {})[pid] || {}).experiments || 0; } catch (e) { console.warn('[food] test ticks nibbles', e); }
+      const wMul = expN > 0 ? Math.max(0.6, 1 - 0.1 * expN) : 1;
+      return [4, 12, 8, 16, 24].reduce((a, t) => a + Math.max(1, Math.round(t * wMul)), 0);
+    },
     testCautiously(idx, opts, container) {
       opts = opts || {};
       this._packFullStreak = 0;

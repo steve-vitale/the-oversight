@@ -34894,12 +34894,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return 'Somebody tells the story again, the one everybody already knows. For one evening, hunger feels like a rumor.';
       } catch (e) { return OLD; }
     },
-    hostFeast(opts) {
+    // feastInvite(opts): who is asked, who comes and who stays away, what it
+    // costs and how long it takes: hostFeast's own reckoning, read before
+    // the press so the play loop's feast card says the truth (blind study
+    // 1, D3: a stray tap hosted one, "ate my afternoon").
+    feastInvite(opts) {
       opts = opts || {};
       const plan = this.feastPlan();
-      if (!plan.ok) return { ok: false, why: plan.why };
-      const s = this.state.scholar, v = this.state.village;
-      const day = plan.day;
+      if (!plan.ok) return { ok: false, why: plan.why, plan };
       // THE GUEST LIST: invited ∩ present. opts.guests overrides the default
       // (everyone who isn't hostile). The sick may be invited anyway — they
       // just won't come, and the report says so honestly.
@@ -34909,9 +34911,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         ? opts.guests.slice()
         : plan.guests.filter(g => g.status !== 'hostile').map(g => g.vid);
       invited = invited.filter(vid => statusOf[vid]);
-      if (!invited.length) return { ok: false, why: 'A feast alone is just dinner. Invite someone.' };
       const cost = Math.max(1500, 400 * (invited.length + 1));
-      if (plan.have < cost) return { ok: false, why: `The pantry holds about ${plan.have.toLocaleString()} kcal — a feast for ${invited.length + 1} needs ${cost.toLocaleString()}. Not today.` };
       // INVITED VS SHOWED UP: the distinction is real. The sick stay in
       // their tents; the hostile won't sit at your fire.
       const showed = [], skipped = [];
@@ -34920,7 +34920,21 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (g.status === 'here') showed.push(vid);
         else skipped.push({ vid, name: g.name, why: g.status === 'sick' ? 'stayed in their tent, feverish' : 'wouldn\'t sit at your fire' });
       }
-      if (!showed.length) return { ok: false, why: 'Nobody came — the invited are all abed or unwilling. The fire stays cold.' };
+      const out = { ok: true, why: '', plan, statusOf, invited, cost, showed, skipped, ticks: this.FEAST_TICKS };
+      if (!invited.length) { out.ok = false; out.why = 'A feast alone is just dinner. Invite someone.'; }
+      else if (plan.have < cost) { out.ok = false; out.why = `The pantry holds about ${plan.have.toLocaleString()} kcal — a feast for ${invited.length + 1} needs ${cost.toLocaleString()}. Not today.`; }
+      else if (!showed.length) { out.ok = false; out.why = 'Nobody came — the invited are all abed or unwilling. The fire stays cold.'; }
+      return out;
+    },
+    FEAST_TICKS: 48,
+    hostFeast(opts) {
+      opts = opts || {};
+      const inv = this.feastInvite(opts);
+      if (!inv.ok) return { ok: false, why: inv.why };
+      const plan = inv.plan;
+      const s = this.state.scholar, v = this.state.village;
+      const day = plan.day;
+      const { statusOf, invited, cost, showed, skipped } = inv;
       // the cost is real: draw actual items out of the pantry.
       const drawn = this.pantryDraw(v, cost, {});
       const spent = Math.round(drawn.taken || 0);
@@ -35132,7 +35146,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       // TRIGGER BUS: the village feasted — every living resident hears it.
       try { this.trig('onFeast', { actor: 'p', quality: feast && feast.quality }); } catch (e) { console.warn('[triggers] onFeast', e); }
-      try { if (this.tickAction) this.tickAction(48); } catch (e) {}
+      try { if (this.tickAction) this.tickAction(this.FEAST_TICKS); } catch (e) {}
       // STANDING (2026-10-13): the village remembers its feasts. The plenty
       // source of Standing reads state.feastLog — bounded, village-level, no
       // parallel tracking. quality>=1 (fine or legendary) counts as major; a
