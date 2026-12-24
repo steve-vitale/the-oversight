@@ -524,7 +524,7 @@
    "area": "food",
    "why": "unfed villagers take no starvation harm",
    "file": "src/js/game.js",
-   "find": "if (ateAll < need * 0.6 && !fasting) {",
+   "find": "if (fedAll < dueAll * 0.6 && !fasting) {",
    "replace": "if (ateAll < need * 0 && !fasting) {"
   },
   {
@@ -22019,8 +22019,8 @@
    "area": "food",
    "why": "the bigger plate draws nothing extra: no price",
    "file": "src/js/game.js",
-   "find": "      let dayWant = (need - burned) * _plate + burned - ownEat;",
-   "replace": "      let dayWant = need - ownEat;",
+   "find": "      const bodyFood = (need - burned) * _plate;",
+   "replace": "      const bodyFood = need - burned;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-well-fed.js"
@@ -22058,7 +22058,7 @@
    "area": "food",
    "why": "the Haven meal never calls the growth",
    "file": "src/js/game.js",
-   "find": "      if (_plate > 1 && !fasting && need > 0 && this.wellFedGrow) this.wellFedGrow(vid, ateAll / need, (this.state.scholar || {}).day || 0);",
+   "find": "      if (_plate > 1 && !fasting && need > 0 && this.wellFedGrow) this.wellFedGrow(vid, (ateAll - burnPaid) / Math.max(1, need - burned), (this.state.scholar || {}).day || 0);",
    "replace": "",
    "checks": [
     {
@@ -24259,7 +24259,7 @@
    "id": "gifts-eat-never-owed",
    "why": "what a gift burned never reaches the stores: supper wipes it",
    "file": "src/js/foodPower.js",
-   "find": "        B[vid] = Math.max(0, (B[vid] || 0) + kcal);\n",
+   "find": "        B[vid] = (B[vid] || 0) + kcal;\n",
    "replace": "        B[vid] = 0;\n",
    "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
   },
@@ -24273,7 +24273,7 @@
    "id": "gifts-eat-eaten-forever",
    "why": "a burn is eaten back every night",
    "file": "src/js/foodPower.js",
-   "find": "if (left >= 1) B[vid] = left; else delete B[vid];",
+   "find": "if (Math.abs(book) >= 1) B[vid] = book; else delete B[vid];",
    "replace": ";",
    "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
   },
@@ -24287,7 +24287,7 @@
    "id": "gifts-eat-forgiven",
    "why": "a burn thin stores cannot cover is forgotten",
    "file": "src/js/foodPower.js",
-   "find": "if (left >= 1) B[vid] = left; else delete B[vid];",
+   "find": "if (Math.abs(book) >= 1) B[vid] = book; else delete B[vid];",
    "replace": "delete B[vid];",
    "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
   },
@@ -24301,8 +24301,8 @@
    "id": "gifts-eat-grows-body",
    "why": "a full plate multiplies what a gift burned",
    "file": "src/js/game.js",
-   "find": "let dayWant = (need - burned) * _plate + burned - ownEat;",
-   "replace": "let dayWant = need * _plate - ownEat;",
+   "find": "const bodyFood = (need - burned) * _plate;",
+   "replace": "const bodyFood = need * _plate - burned;",
    "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
   },
   {
@@ -24360,6 +24360,48 @@
    "find": "      const burnPaid = burned - burnWant;\n",
    "replace": "      const burnPaid = burned - burnWant + burnWaits;\n",
    "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-ambush-free",
+   "why": "an ambush in a fight nobody watched costs nothing",
+   "file": "src/js/fieldFights.js",
+   "find": "vHasAb('ambush') && ffFeed('ambush', 'set_ambush')",
+   "replace": "vHasAb('ambush')",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-deadaim-free",
+   "why": "a dead aim in a fight nobody watched costs nothing",
+   "file": "src/js/fieldFights.js",
+   "find": "vHasAb('dead_aim') && ffFeed('dead_aim', 'dead_aim_shot')",
+   "replace": "vHasAb('dead_aim')",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-deep-path",
+   "why": "deep in a path a villager pays more than the bearer for the same card",
+   "file": "src/js/foodPower.js",
+   "find": "      if (stated) return stated;\n",
+   "replace": "",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
   }
  ]
 }

@@ -5,7 +5,8 @@
 // Proves:
 //   - on the board, each of the seven, and each human skill, takes the bearer's price from a
 //     villager's belly, once, and one who cannot pay does not use it;
-//   - in a fight away from the bearer, the four that were free are paid there;
+//   - in a fight away from the bearer, the gifts and skills that were free are paid there;
+//   - deep in one path, a villager's price is still what the bearer pays;
 //   - Blood Frenzy's double blow burns the 50 its card says, from either, and
 //     a body with nothing to burn strikes plain;
 //   - Battlefield Grace does what its card says: the same ally healed three
@@ -81,23 +82,35 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
 
   // ---- away from the bearer ----
   const real = G.feedUse;
+  // some have their occasion only in a fresh body, a beast nearly down, or a meeting nobody saw coming
+  const OCCASION = { haymaker: { hp: 100, beast: 45 }, dead_aim: { hp: 100, beast: 45 }, patient_aim: { hp: 100, beast: 160 }, ambush: { hp: 100, beast: 160, awareness: true } };
   function away(gift, hunger, feed) {
+    const o = OCCASION[gift] || { hp: 70, beast: 160 };
     let used = 0, fed = 0, kcal = 0;
     for (let i = 0; i < 14; i++) {
-      fresh([], [gift]); v.party = []; v.health[id] = 70; G.npcNeeds(id).hunger = hunger;
+      fresh([], [gift]); v.party = []; v.health[id] = o.hp; G.npcNeeds(id).hunger = hunger; if (o.awareness && G.agencyOf(id)) G.agencyOf(id).wary = { [id]: 0 };
       G.feedUse = feed || function (w, a) { const h = belly(id), r = real.apply(this, arguments); if (r && a === gift) { fed++; kcal += belly(id) - h; } return r; };
       const vae = G.villagerAbilityEffect; G.villagerAbilityEffect = function (w, a, d) { if (a === gift && d && d.field) used++; return vae.apply(this, arguments); };
       let q = 7 + i * 13; const rng = () => { q = (q * 16807) % 2147483647; return q / 2147483647; }; // the fight's own rolls, the same each time
       const beast = G.data.monsters.find(m => m.id === ['hushwolf', 'moderator', 'black_bear'][i % 3]) || G.data.monsters.find(m => m.id === 'hushwolf');
-      try { G.fieldFight(id, beast, { hp: 160, maxHp: 160 }, { rng }); }
+      try { G.fieldFight(id, beast, { hp: o.beast, maxHp: o.beast }, { rng, awareness: o.awareness }); }
       finally { G.villagerAbilityEffect = vae; G.feedUse = real; }
     }
     return { used, fed, kcal };
   }
-  for (const gift of ['unbreakable', 'war_cry', 'trade_of_blows', 'scream_cheese']) {
+  for (const gift of ['unbreakable', 'war_cry', 'trade_of_blows', 'scream_cheese', 'haymaker', 'ambush', 'dead_aim', 'patient_aim', 'peacemaker', 'intimidating_presence', 'brawler_instinct', 'field_medicine']) {
     const a = away(gift, 20), h = away(gift, 79.5);
     T.ok(`${gift}: paid for in a fight nobody watched`, a.used > 0 && a.used === a.fed && a.kcal > 0, JSON.stringify(a));
     T.ok(`${gift}: and not used there on an empty belly`, h.used === 0, JSON.stringify(h));
+  }
+
+  // ---- deep in one path ----
+  // A price stated on the card stays as stated; one the card leaves open rises with the path. The same for both.
+  for (const [gift, act] of [['haymaker', 'throw_haymaker'], ['intimidating_presence', 'stare_down']]) {
+    const c = G.data.abilities.find(a => a.id === gift), mates = G.data.abilities.filter(a => a.path === c.path && a.id !== gift).slice(0, 3).map(a => a.id);
+    fresh([gift].concat(mates)); const { m } = board(); m.mx = 5; m.my = 5; s.kcal = 2000; G.useAbility(gift, act, m.key); const bearer = Math.round(2000 - s.kcal);
+    fresh([], [gift].concat(mates)); const price = G.useKcalFor(id, gift, act);
+    T.ok(`${gift}: deep in its path, a villager's price is still the bearer's`, mates.length === 3 && bearer > 0 && price === bearer, bearer + ' ' + price);
   }
 
   // ---- Blood Frenzy ----

@@ -211,8 +211,13 @@
     },
     useKcalFor(who, id, act) {
       const me = who === 'p' || who === 'player' || who === this.villagerId;
+      const card = this.data.abilities.find(a => a.id === id) || {};
+      // a price stated on the action is what payActionCost takes from the
+      // bearer, as stated; only an unstated one rises with a committed path
+      const stated = act && (((card.actions || []).find(a => a.id === act) || {}).cost || {}).kcal;
+      if (stated) return stated;
       // a treatment's own bill comes on top, as activateAbility charges it
-      const native = act ? 0 : (((this.data.abilities.find(a => a.id === id) || {}).legacyCost || {}).kcal || 0);
+      const native = act ? 0 : ((card.legacyCost || {}).kcal || 0);
       return this.abilityKcalCost(id, act, me ? undefined : who) + native;
     },
     canFeedUse(who, id, act) {

@@ -1719,8 +1719,8 @@
   }
   let _cva = null;
   function verbActs() { if (!_cva) _cva = combatVerbActs(); return _cva; }
-  function vKcal(act, ab) {
-    try { return (act.cost && act.cost.kcal) || (Game.abilityKcalCost ? Game.abilityKcalCost(ab.id, act.id) : 40); }
+  function vKcal(act, ab, vid) {
+    try { return (act.cost && act.cost.kcal) || (Game.useKcalFor ? Game.useKcalFor(vid, ab.id, act.id) : 40); }
     catch (e) { warn('vKcal', e); return 40; }
   }
   function vCanPay(vid, kcal) {
@@ -1891,7 +1891,7 @@
         I.n = Math.max(0, used - more);
         const sc = plan(I);
         if (sc == null) continue;
-        const kcal = vKcal(act, ab);
+        const kcal = vKcal(act, ab, vid);
         if (!vCanPay(vid, kcal)) continue;
         if (!best || sc > best.sc) best = { sc, ab, act, key, kcal, kit };
       }
@@ -2062,7 +2062,7 @@
   function fieldPay(G, id, actId) {
     const ab = defOf(id) || {};
     const act = (ab.actions || []).find(a => a.id === actId) || (ab.actions || [])[0] || {};
-    const kcal = vKcal(act, ab);
+    const kcal = vKcal(act, ab, G.vid);
     if (!vCanPay(G.vid, kcal)) {
       // FOODGATE-INSTR (sim-foodgate-instr-a, finding #2557-A): the
       // hunger gate bites here — record the failed pay on the
