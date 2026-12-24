@@ -47,6 +47,10 @@ ok(read.size > 0, 'src/js reads ' + read.size + ' env names');
 ok(missing.length === 0, 'every env name src/js reads has a row in docs/conversion/arms.md' +
   (missing.length ? ': missing ' + missing.map(n => n + ' (' + read.get(n) + ')').join(', ') : ''));
 ok(indirect.length === 0, 'no env read by a computed name (the table could not see it)' + (indirect.length ? ': ' + indirect.join(', ') : ''));
+// Rows nothing reads: allowed (an arm removed on another branch keeps its
+// row until that branch lands), but printed so a stale row gets noticed.
+const unread = [...listed.keys()].filter(n => !read.has(n)).sort();
+if (unread.length) console.log('  note listed but read by nothing in src/js (' + unread.length + '): ' + unread.join(', '));
 const dup = [...listed.entries()].filter(([, c]) => c > 1).map(([n]) => n);
 ok(dup.length === 0, 'each name has one row' + (dup.length ? ': ' + dup.join(', ') : ''));
 
