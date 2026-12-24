@@ -380,3 +380,7 @@ body.pl-enter .field-layout .detail { animation: pl-enter 0.55s ease-out; }
 .pf-foot .pl-primary { flex: 1; min-height: 50px; }
 .pl-night .pf-warn { border-left: 3px solid var(--pl-coral); padding-left: 10px; }
 .pl-fire .pl-line.open { max-height: 30dvh; }
+/* Go to the fire while daylight is left says what it costs (blind study 1). */
+.pf-foot .pl-primary small { display: block; font-size: 12px; line-height: 15px; font-weight: 500; opacity: 0.78; }
+/* What a press said, in full where it was pressed. */
+.pf-panel .pf-said { color: var(--pl-text); }

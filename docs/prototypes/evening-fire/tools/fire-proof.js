@@ -46,6 +46,55 @@ async function eachLine(H, scene, lines) {
     check(scene, `${id} closes again`, shut === 0, shut);
   }
 }
+// Blind study 1 (2026-12-23): talking is there every evening, right under the stores; what a
+// press says is read in full where it was pressed (a person's card and row, an answered ask's own line).
+async function saidInFull(H, scene, lines) {
+  const si = lines.indexOf('stores'), pi = lines.indexOf('people');
+  const pw = await H.page.evaluate(() => { const e = document.querySelector('[data-pl-line="people"] em'); return e ? e.textContent : null; });
+  check(scene, "Haven's people sit right under the stores", si >= 0 && pi === si + 1, lines);
+  check(scene, 'the people line offers talk (Sit and talk, or a word from someone)', /Sit and talk|A word from/.test(pw || ''), pw);
+  // A gift or an ask to one person: their answer on their card in full, then on their row.
+  await H.swipeTo('[data-pl-line="people"]'); await H.tap('[data-pl-line="people"]', 'people');
+  const who = await H.page.evaluate(() => { const G = Scattering.Game; for (const p of G.havenPeople() || []) { const a = (p.acts || []).find(x => x.ok !== false && /^(give|askabout|comfort|ask)$/.test(x.id) && (x.opts || []).some(o => o.ok !== false && !o.now)); if (a) return { vid: p.vid, act: a.id, arg: String(a.opts.find(o => o.ok !== false && !o.now).id) }; } return null; });
+  if (!who) { check(scene, 'a person to give to or ask (none tonight: skipped)', true); }
+  else {
+    await H.swipeTo(`[data-plh-person="${who.vid}"]`); await H.tap(`[data-plh-person="${who.vid}"]`, 'a person');
+    await H.swipeTo(`[data-plh-do="${who.act}"]`); await H.tap(`[data-plh-do="${who.act}"]`, who.act);
+    const opt = `[data-plh-do="${who.act}"][data-arg="${who.arg}"]`;
+    if (await H.has(opt)) { await H.swipeTo(opt); await H.tap(opt, who.act + ' ' + who.arg); }
+    const c = await H.page.evaluate(() => { const b = document.querySelector('.pl-person .pl-body'), p = b && b.querySelector('p'), top = document.querySelector('.pl-fire [data-pl="line"]');
+      const cs = p && getComputedStyle(p); return { text: p ? p.textContent : '', clamp: cs ? cs.webkitLineClamp : null, ellipsis: cs ? cs.textOverflow : null, scrolls: b ? b.scrollHeight > b.clientHeight + 1 && getComputedStyle(b).overflowY === 'auto' : false, fits: b ? b.scrollHeight <= b.clientHeight + 1 : false, top: top ? top.textContent : '' }; });
+    check(scene, `after ${who.act}: their answer is on their card`, c.text.length > 0, c);
+    check(scene, `after ${who.act}: the answer is not clamped or cut ("...")`, (c.clamp === 'none' || !c.clamp) && c.ellipsis !== 'ellipsis' && (c.fits || c.scrolls), c);
+    check(scene, `after ${who.act}: the answer is not left on the top line instead`, !c.top || c.top.indexOf(c.text) < 0, c);
+    await H.shot(scene + '-said-card');
+    if (await H.has('[data-plh="list"]')) {
+      await H.swipeTo('[data-plh="list"]'); await H.tap('[data-plh="list"]', 'Everyone here');
+      const row = await H.page.evaluate((v) => { const b = document.querySelector(`[data-plh-person="${v}"]`); return b ? { word: b.classList.contains('pf-word'), sub: (b.querySelector('small') || {}).textContent || '' } : null; }, who.vid);
+      check(scene, `after ${who.act}: the answer stays on their row tonight`, row && row.word && row.sub === c.text, { row, card: c.text });
+      await H.shot(scene + '-said-row');
+    }
+  }
+  await H.swipeTo('[data-pl-line="people"]'); await H.tap('[data-pl-line="people"]', 'close people');
+  // An ask answered: the ask's line goes, what it said stays on a line of its own, open.
+  const ask = await H.page.evaluate(() => { const l = document.querySelector('[data-pl-line^="ask:"]'); return l ? l.dataset.plLine : null; });
+  if (!ask) { check(scene, 'an ask to answer (none tonight: skipped)', true); return; }
+  await H.swipeTo(`[data-pl-line="${ask}"]`); await H.tap(`[data-pl-line="${ask}"]`, 'open ' + ask);
+  const ch = `[data-pl-panel="${ask}"] [data-plh-ask]:not([disabled])`;
+  await H.page.evaluate((sel) => { const b = [...document.querySelectorAll(sel)]; const pick = b.find(x => /Not now|Refuse|No\b|Decline|Turn/i.test(x.innerText)) || b[b.length - 1]; if (pick) pick.setAttribute('data-pf-pick', '1'); }, ch);
+  const n0 = await H.page.evaluate(() => (Scattering.Game.log || []).length);
+  await H.swipeTo('[data-pf-pick]'); await H.tap('[data-pf-pick]', 'answer ' + ask);
+  // What the game itself showed for the answer (playLines/playShow, the screen's own picker): nothing shown, nothing to place.
+  const shown = await H.page.evaluate((n) => { const G = Scattering.Game, L = G.log || [], fresh = L.slice(n); const it = G.playLines ? G.playLines({ at: L[n - 1] || null }) : []; return { fresh: fresh.length, shown: G.playShow ? G.playShow(it, 'haven') : '' }; }, n0);
+  const a = await H.page.evaluate((id) => { const own = document.querySelector(`[data-pl-panel="${id}"] .pf-said`), said = document.querySelector('[data-pl-panel="said"] .pf-said'), e = own || said;
+    const cs = e && getComputedStyle(e), top = document.querySelector('.pl-fire [data-pl="line"]'); return { where: own ? 'its line' : said ? 'its own line' : null, text: e ? e.textContent : '', clamp: cs ? cs.webkitLineClamp : null, top: top ? top.textContent : '' }; }, ask);
+  a.shown = shown;
+  if (!shown.shown) check(scene, 'an answered ask that the game says nothing for: nothing placed, nothing on the top line', !a.where && !a.top, a);
+  else check(scene, 'an answered ask: what it said is open where it was asked', !!a.where && a.text.length > 0, a);
+  check(scene, 'an answered ask: not clamped, not on the top line', (a.clamp === 'none' || !a.clamp) && (!a.top || a.top.indexOf(a.text) < 0), a);
+  await H.shot(scene + '-said-ask');
+  if (a.where === 'its own line') { await H.swipeTo('[data-pl-line="said"]'); await H.tap('[data-pl-line="said"]', 'close said'); check(scene, 'the said line closes', !(await H.has('[data-pl-panel="said"]')), null); }
+}
 async function swipeToLast(H, id) {
   await H.page.evaluate((i) => { const b = [...document.querySelectorAll(`[data-pl-panel="${i}"] button:not([disabled])`)]; document.querySelectorAll('[data-pf-last]').forEach(e => e.removeAttribute('data-pf-last')); if (b.length) b[b.length - 1].setAttribute('data-pf-last', '1'); }, id);
   await H.swipeTo('[data-pf-last]');
@@ -98,13 +147,18 @@ async function continueMid(H, scene, key) {
     try {
       let key;
       if (r.save) { await T.loadSave(H, path.resolve(r.save)); key = await H.page.evaluate(() => Scattering.Game.state.runKey); } else key = await newRun(H);
+      const day = await H.page.evaluate(() => { const f = document.querySelector('.pl-fire [data-pl="fire"]'); return f ? { part: Scattering.Game.dayPart || 0, text: f.innerText } : null; });
+      if (day) { check(scene, 'Go to the fire says what daylight it costs (only while light is left)', day.part < 2 ? /goes with it/.test(day.text) : !/goes with it/.test(day.text), day); if (day.part < 2) await H.shot(scene + '-daylight'); }
       await T.toEvening(H); await T.carryOn(H);
+      { const e = await H.page.evaluate(() => { const f = document.querySelector('.pl-fire [data-pl="fire"]'); return f ? { part: Scattering.Game.dayPart || 0, text: f.innerText } : null; });
+        if (e) check(scene, 'at dusk Go to the fire says no cost', e.part < 2 ? /goes with it/.test(e.text) : !/goes with it/.test(e.text), e); }
       if (r.court) row.courting = await T.prepCourting(H);
       check(scene, 'the evening is the fire form', await H.has('.pl-fire'), null);
       await H.shot(scene + '-rest');
       const lines = await rest(H, scene);
       row.lines = lines;
       if (!r.court) await eachLine(H, scene, lines);
+      if (!r.court) await saidInFull(H, scene, lines);
       if (!r.court) {
         await H.tap('[data-pl="menu"]', 'menu'); check(scene, 'the menu opens', await H.has('[data-pl-menu]'), null); await H.tap('.pl-sheet [data-pl="menu-x"]', 'close menu');
         await continueMid(H, scene, key);
@@ -117,6 +171,17 @@ async function continueMid(H, scene, key) {
       check(scene, r.court ? 'the night says the courted ally decides soon (Before you sleep)' : 'no courting, no warning at night', r.court ? night.warn && night.decides : !night.warn, night);
       await H.shot(scene + '-night');
       await H.tap('[data-pl="night-x"]', 'Not yet'); check(scene, 'Not yet comes back to the fire', await H.has('.pl-fire'), null);
+      if (r.tag === 'd1') {
+        // PREPARED: the clock set back to midday (Game.dayPart = 1) and the screen redrawn, to see the button while daylight is left.
+        H.prepared.push('PREPARED: Game.dayPart set to 1 (midday) and the play loop redrawn, then Go to the fire tapped once by touch');
+        await H.page.evaluate(() => { Scattering.Game.dayPart = 1; Scattering.ui.rerender(); });
+        const m = await H.page.evaluate(() => { const f = document.querySelector('.pl-fire [data-pl="fire"]'), r2 = f && f.getBoundingClientRect(); return f ? { text: f.innerText, bottom: r2.bottom, inner: innerHeight, page: document.documentElement.scrollHeight } : null; });
+        check(scene, 'at midday Go to the fire says the afternoon goes with it, on screen, page fits', m && /afternoon goes with it/.test(m.text) && m.bottom <= m.inner && m.page <= m.inner, m);
+        await H.shot(scene + '-midday');
+        await H.tap('[data-pl="fire"]', 'Go to the fire (midday)'); await H.page.waitForTimeout(800);
+        for (let k = 0; k < 4 && await H.has('[data-sheetbtn]'); k++) await H.tap('[data-sheetbtn]', 'sheet');
+        check(scene, 'one tap, no confirm box: the night opens', await H.has('.pl-night'), null);
+      }
     } catch (e) { row.failed = e.message; check(scene, 'scene ran to its end', false, e.message); try { await H.shot(scene + '-FAILED'); } catch (e2) { console.warn(e2.message); } }
     const t = await H.page.evaluate(() => ({ n: (window.fieldTouches || []).length, trusted: (window.fieldTouches || []).every(x => x.trusted) })).catch(() => ({ n: 0, trusted: false }));
     check(scene, 'every press was a trusted touch', t.trusted && t.n > 0, t);

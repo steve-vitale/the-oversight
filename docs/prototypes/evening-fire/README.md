@@ -291,3 +291,32 @@ the fire's talk also counts "End it" and closing the people line (5 taps),
 and on the mid save the script opens Stores once with nothing on the counter.
 The asks no longer stay up after an answer on either screen (fixed earlier,
 agent/w10-evening-faults).
+
+## After blind study 1 (w10, 2026-12-23) [needs-eyes]
+
+Four fresh players (evidence/2026-12-23/blind-study-1) changed four things:
+
+- Talking is there every evening: Haven's people sit right under Stores,
+  and the line says "Sit and talk" when nobody has a word for you.
+- What a press says is read in full where it was pressed: a person's answer
+  on their card and on their row for the rest of the evening (a gift's
+  reaction); a village's or the stores' result at the top of that panel; an
+  answered ask, whose line goes, on a line of its own named for the ask,
+  open, until the next press. The proof caught one case the first build
+  missed: an answered call for help named two villages, so its words went
+  to their closed lines as news and the player saw nothing. What a press
+  says now stays together for the line pressed.
+- Go to the fire says what daylight it costs: "The whole day goes with it"
+  at first light, "The afternoon goes with it" at midday, nothing at dusk.
+  One tap still opens the night; no confirm box.
+- The night's list of who brought what from where is unchanged.
+
+`tools/fire-proof.js` (same saves, trusted touch): 162/162 at 390x736 and
+390x844. New checks: the people line under Stores offering talk; a gift or
+ask to one person, the answer on the card unclamped, not on the top line,
+then on their row; an answered ask's words open where asked and the line
+closing; the button's cost words at first light, midday (PREPARED: the
+clock set to midday) and none at dusk. Shots: `shots/real-*-said-*`,
+`shots/real-fire-d1-midday-*`. Node test: scripts/godpath/test-fire-said.js
+(17), mutants fire-said-* / fire-people-no-talk-word / fire-go-cost-silent,
+all killed.

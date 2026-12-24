@@ -5,6 +5,7 @@
 //   - Scattering.PlayLoopHaven.eveningCard(st) -> the evening's Haven card, or '' (an ask, the people list, a person, a conversation, a naming)
 //   - Scattering.PlayLoopHaven.peopleRow() -> the evening's "Haven's people" choice
 //   - Scattering.PlayLoopHaven.askPanel(a) / peoplePanel(roads, fireRows) / gatherRows(rows) / peopleOpen() / asideTonight(id) -> the evening fire's panels: one ask with every choice and Not now; Haven's people with each person's word on their own road on their row, then the fire's rows (a person, a talk or a naming open in place); a line's rows
+//   - Scattering.PlayLoopHaven.saidHere(text, stamp) -> true when what a press on the people line said is placed in full: on the open person's card and their row tonight, or under the list (false in a talk)
 //   - Scattering.PlayLoopHaven.tableScreen(st) -> the Table's sitting as a full play-loop screen while the Table waits on a choice, or ''
 //   - Scattering.PlayLoopHaven.drawsTable() -> true while the play loop draws the Table (app.js then opens no Table sheet)
 //   - Scattering.PlayLoopHaven.placeRows() -> the place screen's snare and stash choices
@@ -38,6 +39,8 @@
     more: false,     // an ask's full list of choices is open
     aside: {},       // asks put aside: {askId: day}
     result: null,    // what the last press did, said on the card
+    said: {},        // what each person said back to a press tonight: {vid: {day, text}}
+    saidStamp: null, // the press whose words are placed already
   };
 
   const btn = (attrs, label, sub, cls) => `<button type="button" class="pl-choice${cls ? ' ' + cls : ''}" ${attrs}><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
@@ -111,7 +114,7 @@
     }
     const acts = p.acts.filter(a => a.ok !== false).concat(p.acts.filter(a => a.ok === false));
     return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(p.name)}${p.tone ? ' · ' + esc(p.tone) : ''}</div>
-      <div class="pl-body"><p>${esc(ui.result || p.line)}</p></div>
+      <div class="pl-body"><p>${esc(ui.result || (ui.said[p.vid] && ui.said[p.vid].day === day() ? ui.said[p.vid].text : '') || p.line)}</p></div>
       <div class="pl-choices scroll">${acts.map(a => choiceBtn(`data-plh-do="${esc(a.id)}"`, a)).join('')}</div>
       ${foot('<button type="button" class="pl-text left" data-plh="list">Everyone here</button>', '<button type="button" class="pl-text" data-plh="close">Close</button>')}</div>`;
   }
@@ -173,6 +176,16 @@
   // The people line is open while a person, a talk or a naming is.
   // A new day closes what was open last evening (a talk carries on).
   function dayCheck() { if (ui.day !== day()) { ui.day = day(); if (ui.open !== 'talk') { ui.open = null; ui.vid = null; } ui.result = null; ui.more = false; } }
+  // What a press on the people line said, placed once per press: on the
+  // person's card and their row when a person is open, else under the list.
+  // A talk shows its own lines (false: the words stay on the top line).
+  function saidHere(text, stamp) {
+    if (ui.open === 'talk' || ui.open === 'name') return false;
+    if (ui.saidStamp === stamp) return true;
+    ui.saidStamp = stamp; ui.result = text;
+    if ((ui.open === 'person' || ui.open === 'sub') && ui.vid) ui.said[ui.vid] = { day: day(), text };
+    return true;
+  }
   function peopleOpen() { return ui.open === 'list' || ui.open === 'person' || ui.open === 'sub' || ui.open === 'talk' || ui.open === 'name'; }
   // Haven's people under their line: each person, with their own word on
   // their own road on their row (roads: {vid: text}), then the fire's rows.
@@ -188,7 +201,9 @@
       try { people = g.havenPeople(); } catch (e) { console.warn('[playloop-haven] people', e); }
       const R = roads || {};
       const first = t => String(t).split(/(?<=[.!?])\s/)[0];
-      const rows = people.map(p => btn(`data-plh-person="${esc(p.vid)}"`, p.name, R[p.vid] ? `“${first(R[p.vid])}”` : [p.tone, p.line].filter(Boolean).join(' '), R[p.vid] ? 'pf-word' : ''));
+      // Their answer to tonight's gift or ask stays on their row; else their own word on their road.
+      const said = vid => ui.said[vid] && ui.said[vid].day === day() ? ui.said[vid].text : '';
+      const rows = people.map(p => btn(`data-plh-person="${esc(p.vid)}"`, p.name, said(p.vid) || (R[p.vid] ? `“${first(R[p.vid])}”` : [p.tone, p.line].filter(Boolean).join(' ')), said(p.vid) || R[p.vid] ? 'pf-word' : ''));
       const fire = (fireRows || []).map(x => choiceBtn(`data-plh-gather="${esc(x.id)}"`, x));
       return `${ui.result ? `<p class="pl-result">${esc(ui.result)}</p>` : ''}
         <div class="pl-choices">${rows.join('') || '<p>Nobody is at the fire tonight.</p>'}</div>
@@ -310,5 +325,5 @@
     on('[data-plh="bury-x"]', () => { ui.open = null; rr(); });
   }
 
-  S.PlayLoopHaven = { ui, eveningCard, peopleRow, askPanel, dayCheck, peopleOpen, peoplePanel, gatherRows, asideTonight, tableScreen, drawsTable, placeRows, placeRowsSplit, mapMarks, wire };
+  S.PlayLoopHaven = { ui, eveningCard, peopleRow, askPanel, dayCheck, saidHere, peopleOpen, peoplePanel, gatherRows, asideTonight, tableScreen, drawsTable, placeRows, placeRowsSplit, mapMarks, wire };
 })();

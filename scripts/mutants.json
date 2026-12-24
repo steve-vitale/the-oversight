@@ -19468,6 +19468,71 @@
      "cmd": "scripts/godpath/test-evening-fire.js"
     }
    ]
+  },
+  {
+   "id": "fire-said-not-on-row",
+   "area": "conversation",
+   "why": "A person's answer to tonight's gift or ask stays on their row (blind study 1: no visible reaction). Dropping it must be seen by test-fire-said.js.",
+   "file": "src/js/playloop-haven.js",
+   "find": "if ((ui.open === 'person' || ui.open === 'sub') && ui.vid) ui.said[ui.vid] = { day: day(), text };",
+   "replace": "if (false) ui.said[ui.vid] = { day: day(), text };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-said-every-press",
+   "area": "conversation",
+   "why": "A press's words are placed once; opening another person next must not hand them the same words. Placing on every render must be seen by test-fire-said.js.",
+   "file": "src/js/playloop-haven.js",
+   "find": "    if (ui.saidStamp === stamp) return true;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-people-no-talk-word",
+   "area": "conversation",
+   "why": "Talking is offered every evening on Haven's people line (blind study 1). Losing 'Sit and talk' must be seen by test-fire-said.js.",
+   "file": "src/js/playloop.js",
+   "find": ": people ? 'Sit and talk' : ''",
+   "replace": ": ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-go-cost-silent",
+   "area": "conversation",
+   "why": "Go to the fire says what daylight it costs (blind study 1: three of four lost a day to one tap). Silence must be seen by test-fire-said.js.",
+   "file": "src/js/playloop.js",
+   "find": "part === 0 ? '<small>The whole day goes with it</small>'",
+   "replace": "part === 9 ? '<small>The whole day goes with it</small>'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-said-split-to-villages",
+   "area": "conversation",
+   "why": "An answered ask's words naming a village went to that village's closed line, so the player saw nothing (fire proof, d88). What a press said stays together for the line pressed; splitting it must be seen by test-fire-said.js.",
+   "file": "src/js/playloop.js",
+   "find": "const pressed = !!fire.pressAt && items.length > 0;",
+   "replace": "const pressed = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-said.js"
+    }
+   ]
   }
  ]
 }
