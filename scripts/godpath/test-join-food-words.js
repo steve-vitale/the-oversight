@@ -11,8 +11,11 @@
 // 3. A hard season ahead: stores short of the put-by cannot carry one more,
 //    and the card names the season and the nights it takes.
 // 4. A day's food that carries them: said, with the nights.
-// 5. The phrase "can't feed" is on every no and on no yes (the play-loop bot
-//    reads it).
+// 5. One count of nights, the evening header's (pantryDaysEstimate: the
+//    stores over the measured draw), with the newcomer's own need added; the
+//    put-by count behind the yes or no is never printed.
+// 6. The yes or no is the card's answer field (judgeApplication fed), which
+//    the play-loop bot reads instead of the words (the lead 2026-12-24).
 // Failing control (same game): the same short day with the stores emptied
 // reads "can't feed".
 // Mutant: join-food-ignores-stores (scripts/mutants.json).
@@ -40,21 +43,28 @@ const K = require('./lib');
   short(); setStores((living + 1) * 2000 * (reserve + 5));
   const a = words();
   T.ok('a short day with stores for ' + (reserve + 5) + ' nights: one more is fed', a.fs.ok === true && a.fs.dailyOk === false && a.fs.storeNights === reserve + 5, JSON.stringify(a.fs));
-  T.ok('the card says the day falls short, but the stores hold the nights; never "can\'t feed"', /falls short, but the stores hold \d+ nights with them in/.test(a.w) && !/can't feed/.test(a.w), a.w);
+  T.ok('the card says the day falls short, but the stores hold the nights; no "cannot"', /falls short, but the stores hold \d+ nights with them in\.$/.test(a.w) && !/cannot|can't/.test(a.w), a.w);
   // control: the same day, stores emptied
   setStores(0);
   const c = words();
-  T.ok('control: the same short day with no stores cannot feed one more', c.fs.ok === false && /can't feed/.test(c.w) && /there are no stores/.test(c.w) && !/\d+ nights?/.test(c.w), c.w);
+  T.ok('control: the same short day with no stores cannot feed one more, and says there are none', c.fs.ok === false && /Haven cannot carry one more/.test(c.w) && /there are no stores/.test(c.w) && !/\d+ nights?/.test(c.w), c.w);
   // just short of the put-by
   setStores((living + 1) * 2000 * (reserve - 1));
   const d = words();
-  T.ok('stores one night short of the put-by: not fed, and the card gives the nights', d.fs.ok === false && /can't feed/.test(d.w) && new RegExp((reserve - 1) + ' nights').test(d.w), d.w);
+  T.ok('stores one night short of the put-by: not fed, and the card gives the nights', d.fs.ok === false && /cannot carry one more/.test(d.w) && new RegExp((reserve - 1) + ' nights').test(d.w), d.w);
+  // 5. the header's count, once the draw is measured
+  v.burnHistory = [9000, 9000, 9000];
+  setStores(9000 * 30);
+  const e5 = words(), burn = G.pantryNetBurn();
+  T.ok('with a measured draw the nights are the header\'s, with their need added: stores / (draw + 2000)', e5.fs.nightsShown === Math.floor(9000 * 30 / (burn + 2000)) && G.pantryDaysEstimate() === Math.floor(9000 * 30 / burn) && new RegExp('hold ' + e5.fs.nightsShown + ' nights').test(e5.w), JSON.stringify({ shown: e5.fs.nightsShown, header: G.pantryDaysEstimate(), w: e5.w }));
+  T.ok('one count of nights on the card: the put-by count (' + e5.fs.storeNights + ') is not printed', (e5.w.match(/\d+ nights?/g) || []).length === 1 && (e5.fs.storeNights === e5.fs.nightsShown || e5.w.indexOf(e5.fs.storeNights + ' night') < 0), e5.w);
+  v.burnHistory = [];
 
   // 3. hard season: the day carries them, the stores fall short of the put-by
   fed(); G.workFoodOn = () => true; G.foodLately = () => 20000; hard = true;
   setStores((living + 1) * 2000 * 3);
   const h = words();
-  T.ok('a hard season ahead with 3 nights of stores: not fed, the card names the season and what it takes', h.fs.ok === false && h.fs.hardSeason === true && /can't feed through the hard season ahead/.test(h.w) && /3 nights/.test(h.w) && new RegExp('the ' + reserve + ' it takes').test(h.w), h.w);
+  T.ok('a hard season ahead with 3 nights of stores: not fed, the card names the season and the nights, no second count', h.fs.ok === false && h.fs.hardSeason === true && /hard season is ahead/.test(h.w) && /3 nights/.test(h.w) && (h.w.match(/\d+/g) || []).length === 1, h.w);
   hard = false;
 
   // 4. a day that carries them
@@ -69,5 +79,12 @@ const K = require('./lib');
   short(); setStores((living + 1) * 2000 * (reserve + 5));
   const j = G.judgeApplication({ name: 'A', formerOccupation: 'cook', reputation: 'unknown' });
   T.ok('the card\'s reasons carry the food words', j.reasons.some(r => /stores hold/.test(r)), JSON.stringify(j.reasons));
+  T.ok('the card\'s answer field says whether Haven can carry them (fed)', j.fed === true && G.judgeApplication({ name: 'B', reputation: 'unknown' }).fed === G.foodSupports(1).ok);
+  setStores(0);
+  const m6 = G.mshipState(); m6.applications.push({ id: 'mig_t', name: 'C', reputation: 'unknown', reason: 'x' });
+  const ask = (G.havenAsks() || []).find(x => x.id === 'app:mig_t');
+  T.ok('the ask carries it, false when Haven cannot carry them', ask && ask.fed === false, JSON.stringify(ask && { fed: ask.fed }));
+  m6.applications.length = 0;
+  T.ok('the play-loop bot reads the field, not the words', /havenView\(P\)\.days >= AFFORD_DAYS && a\.fed !== false \? 'accept' : 'refuse'/.test(K.readSrc('scripts/policies/playloop.js')) && !/can't feed\/\.test\(a\.text/.test(K.readSrc('scripts/policies/playloop.js')));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

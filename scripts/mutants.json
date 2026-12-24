@@ -20147,6 +20147,32 @@
      "cmd": "scripts/godpath/test-join-log.js"
     }
    ]
+  },
+  {
+   "id": "join-nights-not-header",
+   "area": "food",
+   "why": "The join card shows the evening header's nights (stores over the measured draw, plus the newcomer). A heads x 2000 count must be seen by test-join-food-words.js.",
+   "file": "src/js/membership.js",
+   "find": "draw = (b == null ? 0 : b) + add;",
+   "replace": "draw = (((v.roster || []).length) || 12) * 2000 + add;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-app-reads-words",
+   "area": "instruments",
+   "why": "The play-loop bot reads the join card's answer field (fed), not its words. Reading the words must be seen by test-join-food-words.js.",
+   "file": "scripts/policies/playloop.js",
+   "find": "havenView(P).days >= AFFORD_DAYS && a.fed !== false ? 'accept' : 'refuse'",
+   "replace": "havenView(P).days >= AFFORD_DAYS && !/cannot/.test(a.text || '') ? 'accept' : 'refuse'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
+    }
+   ]
   }
  ]
 }

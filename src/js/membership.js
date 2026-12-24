@@ -358,7 +358,7 @@
           if (stores < (living + (extra || 0)) * 2000 * reserve) ok = false;
         }
       } catch (eHS) { console.warn('[membership] hard season', eHS && eHS.message); }
-      return { ok: ok, dailyOk: dailyOk, hardSeason: hard, stores: Math.round(stores0), storeNights: storeNights, reserveNights: reserve0, shortfall: Math.round(net), pantryDays: Math.round(pantryDays), extraNeed: extraNeed };
+      return { ok: ok, dailyOk: dailyOk, hardSeason: hard, stores: Math.round(stores0), storeNights: storeNights, nightsShown: this.havenNightsWithOneMore(extra || 0), reserveNights: reserve0, shortfall: Math.round(net), pantryDays: Math.round(pantryDays), extraNeed: extraNeed };
     },
 
     growthStatus() {
@@ -620,7 +620,7 @@
           day: day, via: via || app.via || (app.road ? 'road' : 'applicant'), arch: app.arch || null,
           cause: app.cause || null, trouble: trouble,
           village: app.fromVillage || null, villageName: app.fromVillageName || null,
-          storesKcal: fs.stores, storesNights: fs.storeNights, pantryDaysShown: shown,
+          storesKcal: fs.stores, storesNights: fs.nightsShown, putByNights: fs.storeNights, pantryDaysShown: shown,
           foodWords: this.applicationFoodWords(fs), hardSeason: !!fs.hardSeason,
         });
       } catch (err) { console.warn('[membership] join log request', err && err.message); return null; }
@@ -741,26 +741,41 @@
         reason: reasons[pick1.cause],
       };
     },
+    // havenNightsWithOneMore(extra): the evening header's count of Haven's
+    // food (game.js pantryDaysEstimate: the stores over the measured draw,
+    // whole nights; heads x 2000 before any day is measured) with the
+    // newcomers' own need added to the draw. The one count the player sees
+    // (the lead 2026-12-24); the put-by rule above is a different question
+    // and its count is never shown. Pure.
+    havenNightsWithOneMore(extra) {
+      var v = this.state.village || {};
+      var pk = 0;
+      for (var i = 0; i < (v.pantry || []).length; i++) pk += (v.pantry[i].kcalEach || 0) * (v.pantry[i].units || 1);
+      var add = (extra || 0) * 2000, draw;
+      if (!(v.burnHistory || []).length) draw = (((v.roster || []).length) || 12) * 2000 + add;
+      else { var b = null; try { b = this.pantryNetBurn ? this.pantryNetBurn() : null; } catch (e) { console.warn('[membership] burn', e && e.message); } draw = (b == null ? 0 : b) + add; }
+      return draw > 0 ? Math.floor(pk / draw) : null;
+    },
     // applicationFoodWords(fs): what the card says about feeding one more,
     // from the real stores (foodSupports(1)): the nights the stores hold with
     // them in, and whether the day's food carries them. It says only what it
-    // knows: no nights when the stores are empty, no season it cannot see.
-    // The phrase "can't feed" stays on a no (the play-loop bot reads it).
+    // knows: no nights when the stores are empty, and one count of nights,
+    // the evening header's (havenNightsWithOneMore). The yes or no is
+    // judgeApplication's fed field; the bot reads that, not these words.
     applicationFoodWords(fs) {
       fs = fs || {};
-      var n = fs.storeNights | 0;
-      var nights = n === 1 ? '1 night' : n + ' nights';
-      var held = (fs.stores | 0) > 0 ? 'the stores hold ' + nights + ' with them in' : 'there are no stores';
+      var n = fs.nightsShown;
+      var held = (fs.stores | 0) <= 0 ? 'there are no stores' : n == null ? 'the stores are not being drawn on' : 'the stores hold ' + (n === 1 ? '1 night' : n + ' nights') + ' with them in';
       if (fs.ok && fs.dailyOk) return 'The day\'s food carries one more; ' + held + '.';
       if (fs.ok) return 'The day\'s food falls short, but ' + held + '.';
-      if (fs.hardSeason && fs.dailyOk) return 'Another mouth the pantry can\'t feed through the hard season ahead: ' + held + ', short of the ' + (fs.reserveNights | 0) + ' it takes.';
-      return 'Another mouth the pantry can\'t feed: the day\'s food falls short, and ' + held + '.';
+      if (fs.hardSeason && fs.dailyOk) return 'A hard season is ahead and Haven has not put by enough for one more: ' + held + '.';
+      return 'Haven cannot carry one more: the day\'s food falls short, and ' + held + '.';
     },
     // judgeApplication: the pipeline. Reputation, skills, mouths, roof —
     // and, for village-to-village applicants, the home village's standing.
     judgeApplication(app) {
       var score = 50, reasons = [];
-      if (!app) return { score: 0, reasons: ['No application.'] };
+      if (!app) return { score: 0, reasons: ['No application.'], fed: false };
       // REPUTATION: what have we heard?
       if (app.reputation === 'good') { score += 20; reasons.push('Word of them is good.'); }
       else if (app.reputation === 'bad') { score -= 30; reasons.push('You\'ve heard bad things.'); }
@@ -775,6 +790,7 @@
       // FOOD: another mouth the pantry can (or can't) feed
       var fs = this.foodSupports(1);
       if (fs.ok) score += 15; else score -= 20;
+      var fed = !!fs.ok;
       reasons.push(this.applicationFoodWords(fs));
       // ROOF
       var g = this.growthStatus();
@@ -787,7 +803,7 @@
         else if (mod <= -5) { score -= 10; reasons.push('Nobody trusts ' + (app.fromVillageName || 'that place') + '.'); }
         if (this.isAllied('haven', app.fromVillage)) { score += 10; reasons.push('They\'re one of an allied village — nearly one of ours already.'); }
       }
-      return { score: Math.max(0, Math.min(100, score)), reasons: reasons };
+      return { score: Math.max(0, Math.min(100, score)), reasons: reasons, fed: fed };
     },
 
     acceptApplication(appId) {
