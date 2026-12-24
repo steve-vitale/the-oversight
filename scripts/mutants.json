@@ -11176,8 +11176,8 @@
    "area": "brain",
    "why": "a beloved, calm player is not plotted against",
    "file": "src/js/betrayal.js",
-   "find": "if (avg > 55 && heat < 20) return;",
-   "replace": "if (avg > 999 && heat < 20) return;",
+   "find": "return avg > 55 && this.justiceHeat() < 20;",
+   "replace": "return false;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-social-causes.js"
@@ -15223,8 +15223,8 @@
    "area": "brain",
    "why": "the hot-headed take a refusal personally",
    "file": "src/js/betrayal.js",
-   "find": "if (kind === 'hot') { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE);",
-   "replace": "if (false) { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE);",
+   "find": "if (kind === 'hot' && (!you || p.declined)) {",
+   "replace": "if (false) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
@@ -15236,7 +15236,7 @@
    "area": "brain",
    "why": "a target pressed again trusts the one asking less",
    "file": "src/js/betrayal.js",
-   "find": "if (p.inviter && p.inviter !== p.target && this.bondAdd) {",
+   "find": "if (!you && p.inviter && p.inviter !== p.target && this.bondAdd) {",
    "replace": "if (false) {",
    "checks": [
     {
@@ -15249,8 +15249,8 @@
    "area": "brain",
    "why": "after standing down, only a stronger motive moves them against that person again",
    "file": "src/js/betrayal.js",
-   "find": "        if (sd && m.score <= sd.score) continue;\n",
-   "replace": "",
+   "find": "if (sd && (m.score <= sd.score || (sd.own != null && m.own <= sd.own) || !this.plotNewCause(a, b, sd))) continue;",
+   "replace": "if (sd && !this.plotNewCause(a, b, sd)) continue;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
@@ -15262,8 +15262,8 @@
    "area": "brain",
    "why": "no clock ends a villager plot: people do",
    "file": "src/js/betrayal.js",
-   "find": "if (age > 4 && this.isPlayer(p.target)) {",
-   "replace": "if (age > 4) {",
+   "find": "if (this.plotCooled(p)) { this.plotStandDown(p, 'cooled'); continue; }",
+   "replace": "if (day - (p.day || 0) > 4) { p.active = false; p.resolved = true; continue; }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
@@ -23699,6 +23699,149 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-fight-loops-agree.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-never-tires-of-you",
+   "area": "godpath",
+   "why": "Plots against the bearer never lose their nerve; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "try { down = this.lureRefused(p); }",
+   "replace": "try { down = false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-outlives-its-reason",
+   "area": "godpath",
+   "why": "A mended quarrel changes nothing for a plot already made; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "if (this.plotCooled(p)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-nobody-tells",
+   "area": "godpath",
+   "why": "The weakest of them never speaks; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "if (this.plotConscience(p)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-telling-is-free",
+   "area": "godpath",
+   "why": "Telling on the others costs nothing; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "this.recordGrievance(vid, p.weakest, 'told_on_us', 20);",
+   "replace": "void vid;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-again-for-nothing",
+   "area": "godpath",
+   "why": "The careful, and those with no quarrel, start again with nothing new; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "if (!sd.noQuarrel && this.lureTemper(a) !== 'careful') return true;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-refusals-are-cause",
+   "area": "godpath",
+   "why": "Their own refused lures count as a new cause; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "g.by === a && g.against === b && g.kind !== 'lure_refused').length",
+   "replace": "g.by === a && g.against === b).length",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "invite-sign-for-all",
+   "area": "godpath",
+   "why": "Everyone sees the sign, noticing or not; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "else if (load && see >= 35)",
+   "replace": "else if (load)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "invite-sign-only-when-plotted",
+   "area": "godpath",
+   "why": "A sign with an invitation is proof of a plot; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "const load = inv.defId === 'traps' || inv.defId === 'carry' || !!p;",
+   "replace": "const load = !!p;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "told-moot-behind-the-favour",
+   "area": "godpath",
+   "why": "Someone tells you of a plot and the replies answer a favour instead; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/conversation.js",
+   "find": "(toldCase && ch.id === 'betrayal:moot:' + toldCase.id)?0:",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-harvest-starts-again",
+   "area": "godpath",
+   "why": "A harvest worth a little more each week starts the same failed plot again on the same old quarrel; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "(sd.own != null && m.own <= sd.own) || ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-teller-hides-the-reason",
+   "area": "godpath",
+   "why": "Whoever warns you leaves out why the leader wants you hurt; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "${this.plotWhy(p)} ${out}",
+   "replace": "${out}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
     }
    ]
   }
