@@ -10,12 +10,12 @@ const K=require('./lib'),T=K.reporter('Garden intake routes');
  G.packMeal(npc,200,G.freshExposure());T.ok('actual away meal records its consumed crop fraction once',book()?.kcal===200&&close(book().origins.ordinary.kcal,80)&&close(book().origins.assisted.kcal,120)&&book().roles.npc.kcal===200);
  fresh();v.pack={[npc]:{day:85,kcal:1000,risks:G.freshExposure(),gardenShares:{ordinary:1}}};s.kcal=3000;const rng=Math.random;Math.random=()=>.99;try{G.stealFrom(npc);}finally{Math.random=rng;}
  T.ok('actual ration theft retains the food origin without creating intake',s.inventory.some(i=>i.stolen&&i.gardenShares?.ordinary===1)&&!book());s.kcal=0;G.eatOne(0);T.ok('eating the stolen portion counts the original crop exactly once',book()?.origins.ordinary.kcal===150);
- for(const capdraw of [false,true])for(const ration of [false,true]){
-  fresh();const prior=process.env.CAPDRAW2;if(capdraw)process.env.CAPDRAW2='1';else delete process.env.CAPDRAW2;
+ for(const ration of [false,true]){
+  fresh();
   s.kcal=G.kcalCap()-100;const serving=food();serving.kcalEach=1000;v.pantry=[serving];if(ration)v.rationing={until:86};
   try{const before=s.kcal;G.villageMeal();const remaining=G.pantryKcal(),b=book();
-   T.ok('real clipped/refunded communal meal conserves crop intake capdraw='+capdraw+' ration='+ration,close(b?.kcal,1000-remaining)&&close(b.origins.ordinary.kcal,.4*b.kcal)&&close(b.origins.assisted.nourishment,.6*Math.max(0,s.kcal-before))&&v.pantry.every(i=>close(i.gardenShares?.ordinary,.4)&&close(i.gardenShares?.assisted,.6)));
-  }finally{if(prior===undefined)delete process.env.CAPDRAW2;else process.env.CAPDRAW2=prior;}
+   T.ok('real clipped/refunded communal meal conserves crop intake ration='+ration,close(b?.kcal,1000-remaining)&&close(b.origins.ordinary.kcal,.4*b.kcal)&&close(b.origins.assisted.nourishment,.6*Math.max(0,s.kcal-before))&&v.pantry.every(i=>close(i.gardenShares?.ordinary,.4)&&close(i.gardenShares?.assisted,.6)));
+  }finally{}
  }
  fresh();s.kcal=10000;G.learnTechnique('render','trial');s.inventory=[
   {name:'Smoked meat',foodKind:'meat',foodState:'preserved',units:2,kcalEach:400,spoilDay:100},

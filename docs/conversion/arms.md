@@ -23,6 +23,8 @@ get (sim-organicstack-b, 12-12, says so itself).
 
 Status: **STRANDED** = OFF for players, GO or PASS in evidence, no decision.
 
+Gone from the code: CAPDRAW2 (the honest meal draw) is the default since lead/next cf4615110d, 2026-12-24, and its arm is removed.
+
 ## A. OFF for players (opt-in arms)
 
 | name | where | browser | what it does | evidence → verdict | decision recorded | status |
@@ -33,7 +35,6 @@ Status: **STRANDED** = OFF for players, GO or PASS in evidence, no decision.
 | ASKSWEEP | win-plan.js:1251 | `=1` turns it on | plan-holders at Haven attempt the dawn ask on every tick | 12-18/sim-launchsupply-a NO-GO (people bar) | askflip-a: "NO FLIP" | no |
 | BOWOPEN | game.js:8460 | `=1` turns it on | stage a bow at expedition departure | 11-19 bowopen-a NO-GO; 11-24 recheck-a NO-GO | turn-on "not decided" | no |
 | CABINETPOOL | game.js:553 | `=1` turns it on | each dwelling on a ruin tile rolls the 8% medicine cabinet (more map medicine) | 12-19/sim-cabinet-b GO | "stay opt-in, no flip in-arm"; meddedup-b: "flips remain separate arms" | **STRANDED** |
-| CAPDRAW2 | betrayal.js:6547, game.js:32822 | `=1` turns it on | cap the village-meal draw at what the body can bank; leftovers returned, honest meal line | 10-15/sim-capdraw2-b GO, "landing as its own commit [needs-eyes]" | STREAMLINING §4 and 12-16 streamlining README: "off for players … promotion needs an A/B". No decision | **STRANDED** |
 | CELLGATE | fieldFights.js:1257 | `=1` turns it on | searcaster holds fire below the wave floor | 11-20 cellgate-a NO-GO (reverted, re-landed gated via lendfix); 11-23 cellgate-floor-b DIAG; 11-24 cellgate-holdout-b partial, no frozen verdict | none | unclear |
 | CHAMPRESTRAINT | villager-agency.js:1294 | `=1` turns it on | protect the lead in wave-4 champion parties | 12-05/sim-champrestraint-b NO-GO | none | no |
 | COMPWIDE | win-plan.js:2282 | `=1` turns it on | sign + launch together / widened companions (COMPWIDE needs SIGNLAUNCH) | 12-11 sim-signlaunch-a NO-GO; sim-compwide-a NO-GO | "stays opt-in" | no |

@@ -102,7 +102,7 @@ binds it to the current state. Forged and prior-run frames cannot write.
 Death after consumption does not transfer food to a successor.
 
 The outer ration wrapper defers communal receipts until the actual refund
-settles. CAPDRAW2 leftovers and ration returns retain weighted original
+settles. Meal leftovers (the honest draw) and ration returns retain weighted original
 sources. Transfers and re-withdrawal are not another meal; eating the returned
 portion is. A clipped meal may refund more than it banked: usefulness floors
 at zero, without changing the existing reserve outcome. Deferred state is

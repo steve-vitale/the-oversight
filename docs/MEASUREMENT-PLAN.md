@@ -98,7 +98,7 @@ No gear balance clearance follows from a collector fix alone.
 
 Intake prerequisite (2026-10-18, retained before later Muse changes): selectively
 port the recovered f4ab receipts onto Muse's newer meals, split donations,
-CAPDRAW2 leftovers and CAPDOOR pantry refusals. The runtime now records actual
+meal leftovers (the honest draw, default since 2026-12-24) and CAPDOOR pantry refusals. The runtime now records actual
 consumption, source fractions and primary usefulness, with original actor/day
 frames and cumulative totals that survive delayed sampling. Seven-policy
 observer neutrality passes. The final16-seed screen retains80 exact complete
