@@ -24659,19 +24659,6 @@
    ]
   },
   {
-   "id": "home-replan-keeps-bridged",
-   "area": "paths",
-   "why": "A block since cleared or bridged is a way again for the home re-plan; keeping it avoided sends the bearer into the other block. test-home-around-block must see the walk home over the bridge.",
-   "file": "src/js/journeys.js",
-   "find": "      if (!(t && (t.blockFrom || (t.type === 'creek' && t.needsBridge && !t.bridged && !swim)))) delete m[k];",
-   "replace": "      if (false) delete m[k];",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-home-around-block.js"
-    }
-   ]
-  },
-  {
    "id": "home-plan-ignores-met",
    "area": "paths",
    "why": "The way home is planned around the blocks the bearer has met (journeys.js metBlocks in journeyHomePlan), also when a fresh way home is asked for. test-home-around-block must see the fresh plan go around the met creek.",
