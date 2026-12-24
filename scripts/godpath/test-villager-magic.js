@@ -125,24 +125,26 @@ const K = require('./lib'), T = K.reporter('villager-magic');
     const quiet = () => said.filter(t => /lies still/.test(t)).length, woke = () => said.filter(t => /turns over and wakes/.test(t)).length;
     own(['chitin_skin', 'night_eyes', 'green_thumb']);
     const all = G.metabolicDaily(), hard = G.modTarget('armor.flat', 0);
-    s.kcal = 499; const thin = G.settleGifts();
+    s.day = 20; s.giftRestDay = 0; s.kcal = 499; const thin = G.settleGifts(true);
     T.ok('starving, the player\'s gift costs nothing and does nothing', thin && all === 230 && G.metabolicDaily() === 50 && hard > 0 && G.modTarget('armor.flat', 0) === 0 && G.magicTarget(G.villagerId, 'armor.flat', 0) === 0, JSON.stringify({ all, now: G.metabolicDaily(), hard }));
     T.ok('...nor what it does without a number', G.hasAbility('night_eyes') && !G.seesDark());
     T.ok('control: a gift that finds food is kept up', G.modTarget('forage.yield', 1) > 1);
-    G.settleGifts();
-    T.ok('it is said once, when it starts', quiet() === 1 && woke() === 0, JSON.stringify(said));
-    s.kcal = 1500;
-    T.ok('a meal at noon does not wake it unpaid: it wakes at the next dawn, and says so once', G.metabolicDaily() === 50 && !G.settleGifts() && !G.settleGifts() && G.metabolicDaily() === 230 && G.modTarget('armor.flat', 0) === hard && G.seesDark() && woke() === 1, JSON.stringify(said));
+    G.settleGifts(true);
+    T.ok('it is said once, when it starts, and nothing was taken', quiet() === 1 && woke() === 0 && s.kcal === 499, JSON.stringify(said));
+    s.kcal = 1500; G.settleGifts();
+    T.ok('a meal at noon wakes it, and it takes the day\'s price then: 180', s.kcal === 1320 && G.metabolicDaily() === 230 && G.modTarget('armor.flat', 0) === hard && G.seesDark() && woke() === 1, JSON.stringify({ kcal: s.kcal, said }));
+    G.settleGifts(); G.settleGifts();
+    T.ok('...once a day', s.kcal === 1320);
+    s.day = 21; s.kcal = 200; G.settleGifts(true); s.kcal = 900; G.settleGifts();
+    T.ok('hungry at dawn and fed at noon, day after day, is paid for every day and not told again', s.kcal === 720 && !s.giftRest && quiet() === 1 && woke() === 1, JSON.stringify({ kcal: s.kcal, said }));
+    s.day = 22; s.kcal = 2000; G.settleGifts(true);
+    T.ok('fed at dawn it is paid for at dawn', s.kcal === 1820 && !s.giftRest);
     T.ok('no name and no number in either line', !said.some(t => /[0-9]|chitin|night.eyes|kcal/i.test(t)), JSON.stringify(said));
     own(['green_thumb']); s.kcal = 100; said.length = 0;
-    T.ok('someone whose only gift finds food is told nothing', !G.settleGifts() && !said.length);
-    own(['time_skip']); s.kcal = 100; G.settleGifts(); // pressed by choice: still theirs
+    T.ok('someone whose only gift finds food is told nothing', !G.settleGifts(true) && !said.length);
+    own(['time_skip']); s.kcal = 100; G.settleGifts(true); // pressed by choice: still theirs
     T.ok('a power pressed by choice is still offered', G.metabolicDaily() === 0 && !!G.hasAbility('time_skip'));
     // the real night: the day's end settles it after the meal
-    own(['chitin_skin']); s.kcal = -4000; s.health = 100; said.length = 0;
-    const meal = G.villageMeal; G.villageMeal = () => {}; // nothing in the bowl this morning
-    await G.endDay(); G.villageMeal = meal;
-    T.ok('the day\'s end does this by itself', !!s.giftRest === (s.kcal < 500) && s.giftRest && quiet() === 1, JSON.stringify({ kcal: s.kcal, rest: s.giftRest }));
     G.say = say; s.abilities = was.ab; s.backgroundAbilities = was.bg; s.kcal = was.kcal; s.health = 100; s.giftRest = false; G.recomputeActiveSynergies();
   }
 
@@ -163,5 +165,27 @@ const K = require('./lib'), T = K.reporter('villager-magic');
   T.ok('...only while they are there', G.havenHearthBurn().logs === logs);
   v.away = {};
   G.villagerAbilityEffect = effect;
+
+  T.section('the real dawn');
+  {
+    const s = G.state.scholar, own = ids => { s.abilities = ids.map(id => ({ id, name: id, level: 1, xp: 0 })); s.backgroundAbilities = []; s.giftRest = false; G.recomputeActiveSynergies(); };
+    const say = G.say, said = []; G.say = function (x) { said.push(String(x)); return say.apply(this, arguments); };
+    const quiet = () => said.filter(x => /lies still/.test(x)).length;
+    {
+      // two real mornings, the same but for the gift: its price is really taken
+      const meal = G.villageMeal, morning = async ids => { own(ids); s.kcal = 4000; s.health = 100; await G.endDay(); return s.kcal; };
+      G.villageMeal = () => {}; 
+      const took = []; const sg = G.settleGifts; G.settleGifts = function (d) { const b = s.kcal, r = sg.apply(this, arguments); if (d) took.push(b - s.kcal); return r; };
+      await morning([]); await morning(['chitin_skin']);
+      G.settleGifts = sg; G.villageMeal = meal;
+      T.ok('a fed body pays the card\'s price at the day\'s end, once', took.length === 2 && took[0] === 0 && took[1] === 150, JSON.stringify(took));
+    }
+    s.day += 5;
+    own(['chitin_skin']); s.kcal = -4000; s.health = 100; said.length = 0;
+    const meal = G.villageMeal; G.villageMeal = () => {}; // nothing in the bowl this morning
+    await G.endDay(); G.villageMeal = meal;
+    T.ok('the day\'s end does this by itself', !!s.giftRest === (s.kcal < 500) && s.giftRest && quiet() === 1, JSON.stringify({ kcal: s.kcal, rest: s.giftRest }));
+    G.say = say;
+  }
   T.done();
 })().catch(e => { console.error(e); process.exitCode = 1; });

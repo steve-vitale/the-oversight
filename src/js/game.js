@@ -30857,6 +30857,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // TRIGGER BUS: you ate.
       if (ate > 0) {
         try { this.trig('onEat', { actor: 'p', kcal: ate }); } catch (e) { console.warn('[triggers] onEat', e); }
+        if (this.settleGifts) this.settleGifts();
       }
       const bankedNow = this.banked ? this.banked() : 0;
       // MEDICINE RESOLVED: the knowledgeable get real healing from medicinal
@@ -31233,6 +31234,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // crossing — the part structure derives from the unified tick clock now,
     // not from big actions calling this directly.
     advancePart() {
+      if (this.settleGifts) this.settleGifts();
       this.checkVillageProximity();
       if (this.over) return this.status();
       // TALK REQUESTS ROT: an unanswered "can we talk?" doesn't wait forever.
@@ -36758,7 +36760,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // METABOLIC DRAIN: conservation of energy. System abilities cost food every day.
       // Power is a trade, not a tax — the System takes its cut in calories.
-      const metDrain = this.metabolicDaily();
+      // Gifts that find no food are paid for after the dawn meal, if there is anything to pay with (villager-magic.js settleGifts).
+      const metDrain = this.metabolicDaily() - (scholar.giftRest || !this.giftOwed ? 0 : this.giftOwed());
       if (metDrain > 0) {
         scholar.kcal -= metDrain;
         if (scholar.kcal < 500) this.say(`The System's gifts are hungry: -${metDrain} kcal metabolic cost. Feed the power or lose it.`);
@@ -36836,7 +36839,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // moved their pantry; ten people lived on nothing.
       try { this.tickJoinedVillage(); } catch (e) {}
       this.villageMeal();
-      if (this.settleGifts) this.settleGifts(); // starving: what was given lies still (villager-magic.js)
+      if (this.settleGifts) this.settleGifts(true); // fed, it is paid for; starving, it lies still (villager-magic.js)
       // track "home" for the homecoming beat: sleeping at haven resets the away clock.
       try { if (this.playerAtHaven()) scholar.lastHavenDay = scholar.day || 1; } catch (e) {}
       // HEALER ROUNDS (structural-combat 2026-10-10): the healer treats the

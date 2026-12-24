@@ -19773,8 +19773,21 @@
    "area": "abilities",
    "why": "the day ends and nobody asks whether the player can feed their gift",
    "file": "src/js/game.js",
-   "find": "      if (this.settleGifts) this.settleGifts();",
+   "find": "      if (this.settleGifts) this.settleGifts(true);",
    "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-woken-for-free",
+   "area": "abilities",
+   "why": "hungry at dawn, fed at noon: the gift wakes and is never paid for",
+   "file": "src/js/villager-magic.js",
+   "find": "        if (!still && owed > 0) s.kcal",
+   "replace": "        if (dawn && !still && owed > 0) s.kcal",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-magic.js"

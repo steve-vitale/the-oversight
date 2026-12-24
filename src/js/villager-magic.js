@@ -8,7 +8,8 @@
 //   - magicFight(who, {foes, allies, first}) -> {strike, taken}: what their pairings do to a blow given and a blow taken; magicFights(who) says whether any do; magicFightTold puts it on record
 //   - magicPrice(who) -> kcal a day that person's magic eats (abilities.json metabolic.daily, every held ability, one rule)
 //   - magicResting(who) -> true on a day someone lets a gift lie because there is too little food: it costs nothing and does nothing (a gift that brings food in is kept up)
-//   - settleGifts() -> after the dawn meal: whether the player's own body is starving and their gifts lie still until the next dawn, and the line that says so
+//   - giftOwed() -> kcal a day the player's gifts that find no food ask for
+//   - settleGifts(dawn) -> after the dawn meal: the player's body pays that price, or it is starving and those gifts lie still until it has eaten (settleGifts() after a meal and each part of the day), and the line that says so
 //   - giftOn(id, who) -> they hold it and it is awake today (for gifts whose work is always on; a power pressed by choice asks hasAbility)
 //   - magicWork(who, role) -> {mult, gift}: what magic does to a day of gathering, hunting or fishing
 //   - magicWorkDone(who, role, kcal, magic) -> what it added, on record and now and then felt
@@ -21,7 +22,7 @@
 //   - magicHearth() -> {vid, mult}: the best fire-tender at Haven, and the part of the wood the hearth then burns
 // consumes:
 //   - Game.data.abilities, Game.data.synergies, Game.data.plants
-//   - scholar.giftRest (written by settleGifts, read by metabolicDaily and engine/modifiers.js)
+//   - scholar.giftRest, giftRestDay, giftRestSaid (written by settleGifts; giftRest read by metabolicDaily and engine/modifiers.js)
 //   - state.village.npcAbilities, npcSynergies, npcReserve, npcRest, water, away, party, roster, state.weather
 //   - _buildOwned, metabolicDaily, tallyCause, villagerAbilityEffect, skillFelt, cisternRoomL, havenFoodNeed, villageFoodTier, villagerBodyCanCast, vpOf
 // rules:
@@ -146,18 +147,28 @@
       } catch (e) { warn('magicResting', e); return false; }
     },
     // The player's side of the same rule (parity, the lead's yes 2026-12-23).
-    // Settled at dawn once the meal is eaten or missed, and it holds until the
-    // next dawn, so a gift never works on a day it is not paid for. Starving
-    // is the body's own line, the one that says "eat first" (foodPower.js).
-    settleGifts() {
+    // Once the dawn meal is eaten or missed: a body that is not starving pays
+    // the day's price, and the gifts work. A starving one (the line that says
+    // "eat first", foodPower.js) pays nothing, and they lie still. Food later
+    // in the day takes its price then and wakes them, so staying hungry at
+    // dawn and eating at noon is no way to hold a gift for free.
+    giftOwed() {
+      const s = this.state.scholar, C = cards(this);
+      return (s.abilities || []).concat(s.backgroundAbilities || []).map(e => C[(e && e.id) || e]).filter(rests).reduce((n, c) => n + priceOf(c), 0);
+    },
+    settleGifts(dawn) {
       try {
-        const s = this.state.scholar, C = cards(this);
-        const still = (s.kcal || 0) < 500 && (s.abilities || []).concat(s.backgroundAbilities || []).some(e => rests(C[(e && e.id) || e]));
-        if (still === !!s.giftRest) return still;
+        const s = this.state.scholar, was = !!s.giftRest;
+        if (!dawn && !was) return false;
+        const owed = this.giftOwed(), still = owed > 0 && (s.kcal || 0) < 500;
+        if (!still && owed > 0) s.kcal = Math.max(0, s.kcal - owed);
         s.giftRest = still;
-        if (this.settleBodyCaps) this.settleBodyCaps();
-        if (still || s.kcal >= 500) this.say(still ? 'You reach for the strange part of yourself and it does not reach back. There is nothing in you to feed it. It lies still, and takes nothing.'
-          : 'Food in you, and the strange part of you turns over and wakes. It is hungry too. It goes back to work.');
+        if (this.settleBodyCaps && still !== was) this.settleBodyCaps();
+        // One line when it starts, one when it ends; mornings that follow one
+        // another hungry are one spell, not a line a day.
+        if (still && !was && !(s.giftRestDay >= s.day - 1)) { s.giftRestSaid = true; this.say('You reach for the strange part of yourself and it does not reach back. There is nothing in you to feed it. It lies still, and takes nothing.'); }
+        if (still) s.giftRestDay = s.day;
+        if (was && !still && s.giftRestSaid && owed > 0) { s.giftRestSaid = false; this.say('Food in you, and the strange part of you turns over and wakes. It is hungry too. It takes its share and goes back to work.'); }
         return still;
       } catch (e) { warn('settleGifts', e); return false; }
     },
