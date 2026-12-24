@@ -123,6 +123,9 @@ const T = K.reporter('test-meat-scent');
   T.ok('control: no meat, no warning', !/raw meat/i.test(G.sleepPreview().warn || ''));
   set([raw()], []);
   T.ok('from then on lying down with it says what would help', warned(), G.sleepPreview().warn);
+  { // Haven gone: the road camp is open ground, and its night screen reads meatWarn (playloop.js nightScreen).
+    T.ok('a road camp warns the same, on its own', /Raw meat/.test(G.sleepPreview().meatWarn || ''), G.sleepPreview().meatWarn);
+    const safe = G.isSafeTile; G.isSafeTile = () => true; T.ok('control: under a roof there is nothing to warn of', !G.sleepPreview().meatWarn); G.isSafeTile = safe; }
   { const q = G.sleepQuality, f = G.fireLastsTillDawn; G.sleepQuality = () => 'fireside'; G.fireLastsTillDawn = () => true;
     T.ok('not beside a fire that lasts', !warned()); G.fireLastsTillDawn = () => false; T.ok('but beside one that will not', warned()); G.sleepQuality = q; G.fireLastsTillDawn = f; }
   set([], [['hushwolf', 1, 0]]);

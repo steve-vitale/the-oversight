@@ -112,8 +112,14 @@ the tip. `capable` for 120 iterations, so the Table is reached; `playloop` for 3
 The two lost villages both starved: three nights with an empty pantry, day 21
 (84014) and day 108 (84002). 84014 with only the cast change taken out is alive
 on day 32, so that loss came with a different cast, not with meat or food
-counting. 84002 was not traced to a change. 0 against 2 of 16, and 3 against 1
+counting. 84002 is unexplained: replayed with item N taken out it is the same run
+to the day (lost on 108), and with item O taken out it is still lost, on 110. 0 against 2 of 16, and 3 against 1
 at the Table, is too few to call either way; watch it in the goals run.
 
 A raw-meat visit woke the bearer once in 313 nights out, and villagers on
 expeditions twice in 480 nights: a cause that is there, not a nightly attack.
+
+In the play loop you can only fall asleep outdoors at a camp on the road, after
+Haven is lost: when the clock runs out elsewhere the day turns without anyone
+lying down, and nothing is woken. That camp's night screen now carries the same
+warning (screen: `roadmeat-roadmeat`).

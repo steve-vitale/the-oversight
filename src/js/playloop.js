@@ -1277,7 +1277,11 @@
     // the next fire (the evening fire's village line says it too).
     let courted = [];
     try { courted = listOpen || !g.havenFireLines ? [] : g.havenFireLines({ asks: [], gathers: [] }).villages.filter(v => v.court); } catch (e) { console.warn('[playloop] courted', e); }
-    const warnSec = courted.length ? `<div class="pl-sec"><div class="pl-eyebrow">Before you sleep</div>${courted.slice(0, 2).map(v => `<div class="pl-learn pf-warn"><b>${esc(v.name)} decides in ${v.court.left} ${v.court.left === 1 ? 'day' : 'days'}</b><span>${esc(v.court.by)} is courting them. Gifts, aid or trade could keep them.</span></div>`).join('')}</div>` : '';
+    // At a camp on the road the night is spent in the open (sleepPreview).
+    let meat = '';
+    try { meat = listOpen || !g.sleepPreview ? '' : g.sleepPreview().meatWarn || ''; } catch (e) { console.warn('[playloop] meat', e); }
+    // The raw-meat warning and the courted allies share one heading.
+    const warnSec = courted.length || meat ? `<div class="pl-sec"><div class="pl-eyebrow">Before you sleep</div>${meat ? `<p class="pl-line">${esc(meat)}</p>` : ''}${courted.slice(0, 2).map(v => `<div class="pl-learn pf-warn"><b>${esc(v.name)} decides in ${v.court.left} ${v.court.left === 1 ? 'day' : 'days'}</b><span>${esc(v.court.by)} is courting them. Gifts, aid or trade could keep them.</span></div>`).join('')}</div>` : '';
     return `<div class="pl pl-night">
       <div class="pl-art short">${sceneSVG('meadow', 3, st.day, 7, { label: 'Night over Haven', h: 220, fire: 200 })}</div>
       <div class="pl-pad">

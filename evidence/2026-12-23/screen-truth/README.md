@@ -282,3 +282,25 @@ any state past that is PREPARED and labelled in the scene).
   missed lines shown / open each screen, days 1-10:
   dawn 1/12, 3/65, 3/64, 2/66, 2/52, 4/56, 1/51, 3/84, 2/90, 3/58, 4/58;
   night 2/40, 4/37, 1/33, 0/26, 1/24, 0/20, 1/41, 0/67, 1/60, 2/45.
+
+## Third merge with lead/next (w15 road-camp warning, w9 goal scoring, w14 feed weight)
+
+- Night screen: w15's raw-meat warning (sleepPreview meatWarn) and the
+  courted allies now share one "Before you sleep" heading, meat line first.
+  Both are gated by listOpen (they hide while the missed or broadcast list
+  is open, and come back on Fewer). Order: felt, Gone from Haven, Before you
+  sleep, broadcast, missed, then Sleep.
+- New scene night-all: a death, a missed line that matters, and the meat
+  warning off safe ground, all on one screen with Sleep showing
+  (night-all.png, night-all-736.png; opened: night-all-missed*.png).
+  Mutant night-meat-warning-dropped is killed.
+- Tribute: a military tribute needs only two living wave-4 veterans, with
+  no day gate, so it can fire before day 90. Its departure line names the
+  Table only once tableAnnounce has set it, and otherwise says "left Haven,
+  paid away as tribute". The Haven card's own capstone sub (ladder-capstones.json
+  payment, "in the table's service") still names it. That is not in this
+  lane, so it is left for the lead.
+- timeWords says "about six hours" where it said "a day-part".
+- Browser scenes: 77/77 at 390x844 and 390x736. missed-count on this tree,
+  shown/open: dawn 1/12, 3/65, 2/63, 3/66, 4/73, 3/58, 2/51, 5/89, 4/104,
+  1/58, 4/52; night 2/40, 2/36, 2/33, 0/28, 3/23, 0/20, 2/43, 1/57, 0/41, 0/34.
