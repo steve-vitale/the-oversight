@@ -7,6 +7,7 @@
 //   | --selftest
 'use strict';
 const path = require('path');
+const MG = require('./lib/maybe-gz'); // per-seed evidence may be gzipped in place
 const fs = require('fs');
 const W = require(path.join(__dirname, 'wave5gate-analyze-20261212'));
 
@@ -492,7 +493,7 @@ if (require.main === module) {
   const dir = path.join(__dirname, '..', 'evidence', '2026-12-19',
     'perseed-thirdfire-b');
   const load = leg => seeds.map(seed => classify(JSON.parse(
-    fs.readFileSync(path.join(dir, 'thirdfire-b-' + leg + '-s' + seed + '.json'), 'utf8'))));
+    MG.readText(path.join(dir, 'thirdfire-b-' + leg + '-s' + seed + '.json')))));
   const legs = { control: load('control'), guarded: load('guarded'),
     earlyguarded: load('earlyguarded') };
   const verdicts = judge(legs, seeds.length);

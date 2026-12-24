@@ -269,7 +269,7 @@
     // setTrap.
     try { if ((g.fieldChoices ? g.fieldChoices() : []).some(c => c.id === 'snare')) acts = acts.filter(a => a.id !== 'set:snare'); } catch (e) { console.warn('[playloop-haven] field choices', e); }
     const row = a => btn(`data-plh-field="${esc(a.id)}"`, a.label, a.sub, a.risky ? 'risky' : '');
-    const now = a => /^(set|dig):/.test(a.id);
+    const now = a => /^(set|dig):/.test(a.id) || !!a.now; // your own trap, not looked at since it was set (fieldStores.js)
     return { top: acts.filter(now).map(row), later: acts.filter(a => !now(a)).map(row) };
   }
   function mapMarks(known) {

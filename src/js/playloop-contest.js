@@ -21,6 +21,9 @@
 //   - one_screen: the words scroll inside their own box when a phase runs long; the scene, title and every choice stay on the phone screen
 //   - real_engine: a press runs Game.contestChoose, as the classic box does
 //   - ending_shown: the verdict, the prize and what it cost are read before the day resumes; a bearer's death goes to the fallen card instead
+//   - own_lines: only the contest's own lines are read while it is on; a line about anything else waits and is shown in the usual place after "Go on" (Game.playHold)
+//   - banners_wait: a card (a keepsake's memory, a System banner) said while the ending is up is shown after "Go on"
+//   - offers_wait: the app opens a gift or a keepsake's choice (Scattering.PlayLoopContest.showing) after "Go on", not over the contest
 //   - lines_counted: a System line drawn here counts as shown (Game.playShow, systemFeed.js)
 // consumes:
 //   - Game.state.activeContest, state.arenaContest, contestChoose, contestPool, broadcastWatching (contests.js, broadcast.js), playLine, playShow (systemFeed.js), status, log
@@ -35,8 +38,9 @@
 
   // live: the contest object last drawn; at: the last log entry then;
   // items: the lines said since the last press; end: the ending on screen.
-  const blank = () => ({ state: null, live: null, name: '', phase: -1, at: null, items: [], end: null, fall: null, blow: null });
+  const blank = () => ({ state: null, live: null, name: '', phase: -1, at: null, items: [], end: null, fall: null, blow: null, first: null, other: [] });
   let s8 = blank();
+  let view = null; // the play loop's own view flags, as last given to takes
 
   function lineOf(e) { return String((e && e.text) || e || ''); }
   function lastEntry(g) { const log = g.log || []; return log.length ? log[log.length - 1] : null; }
@@ -77,11 +81,13 @@
     s8.at = lastEntry(g);
   }
   function hold(g, ac) {
+    holdBanners();
     if (s8.state !== g.state || s8.live !== ac) { s8 = blank(); s8.state = g.state; s8.live = ac; s8.name = nameOf(g, ac); }
     s8.fall = fallOf(g);
   }
 
   function takes(g, ui) {
+    if (ui) view = ui;
     if (!g || !g.state || g.over) return false;
     if (ui && ui.classic) return false;
     if (g.tbfight && !g.tbfight.over) return false;
@@ -89,7 +95,7 @@
     if (s8.state !== g.state) s8 = blank();
     if (s8.live && s8.live !== ac && !s8.end) {
       // It is over. A death is the fallen card's to tell.
-      if (fallOf(g) !== s8.fall) s8 = blank();
+      if (fallOf(g) !== s8.fall) leave(g);
       else s8.end = true;
     }
     if (s8.end) return true;
@@ -113,10 +119,12 @@
     const c = ac ? contestOf(g, ac) : null;
     const own = c ? strip(`${c.name}. ${c.desc}`) : '';
     const all = [], show = [];
+    if (!s8.first) s8.first = log[Math.max(0, from)] || null;
     for (let i = Math.max(0, from); i < log.length; i++) {
       const t = g.playLine ? g.playLine(log[i]) : lineOf(log[i]);
       if (!t) continue;
       const it = { text: t, e: log[i] }, b = strip(t);
+      if (!ownLine(log[i], t)) { s8.other.push(it); continue; }
       all.push(it);
       if (!b || /^[─—\-=_═\s]+$/.test(b) || /^Arena:/.test(b)) continue;
       if (said && (said.indexOf(b) >= 0 || b.indexOf(said.slice(0, 60)) === 0)) continue;
@@ -126,6 +134,15 @@
     }
     if (g.playShow) g.playShow(all, 'contest');
     return show;
+  }
+  // The contest speaks through the System (sysSay, the \u{1F4FA} mark); the few
+  // lines it says without the mark are its fans and its dead. A meal, a
+  // thing fetched, a plant learned is another matter, whoever caused it.
+  const aside = new WeakSet(), prize = new WeakSet();
+  function ownLine(e, t) {
+    if (e && typeof e === 'object' && prize.has(e)) return true;
+    if (e && typeof e === 'object' && aside.has(e)) return false;
+    return /\u{1F4FA}/u.test(lineOf(e)) || /\bfans [+\u2212-]\d/.test(t) || /^\u2620 .* is gone\. The village will say/u.test(t);
   }
   const clean = (t) => String(t).replace(/^\u{1F4FA}\s*(SYSTEM:\s*)?/u, '').replace(/^"(.*)"$/, '$1').replace(/^\u{1F4FA}\s*/u, '');
   const booth = (t) => /PLAY-BY-PLAY|\bCOLOR:/.test(t);
@@ -138,6 +155,58 @@
     const log = g.log || [], at = log.lastIndexOf(s8.blow);
     const after = new Set(log.slice(at + 1));
     return at < 0 ? items : items.filter(x => after.has(x.e)).concat(items.filter(x => !after.has(x.e)));
+  }
+  // A plant learned is told where plants are told, and the wave's tally of
+  // kills is the war's. What the System teaches as the prize (KNOWLEDGE DUMP)
+  // is the contest's own: it stands in the ending with the plant it read.
+  function watchAsides(g) {
+    for (const [k, set] of [['identifyPlant', aside], ['_ledgerAnnounce', aside], ['_cxPrizeKnowledgeDump', prize]]) {
+      const was = g && g[k];
+      if (typeof was !== 'function') continue;
+      g[k] = function () {
+        const n = lastEntry(this);
+        try { return was.apply(this, arguments); }
+        finally { const log = this.log || []; for (let i = n ? log.lastIndexOf(n) + 1 : 0; i < log.length; i++) if (log[i] && typeof log[i] === 'object') set.add(log[i]); }
+      };
+    }
+  }
+  // Over, or being read: from the last press or blow until "Go on".
+  function ending() {
+    const g = G();
+    if (!g || !s8.live || s8.state !== g.state || (g.tbfight && !g.tbfight.over)) return false;
+    const ac = g.state.activeContest;
+    return !!s8.end || ac !== s8.live || ac.phase === 'done';
+  }
+  // On the screen now, a phase or the ending: the app's offers (a gift, a
+  // keepsake's choice) open after "Go on", not over it.
+  function showing() {
+    const g = G(), PL = S.PlayLoop;
+    if (!g || !s8.live || s8.state !== g.state || g.over || (view && view.classic) || (PL && PL.enabled && !PL.enabled())) return false;
+    return takes(g, view);
+  }
+  let banners = [];
+  function holdBanners() {
+    const D = S.Drama;
+    if (!D || typeof D.spawn !== 'function' || D.spawn._plHeld) return;
+    const was = D.spawn;
+    D.spawn = function (html) {
+      const words = String(html || '').replace(/<[^>]*>/g, ' ');
+      if (!ending() || !/[A-Za-z]{2}/.test(words)) return was.apply(this, arguments);
+      banners.push([was, this, arguments]);
+      return document.createElement('div'); // painters style what they get back
+    };
+    D.spawn._plHeld = true;
+  }
+  function releaseBanners() {
+    const list = banners; banners = [];
+    let at = 0;
+    for (const [was, D, args] of list) { setTimeout(() => was.apply(D, args), at); at += (args[3] || 600) + 150; }
+  }
+  // Leaving it, by "Go on" or by a death: what waited goes on.
+  function leave(g) {
+    if (g.playHold) g.playHold(s8.other, s8.first);
+    s8 = blank();
+    releaseBanners();
   }
   function watchArenas(g) {
     const was = g && g._contestArenaAfter;
@@ -211,7 +280,7 @@
       };
     });
     const done = root.querySelector('[data-pl="contest-done"]');
-    if (done) done.onclick = (ev) => { ev.preventDefault(); s8 = blank(); rerender(); };
+    if (done) done.onclick = (ev) => { ev.preventDefault(); leave(g); rerender(); };
     return 'contest';
   }
   function rerender() { const r = (S.ui || {}).rerender; if (r) r(); }
@@ -236,10 +305,12 @@
       .pl-cx .pl-choice small{text-align:left;max-width:none}
       /* the guest's name card sits on the scene, never on a choice */
       body.playloop:has(.pl-cx) .drama-broadcast-lowerthird{bottom:auto !important;top:56px !important}
+      body.playloop:has(.pl-cx) .drama-broadcast-entry{top:92px !important;zoom:.72}
     `;
     document.head.appendChild(css);
   }
 
   watchArenas(G());
-  S.PlayLoopContest = { takes, render, arena, fighting, propsOf };
+  watchAsides(G());
+  S.PlayLoopContest = { takes, render, arena, fighting, propsOf, showing };
 })();

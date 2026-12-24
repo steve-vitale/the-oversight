@@ -8,6 +8,7 @@
 //   --after <dir> --seeds <csv> [--out <json>] | --selftest
 'use strict';
 const fs = require('fs');
+const MG = require('./lib/maybe-gz'); // per-seed evidence may be gzipped in place
 const path = require('path');
 const REPO = path.join(__dirname, '..');
 const LOST_REASONS = ['village-lost', 'lost', 'over-lost'];
@@ -21,7 +22,7 @@ function loadLeg(dirs, seeds) {
   return seeds.map(seed => {
     for (const d of dirs) {
       const fp = path.join(REPO, d, 'healhands-b-s' + seed + '-field.json');
-      if (fs.existsSync(fp)) return JSON.parse(fs.readFileSync(fp, 'utf8'));
+      if (MG.exists(fp)) return JSON.parse(MG.readText(fp));
     }
     throw new Error('missing seed ' + seed + ' in ' + dirs.join(':'));
   });

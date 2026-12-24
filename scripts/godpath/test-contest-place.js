@@ -21,6 +21,13 @@ const strip = (t) => String(t).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').r
 function rootStub() {
   return { innerHTML: '', querySelector: () => ({ scrollHeight: 0, clientHeight: 0, scrollTop: 0, classList: { add() {}, toggle() {} } }), querySelectorAll: () => [] };
 }
+// The ending's one button, pressed: render again keeping its handler.
+function goOn() {
+  const S = globalThis.Scattering, btn = {}, r = rootStub(), q = r.querySelector;
+  r.querySelector = (x) => /contest-done/.test(x) ? btn : q(x);
+  S.PlayLoopContest.render(r, {}, { sceneSVG: () => '' });
+  return () => btn.onclick({ preventDefault() {} });
+}
 function ready(G) {
   K.newRun(G);
   const s = G.state.scholar;
@@ -168,8 +175,78 @@ async function arenaRun(mode, seed) {
     G.say('The carcass is there on the ground.');
     G._contestArenaAfter({ contestId: 'pit', waves: ['gallowdeer'], waveIdx: 0 }, 'won');
     CX.takes(G, {}); CX.render(root, {}, PL);
-    const html = strip(root.innerHTML), v = html.search(/WON|WINS|crowd|survive/i), c = html.indexOf('The carcass is there');
-    T.ok('an arena\'s ending opens on the contest\'s verdict, then the carcass', v > 0 && c > v, JSON.stringify({ v, c, html: html.slice(0, 600) }));
+    const html = strip(root.innerHTML), v = html.search(/WON|WINS|crowd|survive/i);
+    // Changed on purpose (the lead, 2026-12-23: only the contest's own lines
+    // while it is on): the carcass used to follow the verdict; it now waits.
+    T.ok('an arena\'s ending reads the contest\'s verdict, not the carcass', v > 0 && !html.includes('The carcass is there'), html.slice(0, 600));
+    const done = goOn();
+    done();
+    const mark = { at: null }, after = G.playLines(mark, true).map(l => l.text).join(' | ');
+    T.ok('after "Go on" the carcass is told in the usual place', after.includes('The carcass is there') && !/YOU WIN/.test(after), after.slice(0, 300));
+    T.ok('control: the next press moves on from it', !G.playLines({ at: G.log[G.log.length - 1] }, true).length);
+  }
+
+  // Only the contest's own lines are read while it is on; the rest waits.
+  {
+    ready(G);
+    G.contestInterruption(Object.assign({}, G.contestPool().find(c => c.id === 'lies'), { givesChoice: true }), ['player']);
+    const before = G.log[G.log.length - 1];
+    CX.takes(G, {}); CX.render(root, {}, PL);
+    G.say('Village meal: +1088 kcal from the communal pantry.');
+    G.sysSay('"The lights are warm. The answers are not."');
+    CX.render(root, {}, PL);
+    let html = strip(root.innerHTML);
+    T.ok('a meal is not read in a contest', !html.includes('Village meal'), html.slice(0, 300));
+    T.ok('control: a System line is', html.includes('The answers are not'), html.slice(0, 300));
+    const plant = G.data.plants.find(x => !G.plantKnown(x.id));
+    T.ok('setup: there is a plant left to learn', !!plant);
+    const drawn = [];
+    S.Drama = { spawn(h) { drawn.push(h); return {}; } };
+    CX.render(root, {}, PL);
+    S.Drama.spawn('<b>a card mid-contest</b>', '', '', 1);
+    T.ok('control: a card while it is played is drawn at once', drawn.length === 1);
+    T.ok('while it is on, the app\'s offers wait', CX.showing() === true);
+    const other = G.data.plants.find(x => !G.plantKnown(x.id));
+    G.identifyPlant(other.id);
+    G._cxPrizeKnowledgeDump();
+    G._ledgerAnnounce(9, 3, { barsPerWave: { 9: 5 } });
+    G._contestEnd(G.state.activeContest, 'won', false);
+    S.Drama.spawn('<b>Dog Tags</b> a memory opens', '', '', 1);
+    S.Drama.spawn('<i></i>', '', '', 1);
+    CX.takes(G, {}); CX.render(root, {}, PL);
+    html = strip(root.innerHTML);
+    T.ok('the plant the System reads for you as the prize is in the ending, whole', /KNOWLEDGE DUMP/.test(html) && /IDENTIFIED/.test(html), html.slice(0, 600));
+    T.ok('a plant learned otherwise is not', !!other && !html.includes(other.name), html.slice(0, 600));
+    T.ok('nor is the wave\'s tally of kills', !/WAVE LEDGER/.test(html), html.slice(0, 400));
+    T.ok('and the offers still wait while the ending is read', CX.showing() === true);
+    T.ok('a card said at the end waits, a wordless effect does not', drawn.length === 2 && !drawn[1].includes('Dog Tags'), JSON.stringify(drawn));
+    goOn()();
+    T.ok('control: after "Go on" they may open', CX.showing() === false);
+    await new Promise(r => setTimeout(r, 30));
+    T.ok('it is drawn after "Go on"', drawn.length === 3 && drawn[2].includes('Dog Tags'), JSON.stringify(drawn));
+    const after = G.playLines({ at: before }, true).map(l => l.text).join(' | ');
+    T.ok('and the meal, the other plant and the tally are told then', /Village meal/.test(after) && after.includes(other.name) && !/KNOWLEDGE DUMP/.test(after) && /WAVE LEDGER/.test(after), after.slice(0, 500));
+    delete S.Drama;
+  }
+
+  // A beast that leaves is got past, and gives nothing only a kill gives.
+  for (const how of ['routed', 'calmed', 'won']) {
+    const s2 = ready(G);
+    s2.equipped = {};
+    G.contestInterruption(Object.assign({}, G.contestPool().find(c => c.id === 'pit'), { givesChoice: true }), ['player']);
+    G.contestChoose(0); G.contestChoose(0);
+    G.contestChoose(G.state.activeContest.phases[G.state.activeContest.phaseIdx].choices.findIndex(c => c.do && c.do.arena));
+    const tally = () => ({ kills: (G.state.waveKillLog || []).length, byWave: JSON.stringify(G.state.waveKills || {}), wins: G.state.combatWins || 0, bodies: JSON.stringify([G.state.carcasses, G.state.corpses, (G.state.field || {}).carcasses]).length });
+    let paid = 0, outcome = null; const pay = G.tbKillRewards, end = G._contestEnd;
+    G.tbKillRewards = function (k) { paid += (k || []).length; return pay.apply(this, arguments); };
+    G._contestEnd = function (c, o) { outcome = o; return end.apply(this, arguments); };
+    const was = tally(), beasts = G.tbfight.fighters.filter(f => f.kind === 'monster');
+    for (const f of beasts) { if (how === 'won') { f.hp = 0; f.alive = false; } else if (how === 'routed') f.fled = true; }
+    if (how === 'calmed') G.tbEnd('calmed'); else G.tbEndCheck();
+    const now = tally();
+    G.tbKillRewards = pay; G._contestEnd = end;
+    if (how === 'won') T.ok('control: the beast killed pays as a kill', paid > 0 && now.kills > was.kills, JSON.stringify({ paid, was, now }));
+    else T.ok(`the beast ${how}: the pit is won, with no carcass, trophy or kill counted`, outcome === 'won' && paid === 0 && JSON.stringify(now) === JSON.stringify(was), JSON.stringify({ outcome, paid, was, now }));
   }
 
   const run = (mode, seed) => { const out = execFileSync(process.execPath, [__filename, '--arena', mode, String(seed)], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }); return JSON.parse(/ARENA (\{.*\})/.exec(out)[1]); };

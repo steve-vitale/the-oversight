@@ -20,7 +20,7 @@
 //   - earned_tell: the tell names an attack only once it has been survived (encTelegraphKnown); an unknown one is a feeling and a movement fact (OPEN-QUESTIONS, decided 2026-12-16)
 //   - grid_reachable: the classic view and localStorage oversight.fightgrid=on show the grid fight, unchanged; Haven fights stay on the grid (raids are their own screen's work)
 // consumes:
-//   - Game.fightChoices, fightChoose, fightScene, fightInPlace, fightFamilies (fightChoices.js), tbfight, tbIsPlayerTurn, journeyPlaceName, tileAt, status, log
+//   - Game.fightChoices, fightChoose, fightScene, fightInPlace, fightFamilies (fightChoices.js), tbfight, tbIsPlayerTurn, fightLine (systemFeed.js), journeyPlaceName, tileAt, status, log
 //   - Scattering.PlayLoop.sceneSVG (playloop.js), Scattering.Sprites.monsterSprite (sprites.js), Scattering.ui.rerender (app.js)
 (function () {
   'use strict';
@@ -63,12 +63,10 @@
     return `${who} winds up ${what}${t.here ? ' at where you stand' : ''}${t.landsNext ? ' — it lands before your turn' : ''}.`;
   }
   // What happened since your last press: the log's new lines.
-  function newLines(g) {
-    // The grid's own how-to lines (tap a tile) do not belong to this screen.
-    const log = (g.log || []).map(e => String((e && e.text) || e).replace(/^[^\wA-Z"'(]+/, '').trim()).filter(l => l && !/^Turn-based now|Tap a tile/i.test(l));
-    const from = Math.min(st8.mark, log.length);
-    const fresh = log.slice(from);
-    return (fresh.length ? fresh : log).slice(-2);
+  function newLines(g, foes) {
+    const read = (list) => list.map(e => String((e && e.text) || e).trim()).filter(t => !g.fightLine || g.fightLine(t, foes)).map(t => t.replace(/^[^\wA-Z"'(]+/, '').trim()).filter(Boolean);
+    const log = g.log || [], fresh = read(log.slice(Math.min(st8.mark, log.length)));
+    return (fresh.length ? fresh : read(log.slice(-30))).slice(-2);
   }
 
   // Its health: the bar once you have survived what it does, words before.
@@ -124,17 +122,27 @@
 
   // Where the label row ends, in the scene's own units (H tall, drawn 390
   // wide and cut from the top): the creature's head stays below it.
-  function clearOf(H) {
+  // And where its name plate begins, at the foot of the scene.
+  function sceneK(H) {
     const w = Math.min(480, window.innerWidth || 390), h = window.innerHeight || 844;
     const art = h <= 760 ? Math.max(150, h * 0.25) : Math.max(180, Math.min(280, h * 0.32));
-    const k = Math.max(w / 390, art / H);
-    return H - art / k + 50 / k;
+    return { art, k: Math.max(w / 390, art / H), plate: h <= 760 ? 50 : 70 };
+  }
+  function clearOf(H) { const v = sceneK(H); return H - v.art / v.k + 54 / v.k; }
+  function floorOf(H) { const v = sceneK(H); return H - v.plate / v.k; }
+
+  // A choice that asks "which?" (feeding the title card) reads as the
+  // question here; what it opens is beside it nowhere else.
+  function asked(list) {
+    const inside = new Set();
+    for (const c of list) for (const o of c.options || []) if (o.id !== c.id) inside.add(o.id);
+    return list.filter(c => !inside.has(c.id)).map(c => (c.options ? Object.assign({}, c, c.ask) : c));
   }
 
   function render(root, st, PL) {
     const g = G();
     const f = g.tbfight;
-    if (st8.fight !== f) { st8.fight = f; st8.more = false; st8.mark = Math.max(0, (g.log || []).length - 2); }
+    if (st8.fight !== f) { st8.fight = f; st8.more = false; st8.pick = null; st8.mark = Math.max(0, (g.log || []).length - 2); }
     const v = g.fightChoices();
     const sc = v.scene || { foes: [], allies: [], you: {} };
     const x = g.map.px, y = g.map.py;
@@ -146,7 +154,7 @@
     if (ar) CX.fighting(g);
     const name = ar ? ar.name : g.journeyPlaceName ? g.journeyPlaceName(x, y) : 'Here';
     const foe = sc.foes.slice().sort((a, b) => a.dist - b.dist)[0];
-    const svg = PL && PL.sceneSVG ? PL.sceneSVG(ar ? 'arena' : (t.type || 'forest_floor'), g.dayPart || 0, x, y, { label: name, clear: clearOf(300), props: ar ? ar.props : [], creature: foe ? creatureOf(g, foe) : null }) : '';
+    const svg = PL && PL.sceneSVG ? PL.sceneSVG(ar ? 'arena' : (t.type || 'forest_floor'), g.dayPart || 0, x, y, { label: name, clear: clearOf(300), floor: floorOf(300), props: ar ? ar.props : [], creature: foe ? creatureOf(g, foe) : null }) : '';
     const you = sc.you || {};
     const hp = pct(you.hp, you.maxHp);
     const sts = g.status ? g.status() : {};
@@ -154,7 +162,7 @@
     const turn = v.mine ? ('Your turn' + (v.moveLeft ? ` · ${v.moveLeft} move${v.moveLeft === 1 ? '' : 's'}` : '') + (v.acted ? ' · acted' : '')) : 'Their turn';
     const threat = foe ? `<div class="pl-threat hot" role="status"><b>${esc(cap(foe.name))}</b><span>${foe.dist} pace${foe.dist === 1 ? '' : 's'}${sc.foes.length > 1 ? ` · +${sc.foes.length - 1} more` : ''} · ${healthOf(foe)}</span></div>` : '';
     const tells = sc.foes.slice(0, 2).map(f2 => tellLine(f2, sc.foes.length > 1));
-    const lines = newLines(g);
+    const lines = newLines(g, sc.foes.filter(f2 => f2.name));
     // The signature's pinned signs (its ratings, a trial's charge) lead the
     // message line.
     const signs = (ar && ar.gate ? [ar.gate] : []).concat(sc.signs || []);
@@ -164,32 +172,36 @@
     // rest stay under More choices).
     style();
     const base = window.innerHeight < 780 ? 3 : 4;
+    const open = st8.pick && v.mine ? (v.choices || []).find(c => c.id === st8.pick && c.options) : null;
+    if (!open) st8.pick = null;
     for (let max = base; ; max--) {
-      const pk = pickMain(v.choices || [], max);
-      const list = st8.more ? pk.rest : pk.main;
+      const pk = pickMain(asked(v.choices || []), max);
+      const list = open ? open.options : st8.more ? pk.rest : pk.main;
       const body = v.mine
-        ? `<div class="pl-choices pl-fc-list">${list.map(choiceBtn).join('')}</div>
-          <div class="pl-fc-row">${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}</div>`
+        ? `${open ? `<p class="pl-line" data-pl="pick">${esc(open.ask.title)} ${open.options.length > 8 ? 'Slide the list for the rest.' : 'This title card will not fall.'}</p>` : ''}<div class="pl-choices pl-fc-list${open ? ' pl-fc-pick' : ''}">${list.map(choiceBtn).join('')}</div>
+          <div class="pl-fc-row">${open ? '<button type="button" class="pl-choice" data-pl-fcback="1"><span>Keep it all</span><small>Go back. Costs no turn.</small></button>' : `${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}`}</div>`
         : `<div class="pl-choices pl-fc-list"><button type="button" class="pl-choice dim" disabled><span>Their turn</span><small>Watch what it does.</small></button></div>`;
       root.innerHTML = `<div class="pl pl-place pl-fc">
         <div class="pl-art pl-fc-art">${svg}${threat}
           <div class="pl-pills"><span role="status" class="pl-fc-turn${v.mine ? ' on' : ''}">${esc(turn)}</span><span>Health ${hp}% · Food ${food}%</span>${sc.allies.length ? `<span class="pl-fc-with">${sc.allies.length} with you</span>` : ''}</div></div>
         <div class="pl-pad">
-          <div class="pl-title"><h1>${esc(name)}</h1></div>
+          ${open ? '' : `<div class="pl-title"><h1>${esc(name)}</h1></div>`}
           <p class="pl-line pl-fc-tell" data-pl="tell">${esc(tells.join(' '))}</p>
           ${signs.length || lines.length ? `<p class="pl-taught pl-fc-log">${signs.length ? `<b class="pl-fc-sign" data-pl="signs">${esc(signs.join(' · '))}</b> ` : ''}${esc(lines.join(' '))}</p>` : ''}
           ${blocked.length ? `<p class="pl-taught">${esc(blocked.join(' '))}</p>` : ''}
           ${body}
-          <div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>` : '<span></span>'}</div>
+          ${open ? '' : `<div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>` : '<span></span>'}</div>`}
         </div></div>`;
       const se = document.scrollingElement || document.documentElement;
-      if (st8.more || !v.mine || max <= 2 || se.scrollHeight <= window.innerHeight + 1) break;
+      if (open || st8.more || !v.mine || max <= 2 || se.scrollHeight <= window.innerHeight) break;
     }
     root.querySelectorAll('[data-pl-fc]').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();
+        const which = !open && (v.choices || []).find(c => c.id === btn.dataset.plFc && c.options);
+        if (which) { st8.pick = which.id; rerender(); return; }
         st8.mark = (g.log || []).length;
-        st8.more = false;
+        st8.more = false; st8.pick = null;
         try {
           const r = g.fightChoose(btn.dataset.plFc);
           if (r && r.ok === false && r.why && !r.refused) g.say(r.why);
@@ -197,6 +209,8 @@
         rerender();
       };
     });
+    const back = root.querySelector('[data-pl-fcback]');
+    if (back) back.onclick = (ev) => { ev.preventDefault(); st8.pick = null; rerender(); };
     const more = root.querySelector('[data-pl-fcmore]');
     if (more) more.onclick = (ev) => { ev.preventDefault(); st8.more = !st8.more; rerender(); };
     return 'fight';
@@ -223,6 +237,10 @@
       .pl-fc .pl-fc-log{margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       /* three lines: at 390 wide a sideways promise wraps to three and lost its distance (w11 2026-12-23) */
       .pl-fc .pl-fc-list .pl-choice small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+      /* what you could give: two to a row, and a full pack scrolls here with the way back always in sight */
+      .pl-fc .pl-fc-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:34vh;overflow-y:auto}
+      .pl-fc .pl-fc-pick .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;margin:0}
+      .pl-fc .pl-fc-pick .pl-choice small{text-align:left;max-width:none;width:100%}
       .pl-fc .pl-fc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
       .pl-fc .pl-fc-row .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px}
       .pl-fc .pl-fc-row .pl-choice small{text-align:left;max-width:none;width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

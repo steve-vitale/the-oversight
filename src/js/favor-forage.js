@@ -50,7 +50,7 @@
   return{ok:true};
  }
  function talkLine(g,vid,r,f){
-  const first=(()=>{try{return g.displayName(vid).split(' ')[0];}catch(e){return 'They';}})();
+  const first=(()=>{try{const n=g.callName(vid);return n.charAt(0).toUpperCase()+n.slice(1);}catch(e){return 'They';}})();
   const temp=(()=>{try{return g.npcTemper?g.npcTemper(vid):'steady';}catch(e){return 'steady';}})();
   const pk=haulKcal(r.partnerHaul),total=haulKcal(r.playerHaul)+pk;
   // TRAILTALK (journey-social r236 2026-11-18): every pool was 2 lines
@@ -265,7 +265,7 @@
   performForageFavor(vid,f,ending){
    const status=this.forageFavorAction(vid,f,ending);if(!status.ready)return{ok:false,line:status.reason};
    const v=this.state.village,s=this.state.scholar;
-   const first=(()=>{try{return this.displayName(vid).split(' ')[0];}catch(e){return 'Your partner';}})();
+   const first=(()=>{try{const n=this.callName(vid);return n.charAt(0).toUpperCase()+n.slice(1);}catch(e){return 'Your partner';}})();
    if(status.action==='forage_start'){
     f.forageRun={bearer:this.villagerId,startedDay:s.day,playerHaul:[],partnerHaul:[],forageCount:0,talked:false,talkCount:0,returned:false,deliveredKcal:0};
     this.setEngaged(vid,3);

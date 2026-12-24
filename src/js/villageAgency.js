@@ -1415,7 +1415,7 @@
       var demand = Math.round(Math.max(2000, (v.population | 0) * 2000 * ((((this.data.migration || {}).raids) || {}).demandDays || 1)));
       this.state.pendingRaidDefense = { villageId: v.id, champion: champ, raiders: raiders, party: party.map(function (p) { return { id: p.id, name: p.name, temperament: p.temperament }; }), demand: demand, day: day };
       this.say(`🌙 Night. Shouts from the treeline — ${faces.champion.name} of ${v.name} with ${raiders.length} others, and they're not here to talk. "Your pantry or your blood. Choose." (They want ~${demand.toLocaleString()} kcal.)`);
-      try { if (this.journalNote) this.journalNote('village', 'raid', `${faces.champion.name} of ${v.name} raids Haven's treeline — demands ~${demand} kcal.`); } catch (e) {}
+      try { if (this.journalNote) this.journalNote('village', 'raid', `${faces.champion.name} of ${v.name} raids Haven's treeline — demands ~${demand} kcal.`); } catch (e) { console.warn('[villageAgency] journalNote', e); }
     },
 
     // answerRaidDefense: give (they leave, they'll be back), hold (the

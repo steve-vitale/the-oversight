@@ -2275,7 +2275,7 @@
         // HOLDSPEAK (sim-holdspeak-a, finding #2713): the hold speaks —
         // the reason is the commit's own action (kit / companion /
         // veteran), voiced once per (holder, day) by holdVoice.
-        try { holdVoice(this, vid, hx, hy, (c.winPlanAction === 'gear_hold' || c.winPlanAction === 'gear_up') ? 'kit' : (c.winPlanAction === 'veteran_guard' ? 'veteran' : 'companion')); } catch (e) {}
+        try { holdVoice(this, vid, hx, hy, (c.winPlanAction === 'gear_hold' || c.winPlanAction === 'gear_up') ? 'kit' : (c.winPlanAction === 'veteran_guard' ? 'veteran' : 'companion')); } catch (e) { console.warn('[villager-brain] holdVoice', e); }
 
         return 'hold';
       }

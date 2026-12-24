@@ -4,6 +4,7 @@
 // Usage: node scripts/signflip-analyze-20261212.js [seedsCsv] [outJson]
 'use strict';
 const path = require('path');
+const MG = require('./lib/maybe-gz'); // per-seed evidence may be gzipped in place
 const fs = require('fs');
 const W = require(path.join(__dirname, 'wave5gate-analyze-20261212'));
 
@@ -130,7 +131,7 @@ if (require.main === module) {
   const dir = path.join(__dirname, '..', 'evidence', '2026-12-12',
     'perseed-signflip-a');
   const load = leg => seeds.map(seed => classify(JSON.parse(
-    fs.readFileSync(path.join(dir, 'signflip-' + leg + '-s' + seed + '.json'), 'utf8'))));
+    MG.readText(path.join(dir, 'signflip-' + leg + '-s' + seed + '.json')))));
   const control = load('control'), treatment = load('treatment');
   const out = { seeds, control, treatment,
     ...judge(control, treatment, seeds.length) };

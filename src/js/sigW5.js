@@ -20,6 +20,8 @@
 //   - tbSpCheapFulfill()
 //   - tbTsOwnVenue()
 //   - tbNiPlayToCamera()
+//   - tbFiFeedItem() -> the pack row a feeding takes when nobody chose, or null
+//   - tbFiFeedChoices() -> [{row, id, name, units}] everything in the pack that can be fed, one per kind; tbFiSacrifice('item', id) feeds that one
 //   - tbFiSacrifice(kind)
 //   - tbNnBadNote(kind)
 //   - tbNnReadMemo()
@@ -1209,7 +1211,24 @@
     // FINALE: the sacrifice. Feed it something real — an item from your
     // pack, or a food memory (−250 kcal; it tastes like birthdays) — and
     // the countdown passes. WHAT you feed it is the choice.
-    tbFiSacrifice(kind) {
+    // tbFiFeedItem(): the pack row a feeding takes (its name is on the button).
+    tbFiFeedItem() {
+      const inv = (this.state.scholar || {}).inventory || [];
+      return inv.find(it => it && (it.units == null || (Number.isFinite(it.units) && it.units >= 1))) || null;
+    },
+    // tbFiFeedChoices(): what could be fed, one line per kind of thing.
+    tbFiFeedChoices() {
+      const by = {}, out = [];
+      for (const it of (this.state.scholar || {}).inventory || []) {
+        if (!it || !(it.units == null || (Number.isFinite(it.units) && it.units >= 1))) continue;
+        const name = String(it.name || it.itemId || it.id), n = it.units == null ? 1 : Math.floor(it.units);
+        if (by[name]) by[name].units += n;
+        else out.push(by[name] = { row: it, id: name, name, units: n });
+      }
+      return out;
+    },
+    // which: the chosen thing (a tbFiFeedChoices id); without one, the first.
+    tbFiSacrifice(kind, which) {
       const f = this.tbfight;
       if (!f || !this.tbIsPlayerTurn()) return false;
       const p = this.tbFighter('p');
@@ -1220,7 +1239,9 @@
       const s = this.state.scholar;
       if (kind === 'item') {
         const inv = s.inventory || [];
-        const idx = inv.findIndex(it => it && (it.units == null || (Number.isFinite(it.units) && it.units >= 1)));
+        const pick = which == null ? null : this.tbFiFeedChoices().find(c => c.id === which);
+        if (which != null && !pick) { this.say('You do not have that any more.'); return false; }
+        const idx = inv.indexOf(pick ? pick.row : this.tbFiFeedItem());
         if (idx < 0) { this.say('Your pack is empty — nothing to feed it. (Try a memory.)'); return false; }
         const it = inv[idx], iid = it.itemId || it.id, nm = it.name || iid;
         p.acted = true;
@@ -1336,8 +1357,14 @@
       if (w5monster(this, 'nielsen')) out.push(btn('tbNiPlayToCamera', '📸 Camera', 'Mug for the camera — +15 viewers, but the next gaze is just watching'));
       const fi = fiMonster(this);
       if (fi && (fi.fiCountdown || 0) > 0) {
-        out.push(btn('tbFiSacrifice', '🎁 Feed: item', 'Feed the finale an item from your pack (real cost)', 'item'));
-        out.push(btn('tbFiSacrifice', '🧠 Feed: memory', 'Feed the finale a food memory (−250 kcal)', 'memory'));
+        // It said the number out loud; the number stays up until it lands or it is fed.
+        out.push(strip('🌌 TITLE CARD: ' + (fi.fiCountdown === 1 ? 'falls next round' : 'falls in ' + fi.fiCountdown + ' rounds') + ' · nobody can dodge it · feed it and it passes'));
+        const eat = this.tbFiFeedItem ? this.tbFiFeedItem() : null;
+        if (eat) {
+          const left = eat.units == null ? 1 : eat.units, nm = String(eat.name || eat.itemId || eat.id).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+          out.push(btn('tbFiSacrifice', '🎁 Feed it: ' + nm, (left > 1 ? 'Costs 1 of your ' + Math.floor(left) : 'It is gone for good') + '. This title card will not fall.', 'item'));
+        }
+        if (!fi.fiEncore) out.push(btn('tbFiSacrifice', '🧠 Feed it a memory', 'Costs 250 kcal. This title card will not fall.', 'memory'));
       }
       const nn = w5monster(this, 'network_note');
       if (nn) {
