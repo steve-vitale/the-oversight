@@ -164,12 +164,15 @@ const SCENES = {
       G.scatterHaven('raid');
       const deer = G.data.animals.find(a => a.id === 'white_tailed_deer') || G.data.animals.find(a => a.calories > 9000);
       s.inventory = [G.foodCarcass(deer, deer.calories, s.day, 'hunted')];
+      const ov = (G.state.otherVillages || []).filter(v => v && v.id && !v.destroyed);
+      G.state.rivals = G.state.rivals || {}; G.state.rivals.courts = Object.assign({}, G.state.rivals.courts); G.state.rivals.courts[ov[0].id] = { by: ov[1].id, day: s.day }; for (const v of ov.slice(0, 2)) G.recordVillageLore(G.playerKnowerId(), v.id, { how: 'met' }); const ms = G.mshipState(); ms.allies = (ms.allies || []).concat(ov[0].id);
       s.meatLesson = 4; s.dayTicks = 300; G.dayPart = 2; s.knackChosen = true;
     });
     await H.sheets();
     await H.tap('[data-pl="fire"]');
     const body = await H.text('.pl-night') || '';
     H.check('at a road camp the night screen warns about raw meat before you sleep', /no fire to last the night/i.test(body), body.slice(0, 400));
+    H.check('and with a village being courted away the same night, under one heading', /decides in/.test(body) && (body.match(/before you sleep/gi) || []).length === 1, body.slice(0, 500));
     await H.shot('roadmeat'); await H.fits('roadmeat');
   },
   // Item 9: the first sight of a camp, and the first sit at its fire.
