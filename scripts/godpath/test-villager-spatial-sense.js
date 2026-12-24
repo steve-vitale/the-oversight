@@ -92,7 +92,7 @@ const K = require('./lib'), T = K.reporter('villager-spatial-sense');
     T.ok('control: seam off gives the old flat 200-600 for both', G.vbrainForageYield(a, { nx: hx + 1, ny: hy }, 0.5) === 400 && G.vbrainForageYield(b, { nx: hx - 1, ny: hy }, 0.5) === 400);
     G.vbrainDisableSpatial = false;
   } finally { G.plantsKnownBy = known; G.vbrainDisableSpatial = false; }
-  T.ok('the away-forage return asks the brain', /vbrainForageYield\(rid, away, _fRoll\)/.test(K.readSrc('src/js/game.js')));
+  T.ok('the away-forage return asks the brain', /this\.foodTripHaul\(rid, away, .*_fRoll\)/.test(K.readSrc('src/js/game.js')) && /this\.vbrainForageYield\(vid, away, roll\)/.test(K.readSrc('src/js/foodStore.js')));
 
   T.section('what an expedition meets follows what they can track');
   const pool = G.monsterWavePool ? G.monsterWavePool() : G.data.monsters;

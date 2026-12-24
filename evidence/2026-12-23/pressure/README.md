@@ -62,3 +62,47 @@ Change nothing about food decisions now. When w12's package settles, run the bot
 - The spread here is about +-300 resident-days on 16 pairs, so about +-150 on 64. A smaller effect would read as unclear, not as none.
 
 To follow the link with newcomers, tag each request to join with: the day, the reason they came, the village, stores in kcal and nights, the days shown on the pantry, what the card said about food and whether a hard season was ahead, the answer, the day they arrived, and how many days they stayed.
+
+## Asked foraging, paid as their own trip (agent/w5-asked-forage, 2026-12-24)
+
+Screen on 81201-81216, 90 days, the bot as itself, same seeds before (3b40062d91) and after (the game code of a522a18c0d). Whole numbers are in `asked-forage.json.gz`.
+
+**What was wrong.** Someone asked to forage, or running the foraging, drew 300-600 kcal a part, worked the night, and stripped two to four patches each part. Most then also walked out on a full trip of their own the same day, and a lead was paid while away.
+
+**What it is now.** The same pay function as their own trip (`foodTripHaul`): the ground, what they know of it, the season, their body. No draw. Morning work and the trip after it are one day and wear one patch.
+
+**Does it match?** By how many people were asked that day, kcal a part:
+
+| Asked that day | Asked, walked out | Asked, morning part | Own trips |
+|---|---|---|---|
+| 1-2 | 1,503 | 1,401 | 1,441 |
+| 3-5 | 1,393 | 1,548 | 1,060 |
+| 6 or more | 506 | 607 | 668 |
+
+Asking many people at once wears the ground out, for them and for everyone else. 21% of asked trips then land on bare ground.
+
+**Effect on the run**, change per run with a 95% interval:
+
+| | Before | After | Change |
+|---|---|---|---|
+| Resident-days | 883 | 948 | +65 +- 162 |
+| Residents a day | 11.9 | 11.7 | -0.2 +- 1.1 |
+| Resident deaths | 3.4 | 3.5 | +0.1 +- 1.1 |
+| Food in per resident-day | 3,004 | 3,157 | +153 +- 564 |
+| Havens lost to famine | 3 of 16 | 1 of 16 | too few to say |
+
+Nothing here is clearly different. No 64-seed run was made: the base is about to change. This base still has the oversized hunts described above (one person brought 126,744 kcal in a day).
+
+## Why an asked cook costs about 1,300 kcal
+
+A cook day brings in what any day at home brings (+137 +- 190 kcal against the same person's own days at home). Against their own days out it is -1,874 +- 890. So the cost is the food trip they did not make, not a loss in the cooking.
+
+The measure also leaves out what a cook saves. On days the pantry was not full, the racks put by about 2,050 kcal a cook day from food within two days of spoiling. That is the most it can be worth, since some of it would have been eaten in time. The racks took nothing on 44% of those days.
+
+It is not a plain fault, so nothing was changed. The work is one part of the day, at the turn into night, but the ask keeps them home all day.
+
+## Asked fishing is paid more than once (found, not fixed)
+
+- `workFood.fish.dutyParts` is three parts, a day's catch, and the fish duty takes it every part it is worked. In the before runs 114 of 845 fishing days took it four times.
+- More often the asked fisher takes one day's catch in the morning and is then sent on a full gathering trip (villager-brain.js `vbrainAlignObjective`: fish, wood, stone and deadfall asks all walk out to forage). Those days (583) brought 8,132 kcal.
+- So asked fishing looked good (+1,441 kcal a day above) at least partly because it is two days' work. People asked for wood, stone or deadfall bring food home for the same reason.
