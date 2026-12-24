@@ -399,7 +399,9 @@
     queueHarvestMeal(eater, draw, route, nourishment) {
       if (!this._harvestMealDeferred) return this.recordHarvestDraw(eater,draw,route,nourishment);
       this._harvestPantryMeal={eater,route,nourishment,draw:{taken:draw.taken,items:(draw.items || []).map(p=>({
-        units:p.units,effectiveKcal:p.effectiveKcal,item:{harvestShares:p.item?.harvestShares,gardenShares:p.item?.gardenShares}}))}};
+        units:p.units,effectiveKcal:p.effectiveKcal,cooked:p.cooked,item:{harvestShares:p.item?.harvestShares,gardenShares:p.item?.gardenShares,spoilDay:p.item?.spoilDay,
+          safe:p.item?.safe,diseaseRisk:p.item?.diseaseRisk,poisonRisk:p.item?.poisonRisk,plantId:p.item?.plantId,foodState:p.item?.foodState,
+          foodKind:p.item?.foodKind,rawKcal:p.item?.rawKcal,needsCooking:p.item?.needsCooking}}))}};
     },
 
     // A foraged plant, knowledge-gated. Unknown plants aren't food yet.
@@ -3109,7 +3111,9 @@
       const eaterId = this.villagerId, intakeEater = this.captureIntakeEater(eaterId);
       // SHELLGUT (Steve 2026-10-08): armor gut — nothing ingested touches you.
       const shellgut3 = this.hasStatus && this.hasStatus('scholar', 'shellgut');
-      if (it.diseaseRisk && !shellgut3 && this.exposeBody('scholar', 'gut', it.diseaseRisk.p)) {
+      const gutP3 = it.diseaseRisk ? this.gutRisk(it.diseaseRisk.p) : 0;
+      if (it.diseaseRisk && !shellgut3 && !this.exposeBody('scholar', 'gut', gutP3)) this.gutHeld(it, gutP3);
+      else if (it.diseaseRisk && !shellgut3) {
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-it.diseaseRisk.dmg);
         const damage = Math.max(0, hpBefore - s.health);
@@ -3320,7 +3324,7 @@
         opts.push({
           id: 'raw',
           label: 'Eat raw now',
-          detail: `fast · risky (${it.diseaseRisk ? Math.round(it.diseaseRisk.p * 100) : 25}% sick) · ${it.kcalEach} kcal each`,
+          detail: `fast · ${this.gutRisk(1) <= 0.5 ? 'your stomach can take it' : 'risky'} (${Math.round(this.gutRisk(it.diseaseRisk ? it.diseaseRisk.p : 0.25) * 100)}% sick) · ${it.kcalEach} kcal each`,
         });
         opts.push({
           id: 'cook',

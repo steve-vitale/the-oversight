@@ -48,6 +48,25 @@ const K = require('./lib'), T = K.reporter('departures');
   G.severMembership(ex, 'exiled');
   const dawn = G.departuresTake(day + 1, 'dawn');
   T.ok('first light names one sent away overnight', dawn.some(t => t.indexOf(exName + ' was sent away from Haven') === 0), JSON.stringify(dawn));
+  // Many who go the same way at once are one line, never a list of
+  // strangers by description (the scatter sends most of Haven off together).
+  const v2 = G.state.village;
+  const rec = (name, how) => { v2.departed = (v2.departed || []).concat([{ vid: 'x' + name, name, how, day: day + 2, cause: null, dest: false, told: null }]); };
+  for (const n of ['A person, maybe 50s, with grey hair', 'A person, maybe 30s, with a scar', 'Someone']) rec(n, 'scattered');
+  const strangers = G.departuresTake(day + 2, 'night');
+  T.ok('three strangers who scattered are one line with a count', strangers.length === 1 && strangers[0] === '3 people left Haven for the wild, alone.', JSON.stringify(strangers));
+  for (const n of ['Mei', 'Raj', 'A person, maybe 40s, with a limp']) rec(n, 'exiled');
+  const mixed = G.departuresTake(day + 2, 'dawn');
+  T.ok('known names first, then the rest counted, the verb plural', mixed.length === 1 && mixed[0] === 'Mei, Raj and 1 other were sent away from Haven.', JSON.stringify(mixed));
+  // Two who fled, one to another village and one into the wild: the lines
+  // differ, so they stay two lines.
+  v2.departed = v2.departed.concat([{ vid: 'xA', name: 'Ana', how: 'fled', day: day + 2, cause: null, dest: true, told: null }, { vid: 'xB', name: 'Bo', how: 'fled', day: day + 2, cause: null, dest: false, told: null }]);
+  const apart = G.departuresTake(day + 2, 'night');
+  T.ok('two who went different ways are two lines', apart.length === 2 && apart.includes('Ana ran from Haven to another village.') && apart.includes('Bo ran from Haven.'), JSON.stringify(apart));
+  for (const n of ['Mei', 'Raj']) rec(n, 'fled');
+  const two = G.departuresTake(day + 2, 'night');
+  T.ok('two known names are joined with "and"', two[0] === 'Mei and Raj ran from Haven.', JSON.stringify(two));
+
   // A tribute before the Table is announced: the Table does not exist for
   // the player yet (Steve 2026-10-14, STEVE-ANSWERS.md), so it is not named.
   const pg = G.progState();

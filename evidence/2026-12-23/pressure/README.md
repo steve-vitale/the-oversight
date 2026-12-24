@@ -49,6 +49,16 @@ The card says "Another mouth the pantry can't feed" on 317 of 326 days when Have
 
 A prototype outside the repo that counts the stores (enough to carry the shortfall for the existing 20 days) changed nothing by itself: -48 +- 91 resident-days, +0.4 +- 0.5 people accepted. The words are wrong, but they are not the cause: few people ask while stores are deep.
 
-## Proposal
+## What this base hides (the lead, w9 and w12, 2026-12-24)
 
-Let food put by draw people. A Haven known to have stores becomes one of the reasons someone sets out to join it, and the card counts those stores. Then filling the stores brings people, a feast or a gift costs some of that, and more people eat the surplus, so food starts to limit Haven. It is a modelled cause with no roll. It belongs in the reasons for joining that w10 is reworking. Not built or measured.
+This was measured where food is quietly given away: hunts bring home impossible meat (w12, about 600,000 kcal a run), about a sixth of the food that comes in rots (w12), and Hoarder's Interest pays 6,000 to 7,000 kcal a day where it is held. With honest hunting, Havens lost went from 10 to 26 in 128 runs (w12). So "being always fed does no clearly better" holds for this base only. Rot was not measured here.
+
+## Proposal: repeat one comparison on the honest-food package
+
+Change nothing about food decisions now. When w12's package settles, run the bot as itself, `nofood`, asks off (`PL_FOODOFF=fish,cook,ask`) and `fed`, on fresh seeds 83101-83164, 90 days, paired.
+
+- First, `fed` against as itself. If always being fed gives clearly more resident-days or fewer lost Havens, food limits Haven there and the rest can be judged. If not, food still does not limit Haven, and the decisions cannot be blamed for it.
+- If `fed` helps and as itself still does not beat `nofood` (the interval on resident-days includes zero or lies below it, and no fewer Havens are lost), food decisions still do not matter there. Asks are the first to mend.
+- The spread here is about +-300 resident-days on 16 pairs, so about +-150 on 64. A smaller effect would read as unclear, not as none.
+
+To follow the link with newcomers, tag each request to join with: the day, the reason they came, the village, stores in kcal and nights, the days shown on the pantry, what the card said about food and whether a hard season was ahead, the answer, the day they arrived, and how many days they stayed.

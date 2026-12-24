@@ -689,6 +689,8 @@
       return !!(Game.fighterSize && Game.fighterSize(m) >= 3);
     } catch (e) { warn('isTitanish', e); return false; }
   }
+  // No buying off a titan, nor a built thing (Game.tbUnmoved).
+  function noHaggle(m) { return isTitanish(m) || !!(Game.tbUnmoved && Game.tbUnmoved(m)); }
   function titanFight(f) { return !!(f && (f.titan || liveMons(f).some(isTitanish))); }
   function GV(f) {
     if (!f) return null;
@@ -917,9 +919,9 @@
     buy_passage(fi, act, target) {
       const C = actor(fi), f = Game.tbfight, p = C.p;
       let m = target ? Game.tbFighter(target) : null;
-      if (!m || !isFoeF(m) || !m.alive || m.fled) m = liveMons(f).filter(x => !isTitanish(x)).sort((a, b) => (b.hp || 0) - (a.hp || 0))[0];
+      if (!m || !isFoeF(m) || !m.alive || m.fled) m = liveMons(f).filter(x => !noHaggle(x)).sort((a, b) => (b.hp || 0) - (a.hp || 0))[0];
       if (!m) { if (C.isP) Game.say('The big ones don\'t haggle. Nothing here takes coin. (Buy Passage: not titans)'); return false; }
-      if (isTitanish(m)) { if (C.isP) Game.say(`${nm(m)} looks at the coin and keeps coming. The big ones don't haggle. (Buy Passage: not titans)`); return false; }
+      if (noHaggle(m)) { if (C.isP) Game.say(`${nm(m)} looks at the coin and keeps coming. The big ones don't haggle. (Buy Passage: not titans)`); return false; }
       const wave = ((m.mdef || {}).wave) || m.wave || 1;
       if (C.isP) {
         const r = Game.marketBuyPassage ? Game.marketBuyPassage(Object.assign(m, { wave })) : null;
@@ -1073,7 +1075,7 @@
         const g = GV(f);
         if ((f.round || 1) > 1 || g.firstBlow) return { ok: false, why: 'The terms are set before the first blow.' };
       }
-      if (actionId === 'buy_passage' && !liveMons(f).some(m => !isTitanish(m))) return { ok: false, why: 'The big ones don\'t haggle.' };
+      if (actionId === 'buy_passage' && !liveMons(f).some(m => !noHaggle(m))) return { ok: false, why: 'The big ones don\'t haggle.' };
       if (actionId === 'rally_cry' && !Game.tbOtherAllies(p).length) return { ok: false, why: 'No one in the fight to hear you.' };
       return { ok: true };
     }
@@ -1288,7 +1290,7 @@
         if (act && Game.tbOtherAllies(v).length >= 1) return tryCast('rally_cry', 'rally_cry', act, null);
       } else if (gid === 'market_god') {
         const act = actBy('buy_passage');
-        if (act && hp < 0.35 && near && d <= 2 && !isTitanish(near)) return tryCast('buy_passage', 'buy_passage', act, near.key);
+        if (act && hp < 0.35 && near && d <= 2 && !noHaggle(near)) return tryCast('buy_passage', 'buy_passage', act, near.key);
       }
       return false;
     } catch (e) { warn('godVillagerCast', e); return false; }

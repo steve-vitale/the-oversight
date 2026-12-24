@@ -136,9 +136,9 @@
       const k = this._lmKind(p.kind) || {};
       const out = [];
       if (p.done) return out;
-      if (p.kind === 'wreck' || p.kind === 'cache') out.push({ id: 'search', label: `🔎 Search ${k.name} (a day-part)`, ok: true });
-      else if (p.kind === 'spring') out.push({ id: 'clear', label: '💧 Clear the spring basin (a day-part)', ok: true });
-      else if (p.kind === 'watchtower') out.push({ id: 'climb', label: '🗼 Climb the tower and map the land (a day-part)', ok: true });
+      if (p.kind === 'wreck' || p.kind === 'cache') out.push({ id: 'search', label: `🔎 Search ${k.name} (${this.timeWords(128)})`, ok: true });
+      else if (p.kind === 'spring') out.push({ id: 'clear', label: `💧 Clear the spring basin (${this.timeWords(128)})`, ok: true });
+      else if (p.kind === 'watchtower') out.push({ id: 'climb', label: `🗼 Climb the tower and map the land (${this.timeWords(128)})`, ok: true });
       else if (p.kind === 'hermit') {
         if (!p.talked) out.push({ id: 'talk', label: `🍲 Share food with ${p.person ? p.person.name.split(' ')[0] : 'the hermit'} (~${k.meal || 200} kcal from your pack)`, ok: true });
         if (!p.asked && p.person) {

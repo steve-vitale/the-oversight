@@ -51,6 +51,8 @@
   function tellLine(f, many) {
     const t = f.tell;
     // One foe is "it" (its name is on the chip above); several are named.
+    // A stranger is a person: what shows is how they carry themselves.
+    if (f.bearing && !f.stunned && !t) return f.seesYou ? `${many ? cap(f.name) + ' watches' : 'They watch'} you, ${f.bearing}.` : `${many ? cap(f.name) + ' has' : 'They have'} lost sight of you.`;
     const who = many ? cap(f.name) : 'It';
     const nm = String((t && t.name) || '').replace(/^(the|its) /i, '');
     if (f.stunned) return `${who} reels, stunned.`;
@@ -71,6 +73,7 @@
 
   // Its health: the bar once you have survived what it does, words before.
   function healthOf(f) {
+    if (f.bearing) return `<i class="pl-fc-look">looks ${esc(f.look || 'unhurt')}</i>`;
     if (f.hp == null) return `<i class="pl-fc-look">looks ${esc(f.look || 'unhurt')}</i>`;
     return `<i class="pl-fc-bar" title="${esc('looks ' + (f.look || ''))}"><b style="width:${pct(f.hp, 1)}%"></b></i>`;
   }
@@ -89,10 +92,12 @@
     const cls = ['pl-choice'];
     if (c.risky) cls.push('risky');
     if (c.group === 'escape') cls.push('pl-fc-run');
+    // What running leaves behind is read whole, never cut to two lines.
+    if (c.check && (c.check.leavesHaven || c.check.endsAssault)) cls.push('pl-fc-leaves');
     const off = c.ok === false; // not pressable (a weapon with no ammo): drawn blocked
     if (off) cls.push('dim');
     const small = c.promise ? `<small>${esc(c.promise)}</small>` : '';
-    return `<button type="button" class="${cls.join(' ')}" data-pl-fc="${esc(c.id)}"${off ? ' disabled' : ''}><span>${esc(c.label)}${c.cost ? ` · ${esc(c.cost)}` : ''}</span>${small}</button>`;
+    return `<button type="button" class="${cls.join(' ')}" data-pl-fc="${esc(c.id)}"${off ? ' disabled' : ''}><span>${esc(c.label)}${typeof c.cost === 'string' && c.cost ? ` · ${esc(c.cost)}` : ''}</span>${small}</button>`;
   }
 
   // One screen: the moves that matter now, the act, the end, and running.
@@ -251,6 +256,8 @@
       .pl-fc .pl-fc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
       .pl-fc .pl-fc-row .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px}
       .pl-fc .pl-fc-row .pl-choice small{text-align:left;max-width:none;width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      .pl-fc .pl-fc-row:has(.pl-fc-leaves){grid-template-columns:2fr 3fr}
+      .pl-fc .pl-choice.pl-fc-leaves small{-webkit-line-clamp:unset;display:block}
       .pl-fc .pl-fc-run{border-color:#7A5B3A}
     `;
     document.head.appendChild(css);

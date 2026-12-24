@@ -63,5 +63,23 @@ const K = require('./lib'), T = K.reporter('screen words');
   const toldText = new Function('G', src.slice(i0, k + 1) + '\nreturn toldText;')(() => fakeG);
   const told = toldText({ to: ['a', 'b', 'c'], gave: 0, gotText: '' });
   T.ok('the told list ends with a comma before what it gave', told === 'You told Mei, Raj and 1 more, it gave nothing', told);
+  // No spoilers (Steve 2026-10-14: "Not just greyed out before 90, nonexistent.";
+  // the day floor lifted 2026-11-16, so the Table exists once it is set): data
+  // that can show before the Table is set does not name it.
+  const beats = (G.data.stageBeats && G.data.stageBeats.stages) || JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'data', 'stage-beats.json'), 'utf8')).stages;
+  const arc4 = beats.arc4;
+  T.ok('Arc IV comes before the Table is set and does not name it', !!arc4 && !/table/i.test(arc4.title + ' ' + arc4.line), arc4 && arc4.title + ' | ' + arc4.line);
+  const caps = G.ladderCapstones ? G.ladderCapstones() : [];
+  T.ok('the capstone deeds shown at Haven do not name the Table', caps.length === 3 && caps.every(c => !/table/i.test(c.payment || '')), caps.map(c => c.payment).join(' | '));
+  // Time in words players use: no "day-part" on the pit trap or the dig.
+  const pit = G.timeWords(96);
+  T.ok('the pit trap takes "a few hours", said in those words', pit === 'a few hours', pit);
+  const s = G.state.scholar;
+  s.tools = (s.tools || []).concat([{ recipeId: 'pit_trap', name: 'Pit trap' }]);
+  let spot = null;
+  for (let r = 1; r < 20 && !spot; r++) for (let dx = -r; dx <= r && !spot; dx++) for (const dy of [-r, r]) { const x = G.map.px + dx, y = G.map.py + dy; if (G.isWildTile(x, y) && !/creek|wetland|pond/.test(G.tileAt(x, y).type)) { spot = [x, y]; break; } }
+  if (spot) { G.map.px = spot[0]; G.map.py = spot[1]; }
+  const pitRow = (G.fieldStoreActions() || []).find(o => o.id === 'set:pit_trap');
+  T.ok('the pit trap button says how long in words, not "day-part"', !!pitRow && pitRow.sub === 'A few hours', pitRow ? pitRow.sub : 'no pit row at ' + spot);
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

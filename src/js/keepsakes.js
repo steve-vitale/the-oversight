@@ -288,7 +288,7 @@
     keepsakePowerLevel(item) {
       const lv = this.keepsakeLevel(item);
       try {
-        if (item && !item._ksHolder && this.hasAbility && this.hasAbility('keepers_oath')) return Math.min(3, lv + 1);
+        if (item && !item._ksHolder && this.giftOn && this.giftOn('keepers_oath')) return Math.min(3, lv + 1);
       } catch (e) { warn('keepsakePowerLevel: ' + e.message); }
       return lv;
     },

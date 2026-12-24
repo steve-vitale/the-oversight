@@ -503,6 +503,9 @@
       const pdef = (G.data.plants || []).find(p => p.id === pid) || {};
       return { pid, name: String(G.plantCalledName(pid)).toLowerCase(), avoid: pdef.edibility === 'avoid' };
     }
+    // The green tells some people which of it is wrong (spawn-knack.js
+    // greenWarns): not its name, only to leave it. Such a patch is not worked.
+    if (pid && G.greenWarns && G.greenWarns(pid)) return { pid, name: 'one that leans away from your hand', avoid: true, warned: true };
     return { unknown: true, bush: c === 'bush' };
   }
   // gone: cells to read as already picked (unfamiliarTaken looks ahead).

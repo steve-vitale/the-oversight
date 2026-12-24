@@ -122,6 +122,14 @@ losing (cannot afford another body); Bibi is rich, never retreats, and
 enrages when hurt — a tantrum with a bigger body behind it. Quill and
 Kess are comfortable: tactical retreats, never thrown lives.
 
+**The purse runs down (2026-12-23).** Written wealth is a purse, kept on the
+met record and never shown as a number: rich three, comfortable one, broke
+none. It buys the next body (the rich leave one that is half gone, the
+comfortable one with nearly nothing left) and, once, the better gear a rich
+one shows from their second lesson. When it is empty they wear what they
+have, mending like anyone. It shows in a coat mended by hand, and those you
+know say so once in their own words (`spentLine`).
+
 ## Where they appear — only the verified places
 
 **In the wild (the main way you meet them).** After the System arrives
@@ -228,7 +236,8 @@ The fighter `apBuildFighter` builds (alienPlayers.js):
 
 - `kind: 'hostile'` — "NOT a monster — this is a person" — with
   `alienPid`, a human emoji, and `ai: 'adaptive'`.
-- HP 80 + 10 per past encounter with that persona; sadistic +20, Pip
+- HP 80 + 10 per fight they learned from (a look that sent them off or a
+  quiet parting teaches nothing), less any wound still mending; sadistic +20, Pip
   −20, Old Tam capped at 70 (he holds back deliberately), Bibi −10
   (sloppy fighter in a bought sleeve), Howl +10 (fights wild, does not
   stop). Quill and Kess fight at par.
@@ -298,13 +307,27 @@ never conclusion: "A stranger crossed you out in the wild. Moved wrong
 - **They remember.** Every fight writes the met record: encounters,
   last outcome, last day, bond. They escalate or soften on the
   strength of it, and the next fight's HP already counts the last one.
+- **What the last time left (2026-12-23).** `apLeave` writes how it ended
+  (the last twelve: killed, broke off, stared, walked, parted, beat you, you
+  ran, driven off by the village) and the wound, which mends 3 health a day.
+  The cruel come out again at six tenths of their health, the raging in any
+  state they would not run from, everyone else whole; a hurt one does
+  nothing off-screen either. Coming back, a new face with the same walk, or
+  an arm held close, says so. An old save's strangers are whole, with the
+  full purse of their written wealth.
+- **A look is answered by who they are.** Stare Down, a villager's look and
+  a spoken threat follow one rule (`apStareRead`), no roll: raging, dutiful
+  and rich strangers never turn, shy ones always do, the rest when they are
+  hurt enough. Their bearing shows it first. One that does not turn loses
+  their next action, once a fight, or turns from the person they were after
+  to the one looking. Sent off by a look, nobody was beaten.
 - **Death is permanent.** A persona killed in combat stays dead:
   `rec.dead` plus the day, released from the playground, named honestly
   once (knowledge-gated — "The stranger goes still" pre-reveal, the
   name post-reveal), then excluded from EVERY pool — encounters,
   activation, groups, packages, dead drops, feed, rigging, lifelines,
   gossip, duels. Duel losers who cannot afford another body die too
-  (the rich "come back"). The Codex keeps the entry and records the
+  (a purse with something in it buys one instead). The Codex keeps the entry and records the
   fate ("dead — killed on day N"). People stay dead, like villagers.
 - **Armor salvage is kill-only.** Defeating one lets you strip their
   armor (alien helm, carapace, greaves, gauntlets, boots) — the only
