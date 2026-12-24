@@ -8547,7 +8547,7 @@
    "area": "food",
    "why": "gathering never takes from the ground",
    "file": "src/js/foodStore.js",
-   "find": "try { if (this.stripGround) this.stripGround(t, 1); } catch (e) { warn('trip strip', e); }",
+   "find": "try { if (this.stripGround && !(away && away.patchTaken)) this.stripGround(t, 1); } catch (e) { warn('trip strip', e); }",
    "replace": "",
    "checks": [
     {
