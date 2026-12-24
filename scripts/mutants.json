@@ -20623,6 +20623,34 @@
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "playloop-bedtime-banks-from-pantry",
+   "area": "instruments",
+   "why": "the play-loop bearer fills a Deep Reserves bank (five days) from Haven's pantry at bedtime again, about 10,000 kcal a night (seed 76106: Haven empty and scattered on day 17); test-playloop-bedtime-bank.js must see the night taken and no more",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (process.env.PL_BANKALL) return Math.max(0, cap - kcal);",
+   "replace": "  return Math.max(0, cap - kcal);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-bedtime-bank.js"
+    }
+   ],
+   "mustKill": "coordinator 2026-12-24; Steve: abilities \"were always meant to be powered by food\" (evidence/2026-10-14/food-powered-abilities.md)"
+  },
+  {
+   "id": "playloop-bedtime-bank-ignores-plenty",
+   "area": "instruments",
+   "why": "the bearer never banks out of the stores' plenty, so a food-powered build is starved of the food Haven can spare; test-playloop-bedtime-bank.js must see the plenty banked",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return need + Math.min(room, spare);",
+   "replace": "  return need;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-bedtime-bank.js"
+    }
+   ],
+   "mustKill": "coordinator 2026-12-24; Steve: abilities \"were always meant to be powered by food\" (evidence/2026-10-14/food-powered-abilities.md)"
   }
  ]
 }
