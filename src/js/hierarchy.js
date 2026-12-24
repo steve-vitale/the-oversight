@@ -831,7 +831,7 @@
         ? `They'll take Haven — but the tribute is ${c.tributeKcalPerWeek.toLocaleString()} kcal/week, not ${offered.toLocaleString()}. Take it or leave it.`
         : `They won't bow to Haven. But they'll TAKE Haven — ${c.tributeKcalPerWeek.toLocaleString()} kcal/week, them primary. That's the offer.`;
       this.state.pendingCounter = c;
-      this.say(`⛓️ ${nm} doesn't say no. They say: "${c.terms}" The table is set — accept their terms, sweeten the offer, or walk away.`);
+      this.say(`⛓️ ${nm} doesn't say no. They say: "${c.terms}" The terms are laid out — accept their terms, sweeten the offer, or walk away.`);
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'counter:' + targetId); } catch (e) {}
       return 'counter';
     },
@@ -3727,7 +3727,7 @@
         ? `They'll swear the covenant — but every fire pours 2,500 kcal a week into the shared pool, not 2,000. Take it or leave it.`
         : `They'll sign the charter — but the tariff is 1,200 kcal a week, not 1,000. Take it or leave it.`;
       this.state.pendingCounter = c;
-      this.say(`⛓️ ${nm} doesn't say no. They say: "${c.terms}" The table is set — accept their terms, sweeten the offer, or walk away.`);
+      this.say(`⛓️ ${nm} doesn't say no. They say: "${c.terms}" The terms are laid out — accept their terms, sweeten the offer, or walk away.`);
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'peer-counter:' + targetId + ':' + opts.kind); } catch (e) {}
       return 'counter';
     },

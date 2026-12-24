@@ -589,7 +589,7 @@
       try { var _tm = (this.data.monsters || []).find(function (m) { return m.id === def.monster; }); if (_tm && _tm.speed) _tSpeed = _tm.speed; } catch (e) { console.warn('[roads] titan speed', e && e.message); }
       var _lSpeed = 3;
       try { if (this.villagerSpeed) _lSpeed = this.villagerSpeed(lurer) || 3; } catch (e) { console.warn('[roads] lurer speed', e && e.message); }
-      if (_lSpeed <= _tSpeed) {
+      if (_lSpeed <= _tSpeed && !this.standsAgain(lurer, { was: ((this.state.village || {}).health || {})[lurer], cause: 'titan', blow: true })) {
         lurerDied = true;
         try { this.registerDeath({ kind: 'person', villagerId: lurer, name: lnm, cause: 'titan' }); } catch (e) { console.warn('[roads] lurer death', e && e.message); }
       }

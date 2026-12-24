@@ -2313,7 +2313,7 @@
   G.encScholarDeathGate = function (cause) {
     var s = this.state.scholar;
     if (!s || s.health > 0 || this.over) return false;
-    try { if (this.maybeCheatDeath && this.maybeCheatDeath()) return true; } catch (e) {}
+    try { if (this.maybeCheatDeath && this.maybeCheatDeath(undefined, { blow: true })) return true; } catch (e) {}
     try { this.playerDeath(cause || 'the hunt'); }
     catch (e2) { try { this.over = true; } catch (e3) {} }
     return true;
@@ -2795,7 +2795,7 @@
             this.tbAlienTurn(m);
             return;
           }
-        } catch (e) {}
+        } catch (e) { this.tbTurnFailed('turn', m && m.key, e); return; } // their turn is spent, not somebody else's taken
         return _tbHostileTurnLate ? _tbHostileTurnLate.apply(this, arguments) : undefined;
       };
     }
@@ -3181,7 +3181,7 @@
         this.tbAlienTurn(m);
         return;
       }
-    } catch (e) {}
+    } catch (e) { this.tbTurnFailed('turn', m && m.key, e); return; }
     return _tbMonsterTurn ? _tbMonsterTurn.apply(this, arguments) : undefined;
   };
 
