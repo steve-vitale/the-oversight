@@ -22584,6 +22584,45 @@
      "cmd": "scripts/godpath/test-rivals.js"
     }
    ]
+  },
+  {
+   "id": "assault-note-silent",
+   "area": "contests",
+   "why": "leaving a titan ended the assault for every blade and nothing said so",
+   "file": "src/js/titans.js",
+   "find": "if (march) return 'The assault ends here.'",
+   "replace": "if (march) return ''; if (march) return 'The assault ends here.'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-assault-leave-note.js"
+    }
+   ]
+  },
+  {
+   "id": "assault-note-when-followed",
+   "area": "contests",
+   "why": "the note is promised at an edge the titan follows you over",
+   "file": "src/js/game.js",
+   "find": "(m.mdef || {}).follows !== false && this.tbPursuitLeft(m) > 0);",
+   "replace": "(m.mdef || {}).follows !== false && this.tbPursuitLeft(m) > 99);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-assault-leave-note.js"
+    }
+   ]
+  },
+  {
+   "id": "assault-note-claims-wounds",
+   "area": "contests",
+   "why": "it is said to keep wounds it does not have",
+   "file": "src/js/titans.js",
+   "find": "var kept = lead && lead.hp < lead.maxHp",
+   "replace": "var kept = lead",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-assault-leave-note.js"
+    }
+   ]
   }
  ]
 }
