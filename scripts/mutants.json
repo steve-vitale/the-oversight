@@ -21474,6 +21474,32 @@
      "cmd": "scripts/godpath/test-omen-causes.js"
     }
    ]
+  },
+  {
+   "id": "armor-gift-hides-waste",
+   "area": "food",
+   "why": "What a person has on is there to see. If the choice never says they wear better already, a piece is handed over to lie in someone's things.",
+   "file": "src/js/havenLife.js",
+   "find": "!G.giftArmorWorn || G.giftArmorWorn(x.d.id, vid) ?",
+   "replace": "true ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loot-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "armor-look-dresses-them",
+   "area": "food",
+   "why": "Looking at what you could give must not change what they wear or carry.",
+   "file": "src/js/game.js",
+   "find": "const copy = JSON.parse(JSON.stringify({ equipped: p.equipped || {}, items: p.items || [], personality: p.personality }));",
+   "replace": "const copy = p;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loot-sources.js"
+    }
+   ]
   }
  ]
 }

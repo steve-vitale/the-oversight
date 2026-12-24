@@ -148,7 +148,7 @@ const SCENES = {
     });
     await H.tap('[data-pl="stay"]'); await H.sheets();
     for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
-    await H.shot('people');
+    await H.tap('[data-pl-line="people"]'); await H.shot('people');
     await H.tap('[data-plh-person]');
     H.check('the card has the row', /Give armor/.test(await H.text('.pl') || ''), await H.text('.pl'));
     await H.shot('row'); await H.fits('row');

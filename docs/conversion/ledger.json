@@ -2170,7 +2170,7 @@
    },
    "items:dried_apples": {
     "kind": "bot",
-    "why": "2026-12-23: the pack trader sells it (src/data/early-variety.json; test-loot-sources.js). No run of 64 took it: the bots seldom meet the place or buy food there.",
+    "why": "2026-12-24 (w14, 34 play-loop runs of 60 days): the pack trader sells it, but only the classic screen shows him (systems.wayfarers, work C7), so a play-loop player cannot buy it at all. He came with it in 9 of the 34 runs, and the bearer could always have paid. The note before this, that bots seldom meet him, was wrong.",
     "wired": "check-wired src/js/wayfarers.js, src/js/landmarks.js: 0 unwired; both read the data in play",
     "work": "C17"
    },
@@ -2182,19 +2182,19 @@
    },
    "items:hardtack": {
     "kind": "bot",
-    "why": "2026-12-23: the pack trader sells it (src/data/early-variety.json; test-loot-sources.js). No run of 64 took it: the bots seldom meet the place or buy food there.",
+    "why": "2026-12-24 (w14, 34 play-loop runs of 60 days): the pack trader sells it, but only the classic screen shows him (systems.wayfarers, work C7), so a play-loop player cannot buy it at all. He came with it in 7 of the 34 runs, and the bearer could always have paid. The note before this, that bots seldom meet him, was wrong.",
     "wired": "check-wired src/js/wayfarers.js, src/js/landmarks.js: 0 unwired; both read the data in play",
     "work": "C17"
    },
    "items:peanut_butter": {
     "kind": "bot",
-    "why": "2026-12-23: it lies in the wreck (src/data/early-variety.json; test-loot-sources.js). No run of 64 took it: the bots seldom meet the place or buy food there.",
+    "why": "2026-12-24 (w14, 34 play-loop runs of 60 days): it lies in the wreck. A wreck was on the map in 24 runs and found in 12; other people emptied it first in 23 and the bearer in 1. So the chance comes up, and going there early gets it; the bot does not go for it.",
     "wired": "check-wired src/js/wayfarers.js, src/js/landmarks.js: 0 unwired; both read the data in play",
     "work": "C17"
    },
    "items:trail_mix_bag": {
     "kind": "bot",
-    "why": "2026-12-23: it lies in the wreck (src/data/early-variety.json; test-loot-sources.js). No run of 64 took it: the bots seldom meet the place or buy food there.",
+    "why": "2026-12-24 (w14, 34 play-loop runs of 60 days): it lies in the wreck. A wreck was on the map in 24 runs and found in 12; other people emptied it first in 23 and the bearer in 1. So the chance comes up, and going there early gets it; the bot does not go for it.",
     "wired": "check-wired src/js/wayfarers.js, src/js/landmarks.js: 0 unwired; both read the data in play",
     "work": "C17"
    },
