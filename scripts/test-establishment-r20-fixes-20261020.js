@@ -111,6 +111,13 @@ function resolveFrom(gameSrc) {
   const body = extractBlock(gameSrc, '\n    resolveOneAssignment(vid, a) {');
   return new Function(`return function resolveOneAssignment(vid, a) ${body};`)();
 }
+// The rack size moved into its own function (w12 2026-12-24, rackCapKcal, read
+// by the cook and Haven's food reckoning): the real one, where the source has it.
+function rackCapFrom(gameSrc) {
+  if (gameSrc.indexOf('\n    rackCapKcal(skill) {') < 0) return undefined;
+  const body = extractBlock(gameSrc, '\n    rackCapKcal(skill) {');
+  return new Function(`return function rackCapKcal(skill) ${body};`)();
+}
 
 console.log('FIX 2 — racks-full voice gated per cook-day (real resolveOneAssignment, OLD vs NEW)');
 for (const [tag, gameSrc] of [['NEW', NEW_GAME], ['OLD', OLD_GAME]]) {
@@ -144,6 +151,7 @@ for (const [tag, gameSrc] of [['NEW', NEW_GAME], ['OLD', OLD_GAME]]) {
     bumpTrust: () => {},
     remember: () => {},
     say: (l) => sayLines.push(String(l)),
+    rackCapKcal: rackCapFrom(gameSrc),
   };
   const racksFullCount = () => sayLines.filter(l => l.includes('racks are already full')).length;
   // 3 resolutions, same day (the cook resolves ~3x/day)

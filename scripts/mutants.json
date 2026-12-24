@@ -3231,7 +3231,7 @@
    "area": "food",
    "why": "the racks stay at about one day of food whatever the data says",
    "file": "src/js/game.js",
-   "find": "if (R && R.kcalPerHeadShelfDay > 0) _rackPer = R.kcalPerHeadShelfDay;",
+   "find": "if (R && R.kcalPerHeadShelfDay > 0) per = R.kcalPerHeadShelfDay;",
    "replace": "",
    "checks": [
     {
@@ -24642,6 +24642,136 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-crimes-nobody-saw.js"
+    }
+   ]
+  },
+  {
+   "id": "goodfood-need-raw",
+   "area": "food",
+   "why": "Haven counts food that will turn before it is eaten",
+   "file": "src/js/foodStore.js",
+   "find": "if (G.raw > 0) pk *= Math.max(0, Math.min(1, G.good / G.raw));",
+   "replace": "if (G.raw > 0) pk *= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-goodfood.js"
+    }
+   ]
+  },
+  {
+   "id": "goodfood-order-latest",
+   "area": "food",
+   "why": "the reckoning and the meal eat the latest to turn first",
+   "file": "src/js/game.js",
+   "find": "((a.spoilDay ?? 99999) - (b.spoilDay ?? 99999)) ||\n        ((a.kcalEach || 0) - (b.kcalEach || 0)));\n    },",
+   "replace": "((b.spoilDay ?? 99999) - (a.spoilDay ?? 99999)) ||\n        ((a.kcalEach || 0) - (b.kcalEach || 0)));\n    },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-goodfood.js"
+    }
+   ]
+  },
+  {
+   "id": "goodfood-draw-own-sort",
+   "area": "food",
+   "why": "pantryDraw sorts by a comparator of its own",
+   "file": "src/js/game.js",
+   "find": "      cands.sort((a, b) => this.pantryEatOrder(a, b));",
+   "replace": "      cands.sort((a, b) => ((a.spoilDay ?? 99999) - (b.spoilDay ?? 99999)));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-goodfood.js"
+    }
+   ]
+  },
+  {
+   "id": "goodfood-no-racks",
+   "area": "food",
+   "why": "the racks save nothing in the reckoning",
+   "file": "src/js/foodStore.js",
+   "find": "out.good = out.eaten + out.racked;",
+   "replace": "out.good = out.eaten;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-goodfood.js"
+    }
+   ]
+  },
+  {
+   "id": "goodfood-racks-any-pace",
+   "area": "food",
+   "why": "the racks take any amount in a day",
+   "file": "src/js/foodStore.js",
+   "find": "const can = Math.max(0, R.perDay * Math.max(1, l.sd - day) - used);",
+   "replace": "const can = Infinity;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-goodfood.js"
+    }
+   ]
+  },
+  {
+   "id": "goodfood-racks-no-room",
+   "area": "food",
+   "why": "racks already holding dried food have as much room as empty ones",
+   "file": "src/js/foodStore.js",
+   "find": "out.room = Math.max(0, cap - held);",
+   "replace": "out.room = cap;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-goodfood.js"
+    }
+   ]
+  },
+  {
+   "id": "goodfood-cold-racks",
+   "area": "food",
+   "why": "a cold hearth still works the racks",
+   "file": "src/js/foodStore.js",
+   "find": "if (this.havenHearthCold && this.havenHearthCold()) return out;\n        const day = (this.state.scholar || {}).day || 1;\n        const asg",
+   "replace": "if (false) return out;\n        const day = (this.state.scholar || {}).day || 1;\n        const asg",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-goodfood.js"
+    }
+   ]
+  },
+  {
+   "id": "goodfood-cook-forever",
+   "area": "food",
+   "why": "a cook seen once counts at the racks forever",
+   "file": "src/js/foodStore.js",
+   "find": "(hcd[id] != null && day - hcd[id] <= 2)",
+   "replace": "(hcd[id] != null)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-goodfood.js"
+    }
+   ]
+  },
+  {
+   "id": "goodfood-eat-per-head",
+   "area": "food",
+   "why": "the reckoning eats 2,000 a head, not the measured draw",
+   "file": "src/js/foodStore.js",
+   "find": "const perDay = Math.max(1, this.pantryEatPerDay ? this.pantryEatPerDay(v) : 2000);",
+   "replace": "const perDay = Math.max(1, (v.roster || []).length) * 2000;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-goodfood.js"
+    }
+   ]
+  },
+  {
+   "id": "goodfood-memo-stale",
+   "area": "food",
+   "why": "the food reckoning keeps an old answer after the pantry changes",
+   "file": "src/js/foodStore.js",
+   "find": "if (C && C.key === key) return Object.assign({}, C.out);",
+   "replace": "if (C) return Object.assign({}, C.out);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-haven-goodfood.js"
     }
    ]
   }

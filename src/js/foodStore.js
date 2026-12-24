@@ -859,6 +859,103 @@
       return L;
     },
 
+    // pantryKeepFacts(v): what anyone at home can see of the racks: is the
+    // hearth warm, who has worked the racks (an assigned cook, or a cook at
+    // home in the last two days), how much room the racks have left, and how
+    // well the best of them dries. Same rack size and rate as the cook's own
+    // work (game.js rackCapKcal, resolveOneAssignment cook).
+    pantryKeepFacts(v) {
+      v = v || this.state.village || {};
+      const out = { cooks: 0, room: 0, mult: 0.8, perDay: 0 };
+      try {
+        if (this.havenHearthCold && this.havenHearthCold()) return out;
+        const day = (this.state.scholar || {}).day || 1;
+        const asg = v.assignments || {}, hcd = v.homeCookDay || {};
+        let best = 0;
+        for (const id of (v.roster || [])) {
+          const q = this.vpOf ? this.vpOf(id) : null;
+          if (!q || q.dead) continue;
+          const isCook = ((asg[id] || {}).task === 'cook') || (hcd[id] != null && day - hcd[id] <= 2);
+          if (!isCook) continue;
+          out.cooks++;
+          const person = (this.getPerson ? this.getPerson(id) : null) || q;
+          const sk = this.specialistSkill ? (this.specialistSkill(person, 'preserver') || 0) : 0;
+          if (sk > best) best = sk;
+        }
+        if (!out.cooks) return out;
+        let held = 0;
+        for (const it of (v.pantry || [])) if (it && (it.foodState === 'preserved' || it.foodState === 'rendered')) held += (it.kcalEach || 0) * (it.units || 1);
+        const cap = this.rackCapKcal ? this.rackCapKcal(best) : 0;
+        out.room = Math.max(0, cap - held);
+        out.mult = best > 0 ? Math.min(1, 0.95 + 0.02 * best) : 0.8;
+        out.perDay = 4000 * out.cooks;
+      } catch (e) { warn('pantryKeepFacts', e); }
+      return out;
+    },
+
+    // pantryGoodKcal(v, extra): the food in the pantry that will still be
+    // good when it is eaten. Haven eats its rows in the meal's own order
+    // (game.js pantryEatOrder, the comparator pantryDraw sorts by) at what it
+    // really eats from the pantry in a day (pantryEatPerDay); what would turn before its
+    // turn comes counts only as far as the racks can take it in time (room
+    // left, a cook's day's work, the dried share). extra: [{kcal, spoilDay}]
+    // added as if brought home now. Returns {raw, eaten, racked, good}.
+    pantryGoodKcal(v, extra) {
+      v = v || this.state.village || {};
+      const out = { raw: 0, eaten: 0, racked: 0, good: 0 };
+      // the same pantry in the same part of the day reads the same: kept per
+      // part (havenFoodNeed is asked by every villager's every choice)
+      let key = null;
+      try {
+        if (!(extra && extra.length) && v === this.state.village) {
+          let a = 0, b = 0;
+          for (const it of (v.pantry || [])) if (it) { const k = (it.kcalEach || 0) * (it.units || 0); a += k; b += k * ((it.spoilDay ?? 99999) % 997) + (it.foodState === 'preserved' ? 7 : 0); }
+          const eh = v.eatHistory || [];
+          key = [(this.state.scholar || {}).day, this.dayPart, (v.pantry || []).length, a, b, eh.length, eh[eh.length - 1], (v.roster || []).length].join('|');
+          const C = this._goodKcalMemo;
+          if (C && C.key === key) return Object.assign({}, C.out);
+        }
+      } catch (e) { warn('pantryGoodKcal key', e); key = null; }
+      try {
+        const day = (this.state.scholar || {}).day || 1;
+        const perDay = Math.max(1, this.pantryEatPerDay ? this.pantryEatPerDay(v) : 2000);
+        const rows = [];
+        for (const it of (v.pantry || [])) {
+          if (!it || (it.kcalEach || 0) <= 0 || (it.units || 0) <= 0) continue;
+          if (this.isSpoiled && this.isSpoiled(it)) continue;
+          rows.push(it);
+        }
+        for (const x of (extra || [])) if (x && x.kcal > 0) rows.push({ kcalEach: x.kcal, units: 1, spoilDay: x.spoilDay, _extra: true });
+        rows.sort((a, b) => this.pantryEatOrder(a, b));
+        const left = [];
+        let eaten = 0;
+        for (const it of rows) {
+          const k = (it.kcalEach || 0) * (it.units || 1);
+          out.raw += k;
+          const sd = it.spoilDay ?? 99999;
+          const by = perDay * Math.max(0, sd - day);
+          const take = Math.min(k, Math.max(0, by - eaten));
+          eaten += take;
+          if (k - take > 0) left.push({ k: k - take, sd, keeps: !(it.bonded || it.foodState === 'preserved' || it.foodState === 'rendered' || (it.foodKind || '') === 'pemmican') });
+        }
+        out.eaten = eaten;
+        const R = this.pantryKeepFacts ? this.pantryKeepFacts(v) : { room: 0, perDay: 0, mult: 0.8 };
+        let room = R.room, used = 0;
+        left.sort((a, b) => a.sd - b.sd);
+        for (const l of left) {
+          if (!l.keeps || room <= 0 || R.perDay <= 0) continue;
+          const can = Math.max(0, R.perDay * Math.max(1, l.sd - day) - used);
+          const put = Math.min(l.k, room, can);
+          if (put <= 0) continue;
+          used += put; room -= put;
+          out.racked += put * R.mult;
+        }
+        out.good = out.eaten + out.racked;
+        if (key) this._goodKcalMemo = { key, out: Object.assign({}, out) };
+      } catch (e) { warn('pantryGoodKcal', e); out.good = out.raw; }
+      return out;
+    },
+
     // havenFoodNeed(pantryKcal): 0..1, how short Haven is of targetDays of
     // food for its living people (the winter put-by asks for leanReserveDays).
     // A full pantry with racks full needs nothing more brought in.
@@ -878,6 +975,16 @@
           const cap = this.pantryCapKcal ? this.pantryCapKcal() : Infinity;
           if (pk >= cap * 0.95) return 0;
         } catch (e) { warn('need cap', e); }
+        // ONLY WHAT WILL BE GOOD WHEN EATEN (w12 2026-12-24, rot step (a)):
+        // meat turning tomorrow is not six days of food. The pantry figure
+        // (live, or a person's belief of it) is read at the share of the live
+        // pantry that will still be good when its turn comes (pantryGoodKcal).
+        try {
+          if (this.pantryGoodKcal) {
+            const G = this.pantryGoodKcal(v);
+            if (G.raw > 0) pk *= Math.max(0, Math.min(1, G.good / G.raw));
+          }
+        } catch (e) { warn('need good', e); }
         const days = pk / perDay;
         return Math.max(0, Math.min(1, (target - days) / target));
       } catch (e) { warn('havenFoodNeed', e); return 0; }

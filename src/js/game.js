@@ -7977,13 +7977,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (it && (it.foodState === 'preserved' || it.foodState === 'rendered'))
               preservedKcal += (it.kcalEach || 0) * (it.units || 1);
           }
-          const ownShelf = skill > 0 ? 30 + 5 * skill : 15;
-          // RACK SIZE (characterGen.json racks, agent decision 2026-12-16, set by
-          // simulation): kcal of racks per resident per day of shelf; a preserver's
-          // longer shelf (ownShelf) makes the racks hold more.
-          let _rackPer = 125;
-          try { const R = (this.data.characterGen || {}).racks; if (R && R.kcalPerHeadShelfDay > 0) _rackPer = R.kcalPerHeadShelfDay; } catch (eR) { console.warn('[racks] size', eR); }
-          const rackCap = _rackPer * ((v.roster || []).length || 10) * Math.max(1, ownShelf - 2);
+          // RACK SIZE: rackCapKcal (one figure with Haven's food reckoning).
+          const rackCap = this.rackCapKcal(skill);
           // RACKS-FULL GUARD (longsim scale-wall r5 2026-10-13, opt-in gate
           // FOODLEVER_R5=1): the guard blocked 35-50% of smoke resolutions
           // while ~2.4k kcal/day rotted fresh (8-run baseline: 1,291k rot,
@@ -18046,6 +18041,29 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // fresh days-on-hand at the measured burn rate (same convention as
     // pantryDaysEstimate: rolling 7-day net, 12x2000 fallback pre-endDay).
+    // rackCapKcal(skill): how much the racks hold (characterGen.json racks,
+    // agent decision 2026-12-16, set by simulation): kcal per resident per day
+    // of shelf; a preserver's longer shelf (30 + 5 x skill, else 15) makes the
+    // racks hold more. The cook's own racks-full guard and Haven's food
+    // reckoning (foodStore.js pantryKeepFacts) read this one figure.
+    rackCapKcal(skill) {
+      const v = this.state.village || {};
+      const ownShelf = skill > 0 ? 30 + 5 * skill : 15;
+      let per = 125;
+      try { const R = (this.data.characterGen || {}).racks; if (R && R.kcalPerHeadShelfDay > 0) per = R.kcalPerHeadShelfDay; } catch (eR) { console.warn('[racks] size', eR); }
+      return per * ((v.roster || []).length || 10) * Math.max(1, ownShelf - 2);
+    },
+    // pantryEatPerDay(v): what Haven eats from the pantry in a day: the
+    // measured eaten draw (v.eatHistory, every villager's draw plus your
+    // meal), the net burn before any is measured, else 2,000 a head. One
+    // reader for pantryFreshDays and the food reckoning (pantryGoodKcal).
+    pantryEatPerDay(v) {
+      v = v || this.state.village || {};
+      const eaten = (v.eatHistory || []).filter(x => x > 0);
+      const hist = eaten.length ? eaten : (v.burnHistory || []).filter(x => x > 0);
+      if (!hist.length) return Math.max(1, ((v.roster || []).length) || 12) * 2000;
+      return hist.reduce((a, b) => a + b, 0) / hist.length;
+    },
     pantryFreshDays() {
       const v = this.state.village || {};
       const fk = this.pantryFreshKcal();
@@ -18056,14 +18074,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // and the full-pantry rule held food duty back most of the run
       // (evidence/2026-12-15/revamp-audit). Saves from before have no
       // eatHistory yet: the measured net burn stands in for a day.
-      const eaten = (v.eatHistory || []).filter(x => x > 0);
-      const hist = eaten.length ? eaten : (v.burnHistory || []).filter(x => x > 0);
-      if (!hist.length) {
-        const pop = ((v.roster || []).length) || 12;
-        return fk / Math.max(1, pop * 2000);
-      }
-      const burn = hist.reduce((a, b) => a + b, 0) / hist.length;
-      if (burn <= 0) return 999;
+      const burn = this.pantryEatPerDay(v);
+      if (!(burn > 0)) return 999;
       return fk / burn;
     },
 
@@ -33290,6 +33302,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
     },
 
+    // pantryEatOrder(a, b): the order Haven eats its pantry rows in, shared by
+    // pantryDraw and the food reckoning (pantryGoodKcal): slabs last, then the
+    // soonest to turn, then the smallest piece.
+    pantryEatOrder(a, b) {
+      const SLAB_KCAL = 2000;
+      const isSlab = (it) => (it.kcalEach || 0) > SLAB_KCAL;
+      return (((isSlab(a) ? 1 : 0) - (isSlab(b) ? 1 : 0)) ||
+        ((a.spoilDay ?? 99999) - (b.spoilDay ?? 99999)) ||
+        ((a.kcalEach || 0) - (b.kcalEach || 0)));
+    },
     // pantryDraw(v, want, opts): fresh-first draw of REAL items from the pantry.
     // What's expiring goes first (spoilDay ascending), best-fit second
     // (kcalEach ascending within a shelf class) — a 2000-kcal need takes four
@@ -33315,11 +33337,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // preservation layer's DINNER-FIRST reserve was built assuming the
       // nightly meal eats fresh-first — now it actually does. Knowledge
       // gating untouched: unknown flesh (kcalEach 0) never reaches this sort.
-      const SLAB_KCAL = 2000;
-      const isSlab = (it) => (it.kcalEach || 0) > SLAB_KCAL;
-      cands.sort((a, b) => (((isSlab(a) ? 1 : 0) - (isSlab(b) ? 1 : 0)) ||
-        ((a.spoilDay ?? 99999) - (b.spoilDay ?? 99999)) ||
-        ((a.kcalEach || 0) - (b.kcalEach || 0))));
+      const SLAB_KCAL = 2000; // the same slab size as pantryEatOrder
+      cands.sort((a, b) => this.pantryEatOrder(a, b));
       let need = want;
       let drewAny = false, stoppedForCrumbs = false;
       for (const item of cands) {
