@@ -65,22 +65,35 @@ const K = require('./lib.js');
     const inv = G.state.scholar.inventory, f0 = inv[0]; inv.unshift({ itemId: 'arrow', name: 'Arrow', units: 9 });
     ok(/Feed it: Arrow/.test(feed().label) && /1 of your 9/.test(feed().promise), 'control: another thing on top of the pack, another name and price', JSON.stringify(feed()));
     inv.shift(); ok(inv[0] === f0, 'and nothing was taken by looking');
-    // more than one thing to give: the player says which, and what it costs
-    const s = G.state.scholar, item = () => (G.fightChoices().choices || []).find(x => x.id === 'act:sig:tbFiSacrifice:item') || {};
-    const pack = s.inventory, k0 = s.kcal; s.kcal = 2000;
-    const set = () => { s.inventory = [{ itemId: 'locket', name: 'A locket', units: 1 }, { itemId: 'arrow', name: 'Arrow', units: 9 }, { itemId: 'husk', name: 'Husk', units: 0 }]; };
-    const reset = () => { h.fiCountdown = 2; h.fiDeclared = true; const p = G.tbFighter('p'); p.acted = false; G.tbfight.over = false; };
+    // more than one thing to give: the player says which. A trifle is chewed and
+    // the count starts again; what is yours ends it.
+    const s = G.state.scholar, me = G.villagerId, item = () => (G.fightChoices().choices || []).find(x => x.id === 'act:sig:tbFiSacrifice:item') || {};
+    const pack = s.inventory, eq0 = s.equipped, k0 = s.kcal;
+    const set = (eq) => { s.kcal = 2000; s.equipped = eq || {}; s.inventory = [{ itemId: 'arrow', name: 'Arrow', units: 9 }, { itemId: 'locket', name: 'A locket', units: 1, sentimental: true, owner: me }, { itemId: 'cup', name: 'Their cup', units: 1, sentimental: true, owner: 'somebody_else' }, { itemId: 'husk', name: 'Husk', units: 0 }]; };
+    const reset = (n, enc) => { h.fiCountdown = n || 1; h.fiDeclared = true; h.fiEncore = !!enc; h.fiSaw = null; const p = G.tbFighter('p'); p.acted = false; G.tbfight.over = false; G.tbfight._fcRefused = {}; };
     const names = () => s.inventory.map(i => i.name + i.units).join();
+    const opts = () => item().options || [], pick = re => opts().find(x => re.test(x.label)) || {}, give = re => G.fightChoose(pick(re).id || 'none');
     const end = G.tbAfterPlayerAction; G.tbAfterPlayerAction = () => {};
     try {
-      set(); reset(); const opt = item().options || [];
-      ok(opt.map(x => x.label).join() === 'A locket,Arrow,A memory' && /gone for good/.test(opt[0].promise) && /1 of your 9/.test(opt[1].promise) && /250 kcal/.test(opt[2].promise), 'two things to give: each is named with its cost, the memory beside them, a spent one not', JSON.stringify(opt));
-      ok(names() === 'A locket1,Arrow9,Husk0' && h.fiCountdown === 2 && !G.tbFighter('p').acted, 'and looking costs neither a thing nor the turn');
-      let r = G.fightChoose(opt[1].id); ok(r.ok && names() === 'A locket1,Arrow8,Husk0' && !h.fiCountdown, 'the arrow chosen: an arrow goes, the locket stays', names());
-      set(); reset(); r = G.fightChoose('act:sig:tbFiSacrifice:item'); ok(r.ok && names() === 'Arrow9,Husk0' && !h.fiCountdown, 'control: nothing chosen (a bot, an old caller) feeds the first, as before', names());
-      set(); reset(); r = G.fightChoose('act:sig:tbFiSacrifice:item:A sword'); ok(!r.ok && names() === 'A locket1,Arrow9,Husk0' && h.fiCountdown === 2, 'a thing you do not have cannot be fed', JSON.stringify(r));
-      set(); reset(); s.inventory.splice(0, 1); ok(!item().options && /Feed it: Arrow/.test(item().label), 'only one thing to give: the one named button', JSON.stringify(item()));
-    } finally { G.tbAfterPlayerAction = end; s.inventory = pack; s.kcal = k0; reset(); }
+      set(); reset(2); const says = re => pick(re).promise || '', SAT = /would be satisfied/, CHEW = /chew on this a while/;
+      ok(opts().length === 5 && /1 of your 9/.test(says(/Arrow/)) && /Gone for good/.test(says(/locket/)) && /250 kcal/.test(says(/^A memory/)) && /1,000 kcal, half/.test(says(/Every good meal/)), 'each thing is named with its cost, the memories beside them, a spent one not', JSON.stringify(opts()));
+      ok(SAT.test(says(/A locket/)) && SAT.test(says(/Every good meal/)) && CHEW.test(says(/Arrow/)) && CHEW.test(says(/Their cup/)) && CHEW.test(says(/^A memory/)), 'and what it would do is said before the press: your keepsake ends it, an arrow, a stranger\'s keepsake and one memory do not');
+      ok(names() === 'Arrow9,A locket1,Their cup1,Husk0' && h.fiCountdown === 2 && !G.tbFighter('p').acted, 'and looking costs neither a thing nor the turn');
+      reset(1); let r = give(/Arrow/); ok(r.ok && names() === 'Arrow8,A locket1,Their cup1,Husk0' && h.fiCountdown === 3, 'a trifle: one arrow goes, and the count starts again', h.fiCountdown);
+      set(); reset(1); r = give(/A locket/); ok(r.ok && names() === 'Arrow9,Their cup1,Husk0' && h.fiCountdown === null, 'what is yours: the locket goes, and it is satisfied');
+      set(); reset(1); r = give(/^A memory/); ok(r.ok && s.kcal === 1750 && h.fiCountdown === 3, 'one memory is a trifle');
+      set(); reset(1); r = give(/Every good meal/); ok(r.ok && s.kcal === 1000 && h.fiCountdown === null, 'half your food is not');
+      set(); s.kcal = 900; reset(1); ok(!pick(/Every good meal/).id && !!pick(/^A memory/).id, 'and with little left in you, half of it is no great gift: not offered');
+      set({ torso: { itemId: 'worldroot_plate', name: 'Worldroot Plate' }, melee: { itemId: 'stone_knife', name: 'Stone knife' } }); reset(1); h.fiSaw = ['worldroot_plate'];
+      ok(SAT.test(says(/Worldroot/)) && CHEW.test(says(/Stone knife/)), 'what you wore when the card rose ends it; a knife drawn since to be fed does not', JSON.stringify(opts()));
+      r = give(/Worldroot/); ok(r.ok && !s.equipped.torso && h.fiCountdown === null, 'and it is gone from your back');
+      set(); reset(1, true); ok(!pick(/memory|good meal/).id && !!pick(/Arrow/).id, 'the encore takes things only, neither memory');
+      r = give(/Arrow/); ok(r.ok && h.fiCountdown === 3, 'and there too a trifle only puts it off');
+      reset(1, true); r = give(/A locket/); ok(r.ok && h.fiCountdown === null, 'and what is yours ends it');
+      set(); reset(1); r = G.fightChoose('act:sig:tbFiSacrifice:item'); ok(r.ok && names() === 'Arrow8,A locket1,Their cup1,Husk0' && h.fiCountdown === 3, 'control: nothing chosen (a bot, an old caller) feeds the first in the pack', names());
+      set(); reset(2); r = G.fightChoose('act:sig:tbFiSacrifice:item:A sword'); ok(!r.ok && names() === 'Arrow9,A locket1,Their cup1,Husk0' && h.fiCountdown === 2, 'a thing you do not have cannot be fed', JSON.stringify(r));
+      set(); reset(2); s.inventory.splice(1); ok(!item().options && /Feed it: Arrow/.test(item().label) && CHEW.test(item().promise), 'only one thing to give: the one named button, and what it would do', JSON.stringify(item()));
+    } finally { G.tbAfterPlayerAction = end; s.inventory = pack; s.equipped = eq0; s.kcal = k0; reset(2); }
     const own = (t, f) => G.fightLine(t, f), foes = [{ name: 'The Heart of the Network' }];
     ok(!own('\u{1F4FA} SYSTEM: "The village meal is LIVE!"', foes) && !own('\u{1F4FA} SYSTEM: "The Heart of the Network\'s turn"', foes) && !own('\u{1F4D6} The entry for Someone is finished. No more pages.', foes), 'talk that is not the fight\'s stays off its screen');
     ok(own('\u{1F4FA} SYSTEM: "COMBAT! THE HEART OF THE NETWORK!"', foes) && own('The Heart of the Network hits you for 9.', foes) && own('\u270D NOTE APPLIED: "THE HERO IS TIRED"', foes), 'control: a blow, a note and the System naming the foe are read');

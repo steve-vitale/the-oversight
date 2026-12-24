@@ -139,6 +139,12 @@
     return list.filter(c => !inside.has(c.id)).map(c => (c.options ? Object.assign({}, c, c.ask) : c));
   }
 
+  // The things you could give, under what it would do with them.
+  function given(list) {
+    const part = (head, l) => (l.length ? `<p class="pl-fc-head">${esc(head)}</p>${l.map(o => choiceBtn(Object.assign({}, o, { promise: o.price }))).join('')}` : '');
+    return part('It would be satisfied with this', list.filter(o => o.matters)) + part('It would chew a while, and count again', list.filter(o => !o.matters));
+  }
+
   function render(root, st, PL) {
     const g = G();
     const f = g.tbfight;
@@ -178,7 +184,7 @@
       const pk = pickMain(asked(v.choices || []), max);
       const list = open ? open.options : st8.more ? pk.rest : pk.main;
       const body = v.mine
-        ? `${open ? `<p class="pl-line" data-pl="pick">${esc(open.ask.title)} ${open.options.length > 8 ? 'Slide the list for the rest.' : 'This title card will not fall.'}</p>` : ''}<div class="pl-choices pl-fc-list${open ? ' pl-fc-pick' : ''}">${list.map(choiceBtn).join('')}</div>
+        ? `${open ? `<p class="pl-line" data-pl="pick">${esc(open.ask.title)} ${open.options.length > 6 ? 'Trifles are further down.' : ''}</p>` : ''}<div class="pl-choices pl-fc-list${open ? ' pl-fc-pick' : ''}">${open ? given(list) : list.map(choiceBtn).join('')}</div>
           <div class="pl-fc-row">${open ? '<button type="button" class="pl-choice" data-pl-fcback="1"><span>Keep it all</span><small>Go back. Costs no turn.</small></button>' : `${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}`}</div>`
         : `<div class="pl-choices pl-fc-list"><button type="button" class="pl-choice dim" disabled><span>Their turn</span><small>Watch what it does.</small></button></div>`;
       root.innerHTML = `<div class="pl pl-place pl-fc">
@@ -238,7 +244,8 @@
       /* three lines: at 390 wide a sideways promise wraps to three and lost its distance (w11 2026-12-23) */
       .pl-fc .pl-fc-list .pl-choice small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
       /* what you could give: two to a row, and a full pack scrolls here with the way back always in sight */
-      .pl-fc .pl-fc-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:34vh;overflow-y:auto}
+      .pl-fc .pl-fc-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:36vh;overflow-y:auto}
+      .pl-fc .pl-fc-pick .pl-fc-head{grid-column:1/-1;margin:2px 0 0;font-size:13px;font-weight:700}
       .pl-fc .pl-fc-pick .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;margin:0}
       .pl-fc .pl-fc-pick .pl-choice small{text-align:left;max-width:none;width:100%}
       .pl-fc .pl-fc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}

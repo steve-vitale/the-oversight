@@ -74,7 +74,8 @@ function walkTo(tx, ty) {
     walkTo(v.x, v.y);
     ok('B1: arrival discovers the village (generated)', v.generated === true);
     ok('B2: catch-up ran to today', v.day === 5);
-    ok('B3: discovery is announced', saidHas('smoke on the horizon'));
+    // each camp is first seen in its own words (campVoices.js, 2026-12-23); the facts line is the constant
+    ok('B3: discovery is announced', said.some(t => / — \d+ people, \d+ days? in\./.test(t)));
     ok('B3b: stepping onto their tile names it', saidHas("You're a guest here"));
     ok('B4: they have a knowledge profile', !!(v.knowledgeProfile && v.knowledgeProfile.focus));
   }

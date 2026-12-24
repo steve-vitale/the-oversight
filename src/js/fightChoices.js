@@ -482,11 +482,15 @@
     // option (a bot, an old caller) it feeds what it always did.
     const feed = out.find(c => c.id === 'act:sig:tbFiSacrifice:item');
     const can = feed && G.tbFiFeedChoices ? G.tbFiFeedChoices() : [];
-    if (can.length > 1) {
-      const mem = out.find(c => c.id === 'act:sig:tbFiSacrifice:memory');
-      feed.ask = { label: '\u{1F381} Feed it', promise: 'Choose what to give up. This title card will not fall.', title: 'What do you give it?' };
-      feed.options = can.map(c => ({ id: feed.id + ':' + c.id, group: 'act', label: c.name, promise: c.units > 1 ? `Costs 1 of your ${c.units}.` : 'It is gone for good.' }))
-        .concat(mem ? [{ id: mem.id, group: 'act', label: 'A memory', promise: 'Costs 250 kcal.' }] : []);
+    if (can.length > 1 || (can[0] && can[0].slot)) {
+      const mem = out.filter(c => /^act:sig:tbFiSacrifice:memor/.test(c.id));
+      const ends = 'It would be satisfied with this.', chews = 'It will chew on this a while.';
+      feed.ask = { label: '\u{1F381} Feed it', promise: 'A trifle buys time. Something of yours ends it.', title: 'What do you give it?' };
+      // price: the cost alone; the screen puts what it would do over each group.
+      const opt = (id, matters, label, price) => ({ id, group: 'act', matters, label, price, promise: `${price} ${matters ? ends : chews}` });
+      feed.options = can.map(c => opt(feed.id + ':' + c.id, c.matters, c.name, c.slot ? 'In use. Gone for good.' : c.units > 1 ? `Costs 1 of your ${c.units}.` : 'Gone for good.'))
+        .concat(mem.map(c => { const all = /memories$/.test(c.id); return opt(c.id, all, all ? 'Every good meal you remember' : 'A memory', c.promise.replace(/ It (would|will) .*$/, '')); }))
+        .sort((a, b) => (b.matters ? 1 : 0) - (a.matters ? 1 : 0));
     }
     // FOOD-PRICED abilities (the combat bar's own list).
     try {

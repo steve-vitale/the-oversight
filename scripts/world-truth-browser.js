@@ -63,6 +63,25 @@ const SCENES = {
     H.check('it says what is there', /snare/i.test(await H.text('.pl-line') || ''), await H.text('.pl-line'));
     await H.shot('checked');
   },
+  // Waking away from Haven beside your own snare: that is told, Haven's news waits.
+  async wokeout(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      let at = null;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!at && Math.abs(x - h.x) + Math.abs(y - h.y) === 2 && G.isWildTile(x, y)) at = { x, y };
+      const t = G.map.tiles[at.y][at.x]; t.revealed = true; t.traps = [{ recipeId: 'snare', mx: 4, my: 4, setDay: 1, uses: 10, quietTold: true }]; t.wildlife = {};
+      G.map.px = at.x; G.map.py = at.y; G.state.journey = null; s.animal = null; G.state.worldMonsters = [];
+      s.dayTicks = 400; G.dayPart = 3;
+      const _p = G.checkPromises; G.checkPromises = function (k) { if (k == null) G.nightNote('word', 'Prepared: Haven waited for you.'); return _p.apply(this, arguments); };
+      G.sleep(); G.checkPromises = _p;
+      G.state.worldMonsters = []; s.animal = null;
+    });
+    await H.sheets();
+    const line = await H.text('.pl-line') || '';
+    H.check('waking out there, you are told of the snare beside you', /snare here took nothing/i.test(line), line);
+    H.check('and nothing of Haven', !/Haven waited/.test(line), line);
+    await H.shot('woke-out'); await H.fits('woke out');
+  },
   // Item 4: Run from something that holds its ground; the place afterwards.
   async escape(H) {
     await H.newRun(() => {
@@ -116,6 +135,97 @@ const SCENES = {
     await H.shot('asked');
     const st = await H.page.evaluate(() => { const v = Scattering.Game.state.village; return { water: v.water, on: Object.values(v.assignments || {}).filter(a => a.task === 'water').length }; });
     H.check('the water is in, and someone fetches it', st.on === 1 && st.water.clean >= 7 && st.water.dirty >= 2, st);
+  },
+  // Item 6: asleep in the open with raw meat and a hunter on the next ground.
+  async meat(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      let at = null;
+      for (let y = 1; y < 8; y++) for (let x = 1; x < 8; x++) if (!at && Math.abs(x - h.x) + Math.abs(y - h.y) === 3 && G.isWildTile(x, y) && !G.isSafeTile(x, y)) at = { x, y };
+      G.map.tiles[at.y][at.x].revealed = true;
+      G.map.px = at.x; G.map.py = at.y; G.state.journey = null; s.animal = null;
+      const deer = G.data.animals.find(a => a.id === 'white_tailed_deer') || G.data.animals.find(a => a.calories > 9000);
+      s.inventory = [G.foodCarcass(deer, deer.calories, s.day, 'hunted')];
+      G.state.worldMonsters = []; G.spawnWorldMonster({ id: 'hushwolf' }, at.x + 1, at.y);
+      s.dayTicks = 400; G.dayPart = 3; s.knackChosen = true;
+    });
+    await H.sheets();
+    await H.prepare('lay down to sleep there', () => { const G = Scattering.Game, mt = G.monsterTurn; G.monsterTurn = () => {}; G.sleep(); G.monsterTurn = mt; Scattering.ui.rerender(); });
+    await H.sheets();
+    const body = await H.text('.pl') || '';
+    H.check('you wake with it there, and the line says what brought it', /smell of the meat/i.test(body), body.slice(0, 400));
+    await H.shot('woken'); await H.fits('woken');
+  },
+  // Haven gone, the party camps in the open: the night screen there warns.
+  async roadmeat(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar;
+      s.day = 9; G.state.journey = null; s.animal = null; G.state.worldMonsters = [];
+      G.scatterHaven('raid');
+      const deer = G.data.animals.find(a => a.id === 'white_tailed_deer') || G.data.animals.find(a => a.calories > 9000);
+      s.inventory = [G.foodCarcass(deer, deer.calories, s.day, 'hunted')];
+      s.meatLesson = 4; s.dayTicks = 300; G.dayPart = 2; s.knackChosen = true;
+    });
+    await H.sheets();
+    await H.tap('[data-pl="fire"]');
+    const body = await H.text('.pl-night') || '';
+    H.check('at a road camp the night screen warns about raw meat before you sleep', /no fire to last the night/i.test(body), body.slice(0, 400));
+    await H.shot('roadmeat'); await H.fits('roadmeat');
+  },
+  // Item 9: the first sight of a camp, and the first sit at its fire.
+  async camp(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.otherVillages[0];
+      s.day = 4; G.dayPart = 1; G.state.journey = null; s.animal = null; s.inventory = [];
+      let at = null;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!at && Math.abs(x - v.x) + Math.abs(y - v.y) === 1 && G.isWildTile(x, y)) at = { x, y };
+      G.map.tiles[at.y][at.x].revealed = true; G.map.px = at.x; G.map.py = at.y;
+      for (const o of G.state.otherVillages) if (o !== v) o.generated = true;
+    });
+    await H.prepare('came within sight of it', () => { const G = Scattering.Game; G.state.otherVillages[0].generated = false; G.checkVillageProximity(); Scattering.ui.rerender(); });
+    const card = await H.text('.pl-news') || '';
+    H.check('the sighting is a card in the camp\'s own words', card.length > 60, card);
+    await H.shot('first-sight'); await H.fits('first sight');
+    await H.prepare('walked to their fire', () => { const G = Scattering.Game, v = G.state.otherVillages[0]; G.map.px = v.x; G.map.py = v.y; G.map.tiles[v.y][v.x].revealed = true; G.checkVillageProximity(); Scattering.ui.rerender(); });
+    await H.sheets();
+    await H.tap('[data-pl-vc="talk"]'); await H.sheets();
+    const line = await H.text('.pl-line') || '';
+    H.check('the first sit is told', line.length > 60, line);
+    await H.shot('first-sit'); await H.fits('first sit');
+  },
+  // Item 11: a shaved head in words is a shaved head in the portrait.
+  async hair(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+      const ids = v.roster.filter(id => id !== G.villagerId), looks = ['with a shaved head', 'with a buzz cut', 'with a long braid', 'with grey-streaked hair'];
+      G.state.personLooks = {}; looks.forEach((l, i) => { G.state.personLooks[ids[i]] = l; });
+      globalThis.__ids = ids.slice(0, 4);
+    });
+    const ids = await H.page.evaluate(() => Object.keys(Scattering.Game.state.personLooks).slice(0, 4));
+    const html = await H.prepare('the four portraits side by side, drawn by the game', (list) => {
+      const G = Scattering.Game, d = document.createElement('div');
+      d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#20241f;color:#eee;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:20px;font:15px sans-serif';
+      d.innerHTML = list.map(id => { const p = G.getPerson(id), svg = Scattering.Sprites.villagerSprite(Object.assign({}, p, { hair: G.personHair(id) })); return `<div><div style="height:260px"><div style="transform:scale(3.4);transform-origin:0 0;width:52px">${svg}</div></div>${G.personDescriptor(id)}</div>`; }).join('');
+      document.body.appendChild(d); globalThis.__d = d; return d.innerHTML;
+    }, ids);
+    H.check('each is drawn as described', ['shaved', 'buzz', 'braid', 'streaked'].every(k => html.includes('data-hair="' + k + '"')));
+    await H.shot('portraits');
+  },
+  // Item 12: somebody wonders, on the first-light screen.
+  async talk(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.day = 2; s.activeQuest = null; G.dayPart = 0; s.dayTicks = 0;
+    });
+    await H.night();
+    H.check('the dawn screen', await H.has('.pl-dawn'));
+    await H.fits('dawn'); await H.shot('dawn');
+    if (await H.has('.pl-night-strip')) await H.tap('.pl-night-strip');
+    const list = (await H.text('.pl-cast-lines') || '') + (await H.text('.pl-night-strip') || '');
+    H.check('somebody wonders who would speak for them', /sat down with|who would we send|speak for us|asked to send/.test(list), list);
+    H.check('and nobody says table', !/table/i.test(await H.text('.pl') || ''));
+    await H.shot('dawn-opened'); await H.fits('dawn opened');
   },
 };
 

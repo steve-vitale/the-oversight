@@ -547,17 +547,22 @@
   // workGround goes (the best safe patch of what is left, again and again);
   // each cell once (two patches' 3x3 sweeps can share a row). The phone pass
   // found the first three patches alone undercount a long stay.
-  function unfamiliarTaken(sweeps) {
+  // known: the known-greens stay (only what you know is taken, the
+  // unfamiliar left standing). The array's length less one is how many
+  // sweeps the ground holds (blind study 1, G1: the card promised 14 by the
+  // clock where the ground held 4).
+  function unfamiliarTaken(sweeps, known) {
     const t = G.playerTile(), d = detail(), gone = {}, out = [0];
     let n = 0;
     for (let i = 0; i < sweeps; i++) {
-      const q = patches(gone).find(p => !Object.keys(p.avoid).length);
+      const q = patches(gone).find(p => !Object.keys(p.avoid).length && (!known || Object.keys(p.names).length));
       if (!q) break;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const key = (q.cx + dx) + ',' + (q.cy + dy);
         if (gone[key]) continue;
         const k = cellKnowing(t, d, q.cx + dx, q.cy + dy);
         if (!k || k.regrow || k.wood) continue;
+        if (known && (k.unknown || k.avoid)) continue;
         gone[key] = 1;
         if (k.unknown) n++;
       }
@@ -601,7 +606,10 @@
   }
   // stayLine: one account of the stay, for the place's line (the play loop
   // shows a choice's returned line; the sweeps' own lines stay in the log).
-  function stayLine(n, stop, until, got, known) {
+  // refusal: the engine's own words when a sweep took nothing (blind study
+  // 1, G2: "Nothing more comes up" with plants listed; the engine had said
+  // why, the pack full by the sweep's own weight, or the patch worked out).
+  function stayLine(n, stop, until, got, known, refusal) {
     // Four lines on a phone (the place line's clamp): the count, the three
     // biggest takes, a word on unknowns, why it ended.
     const head = n ? 'You work ' + n + (n === 1 ? ' patch' : ' patches') + (stop === 'time' ? ' until ' + until : '') + '.' : 'You look the ground over.';
@@ -610,7 +618,7 @@
     const unk = got.some(g => /^unknown /i.test(g.name)) ? ' Sort the unknowns at camp.' : '';
     let why = '';
     if (stop === 'clean') why = known ? (n ? ' The green you know here is worked.' : ' There is no green you know here.') : (n ? ' The safe green here is worked.' : ' There is no safe green to work here.');
-    else if (stop === 'nothing') { let full = false; try { full = G.canCarry ? !G.canCarry(0.1) : false; } catch (e) { warn('stay full', e); } why = full ? ' The pack is full.' : ' Nothing more comes up.'; }
+    else if (stop === 'nothing') why = ' ' + (refusal || 'Nothing more comes up.');
     else if (stop === 'interrupted') why = ' Something cuts the work short.';
     return head + bag + unk + why;
   }
@@ -621,20 +629,27 @@
     const part0 = G.dayPart, day0 = s.day, end = part0 + (parts === 2 ? 2 : 1);
     const until = workRead(parts === 2 ? 2 : 1).until;
     const before = packCounts();
-    let n = 0, stop = 'clean';
+    let n = 0, stop = 'clean', refusal = '';
     for (let i = 0; i < 24; i++) {
       if (busy()) { stop = 'interrupted'; break; }
       if (G.dayPart >= end || s.day !== day0) { stop = 'time'; break; }
       const q = patches().find(p => !Object.keys(p.avoid).length && (!known || Object.keys(p.names).length));
       if (!q) { stop = 'clean'; break; }
       if (!G.areaPrepare(q.cx, q.cy) || G.inCombat()) { stop = 'interrupted'; break; }
-      const r = known ? G.doAction('forage', { cx: q.cx, cy: q.cy, knownOnly: true }) : G.cellInteract(q.cx, q.cy);
-      if (r == null) { stop = 'nothing'; break; }
+      // The engine's last word on this sweep is the reason it took nothing
+      // (heard through say itself: the log drops a repeat, and sims mute it).
+      let last = '';
+      const say0 = G.say;
+      G.say = function (m) { last = String((m && m.text) || m || ''); return say0.apply(this, arguments); };
+      let r;
+      try { r = known ? G.doAction('forage', { cx: q.cx, cy: q.cy, knownOnly: true }) : G.cellInteract(q.cx, q.cy); }
+      finally { G.say = say0; }
+      if (r == null) { stop = 'nothing'; refusal = last; break; }
       n++;
     }
     const after = packCounts();
     const got = Object.keys(after).filter(k => after[k] > (before[k] || 0)).map(k => ({ name: k, n: after[k] - (before[k] || 0) })).sort((a, b) => b.n - a.n);
-    const line = stayLine(n, stop, until, got, known);
+    const line = stayLine(n, stop, until, got, known, refusal);
     G.say(line);
     return { ok: n > 0, ran: 'cellInteract', sweeps: n, stop, got, line };
   }
@@ -661,7 +676,9 @@
     const safe = ps.filter(q => !Object.keys(q.avoid).length);
     if (safe.length >= 2) {
       const part = G.dayPart || 0;
-      const ahead = unfamiliarTaken(Math.min(24, workRead(part <= 1 ? 2 : 1).sweeps));
+      const most = Math.min(24, workRead(part <= 1 ? 2 : 1).sweeps);
+      const ahead = unfamiliarTaken(most);
+      let aheadKnown = null;
       const mixed = safe.some(q => Object.keys(q.names).length) && safe.some(q => q.unknown > 0);
       for (const n of part <= 1 ? [1, 2] : [1]) {
         const w = workRead(n);
@@ -675,12 +692,20 @@
         // kinds (a cell gives several, and trees whose food you do not know
         // give nuts the card cannot name without telling you they are food).
         const unk = ahead[Math.min(w.sweeps, ahead.length - 1)];
-        const promise = unk ? 'About ' + w.sweeps + ' patches; unknowns to sort' : 'Time for about ' + w.sweeps + ' patches, best first';
-        out.push({ id: 'work:' + n, group: 'forage', label: 'Work the ground until ' + w.until, promise: cap(promise), risky: false, cost, info: { sweeps: w.sweeps, until: w.until, parts: n, unfamiliar: unk } });
+        // The smaller of what the time allows and what the ground holds.
+        const holds = ahead.length - 1;
+        // One short line on the phone card (40 characters).
+        const promise = holds < w.sweeps ? (unk ? 'Ground holds about ' + holds + '; unknowns to sort' : 'The ground holds about ' + holds + (holds === 1 ? ' patch' : ' patches'))
+          : unk ? 'About ' + w.sweeps + ' patches; unknowns to sort' : 'Time for about ' + w.sweeps + ' patches, best first';
+        out.push({ id: 'work:' + n, group: 'forage', label: 'Work the ground until ' + w.until, promise: cap(promise), risky: false, cost, info: { sweeps: Math.min(w.sweeps, holds), time: w.sweeps, holds, until: w.until, parts: n, unfamiliar: unk } });
         // WHAT TO TAKE (Steve's Q5 (c), 2026-12-18): the same stay, known
         // greens only, where the ground holds both what you know and what
         // you don't (otherwise the two cards would be the same).
-        if (mixed) out.push({ id: 'known:' + n, group: 'forage', label: 'Take only known greens until ' + w.until, promise: 'Leaves the unfamiliar standing', risky: false, cost, info: { sweeps: w.sweeps, until: w.until, parts: n, known: true } });
+        if (mixed) {
+          if (!aheadKnown) aheadKnown = unfamiliarTaken(most, true);
+          const kh = aheadKnown.length - 1;
+          out.push({ id: 'known:' + n, group: 'forage', label: 'Take only known greens until ' + w.until, promise: kh < w.sweeps ? 'About ' + kh + ' known ' + (kh === 1 ? 'patch' : 'patches') + '; the rest stands' : 'Leaves the unfamiliar standing', risky: false, cost, info: { sweeps: Math.min(w.sweeps, kh), time: w.sweeps, holds: kh, until: w.until, parts: n, known: true } });
+        }
       }
     }
     // A close look at a green you do not know (the grid's Examine).
@@ -735,11 +760,33 @@
   // ---------- doing it ----------
   G.fieldHoldStill = function () {
     if (G.over || (G.inCombat && G.inCombat())) return null;
+    // Its own line, with how the animal took it: without one the line
+    // before (a Creep's "quiet step") stays on screen as if it were this.
+    let was = null;
+    try { was = animalRead(); } catch (e) { warn('hold read', e); }
     G.monsterTurn(); G.animalTurn();
     try { G.villagerTurn(); } catch (e) { warn('hold villagers', e); }
     G.tickAction(1);
+    let now = null;
+    try { now = busy() ? null : animalRead(); } catch (e) { warn('hold read', e); }
+    const told = holdLine(was, now, !!(G.inCombat && G.inCombat()));
+    if (told) G.say(told);
     return true;
   };
+  function holdLine(was, now, fight) {
+    if (!was) return 'You hold still. Nothing stirs.';
+    const lead = was.hidden ? 'You wait at the water. ' : 'You hold still. ';
+    if (fight) return lead + 'It comes at you.';
+    if (!now || now.id !== was.id) return lead + 'It is gone.';
+    if (was.hidden && !now.hidden) return lead + 'It comes back up, ' + plural(now.dist, 'pace') + ' off.';
+    if (now.hidden) return lead + (was.hidden ? 'It stays under.' : 'It goes under the water.');
+    const TURNS = { calm: 'It settles: it has not seen you.', watching: 'It is watching you now.', seen: 'It knows you are there.', running: 'It runs.', spent: 'It stops, sides heaving.' };
+    const STAYS = { calm: 'It has not seen you.', watching: 'It is still watching you.', seen: 'It still knows you are there.', running: 'It is still running.', spent: 'It is still spent, sides heaving.' };
+    const how = (now.mood !== was.mood ? TURNS : STAYS)[now.mood] || now.moodWord + '.';
+    const gap = now.dist - was.dist;
+    const moved = gap < 0 ? ' It comes closer: ' + plural(now.dist, 'pace') + '.' : gap > 0 ? ' It moves off: ' + plural(now.dist, 'pace') + '.' : '';
+    return lead + how + moved;
+  }
   function stepTo(c) {
     const s = G.state.scholar;
     if (!c) return false;

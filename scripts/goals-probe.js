@@ -139,7 +139,7 @@ async function probe({ seed, policyName, days, arm }) {
   const A = {
     stock: {}, taskDays: {}, taskKcal: {}, gardenPlayerTicks: 0, gardenPlayerKcal: 0, gardenHarvestEvents: 0,
     casts: { player: 0, keeper: 0, other: 0 }, castBy: {}, playerUse: {}, playerUseFail: {}, heldDays: {}, npcHeldDays: {},
-    npcUse: {}, hungry: 0, residentDays: 0, lowPantryDays: 0, sampleDays: 0, leanDays: 0, told: 0, bedDeaths: { weeds: 0, other: 0 },
+    npcUse: {}, hungry: 0, residentDays: 0, lowPantryDays: 0, sampleDays: 0, residentsByDay: [], leanDays: 0, told: 0, bedDeaths: { weeds: 0, other: 0 },
     forageTrips: 0, forageKcal: 0, forageDays: 0, work: {}, present: {}, startLevels: {}, startAbilities: {}, startRoster: 0, maxRoster: 0, fedKcal: 0,
     pantryShareSum: 0, pantryShareMax: 0, plentyDays: 0, maxHungryDays: 0,
   };
@@ -320,6 +320,9 @@ async function probe({ seed, policyName, days, arm }) {
       A.maxHungryDays = Math.max(A.maxHungryDays, (v.hungryDays || 0));
     } catch (e) { warn('pantry sample', e); }
     const ids = residents();
+    // Residents (not the player) on each sampled day: goals-eval compares a
+    // pair of runs over the days both can be read (residentsByDay, pairRd).
+    A.residentsByDay.push(ids.filter(id => id !== G.villagerId).length);
     A.maxRoster = Math.max(A.maxRoster, ids.length);
     if ((G.pantryKcal ? G.pantryKcal() : 0) < 500) A.lowPantryDays++;
     try { if (G.isLeanSeason && G.isLeanSeason()) { A.leanDays++; if (!A.leanOnset) A.leanOnset = { day: G.state.scholar.day, preservedKcal: Math.round(G.pantryPreservedKcal ? G.pantryPreservedKcal() : 0), residents: ids.length }; } } catch (e) { warn('lean', e); }
@@ -384,7 +387,7 @@ async function probe({ seed, policyName, days, arm }) {
     leanOnset: A.leanOnset || null,
     putBy: (() => { const a = ((G.state.havenLifeLog || {}).answers) || {}; return { told: a['putby:putby'] || 0, later: a['putby:later'] || 0, called: !!((G.state.village || {}).putByCall) }; })(),
     humanDeaths: human.length, deathCauses: count(e => e.type === 'death' && (e.player || e.kind === 'villager' || e.kind === 'person' || e.kind === 'player'), e => String(e.cause || '?')),
-    hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays,
+    hungry: A.hungry, residentDays: A.residentDays, lowPantryDays: A.lowPantryDays, sampleDays: A.sampleDays, residentsByDay: A.residentsByDay,
     start, leanDays: A.leanDays,
     pantryEnd: Math.round(G.pantryKcal ? G.pantryKcal() : 0), fedKcal: A.fedKcal,
     pantryShare: { mean: A.sampleDays ? +(A.pantryShareSum / A.sampleDays).toFixed(4) : 0, max: +A.pantryShareMax.toFixed(4) }, plentyDays: A.plentyDays, maxHungryDays: A.maxHungryDays,

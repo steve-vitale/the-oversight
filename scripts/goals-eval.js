@@ -104,19 +104,31 @@ const MEASURE = {
     const t = g.threshold, none = R.none, fed = R.fed;
     const hungryShare = sum(none.map(r => r.hungry)) / Math.max(1, sum(none.map(r => r.residentDays)));
     const gain = mean(none.map((r, i) => fed[i].alive - r.alive));
-    const rdGain = sum(fed.map(r => r.residentDays)) / Math.max(1, sum(none.map(r => r.residentDays))) - 1;
+    // Each pair over the same sampled days (pairRd): a won run cut at its
+    // win, a fallen run zero people after its fall; the whole-run gain beside it.
+    const rd = pairRd(none, fed);
+    const rdGain = rd.known ? -rd.loss : null;
     const saved = none.filter((r, i) => lost(r) && !lost(fed[i])).length - none.filter((r, i) => !lost(r) && lost(fed[i])).length;
-    return { met: hungryShare >= t.hungryShareMin && (rdGain >= t.residentDaysGainMin || saved >= t.lostSavedMin), metrics: { hungryShare: r3(hungryShare), residentDaysGain: r3(rdGain), lostSaved: saved, aliveGain: r3(gain) } };
+    const metrics = { hungryShare: r3(hungryShare), residentDaysGain: r3(rdGain), residentDaysGainOld: r3(-rd.old), windowedPairs: rd.known ? rd.windowed : null, lostSaved: saved, aliveGain: r3(gain) };
+    if (!rd.known) return pending('runs without residentsByDay (recorded before 2026-12-23): a pair cannot be read over the same days', metrics);
+    return { met: hungryShare >= t.hungryShareMin && (rdGain >= t.residentDaysGainMin || saved >= t.lostSavedMin), metrics };
   },
   'food-solution-power'(R, g) {
-    const xs = [], ys = [];
+    const xs = [], ys = [], ysOld = [];
     for (const r of R.none) {
       const intake = sum(Object.entries(r.stock || {}).filter(([k]) => !/fed-arm/.test(k)).map(([, n]) => n)) / Math.max(1, r.residentDays);
+      // Power per resident over those present 30 days or more, the cut
+      // villagers-own-paths and lateJoiners use (coordinator 2026-12-23, under
+      // Steve's "Change scoring when justified like this."): a newcomer of a
+      // few days has had no time to grow and only dragged the mean down. The
+      // figure over everyone ever present is beside it (spearmanOld). What
+      // this cannot see: what a Haven's food did for those who joined late.
+      const pw = list => list.length ? sum(list.map(v => v.levelsGained + v.abilitiesGained)) / list.length : 0;
       const vs = r.villagers || [];
-      xs.push(intake); ys.push(vs.length ? sum(vs.map(v => v.levelsGained + v.abilitiesGained)) / vs.length : 0);
+      xs.push(intake); ys.push(pw(vs.filter(v => v.days >= 30))); ysOld.push(pw(vs));
     }
-    const rho = spearman(xs, ys);
-    return { met: rho != null && rho >= g.threshold.spearmanMin, metrics: { spearman: r3(rho), meanIntakePerResidentDay: r3(mean(xs)), meanPowerPerResident: r3(mean(ys)) } };
+    const rho = spearman(xs, ys), rhoOld = spearman(xs, ysOld);
+    return { met: rho != null && rho >= g.threshold.spearmanMin, metrics: { spearman: r3(rho), spearmanOld: r3(rhoOld), meanIntakePerResidentDay: r3(mean(xs)), meanPowerPerResident: r3(mean(ys)), meanPowerPerResidentOld: r3(mean(ysOld)) } };
   },
   'skills-make-or-break'(R, g) { return strip(R, g, 'skills'); },
   'abilities-make-or-break'(R, g) { return strip(R, g, 'abilities'); },
@@ -196,9 +208,16 @@ const MEASURE = {
   },
   'info-both-ways'(R, g) {
     const t = g.threshold;
-    const ok = R.none.filter(r => r.heard / (r.days / 10) >= t.perTenDaysMin && r.told / (r.days / 10) >= t.perTenDaysMin).length;
-    const share = R.none.length ? ok / R.none.length : null;
-    return { met: share != null && share >= t.runShareMin, metrics: { runShare: r3(share), heardPer10: r3(mean(R.none.map(r => r.heard / (r.days / 10)))), toldPer10: r3(mean(R.none.map(r => r.told / (r.days / 10)))) } };
+    // Per 10 days the run was played (sampleDays), not per 10 days of the
+    // horizon: a run that wins or falls early stops hearing and telling
+    // because it stopped, not because the talk dried up (2026-12-23). The
+    // horizon's figure beside it (runShareOld). What this cannot see: a run
+    // of a few days reads a rate from very few days.
+    const per10 = (r, n, d) => r[n] / (d(r) / 10);
+    const played = r => Math.max(1, r.sampleDays != null ? r.sampleDays : r.days), horizon = r => r.days;
+    const share = d => R.none.length ? R.none.filter(r => per10(r, 'heard', d) >= t.perTenDaysMin && per10(r, 'told', d) >= t.perTenDaysMin).length / R.none.length : null;
+    const s = share(played);
+    return { met: s != null && s >= t.runShareMin, metrics: { runShare: r3(s), runShareOld: r3(share(horizon)), heardPer10: r3(mean(R.none.map(r => per10(r, 'heard', played)))), toldPer10: r3(mean(R.none.map(r => per10(r, 'told', played)))), heardPer10Old: r3(mean(R.none.map(r => per10(r, 'heard', horizon)))), toldPer10Old: r3(mean(R.none.map(r => per10(r, 'told', horizon)))) } };
   },
   // ---- THE PRESSURE GOALS (docs/PRESSURE-PROPOSAL.md F, approved by Steve
   // 2026-12-18). Each reads what the game reports (goals-probe.js
@@ -313,12 +332,48 @@ function armPlayed(pol, arm) {
 const runWon = r => !!r.won || /^table-won/.test(r.runEnd || '');
 // Unknown, never met: why, and what was seen.
 function pending(note, metrics) { return { met: false, unknown: true, note, metrics }; }
+// RESIDENT-DAYS OF A PAIR (Steve 2026-12-23, verbatim: "Change scoring when
+// justified like this."). A run stops when the game is over, won or lost.
+// Summed over whole runs, a run that wins early counts the days it never
+// played as resident-days lost (playloop 80001: won on game day 111 with 38
+// people, its stripped twin still going with 27 and 15 deaths, read as
+// abilities 17% worse). So each pair is read over the same window, in
+// sampled days (residentsByDay, one count a sampled day; one sampled day can
+// cover more than one game day):
+//   - a won run is cut at its win: the window ends at the first win of the
+//     pair;
+//   - a fallen run (over, not won) counts zero people after its fall: losing
+//     the Haven early is exactly the loss being measured, so it is not cut;
+//   - with no win in the pair, the window is the whole run.
+// What this cannot see: a run that wins early gets no credit for winning,
+// only for the people it kept up to that day (the lost-run count beside it
+// does not count a win either); and the twin's days after the window are
+// never read. docs/EVALUATION.md (Goals: resident-days of a pair) says the
+// same. A run without residentsByDay (recorded before 2026-12-23) cannot be
+// windowed: the goal is unknown, with the whole-run figure shown.
+const runFell = r => !!r.over && !runWon(r);
+function pairWindow(a, b) {
+  const end = r => runWon(r) ? r.residentsByDay.length : runFell(r) ? r.days : r.residentsByDay.length;
+  return Math.min(end(a), end(b));
+}
+const windowRd = (r, T) => sum(r.residentsByDay.slice(0, T));
+// Pooled resident-days of the second arm against the first, each pair over
+// its window: 1 - sum(b) / sum(a). Old: the same over whole runs.
+function pairRd(as, bs) {
+  const old = 1 - sum(bs.map(r => r.residentDays)) / Math.max(1, sum(as.map(r => r.residentDays)));
+  if (as.concat(bs).some(r => !Array.isArray(r.residentsByDay))) return { known: false, old };
+  let sa = 0, sb = 0, windowed = 0;
+  as.forEach((a, i) => { const T = pairWindow(a, bs[i]); sa += windowRd(a, T); sb += windowRd(bs[i], T); if (T < Math.max(a.residentsByDay.length, bs[i].residentsByDay.length)) windowed++; });
+  return { known: true, old, loss: 1 - sb / Math.max(1, sa), windowed };
+}
 function strip(R, g, arm) {
   const t = g.threshold, none = R.none, cut = R[arm];
   const loss = mean(none.map((r, i) => r.alive - cut[i].alive));
-  const rdLoss = 1 - sum(cut.map(r => r.residentDays)) / Math.max(1, sum(none.map(r => r.residentDays)));
+  const rd = pairRd(none, cut);
   const more = none.filter((r, i) => !lost(r) && lost(cut[i])).length - none.filter((r, i) => lost(r) && !lost(cut[i])).length;
-  return { met: rdLoss >= t.residentDaysLossMin || more >= t.lostMoreMin, metrics: { residentDaysLoss: r3(rdLoss), lostMore: more, aliveLoss: r3(loss), lostNone: none.filter(lost).length, lostCut: cut.filter(lost).length } };
+  const metrics = { residentDaysLoss: rd.known ? r3(rd.loss) : null, residentDaysLossOld: r3(rd.old), windowedPairs: rd.known ? rd.windowed : null, lostMore: more, aliveLoss: r3(loss), lostNone: none.filter(lost).length, lostCut: cut.filter(lost).length };
+  if (!rd.known) return pending('runs without residentsByDay (recorded before 2026-12-23): a pair cannot be read over the same days', metrics);
+  return { met: rd.loss >= t.residentDaysLossMin || more >= t.lostMoreMin, metrics };
 }
 
 // ---- screen, then confirm ----
@@ -650,4 +705,4 @@ function markdown(r) {
 }
 
 if (require.main === module) main().then(c => process.exit(c), e => { console.error(e && e.stack || e); process.exit(2); });
-module.exports = { armPlayed, byLanding, landingMode, MEASURE, spearman, sourceHash, screenSlips, confirmSeeds, confirmPlan, gather, bootstrapMet, judgeSlip, baselineFromRuns, exitCode, main };
+module.exports = { pairWindow, pairRd, armPlayed, byLanding, landingMode, MEASURE, spearman, sourceHash, screenSlips, confirmSeeds, confirmPlan, gather, bootstrapMet, judgeSlip, baselineFromRuns, exitCode, main };

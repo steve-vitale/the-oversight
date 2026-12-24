@@ -418,6 +418,14 @@
       var hx = v.px ?? 4, hy = v.py ?? 4;
       var roster = v.roster || [];
       var playerAtHaven = (this.map.px === hx && this.map.py === hy);
+      // What raw meat brings in at night travels by telling, both ways.
+      if (playerAtHaven) {
+        try {
+          if (v.meatTale) this.meatTale(v.meatTale);
+          else if (this.knowsMeatSmell && this.knowsMeatSmell()) v.meatKnown = v.meatKnown || (this.state.scholar.day || 1);
+          else if (v.meatKnown) this.state.scholar.meatLesson = this.state.scholar.day || 1;
+        } catch (e) { console.warn('[agency] meat known', e); }
+      }
       for (var i = 0; i < roster.length; i++) {
         var rid = roster[i];
         if (rid === this.villagerId) continue;
@@ -785,6 +793,16 @@
       // they no longer count anything here (merge review 2026-12-23).
       // The directed sign walk that fed them (VETASK seekSign) is
       // unreachable until it is rebound to the calendar (agent/w13-vetask).
+      // RAW MEAT AT NIGHT (party.js villagerNightScent, 2026-12-23): the rule
+      // you sleep under. Woken with it there, they meet it as they meet
+      // anything; if it is still standing after, the meat is its.
+      var _sc = null;
+      try { _sc = this.villagerNightScent ? this.villagerNightScent(vid, nx, ny) : null; } catch (e) { console.warn('[agency] night scent', e); }
+      if (_sc && _sc.kind === 'woke') {
+        this.expeditionMonster(vid, dist, playerAtHaven, _sc.m);
+        if (st.exped[vid] === ex && this.worldMonsters().indexOf(_sc.m) >= 0) { ex.meat = []; ex.meatLost = _sc.m.id; }
+        return;
+      }
       var _met = this.expeditionMonsterHere ? this.expeditionMonsterHere(vid, nx, ny) : null;
       if (_met) { this.expeditionMonster(vid, dist, playerAtHaven, _met); return; }
       if (roll < 0.14) { this.expeditionCache(vid, dist); return; }
@@ -1577,6 +1595,8 @@
       try { if (this.winPlanMeetReturn) this.winPlanMeetReturn(vid, ex); } catch (e) {}
       var nm = '';
       try { nm = this.displayName(vid); } catch (e) { nm = 'Someone'; }
+      // Their meat was taken in the night: told now, or when you are next home.
+      if (ex.meatLost) { try { if (playerAtHaven) this.meatTale(vid); else this.state.village.meatTale = vid; } catch (e) { console.warn('[agency] meat tale', e); } }
       // bring home the food
       var total = 0;
       for (var i = 0; i < (ex.finds || []).length; i++) total += ex.finds[i].kcal || 0;

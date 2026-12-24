@@ -245,7 +245,13 @@ function endFight() { try { Game.tbfight.over = true; } catch (e) {} Game.tbfigh
   check('encore refuses memories', memResult === false && said.some(t => /REAL thing/i.test(t)));
   p.acted = false;
   const itemResult = G.tbFiSacrifice('item');
-  check('encore takes items', itemResult === true && !(heart.fiCountdown > 0));
+  // Changed on purpose (w14 2026-12-23): a torch is a trifle. It is taken, and
+  // the count starts again; only what is the bearer's own ends the encore.
+  check('encore takes items', itemResult === true && G.state.scholar.inventory.length === 0);
+  check('a trifle only puts the encore off', heart.fiCountdown === 3, String(heart.fiCountdown));
+  p.acted = false;
+  G.state.scholar.inventory = [{ itemId: 'tin_cup', name: 'Tin cup', units: 1, sentimental: true, owner: G.villagerId }];
+  check('the bearer\'s own keepsake ends it', G.tbFiSacrifice('item') === true && !(heart.fiCountdown > 0), String(heart.fiCountdown));
 
   // (i) campaign nodes never wander
   console.log('(i) the march, not the wild');

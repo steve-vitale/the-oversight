@@ -329,15 +329,26 @@
         return res;
       } else if (choiceId === 'trade') {
         const o = wf.offer || {};
-        if (o.giveWood) {
+        // Goods from the frame pack, into yours: paid in logs or in food.
+        const hand = () => {
+          const entry = this.marketDeliveryEntry ? this.marketDeliveryEntry(o.item) : null;
+          if (!entry) return;
+          delete entry.marketBought; entry.fromWayfarer = true; entry.units = o.units || 1;
+          (this.state.scholar.inventory = this.state.scholar.inventory || []).push(entry);
+        };
+        if (o.giveWood && o.item) {
+          this._wfTakeWood(o.giveWood);
+          hand();
+          this.say(`🤝 ${o.giveWood} logs for ${o.line}. ${first} lashes the wood onto the frame, and it is yours to carry.`);
+          res.item = o.item;
+        } else if (o.giveWood) {
           this._wfTakeWood(o.giveWood);
           this.stockPantry(o.food || 400, 'Dried meat (trader)', { pieceKcal: 300 });
           try { const day = this._wfDay(); for (const it of this.state.village.pantry) if (it.name === 'Dried meat (trader)') { it.spoilDay = Math.max(it.spoilDay || 0, day + 30); it.foodState = 'preserved'; it.foodKind = 'meat'; } } catch (e) { console.warn('[variety] dried meat', e && e.message); }
           this.say(`${first} loads ${o.giveWood} logs onto the frame and leaves a sack of dried meat in the stores (${o.food} kcal, keeps a month).`);
         } else {
           const paid = this._wfPay(o.give || 0);
-          const entry = this.marketDeliveryEntry ? this.marketDeliveryEntry(o.item) : null;
-          if (entry) { delete entry.marketBought; entry.fromWayfarer = true; this.state.scholar.inventory = this.state.scholar.inventory || []; this.state.scholar.inventory.push(entry); }
+          hand();
           this.say(`🤝 ${paid} kcal of food for ${o.line}. ${first} shoulders the pack and is gone before you've finished looking at it.`);
           res.item = o.item;
         }

@@ -112,7 +112,7 @@
     "residentDaysGainMin": 0.1,
     "lostSavedMin": 2
    },
-   "rule": "hungry resident-days / resident-days >= hungryShareMin, and (resident-days(fed) / resident-days(none) - 1 >= residentDaysGainMin, or runs lost in none but not in fed, minus the reverse, >= lostSavedMin), for every policy",
+   "rule": "hungry resident-days / resident-days >= hungryShareMin, and (resident-days(fed) / resident-days(none) - 1 >= residentDaysGainMin, or runs lost in none but not in fed, minus the reverse, >= lostSavedMin), for every policy. Resident-days of each pair are read over the same sampled days (2026-12-23, Steve: \"Change scoring when justified like this.\"): a won run is cut at its win, a fallen run counts zero people after its fall; the whole-run figure is printed beside it (residentDaysGainOld)",
    "thresholdBy": "proposed",
    "arms": [
     "none",
@@ -128,7 +128,7 @@
    "threshold": {
     "spearmanMin": 0.3
    },
-   "rule": "Spearman rank correlation between pantry intake per resident-day and power gained per resident, over the seeds, >= spearmanMin, for every policy",
+   "rule": "Spearman rank correlation between pantry intake per resident-day and power gained per resident present 30 days or more (2026-12-23, coordinator under Steve's \"Change scoring when justified like this.\": newcomers of a few days made power track turnover; spearmanOld, over everyone ever present, is printed beside it), over the seeds, >= spearmanMin, for every policy",
    "thresholdBy": "proposed",
    "arms": [
     "none"
@@ -144,7 +144,7 @@
     "residentDaysLossMin": 0.1,
     "lostMoreMin": 3
    },
-   "rule": "1 - resident-days(cut) / resident-days(none) >= residentDaysLossMin, or runs lost with them removed but not in none, minus the reverse, >= lostMoreMin, for every policy. A Haven that scatters is lost.",
+   "rule": "1 - resident-days(cut) / resident-days(none) >= residentDaysLossMin, or runs lost with them removed but not in none, minus the reverse, >= lostMoreMin, for every policy. A Haven that scatters is lost. Resident-days of each pair are read over the same sampled days (2026-12-23, Steve: \"Change scoring when justified like this.\"): a won run is cut at its win, a fallen run counts zero people after its fall; the whole-run figure is printed beside it (residentDaysLossOld).",
    "thresholdBy": "proposed",
    "arms": [
     "none",
@@ -161,7 +161,7 @@
     "residentDaysLossMin": 0.1,
     "lostMoreMin": 3
    },
-   "rule": "1 - resident-days(cut) / resident-days(none) >= residentDaysLossMin, or runs lost with them removed but not in none, minus the reverse, >= lostMoreMin, for every policy. A Haven that scatters is lost.",
+   "rule": "1 - resident-days(cut) / resident-days(none) >= residentDaysLossMin, or runs lost with them removed but not in none, minus the reverse, >= lostMoreMin, for every policy. A Haven that scatters is lost. Resident-days of each pair are read over the same sampled days (2026-12-23, Steve: \"Change scoring when justified like this.\"): a won run is cut at its win, a fallen run counts zero people after its fall; the whole-run figure is printed beside it (residentDaysLossOld).",
    "thresholdBy": "proposed",
    "arms": [
     "none",
@@ -257,7 +257,7 @@
     "perTenDaysMin": 1,
     "runShareMin": 0.75
    },
-   "rule": "in at least runShareMin of runs, heard and told are each >= perTenDaysMin per 10 days (play loop only: the classic bot has no fire)",
+   "rule": "in at least runShareMin of runs, heard and told are each >= perTenDaysMin per 10 days played (sampleDays; 2026-12-23, Steve: \"Change scoring when justified like this.\": a run that wins or falls early is not read over days it never played; the horizon figure is printed beside it, runShareOld) (play loop only: the classic bot has no fire)",
    "thresholdBy": "proposed",
    "arms": [
     "none"
