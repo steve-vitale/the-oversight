@@ -492,6 +492,9 @@
       var m = this.mshipState();
       var pending = {};
       (m.applications || []).concat(m.arrivals || []).forEach(function (a) { if (a && a.faceId) pending[a.faceId] = 1; });
+      // Someone standing at Haven's gate as a visitor does not also send word
+      // to join (the mirror of the gate's own check, w14 36d01ce8a0).
+      (((this.state && this.state.village) || {}).visitors || []).forEach(function (vz) { if (vz && vz.faceId) pending[vz.faceId] = 1; });
       var drawn = {};
       try { this.migrantDrawn().forEach(function (d) { drawn[d.id] = 1; }); } catch (e) { console.warn('[membership] apply drawn', e && e.message); }
       var best = null;

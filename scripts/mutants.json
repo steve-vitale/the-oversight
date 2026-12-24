@@ -23883,6 +23883,32 @@
      "cmd": "scripts/godpath/test-join-pushes.js"
     }
    ]
+  },
+  {
+   "id": "join-visitor-asks",
+   "area": "conversation",
+   "why": "Someone standing at Haven's gate as a visitor does not also send word to join (the mirror of the gate's check; the lead's joining e). test-join-pushes must see the visitor picked.",
+   "file": "src/js/membership.js",
+   "find": "forEach(function (vz) { if (vz && vz.faceId) pending[vz.faceId] = 1; });",
+   "replace": "forEach(function (vz) { if (false) pending[vz.faceId] = 1; });",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "join-ties-per-head",
+   "area": "conversation",
+   "why": "A neighbour's own people at Haven count once per village, however many (the lead's joining e). test-join-pushes must see three ties push as more than one.",
+   "file": "src/data/migration.json",
+   "find": "\"tieMax\": 1,",
+   "replace": "\"tieMax\": 3,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
   }
  ]
 }

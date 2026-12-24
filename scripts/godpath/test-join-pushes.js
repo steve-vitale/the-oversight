@@ -6,9 +6,12 @@
 //    under one day's food a head push at the shortage rate (half famine);
 //    a day's food a head or more does not, and famine pushes as famine,
 //    never both. The applicant says it in their own words.
+// e. Their own people at Haven count once per village, however many; and
+//    someone standing at Haven's gate as a visitor does not also send word.
 // Failing controls (in the same game, each undone after): the same village
-// with a day's food a head gives no shortage push; in famine, no shortage.
-// Mutants: join-shortage-silent (scripts/mutants.json).
+// with a day's food a head gives no shortage push; in famine, no shortage;
+// the same applicant off the gate is picked.
+// Mutants: join-shortage-silent, join-visitor-asks, join-ties-per-head (scripts/mutants.json).
 // Usage: node scripts/godpath/test-join-pushes.js [seed]
 'use strict';
 const K = require('./lib');
@@ -53,6 +56,31 @@ const K = require('./lib');
   T.ok('a shortage applicant says it in their own words, naming home', app && /stores at /.test(app.reason) && app.reason.indexOf(ov.name) >= 0 && !/Word of Haven/.test(app.reason), app && app.reason);
   ov.pantryKcal = pop * 8000;
   a.leaveResolve = 0;
+
+  // e. ties once per village; a visitor does not also ask
+  T.ok('ties are counted once per village (migration.json apply.tieMax = ' + A.tieMax + ')', A.tieMax === 1);
+  const one = G.applicantMotives(ov, a, Object.assign(ctxOf(ov), { ties: 1 })).ties;
+  const three = G.applicantMotives(ov, a, Object.assign(ctxOf(ov), { ties: 3 })).ties;
+  T.ok('three of their own at Haven push as one', one > 0 && Math.abs(three - one) < 1e-12, JSON.stringify({ one, three }));
+  // a real pick: famine at home and a drawn village, so 'a' goes past the line
+  ov.famine = true; ov.pantryKcal = 0;
+  const drawnOrig = G.migrantDrawn;
+  G.migrantDrawn = () => [{ id: ov.id }];
+  for (const o of ovs) for (const q of (o.roster || [])) if (q) q.leaveResolve = 0;
+  a.leaveResolve = 5;
+  const v = G.state.village;
+  const visSave = v.visitors;
+  v.visitors = [];
+  const pick0 = G.applicantResolveTick({ peek: true });
+  a.leaveResolve = 5;
+  T.ok('control: off the gate, the one most set on going is picked', pick0 && pick0.face === a, pick0 && pick0.face && pick0.face.id);
+  v.visitors = [{ id: 'vis_t', type: 'curious', faceId: a.id, fromVillage: ov.id }];
+  const pick1 = G.applicantResolveTick({ peek: true });
+  T.ok('standing at the gate as a visitor, they do not also send word', !pick1 || pick1.face !== a, pick1 && pick1.face && pick1.face.id);
+  v.visitors = visSave;
+  G.migrantDrawn = drawnOrig;
+  ov.famine = false;
+  for (const o of ovs) for (const q of (o.roster || [])) if (q) q.leaveResolve = 0;
 
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
