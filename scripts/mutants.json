@@ -19743,6 +19743,45 @@
    ]
   },
   {
+   "id": "gift-never-lies-still",
+   "area": "abilities",
+   "why": "a starving player keeps paying for a gift that finds no food",
+   "file": "src/js/villager-magic.js",
+   "find": "        s.giftRest = still;",
+   "replace": "        s.giftRest = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-lies-still-but-works",
+   "area": "abilities",
+   "why": "a gift the starving player does not feed goes on working for nothing",
+   "file": "src/js/engine/modifiers.js",
+   "find": "      if (scholar.giftRest && byId[id]",
+   "replace": "      if (false && byId[id]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-never-settled-at-dawn",
+   "area": "abilities",
+   "why": "the day ends and nobody asks whether the player can feed their gift",
+   "file": "src/js/game.js",
+   "find": "      if (this.settleGifts) this.settleGifts();",
+   "replace": "      ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
    "id": "magic-never-rests",
    "area": "abilities",
    "why": "a hungry villager keeps paying for a gift that brings no food",

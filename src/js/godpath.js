@@ -2590,7 +2590,7 @@
       try {
         const f = this.tbfight;
         // RALLY AURA: whoever holds it, player or villager (parity).
-        for (const h of (f ? sideHolders(this, f, 'rally_aura', null) : [])) {
+        for (const h of (f ? sideHolders(this, f, 'rally_aura', null).filter(h => this.giftOn('rally_aura', h.isP ? null : h.f.villagerId)) : [])) {
           const L = h.isP ? this.abilityLevel('rally_aura') : 1;
           const rad = L >= 3 ? 5 : 3;
           const rounds = L >= 2 ? 3 : 2;

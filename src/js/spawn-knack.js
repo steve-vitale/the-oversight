@@ -192,7 +192,7 @@
     // (2026-12-23, a fresh player picked Night Eyes and never saw it work.
     // Steve: growth is felt, not named.) Every line is a read of what is
     // really there, or says how the thing itself feels; no names, no numbers.
-    seesDark() { return !!(this.hasAbility && this.hasAbility('night_eyes')); },
+    seesDark() { return !!(this.giftOn && this.giftOn('night_eyes')); },
     greenWarns(pid) {
       if (!this.hasAbility('green_whisper')) return false;
       return ((this.data.plants || []).find(p => p.id === pid) || {}).edibility === 'avoid';
@@ -222,7 +222,7 @@
     giftSense() {
       try {
         if (!this.map || (this.isSafeTile && this.isSafeTile(this.map.px, this.map.py))) return '';
-        const has = id => this.hasAbility(id);
+        const has = id => this.giftOn(id);
         const dark = (this.dayPart || 0) >= 2;
         const beasts = (this.worldMonsters ? this.worldMonsters() : []).filter(Boolean);
         const beast = () => this._giftNear(1, (t, x, y) => beasts.some(m => m.tx === x && m.ty === y));
@@ -253,7 +253,7 @@
       try {
         const s = this.state.scholar || {};
         const g = (s.abilities || []).find(a => a && a.latent);
-        if (!g) return null;
+        if (!g || !this.giftOn(g.id)) return null;
         const n = s.day - (s.knackDay || 1);
         if (n < 0 || n > 1) return null;
         const hurt = (s.health == null ? 100 : s.health) < (this.maxHealth ? this.maxHealth() : 100);

@@ -2260,7 +2260,7 @@
       var nm = 'Someone';
       try { nm = this.displayName(vid); } catch (e) { nm = 'Someone'; }
       var taken = dmg;
-      if (beside && this.hasAbility && this.hasAbility('leech')) {
+      if (beside && this.giftOn && this.giftOn('leech')) {
         var half = Math.ceil(dmg / 2);
         taken = dmg - half;
         this.state.scholar.health = Math.max(1, this.state.scholar.health - half);

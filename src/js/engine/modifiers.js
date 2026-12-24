@@ -98,6 +98,8 @@
       // EVOLUTION: evolved forms keep their root's modifiers (look up by
       // evolvedFrom), scaled at the entry's level (3, the capstone).
       const a = byId[id] || (entry && entry.evolvedFrom ? byId[entry.evolvedFrom] : null);
+      // A gift lying still on a hungry day does nothing (villager-magic.js settleGifts).
+      if (scholar.giftRest && byId[id] && global.Scattering.modifiers.giftRests && global.Scattering.modifiers.giftRests(byId[id])) return;
       if (a && a.modifiers) {
         const lvl = levelOf(entry);
         for (const m of a.modifiers) {

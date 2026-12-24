@@ -7,7 +7,9 @@
 //   - magicDid(who, target, data) -> puts on record that a villager's cards changed something
 //   - magicFight(who, {foes, allies, first}) -> {strike, taken}: what their pairings do to a blow given and a blow taken; magicFights(who) says whether any do; magicFightTold puts it on record
 //   - magicPrice(who) -> kcal a day that person's magic eats (abilities.json metabolic.daily, every held ability, one rule)
-//   - magicResting(who) -> true on a day a villager lets a gift lie because there is too little food: it costs nothing and does nothing (a gift that brings food in is kept up)
+//   - magicResting(who) -> true on a day someone lets a gift lie because there is too little food: it costs nothing and does nothing (a gift that brings food in is kept up)
+//   - settleGifts() -> after the dawn meal: whether the player's own body is starving and their gifts lie still until the next dawn, and the line that says so
+//   - giftOn(id, who) -> they hold it and it is awake today (for gifts whose work is always on; a power pressed by choice asks hasAbility)
 //   - magicWork(who, role) -> {mult, gift}: what magic does to a day of gathering, hunting or fishing
 //   - magicWorkDone(who, role, kcal, magic) -> what it added, on record and now and then felt
 //   - magicLean(who, role) -> how far a gift tips someone toward a kind of food work
@@ -19,12 +21,13 @@
 //   - magicHearth() -> {vid, mult}: the best fire-tender at Haven, and the part of the wood the hearth then burns
 // consumes:
 //   - Game.data.abilities, Game.data.synergies, Game.data.plants
+//   - scholar.giftRest (written by settleGifts, read by metabolicDaily and engine/modifiers.js)
 //   - state.village.npcAbilities, npcSynergies, npcReserve, npcRest, water, away, party, roster, state.weather
 //   - _buildOwned, metabolicDaily, tallyCause, villagerAbilityEffect, skillFelt, cisternRoomL, havenFoodNeed, villageFoodTier, villagerBodyCanCast, vpOf
 // rules:
 //   - one_reader: every use asks magicTarget; no ability is named in this file (code: magicTarget)
 //   - fuel_is_real: a villager eats for their magic every day, as the player does (code: magicPrice, magicBody)
-//   - hungry_people_rest_a_gift: with under a day's food at Haven, or their own body starving, a villager's paid gifts that bring no food are off for the day, price and effect together (code: magicResting, held)
+//   - hungry_people_rest_a_gift: with under a day's food at Haven, or their own body starving, a villager's paid gifts that bring no food are off for the day, price and effect together; the player's by their own body alone (code: magicResting, held, settleGifts, giftOn, engine/modifiers.js giftRests)
 //   - no_dice: a chance on a card adds up in the cause tally (code: magicWork)
 //   - only_where_it_is: someone away from Haven changes nothing at Haven (code: atHome)
 (function () {
@@ -53,17 +56,20 @@
   function held(g, vid) {
     const v = (g.state && g.state.village) || {}, C = cards(g);
     if (isPlayer(g, vid)) {
-      const own = g._buildOwned ? g._buildOwned('player') : [];
-      return own.map(id => C[id]).concat((((g.state || {}).scholar || {}).activeSynergies || []).map(id => C['syn:' + id])).filter(Boolean);
+      const own = g._buildOwned ? g._buildOwned('player') : [], still = g.magicResting('player');
+      return own.map(id => C[id]).filter(c => c && !(still && rests(c))).concat((((g.state || {}).scholar || {}).activeSynergies || []).map(id => C['syn:' + id])).filter(Boolean);
     }
     const rest = g.magicResting(vid);
-    return ((v.npcAbilities || {})[vid] || []).map(id => C[id]).filter(c => c && !(rest && priceOf(c) > 0 && !feeds(c)))
+    return ((v.npcAbilities || {})[vid] || []).map(id => C[id]).filter(c => c && !(rest && rests(c)))
       .concat(((v.npcSynergies || {})[vid] || []).map(id => C['syn:' + id])).filter(Boolean);
   }
   const priceOf = c => Number((c.metabolic || {}).daily) || 0;
   // A gift that brings food or water in earns its price on a thin day too.
   const FEEDS = ['forage.yield', 'forage.gift_chance', 'luck.global', 'hunt.find_chance', 'hunt.success', 'fishing.yield', 'body.sun_kcal', 'body.cold_need', 'water.rain_catch', 'water.purify'];
   const feeds = c => (c.modifiers || []).some(m => m && !m.condition && FEEDS.indexOf(m.target) >= 0);
+  // A gift that lies still on a hungry day: it has a price and finds no food.
+  const rests = c => !!c && c.lane !== 'skill' && priceOf(c) > 0 && !feeds(c);
+  if (S.modifiers) S.modifiers.giftRests = rests;
   const modsOn = (card, target) => (card.modifiers || []).filter(m => m && m.target === target && !m.condition);
   function atHome(g) {
     const v = (g.state && g.state.village) || {};
@@ -129,7 +135,7 @@
     // day per person, so a gift is not on at noon and unpaid at supper.
     magicResting(who) {
       try {
-        if (isPlayer(this, who)) return false;
+        if (isPlayer(this, who)) return !!(this.state.scholar || {}).giftRest;
         const v = this.state.village || {}, day = (this.state.scholar || {}).day || 0;
         const R = v.npcRest && v.npcRest.day === day ? v.npcRest : (v.npcRest = { day, who: {} });
         if (R.who[who] === undefined) {
@@ -138,6 +144,28 @@
         }
         return R.who[who] === 1;
       } catch (e) { warn('magicResting', e); return false; }
+    },
+    // The player's side of the same rule (parity, the lead's yes 2026-12-23).
+    // Settled at dawn once the meal is eaten or missed, and it holds until the
+    // next dawn, so a gift never works on a day it is not paid for. Starving
+    // is the body's own line, the one that says "eat first" (foodPower.js).
+    settleGifts() {
+      try {
+        const s = this.state.scholar, C = cards(this);
+        const still = (s.kcal || 0) < 500 && (s.abilities || []).concat(s.backgroundAbilities || []).some(e => rests(C[(e && e.id) || e]));
+        if (still === !!s.giftRest) return still;
+        s.giftRest = still;
+        if (this.settleBodyCaps) this.settleBodyCaps();
+        if (still || s.kcal >= 500) this.say(still ? 'You reach for the strange part of yourself and it does not reach back. There is nothing in you to feed it. It lies still, and takes nothing.'
+          : 'Food in you, and the strange part of you turns over and wakes. It is hungry too. It goes back to work.');
+        return still;
+      } catch (e) { warn('settleGifts', e); return false; }
+    },
+    giftOn(id, who) {
+      const me = !who || isPlayer(this, who);
+      const e = me ? S.hasAbility(this.state.scholar, id) : this.npcHasAbility(who, id) ? id : null;
+      if (!e) return false;
+      return !(rests(cards(this)[e.id || e]) && this.magicResting(me ? 'player' : who));
     },
     // ---------- food work and water ----------
     magicWork(who, role) {
@@ -209,7 +237,7 @@
           this.skillFelt('magic_sun', `${nameOf(this, who)} sat out in the sun through the meal and never came in for the bowl. "I've eaten," they say.`);
         }
         n += this.magicPrice(who);
-        if (this.magicResting(who) && ((v.npcAbilities || {})[who] || []).some(id => { const c = cards(this)[id]; return c && priceOf(c) > 0 && !feeds(c); })) this.skillFelt('magic_rest', `${nameOf(this, who)} has gone quiet and ordinary since the bins ran down. "It eats too," they say. "It can wait until we have."`);
+        if (this.magicResting(who) && ((v.npcAbilities || {})[who] || []).some(id => rests(cards(this)[id]))) this.skillFelt('magic_rest', `${nameOf(this, who)} has gone quiet and ordinary since the bins ran down. "It eats too," they say. "It can wait until we have."`);
         // THE BANK (food.bank_mult, food.eat_target_mult, as the player's
         // bankMult): with the stores full they eat ahead; with the stores
         // thin they live on it and leave the bins to the others.

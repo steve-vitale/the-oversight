@@ -13030,7 +13030,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // ability, so losing hive_mind (pact takes it) closes the sight
     // automatically — no stale flag to forget.
     hiveSight() {
-      try { return !!(this.hasAbility && this.hasAbility('hive_mind')); } catch (e) { return false; }
+      try { return !!(this.giftOn && this.giftOn('hive_mind')); } catch (e) { return false; }
     },
     // VILLAGER MAPS (Steve 2026-10-06): everyone has been somewhere.
     // Villagers' visited tiles seed their life experience — haven plus a
@@ -16124,7 +16124,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // fire to boil water." two feet from a flame. cookInTent already cooks
       // on the interior fire; boiling works on it too.
       const fireHere = this.nearFire() || (typeof this.tentFireLit === 'function' && this.tentFireLit());
-      if (!fireHere && !this.hasAbility('beard_moss')) { this.say('Need a fire to boil water.'); return null; }
+      if (!fireHere && !this.giftOn('beard_moss')) { this.say('Need a fire to boil water.'); return null; }
       s.water = s.water || [];
       // Count the boilable liters first: the fire has to survive the whole
       // boil for any of them to count.
@@ -16169,7 +16169,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // HONEST FAILURE (survivalist loop 2026-10-09): a fire that died under
       // the pot never boiled anything — say so, don't print the success copy.
       // The work happened (kcal + ticks already spent); the water is still risky.
-      const mossBoil = n > 0 && !fireHere && this.hasAbility('beard_moss');
+      const mossBoil = n > 0 && !fireHere && this.giftOn('beard_moss');
       if (fireDied) {
         this.say(`The fire died under the pot — the water never came to a boil. Still risky. Feed the fire and try again. (-${boilCost} kcal, ${this.pluralize(boilTicks, 'tick')} of wasted tending.)`);
       } else {
@@ -16436,7 +16436,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const fuel = this.fireFuel();
       if (!fuel) { this.say('You need fuel — gather fallen branches, or cut a log.'); return null; }
       const fc = s.firecraft = s.firecraft || { attempts: 0, successes: 0 };
-      const moss = this.hasAbility('beard_moss');
+      const moss = this.giftOn('beard_moss');
       const known = this.fireKnown();
       // TOOLS (Steve 2026-10-05): ordinary tools must have actual uses.
       // A lighter is fire on demand; tinder catches without the friction
@@ -17585,7 +17585,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Abilities
       const has = (id) => this.hasAbility(id);
       if (has('pack_rat')) cap += 5;
-      if (has('hoarder')) cap += 10;
+      if (this.giftOn('hoarder')) cap += 10;
       // Items: backpacks, etc. (equipped or in inventory)
       for (const item of (s.inventory || [])) {
         const def = this.data.items.find(i => i.id === (item.itemId || item.id));
@@ -18376,7 +18376,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // knowledge.json (L2 0.2, L3 0.35) through hunt.night_bonus; the
         // Still Hunt technique adds its own.
         nightHuntBonus = this.modTarget('hunt.night_bonus', 0);
-        if (this.hasAbility('night_eyes')) nightHuntBonus += 0.1;
+        if (this.giftOn('night_eyes')) nightHuntBonus += 0.1;
       }
       const chance = Math.min(0.95, (base + (isHunter ? 0.2 : 0) + wbonus + trackBonus + relicHunt + nightHuntBonus) * luck);
       this.noteToolUse(); // RELIC BOND: the spear, the snare, the knife.
@@ -26935,7 +26935,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         : ` A lit fire is a beacon — light through canvas, smoke on the wind. Sealed and dark, you're just a smell in the night.`;
       let dodgeLine = '';
       try {
-        if (this.hasAbility && this.hasAbility('night_eyes')) dodgeLine = ' Your night eyes read the dark — sometimes you slip away first.';
+        if (this.giftOn && this.giftOn('night_eyes')) dodgeLine = ' Your night eyes read the dark — sometimes you slip away first.';
         else if (this.skillKnown && this.skillKnown('nocturnal_patterns', 2)) dodgeLine = ' You read the night\u2019s patterns — sometimes you slip away first.';
       } catch (e) {}
       this.say(`🌙 ${castLine}${tentLine}${dodgeLine} Haven's walls end every argument.`);
@@ -27013,7 +27013,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       if (this.wanderer && this.map.px === this.wanderer.x && this.map.py === this.wanderer.y) {
         // eyes_in_back: you see behind you. Ambushes never surprise — always a warning first.
-        if (this.hasAbility('eyes_in_back') && !this.wanderer.warned) {
+        if (this.giftOn('eyes_in_back') && !this.wanderer.warned) {
           this.wanderer.warned = true;
           this.say('Your back-eyes catch it first — something big, pacing the treeline. It knows you see it. (no ambush)');
           return;
@@ -27211,7 +27211,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { mname = this.monsterDisplayName(monsterId) || mname; } catch (e) {}
       // eyes_in_back: ambushes never surprise — you catch it at the flap, and
       // it doesn't get inside. A regular fight, on your feet.
-      if (this.hasAbility('eyes_in_back')) {
+      if (this.giftOn('eyes_in_back')) {
         s.insideTent = null;
         s.tentSmoke = 0;
         this.pendingEncounter = true;
@@ -32694,6 +32694,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       for (const entry of all) {
         const aid = (entry && entry.id) || entry;
         const ab = this.data.abilities.find(a => a.id === aid);
+        if (this.state.scholar.giftRest && this.giftOn && !this.giftOn(aid)) continue; // it lies still (villager-magic.js)
         if (ab && ab.metabolic && ab.metabolic.daily) total += ab.metabolic.daily;
       }
       return total;
@@ -35045,7 +35046,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // feasts are rituals — they arm the surge without devotion (x1.3, x1.5
       // at L2). Devotion still wins when it's higher.
       try {
-        if (this.hasAbility && this.hasAbility('harvest_table')) {
+        if (this.giftOn && this.giftOn('harvest_table')) {
           const _ht = (this.abilityLevel('harvest_table') >= 2) ? 1.5 : 1.3;
           if ((surgeSpent || 0) < _ht) surgeSpent = _ht;
         }
@@ -35071,7 +35072,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         } else {
           try { this.remember(vid, 'feast', `${hostName} hosted a feast — real food, firelight, laughing.`); } catch (e) {}
           try { if (this.recordLifeseedEvent) this.recordLifeseedEvent(vid, 'feast_shared'); } catch (e) {}
-          try { this.bumpTrust(vid, 2 + qualityGated + ((this.hasAbility && this.hasAbility('harvest_table')) ? (this.abilityLevel('harvest_table') >= 3 ? 2 : 1) : 0), 'feast'); } catch (e) {}
+          try { this.bumpTrust(vid, 2 + qualityGated + ((this.giftOn && this.giftOn('harvest_table')) ? (this.abilityLevel('harvest_table') >= 3 ? 2 : 1) : 0), 'feast'); } catch (e) {}
         }
         try { const n = this.npcNeeds(vid);
           if (!vidReactor) this.recordHarvestDraw(this.captureIntakeEater(vid),drawn,'feast',
@@ -36835,6 +36836,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // moved their pantry; ten people lived on nothing.
       try { this.tickJoinedVillage(); } catch (e) {}
       this.villageMeal();
+      if (this.settleGifts) this.settleGifts(); // starving: what was given lies still (villager-magic.js)
       // track "home" for the homecoming beat: sleeping at haven resets the away clock.
       try { if (this.playerAtHaven()) scholar.lastHavenDay = scholar.day || 1; } catch (e) {}
       // HEALER ROUNDS (structural-combat 2026-10-10): the healer treats the
@@ -40977,7 +40979,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // engine fired a permanent x2 below 30% HP with no enemy check and no
       // dodge. Surrounded = 3+ living enemies standing. (The +50% dodge
       // lands in tbDamage's dodge block under the same condition.)
-      if (this.hasAbility('cornered_rat') && this.tbSurroundedBy(3)) {
+      if (this.giftOn('cornered_rat') && this.tbSurroundedBy(3)) {
         d *= 2;
         this.say('CORNERED RAT: surrounded — desperation is a weapon. (+100% damage, +50% dodge)');
       }
@@ -42509,7 +42511,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // CORNERED RAT (card-honest 2026-10-11, brawler playtest): +50% dodge
         // while surrounded — the card's second half. Same trigger as the
         // strike bonus in tbPlayerStrike: one condition, both halves.
-        try { if (this.hasAbility && this.hasAbility('cornered_rat') && this.tbSurroundedBy && this.tbSurroundedBy(3)) dodgeCh += 0.5; } catch (e) {}
+        try { if (this.giftOn && this.giftOn('cornered_rat') && this.tbSurroundedBy && this.tbSurroundedBy(3)) dodgeCh += 0.5; } catch (e) {}
         // NOWHERE MAN (build-around 2026-10-14): +5% dodge per tile moved unhit.
         // CARTOGRAPHER'S EYE (build-around 2026-10-14): terrain knowledge → dodge.
         try {

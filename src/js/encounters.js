@@ -2378,7 +2378,7 @@
         // KNOWLEDGE (2026-11-14): data-driven (knowledge.json night_hunt ->
         // hunt.night_bonus), same numbers as the old hard-coded ladder.
         nightHuntBonus = this.modTarget ? this.modTarget('hunt.night_bonus', 0) : 0;
-        if (this.hasAbility && this.hasAbility('night_eyes')) nightHuntBonus += 0.1;
+        if (this.giftOn && this.giftOn('night_eyes')) nightHuntBonus += 0.1;
       }
     } catch (e) {}
     var luck = 1;

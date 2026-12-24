@@ -653,7 +653,7 @@
       // Observant/social intelligence notices betrayal cues.
       // Check abilities and cognitive style.
       try {
-        if (this.hasAbility('night_eyes') || this.hasAbility('eyes_in_back')) return true;
+        if (this.giftOn('night_eyes') || this.giftOn('eyes_in_back')) return true;
       } catch (e) {}
       return false;
     },
@@ -1449,7 +1449,7 @@
       let sight = 0;
       try {
         sight = this.modTarget('monster.detect_chance', 0) + this.modTarget('combat.ambush_avoid', 0);
-        if (night) sight += (this.hasAbility && this.hasAbility('night_eyes') ? 0.3 : 0) + this.modTarget('monster.night_detect', 0);
+        if (night) sight += (this.giftOn && this.giftOn('night_eyes') ? 0.3 : 0) + this.modTarget('monster.night_detect', 0);
       } catch (e) { console.warn('[party] coming sight', e); }
       const STEALTH = { ambush: 0.35, pack: 0.3, swarm: 0.25, snake: 0.25, territorial: 0.15, curious: 0.15, drifter: 0.1 };
       const st = STEALTH[String(best.mdef.behavior || '')];
