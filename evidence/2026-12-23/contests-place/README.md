@@ -82,7 +82,7 @@ a killed one still does (`test-contest-place.js`, routed, calmed and won).
 - `test-contest-place.js`: 41 passed. Four new mutants killed.
 - Ordinary fights: `fight-label-browser.js` now also plays 25 monsters (the first
   five of each wave) up to 12 turns each at both heights: 230 to 270 turns drawn a
-  run, none past the screen, no choice cut. Four runs, 44 of 44 each. Earlier runs
+  run, none past the screen, no choice cut. Three runs, 44 of 44 each. Earlier runs
   of the new section failed now and then: the bearer fell during a screenshot and
   woke at Haven, where fights are the grid's. The probe now starts each fight on
   the road.
