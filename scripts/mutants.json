@@ -6423,8 +6423,8 @@
    "id": "titan-lurer-always-lives",
    "why": "the lurer survives whatever their speed",
    "file": "src/js/roads.js",
-   "find": "      if (_lSpeed <= _tSpeed) {",
-   "replace": "      if (false) {"
+   "find": "if (_lSpeed <= _tSpeed && !this.standsAgain(lurer, {",
+   "replace": "if (false && !this.standsAgain(lurer, {"
   },
   {
    "area": "combat",
@@ -13926,8 +13926,8 @@
    "area": "combat",
    "why": "a bleed that finishes a villager names whoever applied it",
    "file": "src/js/statusEffects.js",
-   "find": "cause: 'combat', killerId: byPerson, witnesses:",
-   "replace": "cause: 'combat', killerId: null, witnesses:",
+   "find": "self.tbPersonFalls(target, { byPerson: byPerson })",
+   "replace": "self.tbPersonFalls(target, { byPerson: null })",
    "checks": [
     {
      "cmd": "scripts/godpath/test-kill-xp.js"
@@ -16649,8 +16649,8 @@
    "area": "combat",
    "why": "a fighter already hurt who meets a defender lives through a strike as if hale",
    "file": "src/js/raidSources.js",
-   "find": "        if (met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40)) dead.push(id); else wounded.push(id);",
-   "replace": "        if (met[i] >= 2) dead.push(id); else wounded.push(id);",
+   "find": "const falls = met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40);",
+   "replace": "const falls = met[i] >= 2;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-world-causes.js"
@@ -22551,8 +22551,8 @@
    "area": "combat",
    "why": "Someone caught alone by a stranger dies whatever they hold; scripts/godpath/test-beam-death.js must see it.",
    "file": "src/js/alienPlayers.js",
-   "find": "          if (kept) { ap.lastVillagerKillDay = day; return true; }",
-   "replace": "          kept = null;",
+   "find": "if (this.standsAgain(victim, {",
+   "replace": "if (false && this.standsAgain(victim, {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-beam-death.js"
@@ -22623,7 +22623,7 @@
    "id": "ember-answers-hunger",
    "why": "Ember Heart answers a wound nobody struck",
    "file": "src/js/game.js",
-   "find": "return !!(settlement || damageContext?.killerId || damageContext?.monsterId || cause === 'monster');",
+   "find": "return !!(settlement || damageContext?.killerId || damageContext?.monsterId || cause === 'monster' || cause === 'hunting');",
    "replace": "return true;",
    "mustKill": "the card: \"when a blow would kill you and you have 600 kcal banked, the furnace eats it instead\""
   },
@@ -22766,6 +22766,32 @@
    "find": "      this.creditDeed?.(vid,'gardening');",
    "replace": "      if(npc)this.creditDeed?.(vid,'gardening');",
    "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "id": "ember-hunt-unanswered",
+   "area": "abilities",
+   "why": "an animal a villager was hunting kills a holder with food",
+   "file": "src/js/game.js",
+   "find": "cause === 'monster' || cause === 'hunting');",
+   "replace": "cause === 'monster');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ]
+  },
+  {
+   "id": "ember-bite-unanswered",
+   "area": "abilities",
+   "why": "an animal the bearer was hunting kills a holder with food",
+   "file": "src/js/encounters.js",
+   "find": "this.maybeCheatDeath(undefined, { blow: true })",
+   "replace": "this.maybeCheatDeath()",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ]
   }
  ]
 }

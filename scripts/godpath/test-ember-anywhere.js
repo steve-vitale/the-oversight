@@ -37,6 +37,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   // ---- villagers, every off-board killer ----
   const routes = {
     'a monster out in the world': () => { v.health[id] = 5; G.hurtVillager(id, 60, 'monster'); },
+    'an animal they were hunting': () => { v.health[id] = 5; G.hurtVillager(id, 60, 'hunting'); },
     'a raider at the gate': () => { v.health[id] = 5; G.hurtVillager(id, 60, 'raid-defense', null, { killerId: 'raider_1' }); },
     'a stranger met alone': () => { G.apState().lastVillagerKillDay = -999; swap({ apPlaygroundPrey: () => id }, () => G.apPlaygroundKill('vex_marlowe', 'villager')); },
     'an ambush by neighbours': () => { v.health[id] = 5; G.simNpcAmbush({ target: id, leader: others[0], accomplices: others.slice(1, 3), active: true }); },
@@ -111,6 +112,11 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   }
   fresh([]); ember(1); s.health = 0;
   T.ok('the bearer: a death nobody struck (their own trap) is not answered', G.maybeCheatDeath() === false && s.kcal === 2400);
+  const bitten = kcal => { s.health = 0; s.kcal = kcal; let died = null; swap({ playerDeath: c => { died = c; } }, () => G.encScholarDeathGate('the opossum')); return died; };
+  fresh([]);
+  T.ok('control: an animal they were hunting kills the bearer who holds nothing', bitten(2400) === 'the opossum');
+  fresh([]); ember(1);
+  T.ok('an animal they were hunting is answered', bitten(2400) === null && s.health > 0 && s.kcal === 1800);
   fresh([]); ember(1); K.fight(G, 'hushwolf', { party: true });
   bearer(2400); const again = bearer(2400);
   T.ok('inside a live fight it is still once', again === 'monster' && s.kcal === 2400);
