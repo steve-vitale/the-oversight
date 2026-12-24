@@ -103,3 +103,48 @@ building.
 
 Presses change nothing; it is a mock of the screen. The save had no tools or
 recipes, so Tools and Make show their empty words.
+
+## Built (w10, 2026-12-23) [needs-eyes]
+
+Steve: "Address all gaps identified." Built from this mock-up on
+agent/w10-pack-talk. Form choices are agent decisions (docs/OPEN-QUESTIONS.md,
+"w10 pack" and "w10 talk"), not Steve's words.
+
+- **Pack** (`src/js/playloop-pack.js`): the ••• menu's Pack opens it in the
+  play loop's look. The lines and verbs are as above, every verb behind the
+  classic gate and run through the classic pack's own feedback and save
+  (`Scattering.ui.packActionFeedback`), so time spent, the overnight report
+  and save notes read as before, in full, in the line pressed. Worn (Take
+  off, Channel) is in the pack. Crafting shows the classic percent plus words.
+  The counter at Haven is the play loop's counter card; "The whole counter
+  (classic pack)" keeps the classic counter's batch work one tap away.
+- **Talk** (`src/js/playloop-haven.js`, `havenLife.js` havenTalkState.said):
+  their name opens their card with Back to talking; What was said shows the
+  whole talk in its own scroll.
+- **Blind study 1, VERDICTS C**: Back to the day now shows while a classic card
+  or talk holds the classic view, and closes it as its ✕ would (C1);
+  closing a talk clears the Actions panel (C2).
+
+Not carried over, for the lead to rule on before anything is dropped:
+- the classic talk's one-line-at-a-time stepping with the "..." beat (the
+  card shows the latest line; the rest is in What was said);
+- a one-to-one talk away from Haven: still the classic talk from Classic view
+  (the place screens have no "People here" line yet).
+
+### Proof (real touch, real saves)
+
+- `tools/pack-proof.js`, saves 63302 day 66, 64404 day 45 and 88: 102/102 at
+  390x736 and 390x844. Each line opens alone, its last control is reached by
+  touch, it closes; Eat two by the stepper, Give one to the pantry, Leave a
+  thing, Take off and Wear, each with its words in full; then reload and
+  Continue: every press kept; Back to the day.
+- `tools/talk-proof.js`, saves day 45 and 88: 18/18 at both sizes.
+- `tools/classic-faults.js`, save day 45: 9/9 at both sizes. Failing control
+  on the base (lead/next 978d5ecbee): after ✕ the Actions panel stayed open
+  over the room (35 buttons), and the map under it could not be reached.
+- Node: `scripts/godpath/test-pack-talk.js` (39 checks, with controls); eight
+  mutants (pack-*, talk-no-history, closechat-leaves-panel,
+  pill-keeps-classic-card, menu-pack-classic), all killed.
+
+Shots: `shots/built/` (pack, talk, faults; `control-*` is the base).
+Reports: `reports/`.
