@@ -92,3 +92,91 @@ two), then a count, with the verb in the plural ("9 people left Haven for
 the wild, alone.", "Mei, Raj and 1 other were sent away from Haven."). One
 person reads exactly as before. roadmeat now passes 10/10 at 736 and 844.
 test-departures passes 14. Mutant departures-listed-one-by-one is killed.
+
+## Round 2 (lead's review, 2026-12-24)
+
+### 1. Departures grouped on "has a destination"
+
+The key was `r.dest ? 1 : 0`, so two people who went different ways could
+become one line. The key is now the printed line itself:
+`departureText(record with the name blanked)`. Whatever departureText
+prints (way, place, partner, cause) is in the key. Note: `dest` is only ever
+a boolean ("to another village"); no departure stores a place name, so
+"different destinations" here means different printed ways. Test
+(test-departures, 16 pass): Ana went to another village, Bo went alone:
+two lines. Mutant departures-group-ignores-destination is killed.
+
+### 2. The list, site by site
+
+Gate: `Game.tableKnown()` (table.js, new) = tableAnnounced or tableDone or
+tableActive(). Before that a neutral line; after it the original, unchanged.
+Nothing cut.
+
+| Site | Before the Table is set? | Done |
+|---|---|---|
+| table.js:293 tribute, plus the charter, embassy, seat and mercy lines in the same capstone block | Yes. Deliveries need only their own readiness, and the embassy's "the table is set" was false then too | gated |
+| hierarchy.js:3024 charter voice | Yes, the charter road comes before the seat | gated ("Haven needs a deed") |
+| hierarchy.js:3525/3556/3568 global beat | Yes, fires on planetary viewership | gated |
+| progression.js:834 | Yes, seat none with the pellet online means never set | gated |
+| relay-dialogue.js:352 | Yes, relay commune mid-game | gated ({atTable} / {AT_TABLE_ECHO} tokens) |
+| villager-brain.js:1341 | Yes, a veteran waiting on a companion | gated |
+| nomad-drive.js:642 | Yes, canLeave needs global rank and known kin, not the Table | gated |
+| network-campaign.js:94 | No. networkSummon runs only from overtimeTick, and overtimeActive needs tableAnnounced | left as is |
+| rivals.js:534 | Yes | w15 made it on agent/w15-rivals (its own commit, test, control and mutant): "<village> has been raised above every village they know. Nobody at Haven can say yet what that means." |
+
+Achievements: the Table category, its rows and es-clean-table are not
+listed, and not counted in the summary, until a Table achievement is
+unlocked (saved from a past run) or tableKnown() in this run
+(metaTableSeen). No count or gap stands in for it.
+
+build-notes and the app.js start/About screens: unchanged, as asked.
+
+Proof: test-table-unnamed (12): mercy and seat lines, charter voice,
+relay, the nomad leave warning, achievements, each before and after.
+Mutants killed: capstone-mercy-names-table-early,
+charter-voice-names-table-early, relay-at-table-early,
+leave-haven-names-table-early, achievements-table-listed-early.
+Not covered by a green test: the progression.js:834 line, the global-beat
+lines, and the villager-brain line (test-holdspeak-a checks it, B6/B6b, but
+is not on the green list, so it carries no quick mutant).
+test-seatvoice-a (not green) stubs tableKnown true; its 6 "embassy closed"
+failures fail the same on the base without this change.
+
+### 3. The last bearer written three times
+
+Routes that wrote the one death:
+1. ledger playerDeath('starvation'): the true entry, with its cause.
+2. recordLegend({outcome:'village-lost'}): pushed a second entry, cause null.
+3. game.js expedition return (around :10113) read health <= 0 after the run
+   was over and called playerDeath('the expedition'): a third.
+
+Fix: playerDeath returns once the run is over; recordLegend merges its
+outcome into the last entry when that entry is the same person, the same
+day, with a cause and no outcome yet. Otherwise it pushes as before (a
+successor's ending is its own entry: control in test-last-bearer-once).
+Old saves with triples load as they are; nothing rewrites them.
+
+Readers of lineage length checked: the end screen "Bearers: N" and the
+chain (now one per person, and the chain keeps the cause); table.js bearers
+count; metaNoteLegend reads the last entry's outcome (now the merged one);
+es-one-life reads the length before the run; journeys/intuitions compare
+before and after. None needed a change beyond the fix.
+
+Proof: test-last-bearer-once (5). Browser night-fall-last now also checks
+one lineage entry with cause starvation and "Bearers: 1". With the ledger
+guard removed the scene fails: entries starvation and "the expedition", and
+"Bearers: 2". Mutants last-bearer-dies-twice and
+legend-pushes-dead-bearer-again are killed.
+
+### 4. The two app.js strings, in the browser
+
+Prepared states (a fan package in the pack; the river trader here today):
+the pack's button reads "Open it (about six hours, on camera)"; the classic
+Haven panel reads "spend about six hours trading" and "Trade (about six
+hours):". The play-loop trader card has its own "Trade a day-part"
+(playloop.js:923), which was not on the list; left as is.
+
+### Browser runs on the merged tip
+
+screen-truth-check, every scene: 106 passed, 0 failed at 390x844, and 106
+passed, 0 failed at 390x736. world-truth roadmeat: 10 passed, 0 failed.
