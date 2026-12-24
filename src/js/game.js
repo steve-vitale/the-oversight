@@ -9739,11 +9739,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const it = d && d.item;
         if (!it) continue;
         kinds.add(it.foodKind || '');
-        const cookedLike = !!(d.cooked || it.foodState === 'cooked');
-        if (it.diseaseRisk && !cookedLike) out.diseaseRisk = worse(out.diseaseRisk, it.diseaseRisk);
+        const cookedLike = this.fireCooked(it, d.cooked);
+        if (it.diseaseRisk && !cookedLike) {
+          out.diseaseRisk = worse(out.diseaseRisk, it.diseaseRisk);
+          // Disease the fire didn't reach: if the piece wanted cooking, the
+          // leftover still does, so a fire can clean it later.
+          if (it.needsCooking) out.needsCooking = true;
+        }
         if (it.poisonRisk) out.poisonRisk = worse(out.poisonRisk, it.poisonRisk);
-        const cookedSafe = cookedLike && (it.rawKcal || it.needsCooking);
-        if (it.safe === false && !cookedSafe) out.safe = false;
+        if (it.safe === false && !this.fireMadeSafe(it, d.cooked)) out.safe = false;
         if (it.plantId && String(it.plantId).startsWith('meat_')) {
           const mid = String(it.plantId).slice(5);
           const dz = ((this.data.cooking || {}).monsterDiseases || []).some(z => (z.monsters || []).includes(mid));
@@ -33108,7 +33112,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!item) continue;
         // Village-cooked for consequence purposes — same cooked flag the
         // villagers' exposure ledger uses (see trackMealExposure).
-        const cookedLike = !!(entry.cooked || item.foodState === 'cooked');
+        const cookedLike = this.fireCooked(item, entry.cooked);
         // MONSTER WEIRDNESS: cooking is not a cure — same roll as your own
         // fire, at the same cooked chance. No shellgut carve-out: the
         // villagers face it armored too (villagerFoodPoisoning rolls
@@ -33133,8 +33137,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // UNSAFE: the 20% you face on suspect food. Village-cooked
         // needsCooking staples are cooked-safe (your own fire clears safe
         // the same way) — only genuinely suspect food rolls.
-        const cookedSafe = cookedLike && (item.rawKcal || item.needsCooking);
-        if (item.safe === false && !cookedSafe && this.exposeBody('scholar', 'gut', 0.2)) {
+        if (item.safe === false && !this.fireMadeSafe(item, entry.cooked) && this.exposeBody('scholar', 'gut', 0.2)) {
           scholar.health = Math.max(0, (scholar.health || 100) - 5);
           this.say(`The communal ${item.name} was off. Your stomach knots. (-5 health)`);
         }
@@ -33202,6 +33205,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             cooked = true;
           }
         }
+        if (opts.cook) cooked = this.fireCooked(item, cooked, true);
         if (effectiveKcal <= 0) continue;
         // ROUNDING (meals-like-people 2026-10-08): the player's draw ceils
         // (proved behavior, keep). Villagers eat to their need and stop:
@@ -33258,20 +33262,35 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return out;
     },
 
+    // ONE FIRE (w13 2026-12-24, agent decision): did the fire cook this
+    // piece? The one reader for the village meal's draw (pantryDraw), the
+    // diners' exposure (trackMealExposure), the bearer's plate
+    // (playerMealConsequences) and what goes back in the bins
+    // (drawReturnRisk). Cooked: the draw cooked it, it was already cooked,
+    // or it is at the village fire and needs cooking (the pot cooks it, as
+    // your own fire would). Cooking kills raw-food disease; it makes the
+    // piece safe only if it was food that wanted cooking. Poison, monster
+    // meat and food that needs no cooking are not the fire's to fix.
+    fireCooked(item, drawCooked, atVillageFire) {
+      if (!item) return false;
+      return !!(drawCooked || item.foodState === 'cooked' || (atVillageFire && item.needsCooking));
+    },
+    fireMadeSafe(item, drawCooked) {
+      return this.fireCooked(item, drawCooked) && !!(item.rawKcal || item.needsCooking);
+    },
     // trackMealExposure(exposure, item, cookedByVillage): what this meal
     // exposed the eater to — raw diseaseRisk not village-cooked, unsafe
     // safe===false, poisonRisk, monster-meat id, spoiled count. The eat-time
     // rolls happen in villagerFoodPoisoning.
     trackMealExposure(exposure, item, cookedByVillage) {
       if (!exposure || !item) return;
-      if (item.diseaseRisk && !cookedByVillage && item.foodState !== 'cooked')
+      if (item.diseaseRisk && !this.fireCooked(item, cookedByVillage))
         exposure.raw.push(item.diseaseRisk);
       // VILLAGE-COOKED NEEDS-COOKING (playtest forager 2026-10-10): the
       // player's own fire clears safe on cooked rawKcal items ("cooking
       // kills the risk (mostly)"); the village cook's abstraction clears it
       // too — otherwise cooked beans/rice roll bad-belly forever.
-      const cookedSafe = cookedByVillage && (item.rawKcal || item.needsCooking);
-      if (item.safe === false && !cookedSafe) exposure.unsafe += 1;
+      if (item.safe === false && !this.fireMadeSafe(item, cookedByVillage)) exposure.unsafe += 1;
       if (item.poisonRisk) exposure.poison.push(item.poisonRisk);
       const mid = (item.plantId && item.plantId.startsWith('meat_')) ? item.plantId.slice(5) : null;
       if (mid) {
@@ -33279,7 +33298,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           .find(d => (d.monsters || []).includes(mid));
         // HONESTY (2026-10-08): village-cooked counts as cooked — the old
         // communal roll used raw chance even when the village cooked it.
-        if (dz) exposure.monster.push({ mid, cooked: item.foodState === 'cooked' || !!cookedByVillage, name: item.name });
+        if (dz) exposure.monster.push({ mid, cooked: this.fireCooked(item, cookedByVillage), name: item.name });
       }
     },
 
