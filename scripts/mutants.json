@@ -14217,8 +14217,8 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "return { hearths, heat, cook, logs: heat + cook };",
-     "replace": "return { hearths, heat, cook, logs: (heat + cook) * this.upkeepScale(day) };"
+     "find": "return { hearths, heat, cook, logs: (heat + cook) * tend };",
+     "replace": "return { hearths, heat, cook, logs: (heat + cook) * tend * this.upkeepScale(day) };"
     }
    ],
    "checks": [
@@ -17925,8 +17925,8 @@
    "area": "brain",
    "why": "the healer's steady hands do not close more of the hurt",
    "file": "src/js/villager-learning.js",
-   "find": "return Math.round(PATCH * h + kb.add);",
-   "replace": "return Math.round(PATCH + kb.add);",
+   "find": "const patch = Math.round(PATCH * h + kb.add);",
+   "replace": "const patch = Math.round(PATCH + kb.add);",
    "checks": [
     {
      "cmd": "scripts/test-villager-learning.js"
@@ -18240,8 +18240,8 @@
    "area": "abilities",
    "why": "what the healer knows of wounds and the body (wound_care, anatomy heal_bonus) does not reach the camp patch",
    "file": "src/js/villager-learning.js",
-   "find": "return Math.round(PATCH * h + kb.add);",
-   "replace": "return Math.round(PATCH * h);",
+   "find": "const patch = Math.round(PATCH * h + kb.add);",
+   "replace": "const patch = Math.round(PATCH * h);",
    "checks": [
     {
      "cmd": "scripts/test-villager-skills-2.js"
@@ -19645,6 +19645,19 @@
    "file": "src/js/foodStore.js",
    "find": "season * body * spreadMul * wm.mult) + wm.gift",
    "replace": "season * body * spreadMul)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "magic-counts-knowledge-twice",
+   "area": "abilities",
+   "why": "what the bearer knows of wounds is added again as if it were magic",
+   "file": "src/js/villager-magic.js",
+   "find": "        if (!who) return base;",
+   "replace": "        if (!who) return base; if (isPlayer(this, who)) return this.modTarget(target, base);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-magic.js"

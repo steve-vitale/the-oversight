@@ -94,6 +94,14 @@ const K = require('./lib'), T = K.reporter('villager-magic');
   hold(['the_touch']); did.length = 0;
   T.ok('the_touch closes more of the hurt', G.healerPatch(vid) === Math.round(patch * 1.3), JSON.stringify({ patch, now: G.healerPatch(vid) }));
   T.ok('...on record', did.some(x => x.id === 'the_touch' && x.d.hp > 0));
+  {
+    // what the bearer KNOWS of wounds is already in the patch; the reader adds only their magic
+    const cx = G.state.codex.skills = G.state.codex.skills || {}, keep = cx.wound_care;
+    delete cx.wound_care; const plain = G.healerPatch(G.villagerId);
+    cx.wound_care = { level: 2, learnedDay: 1, via: 'test' }; const known = G.healerPatch(G.villagerId);
+    T.ok('the bearer\'s knowledge of wounds counts once, not again as magic', known - plain === 5 && G.magicTarget(G.villagerId, 'healing.amount', 15) === 15, JSON.stringify({ plain, known }));
+    if (keep) cx.wound_care = keep; else delete cx.wound_care;
+  }
 
   T.section('the road');
   hold([]); const w0 = G.waterCarryL(vid, 1), s0 = G.magicLoad(vid, 0.6);

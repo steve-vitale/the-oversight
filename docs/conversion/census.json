@@ -1339,6 +1339,14 @@
    "classicOnly": 0
   },
   {
+   "system": "villager-magic",
+   "file": "villager-magic.js",
+   "reach": "engine",
+   "functions": 13,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
    "system": "villager-mapmem",
    "file": "villager-mapmem.js",
    "reach": "engine",
@@ -1710,7 +1718,7 @@
   },
   {
    "area": "SYSTEM QUESTS",
-   "line": 30577,
+   "line": 30579,
    "reach": "play-loop",
    "methods": 18,
    "playLoop": 1,
@@ -1718,7 +1726,7 @@
   },
   {
    "area": "ABILITY LANES",
-   "line": 31483,
+   "line": 31486,
    "reach": "play-loop",
    "methods": 16,
    "playLoop": 2,
@@ -1726,7 +1734,7 @@
   },
   {
    "area": "KNOWLEDGE EFFECTS",
-   "line": 31748,
+   "line": 31751,
    "reach": "engine",
    "methods": 10,
    "playLoop": 0,
@@ -1734,7 +1742,7 @@
   },
   {
    "area": "ABILITY SYNERGIES",
-   "line": 31902,
+   "line": 31905,
    "reach": "play-loop",
    "methods": 58,
    "playLoop": 3,
@@ -1742,7 +1750,7 @@
   },
   {
    "area": "THE FEAST BUNDLE",
-   "line": 34634,
+   "line": 34640,
    "reach": "play-loop",
    "methods": 33,
    "playLoop": 2,
@@ -1750,7 +1758,7 @@
   },
   {
    "area": "TURN-BASED GRID COMBAT",
-   "line": 37222,
+   "line": 37230,
    "reach": "play-loop",
    "methods": 39,
    "playLoop": 6,
@@ -1758,7 +1766,7 @@
   },
   {
    "area": "earned knowledge",
-   "line": 39113,
+   "line": 39121,
    "reach": "classic",
    "methods": 3,
    "playLoop": 0,
@@ -1766,7 +1774,7 @@
   },
   {
    "area": "MONSTER COUNTERS",
-   "line": 39171,
+   "line": 39179,
    "reach": "play-loop",
    "methods": 10,
    "playLoop": 1,
@@ -1774,7 +1782,7 @@
   },
   {
    "area": "SWEEPING BEAM",
-   "line": 39512,
+   "line": 39520,
    "reach": "classic",
    "methods": 17,
    "playLoop": 0,
@@ -1782,7 +1790,7 @@
   },
   {
    "area": "SCORCHED EARTH",
-   "line": 40118,
+   "line": 40126,
    "reach": "play-loop",
    "methods": 72,
    "playLoop": 4,
@@ -1790,7 +1798,7 @@
   },
   {
    "area": "ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE",
-   "line": 44578,
+   "line": 44586,
    "reach": "classic",
    "methods": 30,
    "playLoop": 0,
@@ -1798,7 +1806,7 @@
   },
   {
    "area": "MONSTER BATCH 2: bespoke encounter behavior",
-   "line": 45083,
+   "line": 45091,
    "reach": "classic",
    "methods": 21,
    "playLoop": 0,
@@ -1806,7 +1814,7 @@
   },
   {
    "area": "BATCH 3",
-   "line": 46003,
+   "line": 46011,
    "reach": "classic",
    "methods": 13,
    "playLoop": 0,
@@ -1814,7 +1822,7 @@
   },
   {
    "area": "MULTI-MOVE ENGINE",
-   "line": 46297,
+   "line": 46305,
    "reach": "classic",
    "methods": 12,
    "playLoop": 0,
@@ -1822,7 +1830,7 @@
   },
   {
    "area": "BATCH 3 (2)",
-   "line": 47564,
+   "line": 47572,
    "reach": "play-loop",
    "methods": 29,
    "playLoop": 2,
@@ -1830,7 +1838,7 @@
   },
   {
    "area": "PHOENIX REWORK",
-   "line": 51295,
+   "line": 51303,
    "reach": "play-loop",
    "methods": 74,
    "playLoop": 7,
@@ -1870,6 +1878,7 @@
     "trial-deeds.js",
     "villager-build.js",
     "villager-learning.js",
+    "villager-magic.js",
     "villager-roster.js"
    ]
   },
@@ -2455,7 +2464,8 @@
     "sprites.js",
     "table.js",
     "villager-agency.js",
-    "villager-build.js"
+    "villager-build.js",
+    "villager-magic.js"
    ]
   },
   {
@@ -2580,7 +2590,8 @@
     "party.js",
     "progression.js",
     "skill-teaching.js",
-    "villager-build.js"
+    "villager-build.js",
+    "villager-magic.js"
    ]
   },
   {
