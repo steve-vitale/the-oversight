@@ -23798,8 +23798,8 @@
    "area": "instruments",
    "why": "Away from Haven the put-down only stashes through the System; dropping in the field would lose the haul where nobody keeps it.",
    "file": "scripts/policies/competent.js",
-   "find": "    else if (!atHome) { away.add(it); continue; }\n",
-   "replace": "",
+   "find": "    else if (!atHome || neverDrop(Game, it)) { away.add(it); continue; }",
+   "replace": "    else if (neverDrop(Game, it)) { away.add(it); continue; }",
    "checks": [
     {
      "cmd": "scripts/test-competent-haven-putdown.js"
