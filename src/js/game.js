@@ -44,6 +44,8 @@
 //   - fireShow(event) -> show (delegates to contests.js)
 //   - triggerEvent(ev) (event engine: generic dispatcher reading events.json; checks once/cooldown, calls named handler)
 //   - evFirstHunt(ev), evStranger(ev), evHushwolfPack(ev), evSystemTask(ev) (event handlers; pure extraction from old if/else chain)
+//   - declineTrialOffer() -> the System's trial turned down: no cost, no reward
+//   - trialBeatPending() -> the trial's beat is open or queued; the dawn expiry waits for it
 //   - scheduleSystemEvents() (schedules from events.json scheduledDay; data-driven)
 //   - glasswingTrapCells() -> {tile, turns, splash} | null (dive-shadow grid contract)
 //   - tbTerraform(x, y, type) (monster-reshaped ground; fight-scoped)
@@ -14539,14 +14541,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (t.secrets) delete t.secrets[key];
             return true;
           }
-          this.say('A good tent. Dry inside. (Resting here takes most of the day part — use Rest when you mean it.)');
+          this.say('A good tent. Dry inside. (Resting here takes most of this part of the day — use Rest when you mean it.)');
           return true;
         }
         if (secret && secret.known) {
           if (secret.condition === 'shredded') { this.say('Shredded. You checked.'); return true; }
           this.say(secret.condition === 'packable'
             ? 'The packable tent, still here. (Pack up to take it.)'
-            : 'The tent, as you left it. Dry inside. (Rest is its own action — it costs most of the day part.)');
+            : 'The tent, as you left it. Dry inside. (Rest is its own action — it costs most of this part of the day.)');
           return true;
         }
         this.say('A tent. You give it a look — nothing more to learn from out here.');
@@ -28404,15 +28406,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const s = this.state.scholar;
       const out = [];
       const has = (id) => this.hasAbility(id);
-      if (has('blood_magic')) { const bc = this.hasSynergy('crimson_circuit') ? 7 : 10; out.push({ id: 'blood_magic', target: 'self', name: 'Blood Price', desc: `-${bc} HP → +500 kcal. Your body eats itself. 2/day part.`, available: (s.health || 0) > bc, why: `Too weak — need ${bc}+ HP.` }); }
-      if (has('time_skip')) out.push({ id: 'time_skip', target: 'none', name: 'Time Skip', desc: 'Skip to the next day part instantly. Time passes — food spoils forward, calories burn, the world moves without you. 1/day.', available: true });
+      if (has('blood_magic')) { const bc = this.hasSynergy('crimson_circuit') ? 7 : 10; out.push({ id: 'blood_magic', target: 'self', name: 'Blood Price', desc: `-${bc} HP → +500 kcal. Your body eats itself. Twice each part of the day.`, available: (s.health || 0) > bc, why: `Too weak — need ${bc}+ HP.` }); }
+      if (has('time_skip')) out.push({ id: 'time_skip', target: 'none', name: 'Time Skip', desc: 'Skip to the next part of the day instantly. Time passes — food spoils forward, calories burn, the world moves without you. 1/day.', available: true });
       if (has('dowsing')) out.push({ id: 'dowsing', target: 'none', name: 'Dowse', desc: 'A forked stick twitches toward water. 70% accurate.', available: true });
       if (has('echo_location')) out.push({ id: 'echo_location', target: 'none', name: 'Echo-locate', desc: 'Clap once: sense the 3x3 around you. 1/day.', available: s.echoDay !== s.day, why: 'Used today.', combat: true });
       // HEALING (Steve 2026-10-05): problems need answers. Field medicine heals,
       // herbal remedy cures disease, purify neutralizes poison.
       if (has('field_medicine')) {
         const used = s.fieldMedDayPart === `${s.day}-${this.dayPart}`;
-        out.push({ id: 'field_medicine', target: 'self', name: 'Field Medicine', desc: 'Heal 20 HP (real wounds — Price cuts are missing mass, knit ~10/night). Once per day part.', available: !used && (s.health || 0) < this.maxHealth(), why: used ? 'Used this day part.' : 'Already at full health.', combat: true });
+        out.push({ id: 'field_medicine', target: 'self', name: 'Field Medicine', desc: 'Heal 20 HP (real wounds — Price cuts are missing mass, knit ~10/night). Once each part of the day.', available: !used && (s.health || 0) < this.maxHealth(), why: used ? 'Used this part of the day.' : 'Already at full health.', combat: true });
       }
       if (has('herbal_remedy')) {
         const sick = (s.diseases || []).length > 0;
@@ -28476,7 +28478,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // body needing time to knit back together.
         const bpKey = `${s.day}-${this.dayPart}`;
         const bpUses = (s.bloodPriceDayPart === bpKey) ? (s.bloodPriceUses || 0) : 0;
-        if (bpUses >= 2) { this.say('Your body needs time to knit back together — no more Blood Price this day part. (2/day part.)'); return false; }
+        if (bpUses >= 2) { this.say('Your body needs time to knit back together — no more Blood Price this part of the day. (Twice each part of the day.)'); return false; }
         // BLOOD-PRICE WOUND v2 (Steve 2026-10-08, break-it forager): the cap
         // alone STILL printed ~+1,500 kcal/day at zero net HP — the Price
         // self-throttles (too weak to pay) and sleep heals 35, so the loop ran
@@ -28558,7 +28560,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('You clap once. The echo comes back with the shape of the land — 3x3 revealed. (echo_location)');
       } else if (id === 'field_medicine') {
         const key = `${s.day}-${this.dayPart}`;
-        if (s.fieldMedDayPart === key) { this.say('Already used field medicine this day part.'); return false; }
+        if (s.fieldMedDayPart === key) { this.say('Already used field medicine this part of the day.'); return false; }
         const heal = 20;
         // COST: healing burns calories. No free lunch.
         // (Blood Magic: -10 HP → +500 kcal. The heal cost alone only BOUNDS the
@@ -29799,6 +29801,34 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.say('Each trial takes ' + this.timeWords(128) + ', all of it, and leaves you drained (−250 kcal). Pick one. The System waits — it has already run the simulations, and it is terrible at keeping secrets.');
       try { this.drama('contest', { type: 'announce', name: 'SYSTEM TRIAL' }); } catch (e) {}
       try { this.audioEvent('trialFanfare'); } catch (e) {}
+      // THE CHOICE (lead 2026-12-24): "Pick one" had no control, and the
+      // dawn expiry picked for everyone. A played beat now asks (the play
+      // loop's decision card; bots answer it as any beat): the three trials,
+      // the most flattering first, or turn it down. Costs and rewards are
+      // chooseTrialOption's own. Deferred: it opens after the night settles.
+      try {
+        this.challengeBeat({
+          kind: 'event', id: 'trial_offer', title: '◈ THE SYSTEM\'S TRIAL', max: 0,
+          text: 'The System has designed a trial just for you. Pick one, or turn it down.',
+          foodNote: true,
+          choices: options.map(o => ({ label: o.label, sub: o.desc, do: { trial: o.id } }))
+            .concat([{ label: 'Turn it down', sub: 'The System will take it personally.', do: { trialDecline: true } }]),
+        }, { defer: true });
+      } catch (e) { console.warn('[trial] beat', e); }
+    },
+    // declineTrialOffer(): turn the System's trial down. No cost, no reward.
+    declineTrialOffer() {
+      const s = this.state.scholar;
+      if (!s.trialOffer) return null;
+      s.trialOffer = null;
+      this.say('📺 SYSTEM: "Declined. On camera. We will be reviewing the footage. Repeatedly." The morning is still yours.');
+      return true;
+    },
+    // trialBeatPending(): the trial's beat is open or waiting in the queue.
+    trialBeatPending() {
+      const ac = this.state.activeContest;
+      if (ac && ac.kind === 'beat' && ac.beatId === 'trial_offer') return true;
+      return (this.state.challengeQueue || []).some(q => q && q.id === 'trial_offer');
     },
     // chooseTrialOption(id): run the chosen trial to completion.
     chooseTrialOption(id) {
@@ -29907,6 +29937,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const tc = s.trialOffer;
       if (!tc || !tc.options || !tc.options.length) return null;
       if ((s.day || 1) <= (tc.day || 1)) return null; // still the offer day
+      // The choice is still in front of the player (its beat is open or
+      // queued): it waits for them. Only an offer with no beat (a save from
+      // before the beat) is picked for them.
+      if (this.trialBeatPending && this.trialBeatPending()) return null;
       this.say('📺 SYSTEM: "You took too long choosing. We chose. You\'re welcome. It was the most flattering one."');
       return this.chooseTrialOption(tc.options[0].id);
     },

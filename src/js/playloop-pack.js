@@ -159,6 +159,8 @@
     const f = UI().packActionFeedback;
     let text = null;
     try { text = f ? f(fn, fallback, true) : (fn(), fallback); } catch (e) { console.warn('[playloop-pack] press', e); text = 'Not completed.'; }
+    // A beat waiting in the queue opens once the press has settled (w11, the beat pump).
+    if (S.PlayLoop && S.PlayLoop.settled) S.PlayLoop.settled();
     ui.said = text || null; ui.saidLine = ui.open;
   }
   // The stepper acts only on the item it was opened on, unchanged (the classic pickers' mealCurrent/donationCurrent).
