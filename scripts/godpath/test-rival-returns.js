@@ -9,7 +9,10 @@
 //   - a look (Stare Down) is answered by who they are and how hurt, never by
 //     a coin, the same for you, a villager and a field fight; one it cannot
 //     turn loses an action to it once, or turns to the one who gave it; and
-//     what it would do shows in their bearing first.
+//     what it would do shows in their bearing first;
+//   - what the last time left on them stays: wounds that mend by the day, a
+//     purse that runs down, lessons only from real fights; and it shows in
+//     what they wear and say, never as a number.
 // Usage: node scripts/godpath/test-rival-returns.js [seed]
 const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
@@ -38,7 +41,7 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     G.apActive().countess_sable = { enteredDay: 58, lastActionDay: 60 };
     let fought = 0;
     G.npcTemper = () => 'bold'; G.npcNeeds = () => ({ fear: 0 });
-    G.fieldFight = function () { fought++; return { outcome, mHpStart: 100, mHpLeft: outcome === 'vKill' ? 0 : 40 }; };
+    G.fieldFight = function () { fought++; return { outcome, mHpStart: 20, mHpLeft: outcome === 'vKill' ? 0 : 8 }; };
     Math.random = () => 0; // the brave step up: the outcome is what is under test
     try { await quietLog(() => G.apVillagerRetaliate('countess_sable', victim)); }
     finally { G.npcTemper = temper0; G.npcNeeds = needs0; G.fieldFight = ff0; Math.random = rnd0; }
@@ -166,6 +169,58 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   const q = await ff('quill', 400), v1 = await ff('vex_marlowe', 400);
   G.npcOwnedIds = own0;
   ok('a villager alone turns the one who never fights head-on, and not the hunter', q.staredDown === true && !v1.staredDown && /miss their moment/.test((v1.log || []).join(' ')), JSON.stringify([q.outcome, v1.outcome]));
+
+  // ---- what the last time left ----
+  const sent = async (pid, over, how) => { // a whole fight's ending, through tbEnd
+    await quietLog(() => { m = fight(pid); Object.assign(m, over); }); said.length = 0;
+    await quietLog(() => G.tbEnd(how)); return ap.met[pid];
+  };
+  ap.met = {}; ap.known = {}; ap.lastHuntDay = {}; ap.active = {}; s.day = 60;
+  let rec = await sent('pip_quindle', { hp: 20, fled: true, _wantsRetreat: true }, 'won');
+  const top = G.apBodyMax('pip_quindle');
+  ok('one who broke off hurt is written down as that', rec.ends.length === 1 && rec.ends[0].how === 'broke_off' && rec.hurt.missing > 0, JSON.stringify(rec));
+  const next = () => { let f; f = G.apBuildFighter('pip_quindle', 5, 4); return f; };
+  ok('and is still missing it if you meet them now', next().hp < top * 0.5 && next().maxHp === top, JSON.stringify([next().hp, top]));
+  const out0 = G.apOutToday, track0 = G.apTracking, elig0 = G.apEncounterEligible;
+  G.apOutToday = () => true; G.apTracking = () => true; G.apEncounterEligible = () => true;
+  const about = pid => G.apStrangersHere().some(x => x.pid === pid);
+  ap.lastHuntDay = {}; s.day = 66;
+  const away = !about('pip_quindle') && about('sarge');
+  s.day = 90; const back = about('pip_quindle');
+  ok('they stay away until they have mended, and come back whole', away && back && next().hp === top, JSON.stringify([away, back, next().hp]));
+  s.day = 60; ap.met = {}; ap.lastHuntDay = {};
+  const fitAt = (pid, frac) => { ap.met[pid] = { encounters: 1, learned: 1 }; ap.met[pid].hurt = { missing: Math.round(G.apBodyMax(pid) * (1 - frac)), day: 60 }; return about(pid); };
+  ok('the cruel do not wait to be whole, the raging hardly at all, and others do', fitAt('vex_marlowe', 0.7) && !fitAt('vex_marlowe', 0.55) && fitAt('howl', 0.5) && !fitAt('howl', 0.3) && !fitAt('sarge', 0.7), '');
+  G.apOutToday = out0; G.apTracking = track0; G.apEncounterEligible = elig0;
+  // The purse.
+  ap.met = {};
+  const bodies = [];
+  for (let i = 0; i < 5; i++) { rec = await sent('vex_marlowe', { hp: 10 }, 'fled'); bodies.push(rec.body || 1); }
+  ok('the rich leave a ruined body for a new one while the money lasts', bodies[0] === 2 && bodies[4] === bodies[3] && bodies[4] <= 4 && rec.hurt && rec.hurt.missing > 0, JSON.stringify([bodies, rec.purse]));
+  ap.met = {}; rec = await sent('pip_quindle', { hp: 5, fled: true, _wantsRetreat: true }, 'won');
+  ok('control: one with no money wears the same body, hurt', (rec.body || 1) === 1 && !!rec.hurt);
+  ap.met = {}; ap.met.vex_marlowe = { encounters: 4, lastOutcome: 'fled' };
+  ok('an old save: whole, with the full purse', G.apBuildFighter('vex_marlowe', 5, 4).hp === G.apBodyMax('vex_marlowe') && G.apPurse('vex_marlowe') === 3 && G.apProgressiveTech('vex_marlowe').some(t => /Mk/.test(t.name)));
+  // A stare-off is not a beating.
+  ap.met = {}; ap.known = { pip_quindle: 'x' };
+  rec = await sent('pip_quindle', { hp: 40, fled: true, _end: 'stared' }, 'won');
+  const quiet = !said.some(t => G.apPersona('pip_quindle').defeatLines.some(l => t.includes(l)));
+  ok('sent off by a look, they were not beaten and learned nothing', quiet && rec.learned === 0 && rec.lastOutcome === 'stared', JSON.stringify([quiet, rec]));
+  rec = await sent('pip_quindle', { hp: 20, fled: true, _wantsRetreat: true }, 'won');
+  ok('control: beaten off, they say so and learn', said.some(t => G.apPersona('pip_quindle').defeatLines.some(l => t.includes(l))) && rec.learned === 1 && rec.lastOutcome === 'won');
+  // What shows.
+  const look1 = (pid, r, known) => { ap.met = {}; ap.known = known ? { [pid]: 'x' } : {}; ap.met[pid] = Object.assign({ encounters: 1, learned: 1 }, r); return G.apReturnLook(pid); };
+  const shows = [look1('vex_marlowe', { body: 2 }), look1('vex_marlowe', { body: 2 }, true), look1('vex_marlowe', { hurt: { missing: 40, day: 60 } }), look1('vex_marlowe', { purse: 0 }), look1('vex_marlowe', {})];
+  ok('a new face, a held arm, a mended coat: it shows, and names nothing', /know the face/.test(shows[0]) && /Another face/.test(shows[1]) && /one arm/.test(shows[2]) && /mended by hand/.test(shows[3]) && shows[4] === '' && !/vex|alien|\d/i.test(shows.join(' ')), JSON.stringify(shows));
+  ap.met = { vex_marlowe: { encounters: 2, learned: 2, purse: 0 } }; ap.known = { vex_marlowe: 'x' }; said.length = 0;
+  await quietLog(() => { G.apCombatIntro('vex_marlowe'); G.apCombatIntro('vex_marlowe'); });
+  const spent = said.filter(t => t.includes(G.apPersona('vex_marlowe').spentLine)).length;
+  ok('someone you know says the money has run out, once', spent === 1, String(spent));
+  const noLine = G.apPersonas().filter(p => p.wealth !== 'broke' && !p.spentLine).map(p => p.id);
+  ok('everyone who had money has a line for it', !noLine.length, noLine.join());
+  // The village's fight counts too.
+  ap.met = {}; await retaliate('mFlee'); const vr = ap.met.countess_sable || {};
+  ok('a village that drives them off leaves its mark', vr.ends && vr.ends[0].how === 'driven_off' && (!!vr.hurt || vr.body === 2), JSON.stringify(vr));
 
   console.log(`\n${pass} passed, ${fail} failed (seed ${seed})`);
   process.exit(fail ? 1 : 0);

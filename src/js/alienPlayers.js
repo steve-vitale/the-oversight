@@ -8,6 +8,17 @@
 //   - apActivationWeight(disp) -> playground-activation weight for one disposition (all seven, explicit)
 //   - apMeddlerMoves(pid) -> the persona's meddlerMoves from alienPlayers.json (or [])
 //   - apPersona(pid)
+//   - apRec(pid) -> what is kept of a stranger (state.alienPlayers.met), made if missing
+//   - apLearned(pid) -> fights they learned from (a look or a quiet parting teaches nothing)
+//   - apBodyMax(pid) -> full health of the body they wear
+//   - apMissing(pid) -> health they are still missing today (mends each day)
+//   - apPurse(pid) -> bodies they can still buy; never shown
+//   - apFit(pid) -> whether they would come out today, hurt as they are
+//   - apBuyBody(pid) -> true when they leave this body for a new one
+//   - apBoughtGear(pid) -> whether a rich one has paid for the better gear
+//   - apLeave(pid, how, by, left) -> writes down how a visit ended and what it left on them
+//   - apSpentLine(pid) -> what someone you know says when their money is gone, once, or ''
+//   - apReturnLook(pid) -> what can be seen of it when they come back, or ''
 //   - apEligible()
 //   - apEncounterEligible()
 //   - apRollEncounter() -> the stranger who meets you here today, or null (no roll: apStrangersHere)
@@ -122,16 +133,17 @@
 //   - (people) they are PEOPLE: full ability sets, alien tech, they remember past encounters, escalate or soften, speak in their own voice (code: alienPlayers.js)
 //   - (commentary) heavy unhinged mid-combat dialogue: onHit/onHurt/onWinning/onLosing/unhinged per persona, 15+ lines each, knowledge-gated (code: alienPlayers.js)
 //   - (salvage_kill_only) alien armor salvage fires only on a real kill: a retreating persona ends the fight 'won' (drove them off) but leaves no body to strip — sibling honesty with monster 'routed' ("no meat, no trophy") (break-it 2026-10-09) (code: apOnCombatEnd)
-//   - (death_permanent) a persona killed in combat (opts.killed) stays dead: rec.dead + deadDay, released from the playground, named honestly once (knowledge-gated), then excluded from EVERY pool — encounters, activation, groups, packages, dead drops, feed, rigging, lifelines, gossip, duels. Duel losers who can't afford another body die too (rich "come back"). The codex keeps the entry and records the fate. (break-it 2026-10-10 r12) (code: apOnCombatEnd, apIsDead)
+//   - (death_permanent) a persona killed in combat (opts.killed) stays dead: rec.dead + deadDay, released from the playground, named honestly once (knowledge-gated), then excluded from EVERY pool — encounters, activation, groups, packages, dead drops, feed, rigging, lifelines, gossip, duels. Duel losers who can't afford another body die too (apBuyBody). The codex keeps the entry and records the fate. (break-it 2026-10-10 r12) (code: apOnCombatEnd, apIsDead)
 //   - (outcome_lines) persona victoryLines are spoken when the PERSONA wins (player lost/fled); defeatLines when the persona loses (player won, drove them off). A killed persona speaks no post-fight line — the death beat replaces it. (break-it 2026-10-10 r12: the mapping was inverted) (code: apOnCombatEnd)
 //   - (top_lane_ties) apTopLane breaks ties toward showbiz (the default crowd), per its contract (break-it 2026-10-10 r12: strict > gave ties to fight) (code: apTopLane)
 //   - (wealth) broke personas retreat when losing (can't afford another body); rich never retreat and enrage when hurt (death is an inconvenience) (code: alienPlayers.js)
-//   - (progression) alien players level alongside you: kit grows 3->6 abilities, tech upgrades; rich progress faster (buy), broke slower (earn) (code: alienPlayers.js)
+//   - (progression) alien players level alongside you: kit grows 3->6 abilities, tech upgrades; rich progress faster (buy, out of the purse their bodies come from), broke slower (earn) (code: alienPlayers.js)
 //   - (groups) rare late-game 2-3 persona team encounters (day 40+, 3%, 14-day cooldown, needs 2+ established rivals) with inter-alien banter; they join the fight in turn via the tbEnd chain (wired break-it 2026-10-08 — was dead code) (code: alienPlayers.js, encounters.js)
 //   - (playground) active aliens persist for days: kill villagers/monsters/animals, burn map (Sable/Vex), raid pantry/fire/trust (veterans), fight each other; max 3 active (code: alienPlayers.js)
 //   - (meddling) personas with a `meddlerMoves` array in alienPlayers.json rig contests their own way via apContestInterference (verdict-only, one interference per contest, 5-day cooldown shared with the sadistic rig gate so a contest never takes two leans). They never fight IN a contest — no contest code builds an alien-player fighter (Steve 2026-11-07) (code: apContestInterference, alienPlayers.js).
 //   - (dispositions) SEVEN dispositions: sadistic, neutral, benevolent, meddling, dutiful, raging, spoiled. Every disposition-keyed site handles all seven explicitly — apDispositionWeight (encounter/activation weights), apPlaygroundAction (off-screen behavior), apPersonaPackage (care packages), apFactionAligned (alliances). Nothing falls through to a wrong family silently (2026-11-07 alien expansion) (code: apDispositionWeight, apPlaygroundAction, apPersonaPackage, apFactionAligned, alienPlayers.js).
 //   - (stare_by_state) Stare Down on a stranger is answered by who they are and how hurt they are, one rule for the bearer and the villagers, no roll: it turns the shy, and the hurt who cannot buy another body; anyone else loses their next action to it once a fight, or turns from the person they were after to the one looking; the bearing it depends on is on the screen first (code: apStareRead, apStareDown; tbAlienTurn)
+//   - (rival_remembers) a visit leaves something on them: wounds that mend 3 health a day, a purse that starts at their written wealth and buys the next body or better gear, and what they learned; the cruel come back at six tenths of their health, the raging in any state they would not run from, the rest whole; a new face, a held arm or a mended coat is how it shows, never a number (code: apLeave, apFit, apReturnLook)
 //   - (veterans) most aliens played before: exploit pantry/fire/trust mechanics; Pip is the rookie who makes charming mistakes (code: alienPlayers.js)
 // consumes:
 //   - state.systemArrived, unlockedWave(), endDay (wrapped)
@@ -184,6 +196,14 @@
   // (apWealthStance), and where a look can turn them (apStareRead).
   var CAUTIOUS_BROKE = 0.6, CAUTIOUS_COMFORTABLE = 0.45;
   var BEAM_FLOOR = 0.1;
+  // What a stranger's written wealth buys: bodies past the one they are in.
+  // Never shown as a number (apReturnLook says it in what they wear).
+  var PURSE = { rich: 3, comfortable: 1, broke: 0 };
+  // Health a hurt stranger gets back in a day, and how whole each kind waits
+  // to be before they come out again.
+  var MEND_A_DAY = 3, HUNTS_HURT = 0.6;
+  // A stranger's whole body on the scale villagers' field fights use.
+  var FIELD_BODY = 20;
   // Turns a watching stranger watches you before they make up their mind.
   var STRANGER_WATCH = 6;
 
@@ -426,6 +446,7 @@
         if (!this.apIsCombat(pid) || this.apIsDead(pid)) continue;
         if (day - (ap.lastHuntDay[pid] || -999) < 2) continue; // sporting rule
         if (!this.apOutToday(pid, day)) continue;
+        if (!this.apFit(pid)) continue; // still mending from the last time
         var tracking = this.apTracking(pid);
         var why = tracking ? 'tracking' : '';
         if (!why) {
@@ -526,22 +547,9 @@
     apBuildFighter: function (pid, mx, my) {
       var p = this.apPersona(pid);
       if (!p) return null;
-      var ap = this.apState();
-      var rec = ap.met[pid] || { encounters: 0 };
-
-      // Base stats scale with encounters (they learn, they escalate)
-      var hp = 80 + (rec.encounters * 10);
+      var maxHp = this.apBodyMax(pid);
+      var hp = Math.max(1, maxHp - this.apMissing(pid));
       var speed = 4;
-
-      // Sadistic personas are tougher (combat sleeves); Pip is weaker (tourist sleeve)
-      if (p.disposition === 'sadistic') hp += 20;
-      if (pid === 'pip_quindle') hp -= 20;
-      // Old Tam holds back (deliberately)
-      if (pid === 'old_tam') hp = Math.min(hp, 70);
-      // NEW (2026-11-07): Bibi is a sloppy fighter in a bought sleeve (-10);
-      // Howl fights wild and does not stop (+10). Quill and Kess fight at par.
-      if (pid === 'bibi') hp -= 10;
-      if (pid === 'howl') hp += 10;
 
       // PROGRESSION (Steve 2026-10-07): kit and tech grow with encounters.
       // Rich personas progress faster (they buy upgrades).
@@ -556,7 +564,7 @@
         alienPid: pid,
         name: this.apKnowsAlien(pid) ? p.name : 'Stranger',
         emoji: '🧑',  // Looks human
-        hp: hp, maxHp: hp, speed: speed,
+        hp: hp, maxHp: maxHp, startHp: hp, speed: speed,
         mx: mx, my: my,
         alive: true, fled: false,
         abilities: kit,
@@ -571,6 +579,110 @@
         // They fight like players: they use abilities, they adapt
         ai: 'adaptive',
       };
+    },
+
+    // ============ WHAT THE LAST TIME LEFT (2026-12-23) ============
+    // Everyone came back whole and unchanged however it had gone: one hunter
+    // walked out of the trees sixteen times in a run. Now a visit leaves
+    // something behind, kept on ap.met[pid]:
+    //   ends    the last twelve endings {day, how, by, hp}
+    //   hurt    {missing, day}: wounds, mending MEND_A_DAY a day
+    //   purse   bodies they can still buy (starts at their written wealth)
+    //   body    which body this is; learned: fights they learned from
+    // A save from before this has none of it: whole, and with the full purse.
+    apRec: function (pid) {
+      var ap = this.apState();
+      if (!ap.met[pid]) ap.met[pid] = { encounters: 0, bond: 0 };
+      return ap.met[pid];
+    },
+    apLearned: function (pid) {
+      var rec = this.apState().met[pid] || {};
+      return rec.learned != null ? rec.learned : (rec.encounters || 0);
+    },
+    // The health of the body they wear: it grows with fights they learned
+    // from. Hunters wear combat sleeves; Pip a tourist's; Old Tam holds back;
+    // Bibi is sloppy in a bought one; Howl does not stop.
+    apBodyMax: function (pid) {
+      var p = this.apPersona(pid) || {};
+      var hp = 80 + this.apLearned(pid) * 10;
+      if (p.disposition === 'sadistic') hp += 20;
+      if (pid === 'pip_quindle') hp -= 20;
+      if (pid === 'old_tam') hp = Math.min(hp, 70);
+      if (pid === 'bibi') hp -= 10;
+      if (pid === 'howl') hp += 10;
+      return hp;
+    },
+    apMissing: function (pid) {
+      var h = (this.apState().met[pid] || {}).hurt;
+      if (!h) return 0;
+      var day = (this.state.scholar || {}).day || 1;
+      return Math.max(0, Math.round(h.missing - MEND_A_DAY * Math.max(0, day - h.day)));
+    },
+    apPurse: function (pid) {
+      var rec = this.apState().met[pid] || {};
+      return rec.purse != null ? rec.purse : (PURSE[this.apWealthOf(pid)] || 0);
+    },
+    // Will they come out today? The cruel don't wait to be whole. The raging
+    // don't wait at all, short of the state they would run from. Everyone
+    // else has the sense to mend first.
+    apFit: function (pid) {
+      var gone = this.apMissing(pid);
+      if (!gone) return true;
+      var max = this.apBodyMax(pid), disp = (this.apPersona(pid) || {}).disposition;
+      if (disp === 'raging') return this.apWealthStance(pid, { hp: max - gone, maxHp: max }) !== 'retreating';
+      return disp === 'sadistic' && (max - gone) / max >= HUNTS_HURT;
+    },
+    // A body too hurt to be worth keeping is left behind if another can be
+    // bought: the rich won't wear one that is half gone, the comfortable only
+    // when there is nearly nothing left of it. Returns true when they buy.
+    apBuyBody: function (pid) {
+      var purse = this.apPurse(pid);
+      if (purse < 1) return false;
+      var rec = this.apRec(pid);
+      rec.purse = purse - 1;
+      rec.body = (rec.body || 1) + 1;
+      delete rec.hurt;
+      return true;
+    },
+    // Write down how it ended and what it left. left: health left / full.
+    apLeave: function (pid, how, by, left) {
+      var rec = this.apRec(pid);
+      var day = (this.state.scholar || {}).day || 1;
+      var max = this.apBodyMax(pid), wealth = this.apWealthOf(pid);
+      left = Math.max(0, Math.min(1, left == null ? 1 : left));
+      rec.ends = (rec.ends || []).concat([{ day: day, how: how, by: by, hp: Math.round(left * 100) / 100 }]).slice(-12);
+      if (rec.dead || how === 'killed') return rec;
+      if (left < 1) rec.hurt = { missing: Math.round((1 - left) * max), day: day }; else delete rec.hurt;
+      if ((wealth === 'rich' && left < 0.5) || (wealth === 'comfortable' && left <= 0.2)) this.apBuyBody(pid);
+      // The good versions of their gear are bought too, out of the same purse.
+      if (wealth === 'rich' && !this.apBoughtGear(pid) && this.apProgressLevel(pid) >= 2 && this.apPurse(pid) >= 1) {
+        rec.purse = this.apPurse(pid) - 1;
+        rec.gear = true;
+      }
+      return rec;
+    },
+    apBoughtGear: function (pid) {
+      var rec = this.apState().met[pid] || {};
+      return !!rec.gear || rec.learned == null;
+    },
+    // Someone you know, out of money, says so once in their own words.
+    apSpentLine: function (pid) {
+      var p = this.apPersona(pid) || {}, rec = this.apState().met[pid];
+      if (!rec || rec.saidSpent || !p.spentLine || this.apPurse(pid) >= 1 || !this.apKnowsAlien(pid)) return '';
+      rec.saidSpent = true;
+      return p.spentLine;
+    },
+    // What can be seen of it when they come back. Plain sight only: nothing
+    // here names what they are, or counts what they have left.
+    apReturnLook: function (pid) {
+      var rec = this.apState().met[pid];
+      if (!rec || !(rec.encounters >= 1)) return '';
+      var body = rec.body || 1, seen = rec.seenBody || 1;
+      rec.seenBody = body;
+      if (body > seen) return this.apKnowsAlien(pid) ? 'Another face again. The walk is the same.' : 'You don\'t know the face. The walk, you have seen before.';
+      if (this.apMissing(pid) >= this.apBodyMax(pid) * 0.1) return 'They carry one arm close. Something hurt them, and it has not mended.';
+      if (this.apPurse(pid) < 1 && this.apWealthOf(pid) !== 'broke') return 'Their coat has been mended by hand, badly. It was a finer coat once.';
+      return '';
     },
 
     // Start an alien-player encounter. Called from the encounter roll.
@@ -611,6 +723,8 @@
         if (!opts.met) {
           this.say('👤 A figure steps out of the treeline. Human-shaped. But something\'s wrong.');
           this.say('They move like someone who\'s done this before. Many times. On many worlds.');
+          var back = this.apReturnLook(pid);
+          if (back) this.say('👁 ' + back);
         }
         this.apCombatIntro(pid);
         // BEAM READINESS (Steve 2026-10-08): the player should KNOW when
@@ -692,7 +806,10 @@
 
       // KNOWN: they speak in their own voice.
       var line;
-      if (rec.encounters >= 1 && p.escalationLines && p.escalationLines.length) {
+      // The money ran out, and it shows in how they talk about the body.
+      var spent = this.apSpentLine(pid);
+      if (spent) line = spent;
+      else if (rec.encounters >= 1 && p.escalationLines && p.escalationLines.length) {
         line = p.escalationLines[Math.floor(Math.random() * p.escalationLines.length)];
       } else if (p.introLines && p.introLines.length) {
         line = p.introLines[Math.floor(Math.random() * p.introLines.length)];
@@ -1045,11 +1162,10 @@
 
     // Current progression level (0-5). Grows with encounters, scaled by wealth.
     apProgressLevel: function (pid) {
-      var ap = this.apState();
-      var rec = ap.met[pid] || { encounters: 0 };
       var rate = this.apProgressRate(pid);
-      // Level = encounters * rate, capped at 5. Rich hits 5 in ~5 encounters, broke in ~12.
-      return Math.min(5, Math.floor((rec.encounters || 0) * rate));
+      // Level = fights they learned from * rate, capped at 5. Rich hits 5 in
+      // ~5, broke in ~12. A look that sent them off taught them nothing.
+      return Math.min(5, Math.floor(this.apLearned(pid) * rate));
     },
 
     // Progressive ability kit: starts with 3-4 core abilities, grows to full 6.
@@ -1073,7 +1189,7 @@
       });
 
       // Level 2+: tech gets a "+" upgrade (rich only get the best versions)
-      if (level >= 2 && wealth === 'rich') {
+      if (level >= 2 && wealth === 'rich' && this.apBoughtGear(pid)) {
         tech = tech.map(function (t) {
           return { id: t.id + '_plus', name: t.name + ' Mk.II', desc: t.desc + ' (Upgraded. Of course.)' };
         });
@@ -1248,8 +1364,13 @@
       var ap = this.apState();
       var day = (this.state.scholar || {}).day || 1;
       var rec = ap.met[pid] || { encounters: 0, bond: 0 };
+      ap.met[pid] = rec;
+      var how = (opts && opts.how) || { won: 'broke_off', lost: 'beat_you', parted: 'parted' }[outcome] || 'you_ran';
+      if (opts && opts.killed) how = 'killed';
+      // They learn from a fight, not from a look or a quiet parting.
+      rec.learned = this.apLearned(pid) + (how === 'stared' || how === 'parted' ? 0 : 1);
       rec.encounters++;
-      rec.lastOutcome = outcome;
+      rec.lastOutcome = how === 'stared' || how === 'walked' ? how : outcome;
       rec.lastDay = day;
 
       // Knowledge: 3rd encounter with the same persona reveals them (pattern recognition)
@@ -1281,13 +1402,15 @@
         // "Magnificent. Truly. The moment the light went out") and a player
         // loss played their DEFEAT lines ("You BEAT me!"). victoryLines are
         // spoken when the PERSONA wins; defeatLines when the persona loses.
-        var lines = outcome === 'won' ? p.defeatLines : outcome === 'parted' ? null : p.victoryLines;
+        var lines = how === 'stared' || how === 'walked' || outcome === 'parted' ? null : outcome === 'won' ? p.defeatLines : p.victoryLines;
         if (lines && lines.length && this.apKnowsAlien(pid)) {
           var _ol = lines[Math.floor(Math.random() * lines.length)];
           this.say('🎭 ' + p.name + ': "' + _ol + '"');
           this.apSpeak(pid, _ol);
         }
       }
+
+      this.apLeave(pid, how, 'you', opts && opts.left);
 
       // ALIEN ARMOR SALVAGE (Steve 2026-10-07): defeating an alien player
       // lets you strip their armor. This is how you GET beam-resistant gear.
@@ -1353,7 +1476,12 @@
       var _favKnown = false;
       try { _favKnown = !!this.apKnowsAlien(pid); } catch (e0fk) {}
       var _foe = _favKnown ? p.name : 'the stranger';
-      if (outcome === 'won') {
+      if (how === 'stared') {
+        // Sent off by a look: the crowd likes it, but nobody was beaten.
+        this.apAdjustFavor(1, _foe + ' backed down', 'fight');
+      } else if (how === 'walked') {
+        // They lost interest, or were paid to go. Nobody won that.
+      } else if (outcome === 'won') {
         // Stylish wins please the crowd; stomping a tourist doesn't
         var gain = (p.disposition === 'sadistic') ? 6 : (p.id === 'pip_quindle' ? 1 : 4);
         this.apAdjustFavor(gain, 'defeated ' + _foe, 'fight');
@@ -2428,6 +2556,7 @@
         if (!this.apIsCombat(cp.id)) continue;
         if (active[cp.id]) continue;
         if (this.apIsDead(cp.id)) continue; // the dead don't enter (break-it r12)
+        if (!this.apFit(cp.id)) continue; // nor do the hurt, until they mend
         // Weight: sadistic more likely to go active (they're here to play) —
         // see apActivationWeight (all seven, explicit)
         var w = this.apActivationWeight(cp.disposition);
@@ -2539,6 +2668,7 @@
       var per = this.apPersona(pid);
       if (!per) return;
       if (this.apIsDead(pid)) return false; // corpses take no actions (break-it r12)
+      if (!this.apFit(pid)) return false; // laid up, mending
       var active = this.apActive();
       var day = (this.state.scholar || {}).day || 1;
       if (active[pid]) active[pid].lastActionDay = day;
@@ -3024,20 +3154,15 @@
 
           // Loser leaves the game (they lost, they're done)
           // Unless they're rich — rich ones come back
+          // The body is gone. DEAD (break-it r12) unless the purse runs to
+          // another: the rich can, a few times; the comfortable once.
           var lw = this.apWealthOf(loser);
-          if (lw !== 'rich' || Math.random() < 0.5) {
+          var _lm = this.apRec(loser);
+          var bought = this.apBuyBody(loser);
+          _lm.ends = (_lm.ends || []).concat([{ day: day, how: bought ? 'duel_lost' : 'killed', by: winner, hp: 0 }]).slice(-12);
+          if (!bought) { _lm.dead = true; _lm.deadDay = day; }
+          if (!bought || lw !== 'rich' || Math.random() < 0.5) {
             delete active[loser];
-            // DEAD (break-it r12): the copy says "the other... didn't [walk
-            // away]" — a non-rich loser who can't afford another body is
-            // dead, not resting. Mark it so the corpse never re-encounters.
-            // (Rich losers "come back" — death is an inconvenience to them.)
-            if (lw !== 'rich') {
-              try {
-                var _lm = this.apState().met[loser] || { encounters: 0 };
-                _lm.dead = true; _lm.deadDay = (this.state.scholar || {}).day || 1;
-                this.apState().met[loser] = _lm;
-              } catch (e0ld) {}
-            }
             if (this.state.systemArrived && Math.random() < 0.5) {
               // KNOWLEDGE GATE (break-it 2026-10-09 r7): the old line gated
               // the NAME but still said "aliens" to a player who never earned
@@ -3208,11 +3333,13 @@
         try {
           if (this.fieldFight) {
             // Convert alien fighter to mdef format for fieldFight
+            var bodyHp = Math.max(1, Math.round(FIELD_BODY * fighter.hp / fighter.maxHp));
             var mdef = {
               id: 'alien_' + pid,
               name: aname,
               alienPid: pid, // a look in this fight reads them too (apStareRead)
               attack: { name: 'alien strike', damage: [10, 16] },
+              hp: [bodyHp, bodyHp], // a field fight's own scale, less what they are missing
               speed: 4,
               wave: 2,
             };
@@ -3221,6 +3348,10 @@
         } catch (e2) {}
 
         if (rec) {
+          // Felled in the field they get away with what they have left, or
+          // leave that body and buy the next (backup bodies per canon).
+          var drove = rec.outcome === 'vKill' || rec.outcome === 'mFlee';
+          this.apLeave(pid, drove ? 'driven_off' : 'fought_off', leader, rec.outcome === 'vKill' ? 0.1 : (rec.mHpLeft || 0) / FIELD_BODY);
           if (rec.outcome === 'vKill' || rec.outcome === 'mFlee') {
             this.say('🎉 They drove ' + aname + ' off! The village cheers — they fought back and won.');
             // Alien retreats, doesn't die (backup bodies per canon)
@@ -3510,7 +3641,11 @@
       try { known = !!this.apKnowsAlien(pid); } catch (e) { console.warn('[stranger] knows', e); }
       var per = this.apPersona(pid) || {};
       this.say('👤 ' + (known ? per.name : 'A figure') + ' at the edge of the clearing, ' + Math.max(Math.abs(best.x - px), Math.abs(best.y - py)) + ' paces off. Human-shaped. But something\'s wrong.');
-      this.say(intent === 'hunt' ? 'They have seen you, and they are coming.' : 'They have seen you. They stand and watch.');
+      var back = this.apReturnLook(pid);
+      var spent = this.apSpentLine(pid);
+      if (spent) { back = '"' + spent + '"'; this.apSpeak(pid, spent); }
+      // One line, since the phone shows the last one said.
+      this.say((back ? back + ' ' : '') + (intent === 'hunt' ? 'They have seen you, and they are coming.' : 'They have seen you. They stand and watch.'));
       try { this.apState().lastHuntDay[pid] = s.day || 1; } catch (e) { console.warn('[stranger] hunt day', e); }
       return true;
     },
@@ -3891,7 +4026,7 @@
     // After combat ends, check if it was an alien-player fight and record it.
     var _tbEnd = G.tbEnd;
     G.tbEnd = function (result) {
-      var alienPid = null, alienKilled = false;
+      var alienPid = null, alienKilled = false, alienHow = null, alienLeft = 1;
       try {
         if (this.tbfight && this.tbfight.fighters) {
           for (var i = 0; i < this.tbfight.fighters.length; i++) {
@@ -3903,6 +4038,8 @@
               // a fled hostile as defeated) — but there is no body to strip.
               // Armor salvage is kill-only.
               if (!f.alive) alienKilled = true;
+              alienHow = !f.alive ? 'killed' : f._end ? f._end : f.fled ? (f._wantsRetreat || f._stance === 'retreating' ? 'broke_off' : 'walked') : null;
+              alienLeft = f.maxHp ? f.hp / f.maxHp : 1;
               break;
             }
           }
@@ -3919,7 +4056,7 @@
           // drove them off is one you won ('calmed' and 'routed' both used to
           // be booed as fleeing).
           var outcome = (result === 'won' || result === 'routed') ? 'won' : result === 'lost' ? 'lost' : result === 'calmed' ? 'parted' : 'fled';
-          this.apOnCombatEnd(alienPid, outcome, { killed: alienKilled });
+          this.apOnCombatEnd(alienPid, outcome, { killed: alienKilled, how: outcome === 'won' ? alienHow : null, left: alienLeft });
           // Clear the encounter state
           if (this.state.alienEncounter) delete this.state.alienEncounter;
         }

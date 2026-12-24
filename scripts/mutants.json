@@ -20603,6 +20603,97 @@
      "cmd": "scripts/godpath/test-rival-returns.js"
     }
    ]
+  },
+  {
+   "id": "rival-back-whole",
+   "area": "combat",
+   "why": "A stranger comes back whole however the last fight went; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "var hp = Math.max(1, maxHp - this.apMissing(pid));",
+   "replace": "var hp = maxHp;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-never-waits",
+   "area": "combat",
+   "why": "A stranger is out hunting the day after a beating; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (!this.apFit(pid)) continue; // still mending from the last time",
+   "replace": "        // still mending from the last time",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-purse-bottomless",
+   "area": "combat",
+   "why": "The rich buy a new body for ever; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "rec.purse = purse - 1;",
+   "replace": "rec.purse = purse;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-learns-from-a-look",
+   "area": "combat",
+   "why": "A look that sent them off makes them stronger; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "rec.learned = this.apLearned(pid) + (how === 'stared' || how === 'parted' ? 0 : 1);",
+   "replace": "rec.learned = this.apLearned(pid) + 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-look-counts-as-beating",
+   "area": "combat",
+   "why": "Sent off by a look, they say you beat them; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "var lines = how === 'stared' || how === 'walked' || outcome",
+   "replace": "var lines = outcome",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-return-shows-nothing",
+   "area": "combat",
+   "why": "A new body, a wound or an empty purse changes nothing you can see; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (body > seen) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-village-leaves-no-mark",
+   "area": "combat",
+   "why": "A village fight leaves nothing on the stranger; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.apLeave(pid, drove ? 'driven_off' : 'fought_off', leader,",
+   "replace": "void (pid, drove ? 'driven_off' : 'fought_off', leader,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
   }
  ]
 }
