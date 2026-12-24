@@ -3809,6 +3809,9 @@
             al.telegraph = { kind: 'apBeam', pid: n.pid, beamName: this.apBeamName(n.pid), aim: { x: me.mx, y: me.my }, aimKey: 'p',
               cells: this.tbBeamCells(al.mx, al.my, me.mx, me.my).cells, attackName: this.apBeamName(n.pid), turnsLeft: 0, seen: true };
             f._beamCooldown = 3;
+            // It goes off as the fight opens, so it is their opening: not a blow
+            // more before you have had a turn (the others act after this call).
+            if (f.order.indexOf(al.key) < f.order.indexOf('p')) al.openingSpent = true;
             this.apFireBeam(al);
           }
         } catch (e) { console.warn('[stranger] fire', e); }

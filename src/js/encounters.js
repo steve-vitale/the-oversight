@@ -2930,6 +2930,9 @@
     try { if (typeof this.seTickFighter === 'function' && this.seTickFighter(m)) return; } catch (eSt) { console.warn('[alien] status tick', eSt); }
     if (!m.alive || f.over || (m.hp || 0) <= 0) { endTurn(); return; }
 
+    // The shot they opened with was this turn (alienPlayers.js strangerFight).
+    if (m.openingSpent) { delete m.openingSpent; endTurn(); return; }
+
     // 0. CAUGHT UNAWARE (strangerFight from cover or unseen): they spend
     // their first turn finding you.
     if (m.hesitate > 0) {

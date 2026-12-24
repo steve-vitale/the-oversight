@@ -23688,6 +23688,19 @@
      "cmd": "scripts/godpath/test-whole-action.js"
     }
    ]
+  },
+  {
+   "id": "strangers-opening-shot-is-free",
+   "area": "combat",
+   "why": "w15 2026-12-24: a beam already raised went off as the fight opened, and its owner then struck again before you had a turn",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (f.order.indexOf(al.key) < f.order.indexOf('p')) al.openingSpent = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranger-standoff.js"
+    }
+   ]
   }
  ]
 }
