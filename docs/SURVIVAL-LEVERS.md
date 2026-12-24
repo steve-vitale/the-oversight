@@ -2821,3 +2821,16 @@ within what a changed run does by itself, not a measured effect.
 Lever decision: kept. The count now means what the texts and the Table say it
 means. It makes the food side of a seat harder for someone who only ever fed
 their own.
+
+## The hall hears of food without a number (2026-12-23, w15, blind study 1 item A)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| What a told place is worth to listeners | placeLore.js worth (tellTheFire, bestYours) | calories only, so nuts and unsorted food were heard as nothing and the ground was avoided | uncounted food is heard at the calorie level matching its handfuls (poor, fair, good, rich) |
+
+Measured on 84001-84016, playloop and capable, 30 iterations, against item O:
+People at the end 12.8 to 12.5 (`playloop`) and 11.1 to 10.8 (`capable`), all 32
+runs survived in both, fights 100 to 101 and 188 to 174, food hoarded 5.7 to
+0.1 a run in `playloop` (two seeds). Nothing here is clear of run-to-run noise
+at 16 seeds: no sign of harm, and no claim of a gain.
+Lever decision: kept; people now go where you say the food was.

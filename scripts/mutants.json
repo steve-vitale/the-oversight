@@ -19900,6 +19900,19 @@
      "cmd": "scripts/godpath/test-food-shared.js"
     }
    ]
+  },
+  {
+   "id": "unpriced-food-is-nothing",
+   "area": "food",
+   "why": "the fire hears nothing over a grove that gave nuts",
+   "file": "src/js/placeLore.js",
+   "find": "if (!(raw > 0)) return Math.round(kcal);",
+   "replace": "return Math.round(kcal);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-told-haul.js"
+    }
+   ]
   }
  ]
 }

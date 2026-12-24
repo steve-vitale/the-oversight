@@ -53,3 +53,11 @@ foodShared at the end fell from 97 to 37 a run (`playloop`) and 53 to 43
 32 runs survived in both. People at the end 11.4 to 12.8 and 11.2 to 11.1,
 fights 108 to 100 and 168 to 188: the runs part company early, so these are
 within what a changed run does by itself, not a measured effect.
+
+## A, the open part: the fire hears about nuts
+`placeLore.js` worth. `test-fire-told-haul.js` (three new checks), one mutant.
+16 seeds, 84001-84016, 30 iterations, against item O (`panel-A.json.gz`):
+People at the end 12.8 to 12.5 (`playloop`) and 11.1 to 10.8 (`capable`), all 32
+runs survived in both, fights 100 to 101 and 188 to 174, food hoarded 5.7 to
+0.1 a run in `playloop` (two seeds). Nothing here is clear of run-to-run noise
+at 16 seeds: no sign of harm, and no claim of a gain.
