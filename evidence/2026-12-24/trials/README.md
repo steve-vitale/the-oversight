@@ -155,3 +155,48 @@ These have a play-loop control:
   trial's do is {trial: id}). It reads neither food nor time, so this panel
   measures a careless player. A careful player has the card's
   "Turn it down".
+
+## The trials 64 (712401-712464, play loop, A 20f107b990 vs D 2ddc5958cc)
+
+128 runs, all exit 0; the trial was offered in 63 of the 64 pairs. Accepted
+under the holdout rule (no clear harm in lost Havens or resident-days).
+
+**A pessimistic player.** The bot takes the first, most flattering trial
+every time (63 of 63, none declined) and reads neither food nor time. So
+this panel measures a careless player. A careful player has "Turn it
+down", and since 902e500e0e the card also says Haven's nights of food.
+
+| 64 pairs | A | D | diff (95% CI) |
+|---|---|---|---|
+| Havens lost | 9 | 8 | |
+| wins | 32 | 30 | |
+| resident-days per pair | 903.5 | 939.7 | +36 (-48..+120), 32 up / 30 down |
+| days reached | 112.5 | 112.3 | -0.2 (-6.0..+5.6) |
+| hungry share | 0.204 | 0.205 | +0.001 (-0.022..+0.024) |
+| human deaths per run | 3.81 | 4.38 | +0.56 (-0.14..+1.26) |
+| human deaths per 1,000 resident-days (pooled) | 4.22 | 4.66 | +0.44 (bootstrap -0.45..+1.35) |
+| the same, paired per seed | | | +1.13 (-0.25..+2.52), 37 up / 26 down |
+| bearer deaths per run | 0.44 | 0.53 | +0.09 (-0.12..+0.31) |
+| meals under 60% (ration-corrected / of full kcalPerDay) | 3.8% / 3.65% | 2.7% / 2.7% | |
+
+Death rows lean against D but none clears zero. The runs in D are slightly
+longer, which the per-1,000-resident-days rows account for.
+
+**A look, not a finding: the thin-store split.** By the nights of food
+when the trial was taken (C.atChoose): 11 pairs under 3 nights, with
+mixed outcomes. Havens lost 5 -> 5, wins 5 -> 2, +112 resident-days per
+pair: lost earlier in 712415, 712417 and 712436, newly lost in 712420
+(0 nights), saved in 712461, and three wins became survivals. The 52 pairs
+with 3 or more nights: lost 3 -> 2, wins 27 -> 28, +21 resident-days.
+Eleven pairs are too few to call.
+
+**Known limit of this panel: the bot's queued-day gap.** The beat pump
+(342d2ce17a, 2ddc5958cc) lives in the play loop's press code
+(playloop*.js), which node runs never load: the bots call the engine
+directly. So in node D behaves exactly as C: on 88117-88132 all 32 D
+outputs equal C's outside the census. A card the engine queued at
+dawn can still wait a day for the bots. The phone scenes (s-beat-pump)
+prove the pump for players. The bot is not changed on this branch.
+
+The 16-seed screen (88117-88132; A vs C, then D) is reported above and is
+not pooled with the 64.
