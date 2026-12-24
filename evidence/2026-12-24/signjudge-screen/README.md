@@ -62,7 +62,8 @@ On B3, which has no told-at-Haven rule, stamped the way that rule stamps
 it: 47 deed-walk reads, 8 aims at a sign; 1 aim was at a sign whose teller
 was not yet home (playloop 75901, day 92); 1 read had an unheard account in
 the record and no judgement used one. 16 of 30 signs were noted while their
-teller was out; all but one were told before any read used them.
+teller was out (most were told before the next read; only the one aim
+above read a sign still untold).
 
 ## 87224 (w14's case)
 
