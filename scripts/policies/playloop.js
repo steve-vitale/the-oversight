@@ -1506,6 +1506,7 @@ function choiceFight(P, ctx) {
   bump(ctx, 'plChoicePresses');
   const w = P.fightChoices();
   if (!w || !w.mine || look(w) !== before) return true;
+  if (FB.pressedFree(ctx.plFight.st)) return true;
   const end = (w.choices || []).find(c => c.id === 'end:done' || c.id === 'end:hold');
   if (!end) return false;
   P.fightChoose(end.id);
