@@ -141,6 +141,9 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
     T.ok('the last open step is never closed', !G.apMayClose(m, 5, 4));
     for (let i = 0; i < 4; i++) G.tbAlienTurn(m);
     T.ok('however long it goes on', G.tbCanOccupy(p, 5, 4) && f.terraform['5,4'] !== 'filed_wall');
+    // At the edge, beside them: only the step itself is left to lose.
+    fight(p, m); put(p, 0, 0); put(m, 1, 1); water = new Set(['1,0']);
+    T.ok('nor the last step of someone at the edge beside them', !G.apMayClose(m, 0, 1));
     // A corner with one gap in it, and the one who files on the far side.
     fight(p, m); put(p, 0, 0); put(m, 5, 5);
     water = new Set(['2,0', '2,1', '2,2', '0,2']);

@@ -23006,7 +23006,7 @@
    "area": "combat",
    "why": "The stamp takes somebody's last open step; scripts/godpath/test-stranger-gear.js must see it.",
    "file": "src/js/minds.js",
-   "find": "if (now.steps > 0 && then.steps < 1) return false;\n        if ((now.edge && !then.edge) || (now.filer && !then.filer)) return false;",
+   "find": "if (now.steps > 0 && then.steps < 1) return false;",
    "replace": "",
    "checks": [
     {
