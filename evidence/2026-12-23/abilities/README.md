@@ -121,3 +121,13 @@ bloodhound in npcAbilities gives `huntGiftOf` x1.3, and the trip's haul counts i
 once. The conflict will be in foodStore.js where the trip resolves: the haul keeps
 `magicWork`'s multiplier, and the magic stays out of `takeGameNear`'s find
 (`huntGiftOf(vid, {magic: false})`).
+
+## Carried forward
+
+- w15 is changing what Stare Down and Calm do to alien strangers, in
+  abilityActions.js and the villager version in game.js: it will turn on who the
+  stranger is and how hurt they are, not a coin. Whichever branch merges second
+  keeps that rule and re-runs its test.
+- For the next proposal, not built: Stare Down against monsters and animals is
+  still a roll (50%, up to 95%). It goes beside the other ability rolls that
+  should come from causes.
