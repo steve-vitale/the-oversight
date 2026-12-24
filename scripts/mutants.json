@@ -19416,6 +19416,51 @@
      "cmd": "scripts/godpath/test-keeps-no-clock.js"
     }
    ]
+  },
+  {
+   "id": "instruments-goals-pair-window-win-not-cut",
+   "area": "instruments",
+   "proves": "abilities-make-or-break",
+   "why": "a run that wins early is read to the horizon, so the days it never played count as resident-days lost (the old fault: playloop 80001 scored abilities 17% worse); test-goals-pair-window.js must see the win cut",
+   "file": "scripts/goals-eval.js",
+   "find": "const end = r => runWon(r) ? r.residentsByDay.length : runFell(r) ? r.days : r.residentsByDay.length;",
+   "replace": "const end = r => runWon(r) ? r.days : runFell(r) ? r.days : r.residentsByDay.length;",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pair-window.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-23: \"Change scoring when justified like this.\"; scripts/goals.json abilities-make-or-break"
+  },
+  {
+   "id": "instruments-goals-pair-window-fall-cut",
+   "area": "instruments",
+   "proves": "abilities-make-or-break",
+   "why": "a fallen run cuts its pair at the fall, so a Haven lost early hides what its twin kept afterwards; test-goals-pair-window.js must see the fall counted as zero people after it",
+   "file": "scripts/goals-eval.js",
+   "find": "const end = r => runWon(r) ? r.residentsByDay.length : runFell(r) ? r.days : r.residentsByDay.length;",
+   "replace": "const end = r => runWon(r) ? r.residentsByDay.length : runFell(r) ? r.residentsByDay.length : r.residentsByDay.length;",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pair-window.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-23: \"Change scoring when justified like this.\"; scripts/goals.json abilities-make-or-break"
+  },
+  {
+   "id": "instruments-goals-pair-judged-whole-runs",
+   "area": "instruments",
+   "proves": "abilities-make-or-break",
+   "why": "the pair goals are judged on the whole-run sums again (residentDaysLossOld) while printing the windowed figure; test-goals-pair-window.js must see the early win read as a loss",
+   "file": "scripts/goals-eval.js",
+   "find": "  return { met: rd.loss >= t.residentDaysLossMin || more >= t.lostMoreMin, metrics };",
+   "replace": "  return { met: rd.old >= t.residentDaysLossMin || more >= t.lostMoreMin, metrics };",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pair-window.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-23: \"Change scoring when justified like this.\"; scripts/goals.json abilities-make-or-break"
   }
  ]
 }

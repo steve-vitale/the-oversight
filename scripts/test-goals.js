@@ -88,7 +88,10 @@ ok(!hits.length, 'game source never refers to the goals eval, its baselines or m
 
 // 5: measures on made-up runs
 const G = id => SPEC.goals.find(g => g.id === id);
-const run = (o) => Object.assign({ alive: 10, hungry: 0, residentDays: 600, stock: {}, villagers: [], heldDays: {}, playerUse: {}, npcHeldDays: {}, npcUse: {}, abilityDefs: {}, garden: { playerKcal: 0, villagerKcal: 0, keeperDays: 0, playerTicks: 0, harvestEvents: 0, bedDeaths: {}, casts: {} }, forage: { kcal: 0, days: 0 }, told: 0, heard: 0, days: 60, over: false, day: 60 }, o);
+// residentsByDay (goals-eval pairRd): the resident-days spread over the days
+// played, unless a case gives its own.
+const spread = r => { if (r.residentsByDay !== undefined) return r; const n = Math.max(1, r.over ? (r.sampleDays || r.days) : r.days), q = Math.floor(r.residentDays / n), m = r.residentDays - q * n; r.residentsByDay = Array.from({ length: n }, (_, i) => q + (i < m ? 1 : 0)); return r; };
+const run = (o) => spread(Object.assign({ alive: 10, hungry: 0, residentDays: 600, stock: {}, villagers: [], heldDays: {}, playerUse: {}, npcHeldDays: {}, npcUse: {}, abilityDefs: {}, garden: { playerKcal: 0, villagerKcal: 0, keeperDays: 0, playerTicks: 0, harvestEvents: 0, bedDeaths: {}, casts: {} }, forage: { kcal: 0, days: 0 }, told: 0, heard: 0, days: 60, over: false, day: 60 }, o));
 const seeds = n => Array.from({ length: n }, (_, i) => i);
 {
   const none = seeds(8).map(() => run({ hungry: 60 }));
@@ -273,7 +276,7 @@ const E = require('./goals-eval.js');
   const { spawnSync } = require('child_process');
   const g = G('skills-make-or-break');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'test-goals-'));
-  const rec = (arm, seed, o) => Object.assign(run({ residentDays: 600 }), { policy: 'capable', arm, seed, days: SPEC.days }, o);
+  const rec = (arm, seed, o) => run(Object.assign({ residentDays: 600, policy: 'capable', arm, seed, days: SPEC.days }, o));
   const screen = SPEC.seeds.flatMap(s => [rec('none', s), rec('skills', s)]);
   // The made-up confirmation worlds, one per seed index i of 64.
   const worlds = {
