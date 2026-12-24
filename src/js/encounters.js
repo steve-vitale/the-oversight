@@ -2719,7 +2719,7 @@
   //    engine already treats 'hostile' as an enemy (targeting, damage).
   // 3. tbAlienTurn(m) — the hostile fighter's bespoke turn: intercepted in
   //    tbMonsterTurn (browser async path) and lazily in tbHostileTurn inside
-  //    startAlienCombat (node/sync path via party.js's tbAdvance, which
+  //    startAlienCombat (through tbTakeTurn, which
   //    would otherwise run the betrayal AI on an alien). Chain-safe. The
   //    monster pipeline (needs m.mdef) and the betrayal pipeline
   //    (begging/yielding villagers) never see a person. Windup → heavy
@@ -2897,7 +2897,7 @@
     // turns until the player's turn lands (no "Not your turn" soft-lock).
     this.tbfight.turnIdx = -1;
     try { this.tbBeginTurn(); } catch (e) {}
-    try { if (!this.tbIsPlayerTurn()) this.tbAdvance(); } catch (e) {}
+    if (!this.tbIsPlayerTurn()) this.tbGo();
     return this.tbfight;
   };
 
@@ -3167,11 +3167,9 @@
   };
 
   // Intercept: hostile person-fighters take the bespoke turn.
-  // tbMonsterTurn covers the browser's stepped tbAdvanceAsync, which calls it
-  // directly for every non-player fighter. (The monster pipeline needs
-  // m.mdef — a person has none, so it must never reach the generic turn.)
-  // The node/sync path (party.js's tbAdvance) routes kind:'hostile' to
-  // tbHostileTurn instead — that intercept is installed LAZILY inside
+  // Every loop asks tbTakeTurn, which sends a stranger here. (The monster
+  // pipeline needs m.mdef — a person has none, so it must never reach the
+  // generic turn.) tbHostileTurn is intercepted too, LAZILY, inside
   // startAlienCombat below, because party.js Object.assigns tbHostileTurn
   // AFTER encounters.js loads and would silently replace a load-time wrap.
   var _tbMonsterTurn = G.tbMonsterTurn;

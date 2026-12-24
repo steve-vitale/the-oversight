@@ -29,7 +29,7 @@
 //   - tbCanOccupy(f, nx, ny) (validated movement: whole-footprint occupancy)
 //   - tbHumanFighter(vid, kind, pos, extra), tbPlaceHumans(fighters, gmax), tbSyncHumanHealth(f) (living human combat state, legal entry and persistent wounds)
 //   - tbOwnAt(mover, cx, cy) -> the one of our own on that square, or null
-//   - tbAdvance()
+//   - tbAdvance(), tbAdvanceAsync(): the same turns, at once or paced; tbGo() (the others act, once your own action is finished), tbHeld(fn), tbNextTurn() -> fighter | null (yours, or over) | undefined (nobody able), tbActTurn(c, plain)
 //   - tbTakeTurn(c) (whose turn it is, in every loop); tbTurnFailed(where, key, err) -> turnErrors, counted for the session
 //   - tbOtherAllies(actor), tbCommandPlayer(actor, label), tbBeginCommandedPlayerTurn(), tbResumeCommandedTurn() (canonical support recipients; queued human-chosen extra turns through save/load)
 //   - tbRoundWrap(f) (shared round wrap: order re-sort, ROUND call, belltoad chorus arrivals, whiff-forever guard — sync + stepped-async)
@@ -39163,8 +39163,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       this.tbfight.turnIdx = -1;
       this.tbBeginTurn(); // no-op until a turn lands; tbAdvance calls it on arrival
       if (!this.tbIsPlayerTurn()) {
-        if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') this.tbAdvanceAsync();
-        else this.tbAdvance();
+        this.tbGo();
       }
       // RAID-NAMING (sim-raidname-b 2026-10-29): say so at fight
       // start when the fight is raid-born, by either of two
@@ -39284,14 +39283,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const command = f.playerCommands.shift();
       f.playerCommandReturn = resume || { key: f.order[f.turnIdx], next: f.order.slice(f.turnIdx + 1) };
       f.turnIdx = f.order.indexOf('p'); f.actingKey = null;
-      // The current async step returns without scheduling another tick. A
-      // stale callback cannot advance while the player chooses this turn.
-      f.asyncGen = (f.asyncGen || 0) + 1; f.asyncRunning = false;
       this.say(`${command.label || 'An ally calls NOW'} — your extra turn. Choose your move.`);
       this.tbBeginTurn();
-      if (this.tbfight === f && !f.over && this.tbIsPlayerTurn() &&
-          typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function')
-        window.dispatchEvent(new CustomEvent('tb-turn', { detail: { phase: 'player' } }));
       return true;
     },
     // GRID SIZE (Steve 2026-10-11): per-fight grid dimensions. Titan fights
@@ -39364,7 +39357,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (c.stunFull) { c.acted = true; c.stunFull = 0; }
           this.say(c.acted ? 'You can\'t act — the world tilts, and the turn slips past.' : 'You\'re frozen — you can\'t move. (stunned)');
           this.tbRefreshTelegraphUI();
-          if (c.acted) { this.tbAdvance(); return; }
+          if (c.acted) { this.tbGo(); return; }
         } else {
           // SLOW (statusEffects engine, Steve 2026-10-07): heavy limbs.
           c.moveLeft = Math.max(0, Math.floor((c.speed || 0) * this.seMoveMod(c))); c.acted = false; c.beamTicks = 0;
@@ -41898,7 +41891,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         p.blindTurns = 0;
         this.say('Your vision clears — the spots fade.');
       }
-      this.tbAdvance();
+      this.tbGo();
     },
 
     // WAIT (Steve): the explicit pause. Forfeit remaining actions, end the
@@ -42119,11 +42112,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       if (p && p.moveLeft <= 0 && (p.acted || !canAct)) {
         // ASYNC COMBAT (Steve 2026-10-06): stepped turns for dramatic cadence.
-        if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') {
-          this.tbAdvanceAsync();
-        } else {
-          this.tbAdvance();
-        }
+        this.tbGo();
       }
       else this.tbRefreshTelegraphUI();
     },
@@ -42313,66 +42302,110 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
     },
 
+    // ONE FIGHT LOOP (2026-12-24). The phone paced a fight's turns with timers,
+    // the sims ran a loop of their own and people who came at you had a third;
+    // they had drifted apart in who opened, who had joined and when the others
+    // acted. Now the order (tbNextTurn) and the taking of a turn (tbActTurn) are
+    // one, and the two runners below differ in pacing only.
+    //
+    // tbGo(): your turn is spent, or a fight has opened: the others act. Not in
+    // the middle of what you are doing, though: a call that is still running
+    // (tbHeld; wholeAction.js wraps your actions in it) finishes first, so
+    // everyone has joined and the order is settled before the first turn.
+    tbGo() {
+      const f = this.tbfight;
+      if (!f || f.over) return;
+      if (this._tbRunning === f) { f.turnLost = true; return; } // the runner is up: it carries on past you
+      if (this._tbHold && typeof window !== 'undefined') { this._tbDue = true; return; }
+      if (typeof window !== 'undefined' && typeof setTimeout !== 'undefined') this.tbAdvanceAsync();
+      else this.tbAdvance();
+    },
+    tbHeld(fn) {
+      this._tbHold = (this._tbHold || 0) + 1;
+      try { return fn(); } finally {
+        this._tbHold -= 1;
+        if (!this._tbHold && this._tbDue) { this._tbDue = false; this.tbGo(); }
+      }
+    },
+    _tbInTurn(f, fn) {
+      const was = this._tbRunning; this._tbRunning = f;
+      try { return fn(); } finally { this._tbRunning = was; }
+    },
+    // Whose turn is next. A fighter: they are up. null: your turn is open, or
+    // the fight is over. undefined: a whole round and nobody able to act (a
+    // chorus still to come), so ask again.
+    tbNextTurn() {
+      const f = this.tbfight, on = () => this.tbfight === f && !f.over;
+      return this._tbInTurn(f, () => {
+        // A background save may land while an actor is announced. Continue owes
+        // them that turn; moving the cursor on would skip their attack.
+        let owed = !!f.pendingTurnKey && f.pendingTurnKey === f.order[f.turnIdx];
+        delete f.pendingTurnKey;
+        for (let skips = 0; on() && skips <= f.order.length; skips++) {
+          delete f.turnLost;
+          this.tbResumeCommandedTurn();
+          if (this.tbBeginCommandedPlayerTurn()) {
+            if (!on() || !f.turnLost) return null;
+            skips = 0; continue;
+          }
+          if (owed) owed = false;
+          else if (++f.turnIdx >= f.order.length) {
+            f.turnIdx = 0; f.round++;
+            this.tbRoundWrap(f);
+            if (!on()) return null;
+          }
+          const c = this.tbFighter(f.order[f.turnIdx]);
+          if (!c || !c.alive || c.fled) continue;
+          if (c.kind !== 'player') return c;
+          f.actingKey = null;
+          this.tbBeginTurn();
+          if (!on() || !f.turnLost) return null;
+          skips = 0; // the whole turn was lost (stunned): on to whoever is next
+        }
+        return on() ? undefined : null;
+      });
+    },
+    // One fighter's turn. A turn that breaks is counted wherever it happens; a
+    // sim then stops on it, a phone's fight goes on to the next actor.
+    tbActTurn(c, plain) {
+      const f = this.tbfight, people = c.kind === 'villager' || c.kind === 'ally';
+      this._tbInTurn(f, () => {
+        try {
+          if (!c.alive || c.fled) return;
+          // KNOWLEDGE-GATED: a fighter's spawn name is already the gated display
+          // name. The phone shows whose turn it is on the board.
+          if (people) this.sysSay(`${c.name}'s turn`);
+          else if (plain) this.sysSay(`${(c.mdef && c.mdef.emoji) || '👹'} ${c.name || 'the monster'}'s turn`);
+          this.tbTakeTurn(c);
+        } catch (err) {
+          this.tbTurnFailed('turn', c.key, err);
+          if (plain) throw err;
+        }
+      });
+    },
+
     // --- turn advancement: run AI turns until it's the player's turn ---
     tbAdvance() {
       const f = this.tbfight;
       if (!f || f.over) return;
-      this.tbResumeCommandedTurn();
-      if (this.tbBeginCommandedPlayerTurn()) return;
-      let guard = 0;
-      while (guard++ < 60) {
-        // FIGHT-ENDED-MID-LOOP (journey-scale r3 2026-10-11): tbEnd nulls
-        // this.tbfight, but this loop holds the stale `f` — and the loop's
-        // exit check (tbEndCheck) reads this.tbfight (null → false), so a
-        // fight that ends mid-loop spins phantom rounds on the corpse: a
-        // player-death deer fight read 34 rounds instead of 5, the turn
-        // order walked on null fighters, and harness telemetry lied about
-        // fight length. Re-check liveness every iteration, not just entry.
-        if (!this.tbfight || this.tbfight !== f || f.over) return;
-        f.turnIdx++;
-        if (f.turnIdx >= f.order.length) {
-          f.turnIdx = 0; f.round++;
-          this.tbRoundWrap(f);
+      if (this._tbRunning === f) { f.turnLost = true; return; }
+      this.tbHeld(() => {
+        for (let guard = 0; guard < 2000 && this.tbfight === f && !f.over; guard++) {
+          const c = this.tbNextTurn();
+          if (c === null) return;
+          if (c) this.tbActTurn(c, true);
+          if (this.tbfight !== f || f.over || this.tbEndCheck()) return;
         }
-        const c = this.tbFighter(f.order[f.turnIdx]);
-        if (!c || !c.alive || c.fled) continue;
-        if (c.kind === 'player') { this.tbBeginTurn(); return; }
-        // WORLD TAKES ITS TURN (Steve 2026-10-05): monsters and villagers
-        // get a visible turn banner. Things shouldn't spontaneously manifest —
-        // you should FEEL the world acting.
-        // ALLIES ARE VILLAGERS (2026-10-13): kind 'ally' (titan coalition
-        // faces, party allies) takes the villager turn — they are people,
-        // not monsters. (Before: tbMonsterTurn read m.mdef.fleeAt on an
-        // ally with no mdef and threw, killing the whole turn loop the
-        // moment an ally acted.)
-        if (c.kind === 'villager' || c.kind === 'ally') {
-          this.sysSay(`${c.name}'s turn`);
-          this.tbVillagerTurn(c);
-        } else {
-          // KNOWLEDGE-GATED: the fighter's spawn name is already the gated
-          // display name (descriptor until the village names it) — never reach
-          // past it for the System's true name.
-          const mName = c.name || 'the monster';
-          const mEmoji = (c.mdef && c.mdef.emoji) || '👹';
-          this.sysSay(`${mEmoji} ${mName}'s turn`);
-          this.tbTakeTurn(c);
-        }
-        if (this.tbEndCheck()) return;
-        if (this.tbBeginCommandedPlayerTurn()) return;
-      }
+      });
     },
     // STEPPED COMBAT (Steve 2026-10-06): async turn pacing for dramatic cadence.
-    // Each monster gets a visible beat (550ms) with highlight. Prevents
-    // instantaneous grid jumps that cause motion sickness.
-    // BREAK-IT R3: the old entry no-op'd when it was the player's turn —
-    // which is ALWAYS true at the moment the player's turn ends — so every
-    // action-driven turn end (strike/wait/ability with 0 moves) stranded the
-    // fight in the browser: 0 moves, acted, no legal moves, no end-turn
-    // button. The entry must START the chain, not refuse it. asyncRunning
-    // guards against double-scheduling (the chain is re-entrant-safe).
+    // Each turn gets a visible beat with highlight. Prevents instantaneous grid
+    // jumps that cause motion sickness.
+    // asyncRunning guards against double-scheduling (the chain is re-entrant-safe).
     tbAdvanceAsync() {
       const f = this.tbfight;
       if (!f || f.over) return;
+      if (this._tbRunning === f) { f.turnLost = true; return; }
       if (f.asyncRunning) return;
       f.asyncRunning = true;
       // GENERATION GUARD (break-it r3): a save/load (or any second chain)
@@ -42382,119 +42415,53 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       f.asyncGen = (f.asyncGen || 0) + 1;
       this.tbAdvanceOneAsync(f.asyncGen);
     },
-    tbAdvanceOneAsync(gen) {
+    tbAdvanceOneAsync(gen) { return this.tbHeld(() => this._tbStepAsync(gen)); },
+    _tbStepAsync(gen) {
       const f = this.tbfight;
       if (!f || f.over) { if (f) f.asyncRunning = false; return; }
       if (gen !== undefined && (f.asyncGen || 0) !== gen) return; // stale chain — a newer one (or a load) superseded it
+      const show = (what, key, detail) => {
+        try {
+          if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tb-turn', { detail }));
+        } catch (err) { this.tbTurnFailed(what, key, err); }
+      };
+      const over = () => this.tbfight !== f || f.over;
       const presentEnd = () => {
         f.actingKey = null; f.asyncRunning = false;
-        try {
-          if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tb-turn', {
-            detail: { phase: 'ended', result: f.result || null }
-          }));
-        } catch (err) { this.tbTurnFailed('terminal presentation', null, err); }
+        show('terminal presentation', null, { phase: 'ended', result: f.result || null });
       };
-      this.tbResumeCommandedTurn();
-      if (this.tbBeginCommandedPlayerTurn()) { if (this.tbfight !== f || f.over) presentEnd(); return; }
-      // DEAD-SKIP CAP (break-it r3): skipping dead/fled fighters used to
-      // recurse with no bound — a fight held open with no live fighters
-      // (belltoad chorus) overflowed the stack. Walk at most one full round
-      // per tick; if nobody can act, schedule another tick — the round wrap
-      // already ran, so chorus rolls and spawns proceed on their own.
-      // A background save may land during the announcement beat. Resume that
-      // same actor after Continue; advancing the cursor would skip its attack.
-      let resumeAnnounced = !!f.pendingTurnKey && f.pendingTurnKey === f.order[f.turnIdx];
-      delete f.pendingTurnKey;
-      let skips = 0;
-      while (skips++ <= f.order.length) {
-        if (resumeAnnounced) resumeAnnounced = false;
-        else {
-          f.turnIdx++;
-          if (f.turnIdx >= f.order.length) {
-            f.turnIdx = 0; f.round++;
-            this.tbRoundWrap(f);
-            if (!this.tbfight || this.tbfight.over) { presentEnd(); return; }
-          }
-        }
-        const key = f.order[f.turnIdx];
-        const c = this.tbFighter(key);
-        if (!c || !c.alive || c.fled) continue;
-        if (key === 'p') {
-          // PLAYER ARRIVAL (break-it r3): the old async path never ran
-          // tbBeginTurn here — moves/acted never reset, stuns never
-          // consumed, player status ticks skipped. The sync path does all
-          // of this; the stepped path must too.
-          this.tbBeginTurn();
-          // EMPTY-FIELD (blitz-fightres 2026-10-13): tbBeginTurn now ends a
-          // zero-monster fight at turn arrival — don't dispatch a player-turn
-          // event or refresh combat UI for a fight that just ended.
-          if (!this.tbfight || this.tbfight.over) { presentEnd(); return; }
-          f.actingKey = null;
-          f.asyncRunning = false;
-          try { this.tbRefreshTelegraphUI(); } catch (e) { this.tbTurnFailed('marks', 'p', e); }
-          try {
-            if (typeof window !== 'undefined')
-              window.dispatchEvent(new CustomEvent('tb-turn', { detail: { phase: 'player' } }));
-          } catch (e) { this.tbTurnFailed('your turn shown', 'p', e); }
-          return;
-        }
-        // Monster's turn: highlight, act, pause for drama
-        f.actingKey = key;
-        f.pendingTurnKey = key;
-        // ALLIES ARE VILLAGERS (2026-10-13): kind 'ally'/'villager' take the
-        // villager turn here too. (Before: everything non-player fell into
-        // tbMonsterTurn, which read m.mdef.fleeAt on a mdef-less fighter and
-        // threw — the try/catch below swallowed it, so villager and ally
-        // turns were silently SKIPPED in browser combat. The node sync path
-        // never had this bug, which is why sims never caught it.)
-        const _isPeople = c.kind === 'villager' || c.kind === 'ally';
-        try {
-          // Record start position for movement trail
-          c._turnStartMx = c.mx; c._turnStartMy = c.my;
-          if (typeof window !== 'undefined')
-            window.dispatchEvent(new CustomEvent('tb-turn', {
-              detail: {
-                phase: _isPeople ? 'villager' : 'monster', key,
-                name: c.name || 'Monster',
-                speed: c.speed || 3,
-                // Turn order position for "X acts next" display
-                turnPos: f.turnIdx + 1,
-                turnTotal: f.order.length,
-              }
-            }));
-        } catch (e) { this.tbTurnFailed('turn shown', key, e); }
-        // Let the browser PAINT the announced actor before changing the board.
-        // Previously announce and resolve shared one task; the only pause was
-        // after the hit. Movement/damage appeared before the turn had a beat.
-        setTimeout(() => {
-          if (this.tbfight !== f || f.over || (gen !== undefined && f.asyncGen !== gen)) return;
-          delete f.pendingTurnKey;
-          try {
-            if (c.alive && !c.fled) {
-              if (_isPeople) { this.sysSay(`${c.name}'s turn`); this.tbVillagerTurn(c); }
-              else this.tbTakeTurn(c);
-            }
-          } catch (err) {
-            this.tbTurnFailed('turn', key, err);
-            // Release the controller rather than leave an invisible running
-            // chain with no scheduled continuation. The next actor still gets
-            // a turn; no automatic attack retry can double-charge a hit.
-          }
-          if (this.tbfight !== f || f.over) { presentEnd(); return; }
-          if (this.tbEndCheck()) { presentEnd(); return; }
-          if (this.tbBeginCommandedPlayerTurn()) { if (this.tbfight !== f || f.over) presentEnd(); return; }
-          try {
-            if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tb-turn', {
-              detail: { phase: 'resolved', key, name: c.name || 'Monster' }
-            }));
-          } catch (err) { this.tbTurnFailed('resolved turn presentation', key, err); }
-          setTimeout(() => { if (this.tbfight === f) this.tbAdvanceOneAsync(gen); }, 350);
-        }, 200);
+      const again = (ms) => setTimeout(() => { if (this.tbfight === f) this.tbAdvanceOneAsync(gen); }, ms);
+      const c = this.tbNextTurn();
+      if (over()) { presentEnd(); return; }
+      if (c === null) {
+        f.actingKey = null; f.asyncRunning = false;
+        try { this.tbRefreshTelegraphUI(); } catch (e) { this.tbTurnFailed('marks', 'p', e); }
+        show('your turn shown', 'p', { phase: 'player' });
         return;
       }
-      // A full round with nobody able to act (chorus hold): tick again.
-      if (!this.tbEndCheck()) setTimeout(() => { if (this.tbfight === f) this.tbAdvanceOneAsync(gen); }, 550);
-      else presentEnd();
+      if (!c) { if (this.tbEndCheck()) presentEnd(); else again(550); return; }
+      const key = c.key;
+      f.actingKey = key;
+      f.pendingTurnKey = key;
+      // Start position, for the movement trail; turn order for "X acts next".
+      c._turnStartMx = c.mx; c._turnStartMy = c.my;
+      show('turn shown', key, {
+        phase: c.kind === 'villager' || c.kind === 'ally' ? 'villager' : 'monster', key,
+        name: c.name || 'Monster', speed: c.speed || 3,
+        turnPos: f.turnIdx + 1, turnTotal: f.order.length,
+      });
+      // Let the browser PAINT the announced actor before changing the board.
+      // Previously announce and resolve shared one task; the only pause was
+      // after the hit. Movement/damage appeared before the turn had a beat.
+      setTimeout(() => this.tbHeld(() => {
+        if (over() || (gen !== undefined && f.asyncGen !== gen)) return;
+        delete f.pendingTurnKey;
+        this.tbActTurn(c);
+        if (over() || this.tbEndCheck()) { presentEnd(); return; }
+        if (f.playerCommands && f.playerCommands.length) { this._tbStepAsync(gen); return; } // called on NOW: no pause
+        show('resolved turn presentation', key, { phase: 'resolved', key, name: c.name || 'Monster' });
+        again(350);
+      }), 200);
     },
 // SNAKE MOVEMENT (Steve 2026-10-05): ducks in a row.
     // Head moves toward player (speed 5, scary fast). Segments follow the
