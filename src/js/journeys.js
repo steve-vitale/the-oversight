@@ -13,7 +13,8 @@
 //   - journeyPlanTo(kind, target) -> plan | null: a route to one known place (heldPlaces.js offers held ground this way)
 //   - journeyStart(plan) -> journey: stores state.journey; legs run with journeyLeg
 //   - journeyLeg() -> {ok, arrived, done, blocked, interrupted}: walk ONE tile of the route, charged
-//   - journeyHomePlan() / journeyHeadHome() -> the way back as a journey of kind 'home'
+//   - journeyHomePlan() / journeyHeadHome() -> the way back as a journey of kind 'home'; with no way back, journeyHeadHome ends the outward journey, says why and returns null
+//   - journeyNoWayHome() -> null | the line naming what stands between the bearer and home (blockCrossing's walls, seen blocks only)
 //   - journeyEnd(): clears state.journey (home reached or abandoned)
 //   - journeyStay() / journeyPlanned() / journeyReplan(): today's plan is made (out or in), saved in state.journeyOutDay
 //   - placeRecord(x,y) -> {visits, firstDay, lastDay, met:[...]}: what this place has shown you
@@ -28,7 +29,7 @@
 //   - counterOptions() -> {item, idx, more, clock, needs, head (no item: what the card says is there), options:[{verb,idx,label,detail,vid,blocked}], batch:[...], putAway, full, hands:{mode,waiting,names,modes}} | null: the counter at Haven, most urgent raw haul first, with every choice the classic counter offers; putAway only when the pantry has room for a finished batch, else full says so; what Haven's hands will do this part is left off (hands.waiting says how much, hands.modes the standing choice)
 //   - counterDo(verb, i, vid): sort | sortask | test | rush | nibble | watch | system | meattest | clean | askclean | shell | cook | askcook | smoke | asksmoke | render | detox | raw | takemat | cleanall | cookall | smokeall | renderall | pemmican | packfood | stage | putaway | hands (i = season|cook|smoke|off, the standing choice): the counter's real engine calls
 //   - counterHandsTurn() -> {done:{butcher,cook,preserver,shell}, shelved, hands:[vid], held:[vid]}: at each part's turn (resolveAssignments), residents at Haven free this part do the counter's obvious work at their own skill; knife and fire work holds them their next part (a HAVEN_CHORE cook objective), shelling and shelving are done in passing
-//   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble
+//   - journeyWalk(home) -> {stop:'arrived'|'home'|'blocked'|'nohome'|'interrupted'|'monster'|'contest'|'encounter', ...}: one leg, or legs home until home or trouble; 'nohome' {why} when no way home is known
 //   - fireEvening() -> tonight's tellings: the day at Haven runs to dusk, then supper (at Haven's own fire the bearer drinks from the cistern, game.js hallCup, kept in scholar.supperCup for the night screen), then the fire (placeLoreHearFire); each telling carries voice {shared} or {shared:false, lang, tongue, words}: a teller you share no words with tells it in their tongue and you hear it (langExposureGain)
 //   - placeSkillActions() -> [{id, name, desc, context, available, why}]: the bearer's own actions out of a fight (the classic ability bar's explore/field/camp entries: occupation skills, learned skills, System abilities)
 //   - placeSkillDo(id) -> {ok, ran} | {ok:false, why}: use one through activateAbility, as the classic bar does
@@ -47,7 +48,10 @@
 //   - one_dispatch: the play loop's screen and the sim bots choose through areaDo / counterDo / journeyWalk / fireEvening, so a bot plays exactly what a player can press (Steve 2026-12-15: "Thresholds need to be determined by good simulation")
 //   - grid_kept: areaPrepare moves the bearer's cell within the tile; it never crosses tiles and never charges (the leg already paid the walking), except with a monster or an animal here: then the steps are real microMove steps it answers, and a fight stops the action
 //   - lessons_are_the_codex: Steve 2026-12-15, "A place should teach other stuff, again see the original built game." A place's lessons are the codex's own entries (plants, animals, trees, monsters, their strikes and counters, recipes, techniques, people) read before and after the time spent there; level-0 entries are bookkeeping; what is learned at Haven, or across a move that was not a walk, is credited to no place.
+//   - crossings_are_roads: a known block hands can get past (blockCrossing can) is planned through at its real cost, a crossing's ticks counted as legs; only what blockCrossing calls a wall is one. The journey still stops at the block and the player chooses the crossing (one_leg_at_a_time); nothing is crossed unseen (code: crossCost, route)
+//   - no_silent_no_way_home: with no way home known, head-home ends the outward journey and says what stands in the way; journeyWalk(home) returns 'nohome' (code: journeyHeadHome, journeyNoWayHome)
 // consumes:
+//   - Game.blockCrossing (game.js: the one reader of what a block takes)
 //   - Game.activatableAbilities, activateAbility (the classic ability bar)
 //   - Game.commLevel, foreignLine, renderForeign, langExposureGain, langDef (languages: conversation.js)
 //   - Game.travelTo, travelBlockage, findPath, microMove, standoffRead, tileAt, mapSeen, nodeEpithet, placeYield (placeLore.js), cellActions, cellProps, genDetail, walkStepKcal, tickAction, inCombat, isSafeTile, monsterAt, isNight
@@ -88,9 +92,9 @@
     return !!(t && (t.revealed || (G.mapSeen && G.mapSeen(x, y))));
   }
 
-  // Shortest route over known ground (BFS, 4-way). The last step may enter
+  // Cheapest route over known ground (4-way; a crossing costs its legs, see crossCost). The last step may enter
   // fog when allowFogEnd. A tile whose entry is blocked from the previous
-  // tile is not a road (the player sees blocked paths on the map already).
+  // tile is not a road unless hands can get past it (crossCost; the player sees blocked paths on the map already).
   // blind: any step may cross fog. Only for getting home when no known way
   // exists (a flee into unknown ground): you know which way home is, not
   // what lies between (sim 2026-12-15: "lost" forever was a softlock).
@@ -100,23 +104,59 @@
   }
   // endOpen: the end itself may be a known blockage (a re-aim toward a
   // journey's own end walks up to it and meets it as 'blocked').
+  // A known block that hands can get past (blockCrossing can: a fallen
+  // tree, rubble, a washed-out bank, a creek with 4 wood) is a road at its
+  // real cost in time: a crossing's ticks count as that many legs' worth of
+  // walking, so the plan goes around when around is shorter (w13 2026-12-24,
+  // agent decision: AB3 playloop 75903's bearer sat 17 days on a creek tile
+  // whose way out was a washed-out bank this planner called a wall). Only
+  // what really cannot be passed is a wall. A block on ground the bearer has
+  // not seen is not known, so it is not planned for (met when walked).
+  function crossCost(nx, ny, cx, cy) {
+    let c = null;
+    try { c = G.blockCrossing ? G.blockCrossing(nx, ny, cx, cy) : null; } catch (e) { console.warn('[journeys] blockCrossing', e && e.message); c = null; }
+    if (!c) {
+      // a reader-less build still sees the old wall
+      let b = null;
+      try { b = G.travelBlockage(nx, ny, cx, cy); } catch (e) { b = null; }
+      return b ? { wall: true, block: b } : null;
+    }
+    return c.can ? { wall: false, legs: Math.max(1, Math.ceil((c.ticks || 0) / LEG_STEPS)), block: c } : { wall: true, block: c };
+  }
   function route(from, to, allowFogEnd, blind, endOpen) {
     const key = (x, y) => x + ',' + y;
+    // Cheapest route (Dijkstra, 4-way, on the 9x9 board): a leg costs 1, a
+    // crossing adds its legs. Ties keep the BFS order (east, west, south,
+    // north), so open ground plans exactly as before.
     const prev = new Map([[key(from.x, from.y), null]]);
-    const q = [from];
+    const dist = new Map([[key(from.x, from.y), 0]]);
+    const done = new Set();
+    let q = [{ x: from.x, y: from.y, d: 0, n: 0 }]; let seq = 1;
     while (q.length) {
-      const c = q.shift();
+      let bi = 0;
+      for (let i = 1; i < q.length; i++) if (q[i].d < q[bi].d || (q[i].d === q[bi].d && q[i].n < q[bi].n)) bi = i;
+      const c = q.splice(bi, 1)[0];
+      const ck = key(c.x, c.y);
+      if (done.has(ck)) continue;
+      done.add(ck);
       if (c.x === to.x && c.y === to.y) break;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = c.x + dx, ny = c.y + dy, k = key(nx, ny);
-        if (prev.has(k) || !onBoard(nx, ny)) continue;
+        if (done.has(k) || !onBoard(nx, ny)) continue;
         const isEnd = nx === to.x && ny === to.y;
         if (!known(nx, ny) && !(isEnd && allowFogEnd) && !blind) continue;
-        let blocked = null;
-        try { blocked = G.travelBlockage(nx, ny, c.x, c.y); } catch (e) { blocked = null; }
-        if (blocked && known(nx, ny) && !(isEnd && endOpen)) continue;
-        prev.set(k, c);
-        q.push({ x: nx, y: ny });
+        let step = 1;
+        if (known(nx, ny)) {
+          const cc = crossCost(nx, ny, c.x, c.y);
+          if (cc && !(isEnd && endOpen)) {
+            if (cc.wall) continue;
+            step += cc.legs;
+          }
+        }
+        const nd = c.d + step;
+        if (dist.has(k) && dist.get(k) <= nd) continue;
+        dist.set(k, nd); prev.set(k, c);
+        q.push({ x: nx, y: ny, d: nd, n: seq++ });
       }
     }
     if (!prev.has(key(to.x, to.y))) return null;
@@ -124,6 +164,24 @@
     let c = to;
     while (c && !(c.x === from.x && c.y === from.y)) { path.unshift({ x: c.x, y: c.y }); c = prev.get(key(c.x, c.y)); }
     return path;
+  }
+  // What keeps the bearer from home when no route exists: the walls at the
+  // edge of the ground they can reach, in the reader's words. -> [why]
+  function homeWalls(from, blind) {
+    const key = (x, y) => x + ',' + y;
+    const seen = new Set([key(from.x, from.y)]), q = [from], why = [];
+    while (q.length) {
+      const c = q.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = c.x + dx, ny = c.y + dy, k = key(nx, ny);
+        if (seen.has(k) || !onBoard(nx, ny)) continue;
+        if (!known(nx, ny) && !blind) continue;
+        const cc = known(nx, ny) ? crossCost(nx, ny, c.x, c.y) : null;
+        if (cc && cc.wall) { const w = (cc.block && cc.block.why) || 'Something blocks the path.'; if (why.indexOf(w) < 0) why.push(w); continue; }
+        seen.add(k); q.push({ x: nx, y: ny });
+      }
+    }
+    return why;
   }
 
   function backBy(ticksNeeded) {
@@ -632,9 +690,29 @@
       return plan('home', h, route(from, h, false) || route(from, h, true, true));
     },
 
+    // journeyNoWayHome() -> null when a way home is planned; else the line
+    // that says there is none and names what stands in the way (the walls
+    // at the edge of the ground the bearer can reach, in blockCrossing's
+    // words). "If you don't know, it doesn't show": only seen blocks.
+    journeyNoWayHome() {
+      if (G.journeyHomePlan()) return null;
+      const from = { x: G.map.px, y: G.map.py };
+      const walls = homeWalls(from, true);
+      return 'No way home from here that you know of.' + (walls.length ? ' ' + walls.join(' ') : '');
+    },
+    // NO SILENT NULL (w13 2026-12-24, agent decision): with no way home the
+    // old outward journey is ended (it must not stay the next step: in AB3
+    // playloop 75903 "Turn for home" walked the outward path into a fast
+    // creek every day for 17 days) and the game says why, once a day-part.
     journeyHeadHome() {
       const p = G.journeyHomePlan();
-      if (!p) return null;
+      if (!p) {
+        const why = G.journeyNoWayHome() || 'No way home from here that you know of.';
+        if (G.state.journey && G.state.journey.kind !== 'home') G.journeyEnd();
+        const s = G.state.scholar || {}, mark = (s.day || 0) + ':' + (G.dayPart || 0) + ':' + G.map.px + ',' + G.map.py;
+        if (G.state.noWayHomeSaid !== mark) { G.state.noWayHomeSaid = mark; G.say(why); }
+        return null;
+      }
       return G.journeyStart(p);
     },
 
@@ -1047,6 +1125,7 @@
     // -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', blocked, interrupted}
     journeyWalk(home) {
       if (home && (!G.state.journey || G.state.journey.kind !== 'home')) G.journeyHeadHome();
+      if (home && !G.state.journey && !G.journeyAtHome()) return { stop: 'nohome', why: G.journeyNoWayHome() || 'No way home from here that you know of.' };
       let guard = 0;
       do {
         const r = G.journeyLeg();

@@ -5,6 +5,7 @@
 //   - confrontStory(vid) -> the unanswered story about you that you know vid carries, or null; confrontRead(vid, g) -> {lean, clears, words}: how confronting them would go, from causes; confrontCfg()
 //   - state (scholar, village, world)
 //   - tickAction(n)
+//   - blockCrossing(x, y, fx, fy, opts) -> null | {blockType, can, how, label, ticks, kcal, wood, why}: the one reader of what a block takes (journeys.js planner, clearBlockage and the play screen's block card read it)
 //   - doAction(actionId)
 //   - sleep()
 //   - eat()
@@ -13382,6 +13383,40 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       return null;
     },
+    // blockCrossing(x, y, fx, fy) -> null when the way into (x, y) is open;
+    // otherwise what stands there and what getting past it really takes:
+    // { blockType, x, y, can, how: 'cut'|'clear'|'scramble'|'bridge'|null,
+    //   label, ticks, kcal, wood, why }. THE ONE READER (w13 2026-12-24,
+    // agent decision after AB3 playloop 75903, a bearer who starved for 17
+    // days on a creek tile she could have scrambled off): the journey
+    // planner (journeys.js route), clearBlockage and the play screen's block
+    // card all read this, so what the planner calls a wall is what the
+    // screen offers no way past, and the reverse. Hand work (a fallen tree,
+    // rubble, a washed-out bank) is always possible; a bridge needs 4 wood
+    // in the pack; a fast creek with no wood and no swimmer is a wall.
+    // opts.anySide: read the tile's own blockage whichever side you stand
+    // on (clearBlockage works the tile, not the approach).
+    blockCrossing(x, y, fx, fy, opts) {
+      let b = null;
+      try { b = this.travelBlockage(x, y, fx, fy); } catch (e) { console.warn('blockCrossing', e); b = null; }
+      if (!b && opts && opts.anySide) {
+        const t = this.tileAt(x, y);
+        if (t && t.blockFrom) b = { kind: 'blockage', blockType: t.blockFrom.type, x, y };
+      }
+      if (!b) return null;
+      const wood = this.woodCount ? this.woodCount() : 0;
+      const out = { blockType: b.blockType, x, y, can: false, how: null, label: '', ticks: 0, kcal: 0, wood: 0, why: '' };
+      if (b.blockType === 'fallen_tree') Object.assign(out, { can: true, how: 'cut', label: 'Clear it', ticks: 32, kcal: 60, wood: -2 });
+      else if (b.blockType === 'rubble') Object.assign(out, { can: true, how: 'clear', label: 'Clear it', ticks: 32, kcal: 40 });
+      else if (b.blockType === 'washed_out') {
+        if (wood >= 4) Object.assign(out, { can: true, how: 'bridge', label: 'Bridge it', ticks: 96, kcal: 60, wood: 4 });
+        else Object.assign(out, { can: true, how: 'scramble', label: 'Scramble across', ticks: 32, kcal: 80 });
+      } else if (b.blockType === 'creek') {
+        if (wood >= 4) Object.assign(out, { can: true, how: 'bridge', label: 'Bridge it', ticks: 96, kcal: 60, wood: 4 });
+        else out.why = `The creek runs fast here: a bridge takes 4 wood (you have ${wood}), or a swimmer.`;
+      } else out.why = 'Something blocks the path that hands cannot clear.';
+      return out;
+    },
     // sweepHavenApproachBlockages(): drop blockFrom entries whose guarded
     // approach origin is haven or ruin. A blockage guards the approach FROM
     // (x+bf.dx, y+bf.dy) — see travelBlockage above. World-gen can no longer
@@ -13415,6 +13450,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.inCombat()) { this.sayOncePerFight('Not mid-fight — the barrier is the way out.'); return false; }
       const dest = this.tileAt(x, y);
       const bf = dest.blockFrom;
+      // THE ONE READER (blockCrossing): what it says can be done is what is
+      // done here. A fast creek with 4 wood in the pack is bridged, as the
+      // play screen's "Bridge it" says (before, that button called this and
+      // was told the creek can't be cleared by hand).
+      const cross = this.blockCrossing(x, y, undefined, undefined, { anySide: true });
+      if (cross && cross.how === 'bridge' && (!bf || bf.type === 'washed_out')) return this.buildBridge(x, y);
       if (!bf) {
         // NO SILENT ACTIONS (explorer loop 2026-10-05): a creek blockage is
         // not clearable by hand — bridge it or swim it. Say so; don't die quiet.
