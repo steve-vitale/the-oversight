@@ -224,3 +224,54 @@ them is on the protected list.
 
 Raw per-run JSON is kept outside the repo; the gzipped summary is
 `runs-summary.json.gz`.
+
+## 76420: did the bearer eat more than it needed?
+
+Trace on the same commit and seed, old against new, logging each day's pantry
+takes, the night meal, need (dailyNeed + metabolicDaily = 2,300), bank cap
+(2,400) and the belly at the day's end.
+
+- The two arms are identical up to day 67.
+- Days 68-74, the bearer ate:
+  - new: 6.1k from takes and 15.1k from meals;
+  - old: 12.6k from takes and 2.3k from meals.
+- On no day did the belly end above 2,380 in either arm, so neither bearer
+  banked above the line. Each ate what its body burned, which is more than
+  dailyNeed: travel burns too.
+- Most of the difference is elsewhere. Haven as a whole ate about 22k a day on
+  days 69-71 in the new arm against about 18k in the old, and its income
+  diverged.
+- By day 74 the new arm's pantry was at 280 and the old arm's at 26k.
+
+Answer: the bearer ate what it needed, not more, so this is not a fault. The
+lost Haven follows from a different trajectory once the bearer could eat, not
+from a bearer eating ahead.
+
+## After the A/B: keep by use (e7d34b34bb)
+
+This changed after the A/B, which measured f69625d041. The lead ruled:
+
+- Trapped animals are food: they go to the kitchen counter (`stageForPrep`,
+  the game's own route) and are never dropped.
+- Ammunition stays while the bearer carries the weapon that fires it, sling
+  stones included. Otherwise it is never dropped either; no store takes it.
+- Stripped hide has no give-to-Haven action. The stash keeps Rawhide, which is
+  a different item, so Stripped hide is still dropped at home. It reads "Tough.
+  Useful." but nothing uses it: a content gap, not a bot fault.
+
+Proof:
+
+- Test: 16/16, adding a by-use scene in the hall.
+- Mutants, all killed:
+  - competent-putdown-ammo-with-weapon
+  - competent-putdown-drops-ammo-or-prep
+  - competent-putdown-no-counter
+- No new A/B. Short trace on 76432, capable, 120 days, the one A/B seed that
+  dropped animals and ammunition:
+  - On f69625d041 it dropped 2 trapped opossums, 2 trapped squirrels, 5
+    crossbow bolts and an arrow. Now they go to the counter, and no ammunition
+    is dropped.
+  - Refused takes: 19, against 22.
+  - The trajectory shifted a little, with the same resident-days (1,433). The
+    end changed from table-won to table-downgraded. One seed, so this is a
+    lead, not a finding.
