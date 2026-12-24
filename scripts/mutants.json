@@ -23548,7 +23548,7 @@
   },
   {
    "id": "one-name-usename-shared",
-   "area": "people",
+   "area": "conversation",
    "why": "You can call two people Lark; scripts/godpath/test-one-name.js must see it.",
    "file": "src/js/naming-rite.js",
    "find": "const other = this.nameTaken(clean, vid);",
@@ -23561,7 +23561,7 @@
   },
   {
    "id": "one-name-newcomer-shared",
-   "area": "people",
+   "area": "conversation",
    "why": "A newcomer is drawn with a first name somebody at Haven has; scripts/godpath/test-one-name.js must see it.",
    "file": "src/js/game.js",
    "find": "if (this.nameTaken && this.nameTaken(drawn)) for",
@@ -23574,7 +23574,7 @@
   },
   {
    "id": "one-name-leaks",
-   "area": "people",
+   "area": "conversation",
    "why": "Naming someone tells you the name of a person you have not learned; scripts/godpath/test-one-name.js must see it.",
    "file": "src/js/naming-rite.js",
    "find": "const known = this.state.systemArrived || (this.nameKnown && this.nameKnown(other));",
@@ -23587,7 +23587,7 @@
   },
   {
    "id": "one-name-two-in-a-fight",
-   "area": "people",
+   "area": "conversation",
    "why": "Two people of one name stand in one fight and the card cannot say which is which; scripts/godpath/test-one-name.js must see it.",
    "file": "src/js/fightChoices.js",
    "find": "if (dup.length && G.tellApart)",
