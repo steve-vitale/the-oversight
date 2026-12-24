@@ -21940,8 +21940,8 @@
    "area": "abilities",
    "why": "Calming an allied blade ended the whole fight, the muster's assault with it.",
    "file": "src/js/abilityActions.js",
-   "find": "if (!m || !m.alive || m.kind === 'monster' || m.kind === 'player' || m.kind === 'villager' || m.kind === 'ally')",
-   "replace": "if (!m || !m.alive || m.kind === 'monster' || m.kind === 'player' || m.kind === 'villager')",
+   "find": "m.kind !== 'villager' && m.kind !== 'ally' && ",
+   "replace": "m.kind !== 'villager' && ",
    "checks": [
     {
      "cmd": "scripts/godpath/test-pieces-hold.js"
@@ -22223,7 +22223,7 @@
   },
   {
    "id": "rival-seat-names-the-table",
-   "area": "social",
+   "area": "godpath",
    "why": "News of a rival's seat names the Table before Haven has heard of one; scripts/godpath/test-rivals.js must see it.",
    "file": "src/js/rivals.js",
    "find": "this.sayHavenNews(set ? ",
