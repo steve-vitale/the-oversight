@@ -59,6 +59,16 @@ const K = require('./lib.js');
   h.fiDeclared = true; h.fiCountdown = 2;
   ok((G.fightScene().signs || []).some(x => /TITLE CARD: falls in 2 rounds/.test(x)), 'the countdown is on the card', JSON.stringify(G.fightScene().signs));
   ok((G.fightChoices().choices || []).some(x => /Feed/.test(x.label)), 'with the feeding beside it');
+  {
+    const row = G.tbFiFeedItem(), feed = () => (G.fightChoices().choices || []).find(x => /Feed it: /.test(x.label)) || {};
+    ok(row && feed().label.includes(row.name) && /gone for good|Costs 1 of your/.test(feed().promise), 'the feeding names what it takes and what that costs', JSON.stringify(feed()));
+    const inv = G.state.scholar.inventory, f0 = inv[0]; inv.unshift({ itemId: 'arrow', name: 'Arrow', units: 9 });
+    ok(/Feed it: Arrow/.test(feed().label) && /1 of your 9/.test(feed().promise), 'control: another thing on top of the pack, another name and price', JSON.stringify(feed()));
+    inv.shift(); ok(inv[0] === f0, 'and nothing was taken by looking');
+    const own = (t, f) => G.fightLine(t, f), foes = [{ name: 'The Heart of the Network' }];
+    ok(!own('\u{1F4FA} SYSTEM: "The village meal is LIVE!"', foes) && !own('\u{1F4FA} SYSTEM: "The Heart of the Network\'s turn"', foes) && !own('\u{1F4D6} The entry for Someone is finished. No more pages.', foes), 'talk that is not the fight\'s stays off its screen');
+    ok(own('\u{1F4FA} SYSTEM: "COMBAT! THE HEART OF THE NETWORK!"', foes) && own('The Heart of the Network hits you for 9.', foes) && own('\u270D NOTE APPLIED: "THE HERO IS TIRED"', foes), 'control: a blow, a note and the System naming the foe are read');
+  }
   const sigs = G.fightChoices().choices.filter(x => /^act:sig:/.test(x.id));
   ok(sigs.length > 2 && /Feed/.test(sigs[0].label), 'and leading the other answers, so it is up front and not behind More', JSON.stringify(sigs.map(x => x.label)));
   h.fiCountdown = 1; ok((G.fightScene().signs || []).some(x => /falls next round/.test(x)), 'and its last round is said');

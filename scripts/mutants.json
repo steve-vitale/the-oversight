@@ -19926,6 +19926,32 @@
      "cmd": "scripts/godpath/test-double-fall.js"
     }
    ]
+  },
+  {
+   "id": "heart-feeds-an-unnamed-thing",
+   "area": "combat",
+   "why": "Feeding the title card costs a real thing from the pack; the button names it. Without the name a player gives away a keepsake unseen; test-network-road.js must see it.",
+   "file": "src/js/sigW5.js",
+   "find": "'🎁 Feed it: ' + nm",
+   "replace": "'🎁 Feed: item'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-reads-any-system-line",
+   "area": "combat",
+   "why": "A fight's screen reads the System only when it speaks of a foe on the field. If every line passes, the village's news sits in the last boss's fight; test-network-road.js must see it.",
+   "file": "src/js/systemFeed.js",
+   "find": "if (!/^\\u{1F4FA}/u.test(t)) return true;",
+   "replace": "if (t) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
   }
  ]
 }

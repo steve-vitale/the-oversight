@@ -17,6 +17,7 @@
 //   - playLine(entry) -> string: one log entry as the play loop shows it ('' for bookkeeping: XP, the System's notes, the clock banner, "Travel N tiles")
 //   - playLines(mark, quiet) -> [{text, e}]: the lines since mark ({at: entry}), else the latest line; the play loop's line source
 //   - playHold(items, first): lines a contest's screen kept back; playLines gives them (all, marked held) until the next press, with what was said before entry first
+//   - fightLine(text, foes) -> false for a log line the fight's screen leaves out (whose turn, the grid's how-to, System talk about anything but a foe there)
 //   - playShow(items, surface) -> string: the text a screen shows for these lines; System lines among them count as shown on that surface
 //   - feedTonight(day) -> {top:[text], rest:[text]}: the System lines no screen has shown yet, best first; the top two count as shown at night, the rest as in the night's opened list
 //   - feedDawn(day) -> {top, rest}: the same at first light: the best one on the dawn screen, the rest in its opened list
@@ -127,6 +128,16 @@
     playHold(items, first) {
       const log = G.log || [];
       G._playHeld = { items: (items || []).slice(), first: first || null, at: log.length ? log[log.length - 1] : null, state: G.state, mark: undefined };
+    },
+    // Not a fight's own: the grid's how-to (tap a tile), whose turn it is
+    // (the screen says it), the Codex closing a page, and what the System
+    // says unless it speaks of a foe on the field. What the System said
+    // there unread is told with the rest of its talk at night.
+    fightLine(t, foes) {
+      if (/Turn-based now|Tap a tile/i.test(t) || /^\u{1F4D6} The (entry|Codex)\b/u.test(t)) return false;
+      if (!/^\u{1F4FA}/u.test(t)) return true;
+      const low = t.toLowerCase();
+      return !/['\u2019]s turn"?$/.test(t) && (foes || []).some(f => low.indexOf(String(f.name || '').toLowerCase().replace(/^the /, '')) >= 0);
     },
     playShow(items, surface) {
       for (const it of items || []) {

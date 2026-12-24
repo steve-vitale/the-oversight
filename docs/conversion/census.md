@@ -137,7 +137,7 @@ Systems: 177. Reached from the play loop: 78. Classic screens only: 35. Engine o
 | sig-w3b | `sigW3b.js` | classic | 0/12 | 2 |
 | sig-w3c | `sigW3c.js` | classic | 0/12 | 2 |
 | sig-w4 | `sigW4.js` | classic | 0/26 | 2 |
-| sig-w5 | `sigW5.js` | classic | 0/24 | 7 |
+| sig-w5 | `sigW5.js` | classic | 0/25 | 7 |
 | signature-wave3a | `sigW3a.js` | classic | 0/11 | 2 |
 | skill-teaching | `skill-teaching.js` | engine | 0/14 | 0 |
 | spawn-knack | `spawn-knack.js` | classic | 0/9 | 3 |
@@ -146,7 +146,7 @@ Systems: 177. Reached from the play loop: 78. Classic screens only: 35. Engine o
 | standing | `standing.js` | engine | 0/7 | 0 |
 | standoff | `standoff.js` | play-loop | 6/11 | 0 |
 | statusEffects | `statusEffects.js` | classic | 0/24 | 4 |
-| systemFeed | `systemFeed.js` | play-loop | 7/9 | 0 |
+| systemFeed | `systemFeed.js` | play-loop | 8/10 | 0 |
 | table | `table.js` | play-loop | 4/53 | 0 |
 | table-assimilated | `table-assimilated.js` | unwired | 0/0 | 0 |
 | table-beloved | `table-beloved.js` | unwired | 0/0 | 0 |

@@ -730,7 +730,7 @@ function startFight(Game, id, hp) {
   mf.hp = 300; mf.maxHp = 2000;
   runMonsterPhase(Game, said);
   const html = Game.sigW5CombatButtons();
-  ok('buttons render during the countdown', /Feed: item/.test(html) && /Feed: memory/.test(html));
+  ok('buttons render during the countdown', /Feed it: [^<]/.test(html) && /Feed it a memory/.test(html));
   endFight(Game);
   startFight(Game, 'spoiler');
   runMonsterPhase(Game, said);
