@@ -33,6 +33,7 @@
 //   - strangerTheft(vis, wakers) -> {seenBy, took}: a stranger at the stores in the night; the first one awake sees, else they take what one person can carry
 //   - dayOneNudge()
 //   - whoTag(vid)
+//   - killingKnown() -> bool: the village knows of a killing of yours (seen; unseen ones move nobody)
 //   - isPlayer(vid)
 //   - pairAffinity(a, b)
 //   - bondKey(a, b), bondGet(a, b), bondAdd(a, b, dv, reason)
@@ -275,12 +276,16 @@
       // fear: B is dangerous (player with murders, or B hurt A before)
       try {
         if (b === this.villagerId) {
-          const murders = (this.justiceState().crimes || []).filter(c => c.type === 'murder').length;
-          if (murders) { score += 12; reasons.push('fear'); }
+          if (this.killingKnown()) { score += 12; reasons.push('fear'); }
         }
       } catch (e) {}
       return { score: clamp(score, 0, 100), reasons };
     },
+    // Whether the village knows of a killing of yours. Seen, it is everyone's by
+    // nightfall (villageEvent 'murder'); unseen, it stays on the books for the
+    // detective path and nobody can act on it (the rule justiceHeat keeps). A
+    // neighbour gone missing is not a killing anyone can name.
+    killingKnown() { return (this.justiceState().crimes || []).some(c => c.type === 'murder' && c.witnessed !== false); },
     isPlayer(id) { return id === this.villagerId; },
     disp(id) { return this.isPlayer(id) ? 'you' : this.displayName(id); },
     // whoTag: distinguishing token for dialogue. Names once known/post-System;
@@ -1008,7 +1013,7 @@
     const m = p.motive || [], has = (k) => m.includes(k);
     if (has('grievance')) return "It's the bad blood between you. It never healed.";
     const why = has('ambition') ? 'They want the running of this place, and you stand in the way.'
-      : has('fear') && (this.justiceState().crimes || []).some(c => c.type === 'murder' && c.witnessed !== false) ? "They're afraid of what you've done to others."
+      : has('fear') && this.killingKnown() ? "They're afraid of what you've done to others."
       : has('prove') ? 'They want to be seen to do something big.' : '';
     const pay = has('harvest') ? `${why ? 'And the' : 'The'} System pays for a death, and yours would pay well.` : '';
     return [why, pay].filter(Boolean).join(' ') || "They wouldn't say why.";

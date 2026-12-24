@@ -23753,6 +23753,19 @@
      "cmd": "scripts/godpath/test-plots-let-go.js"
     }
    ]
+  },
+  {
+   "id": "fear-of-a-killing-nobody-saw",
+   "area": "plots",
+   "why": "An unseen killing frightens the whole village into plotting; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "c.type === 'murder' && c.witnessed !== false); },",
+   "replace": "c.type === 'murder'); },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
   }
  ]
 }
