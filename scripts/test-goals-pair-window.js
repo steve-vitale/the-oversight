@@ -62,6 +62,14 @@ const many = (k, f) => Array.from({ length: k }, (_, i) => f(i));
   const m2 = E.MEASURE['food-limits']({ none: none2, fed: fed2 }, gf);
   ok(m2.met && Math.abs(m2.metrics.residentDaysGain - 0.2) < 1e-9 && !(m2.metrics.residentDaysGainOld >= gf.threshold.residentDaysGainMin), 'food-limits: fed keeps a fifth more people up to its win -> met; the old arithmetic missed it', JSON.stringify(m2.metrics));
 }
+// 1d. info-both-ways: per 10 days played, not per 10 days of the horizon. A
+// run that wins on sampled day 45 having heard 6 and told 6 talked at 1.33
+// per 10 days; over the 90-day horizon it read 0.67.
+{
+  const gi = G('info-both-ways');
+  const m = E.MEASURE['info-both-ways']({ none: many(4, () => Object.assign(runOf(10, 45, 'won'), { heard: 6, told: 6 })) }, gi);
+  ok(m.met && m.metrics.runShare === 1 && m.metrics.runShareOld === 0 && Math.abs(m.metrics.heardPer10 - 6 / 4.5) < 0.002, 'info-both-ways: an early win read per day played -> met; per day of the horizon it missed', JSON.stringify(m.metrics));
+}
 // 2. The fall (capable 80002's shape): stripped, Haven scatters on sampled
 // day 9; with abilities it plays all 90 days.
 {

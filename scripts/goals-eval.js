@@ -201,9 +201,16 @@ const MEASURE = {
   },
   'info-both-ways'(R, g) {
     const t = g.threshold;
-    const ok = R.none.filter(r => r.heard / (r.days / 10) >= t.perTenDaysMin && r.told / (r.days / 10) >= t.perTenDaysMin).length;
-    const share = R.none.length ? ok / R.none.length : null;
-    return { met: share != null && share >= t.runShareMin, metrics: { runShare: r3(share), heardPer10: r3(mean(R.none.map(r => r.heard / (r.days / 10)))), toldPer10: r3(mean(R.none.map(r => r.told / (r.days / 10)))) } };
+    // Per 10 days the run was played (sampleDays), not per 10 days of the
+    // horizon: a run that wins or falls early stops hearing and telling
+    // because it stopped, not because the talk dried up (2026-12-23). The
+    // horizon's figure beside it (runShareOld). What this cannot see: a run
+    // of a few days reads a rate from very few days.
+    const per10 = (r, n, d) => r[n] / (d(r) / 10);
+    const played = r => Math.max(1, r.sampleDays != null ? r.sampleDays : r.days), horizon = r => r.days;
+    const share = d => R.none.length ? R.none.filter(r => per10(r, 'heard', d) >= t.perTenDaysMin && per10(r, 'told', d) >= t.perTenDaysMin).length / R.none.length : null;
+    const s = share(played);
+    return { met: s != null && s >= t.runShareMin, metrics: { runShare: r3(s), runShareOld: r3(share(horizon)), heardPer10: r3(mean(R.none.map(r => per10(r, 'heard', played)))), toldPer10: r3(mean(R.none.map(r => per10(r, 'told', played)))), heardPer10Old: r3(mean(R.none.map(r => per10(r, 'heard', horizon)))), toldPer10Old: r3(mean(R.none.map(r => per10(r, 'told', horizon)))) } };
   },
   // ---- THE PRESSURE GOALS (docs/PRESSURE-PROPOSAL.md F, approved by Steve
   // 2026-12-18). Each reads what the game reports (goals-probe.js

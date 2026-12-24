@@ -19491,6 +19491,21 @@
     }
    ],
    "mustKill": "Steve 2026-12-23: \"Change scoring when justified like this.\"; scripts/goals.json food-limits"
+  },
+  {
+   "id": "instruments-goals-info-per-horizon",
+   "area": "instruments",
+   "proves": "info-both-ways",
+   "why": "info-both-ways reads heard and told per 10 days of the horizon again, so a run that ends early reads as quiet; test-goals-pair-window.js must see the rate per day played",
+   "file": "scripts/goals-eval.js",
+   "find": "    const s = share(played);",
+   "replace": "    const s = share(horizon);",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pair-window.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-23: \"Change scoring when justified like this.\"; scripts/goals.json info-both-ways"
   }
  ]
 }
