@@ -1,0 +1,93 @@
+'use strict';
+// Asking one of the party in a fight: offered on the choices list only when it
+// would do something on their coming turn, at most two, saying who and what;
+// free to say; and what it said is what then happens.
+//   --control  every order offered to everybody, whether or not it does anything: must fail
+const K = require('./lib'), F = require('../lib/fight-fixture');
+const CONTROL = process.argv.includes('--control');
+const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : ''));
+
+(async () => {
+  const G = await K.load({ seed: Number(process.env.SEED || 7) }), C = globalThis.Scattering.combat;
+  if (CONTROL) G.orderOffers = function () { return this.tbfight.fighters.filter(o => o.kind === 'villager').flatMap(o => ['carry', 'distract', 'hold', 'flank'].map(order => ({ order, vid: o.villagerId, name: o.name, label: order, promise: '' }))); };
+  const said = [], say = G.say; G.say = function (t) { said.push(String(t)); return say.apply(this, arguments); };
+  G.applyFighterState = () => null; // their nature as each case sets it
+  const roles = {}; G.roleOf = id => roles[id] || null;
+  G.encTelegraphKnown = () => true; let target = null; G.encUsesFifo = () => true; G.encCurrentTarget = () => target;
+  // people: [x, y, hp%, extra]
+  const setup = (people, mon, me, meHp) => {
+    F.meet(G, 'bulldozer', { i: 0, known: true, party: people.length });
+    const f = G.tbfight, p = G.tbFighter('p'), m = f.fighters.find(x => x.kind === 'monster'), v = f.fighters.filter(o => o.kind === 'villager');
+    const det = G.genDetail(G.map.px, G.map.py); for (let y = 0; y <= 8; y++) for (let x = 0; x <= 8; x++) det[y][x] = 'grass';
+    f.gridSize = 9; f.terraform = {}; m.telegraph = null; Object.assign(m, { battleSize: 1, hp: 400, maxHp: 400, armor: 0 }, mon);
+    [p.mx, p.my] = me; G.state.scholar.mx = p.mx; G.state.scholar.my = p.my; p.hp = p.maxHp * (meHp || 1); G.state.scholar.health = p.hp;
+    people.forEach(([mx, my, hp, q], i) => Object.assign(v[i], { mx, my, maxHp: 80, hp: 80 * (hp || 1), speed: 3, ai: 'brave', order: null, flankKey: null, statuses: [], fighterFear: 0, _dealt: 0, _taken: 0, wbonus: 0 }, q));
+    for (const k of Object.keys(roles)) delete roles[k];
+    f.order = ['p'].concat(v.map(o => o.key), m.key); f.turnIdx = 0; p.acted = false; p.moveLeft = 3;
+    G.inParty = id => v.some(o => o.villagerId === id); target = p; said.length = 0;
+    return { f, p, m, v };
+  };
+  const offers = () => G.fightChoices().choices.filter(c => /^free:order:/.test(c.id));
+  const kinds = () => offers().map(c => c.id.split(':')[2]).join();
+  const at = o => o.mx + ',' + o.my, turn = v => { const r = C.roll; C.roll = () => 10; try { G.tbVillagerTurn(v); } finally { C.roll = r; } };
+
+  T.section('nothing to ask, nothing offered');
+  let S = setup([[1, 7]], { mx: 7, my: 1 }, [1, 6]);
+  T.ok('all well and the enemy far off', kinds() === '', kinds());
+  S = setup([[2, 4]], { mx: 4, my: 4 }, [1, 4]); G.inParty = () => false;
+  T.ok('nor of people who are not in your party', kinds() === '', kinds());
+
+  T.section('get somebody clear');
+  S = setup([[2, 5], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 4]);
+  let c = offers().find(x => /:carry:/.test(x.id));
+  T.ok('offered when somebody is badly hurt and can be reached, naming both', !!c && c.id.endsWith(S.v[0].villagerId) && /^Ask .+ to get .+ clear$/.test(c.label) && /6 health/.test(c.promise), JSON.stringify(offers().map(x => x.label + ' / ' + x.promise)));
+  const state = () => [S.p.moveLeft, S.p.acted, S.f.round, S.f.turnIdx, G.state.scholar.kcal, S.p.hp].join();
+  let was = state(), hp = S.v[1].hp, far = G.fighterDistTo(S.m, S.v[1].mx, S.v[1].my);
+  T.ok('asking costs the bearer nothing', c && G.fightChoose(c.id).ok && state() === was, state());
+  T.ok('and the same person is not asked twice', !offers().some(x => x.id.endsWith(S.v[0].villagerId)), kinds());
+  turn(S.v[0]);
+  T.ok('they do it: further off, and six better', S.v[1].hp === hp + 6 && G.fighterDistTo(S.m, S.v[1].mx, S.v[1].my) > far, at(S.v[1]) + ' ' + S.v[1].hp);
+  S = setup([[7, 1], [8, 0, 0.3]], { mx: 6, my: 2 }, [1, 7]); c = offers().find(x => /:carry:/.test(x.id));
+  T.ok('with no room to pull them, it says only what it does', !!c && /see to/.test(c.label) && !/further/.test(c.promise), c && c.label + ' / ' + c.promise);
+  S = setup([[8, 8], [1, 1, 0.3]], { mx: 4, my: 4 }, [1, 2]);
+  T.ok('not when they cannot get there this turn', !/carry/.test(kinds()), kinds());
+  S = setup([[2, 5], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 4]); roles[S.v[0].villagerId] = 'healer';
+  T.ok('nor what a healer would do unasked', !/carry/.test(kinds()), kinds());
+
+  T.section('draw it off');
+  S = setup([[2, 6], [3, 4, 0.3], [7, 8]], { mx: 4, my: 4 }, [1, 4]); target = S.v[1];
+  T.ok('offered while it is after somebody badly hurt', /distract/.test(kinds()) && kinds().split(',').length === 2, kinds());
+  c = offers().find(x => /:distract:/.test(x.id)); if (c) G.fightChoose(c.id); const loud = S.v.find(o => c && c.id.endsWith(o.villagerId)); S.m.threatQueue = [S.v[1].key]; if (loud) turn(loud);
+  T.ok('and it has them first on its list after', !!loud && S.m.threatQueue[0] === loud.key, String(S.m.threatQueue));
+  target = S.v[0]; T.ok('not when it is after the one you would ask, or somebody hale', !/distract/.test(kinds()), kinds());
+
+  T.section('stand fast');
+  S = setup([[3, 4]], { mx: 4, my: 4 }, [1, 4]); S.m.telegraph = { kind: 'direct', targetKey: S.v[0].key, dmg: [10, 10], turnsLeft: 1, pattern: { type: 'direct', range: 3 }, attackName: 'Bite' };
+  c = offers().find(x => /:hold:/.test(x.id)); T.ok('offered when a blow is coming at them', !!c && /two fifths/.test(c.promise), kinds());
+  if (c) G.fightChoose(c.id); turn(S.v[0]);
+  const blows = [0, 1].map(() => { S.v[0].hp = S.v[0].maxHp = 1000; G.tbDamage(S.v[0].key, 100, 'it', S.m.key); return 1000 - S.v[0].hp; });
+  T.ok('and the first lands about two fifths lighter than the next', blows[0] < blows[1] && Math.abs(blows[0] / blows[1] - 0.6) <= 0.04, blows.join());
+  S.m.telegraph = null; S.v[0].holding = false; T.ok('not when none is', !/hold/.test(kinds()), kinds());
+
+  T.section('get behind it');
+  S = setup([[3, 3]], { mx: 4, my: 4 }, [1, 4]); c = offers().find(x => /:flank:/.test(x.id));
+  T.ok('offered when there is a way round this turn, saying how far', !!c && /^\w.* \d steps? round/.test(c.promise.replace('Free to say. ', 'x ')), JSON.stringify(offers()));
+  if (c) G.fightChoose(c.id); hp = S.m.hp; turn(S.v[0]);
+  T.ok('and it is what they do', G.tbIsBehind(S.m, S.v[0].mx, S.v[0].my) && hp > S.m.hp && said.some(s => s.includes('strikes from behind')), at(S.v[0]) + ' ' + (hp - S.m.hp));
+  S = setup([[3, 3, 1, { ai: 'cautious' }]], { mx: 4, my: 4 }, [1, 4]); S.v[0].speciesFought = false;
+  T.ok('not to someone whose nature is to keep away from it', !/flank/.test(kinds()), kinds());
+  S = setup([[7, 7]], { mx: 8, my: 8 }, [5, 5]); T.ok('nor with its back to the corner', !/flank/.test(kinds()), kinds());
+
+  T.section('who would run runs');
+  S = setup([[2, 5], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 4]); G.orderMember(S.v[0].villagerId, 'carry'); const wr = G.tbVillagerWouldRun; G.tbVillagerWouldRun = v => v === S.v[0];
+  T.ok('and is not asked', !offers().some(x => x.id.endsWith(S.v[0].villagerId)));
+  hp = S.v[1].hp; S.v[0]._warCried = true; turn(S.v[0]); G.tbVillagerWouldRun = wr;
+  T.ok('nor held by a word already given', S.v[0].fled && S.v[1].hp === hp, String(S.v[0].fled));
+  S = setup([[2, 5, 1, { stunned: 1 }], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 4]); T.ok('nor is somebody stunned asked', !offers().some(x => x.id.endsWith(S.v[0].villagerId)));
+  G.orderMember(S.v[0].villagerId, 'carry'); hp = S.v[1].hp; turn(S.v[0]); T.ok('and they lose the turn, word or no word', S.v[1].hp === hp && S.v[0].stunned === 0);
+
+  T.section('at most two, for different people');
+  S = setup([[2, 5], [3, 3], [3, 4, 0.3]], { mx: 4, my: 4 }, [1, 4], 0.4); target = S.p;
+  const two = offers(); T.ok('never more than two', two.length === 2 && new Set(two.map(x => x.id.split(':').slice(3).join(':'))).size === 2, kinds());
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });

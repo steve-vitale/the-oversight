@@ -23701,6 +23701,58 @@
      "cmd": "scripts/godpath/test-flank.js"
     }
    ]
+  },
+  {
+   "id": "order-costs-the-bearer",
+   "area": "combat",
+   "why": "Asking one of the party quietly ends the bearer's action though the card says it is free; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "      fighter.order = order || null;\n",
+   "replace": "      fighter.order = order || null; { const p = this.tbFighter('p'); if (p) p.acted = true; }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "order-offered-for-nothing",
+   "area": "combat",
+   "why": "An order they cannot carry out this turn (nobody to reach, no way round) is offered all the same: a chore, not a decision; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "        if (!way || way.length > reach) continue;\n",
+   "replace": "        if (!way) continue;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "order-holds-whoever-would-run",
+   "area": "combat",
+   "why": "A word from the bearer overrides somebody's own judgment that the fight is lost; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "      if (v.order && this.tbVillagerWouldRun(v)) { v.order = null; return false; }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "orders-have-no-button",
+   "area": "combat",
+   "why": "The orders exist and nothing on the fight screen gives one, as shipped until 2026-12-24; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "      for (const o of (G.orderOffers ? G.orderOffers() : []))",
+   "replace": "      for (const o of [])",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
   }
  ]
 }
