@@ -559,7 +559,9 @@
         detail = `They killed it. It cost them: ${this.displayName(hurt)} is badly hurt. ${mphrase(true)} is dead; so nearly was someone.`;
       } else {
         result = 'lost';
-        const dead = roll < 0.5 ? teamVids[Math.floor(Math.random() * n)] : null;
+        const down = roll < 0.5 ? teamVids[Math.floor(Math.random() * n)] : null;
+        // a refusal of death is asked first (game.js standsAgain)
+        const dead = down && !this.standsAgain(down, { was: (this.state.village.health || {})[down], cause: 'monster', blow: true }) ? down : null;
         if (dead) {
           const dname = this.displayName(dead);
           detail = `${mphrase(true)} was too much. ${dname} didn't come back.`;

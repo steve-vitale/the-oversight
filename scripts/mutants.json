@@ -6462,8 +6462,8 @@
    "id": "titan-lurer-always-lives",
    "why": "the lurer survives whatever their speed",
    "file": "src/js/roads.js",
-   "find": "      if (_lSpeed <= _tSpeed) {",
-   "replace": "      if (false) {"
+   "find": "if (_lSpeed <= _tSpeed && !this.standsAgain(lurer, {",
+   "replace": "if (false && !this.standsAgain(lurer, {"
   },
   {
    "area": "combat",
@@ -11176,8 +11176,8 @@
    "area": "brain",
    "why": "a beloved, calm player is not plotted against",
    "file": "src/js/betrayal.js",
-   "find": "if (avg > 55 && heat < 20) return;",
-   "replace": "if (avg > 999 && heat < 20) return;",
+   "find": "return avg > 55 && this.justiceHeat() < 20;",
+   "replace": "return false;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-social-causes.js"
@@ -14070,8 +14070,8 @@
    "area": "combat",
    "why": "a bleed that finishes a villager names whoever applied it",
    "file": "src/js/statusEffects.js",
-   "find": "cause: 'combat', killerId: byPerson, witnesses:",
-   "replace": "cause: 'combat', killerId: null, witnesses:",
+   "find": "self.tbPersonFalls(target, { byPerson: byPerson })",
+   "replace": "self.tbPersonFalls(target, { byPerson: null })",
    "checks": [
     {
      "cmd": "scripts/godpath/test-kill-xp.js"
@@ -15223,8 +15223,8 @@
    "area": "brain",
    "why": "the hot-headed take a refusal personally",
    "file": "src/js/betrayal.js",
-   "find": "if (kind === 'hot') { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE);",
-   "replace": "if (false) { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE);",
+   "find": "if (kind === 'hot' && (!you || p.declined)) {",
+   "replace": "if (false) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
@@ -15236,7 +15236,7 @@
    "area": "brain",
    "why": "a target pressed again trusts the one asking less",
    "file": "src/js/betrayal.js",
-   "find": "if (p.inviter && p.inviter !== p.target && this.bondAdd) {",
+   "find": "if (!you && p.inviter && p.inviter !== p.target && this.bondAdd) {",
    "replace": "if (false) {",
    "checks": [
     {
@@ -15249,8 +15249,8 @@
    "area": "brain",
    "why": "after standing down, only a stronger motive moves them against that person again",
    "file": "src/js/betrayal.js",
-   "find": "        if (sd && m.score <= sd.score) continue;\n",
-   "replace": "",
+   "find": "if (sd && (m.score <= sd.score || (sd.own != null && m.own <= sd.own) || !this.plotNewCause(a, b, sd))) continue;",
+   "replace": "if (sd && !this.plotNewCause(a, b, sd)) continue;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
@@ -15262,8 +15262,8 @@
    "area": "brain",
    "why": "no clock ends a villager plot: people do",
    "file": "src/js/betrayal.js",
-   "find": "if (age > 4 && this.isPlayer(p.target)) {",
-   "replace": "if (age > 4) {",
+   "find": "if (this.plotCooled(p)) { this.plotStandDown(p, 'cooled'); continue; }",
+   "replace": "if (day - (p.day || 0) > 4) { p.active = false; p.resolved = true; continue; }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
@@ -16793,8 +16793,8 @@
    "area": "combat",
    "why": "a fighter already hurt who meets a defender lives through a strike as if hale",
    "file": "src/js/raidSources.js",
-   "find": "        if (met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40)) dead.push(id); else wounded.push(id);",
-   "replace": "        if (met[i] >= 2) dead.push(id); else wounded.push(id);",
+   "find": "const falls = met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40);",
+   "replace": "const falls = met[i] >= 2;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-world-causes.js"
@@ -22695,8 +22695,8 @@
    "area": "combat",
    "why": "Someone caught alone by a stranger dies whatever they hold; scripts/godpath/test-beam-death.js must see it.",
    "file": "src/js/alienPlayers.js",
-   "find": "          if (kept) { ap.lastVillagerKillDay = day; this.apNearMiss(victim, [], true); return true; }",
-   "replace": "          kept = null;",
+   "find": "if (this.standsAgain(victim, {",
+   "replace": "if (false && this.standsAgain(victim, {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-beam-death.js"
@@ -23608,6 +23608,364 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-one-name.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-stands-off",
+   "area": "combat",
+   "why": "Blades who came by muster hang back round the bearer until the fight breaks up at 120 rounds; scripts/godpath/test-muster-walk-in.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "if (!f.mustered || (f.hp",
+   "replace": "if (true || (f.hp",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-muster-walk-in.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-hurt-walk-in",
+   "area": "combat",
+   "why": "A mustered blade hurt past their own line is walked at the thing anyway; scripts/godpath/test-muster-walk-in.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "< (f.fleeLine != null ? f.fleeLine : 0.5)) return false;",
+   "replace": "< 0) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-muster-walk-in.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-walks-into-the-mark",
+   "area": "combat",
+   "why": "The walk in steps onto a marked square the blade understands; scripts/godpath/test-muster-walk-in.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "if (!s || (dangerCells && dangerCells.has(key(s.x, s.y)))) break;",
+   "replace": "if (!s) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-muster-walk-in.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-stamp-missing",
+   "area": "combat",
+   "why": "The muster no longer marks its own, so nobody walks in; scripts/godpath/test-muster-walk-in.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "      o.mustered = true;",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-muster-walk-in.js"
+    }
+   ]
+  },
+  {
+   "id": "attackers-stand-still-on-the-phone",
+   "area": "combat",
+   "why": "The phone's paced turns give a person who attacks you a beast's turn, which throws; scripts/godpath/test-phone-attackers.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-attackers.js"
+    }
+   ]
+  },
+  {
+   "id": "broken-turn-goes-unseen",
+   "area": "combat",
+   "why": "A turn that threw is only logged, so nothing fails on it; scripts/godpath/test-phone-attackers.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (e.length < 50) e.push({ where, key, message: String((err && err.message) || err) });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-phone-attackers.js"
+    }
+   ]
+  },
+  {
+   "id": "fight-loops-drift-apart",
+   "area": "combat",
+   "why": "On the phone a beast acts twice, which no sim can see; scripts/godpath/test-fight-loops-agree.js must see it.",
+   "file": "src/js/game.js",
+   "find": "else this.tbTakeTurn(c);",
+   "replace": "else { this.tbTakeTurn(c); if (c.mdef && !f.over) this.tbTakeTurn(c); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fight-loops-agree.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-never-tires-of-you",
+   "area": "godpath",
+   "why": "Plots against the bearer never lose their nerve; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "try { down = this.lureRefused(p); }",
+   "replace": "try { down = false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-outlives-its-reason",
+   "area": "godpath",
+   "why": "A mended quarrel changes nothing for a plot already made; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "if (this.plotCooled(p)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-nobody-tells",
+   "area": "godpath",
+   "why": "The weakest of them never speaks; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "if (this.plotConscience(p)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-telling-is-free",
+   "area": "godpath",
+   "why": "Telling on the others costs nothing; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "this.recordGrievance(vid, p.weakest, 'told_on_us', 20);",
+   "replace": "void vid;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-again-for-nothing",
+   "area": "godpath",
+   "why": "The careful, and those with no quarrel, start again with nothing new; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "if (!sd.noQuarrel && this.lureTemper(a) !== 'careful') return true;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-refusals-are-cause",
+   "area": "godpath",
+   "why": "Their own refused lures count as a new cause; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "g.by === a && g.against === b && g.kind !== 'lure_refused').length",
+   "replace": "g.by === a && g.against === b).length",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "invite-sign-for-all",
+   "area": "godpath",
+   "why": "Everyone sees the sign, noticing or not; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "else if (load && see >= 35)",
+   "replace": "else if (load)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "invite-sign-only-when-plotted",
+   "area": "godpath",
+   "why": "A sign with an invitation is proof of a plot; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "const load = inv.defId === 'traps' || inv.defId === 'carry' || !!p;",
+   "replace": "const load = !!p;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "told-moot-behind-the-favour",
+   "area": "godpath",
+   "why": "Someone tells you of a plot and the replies answer a favour instead; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/conversation.js",
+   "find": "(toldCase && ch.id === 'betrayal:moot:' + toldCase.id)?0:",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-harvest-starts-again",
+   "area": "godpath",
+   "why": "A harvest worth a little more each week starts the same failed plot again on the same old quarrel; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "(sd.own != null && m.own <= sd.own) || ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-teller-hides-the-reason",
+   "area": "godpath",
+   "why": "Whoever warns you leaves out why the leader wants you hurt; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "${this.plotWhy(p)} ${out}",
+   "replace": "${out}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-bearer-board-only",
+   "why": "the bearer's Ember Heart answers only inside a fight screen again",
+   "file": "src/js/godpath.js",
+   "find": "if ((live ? !f._emberUsed : opts?.blow) && s.health <= 0",
+   "replace": "if (live && !f._emberUsed && s.health <= 0",
+   "mustKill": "the card: \"when a blow would kill you and you have 600 kcal banked, the furnace eats it instead\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-villager-board-only",
+   "why": "a villager's Ember Heart answers only inside a fight again",
+   "file": "src/js/game.js",
+   "find": "emberAvailable: !!c.blow, scene: 'world'",
+   "replace": "emberAvailable: false, scene: 'world'",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-answers-hunger",
+   "why": "Ember Heart answers a wound nobody struck",
+   "file": "src/js/game.js",
+   "find": "return !!(settlement || damageContext?.killerId || damageContext?.monsterId || cause === 'monster' || cause === 'hunting');",
+   "replace": "return true;",
+   "mustKill": "the card: \"when a blow would kill you and you have 600 kcal banked, the furnace eats it instead\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-stranger-unanswered",
+   "why": "the stranger's kill off the screen is not a blow Ember Heart answers",
+   "file": "src/js/alienPlayers.js",
+   "find": "cause: 'alien', blow: true })",
+   "replace": "cause: 'alien', blow: false })",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-ambush-unasked",
+   "why": "an ambush kills without asking a refusal of death",
+   "file": "src/js/betrayal.js",
+   "find": "if (res.outcome === 'killed' && this.standsAgain(",
+   "replace": "if (res.outcome === 'never' && this.standsAgain(",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-duel-dead-anyway",
+   "why": "someone whose refusal stood them up in a duel is buried anyway",
+   "file": "src/js/contestEngine.js",
+   "find": "if (rec.outcome === died && lethal && hp(id) > 0) rec.outcome = yields;",
+   "replace": "",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-bleed-unasked",
+   "why": "a bleed finishes someone without asking their refusal of death",
+   "file": "src/js/statusEffects.js",
+   "find": "target.alive && !self.tbWouldFall(target)) {",
+   "replace": "target.alive) {",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "id": "ember-hunt-unanswered",
+   "area": "abilities",
+   "why": "an animal a villager was hunting kills a holder with food",
+   "file": "src/js/game.js",
+   "find": "cause === 'monster' || cause === 'hunting');",
+   "replace": "cause === 'monster');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ]
+  },
+  {
+   "id": "ember-bite-unanswered",
+   "area": "abilities",
+   "why": "an animal the bearer was hunting kills a holder with food",
+   "file": "src/js/encounters.js",
+   "find": "this.maybeCheatDeath(undefined, { blow: true })",
+   "replace": "this.maybeCheatDeath()",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
     }
    ]
   },
