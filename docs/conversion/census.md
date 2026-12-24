@@ -39,7 +39,7 @@ Systems: 177. Reached from the play loop: 78. Classic screens only: 35. Engine o
 | debug | `debug-scenarios.js` | classic | 0/2 | 1 |
 | difficultyCurve | `difficultyCurve.js` | engine | 0/3 | 0 |
 | drama | `drama.js` | classic | 0/59 | 2 |
-| encounters | `encounters.js` | play-loop | 1/21 | 3 |
+| encounters | `encounters.js` | play-loop | 1/22 | 3 |
 | ending-key | `endingKey.js` | engine | 0/9 | 0 |
 | equipment | `equipment.js` | classic | 0/23 | 3 |
 | examine-recognition | `examine.js` | classic | 0/8 | 2 |
@@ -242,8 +242,8 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | MONSTER BATCH 2: bespoke encounter behavior | 45083 | classic | 0 | 6 | 21 |
 | BATCH 3 | 46003 | classic | 0 | 2 | 13 |
 | MULTI-MOVE ENGINE | 46297 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 47564 | play-loop | 2 | 4 | 29 |
-| PHOENIX REWORK | 51305 | play-loop | 7 | 11 | 74 |
+| BATCH 3 (2) | 47564 | play-loop | 2 | 4 | 30 |
+| PHOENIX REWORK | 51310 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 

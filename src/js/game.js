@@ -50506,6 +50506,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // both, you end up off it (standoff.js standoffApart). Only while the two
     // of you are still on the same place.
     escapeApart(f, o, foe) {
+      // A coalition arena has its own larger squares and its own way home (titanLeaveArena).
+      if (f.coalitionArena) return;
       if (!this.standoffApart || o.tx !== this.map.px || o.ty !== this.map.py) return;
       const p = (f.fighters || []).find(x => x && x.key === 'p');
       if (p && p.mx != null) { this.state.scholar.mx = p.mx; this.state.scholar.my = p.my; }
