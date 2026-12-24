@@ -51,13 +51,15 @@
   const pick = (a) => a[Math.floor(R() * a.length)];
   // A line nobody else in this cast was given (blind study 1 item M1,
   // 2026-12-23: two people with "the exact same dream", two sisters who "had
-  // just moved to the city"). One draw either way; when all are given out,
-  // the ones given least often.
+  // just moved to the city"). The draw is the one it always was; a line
+  // already given steps on to the next one given least often. No extra draw.
   const fresh = (kind, pool) => {
     const G = Game, used = G._usedSeedLines || (G._usedSeedLines = new Map());
     const n = t => used.get(kind + '::' + t) || 0;
     const least = Math.min(...pool.map(n));
-    const t = pick(pool.filter(x => n(x) === least));
+    let i = pool.indexOf(pick(pool));
+    while (n(pool[i]) > least) i = (i + 1) % pool.length;
+    const t = pool[i];
     used.set(kind + '::' + t, n(t) + 1);
     return t;
   };
@@ -229,9 +231,7 @@
         // Adults only: no relation the character is too young to have grown (kinAgeOk).
         const cands = kinPool.filter(k => !usedRel.has(k.relation) && (!this.kinAgeOk || this.kinAgeOk(k.relation, char.age || 30)));
         if (!cands.length) break;
-        // Kin whose lines are not all given out yet in this cast come first.
-        const G = Game, left = cands.filter(k => (k.fates || []).some(t => !(G._usedSeedLines && G._usedSeedLines.get('fate:' + k.relation + '::' + t))));
-        takeKin(pick(left.length ? left : cands).relation);
+        takeKin(pick(cands).relation);
       }
 
       // places: chosen above (kin fates reference them).
