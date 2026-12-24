@@ -35014,7 +35014,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     timeWords(ticks) {
       const t = Math.max(0, Number(ticks) || 0);
       return t <= 6 ? 'a few minutes' : t <= 14 ? 'half an hour' : t <= 28 ? 'about an hour' : t <= 50 ? 'a couple of hours'
-        : t <= 96 ? 'a few hours' : t <= 150 ? 'a day-part' : t <= 300 ? 'most of the day' : 'a day or more';
+        : t <= 96 ? 'a few hours' : t <= 150 ? 'about six hours' : t <= 300 ? 'most of the day' : 'a day or more';
     },
     hostFeast(opts) {
       opts = opts || {};

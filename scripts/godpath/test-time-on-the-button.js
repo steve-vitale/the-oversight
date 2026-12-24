@@ -63,5 +63,7 @@ const K = require('./lib'), T = K.reporter('time on the button');
   T.ok('early in the day the card says how long in words, not "ends the day"', !early.endsDay && early.timeText === `It takes ${G.timeWords(early.ticks)}.` && !/tick/.test(early.timeText), early.timeText);
   const erow = G.havenGatherings().find(x => x.id === 'feast');
   T.ok('the feast row says the same time as the card', erow && erow.sub === `Everyone at Haven, ${G.timeWords(early.ticks)}`, erow && erow.sub);
+  const said = [1, 10, 20, 40, 80, 120, 200, 400].map(t => G.timeWords(t));
+  T.ok('time is said in words players use: no ticks, no "day-part"', said.every(w => !/tick|day-part/.test(w)) && said[5] === 'about six hours', said.join(' | '));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

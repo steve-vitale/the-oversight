@@ -20914,6 +20914,32 @@
      "cmd": "scripts/test-ledger-hoard-betray-20261014.js"
     }
    ]
+  },
+  {
+   "id": "tribute-names-table-early",
+   "area": "table",
+   "why": "Before the Table is announced it does not exist for the player (Steve 2026-10-14, STEVE-ANSWERS.md); a tribute departure must not name it. test-departures.js must see the Table named early.",
+   "file": "src/js/betrayal.js",
+   "find": "return pg && pg.tableAnnounced ? `${n} was given to the Table.`",
+   "replace": "return true ? `${n} was given to the Table.`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-departures.js"
+    }
+   ]
+  },
+  {
+   "id": "timewords-day-part",
+   "area": "food",
+   "why": "Time is said in words players use (2026-12-24 review: nobody says a day-part). test-time-on-the-button.js must catch it.",
+   "file": "src/js/game.js",
+   "find": "t <= 150 ? 'about six hours' :",
+   "replace": "t <= 150 ? 'a day-part' :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-time-on-the-button.js"
+    }
+   ]
   }
  ]
 }

@@ -1341,7 +1341,10 @@
       case 'taken': return `${n} was taken in by another village.`;
       case 'scattered': return `${n} left Haven for the wild, alone.`;
       case 'relay': return `${n} went on the long road as the relay.`;
-      case 'tribute': return `${n} was given to the Table.`;
+      // No spoilers (Steve 2026-10-14, STEVE-ANSWERS.md): before the Table
+      // is announced it does not exist for the player, so it is not named.
+      case 'tribute': { let pg = null; try { pg = this.progState ? this.progState() : null; } catch (e) { console.warn('[departures] progState', e); }
+        return pg && pg.tableAnnounced ? `${n} was given to the Table.` : `${n} left Haven, paid away as tribute.`; }
       default: return `${n} left Haven${d.dest ? ' for another village' : ''}.`;
     }
   },

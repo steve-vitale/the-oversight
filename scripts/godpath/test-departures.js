@@ -48,6 +48,15 @@ const K = require('./lib'), T = K.reporter('departures');
   G.severMembership(ex, 'exiled');
   const dawn = G.departuresTake(day + 1, 'dawn');
   T.ok('first light names one sent away overnight', dawn.some(t => t.indexOf(exName + ' was sent away from Haven') === 0), JSON.stringify(dawn));
+  // A tribute before the Table is announced: the Table does not exist for
+  // the player yet (Steve 2026-10-14, STEVE-ANSWERS.md), so it is not named.
+  const pg = G.progState();
+  pg.tableAnnounced = false;
+  const tribute = { name: 'Ana', how: 'tribute' };
+  T.ok('a tribute before the Table is announced does not name it', !/table/i.test(G.departureText(tribute)) && /tribute/.test(G.departureText(tribute)), G.departureText(tribute));
+  pg.tableAnnounced = true;
+  T.ok('once the Table is announced, the tribute names it', /given to the Table/.test(G.departureText(tribute)), G.departureText(tribute));
+  pg.tableAnnounced = false;
   T.ok('every removal kept a record', (v.departed || []).length >= 4, JSON.stringify(v.departed));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
