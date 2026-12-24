@@ -131,3 +131,37 @@ once. The conflict will be in foodStore.js where the trip resolves: the haul kee
 - For the next proposal, not built: Stare Down against monsters and animals is
   still a roll (50%, up to 95%). It goes beside the other ability rolls that
   should come from causes.
+
+## Old against new on 80101-80164: nothing blocks the merge
+
+64 pairs a bot, 90 days, both sides with abilities. Minus means the new side has
+more people. This does not answer the goal question.
+
+| | cautious | playloop |
+|---|---|---|
+| resident-days lost, w9's rule | -0.9% [-5.9, 2.7] | -3.1% [-14.5, 7.7] |
+| resident-days lost, the goal's figure | -0.9% [-6.2, 2.7] | 3.0% [-10.2, 14.3] |
+| resident-days lost, to the earlier end | -0.4% [-2.8, 2.0] | -1.1% [-9.2, 7.5] |
+| communities lost (all to famine) | 3 -> 2, diff -1 [-4, 2] | 12 -> 7, diff -5 [-12, 2] |
+| wins | 0 -> 1 | 19 -> 33, diff 14 [3, 23] |
+| alive at the end | 789 -> 820 | 793 -> 939 |
+| days of food in store, days 61-75 | 7.2 -> 9.9 | 8.6 -> 9.6 |
+| plots on the bearer, raw | 61 -> 60 | 92 -> 133, diff 41 [-17, 109] |
+| distinct person and grievance | 21 -> 17 | 29 -> 42, diff 13 [-3, 26] |
+| distinct people | 20 -> 17 | 24 -> 36, diff 12 [-1, 25] |
+| plots on anyone | 168 -> 172 | 261 -> 268 |
+| exiles | 18 -> 10 | 28 -> 18 |
+| deadly animals' share of trip food | 15% -> 18% | 16% -> 22% |
+
+- Famine: the rise on the 16 screening seeds did not repeat.
+- Plots: one or two people re-plot every six days or so in the worst runs, because
+  plotters never learn that an invitation was refused or lapsed (w15's fix). Why
+  more people pick the bearer in playloop is open.
+- Deadly hunts carry part of the gain. In the 39 playloop pairs without any on
+  either side: 1.1% [-13.2, 14.9], lost 10 -> 7, wins 9 -> 15. A guide only: a run
+  that lasts longer hunts more.
+- Playloop bearers on the furnace path (two or more of cold_blooded, feast_engine,
+  extra_stomach, stoke, deep_reserves): 16 runs old, 9 new. w9 found the bot empties
+  Haven's pantry for them at bedtime, so that may explain some of the drop in famine.
+- Two copies of the old playloop runner ran at once for a while. Every file parses
+  whole, and the 17 seeds rerun (9 playloop, 8 cautious) match exactly.
