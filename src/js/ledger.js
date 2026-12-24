@@ -691,7 +691,21 @@
         pg.legendRecorded = true;
         const s = this.state.scholar;
         const char = (this.data.villagers || []).find(v => v.id === this.villagerId) || {};
-        this.lineage().push({
+        // ONE DEATH, ONE ENTRY (2026-12-24): a run that ends in the bearer's
+        // death already pushed that bearer (playerDeath, with the true cause).
+        // The legend completes that entry instead of adding the same person
+        // again ("Bearers: 3" for one). Old saves keep what they hold.
+        const lin = this.lineage(), prev = lin[lin.length - 1];
+        if (prev && !prev.outcome && prev.cause && prev.villagerId === this.villagerId && (prev.day | 0) === (s.day | 0)) {
+          Object.assign(prev, {
+            frame: (info && info.frame) || this.endingFrame(),
+            choice: (info && info.choice) || null,
+            outcome: (info && info.outcome) || (this.won ? 'haven-endures' : 'died'),
+            at: Date.now(),
+          });
+          return;
+        }
+        lin.push({
           name: char.name || 'Someone',
           villagerId: this.villagerId,
           epithet: this.leadershipEpithet(),
@@ -796,6 +810,10 @@
     // leadership vector — a new face. The only game overs: the village
     // achieves its ending (the table), or the village dies out.
     playerDeath(cause) {
+      // A run that is over has no bearer left to die: a second death call in
+      // the same tick (the expedition return re-reading health <= 0 after the
+      // night's death ended the run) must not record the same person again.
+      if (this.over) return;
       // WALK PURGE (break-it travel r10 2026-10-10): a death mid-walk left
       // MoveAnim's in-memory step queue draining — the mantle passes (over
       // stays false), so the queued path steps kept executing and walked the

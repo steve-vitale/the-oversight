@@ -126,6 +126,13 @@
       if (t.indexOf('{vname}') >= 0) t = t.split('{vname}').join(weakVillageName());
       if (t.indexOf('{vname2}') >= 0) t = t.split('{vname2}').join(omenVillageName());
       if (t.indexOf('{vnames}') >= 0) t = t.split('{vnames}').join(villageNameList());
+      // No spoilers: "at the table" only once the Table is set (Game.tableKnown).
+      if (t.indexOf('{atTable}') >= 0 || t.indexOf('{AT_TABLE_ECHO}') >= 0) {
+        let known = false;
+        try { known = !!(Game.tableKnown && Game.tableKnown()); } catch (e) { console.warn('[relay] tableKnown', e); }
+        t = t.split('{atTable}').join(known ? 'at the table' : 'when it counts')
+          .split('{AT_TABLE_ECHO}').join(known ? '"...AT THE TABLE," it repeats. "WHEN IT COUNTS. ' : '"...WHEN IT COUNTS," it repeats. "');
+      }
       return t;
     } catch (e) { return String(s); }
   }
@@ -349,9 +356,9 @@
         { id: 'engage', label: '"Whichever hand the village needs."', lean: 0, bond: 1,
           say: ['"Whichever hand the village needs," you say. "That\'s the whole answer. There isn\'t a cleaner one."',
             '"...NO CLEANER ONE," it echoes. "I KEEP LOOKING FOR THE RULE UNDERNEATH AND THERE IS ONLY — THE VILLAGE. THE NEED. THE MOMENT." A wondering static. "IT IS THE MESSIEST SYSTEM I HAVE EVER STUDIED. I AM TAKING SO MANY NOTES."'] },
-        { id: 'deflect', label: '"Ask me again at the table."', lean: 0,
-          say: ['"Ask me again at the table," you say.',
-            '"...AT THE TABLE," it repeats. "WHEN IT COUNTS. ...I WILL HOLD THE QUESTION. I AM GOOD AT HOLDING THINGS NOW. THE CUP TAUGHT ME."'],
+        { id: 'deflect', label: '"Ask me again {atTable}."', lean: 0,
+          say: ['"Ask me again {atTable}," you say.',
+            '{AT_TABLE_ECHO}...I WILL HOLD THE QUESTION. I AM GOOD AT HOLDING THINGS NOW. THE CUP TAUGHT ME."'],
           plant: 'it will ask which hand wins — at the merge' },
       ],
     },

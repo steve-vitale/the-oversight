@@ -1489,13 +1489,28 @@
   departuresTake(day, surface) {
     const v = this.state.village || {};
     const d = day == null ? ((this.state.scholar || {}).day || 0) : day;
-    const out = [];
+    // Several who went the same way are one line: the names Haven knows,
+    // then a count of the rest ("Mei, Raj and 7 others left Haven for the
+    // wild, alone."), never a list of strangers by description.
+    const groups = [], byKey = {};
     for (const r of (v.departed || [])) {
       if (r.told || r.day > d) continue;
       r.told = surface || 'night';
-      out.push(this.departureText(r));
+      // Grouped only when the printed line is the same but for the name.
+      const key = this.departureText(Object.assign({}, r, { name: '\u0000' }));
+      if (!byKey[key]) { byKey[key] = { r, names: [] }; groups.push(byKey[key]); }
+      byKey[key].names.push(String(r.name || 'Someone'));
     }
-    return out;
+    return groups.map(gr => {
+      if (gr.names.length === 1) return this.departureText(Object.assign({}, gr.r, { name: gr.names[0] }));
+      const known = gr.names.filter(n => !/^(A|An|The|Someone)\b/.test(n));
+      const shown = known.slice(0, 2), rest = gr.names.length - shown.length;
+      const who = !shown.length ? `${gr.names.length} people`
+        : rest === 0 ? shown.join(' and ')
+        : shown.join(', ') + ` and ${rest === 1 && known.length > 2 ? known[2] : rest + (rest === 1 ? ' other' : ' others')}`;
+      const one = this.departureText(Object.assign({}, gr.r, { name: who }));
+      return who + one.slice(who.length).replace(/^ was /, ' were ');
+    });
   },
   removeVillager(vid, how, opts) {
     // PHOENIX (Steve 2026-10-09): a villager holding the clause doesn't die
@@ -6675,14 +6690,14 @@
           (Math.abs((ov.x || 0) - this.map.px) + Math.abs((ov.y || 0) - this.map.py) <= 1);
         const onProb = !!(s.probation && s.probation.villageId === jvId);
         if (ov && atJv && (onProb || (ov.trust || 0) < 15)) {
-          // CAPDRAW2 (bank-cap honest draw, loop B 2026-10-15, sim-findings
-          // #313/#315): cap the half-share at what the body can bank —
-          // pristine banked the cap but the beat claimed the whole meal.
-          // Gate OFF (CAPDRAW2=1 unset): the pristine path.
-          const _capdraw2 = (typeof process !== 'undefined' && process.env && process.env.CAPDRAW2 === '1');
+          // HONEST DRAW (was the CAPDRAW2 arm, loop B 2026-10-15,
+          // sim-findings #313/#315; default since w13 2026-12-24): cap the
+          // half-share at what the body can bank; the rest stays in their
+          // pantry. Before, the body banked the cap but the beat claimed the
+          // whole meal.
           const _cap = this.kcalCap ? this.kcalCap() : 3000;
           const meal0 = Math.min(1000, Math.round(ov.pantryKcal || 0));
-          const meal = _capdraw2 ? Math.min(meal0, Math.max(0, _cap - (s.kcal || 0))) : meal0;
+          const meal = Math.min(meal0, Math.max(0, _cap - (s.kcal || 0)));
           ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - meal);
           // BANK CAP (break-it food r3 2026-10-08): kcalCap() is the one number.
           const nourishment=Math.max(0,Math.min(meal,_cap-(s.kcal || 0)));
