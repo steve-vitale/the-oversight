@@ -129,7 +129,7 @@
       const solid = (x, y) => {
         if (x < 0 || y < 0 || x > gmax || y > gmax) return true;
         try { if (G.cellProps(detail[y] && detail[y][x]).blocks) return true; } catch (e) { warn('route props', e); return true; }
-        try { if (G.tbTerrainAt && G.tbTerrainAt(x, y) === 'eviction_wall') return true; } catch (e) { warn('route wall', e); }
+        try { if (G.tbShutGround && G.tbShutGround(x, y)) return true; } catch (e) { warn('route wall', e); }
         return false;
       };
       const taken = new Set();

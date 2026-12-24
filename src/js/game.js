@@ -15906,7 +15906,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // fight-scoped terraform — findPath only reads map detail, so check
           // it here. (In-combat player pathing only; the wall never exists
           // outside a fight.)
-          if (this.tbfight && this.tbTerrainAt(nx, ny) === 'eviction_wall') continue;
+          if (this.tbfight && this.tbShutGround(nx, ny)) continue;
           // no corner-cutting: a diagonal step needs both orthogonal sides clear
           if (dx !== 0 && dy !== 0) {
             const c1 = detail[y] && detail[y][nx];
@@ -38831,7 +38831,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (x < 0 || x > _gmax || y < 0 || y > _gmax) return false;
             const _cell = _detail[y] && _detail[y][x];
             if (this.cellProps(_cell).blocks) return false;
-            if (this.tbfight && typeof this.tbTerrainAt === 'function' && this.tbTerrainAt(x, y) === 'eviction_wall') return false;
+            if (this.tbfight && this.tbShutGround(x, y)) return false;
             return true;
           };
           for (const _mo of this.tbfight.fighters.filter(x => x && x.kind === 'monster' && x.alive && !x.fled)) {
@@ -39322,7 +39322,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // false so the frozen player can still strike.
           c.acted = false;
           if (c.stunFull) { c.acted = true; c.stunFull = 0; }
-          this.say(c.acted ? 'You can\'t act — the world tilts, and the turn slips past.' : 'You\'re frozen — you can\'t move. (stunned)');
+          this.say(c.acted ? 'You can\'t act — the world tilts, and the turn slips past.' : (c._heldWhy || 'You\'re frozen — you can\'t move. (stunned)'));
+          c._heldWhy = '';
           this.tbRefreshTelegraphUI();
           if (c.acted) { this.tbAdvance(); return; }
         } else {
@@ -43704,13 +43705,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // true danger cells — for AI instincts only. NEVER shown to the player.
     // (Direct-target telegraphs have no cells — the AI can't dodge those either.)
-    tbDangerCells(excludeKey) {
+    tbDangerCells(excludeKey, who) {
       const f = this.tbfight, set = new Set();
       for (const m of f.fighters) {
         // Hostile people (alien players) telegraph too: their heavy strike
         // marks a 3x3 that villagers stood in because only monsters counted.
         if ((m.kind !== 'monster' && m.kind !== 'hostile') || !m.alive || !m.telegraph || m.key === excludeKey) continue;
         if (!m.telegraph.cells) continue;
+        // Meant for one person by name (minds.js, the warrant): nobody else
+        // has anything to step out of.
+        if (m.telegraph.only && !(who && who.key === m.telegraph.only)) continue;
         // KNOWLEDGE-GATED DANGER (Steve 2026-10-05): villagers don't dodge a
         // telegraph they don't understand. If the community hasn't learned
         // this attack (codex), the lane isn't "danger" to them — just the
@@ -43745,6 +43749,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     tbTerrainAt(x, y) {
       const f = this.tbfight; if (!f || !f.terraform) return null;
       return f.terraform[x + ',' + y] || null;
+    },
+    // Ground closed to our side for a while: the landlord's wall, or a
+    // square a stranger filed away (minds.js apStampLands).
+    tbShutGround(x, y) {
+      const t = this.tbTerrainAt(x, y);
+      return t === 'eviction_wall' || t === 'filed_wall';
     },
     tbTerrainCost(x, y) {
       const t = this.tbTerrainAt(x, y);
@@ -43896,7 +43906,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // player-side fighters only — it is the landlord's weapon, and monsters
       // ignore terrain. (tbBlocked, the fighter-blind version, is untouched:
       // monster steps validate through tbCanOccupy -> here.)
-      if (f && (f.kind === 'player' || f.kind === 'villager') && this.tbTerrainAt(x, y) === 'eviction_wall') return true;
+      if (f && (f.kind === 'player' || f.kind === 'villager') && this.tbShutGround(x, y)) return true;
       const tf = this.tbfight;
       if (tf) for (const o of tf.fighters) {
         if (o === f || !o.alive || o.fled) continue;
@@ -44579,7 +44589,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         : (!!((this.state || {}).arenaContest) || !!((this.tbfight || {}).noFlee));
       // RALLIED (2026-10-13): the speech holds — no fleeing while it lasts.
       // The already-fled stay fled; a speech can't call back the gone.
-      if (!sealed && !(v.rallied > 0) && this.tbVillagerHopeless(v)) {
+      if (!sealed && !(v.rallied > 0) && !(v.heldFeet > 0) && this.tbVillagerHopeless(v)) {
         const hpFrac = (v.hp || 0) / Math.max(1, v.maxHp || 1);
         const st = v._fighterState || null;
         const fleeLine = (st && st.curve && st.curve.fleeLine != null)
@@ -44633,7 +44643,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           return;
         }
       }
-      const danger = this.tbDangerCells(); // instinct, not knowledge
+      const danger = this.tbDangerCells(null, v); // instinct, not knowledge
       // FOOTPRINT (break-it combat 2026-10-09): validate the mover's whole
       // body, not just the top-left tile — a 2x2 stepping E/S/SE used to be
       // "blocked" by its own body, paralyzing those directions.
@@ -44647,7 +44657,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!prefer && v.villagerId && this.combatFocusTarget) {
         try { prefer = this.combatFocusTarget(v); } catch (e) { console.warn('[minds] focus target', e); }
       }
-      const dec = S.combat.villagerDecide(v, f.fighters, blocked, danger, prefer, this.tbGridMax());
+      // HELD OR SLOWED (minds.js tbStepsOf): the read is made with the steps
+      // they really have. Slow and a hold took nothing from a friend before.
+      const own = v.speed;
+      v.speed = this.tbStepsOf ? this.tbStepsOf(v) : own;
+      let dec;
+      try { dec = S.combat.villagerDecide(v, f.fighters, blocked, danger, prefer, this.tbGridMax()); }
+      finally { v.speed = own; }
       for (const [nx, ny] of dec.moves) { v.mx = nx; v.my = ny; }
       // kind 'ally' never syncs village positions: titan fights happen far
       // from Haven, and foreign allies aren't on our positions map at all.
@@ -44799,7 +44815,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // daily Voice / War Cry recipient cannot discard the finite rally by
         // walking off before the next ageing tick (and so save/load still sees
         // a living recipient).
-        if ((v.rallied || 0) > 0) {
+        if ((v.rallied || 0) > 0 || (v.heldFeet || 0) > 0) {
           this.say(this.tbVillagerWaitLine(v));
         } else {
           v.fled = true;
