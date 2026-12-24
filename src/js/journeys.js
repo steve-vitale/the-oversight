@@ -127,6 +127,23 @@
     return path;
   }
 
+  // MET BLOCKS (2026-12-24): a step the bearer has walked into and been
+  // stopped by (journeyWalk records it), kept while it still blocks: a
+  // tree cleared, a creek bridged or swum is a way again. The way home is
+  // planned around them; nothing the fog still hides is avoided.
+  // -> {'x,y': day} (live; null when none)
+  function metBlocks() {
+    const m = G.state.metBlocks;
+    if (!m) return null;
+    let swim = false;
+    try { swim = !!(G.hasAbility && G.hasAbility('swimmer')); } catch (e) { console.warn('[journeys] swimmer', e && e.message); }
+    for (const k of Object.keys(m)) {
+      const [bx, by] = k.split(',').map(Number), t = G.tileAt(bx, by);
+      if (!(t && (t.blockFrom || (t.type === 'creek' && t.needsBridge && !t.bridged && !swim)))) delete m[k];
+    }
+    return Object.keys(m).length ? m : null;
+  }
+
   function backBy(ticksNeeded) {
     const s = G.state.scholar;
     const T = G.TIME || { TICKS_PER_DAY: 512 };
@@ -626,13 +643,15 @@
       return { ok: true, arrived: { x: next.x, y: next.y }, done: j.at >= j.path.length, combat: !!(G.inCombat && G.inCombat()) };
     },
 
-    // avoid (optional): {'x,y': 1} steps the way home has met blocked
-    // (journeyWalk), left out of the plan.
-    journeyHomePlan(avoid) {
+    // Around the blocks the bearer has met (metBlocks); with no way around
+    // them, the way it had before (a met block is met again, as before).
+    journeyHomePlan() {
       const h = home();
       if (G.map.px === h.x && G.map.py === h.y) return plan('home', h, []);
       const from = { x: G.map.px, y: G.map.py };
-      return plan('home', h, route(from, h, false, false, false, avoid) || route(from, h, true, true, false, avoid));
+      const avoid = metBlocks();
+      return plan('home', h, route(from, h, false, false, false, avoid) || route(from, h, true, true, false, avoid)
+        || (avoid ? route(from, h, false) || route(from, h, true, true) : null));
     },
 
     journeyHeadHome() {
@@ -1048,29 +1067,25 @@
 
     // Walk on: one leg, or (heading home) legs until home or trouble.
     // -> {stop:'arrived'|'home'|'blocked'|'interrupted'|'monster'|'contest'|'encounter', blocked, interrupted}
-    // Turning for home after the way home met a block it cannot pass (a
+    // Turning for home on a way home that runs into a block already met (a
     // fast creek with no bridge, no wood, no swimmer) plans the way home
-    // again around every step it has met blocked; with no other way, the
-    // way stays as it was (2026-12-24: "Turn for home" walked back into the
-    // same creek, and the play loop's block card came back unchanged).
+    // again around it (2026-12-24: "Turn for home" walked back into the same
+    // creek, and the play loop's block card came back unchanged).
     journeyWalk(home) {
       const j0 = G.state.journey;
       if (home && (!j0 || j0.kind !== 'home')) G.journeyHeadHome();
-      else if (home && j0 && j0.kind === 'home' && j0.blockedAt) {
-        // a block since cleared or bridged is a way again
-        for (const k of Object.keys(j0.blockedAt)) {
-          const [bx, by] = k.split(',').map(Number), t = G.tileAt(bx, by);
-          if (!(t && (t.blockFrom || (t.type === 'creek' && t.needsBridge && !t.bridged)))) delete j0.blockedAt[k];
+      else if (home && j0) {
+        const met = metBlocks();
+        if (met && j0.path.slice(j0.at).some(q => met[q.x + ',' + q.y])) {
+          const p = G.journeyHomePlan();
+          if (p && p.path.length) { j0.path = p.path.map(q => ({ x: q.x, y: q.y })); j0.at = 0; }
         }
-        const p = G.journeyHomePlan(j0.blockedAt);
-        if (p && p.path.length) { j0.path = p.path.map(q => ({ x: q.x, y: q.y })); j0.at = 0; }
       }
       let guard = 0;
       do {
         const r = G.journeyLeg();
         if (r.blocked) {
-          const jb = G.state.journey;
-          if (jb && jb.kind === 'home' && r.at) { jb.blockedAt = jb.blockedAt || {}; jb.blockedAt[r.at.x + ',' + r.at.y] = 1; }
+          if (r.at) { G.state.metBlocks = G.state.metBlocks || {}; G.state.metBlocks[r.at.x + ',' + r.at.y] = (G.state.scholar || {}).day || 0; }
           return { stop: 'blocked', blocked: r.blocked };
         }
         if (!r.ok) return { stop: 'interrupted', interrupted: r.interrupted || null };

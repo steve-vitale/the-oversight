@@ -11,10 +11,11 @@
 // ground; both in fog, so the first plan goes blind and takes the creek.
 // 1. The first walk home is blocked at the creek.
 // 2. Turning for home plans around it and reaches Haven.
-// 3. Nothing walks through the block on the way around.
+// 3. Nothing walks through the block on the way around; the creek is kept
+//    as met (state.metBlocks), so a fresh way home goes around it too.
 // 4. A block since bridged is a way again.
-// Failing control (same game): the plan without the avoided step still
-// goes into the creek.
+// Failing control (same game): the plan without the met block still goes
+// into the creek.
 // Mutant: home-replan-ignores-block (scripts/mutants.json).
 // Usage: node scripts/godpath/test-home-around-block.js [seed]
 'use strict';
@@ -50,7 +51,9 @@ const K = require('./lib');
   T.ok('the first plan goes blind through the creek', first && first.path[0].x === C.x && first.path[0].y === C.y, JSON.stringify(first && first.path));
   const r1 = G.journeyWalk(true);
   T.ok('the first walk home is blocked at the creek', r1.stop === 'blocked' && r1.blocked && r1.blocked.blockType === 'creek', JSON.stringify(r1));
-  T.ok('control: a plan that ignores the block still takes the creek', (() => { const p = G.journeyHomePlan(); return p && p.path[0].x === C.x && p.path[0].y === C.y; })());
+  T.ok('the creek is kept as met', !!(G.state.metBlocks && G.state.metBlocks[C.x + ',' + C.y] != null), JSON.stringify(G.state.metBlocks));
+  T.ok('control: a plan that ignores the met block still takes the creek', (() => { const m = G.state.metBlocks; G.state.metBlocks = null; const p = G.journeyHomePlan(); G.state.metBlocks = m; return p && p.path[0].x === C.x && p.path[0].y === C.y; })());
+  T.ok('a fresh way home (no journey) goes around the met creek too', (() => { const j = G.state.journey; G.state.journey = null; const p = G.journeyHomePlan(); G.state.journey = j; return p && !(p.path[0].x === C.x && p.path[0].y === C.y); })());
   const stood = []; const tt = G.travelTo; G.travelTo = function (x, y) { const r = tt.apply(this, arguments); stood.push(G.map.px + ',' + G.map.py); return r; };
   const r2 = G.journeyWalk(true);
   G.travelTo = tt;
