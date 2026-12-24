@@ -11618,8 +11618,8 @@
    "area": "brain",
    "why": "route endOpen lets the end itself be a known blockage",
    "file": "src/js/journeys.js",
-   "find": "if (blocked && known(nx, ny) && !(isEnd && endOpen)) continue;",
-   "replace": "if (blocked && known(nx, ny)) continue;",
+   "find": "          if (cc && !(isEnd && endOpen)) {",
+   "replace": "          if (cc) {",
    "checks": [
     {
      "cmd": "scripts/test-playloop-policy.js"
@@ -24434,6 +24434,175 @@
    "checks": [
     {
      "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-cross-is-wall",
+   "area": "journeys",
+   "why": "the planner calls every block a wall again, crossable ones too (AB3 playloop 75903: no way home off a washed-out bank)",
+   "file": "src/js/journeys.js",
+   "find": "    return c.can ? { wall: false, legs:",
+   "replace": "    return false ? { wall: false, legs:",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-cross-free",
+   "area": "journeys",
+   "why": "a crossing costs nothing in the plan, so it clears a tree rather than walk a short way around",
+   "file": "src/js/journeys.js",
+   "find": "            step += cc.legs;",
+   "replace": "            step += 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-outward-kept",
+   "area": "journeys",
+   "why": "with no way home the outward journey stays the next step (Turn for home walked into the creek)",
+   "file": "src/js/journeys.js",
+   "find": "        if (G.state.journey && G.state.journey.kind !== 'home') G.journeyEnd();",
+   "replace": "        if (false) G.journeyEnd();",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-silent",
+   "area": "journeys",
+   "why": "no way home is not said aloud (the silent null)",
+   "file": "src/js/journeys.js",
+   "find": "        if (G.state.noWayHomeSaid !== mark) { G.state.noWayHomeSaid = mark; G.say(why); }",
+   "replace": "        if (G.state.noWayHomeSaid !== mark) { G.state.noWayHomeSaid = mark; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-no-nohome",
+   "area": "journeys",
+   "why": "turn for home with no way home walks on instead of answering nohome",
+   "file": "src/js/journeys.js",
+   "find": "      if (home && !G.state.journey && !G.journeyAtHome()) return { stop: 'nohome',",
+   "replace": "      if (false) return { stop: 'nohome',",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-scramble-price",
+   "area": "journeys",
+   "why": "the reader quotes a scramble cheaper than clearBlockage charges (planner and engine disagree)",
+   "file": "src/js/game.js",
+   "find": "Object.assign(out, { can: true, how: 'scramble', label: 'Scramble across', ticks: 32, kcal: 80 });",
+   "replace": "Object.assign(out, { can: true, how: 'scramble', label: 'Scramble across', ticks: 32, kcal: 40 });",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-bridge-not-built",
+   "area": "journeys",
+   "why": "the card's Bridge it on a fast creek calls clearBlockage, which says it cannot be cleared by hand",
+   "file": "src/js/game.js",
+   "find": "      if (cross && cross.how === 'bridge' && (!bf || bf.type === 'washed_out')) return this.buildBridge(x, y);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-unseen-wall",
+   "area": "journeys",
+   "why": "a block on unseen ground is planned around (the plan knows what the bearer does not)",
+   "file": "src/js/journeys.js",
+   "find": "        if (known(nx, ny)) {\n          const cc = crossCost(nx, ny, c.x, c.y);",
+   "replace": "        if (true) {\n          const cc = crossCost(nx, ny, c.x, c.y);",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "pl-nowayhome-as-home",
+   "area": "instruments",
+   "why": "the bot takes no journey for being home while away (finishes the day at Haven from a creek tile)",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (!j && process.env.PL_NOWAYHOME !== '0' && !P.journeyAtHome()) {",
+   "replace": "    if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "pl-block-reader-ignored",
+   "area": "instruments",
+   "why": "the bot offers itself no crossing where the card (blockCrossing) offers one",
+   "file": "scripts/policies/playloop.js",
+   "find": "    return !!(c && c.can);\n  }\n  if (CLEARABLE[b.blockType]) return true;",
+   "replace": "    return false;\n  }\n  if (CLEARABLE[b.blockType]) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "pl-strandwatch-blind",
+   "area": "instruments",
+   "why": "strandings are never counted, so panels cannot show them",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (w.n >= 3) {\n      bump(ctx, 'plStrandedDays');",
+   "replace": "    if (w.n >= 99) {\n      bump(ctx, 'plStrandedDays');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "pl-strandwatch-fed",
+   "area": "instruments",
+   "why": "a fed bearer resting on one tile is counted as stranded",
+   "file": "scripts/policies/playloop.js",
+   "find": "    const hungry = st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6;",
+   "replace": "    const hungry = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-plan-hides-crossing",
+   "area": "journeys",
+   "why": "a seen block on the route is left off the plan, so its cost is first met on arrival",
+   "file": "src/js/journeys.js",
+   "find": "    const crossings = crossingsOn(path);",
+   "replace": "    const crossings = [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
     }
    ]
   }
