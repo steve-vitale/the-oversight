@@ -17,7 +17,7 @@
 //   - leaverLands(vid) -> village id | 'road' | null: someone whose own goal was escape, a day past Haven's watch, is gone for good through the leave rule (sense review 2026-12-17 #6)
 //   - newcomerExpectedDaily(p) -> what a newcomer would bring home a day on arriving, by the residents' reader (villagerExpectedDaily at 0 days settled); foodSupports(n, who) counts it (w10 2026-12-25)
 //   - havenDrawWithMore(extra) -> the evening header's draw with the newcomers' need added; the card's nights held and the reserve it keeps are both over it
-//   - applicantDeed(villageId, kind, opts) -> people moved: a deed Haven did to that village (fed, raid, plunder, begRefused, turnedAway) moves each adult's resolve once by migration.json apply.deeds x restless, good toward Haven and bad away (w10 2026-12-25)
+//   - applicantDeed(villageId, kind, opts) -> people moved: a deed Haven did to that village (fed, feast, defended, helped, trade; raid, plunder, begRefused, turnedAway) moves each adult's resolve once by migration.json apply.deeds x restless, good toward Haven and bad away (w10 2026-12-25)
 //   - villageShort(ov) -> true when a neighbour not in famine holds under one day's food a head in its own stores (the shortage push, w10 2026-12-25)
 //   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
 //   - villageTroubleFor(ov, p) -> {kind, ...facts} | null: the trouble at home this person feels today: Haven-made disorder and a monster or raid crisis touch everyone; a succession's losers, the bereaved and those who walked out in a split feel their village's own crisis, the winners and bystanders do not; for roads.json plunder.disarrayDays from its start (w10 2026-12-24)
@@ -566,9 +566,12 @@
 
     // applicantDeed(villageId, kind, opts): something Haven did to that
     // village that its people saw or were told of, as a village: food of
-    // Haven's reaching their pot (fed), Haven's war party at their fire
-    // (raid, plunder), one of theirs turned away hungry at Haven's door
-    // (begRefused, turnedAway). Each adult's resolve to leave for Haven
+    // Haven's reaching their pot (fed), the feast that sealed an
+    // understanding with them (feast), Haven's people at their treeline when
+    // their war-pact called (defended), Haven's hands sent when their trade
+    // route asked (helped), a trade charter sworn with them (trade); and
+    // Haven's war party at their fire (raid, plunder), one of theirs turned
+    // away hungry at Haven's door (begRefused, turnedAway). Each adult's resolve to leave for Haven
     // moves once by migration.json apply.deeds[kind] x how restless they are:
     // a good deed toward Haven, a bad one away, through this one path. The
     // same deed (kind, day, opts.key) never pushes twice. Returns the people
@@ -1235,6 +1238,8 @@
       try { this._removePantryKcal(1500); } catch (e) {}
       this.formAlliance(villageId);
       if (this._nudgeOpinion) this._nudgeOpinion(villageId, 5);
+      // Their people ate at the feast that sealed it (applicantDeed).
+      try { this.applicantDeed(villageId, 'feast'); } catch (eD) { console.warn('[membership] feast deed', eD && eD.message); }
       try { if (this.journalNote) this.journalNote('village', 'alliance', 'Understanding with ' + nm + ', sealed with a feast. Their fire is open to our people.'); } catch (e) {}
       this.say(`🤝 An understanding with ${nm}, sealed with a feast (1,500 kcal from the pantry). Their fire is open to our people — and ours to theirs. No tribute, no bowing. Just: we know each other now.`);
       return true;

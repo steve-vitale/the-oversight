@@ -4,7 +4,10 @@
 // applicantResolveTick, villageShort, genApplicant):
 // a. Deeds the village saw or was told of move each adult's resolve once,
 //    through one path (applicantDeed): Haven's food reaching their pot
-//    (ledger fedVillage) toward Haven, a begging speaker turned away (the
+//    (ledger fedVillage), the feast sealing an understanding (the real
+//    proposeAlliance), Haven's people sent when their war-pact calls (the
+//    real answerDefenseCall), Haven's hands sent when their trade route asks
+//    (answerTradeCall), a trade charter sworn (_formPeerLink) toward Haven, a begging speaker turned away (the
 //    real answerBeg) away from it; the same deed the same day never twice;
 //    a bad deed leaves resolve below nothing and the daily tick keeps it.
 // b. A real shortage at home, short of famine: the village's own stores
@@ -21,7 +24,7 @@
 // not load (the load check is real).
 // Failing controls for a: the same food the next day pushes again (a new
 // deed); a village Haven never touched does not move.
-// Mutants: join-deed-twice, join-deed-bad-clamped, join-deed-fed-silent, join-shortage-silent, join-visitor-asks, join-ties-per-head (scripts/mutants.json).
+// Mutants: join-deed-feast-silent, join-deed-defended-silent, join-deed-twice, join-deed-bad-clamped, join-deed-fed-silent, join-shortage-silent, join-visitor-asks, join-ties-per-head (scripts/mutants.json).
 // Usage: node scripts/godpath/test-join-pushes.js [seed]
 'use strict';
 const K = require('./lib');
@@ -73,6 +76,33 @@ const K = require('./lib');
   G.applicantResolveTick();
   T.ok('the daily tick keeps a resolve below nothing and lets it leak back', a.leaveResolve < 0 && a.leaveResolve > neg, String(a.leaveResolve));
   T.ok('a raid and a plunder push the same path the other way', (() => { const r0 = a.leaveResolve; G.state.scholar.day++; G.applicantDeed(ov.id, 'raid'); return a.leaveResolve < r0 - 0.5 * A.restless.reckless; })(), String(a.leaveResolve));
+  // a, good deeds beyond food, each through its own real verb
+  const good = (label, kind, run) => {
+    for (const q of ov.roster) if (q) q.leaveResolve = 0;
+    G.state.scholar.day++;
+    let ret = null;
+    try { ret = run(); } catch (e) { console.error(e); }
+    T.ok(label + ' moves them toward Haven by ' + kind + ' (' + a.leaveResolve + ')', Math.abs(a.leaveResolve - D[kind] * A.restless.reckless) < 1e-4, JSON.stringify({ ret, r: a.leaveResolve }));
+  };
+  G.knowsVillage = () => true;
+  ov.opinion = 60;
+  G.state.village.pantry = [{ id: 'grain', name: 'Grain', kcalEach: 30000, units: 1, foodState: 'preserved' }];
+  good('the feast that seals an understanding', 'feast', () => G.proposeAlliance(ov.id));
+  const links = G.hierarchyState();
+  const covL = { id: 'link_tcov', kind: 'covenant', a: 'haven', b: ov.id, status: 'active', trust: 30, history: [], pendingDefense: { day: G.state.scholar.day } };
+  links.push(covL);
+  G._musterAway = () => [G.state.village.roster.find(id => id !== G.villagerId)];
+  G._sendAwayParty = () => true;
+  good('Haven\'s people sent when their war-pact calls', 'defended', () => G.answerDefenseCall('link_tcov', 'send'));
+  covL.kind = 'trade'; covL.pendingTradeCall = { day: G.state.scholar.day };
+  good('Haven\'s hands sent when their trade route asks', 'helped', () => G.answerTradeCall('link_tcov', 'send'));
+  links.splice(links.indexOf(covL), 1);
+  delete G._musterAway; delete G._sendAwayParty;
+  good('a trade charter sworn with them', 'trade', () => G._formPeerLink(ov.id, { kind: 'trade' }));
+  T.ok('control: a war-pact (covenant) sworn is not a trade deed', (() => { for (const q of ov.roster) if (q) q.leaveResolve = 0; G.state.scholar.day++; const L = G.hierarchyState(); for (let i = L.length - 1; i >= 0; i--) if (L[i].b === ov.id || L[i].a === ov.id) L.splice(i, 1); G._formPeerLink(ov.id, { kind: 'covenant' }); return (a.leaveResolve || 0) === 0; })(), String(a.leaveResolve));
+  { const L = G.hierarchyState(); for (let i = L.length - 1; i >= 0; i--) if (L[i].b === ov.id || L[i].a === ov.id) L.splice(i, 1); }
+  delete G.knowsVillage;
+  ov.opinion = 0; // the bond made Haven known by contact; no name push in what follows
   T.ok('fixture: the raid, plunder, refused-beg and turned-away hooks are in the game code', /applicantDeed\(pr\.target, 'raid'\)/.test(K.readSrc('src/js/hierarchy.js')) && /applicantDeed\(pr\.target, 'plunder'\)/.test(K.readSrc('src/js/roads.js')) && /applicantDeed\(beg\.villageId, 'begRefused'\)/.test(K.readSrc('src/js/safetynets.js')) && /applicantDeed\(pet\.originVillage, 'turnedAway'\)/.test(K.readSrc('src/js/villageAgency.js')));
   for (const o of ovs) for (const q of (o.roster || [])) if (q) q.leaveResolve = 0;
   delete ov.deedsSeen;

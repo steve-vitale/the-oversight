@@ -24000,6 +24000,32 @@
      "cmd": "scripts/godpath/test-join-food-words.js"
     }
    ]
+  },
+  {
+   "id": "join-deed-feast-silent",
+   "area": "conversation",
+   "why": "The feast that seals an understanding is a deed its people saw (membership.js proposeAlliance calls applicantDeed). test-join-pushes must see it move nobody.",
+   "file": "src/js/membership.js",
+   "find": "      try { this.applicantDeed(villageId, 'feast'); }",
+   "replace": "      try { if (false) this.applicantDeed(villageId, 'feast'); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "join-deed-defended-silent",
+   "area": "conversation",
+   "why": "Haven's people sent when a war-pact calls is a deed that village saw (hierarchy answerDefenseCall). test-join-pushes must see it move nobody.",
+   "file": "src/js/hierarchy.js",
+   "find": "        try { if (this.applicantDeed) this.applicantDeed(other, 'defended'); }",
+   "replace": "        try { if (false) this.applicantDeed(other, 'defended'); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
   }
  ]
 }

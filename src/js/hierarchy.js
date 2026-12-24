@@ -3758,6 +3758,8 @@
       }
       this.hierarchyState().push(link);
       this._designateSpeaker(link);
+      // A trade charter sworn at their fire (applicantDeed).
+      if (kind === 'trade') { try { if (this.applicantDeed) this.applicantDeed(targetId, 'trade'); } catch (eD) { console.warn('[hierarchy] trade deed', eD && eD.message); } }
       // KNOWER LEDGER (2026-10-29): a sworn bond is public knowledge —
       // both fires know each other from the bond itself (see _formLink).
       try {
@@ -4088,6 +4090,7 @@
           return 'empty';
         }
         this._sendAwayParty(sent, 3, other, 'defense');
+        try { if (this.applicantDeed) this.applicantDeed(other, 'defended'); } catch (eD) { console.warn('[hierarchy] defense deed', eD && eD.message); }
         var _df = this._trustGain(link, 8);
         this._linkNote(link, 'defense', 'Answered the call: ' + sent.length + ' villagers, 3 days.');
         try { this.stirRegion('aid', 'defense:' + other); } catch (e) {}
@@ -4133,6 +4136,7 @@
         // after". The party walks out for real now; the repayment arrives
         // with them, on return, via the away-parties return tick.
         this._sendAwayParty(sent, 3, other, 'trade', { repayKcal: 1500 });
+        try { if (this.applicantDeed) this.applicantDeed(other, 'helped'); } catch (eD) { console.warn('[hierarchy] favor deed', eD && eD.message); }
         var _fv = this._trustGain(link, 6);
         try { this.stirRegion('aid', 'favor:' + other); } catch (e) {}
         this._linkNote(link, 'favor', 'Sent help as a priced favor (+1,500 kcal repaid).');
