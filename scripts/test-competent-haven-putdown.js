@@ -33,7 +33,7 @@ async function run(noPutDown, mode) {
   let haven = null;
   for (let y = 0; y < 9 && !haven; y++) for (let x = 0; x < 9; x++) { const t = Game.tileAt(x, y); if (t && t.type === 'haven') { haven = { x, y }; break; } }
   if (haven) { s.x = haven.x; s.y = haven.y; }
-  s.insideHaven = mode === 'hall';
+  s.insideHaven = mode === 'hall' || mode === 'byuse';
   if (mode !== 'hall') { Game.state.systemArrived = true; s.integration = 80; }
   if (mode === 'field' || mode === 'fieldbare') {
     const px = Game.map.px, py = Game.map.py;
@@ -42,24 +42,31 @@ async function run(noPutDown, mode) {
   }
   const access = Game.havenStoresAccess(), tileType = (Game.playerTile() || {}).type;
   s.inventory = [
-    { id: 'care_package', name: 'Fan care package (unopened)', kg: 12, units: 1, kcalEach: 0, unopened: true },
+    { id: 'care_package', name: 'Fan care package (unopened)', kg: mode === 'byuse' ? 6 : 12, units: 1, kcalEach: 0, unopened: true },
     { id: 'tooth_necklace', name: 'tooth necklace', kg: 0.5, units: 1, kcalEach: 0 },
     { id: 'bandage', name: 'Bandage', kg: 0.1, units: 2, kcalEach: 0, medType: 'wound', doses: 2 },
   ];
   if (mode !== 'fieldbare') for (let i = 0; i < 4; i++) s.inventory.push({ id: 'sharpened_stick', itemId: 'sharpened_stick', name: 'Sharpened stick', kg: 0.25, units: 1, kcalEach: 0 });
-  if (mode !== 'fieldbare') s.inventory.push({ id: 'wood', material: 'wood', name: 'Wood log', kg: 2.0, units: 5, kcalEach: 0 });
+  if (mode !== 'fieldbare' && mode !== 'byuse') s.inventory.push({ id: 'wood', material: 'wood', name: 'Wood log', kg: 2.0, units: 5, kcalEach: 0 });
+  if (mode === 'byuse') {
+    s.inventory.push({ id: 'sling', itemId: 'sling', name: 'Sling', kg: 0.05, units: 1, kcalEach: 0 });
+    s.inventory.push({ id: 'stone', material: 'stone', name: 'Stone', kg: 0.3, units: 12, kcalEach: 0 });
+    s.inventory.push({ id: 'bolt', itemId: 'bolt', material: 'bolt', name: 'Crossbow bolt', kg: 0.08, units: 40, kcalEach: 0 });
+    s.inventory.push(Game.foodCarcass({ id: 'opossum', name: 'Virginia Opossum' }, 2000, s.day || 1, 'trapped'));
+  }
   s.inventory.push({ id: 'gland_sac', name: 'Gland sac', kg: 0.3, units: 2, kcalEach: 0 });
   const cap = Game.carryCapacity();
   const kg = () => s.inventory.reduce((t, i) => t + (i.kg || 0) * (i.units || 1), 0) + Game.waterWeight();
   for (let n = 0; kg() + 1.5 <= cap && n < 40; n++) s.inventory.push({ id: 'stripped_hide', name: 'Stripped hide', kg: 1.5, units: 1, kcalEach: 0 });
-  if (mode === 'fieldbare') for (let n = 0; kg() + 0.1 <= cap && n < 40; n++) s.inventory.push({ id: 'hide_scrap', name: 'Hide scrap', kg: 0.1, units: 1, kcalEach: 0 });
+  if (mode === 'fieldbare' || mode === 'byuse') for (let n = 0; kg() + 0.1 <= cap && n < 40; n++) s.inventory.push({ id: 'hide_scrap', name: 'Hide scrap', kg: 0.1, units: 1, kcalEach: 0 });
   v.pantry = [{ name: 'Smoked meat', kcalEach: 400, units: 400, kg: 0.2, foodState: 'smoked', edible: true, safe: true, spoilDay: (s.day || 1) + 60 }];
   s.kcal = 600;
   const full = kg() + 0.2 > cap;
   const k0 = s.kcal;
   C.competentEat(Game);
   const names = s.inventory.map(i => i.name);
-  return { access, tileType, full, ate: s.kcal - k0, names, log: C.putDownLog(Game), armory: (Game.stashState().weapons || []).length, wood: (Game.stashState().materials || {}).wood || 0 };
+  const counter = (Game.prepStash ? Game.prepStash() : []).map(i => i.name);
+  return { counter, access, tileType, full, ate: s.kcal - k0, names, log: C.putDownLog(Game), armory: (Game.stashState().weapons || []).length, wood: (Game.stashState().materials || {}).wood || 0 };
 }
 
 function child(mode, old) {
@@ -93,6 +100,14 @@ async function main() {
   const fb = child('fieldbare', false);
   console.log('remote in the field, nothing stashable:', JSON.stringify({ access: fb.access, ate: fb.ate, log: fb.log }));
   ok('in the field with nothing stashable, nothing is dropped and the take stays refused', fb.access === 'remote' && fb.full && Object.keys(fb.log.dropped).length === 0 && fb.ate === 0 && fb.names.filter(n => n === 'Stripped hide').length > 0, JSON.stringify(fb.log) + ' ate ' + fb.ate);
+  // by use: sling stones stay with the sling, bolts with no crossbow are not
+  // dropped, the trapped animal goes to the kitchen counter
+  const u = child('byuse', false);
+  console.log('by use:', JSON.stringify({ ate: u.ate, log: u.log, counter: u.counter }));
+  ok('scene: in the hall with a full pack', u.access === 'inside' && u.full, u.access);
+  ok('by use: the trapped animal goes to the kitchen counter and the bearer eats', u.counter.includes('Virginia Opossum (trapped)') && !u.names.includes('Virginia Opossum (trapped)') && u.ate > 0, JSON.stringify(u.counter) + ' ate ' + u.ate);
+  ok('by use: stones stay while the sling that fires them is carried', u.names.includes('Stone') && !u.log.stashed.Stone && !u.log.dropped.Stone, JSON.stringify(u.log));
+  ok('by use: crossbow bolts with no crossbow are never dropped', u.names.includes('Crossbow bolt') && !u.log.dropped['Crossbow bolt'], JSON.stringify(u.log));
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

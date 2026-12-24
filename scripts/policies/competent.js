@@ -163,8 +163,24 @@ function packKg(Game) {
   const inv = (Game.state.scholar || {}).inventory || [];
   return inv.reduce((t, i) => t + (i.kg || 0) * (i.units || 1), 0) + (Game.waterWeight ? Game.waterWeight() : 0);
 }
+// By use (the lead, 2026-12-24): ammunition stays while the bearer carries
+// the weapon that fires it (the pack or worn); food still to be prepared
+// (a trapped animal, a carcass) goes to the kitchen counter, the way the game
+// already stages it, and neither is ever dropped.
+function itemDef(Game, it) { const id = it && (it.itemId || it.id); return id ? ((Game.data || {}).items || []).find(d => d.id === id) : null; }
+function ammoKey(it) { return it && (it.material || it.itemId || it.id); }
+function carriedAmmoKeys(Game) {
+  const s = Game.state.scholar || {}, keys = new Set();
+  const carried = (s.inventory || []).concat(Object.values(s.equipped || {}).filter(Boolean));
+  for (const w of carried) { const d = itemDef(Game, w); if (d && d.weapon && d.weapon.ammo) keys.add(d.weapon.ammo); }
+  return keys;
+}
+function isAmmo(Game, it) { const d = itemDef(Game, it); return !!(d && d.class === 'ammo'); }
+function toPrep(Game, it) { try { return !!(Game.isUnprocessed && Game.isUnprocessed(it)); } catch (e) { console.warn('[competent] unprocessed', e && e.message); return false; } }
+function neverDrop(Game, it) { return isAmmo(Game, it) || toPrep(Game, it); }
 function keepInPack(Game, it) {
   if (!it) return true;
+  if (carriedAmmoKeys(Game).has(ammoKey(it))) return true;
   if ((it.kcalEach || 0) > 0 || it.edible) return true;
   if (it.bonded || (Game.isKeepsake && Game.isKeepsake(it))) return true;
   if (it.unopened) return true;
@@ -203,10 +219,11 @@ function havenPutDown(Game, needKg) {
     if (def && (def.class === 'tool' || (def.tool && (def.tool.woodcut || def.tool.pry)))) tries.push(() => Game.donateTool(i));
     const mat = it.material || it.itemId || it.id;
     if (mat && Game.materialCount && Game.materialCount(mat) > 0) tries.push(() => Game.donateMaterial(mat, Game.materialCount(mat)));
+    if (atHome && toPrep(Game, it) && Game.stageForPrep) tries.push(() => Game.stageForPrep());
     let stored = false;
     for (const t of tries) { try { t(); } catch (e) { console.warn('[competent] put down', e && e.message); } if (packKg(Game) < k0) { stored = true; break; } }
     if (stored) { log.stashed[name] = (log.stashed[name] || 0) + 1; putDownTotals.stashed[name] = (putDownTotals.stashed[name] || 0) + 1; }
-    else if (!atHome) { away.add(it); continue; }
+    else if (!atHome || neverDrop(Game, it)) { away.add(it); continue; }
     else {
       try { Game.dropItem(i); } catch (e) { console.warn('[competent] drop', e && e.message); }
       if (packKg(Game) < k0) { log.dropped[name] = (log.dropped[name] || 0) + 1; putDownTotals.dropped[name] = (putDownTotals.dropped[name] || 0) + 1; }

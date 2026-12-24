@@ -22894,6 +22894,45 @@
      "cmd": "scripts/test-competent-haven-putdown.js"
     }
    ]
+  },
+  {
+   "id": "competent-putdown-ammo-with-weapon",
+   "area": "instruments",
+   "why": "Ammunition stays while the bearer carries the weapon that fires it; without the keep, the sling's stones go to the stash first.",
+   "file": "scripts/policies/competent.js",
+   "find": "  if (carriedAmmoKeys(Game).has(ammoKey(it))) return true;\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-putdown-drops-ammo-or-prep",
+   "area": "instruments",
+   "why": "Ammunition and food still to be prepared are never dropped; without the guard the crossbow bolts are dropped at home.",
+   "file": "scripts/policies/competent.js",
+   "find": "    else if (!atHome || neverDrop(Game, it)) { away.add(it); continue; }",
+   "replace": "    else if (!atHome) { away.add(it); continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-putdown-no-counter",
+   "area": "instruments",
+   "why": "A trapped animal goes to the kitchen counter (stageForPrep), the game's own route for food still to be prepared; without it the animal stays and the pack does not fit the meal.",
+   "file": "scripts/policies/competent.js",
+   "find": "    if (atHome && toPrep(Game, it) && Game.stageForPrep) tries.push(() => Game.stageForPrep());\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
   }
  ]
 }
