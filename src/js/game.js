@@ -7750,14 +7750,30 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // pattern); the ledger counts every redirect. The alt branch draws
           // exactly one RNG pull, same as the water branch below, so paired
           // trajectories stay byte-identical except the avoided trip.
-          const _alt = ['wood', 'stone'][(v.cisternAltRot = ((v.cisternAltRot || 0) + 1) % 2)];
+          // A COLD HEARTH (w8 2026-12-24, the lead's call): someone at a
+          // cistern full of creek water beside a hearth with no wood can see
+          // that wood is what it needs, so the turned-away hauler goes to the
+          // wood run; it is then held to the woodlot's rule like any wood run
+          // (below). Otherwise the old alternation stays.
+          let _fuel = 1;
+          try { _fuel = this.havenFuelLogs ? this.havenFuelLogs() : (v.wood || 0); } catch (eF) { console.warn('[haul] fuel', eF); }
+          // The woodlot's rule (the lead: "they respect the same rule as
+          // every other wood run ... and don't go alone"): a water hauler is
+          // worked only while the yard is open, and the woodlot opens with
+          // it, in pairs (shelter.js musterPlan); where the wood ask would be
+          // held for a crew, the cold-hearth redirect does not send them.
+          let _lotHeld = null;
+          try { _lotHeld = this.havenYardHold ? this.havenYardHold(vid, 'wood') : null; } catch (eY) { console.warn('[haul] woodlot', eY); }
+          const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0 && !_lotHeld;
+          const _alt = _cold ? 'wood' : ['wood', 'stone'][(v.cisternAltRot = ((v.cisternAltRot || 0) + 1) % 2)];
+          if (_cold) v.cisternColdRedirects = (v.cisternColdRedirects || 0) + 1;
           const _ccGateOff = (typeof process !== 'undefined' && process.env && process.env.CISTERNCHECK_GATE === '0');
           let _ccToday = 0;
           try { _ccToday = (this.state.scholar || {}).day || 0; } catch (e) {}
           if (_ccGateOff || this._ccRedDay !== _ccToday) {
             if (!_ccGateOff) this._ccRedDay = _ccToday;
             const _altName = _alt === 'wood' ? 'wood run' : 'stone pile';
-            this.say(`💧 ${first} eyes the cistern — full to the brim. No sense hauling water there's no room for; they turn to the ${_altName} instead.`);
+            this.say(_cold ? `💧 ${first} eyes the cistern — full of creek water, and nothing to boil it with. They turn to the wood run instead.` : `💧 ${first} eyes the cistern — full to the brim. No sense hauling water there's no room for; they turn to the ${_altName} instead.`);
           }
           v.cisternRedirects = (v.cisternRedirects || 0) + 1;
           a.task = _alt;

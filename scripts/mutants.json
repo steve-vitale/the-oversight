@@ -23701,6 +23701,32 @@
           "cmd": "scripts/godpath/test-cistern-creek.js"
         }
       ]
+    },
+    {
+      "id": "cistern-cold-alternates",
+      "area": "food",
+      "why": "A hauler turned from a full cistern of creek water, beside a hearth with no wood, still alternates to the stone pile. Must be seen by test-cistern-cold-hauler.js.",
+      "file": "src/js/game.js",
+      "find": "const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0 && !_lotHeld;",
+      "replace": "const _cold = false;",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-cistern-cold-hauler.js"
+        }
+      ]
+    },
+    {
+      "id": "cistern-cold-alone",
+      "area": "food",
+      "why": "The cold-hearth redirect sends a hauler to the woodlot alone while the muster holds wood for a crew. Must be seen by test-cistern-cold-hauler.js.",
+      "file": "src/js/game.js",
+      "find": "const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0 && !_lotHeld;",
+      "replace": "const _cold = (vw.dirty || 0) >= 1 && _fuel <= 0;",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-cistern-cold-hauler.js"
+        }
+      ]
     }
 ]
 }
