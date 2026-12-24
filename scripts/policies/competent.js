@@ -176,12 +176,24 @@ function keepInPack(Game, it) {
 function havenPutDown(Game, needKg) {
   const log = putDownLog(Game);
   if (process.env.COMPETENT_NOPUTDOWN === '1') return 0;
-  try { if (!Game.havenStoresAccess || Game.havenStoresAccess() !== 'inside') return 0; } catch (e) { return 0; }
+  // Where the stores can be reached is where the haul can go: inside the
+  // hall, or from anywhere at Full Integration ('remote', System
+  // requisition: the same access the take itself uses; most capable takes
+  // are remote). Dropping is for home only: on the Haven tile, never in the
+  // field, where the haul would be lost.
+  let access = 'none', atHome = false;
+  try {
+    access = Game.havenStoresAccess ? Game.havenStoresAccess() : 'none';
+    const t = Game.playerTile ? Game.playerTile() : null;
+    atHome = access === 'inside' || !!(t && t.type === 'haven');
+  } catch (e) { console.warn('[competent] put down access', e && e.message); return 0; }
+  if (access !== 'inside' && access !== 'remote') return 0;
   const cap = Game.carryCapacity ? Game.carryCapacity() : 20;
   let moved = 0;
+  const away = new Set(); // away from home: what could not be stashed stays
   for (let pass = 0; pass < 40 && packKg(Game) + needKg > cap; pass++) {
     const inv = Game.state.scholar.inventory || [];
-    const rows = inv.map((it, i) => ({ it, i, w: (it.kg || 0) * (it.units || 1) })).filter(x => x.w > 0 && !keepInPack(Game, x.it)).sort((a, b) => b.w - a.w || b.i - a.i);
+    const rows = inv.map((it, i) => ({ it, i, w: (it.kg || 0) * (it.units || 1) })).filter(x => x.w > 0 && !keepInPack(Game, x.it) && !away.has(x.it)).sort((a, b) => b.w - a.w || b.i - a.i);
     if (!rows.length) { log.kept++; break; }
     const { it, i } = rows[0], name = it.name || it.id || '?', k0 = packKg(Game);
     const tries = [];
@@ -194,6 +206,7 @@ function havenPutDown(Game, needKg) {
     let stored = false;
     for (const t of tries) { try { t(); } catch (e) { console.warn('[competent] put down', e && e.message); } if (packKg(Game) < k0) { stored = true; break; } }
     if (stored) { log.stashed[name] = (log.stashed[name] || 0) + 1; putDownTotals.stashed[name] = (putDownTotals.stashed[name] || 0) + 1; }
+    else if (!atHome) { away.add(it); continue; }
     else {
       try { Game.dropItem(i); } catch (e) { console.warn('[competent] drop', e && e.message); }
       if (packKg(Game) < k0) { log.dropped[name] = (log.dropped[name] || 0) + 1; putDownTotals.dropped[name] = (putDownTotals.dropped[name] || 0) + 1; }
