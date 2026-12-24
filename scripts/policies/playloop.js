@@ -1313,7 +1313,7 @@ function staffHaven(Game, P, ctx) {
   const k = () => (ctx.cookStaffed || 0) + (ctx.fishStaffed || 0);
   const b = k();
   const G = process.env.PL_STAFF_DIRECT ? Game : askThroughCard(Game, P, ctx);
-  try { counterPlay(G, ctx, { noGarden: true }); releaseFoodAsks(G, P, ctx); workWater(G, ctx); } catch (e) { note(ctx, 'staff: ' + e.message); }
+  try { counterPlay(G, ctx, { noGarden: true, fixedCrew: true }); releaseFoodAsks(G, P, ctx); workWater(G, ctx); } catch (e) { note(ctx, 'staff: ' + e.message); }
   bump(ctx, 'plStaffed', k() - b);
 }
 // The evening's food asks (people(): "Could you go forage?" or "Could you

@@ -4563,6 +4563,49 @@ function staffDeadfallDuty(Game, ctx) {
   } catch (e) { return 0; }
 }
 
+// ASK BY WHAT IT BRINGS (w5 2026-12-24, the lead's order): the food hands
+// this leader wants (by the pantry, as the creek crew always was) are asked
+// for the work the ask card says pays best over what that person brings left
+// to themselves (foodStore.js askFoodRead, ownDayRead: the card's own
+// figures, nothing else), and sent back to their own day when it no longer
+// does. Work nobody has done yet is tried by one person at a time. With no
+// figure for a person's own day yet, one tries. COMPETENT_ASK_READ=0 is the
+// old fixed belief that the hands belong on the creek.
+const FOOD_ASKS = ['fish', 'forage', 'hunt'];
+function foodAskGain(Game, vid, task) {
+  const own = Game.ownDayRead(vid), r = Game.askFoodRead(vid, task);
+  if (!r || r.kcal == null || !own) return null; // not known
+  return r.kcal - own.kcal;
+}
+function staffFoodByRead(Game, want, ctx) {
+  const v = Game.state.village || {};
+  const asked = () => Object.keys(v.assignments || {}).filter(id => FOOD_ASKS.includes((v.assignments[id] || {}).task));
+  for (const id of asked()) {
+    const g = foodAskGain(Game, id, v.assignments[id].task);
+    if (g != null && g < 0) { Game.assignTask(id, 'rest', { via: 'in-person' }); ctx.foodAskDropped = (ctx.foodAskDropped || 0) + 1; }
+  }
+  const extra = asked().map(id => ({ id, g: foodAskGain(Game, id, v.assignments[id].task) || 0 })).sort((a, b) => b.g - a.g).slice(want);
+  for (const x of extra) Game.assignTask(x.id, 'rest', { via: 'in-person' });
+  const picks = [];
+  for (const id of freeVillagers(Game)) for (const task of FOOD_ASKS) {
+    const g = foodAskGain(Game, id, task);
+    if (g != null && g > 0) picks.push({ id, task, g });
+  }
+  picks.sort((a, b) => b.g - a.g);
+  const done = new Set();
+  for (const p of picks) {
+    if (asked().length >= want) return;
+    if (done.has(p.id)) continue;
+    const r = Game.assignTask(p.id, p.task, { via: 'in-person' });
+    if (r && r.ok) { done.add(p.id); ctx.foodAskByRead = (ctx.foodAskByRead || 0) + 1; }
+  }
+  // Nobody has a figure for the creek yet: one person tries it.
+  const all = (v.foodDays || {})._haven || {};
+  if (asked().length < want && all.fish == null && !asked().some(id => v.assignments[id].task === 'fish')) {
+    if (assignAnother(Game, 'fish', ['fisherman', 'fishing guide', 'sailor', 'hunter', 'cook'], ctx)) ctx.foodAskTried = (ctx.foodAskTried || 0) + 1;
+  }
+}
+
 // opts.noGarden: staff the duties without working the beds (the play-loop
 // bot gardens through its own screen, playloop.js garden()).
 // COOK_ASK_KCAL: fresh food within 3 days of spoiling that opens a cook ask.
@@ -4584,13 +4627,15 @@ function counterPlay(Game, ctx, opts) {
       const fishers = Object.values(v.assignments || {}).filter(a => a && a.task === 'fish').length;
       const day = (Game.state.scholar || {}).day || 0;
       const wantFishers = pantryKcal < 15000 ? 3 : (pantryKcal < 30000 || day <= 5) ? 2 : 1;
-      for (let i = fishers; i < wantFishers; i++) {
+      const byRead = process.env.COMPETENT_ASK_READ !== '0' && !(opts && opts.fixedCrew) && !!Game.askFoodRead;
+      if (byRead) staffFoodByRead(Game, wantFishers, ctx);
+      for (let i = fishers; !byRead && i < wantFishers; i++) {
         if (assignAnother(Game, 'fish', ['fisherman', 'fishing guide', 'sailor', 'hunter', 'cook'], ctx))
           ctx.fishStaffed = (ctx.fishStaffed || 0) + 1;
         else break;
       }
       // The pantry recovered: the crew shrinks back to what it now calls for.
-      if (fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);
+      if (!byRead && fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);
     } catch (e) {}
     // STAFF THE SMOKE RACKS (longsim food 2026-10-11): a competent leader
     // puts a cook on duty when fresh food is about to rot. Anyone can work
@@ -7205,5 +7250,6 @@ module.exports._tradePeerOn = tradePeerOn; // test-capable-capstone-work.js
 module.exports.HEARTH_WOOD_HANDS = HEARTH_WOOD_HANDS;
 module.exports.COOK_ASK_KCAL = COOK_ASK_KCAL;
 module.exports.assignAnother = assignAnother;
+module.exports.staffFoodByRead = staffFoodByRead; // test-ask-says-food.js
 module.exports.releaseAsks = releaseAsks; // sim-fishfallback-b proof test
 module.exports.abilityPressPlay = abilityPressPlay; // test-keepsake-payoffs (2026-11-14)
