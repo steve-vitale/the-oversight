@@ -22012,6 +22012,32 @@
      "cmd": "scripts/godpath/test-loot-sources.js"
     }
    ]
+  },
+  {
+   "id": "envarms-unlisted-read",
+   "area": "instruments",
+   "why": "Every env name the game reads has a row in docs/conversion/arms.md; a new unlisted read must fail test-env-arms.js.",
+   "file": "src/js/corpses.js",
+   "find": "process.env.REARM_CELLS === '0'",
+   "replace": "process.env.REARM_CELLS_NEW === '0'",
+   "checks": [
+    {
+     "cmd": "scripts/test-env-arms.js"
+    }
+   ]
+  },
+  {
+   "id": "envarms-default-flipped",
+   "area": "instruments",
+   "why": "The table's stated browser default is checked against the code: flipping BOWKNOW's default without the table must fail.",
+   "file": "src/js/villager-build.js",
+   "find": "process.env.BOWKNOW === '0'",
+   "replace": "process.env.BOWKNOW === '1'",
+   "checks": [
+    {
+     "cmd": "scripts/test-env-arms.js"
+    }
+   ]
   }
  ]
 }
