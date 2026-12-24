@@ -68,3 +68,29 @@ any state past that is PREPARED and labelled in the scene).
   `d-control-on-base.txt`. Mutants killed: counter-test-label-no-time,
   counter-test-ticks-understated, feast-row-hosts-at-once,
   feast-card-cost-not-hostfeast, feast-card-never-ends-day.
+
+## G1 and G2: the stay promises what the ground holds, and says why it ended (two players)
+
+- G1: "Work the ground" promised by the clock alone ("about 14 patches",
+  4 came). The card already looked ahead at the ground (unfamiliarTaken);
+  it now promises the smaller figure: "Ground holds about 3; unknowns to
+  sort" where the time allows 7 (`g1-work-card.png`). The known-greens
+  card counts only the green you know ("About 2 known patches; the rest
+  stands"). Both stay one phone line (40 characters).
+- G2: a stay that ended on a sweep that took nothing said "Nothing more
+  comes up" with plants still listed. workGround now hears the engine's
+  own refusal for that sweep and passes it through (`g2-stay-pack-full.png`:
+  "Your pack is full. Eat something, ..."). This also retires the guessed
+  canCarry(0.1) check: the sweep's own carry test is canCarry(estKg). On
+  base, the same prepared pack read "Nothing more comes up"
+  (`g-control-on-base.txt`).
+- test-forage-work.js was updated in the same change, on purpose: its
+  old promises ("About 7 patches" over ground that holds 3) were the G1
+  fault. Each assertion still names an exact string; none was loosened.
+- Proof: `scripts/godpath/test-forage-work.js` (42) and
+  `screen-truth-check.js --only g-forage-promise` (4). Mutants killed:
+  forage-promise-time-only, forage-stay-refusal-dropped; six existing
+  forage mutants moved to the changed lines and still killed
+  (forage-work-account-full-unsaid, known-greens-route-ignored,
+  known-greens-card-always, known-greens-card-never,
+  stay-unfamiliar-hidden, stay-unfamiliar-no-lookahead).

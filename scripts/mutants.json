@@ -11540,8 +11540,8 @@
    "area": "food",
    "why": "a full pack is named as why the stay ended",
    "file": "src/js/fieldChoices.js",
-   "find": "why = full ? ' The pack is full.' : ' Nothing more comes up.';",
-   "replace": "why = ' Nothing more comes up.';",
+   "find": "    else if (stop === 'nothing') why = ' ' + (refusal || 'Nothing more comes up.');",
+   "replace": "    else if (stop === 'nothing') why = ' Nothing more comes up.';",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"
@@ -13739,8 +13739,8 @@
    "area": "food",
    "why": "w10 2026-12-18 Q5 (c): the known stay sweeps with knownOnly",
    "file": "src/js/fieldChoices.js",
-   "find": "      const r = known ? G.doAction('forage', { cx: q.cx, cy: q.cy, knownOnly: true }) : G.cellInteract(q.cx, q.cy);",
-   "replace": "      const r = G.cellInteract(q.cx, q.cy);",
+   "find": "      try { r = known ? G.doAction('forage', { cx: q.cx, cy: q.cy, knownOnly: true }) : G.cellInteract(q.cx, q.cy); }",
+   "replace": "      try { r = G.cellInteract(q.cx, q.cy); }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"
@@ -13752,8 +13752,8 @@
    "area": "food",
    "why": "w10 2026-12-18 Q5 (c): the second card shows only where the ground holds both",
    "file": "src/js/fieldChoices.js",
-   "find": "        if (mixed) out.push({ id: 'known:' + n,",
-   "replace": "        if (true) out.push({ id: 'known:' + n,",
+   "find": "        if (mixed) {",
+   "replace": "        if (true) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"
@@ -13765,8 +13765,8 @@
    "area": "food",
    "why": "w10 2026-12-18 Q5 (c): mixed ground offers known greens only",
    "file": "src/js/fieldChoices.js",
-   "find": "        if (mixed) out.push({ id: 'known:' + n,",
-   "replace": "        if (false) out.push({ id: 'known:' + n,",
+   "find": "        if (mixed) {",
+   "replace": "        if (false) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"
@@ -14996,8 +14996,8 @@
    "area": "food",
    "why": "w10 2026-12-18 busy-work audit: the whole stay's card counts the unfamiliar it takes, to sort",
    "file": "src/js/fieldChoices.js",
-   "find": "        const promise = unk ? 'About '",
-   "replace": "        const promise = false ? 'About '",
+   "find": "          : unk ? 'About '",
+   "replace": "          : false ? 'About '",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"
@@ -15100,8 +15100,8 @@
    "area": "food",
    "why": "w10 2026-12-18 phone pass: each look-ahead sweep takes the best patch of what is left",
    "file": "src/js/fieldChoices.js",
-   "find": "      const q = patches(gone).find(p => !Object.keys(p.avoid).length);",
-   "replace": "      const q = patches().find(p => !Object.keys(p.avoid).length);",
+   "find": "      const q = patches(gone).find(p => !Object.keys(p.avoid).length && (!known || Object.keys(p.names).length));",
+   "replace": "      const q = patches().find(p => !Object.keys(p.avoid).length && (!known || Object.keys(p.names).length));",
    "checks": [
     {
      "cmd": "scripts/godpath/test-forage-work.js"
@@ -19804,6 +19804,32 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-time-on-the-button.js"
+    }
+   ]
+  },
+  {
+   "id": "forage-promise-time-only",
+   "area": "food",
+   "why": "The stay's card promises the smaller of what the time allows and what the ground holds (blind study 1, G1: 'about 14 patches' gave 4). Promising by the clock alone is the bug; test-forage-work.js must see it.",
+   "file": "src/js/fieldChoices.js",
+   "find": "        const holds = ahead.length - 1;",
+   "replace": "        const holds = Infinity;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
+    }
+   ]
+  },
+  {
+   "id": "forage-stay-refusal-dropped",
+   "area": "food",
+   "why": "A stay that ends because a sweep took nothing says the engine's own reason (blind study 1, G2). Dropping it leaves 'Nothing more comes up' with plants still listed; test-forage-work.js must see it.",
+   "file": "src/js/fieldChoices.js",
+   "find": "      if (r == null) { stop = 'nothing'; refusal = last; break; }",
+   "replace": "      if (r == null) { stop = 'nothing'; break; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-forage-work.js"
     }
    ]
   }
