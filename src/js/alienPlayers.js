@@ -77,6 +77,7 @@
 //   - apMaybeDeactivate()
 //   - apDeactivate(pid, why) -> true: an active stranger leaves now (the village drove them off)
 //   - apPlaygroundAction()
+//   - apNearMiss(vid, sawIt, atHome) -> someone met a stranger and lived: they remember it, first light has it, and it goes round from them and whoever saw
 //   - apPlaygroundKill()
 //   - apPlaygroundBurn()
 //   - apPlaygroundRaid()
@@ -144,6 +145,7 @@
 //   - (dispositions) SEVEN dispositions: sadistic, neutral, benevolent, meddling, dutiful, raging, spoiled. Every disposition-keyed site handles all seven explicitly — apDispositionWeight (encounter/activation weights), apPlaygroundAction (off-screen behavior), apPersonaPackage (care packages), apFactionAligned (alliances). Nothing falls through to a wrong family silently (2026-11-07 alien expansion) (code: apDispositionWeight, apPlaygroundAction, apPersonaPackage, apFactionAligned, alienPlayers.js).
 //   - (stare_by_state) Stare Down on a stranger is answered by who they are and how hurt they are, one rule for the bearer and the villagers, no roll: it turns the shy, and the hurt who cannot buy another body; anyone else loses their next action to it once a fight, or turns from the person they were after to the one looking; the bearing it depends on is on the screen first (code: apStareRead, apStareDown; tbAlienTurn)
 //   - (rival_remembers) a visit leaves something on them: wounds that mend 3 health a day, a purse that starts at their written wealth and buys the next body or better gear, and what they learned; the cruel come back at six tenths of their health, the raging in any state they would not run from, the rest whole; a new face, a held arm or a mended coat is how it shows, never a number (code: apLeave, apFit, apReturnLook)
+//   - (near_miss_told) whoever meets a stranger and lives is heard about: first light, their own talk, and round the fire; what is said is what was seen, never who or what (code: apNearMiss; game.js askAbout near_miss, convoTopics.js t2LatelyEvent)
 //   - (veterans) most aliens played before: exploit pantry/fire/trust mechanics; Pip is the rookie who makes charming mistakes (code: alienPlayers.js)
 // consumes:
 //   - state.systemArrived, unlockedWave(), endDay (wrapped)
@@ -2776,6 +2778,23 @@
     },
 
     // KILL: an active alien kills something off-screen.
+    // SOMEONE MET A STRANGER AND LIVED (2026-12-24): they remember it, and it
+    // goes round like any news, from them and from whoever stood there. What
+    // they say is what they saw: a stranger. atHome: they walked home with it
+    // while you were elsewhere, so it is told at first light too.
+    apNearMiss: function (vid, sawIt, atHome) {
+      try {
+        var you = vid === this.villagerId;
+        if (!you) {
+          this.remember(vid, 'left_for_dead', 'I met a stranger and barely walked away', { sticky: true });
+          if (atHome && this.nightNote) this.nightNote('word', this.displayName(vid) + ' met a stranger and barely walked away.');
+        }
+        var heard = (you ? [] : [vid]).concat((sawIt || []).filter(function (id) { return id !== vid; }));
+        // Out there alone, nobody saw it but you.
+        if (heard.length && this.seedGossip) this.seedGossip('near_miss', { who: you ? 'player' : vid }, heard, true);
+      } catch (e) { console.warn('[alienPlayers] near miss', e); }
+    },
+
     apPlaygroundKill: function (pid, target) {
       var per = this.apPersona(pid);
       if (!per) return false;
@@ -2812,7 +2831,7 @@
           var kept = S.Godpath && S.Godpath.npcDeathRefusal ? S.Godpath.npcDeathRefusal(this, victim, { hp: 0, maxHp: Math.max(100, _was), cause: 'alien', emberAvailable: false, scene: 'world' }) : null;
           if (kept) _vh[victim] = kept.hp;
           else if (S.GodVerbs && S.GodVerbs.phoenixVillagerWorld && S.GodVerbs.phoenixVillagerWorld(this, victim, 'alien')) { kept = true; _vh[victim] = Math.max(1, _was); }
-          if (kept) { ap.lastVillagerKillDay = day; return true; }
+          if (kept) { ap.lastVillagerKillDay = day; this.apNearMiss(victim, [], true); return true; }
         } catch (e) { console.warn('[alienPlayers] refusal of death', e); }
 
         // Mark dead and register
@@ -4033,6 +4052,7 @@
     var _tbEnd = G.tbEnd;
     G.tbEnd = function (result) {
       var alienPid = null, alienKilled = false, alienHow = null, alienLeft = 1;
+      var near = [], sawIt = [];
       try {
         if (this.tbfight && this.tbfight.fighters) {
           for (var i = 0; i < this.tbfight.fighters.length; i++) {
@@ -4055,7 +4075,17 @@
           alienPid = this.state.alienEncounter.pid;
         }
       } catch (e) {}
+      try {
+        if (alienPid && this.tbfight && this.tbfight.fighters) {
+          var ours = this.tbfight.fighters.filter(function (o) { return o.alive && (o.kind === 'player' || (o.kind === 'villager' && o.villagerId)); });
+          sawIt = ours.filter(function (o) { return o.kind === 'villager'; }).map(function (o) { return o.villagerId; });
+          near = ours.filter(function (o) { return o._nearMiss; }).map(function (o) { return o.kind === 'player' ? G.villagerId : o.villagerId; });
+        }
+      } catch (e) { console.warn('[alienPlayers] who nearly fell', e); }
       var r = _tbEnd ? _tbEnd.apply(this, arguments) : undefined;
+      try {
+        for (var nm = 0; nm < near.length; nm++) this.apNearMiss(near[nm], sawIt);
+      } catch (e) { console.warn('[alienPlayers] near miss told', e); }
       try {
         if (alienPid) {
           // A fight that ended quietly is not one you ran from, and one that
