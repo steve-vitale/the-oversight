@@ -12323,7 +12323,7 @@
    "area": "instruments",
    "why": "lead 2026-12-18 (w13): the fish crew shrinks back when the pantry recovers",
    "file": "scripts/policies/competent.js",
-   "find": "      if (fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);",
+   "find": "      if (!byRead && fishers > wantFishers) releaseAsks(Game, 'fish', wantFishers, ctx);",
    "replace": "",
    "checks": [
     {
@@ -23276,8 +23276,8 @@
    ]
   },
   {
-   "id": "bot-fishers-by-belief",
-   "area": "food",
+   "id": "instruments-bot-fishers-by-belief",
+   "area": "instruments",
    "why": "The capable bot asks for food work by the figures on the card, and sends fishers home when their own day brings more.",
    "file": "scripts/policies/competent.js",
    "find": "if (g != null && g < 0) { Game.assignTask(id, 'rest', { via: 'in-person' });",
