@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+// test-contest-place.js: contests are played wholly in the place screen
+// (ledger C2; src/js/playloop-contest.js). The rendered proof is
+// scripts/contest-place-browser.js; this one covers every contest and show:
+// - each of the 44 contests and 30 shows, player's and watched, draws every
+//   phase in the place form with each of its choices, from Haven or a tent;
+// - a phase's text is on the screen once (the old card repeated it as its
+//   own commentary);
+// - the ending is drawn with the verdict before the day resumes, and a new
+//   run never shows the last run's ending;
+// - every System line said in it counts as shown (systemFeed.js);
+// - a contest's arena is played in the place scene although it opens at
+//   Haven; a raid at Haven still is not (control);
+// - an arena fight pressed as choices ends the same as the engine's own
+//   verbs, blow for blow, from the same seed (two processes).
+'use strict';
+const { execFileSync } = require('child_process');
+const K = require('./lib');
+
+const strip = (t) => String(t).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+function rootStub() {
+  return { innerHTML: '', querySelector: () => ({ scrollHeight: 0, clientHeight: 0, scrollTop: 0, classList: { add() {}, toggle() {} } }), querySelectorAll: () => [] };
+}
+function ready(G) {
+  K.newRun(G);
+  const s = G.state.scholar;
+  G.state.systemArrived = true; // the System's lines are only said once it is here
+  s.day = 20; s.knackChosen = true; s.knackChoices = null; s.abilityChoices = null; s.kcal = 2400; s.health = 100;
+  G.state.activeContest = null; G.state.arenaContest = null; G.state.worldMonsters = [];
+  G._feed = []; G._feedPast = {};
+  return s;
+}
+
+// One arena fight at Haven, by the choices or by the verbs under them.
+async function arenaRun(mode, seed) {
+  const G = await K.load({ seed, narration: true });
+  const s = ready(G);
+  s.inventory.push({ itemId: 'hunting_spear', name: 'Hunting spear', units: 1, unit: 'piece', kg: 1 });
+  s.equipped = Object.assign({}, s.equipped, { melee: { itemId: 'hunting_spear', name: 'Hunting spear' } });
+  G.contestInterruption(Object.assign({}, G.contestPool().find(c => c.id === 'gauntlet'), { givesChoice: true }), ['player']);
+  G.contestChoose(0); G.contestChoose(0);
+  const arc = G.state.activeContest.phases[G.state.activeContest.phaseIdx].choices.findIndex(c => c.do && c.do.arena);
+  G.contestChoose(arc);
+  const inPlace = G.fightInPlace(), path = [];
+  for (let k = 0; k < 400 && G.tbfight && !G.tbfight.over; k++) {
+    if (!G.tbIsPlayerTurn()) { G.tbAdvance(); continue; }
+    const list = G.fightChoices().choices;
+    const c = list.find(x => /^act:strike/.test(x.id)) || list.find(x => /^move:close/.test(x.id)) || list.find(x => /^end/.test(x.id));
+    if (mode === 'choices') G.fightChoose(c.id);
+    else if (/^act:strike/.test(c.id)) G.tbPlayerStrike(c.id.split(':')[2]);
+    else if (/^move/.test(c.id)) G.tbPlayerMove(c.dest[0], c.dest[1]);
+    else if (c.id === 'end:hold') G.tbPlayerWait();
+    else { const p = G.tbFighter('p'); p.moveLeft = 0; p.acted = true; G.tbAfterPlayerAction(); }
+    const p = G.tbFighter('p');
+    path.push([c.id, p ? p.hp : null, p ? p.mx + '.' + p.my : null, ((G.tbfight || {}).fighters || []).filter(f => f.kind === 'monster').map(f => f.hp).join('/')].join(' '));
+  }
+  return { inPlace, path, health: G.state.scholar.health, kcal: Math.round(G.state.scholar.kcal), over: !!G.over, contest: !!G.state.activeContest, inv: (G.state.scholar.inventory || []).map(i => i.itemId || i.id).join() };
+}
+
+(async () => {
+  if (process.argv[2] === '--arena') {
+    const r = await arenaRun(process.argv[3], Number(process.argv[4]));
+    process.stdout.write('\nARENA ' + JSON.stringify(r) + '\n');
+    process.exit(0);
+  }
+  const T = K.reporter('contest-place');
+  const G = await K.load({ seed: 20261223, narration: true });
+  const S = globalThis.Scattering, CX = S.PlayLoopContest;
+  globalThis.document = { createElement: () => ({}), head: { appendChild() {} } };
+  T.ok('the contest screen is loaded from index.html', !!CX);
+  T.ok('it asks the play loop before the tent, talk and road checks', (() => { const src = K.readSrc('src/js/playloop.js'); const a = src.indexOf('S.PlayLoopContest.takes(g, ui)) return true'), b = src.indexOf('scholar.insideTent) return false'); return a > 0 && a < b; })());
+
+  const PL = { sceneSVG: (kind) => `<svg data-kind="${kind}"></svg>` };
+  const root = rootStub();
+  const bad = { takes: [], choices: [], twice: [], words: [], end: [], unseen: [], stuck: [] };
+  let phases = 0, runs = 0;
+  // Play one through: draw, press a choice, to its end. k rotates the pick.
+  function through(tag, k) {
+    runs++;
+    for (let n = 0; n < 16; n++) {
+      const ac = G.state.activeContest;
+      if (!ac || ac.arenaSuspended) break;
+      if (!CX.takes(G, {})) { bad.takes.push(tag); return; }
+      CX.render(root, {}, PL);
+      phases++;
+      const ph = ac.phases[ac.phaseIdx || 0], html = root.innerHTML;
+      const drawn = (html.match(/data-pl-contest="/g) || []).length;
+      if (drawn !== ph.choices.length || !ph.choices.every(c => strip(html).includes(strip(c.label)))) bad.choices.push(tag + '#' + ac.phaseIdx);
+      const line = strip(String(ph.text).split('\n').map(l => l.replace(/^\u{1F4FA}\s*/u, '').trim()).filter(l => l.length > 30)[0] || '');
+      if (line) { const c = strip(html).split(line).length - 1; if (c === 0) bad.words.push(tag + '#' + ac.phaseIdx + ' ' + line.slice(0, 40)); if (c > 1) bad.twice.push(tag + '#' + ac.phaseIdx + ' ' + line.slice(0, 40)); }
+      const open = ph.choices.map((c, i) => i).filter(i => !ph.choices[i].locked && !((ph.choices[i].do || {}).reqKcal > G.state.scholar.kcal));
+      G.state.scholar.health = 100; G.state.scholar.kcal = 2400;
+      G.contestChoose(open[n === 0 && ac.phase === 'choice' ? 0 : (n + k) % open.length]);
+    }
+    if (G.state.activeContest && G.state.activeContest.arenaSuspended) { G.tbfight = null; G.state.arenaContest = null; G.state.activeContest = null; return; }
+    if (G.state.activeContest) { bad.stuck.push(tag); return; }
+    if (G.over || G.state.lastFall) return; // the fallen card tells a death
+    if (!CX.takes(G, {})) { bad.end.push(tag + ' (no ending)'); return; }
+    CX.render(root, {}, PL);
+    if (!/data-pl="contest-done"/.test(root.innerHTML) || strip(root.innerHTML).length < 60) bad.end.push(tag);
+    const left = (G._feed || []).filter(x => !x.shown && !x.filtered && /WON|WINS|LOST|Broadcast over|tallies/i.test(x.text));
+    if (left.length) bad.unseen.push(tag + ' ' + left[0].text.slice(0, 50));
+  }
+  const pool = G.contestPool(), shows = G.showPool();
+  T.ok('44 contests in the pool', pool.length === 44, pool.length);
+  for (const c of pool) for (let k = 0; k < 2; k++) {
+    ready(G);
+    if (k) G.state.scholar.insideTent = { tx: G.map.px, ty: G.map.py, cx: 1, cy: 1 };
+    G.contestInterruption(Object.assign({}, c, { givesChoice: true }), ['player']);
+    through(c.id + '/' + k, k);
+  }
+  for (const c of pool) {
+    ready(G);
+    const other = G.state.village.roster.map(r => r.id || r).find(v => v !== G.villagerId && v !== 'player');
+    G.contestInterruption(Object.assign({}, c), [other]);
+    through('watch ' + c.id, 0);
+  }
+  const pull = G.showCastPull;
+  for (const s of shows) for (const who of ['player', 'together']) {
+    ready(G);
+    G.showCastPull = () => ({ who, why: 'debut' }); G.fireShow(s); G.showCastPull = pull;
+    through('show ' + s.id + ' ' + who, 0);
+  }
+  ready(G); G.fireRatingsSummons(); through('summons', 0);
+  const say = (a) => a.length + ': ' + a.slice(0, 4).join(' | ');
+  console.log(`# ${runs} runs, ${phases} phases drawn`);
+  T.ok('every phase is drawn in the place screen, from Haven and from a tent', !bad.takes.length && phases > 300, say(bad.takes));
+  T.ok('every choice of every phase is on it', !bad.choices.length, say(bad.choices));
+  T.ok('every phase shows its authored words', !bad.words.length, say(bad.words));
+  T.ok('no phase shows its words twice', !bad.twice.length, say(bad.twice));
+  T.ok('every one reaches an ending', !bad.stuck.length, say(bad.stuck));
+  T.ok('every ending is drawn before the day resumes', !bad.end.length, say(bad.end));
+  T.ok('no verdict line is left unseen', !bad.unseen.length, say(bad.unseen));
+
+  // A run abandoned on its ending: the next run starts clean.
+  ready(G);
+  T.ok('a new run never opens on the last run\'s ending', !CX.takes(G, {}));
+
+  // A choice beat keeps its card at Haven.
+  G.state.activeContest = { kind: 'beat', phase: 'intro', phaseIdx: 0, phases: [{ text: 'x', choices: [{ label: 'y' }] }] };
+  T.ok('a village choice beat is not taken over', !CX.takes(G, {}));
+  G.state.activeContest = null;
+
+  // Haven: a raid is still the raid screen's, the arena is not Haven.
+  ready(G);
+  T.ok('setup: the bearer is at Haven', G.playerAtHaven());
+  G.startCombat('gallowdeer');
+  T.ok('control: a fight at Haven that is not a contest stays off the place scene', G.fightInPlace() === false);
+  G.tbfight = null;
+
+  // The beast that leaves has not beaten you (same rule as the villagers'
+  // engine: a drive-off goes through to the next gate); running still loses.
+  for (const [res, want] of [['routed', 'won'], ['calmed', 'won'], ['fled', 'lost']]) {
+    ready(G);
+    const ac = { contestId: 'pit', participant: 'player', participants: ['player'], others: [], phase: 'intro', phaseIdx: 0, phases: [{ text: 'x', choices: [] }], arenaSuspended: true, wounds: 0 };
+    G.state.activeContest = ac;
+    let got = null; const end = G._contestEnd; G._contestEnd = function (c, o) { got = o; return end.apply(this, arguments); };
+    G._contestArenaAfter({ contestId: 'pit', waves: ['gallowdeer'], waveIdx: 0 }, res);
+    G._contestEnd = end;
+    T.ok(`an arena the fight left '${res}' is ${want}`, got === want, got);
+  }
+
+  // After an arena the verdict is read first; what the last blow left follows.
+  {
+    ready(G);
+    G.state.activeContest = { contestId: 'pit', participant: 'player', participants: ['player'], others: [], phase: 'intro', phaseIdx: 0, phases: [{ text: 'x', choices: [] }], arenaSuspended: true, wounds: 0 };
+    CX.fighting(G);
+    G.say('The carcass is there on the ground.');
+    G._contestArenaAfter({ contestId: 'pit', waves: ['gallowdeer'], waveIdx: 0 }, 'won');
+    CX.takes(G, {}); CX.render(root, {}, PL);
+    const html = strip(root.innerHTML), v = html.search(/WON|WINS|crowd|survive/i), c = html.indexOf('The carcass is there');
+    T.ok('an arena\'s ending opens on the contest\'s verdict, then the carcass', v > 0 && c > v, JSON.stringify({ v, c, html: html.slice(0, 600) }));
+  }
+
+  const run = (mode, seed) => { const out = execFileSync(process.execPath, [__filename, '--arena', mode, String(seed)], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }); return JSON.parse(/ARENA (\{.*\})/.exec(out)[1]); };
+  for (const seed of [7, 42]) {
+    const a = run('choices', seed), b = run('verbs', seed);
+    T.ok(`seed ${seed}: the arena opened at Haven is played in the place scene`, a.inPlace === true, a.inPlace);
+    T.ok(`seed ${seed}: pressed as choices it ends as the engine's verbs do, blow for blow (${a.path.length} presses)`, a.path.length > 3 && JSON.stringify(a) === JSON.stringify(b), JSON.stringify({ a: a.path.slice(-2), b: b.path.slice(-2) }));
+    T.ok(`seed ${seed}: the contest is closed after it`, !a.contest);
+  }
+  delete globalThis.document;
+  T.done();
+  process.exit(process.exitCode || 0);
+})().catch(e => { console.error(e); process.exit(1); });

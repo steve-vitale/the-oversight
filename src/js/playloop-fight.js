@@ -9,7 +9,7 @@
 //   fight is played as the choices fightChoices.js offers, each stating its
 //   promise before you press it. DOM only: in node it does nothing.
 // provides:
-//   - Scattering.PlayLoopFight.takes(g, ui) -> true when this screen draws the live fight (Game.fightInPlace: its family has passed strategy parity, not at Haven; not the classic or developer grid view)
+//   - Scattering.PlayLoopFight.takes(g, ui) -> true when this screen draws the live fight (Game.fightInPlace: its family has passed strategy parity, not at Haven, unless it is a contest's arena; not the classic or developer grid view)
 //   - Scattering.PlayLoopFight.render(root, st, PL): draws the fight into root
 //   - Scattering.PlayLoopFight.families: the monster families drawn here (Game.fightFamilies; scripts/fight-parity.js)
 //   - Scattering.PlayLoopFight.choiceBtn(choice) -> html: one fight choice's row (ok false: drawn disabled)
@@ -122,6 +122,15 @@
     return { main, end, run, rest };
   }
 
+  // Where the label row ends, in the scene's own units (H tall, drawn 390
+  // wide and cut from the top): the creature's head stays below it.
+  function clearOf(H) {
+    const w = Math.min(480, window.innerWidth || 390), h = window.innerHeight || 844;
+    const art = h <= 760 ? Math.max(150, h * 0.25) : Math.max(180, Math.min(280, h * 0.32));
+    const k = Math.max(w / 390, art / H);
+    return H - art / k + 50 / k;
+  }
+
   function render(root, st, PL) {
     const g = G();
     const f = g.tbfight;
@@ -130,9 +139,14 @@
     const sc = v.scene || { foes: [], allies: [], you: {} };
     const x = g.map.px, y = g.map.py;
     const t = g.tileAt(x, y) || {};
-    const name = g.journeyPlaceName ? g.journeyPlaceName(x, y) : 'Here';
+    // A contest's arena (playloop-contest.js) is its own place, not the
+    // ground you were taken from: its name, its scene, which gate this is.
+    const CX = S.PlayLoopContest;
+    const ar = CX ? CX.arena(g) : null;
+    if (ar) CX.fighting(g);
+    const name = ar ? ar.name : g.journeyPlaceName ? g.journeyPlaceName(x, y) : 'Here';
     const foe = sc.foes.slice().sort((a, b) => a.dist - b.dist)[0];
-    const svg = PL && PL.sceneSVG ? PL.sceneSVG(t.type || 'forest_floor', g.dayPart || 0, x, y, { label: name, creature: foe ? creatureOf(g, foe) : null }) : '';
+    const svg = PL && PL.sceneSVG ? PL.sceneSVG(ar ? 'arena' : (t.type || 'forest_floor'), g.dayPart || 0, x, y, { label: name, clear: clearOf(300), props: ar ? ar.props : [], creature: foe ? creatureOf(g, foe) : null }) : '';
     const you = sc.you || {};
     const hp = pct(you.hp, you.maxHp);
     const sts = g.status ? g.status() : {};
@@ -143,7 +157,7 @@
     const lines = newLines(g);
     // The signature's pinned signs (its ratings, a trial's charge) lead the
     // message line.
-    const signs = sc.signs || [];
+    const signs = (ar && ar.gate ? [ar.gate] : []).concat(sc.signs || []);
     const blocked = Object.values(v.blocked || {});
     // A short phone (736) keeps three up front, a tall one four; when long
     // promises would push the list past one screen, one fewer up front (the
@@ -198,6 +212,8 @@
     css.textContent = `
       .pl-fc .pl-fc-art{height:32vh;min-height:180px;max-height:280px}
       @media (max-height:760px){.pl-fc .pl-fc-art{height:25vh;min-height:150px}.pl-fc .pl-title h1{font-size:26px;margin:2px 0}}
+      /* no menu button here, so the labels sit at the scene's top edge, above the creature (736: they covered its head) */
+      .pl-fc .pl-pills{top:calc(12px + env(safe-area-inset-top))}
       .pl-fc .pl-fc-bar{display:inline-block;vertical-align:middle;width:54px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;margin-left:4px}
       .pl-fc .pl-fc-bar b{display:block;height:100%;background:#E2574C}
       .pl-fc .pl-fc-look{font-style:normal;opacity:.9}

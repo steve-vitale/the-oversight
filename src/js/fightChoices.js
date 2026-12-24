@@ -876,7 +876,10 @@
   function inPlace() {
     const R = read();
     if (!R || !R.foes.length) return false;
-    try { if (G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }
+    // A contest's arena is the System's own ground, wherever it took you
+    // from (nearly always Haven): played here like any other fight (C2).
+    const arena = !!(G.state && G.state.arenaContest);
+    try { if (!arena && G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }
     return R.foes.every(m => m.kind === 'hostile' || FAMILIES.includes(familyOf(m)));
   }
 

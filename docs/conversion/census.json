@@ -141,10 +141,10 @@
   {
    "system": "contests",
    "file": "contests.js",
-   "reach": "classic",
+   "reach": "play-loop",
    "functions": 65,
-   "playLoop": 0,
-   "classicOnly": 2
+   "playLoop": 1,
+   "classicOnly": 1
   },
   {
    "system": "conversation",
@@ -827,6 +827,14 @@
    "classicOnly": 0
   },
   {
+   "system": "playloop-contest",
+   "file": "playloop-contest.js",
+   "reach": "play-loop",
+   "functions": 1,
+   "playLoop": 0,
+   "classicOnly": 0
+  },
+  {
    "system": "playloop-feed",
    "file": "playloop-feed.js",
    "reach": "play-loop",
@@ -1103,7 +1111,7 @@
    "file": "systemFeed.js",
    "reach": "play-loop",
    "functions": 8,
-   "playLoop": 4,
+   "playLoop": 5,
    "classicOnly": 0
   },
   {
