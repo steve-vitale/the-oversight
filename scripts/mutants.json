@@ -23647,6 +23647,19 @@
      "cmd": "scripts/test-signjudge.js"
     }
    ]
+  },
+  {
+   "id": "heard-sign-unheard-aimed",
+   "area": "brain",
+   "why": "A party at Haven walked to a sign only someone still out there had seen.",
+   "file": "src/js/win-plan.js",
+   "find": ".filter(function (sg) { return signHeardBy(sg, members); });",
+   "replace": ".filter(function (sg) { return true; });",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
   }
  ]
 }

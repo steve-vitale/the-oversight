@@ -2422,7 +2422,9 @@
   function meetAimSign(self, hx, hy, members) {
     try {
       var v = self.state && self.state.village;
-      var signs = (v && v.meetSigns) || [];
+      // HEARD (w13, lead 2026-12-24): a party aims only at a sign it could
+      // know of: told at Haven, or seen by one of its own.
+      var signs = ((v && v.meetSigns) || []).filter(function (sg) { return signHeardBy(sg, members); });
       if (!signs.length) return null;
       var day = meetDay(self);
       var sorted = signs.slice().sort(function (a, b) {

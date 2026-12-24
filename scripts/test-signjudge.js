@@ -240,6 +240,23 @@ const noteFled = (G, mid, ids) => { if (typeof G.noteFledKind === 'function') G.
     ok((typeof G2.winPlanTellerHome === 'function' ? G2.winPlanTellerHome(p2[1]) : 0) === 0 && sg2 && sg2.told === false, 'a teller who died out there tells nobody');
     const aim4 = G2.winPlanMeetAim(p2[0], h2.hx, h2.hy, [p2[0], p2[2]]);
     ok(aim4 && aim4.sign && aim4.sign.source === p2[3], 'and the walk is judged without it');
+    // The sign itself: a party aims only at a sign it could know of.
+    const { Game: G3, ppl: p3, v: v3 } = await fresh(seed);
+    const h3 = home(v3);
+    v3.winPlan = v3.winPlan || {};
+    v3.winPlan[p3[0]] = Object.assign(v3.winPlan[p3[0]] || {}, { w5seek: true, needWave: 5, stage: 'party' });
+    v3.meetSigns = [];
+    const good = { n: 3, rounds: 2, dealt: 100, mHpLeft: 1200, taken: 30, hardest: 20, died: 0, fled: false, outcome: 'mFlee' };
+    G3.startExpedition(p3[1], h3.hx, h3.hy, false, { tx: Math.min(8, h3.hx + 3), ty: h3.hy, duration: 40 });
+    G3.npcSetNode(p3[1], Math.min(8, h3.hx + 3), h3.hy);
+    G3.winPlanNoteSighting('rerun', p3[1], 'met', [], good);
+    const s3 = (v3.meetSigns || []).find(x => x.source === p3[1]);
+    ok(s3 && s3.told === false && !((G3.winPlanMeetAim(p3[0], h3.hx, h3.hy, [p3[0], p3[2]]) || {}).sign), 'a sign only someone still out there has seen is not aimed at from Haven');
+    const aimIn = G3.winPlanMeetAim(p3[0], h3.hx, h3.hy, [p3[0], p3[1]]);
+    ok(aimIn && aimIn.sign && aimIn.sign.source === p3[1], 'the one who saw it, in the party, leads them to it');
+    G3.expeditionReturn(p3[1], false);
+    const aimT = G3.winPlanMeetAim(p3[0], h3.hx, h3.hy, [p3[0], p3[2]]);
+    ok(aimT && aimT.sign && aimT.sign.source === p3[1], 'once told at Haven, anyone can walk to it');
   }
   console.log(`\nsignjudge: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
