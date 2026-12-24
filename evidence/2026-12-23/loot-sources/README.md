@@ -46,3 +46,11 @@ the trader's two, spare armor given, cells taken from the fallen. The test drive
 each of those; no bot meets or presses them.
 
 `run.js` is the runner, `panel.json.gz` one row per run.
+
+## After the panel
+
+The panel ran before one repair. When a neighbour or one of Haven's own
+reached a buried cache first, only its loose food went home with them, and
+the cache's food is now tins and jerky, so it vanished. They now carry all of
+it (1150 kcal, against 1200 before this branch). The panel has not been run
+again: its food lines may read slightly low on the new side.

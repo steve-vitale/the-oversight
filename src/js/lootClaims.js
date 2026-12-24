@@ -107,6 +107,16 @@
       if (c.kind === 'haven') return { village: c.v.id, name: c.v.name || 'another haven' };
       return { vid: c.who, name: this.displayName ? this.displayName(c.who) : 'one of ours' };
     },
+    // The food in a find: loose food, and the tins and jerky among its items.
+    // Whoever gets there first carries home all of it, not only the loose part.
+    lootFoodKcal(rw) {
+      let kcal = (rw && rw.food) || 0;
+      for (const id of ((rw && rw.items) || [])) {
+        const e = this.marketDeliveryEntry ? this.marketDeliveryEntry(id) : null;
+        if (e && e.edible) kcal += (e.kcalEach || 0) * (e.units || 1);
+      }
+      return kcal;
+    },
     lootDaily() {
       const R = this.lootRules().classes, L = this.lootLedger(), d = day();
       // Landmarks: the caches and wrecks, the hoard.
@@ -132,7 +142,7 @@
         if (!c) continue;
         const k = (this._lmKind && this._lmKind(p.kind)) || {};
         const rw = p.kind === 'lair' ? (k.hoard || {}) : (k.reward || {});
-        this._lootGiveTaker(c, rw.food || 0);
+        this._lootGiveTaker(c, this.lootFoodKcal(rw));
         p.done = true; p.doneDay = d; p.takenBy = this._lootByName(c);
         L.taken.push({ cls, id: p.id, day: d, by: p.takenBy.village || 'haven:' + p.takenBy.vid });
       }
