@@ -8,9 +8,12 @@
 //    never both. The applicant says it in their own words.
 // e. Their own people at Haven count once per village, however many; and
 //    someone standing at Haven's gate as a visitor does not also send word.
+// f. Joins are not tallied in state.sourceTally (the join log keeps them);
+//    an old save that still carries sourceTally.join loads and plays on.
 // Failing controls (in the same game, each undone after): the same village
 // with a day's food a head gives no shortage push; in famine, no shortage;
-// the same applicant off the gate is picked.
+// the same applicant off the gate is picked; a save with no scholar does
+// not load (the load check is real).
 // Mutants: join-shortage-silent, join-visitor-asks, join-ties-per-head (scripts/mutants.json).
 // Usage: node scripts/godpath/test-join-pushes.js [seed]
 'use strict';
@@ -19,6 +22,9 @@ const K = require('./lib');
 (async () => {
   const seed = Number(process.argv[2]) || 7;
   const T = K.reporter('join-pushes');
+  // an in-memory store, so the save and load are real (as test-apex-deed)
+  const saves = new Map();
+  global.localStorage = { getItem: k => saves.has(String(k)) ? saves.get(String(k)) : null, setItem: (k, v) => saves.set(String(k), String(v)), removeItem: k => saves.delete(String(k)), key: i => [...saves.keys()][i] || null, get length() { return saves.size; } };
   const G = await K.load({ seed });
   await K.newRun(G);
   G.say = () => {};
@@ -81,6 +87,20 @@ const K = require('./lib');
   G.migrantDrawn = drawnOrig;
   ov.famine = false;
   for (const o of ovs) for (const q of (o.roster || [])) if (q) q.leaveResolve = 0;
+
+  // f. an old save with the join tally loads
+  G.state.sourceTally = { join: { 'applicant:famine': 3, family: 2 }, tribute: { yoke: 500 } };
+  G.save();
+  const key = G.state.runKey;
+  const wrote = G.save();
+  T.ok('an old save with sourceTally.join loads', wrote === true && G.load(key) === true && G.state.sourceTally.join.family === 2, JSON.stringify(G.state.sourceTally));
+  let dayOk = true;
+  try { G.tallySource('tribute', 'yoke', 100); G.considerApplications(); G.arrivalTick(); } catch (e) { dayOk = false; console.error(e); }
+  T.ok('and plays on: tribute still tallies, applications and arrivals still run, the old join count untouched', dayOk && G.state.sourceTally.tribute.yoke === 600 && G.state.sourceTally.join['applicant:famine'] === 3);
+  const raw = G.state; const sch = raw.scholar;
+  const S = G.state; delete S.scholar; G.save(); S.scholar = sch;
+  T.ok('control: a save with no scholar does not load', G.load(key) === false);
+  G.state = raw; G.save();
 
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

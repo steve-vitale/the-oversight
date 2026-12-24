@@ -1040,7 +1040,7 @@
         v.rosterChars = v.rosterChars || {};
         v.rosterChars[hydrated.id] = hydrated;
         v.roster = v.roster || [];
-        if (v.roster.indexOf(hydrated.id) < 0) { v.roster.push(hydrated.id); try { if (this.tallySource) this.tallySource('join', 'petition:' + (pet.cause || 'unsaid')); } catch (e) { console.warn('[villageAgency] tally', e && e.message); } }
+        if (v.roster.indexOf(hydrated.id) < 0) v.roster.push(hydrated.id);
         v.trust = v.trust || {};
         v.trust[hydrated.id] = 5; // wary newcomer — trust is earned
         try {

@@ -20,7 +20,7 @@
 //   - villageTroubleFor(ov, p) -> {kind, ...facts} | null: the trouble at home this person feels today: Haven-made disorder and a monster or raid crisis touch everyone; a succession's losers, the bereaved and those who walked out in a split feel their village's own crisis, the winners and bystanders do not; for roads.json plunder.disarrayDays from its start (w10 2026-12-24)
 //   - villageKnowsHavenByContact(ovId) -> true only when the village met Haven at its fire or swore a bond (lore visit/link), never by hearsay or broadcast
 //   - joinLogNote(app, fields), joinLogRequest(app, via): state.joinLog, one entry per request to join, for the probes only (never read by game code): day, via, arch, cause, trouble, village, stores kcal and nights, pantry days shown, the card's food words, hard season, then answer, answerDay, arriveDay, arriveFailed, rosterId, leftDay, leftHow (w10 2026-12-24, names agreed with w14)
-//   - tallySource(kind, src, n) -> counts what Haven gained by which road: state.sourceTally.join / .tribute (kcal)
+//   - tallySource(kind, src, n) -> counts the tribute Haven gained, by source: state.sourceTally.tribute (kcal); joins are counted by the join log (joinLogNote), not here (w10 2026-12-25)
 //   - debateIntake(app)
 //   - rejoinMembership()
 //   - severMembership(vid)
@@ -646,8 +646,9 @@
       } catch (err) { console.warn('[membership] join log request', err && err.message); return null; }
     },
     // tallySource(kind, src, n): what Haven gained and by which road, a plain
-    // count the sims read: state.sourceTally.join[src] people,
-    // state.sourceTally.tribute[src] kcal.
+    // count the sims read: state.sourceTally.tribute[src] kcal. Joins are
+    // the join log's (joinLogNote); an old save's sourceTally.join is left
+    // as it lies, read by nothing (the lead's joining f, 2026-12-24).
     tallySource(kind, src, n) {
       try {
         var t = this.state.sourceTally || (this.state.sourceTally = {});
@@ -971,7 +972,6 @@
           if (!mig.road) { app.fromVillage = mig.id; app.fromVillageName = mig.name; }
           v.roster.push(nid);
           if (app.logKey) this.joinLogNote(app, { arriveDay: day, rosterId: nid });
-          this.tallySource('join', app.via ? app.via + (app.arch ? ':' + app.arch : '') : app.road ? 'road' : 'applicant:' + (app.cause || 'unsaid'));
           // Who they left: their village remembers where they went (a
           // partner may follow), and Haven where they came from.
           if (!mig.road && mig.id) {
@@ -1619,7 +1619,6 @@
         if (!nm) { try { var g = this.genNameForOrigin('village', true); nm = g && g.name; } catch (e) { console.warn('[membership] captive name', e && e.message); } }
         var nid = 'cap_' + villageId + '_' + day + '_' + i;
         v.roster.push(nid);
-        this.tallySource('join', 'captive');
         try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, { id: nid, name: nm || 'a captive', age: (mig.face && mig.face.age) || 30, formerOccupation: 'survivor' }); } catch (e) { console.warn('[membership] captive hydrate', e && e.message); }
         v.trust = v.trust || {}; v.trust[nid] = R0.trust | 0;
         v.homeOf = v.homeOf || {}; v.homeOf[nid] = mig.id;
@@ -1859,7 +1858,6 @@
         var nid = 'kin_' + String(k.owner) + '_' + i;
         if (roster.indexOf(nid) >= 0) continue;
         roster.push(nid);
-        this.tallySource('join', 'family');
         try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, { id: nid, name: k.name, age: 30, formerOccupation: 'survivor' }); } catch (e) { console.warn('[membership] kin hydrate', e && e.message); }
         v.trust = v.trust || {}; v.trust[nid] = 40;
         v.arrivedDay = v.arrivedDay || {}; v.arrivedDay[nid] = day;

@@ -23909,6 +23909,19 @@
      "cmd": "scripts/godpath/test-join-pushes.js"
     }
    ]
+  },
+  {
+   "id": "join-tally-back",
+   "area": "conversation",
+   "why": "Joins are not counted in state.sourceTally; the join log keeps them (the lead's joining f). test-reasons-to-join must see a join tallied again.",
+   "file": "src/js/membership.js",
+   "find": "          if (app.logKey) this.joinLogNote(app, { arriveDay: day, rosterId: nid });",
+   "replace": "          if (app.logKey) this.joinLogNote(app, { arriveDay: day, rosterId: nid }); this.tallySource('join', 'applicant');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reasons-to-join.js"
+    }
+   ]
   }
  ]
 }

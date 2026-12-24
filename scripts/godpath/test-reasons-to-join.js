@@ -19,7 +19,7 @@
 // 5. At most tieMax ties push.
 // 6. Each applicant gives their own reason: the winner's name, the tie's
 //    name, the ones buried, how their village met Haven.
-// 7. Joins and tribute are tallied by source.
+// 7. Tribute is tallied by source; joins are not (the join log keeps them).
 // Failing controls (in the same game, each undone after): the same village
 // with a rumor in place of a visit gives no name push, with the visit it
 // does; the crisis one day past its length gives no trouble.
@@ -168,13 +168,14 @@ const K = require('./lib');
   T.ok('the card carries that reason', app && app.reason === famReason, app && app.reason);
   dead.alive = true;
 
-  // 7. joins and tribute by source
+  // 7. tribute by source (joins are the join log's, the lead's joining f)
   G.state.sourceTally = {};
   const m = G.mshipState();
+  const rosterBefore = (G.state.village.roster || []).length;
   const app2 = G.genApplicant({ ov, face: b, cause: 'trouble' });
   app2.arriveDay = day(); m.arrivals.push(app2);
   G.arrivalTick();
-  T.ok('a join is tallied by its road and reason', ((G.state.sourceTally.join || {})['applicant:trouble'] | 0) === 1, JSON.stringify(G.state.sourceTally));
+  T.ok('a join no longer goes in the source tally; the join log keeps it', !G.state.sourceTally.join && (G.state.village.roster || []).length === rosterBefore + 1, JSON.stringify(G.state.sourceTally));
   G.tallySource('tribute', 'yoke', 500);
   T.ok('tribute is tallied in kcal by source', G.state.sourceTally.tribute.yoke === 500);
   T.ok('every tribute deposit names its source in code', ['plunder', 'yoke', 'yoke-back-paid', 'raid-spoils', 'favor-repaid', 'extort'].every(s =>
