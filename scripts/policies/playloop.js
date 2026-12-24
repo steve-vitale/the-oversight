@@ -794,19 +794,59 @@ function heldFoodPlan(P, ctx, pl, short) {
   const known = (ctx.plHeldFood || {})[t.held];
   return short ? known === true : known !== false;
 }
+// Where one of ours fell (w9 2026-12-24, from w8's 79906 and 79915: six
+// bearers in a row, fed and whole, hunted the same ground one step from
+// Haven and died to the same big cat). Only what Haven knows: the fallen
+// card (the place and day, game.state.lastFall, and what killed them, the
+// lineage's cause, the card's own two reads) and a body brought home from
+// there (placeRisk's account: "... fell here", "... found dead here"). A
+// successor does not hunt that ground for FALL_DAYS unless they go fit and
+// with someone (heldReady, the same read as held ground); they take the
+// day's other ground or other food. A fall to the body's own wants (hunger,
+// thirst, sickness, the night) says nothing about the ground.
+// PL_FALLHUNT=1 is the old bot, for the A/B.
+const FALL_DAYS = 30;
+const BODY_CAUSE = /starv|dehydrat|thirst|sick|night|wound|bleed|cold|heat|freez|poison|old age|exhaust/i;
+function noteFall(P, ctx) {
+  const lf = P.st().lastFall;
+  if (!lf) return;
+  const falls = ctx.plFalls || (ctx.plFalls = []);
+  if (falls.some(f => f.n === lf.n)) return;
+  let cause = '';
+  try { const lin = P.game.lineage ? P.game.lineage() : []; cause = String((lin[lin.length - 1] || {}).cause || ''); } catch (e) { console.warn('[playloop] fall cause', e && e.message); }
+  falls.push({ n: lf.n, x: lf.x, y: lf.y, day: lf.day, cause });
+}
+function fellThere(P, ctx, plan) {
+  if (process.env.PL_FALLHUNT === '1') return false;
+  const t = plan && plan.target;
+  if (!t || t.x == null) return false;
+  noteFall(P, ctx);
+  const today = (P.st().scholar || {}).day || 0;
+  if ((ctx.plFalls || []).some(f => f.x === t.x && f.y === t.y && today - f.day <= FALL_DAYS && f.cause && !BODY_CAUSE.test(f.cause))) return true;
+  try {
+    const r = P.placeRisk(t.x, t.y, 'light') || {};
+    return /fell here|found dead here/.test(String(r.why || ''));
+  } catch (e) { console.warn('[playloop] fall risk', e && e.message); return false; }
+}
 function safeKind(P, ctx, k) {
   if (!k) return k;
   const st = P.status();
   const short = st.pantryDays == null || st.pantryDays < 3;
   const ready = heldReady(P);
-  const keep = pl => heldFoodPlan(P, ctx, pl, short) && (ready || !readsHeldRisky(P, pl));
+  const fallOk = (kid, pl) => {
+    if (kid !== 'hunt' || ready || !fellThere(P, ctx, pl)) return true;
+    bump(ctx, 'plFallHuntPassed');
+    return false;
+  };
+  const keepFor = kid => pl => heldFoodPlan(P, ctx, pl, short) && (ready || !readsHeldRisky(P, pl)) && fallOk(kid, pl);
+  const keep = keepFor(k.id);
   const plans = k.plans.filter(keep);
   if (plans.length === k.plans.length) return k;
   bump(ctx, 'plHeldPlansPassed', k.plans.length - plans.length);
   if (plans.length) return Object.assign({}, k, { plans });
   for (const id of ['forage', 'hunt', 'explore']) {
     const o = (P.journeyKinds() || []).find(x => x.id === id && x.id !== k.id && x.plans.length);
-    const op = o ? o.plans.filter(keep) : [];
+    const op = o ? o.plans.filter(keepFor(o.id)) : [];
     if (op.length) return Object.assign({}, o, { plans: op });
   }
   return null;
@@ -2480,4 +2520,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut, safeKind, fellThere, FALL_DAYS }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
