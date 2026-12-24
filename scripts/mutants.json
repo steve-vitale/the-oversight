@@ -24241,6 +24241,45 @@
      "cmd": "scripts/godpath/test-beat-pump.js"
     }
    ]
+  },
+  {
+   "id": "big-animal-opens-on-somebody",
+   "why": "w15 2026-12-24: on ground with no room for three squares by three, the anaconda opened on top of the bearer",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "            if (on) continue;\n            const gap",
+   "replace": "            const gap",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-start-places.js"
+    }
+   ]
+  },
+  {
+   "id": "big-animal-opens-in-the-trees",
+   "why": "w15 2026-12-24: a big body is set down whole on free ground wherever there is any",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "if (terrainBlocked(bx + dx, by + dy)) shut++;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-start-places.js"
+    }
+   ]
+  },
+  {
+   "id": "big-animal-opens-at-its-own-distance",
+   "why": "w15 2026-12-24: a big animal opens as far off as a one-square one in the same place",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "Math.abs(gap - want), -gap",
+   "replace": "-gap",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-start-places.js"
+    }
+   ]
   }
  ]
 }
