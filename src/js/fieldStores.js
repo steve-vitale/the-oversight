@@ -69,7 +69,7 @@
           if (!r) continue;
           const water = rid === 'minnow_trap' || rid === 'fish_weir';
           if (water && !isWater) continue;
-          out.push({ id: 'set:' + rid, label: 'Set ' + (this.indefArt ? this.indefArt(r.name) + ' ' : 'a ') + r.name, sub: rid === 'pit_trap' ? 'Most of a day-part' : 'Check it tomorrow' });
+          out.push({ id: 'set:' + rid, label: 'Set ' + (this.indefArt ? this.indefArt(r.name) + ' ' : 'a ') + r.name, sub: rid === 'pit_trap' ? (t => t.charAt(0).toUpperCase() + t.slice(1))(this.timeWords(96)) : 'Check it tomorrow' });
         }
         // Make one here from what you carry (the game's own craft, the
         // recipe you know), then set it: the field has no workbench screen.

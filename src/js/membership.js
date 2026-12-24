@@ -1125,7 +1125,7 @@
     },
     proposeAlliance(villageId) {
       var ov = null;
-      try { ov = (this.state.otherVillages || []).find(function (x) { return x.id === villageId; }); } catch (e) {}
+      try { ov = (this.state.otherVillages || []).find(function (x) { return x.id === villageId; }); } catch (e) { console.warn('[membership] otherVillages', e); }
       var nm = (ov && ov.name) || 'them';
       var blk = this.allianceBlock(villageId);
       if (!blk.ok) { this.say(blk.why); return null; }

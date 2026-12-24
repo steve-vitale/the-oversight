@@ -99,7 +99,7 @@
     {
       id: 'military_tribute', kind: 'tribute', label: 'Military tribute',
       requires: { livingVeteransWave4: 2 },
-      payment: 'Two living wave-4 veterans leave Haven in the table\u2019s service (recorded on progState().ladderCapstone; the roster removal is the seat surgery, leg 2).',
+      payment: 'Two living wave-4 veterans leave Haven for good, paid as tribute.',
       source: 'NEW — no existing military-tribute deed exists at base a04a6c0fc (no deed in src/data or src/js pays fighters in blood to the table; the nearest tribute, table.js demandprice:tribute, is a 12,000 kcal failure price, not a military deed). Defined here in data, per brief (f) Q6.',
     },
     {

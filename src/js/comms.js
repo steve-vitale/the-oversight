@@ -502,9 +502,9 @@
       });
       crisis.calls.push({ tier: 'runner', day: _day(this), part: _part(this), targetId: targetId, runner: vid, result: 'sent', lean: runnerLean > 0 ? runnerLean : 0 });
       try { this.tickAction(8); } catch (e) {}
-      this.say(rn + ' sprints for ' + vn + ' — ' + parts + ' day-part' + (parts > 1 ? 's' : '') + ' each way, and the road isn\'t safe. That\'s the price. They\'re gone from Haven\'s hands until they\'re back.');
+      this.say(rn + ' sprints for ' + vn + ' — ' + this.partWords(parts) + ' each way, and the road isn\'t safe. That\'s the price. They\'re gone from Haven\'s hands until they\'re back.');
       if (runnerLean > 0) {
-        this.say('The Between holds the road between camps — runners take fewer day-parts (Between runner lean −' + runnerLean + ').');
+        this.say('The Between holds the road between camps — runners are on the road for less time (Between runner lean −' + runnerLean + ').');
       }
       if (mishap === 'hurt') this.say('Word comes back fast: ' + rn + ' got past what was on the road, hurt — limping, late, but moving.');
       return 'sent';
@@ -721,7 +721,7 @@
       } else {
         link.aidDebtKcal = (link.aidDebtKcal || 0) + debt;
         try { this._linkNote(link, 'aid', 'Sent ' + partySize + ' to Haven\'s aid (' + via + '). Debt +' + debt + ' kcal — foragers off their fields.'); } catch (e) {}
-        this.say('"Our foragers leave our fields," says ' + leader.name + ' of ' + vn + '. "' + partySize + ' of us — give us ' + parts + ' day-part' + (parts === 1 ? '' : 's') + '. Remember it: ' + debt.toLocaleString() + ' kcal of work, or the trust of it."');
+        this.say('"Our foragers leave our fields," says ' + leader.name + ' of ' + vn + '. "' + partySize + ' of us — give us ' + this.partWords(parts) + '. Remember it: ' + debt.toLocaleString() + ' kcal of work, or the trust of it."');
       }
       if (msg.garbled) this.say('(What they heard was the System\'s version. ' + leader.name + ' is bringing ' + partySize + ' — for "a small teeth problem." We\'ll see.)');
       return 'accepted';
@@ -941,7 +941,7 @@
             try { hn = _first(this, this.switchboard().holderId); } catch (e) {}
             news = '"they\'re thinking it over," ' + hn + ' says. (The relay log tells a shorter story: they said no.)';
           } else if (rn.route && rn.route.decision === 'delayed') {
-            news += ' (The word came a day-part late — the relay sat on it.)';
+            news += ' (The word came ' + this.timeWords(128) + ' late — the relay sat on it.)';
           }
           this.say(fn + ' is back from ' + vn + ' — ' + news);
           runners.splice(i, 1);
@@ -1321,7 +1321,7 @@
       }
       if (decision === 'delayed') {
         sw.delayed++;
-        this.say('📡 ' + hn + ' sits on it — "the road wasn\'t right." It goes out a day-part late. (The relay log notes the delay.)');
+        this.say('📡 ' + hn + ' sits on it — "the road wasn\'t right." It goes out ' + this.timeWords(128) + ' late. (The relay log notes the delay.)');
         sw.log.push({ day: day, kind: msg.kind, decision: 'delayed' });
         return { decision: 'delayed', delay: 1, msg: msg };
       }

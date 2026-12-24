@@ -1,3 +1,4 @@
+const MG = require('./lib/maybe-gz'); // per-seed evidence may be gzipped in place
 // feastgate-analyze-a: paired control vs FEASTGATE variant
 // (prereg evidence/2026-12-19/sim-feastgate-a-prereg.md).
 // Usage: MODE=w4|nat node scripts/feastgate-analyze-a.js <controlDir>
@@ -31,8 +32,8 @@ function summarizeLeg(dir, seeds, mode) {
     gateNever = 0, gateAfterSat = 0, gateOpenNoBundle = 0;
   const days = []; const finalRank = {}; const byCause = {};
   for (const seed of seeds) {
-    const bp = JSON.parse(fs.readFileSync(path.join(dir, `sim-feastgate-a-b-bundle-${seed}.json`), 'utf8'));
-    const tr = JSON.parse(fs.readFileSync(path.join(dir, `sim-feastgate-a-b-trust-${seed}.json`), 'utf8'));
+    const bp = JSON.parse(MG.readText(path.join(dir, `sim-feastgate-a-b-bundle-${seed}.json`)));
+    const tr = JSON.parse(MG.readText(path.join(dir, `sim-feastgate-a-b-trust-${seed}.json`)));
     const c = tr.census || {}; const rows = bp.daily || [];
     const attempts = bp.attempts || [];
     const bundleDay = (() => {

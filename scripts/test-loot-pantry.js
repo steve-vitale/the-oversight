@@ -60,7 +60,10 @@ function withRandom(v, fn) { const r = Math.random; Math.random = () => v; try {
   const pk0 = ov.pantryKcal || 0;
   await quietLog(() => withRandom(0.0001, () => G.lootDaily()));
   ok('first come: the haven next to it takes the cache', cache.done && cache.takenBy && cache.takenBy.village === ov.id, JSON.stringify(cache.takenBy));
-  const food = ((G._lmKind('cache') || {}).reward || {}).food || 0;
+  // The cache's food is tins and jerky now (items a pack can hold), so what it
+  // is worth is the loose food plus those items, read from items.json.
+  const rw = (G._lmKind('cache') || {}).reward || {};
+  const food = (rw.food || 0) + (rw.items || []).reduce((n, id) => { const it = G.data.items.find(i => i.id === id) || {}; return n + (it.edible ? it.kcalEach || 0 : 0); }, 0);
   ok('its food goes to their pantry', (ov.pantryKcal || 0) - pk0 === food && food > 0, JSON.stringify({ pk0, pk: ov.pantryKcal, food }));
   ok('it is on the ledger', G.lootLedger().taken.some(t => t.id === cache.id && t.by === ov.id));
   G.map.px = cache.x; G.map.py = cache.y;

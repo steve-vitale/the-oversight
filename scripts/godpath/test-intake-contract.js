@@ -23,8 +23,8 @@ const assert=require('assert'),K=require('./lib'),B=require('../balance-panel');
  assert.equal(warns,1);assert.equal(JSON.stringify(G.state),unsupported,'unknown versions are preserved without partial daily writes');
  fresh();const victim=G.getPerson(npc);victim.dead=true;assert.equal(G.captureIntakeEater(npc),null);
  s.inventory=[food()];G.eatOne(0);assert.equal(v.harvestIntake[85][me].harvestKcal[npc],500,'a dead producer still produced the stored food');
- for(const capdraw of [false,true])for(const ration of [false,true]){
-   fresh();const prior=process.env.CAPDRAW2;if(capdraw)process.env.CAPDRAW2='1';else delete process.env.CAPDRAW2;
+ for(const ration of [false,true]){
+   fresh();
    s.kcal=G.kcalCap()-100;v.pantry=[food(1000)];if(ration)v.rationing={until:s.day+1};
    try{const before=s.kcal;G.villageMeal();const r=v.harvestIntake[85][me], returned=G.pantryKcal();
      assert.equal(r.kcal,1000-returned,'physical intake excludes both real leftover and ration returns');
@@ -32,13 +32,13 @@ const assert=require('assert'),K=require('./lib'),B=require('../balance-panel');
      assert.equal(r.harvestKcal[npc],r.kcal);
      assert.equal(Object.hasOwn(G,'_harvestMealDeferred'),false);assert.equal(Object.hasOwn(G,'_harvestPantryMeal'),false);
      assert(v.pantry.every(p=>p.harvestShares?.[npc]===1));
-   }finally{if(prior===undefined)delete process.env.CAPDRAW2;else process.env.CAPDRAW2=prior;}
+   }finally{}
  }
  fresh();s.inventory=[{...food(),units:20}];G.returnToVillage();
  assert(v.pantry.length>0,'actual homecoming deposits surplus');
  assert(v.pantry.every(p=>p.harvestShares?.[npc]===1),'homecoming explicit field copy retains the actual producer');
  assert.equal(v.harvestIntake,undefined,'pooling is not consumption');
- fresh();v.pantry=[{...food(),units:20}];v.rationing={until:s.day+1};
+ fresh();s.kcal=G.kcalCap()-2000;v.pantry=[{...food(),units:20}];v.rationing={until:s.day+1};// room 2000 = four whole pieces: no meal leftovers, only the ration return
  const stock=G.stockPantry,originalWarn=console.warn;let returnWarnings=0;
  G.stockPantry=()=>{throw Error('prepared return failure');};console.warn=()=>returnWarnings++;
  try{assert.doesNotThrow(()=>G.villageMeal(),'the existing recoverable ration-return path still returns');}
@@ -51,5 +51,5 @@ const assert=require('assert'),K=require('./lib'),B=require('../balance-panel');
  const t={version:1,startedDay:1,records:1,kcal:100,nourishment:120,roles:{player:{kcal:100,nourishment:120}},actors:{a:{kcal:100,nourishment:120}},routes:{pack:{kcal:100,nourishment:120}}};
  assert.equal(B.intakeSnapshot({harvestIntakeTotals:t}).totals.nourishment,120);
  assert.equal(B.intakeSnapshot({harvestIntakeTotals:{...t,nourishment:NaN}}).status,'unknown');
- console.log('intake contract: delayed sampling, lifetime totals, identity, versions, four real refund combinations and unknowns pass');
+ console.log('intake contract: delayed sampling, lifetime totals, identity, versions, both real refund cases and unknowns pass');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -32,13 +32,14 @@
   const day = () => (G().state.scholar || {}).day || 1;
 
   const ui = {
-    open: null,      // null | 'list' | 'person' | 'sub' | 'talk' | 'name' | 'bury'
+    open: null,      // null | 'list' | 'person' | 'sub' | 'talk' | 'name' | 'bury' | 'feast' (the feast card, opened from feastFrom)
     vid: null,       // the person open
     sub: null,       // the person's act whose list is open (give, ask, askabout, comfort)
     page: 0,         // the conversation's reply page
     more: false,     // an ask's full list of choices is open
     aside: {},       // asks put aside: {askId: day}
     result: null,    // what the last press did, said on the card
+    hist: false,     // the talk's whole history is open (What was said)
     said: {},        // what each person said back to a press tonight: {vid: {day, text}}
     saidStamp: null, // the press whose words are placed already
   };
@@ -116,12 +117,14 @@
     return `<div class="pl-card pl-decision pl-person"><div class="pl-eyebrow">${esc(p.name)}${p.tone ? ' · ' + esc(p.tone) : ''}</div>
       <div class="pl-body"><p>${esc(ui.result || (ui.said[p.vid] && ui.said[p.vid].day === day() ? ui.said[p.vid].text : '') || p.line)}</p></div>
       <div class="pl-choices scroll">${acts.map(a => choiceBtn(`data-plh-do="${esc(a.id)}"`, a)).join('')}</div>
-      ${foot('<button type="button" class="pl-text left" data-plh="list">Everyone here</button>', '<button type="button" class="pl-text" data-plh="close">Close</button>')}</div>`;
+      ${foot(talking(p.vid) ? '<button type="button" class="pl-text left" data-plh="talk-back">Back to talking</button>' : '<button type="button" class="pl-text left" data-plh="list">Everyone here</button>', '<button type="button" class="pl-text" data-plh="close">Close</button>')}</div>`;
   }
+  // A talk still open with this person (their card was opened from it).
+  function talking(vid) { try { const t = G().havenTalkState(vid); return !!(t && t.active); } catch (e) { console.warn('[playloop-haven] talking', e); return false; } }
   function nameCard() {
     const g = G();
     return `<div class="pl-card pl-decision pl-name"><div class="pl-eyebrow">A name from you · ${esc(g.displayName(ui.vid))}</div>
-      <div class="pl-body"><p>They'll carry it. Their true name stays theirs.</p></div>
+      <div class="pl-body"><p>${esc(ui.nameNote || "They'll carry it. Their true name stays theirs.")}</p></div>
       <input class="pl-input" id="plh-usename" type="text" maxlength="24" placeholder="What do you call them?" autocomplete="off" autocapitalize="words">
       <div class="pl-choices">${btn('data-plh="name-go"', 'Bestow it', '')}</div>
       ${foot('', '<button type="button" class="pl-text" data-plh="back">Back</button>')}</div>`;
@@ -138,8 +141,12 @@
     if (ui.page >= pages) ui.page = 0;
     const shown = t.choices.slice(ui.page * per, ui.page * per + per);
     const next = pages > 1 ? `<button type="button" class="pl-text left" data-plh="reply-page">More replies (${ui.page + 1}/${pages})</button>` : '';
-    return `<div class="pl-card pl-decision pl-talk"><div class="pl-eyebrow">Talking with ${esc(t.name)}</div>
-      <div class="pl-body">${you ? `<p class="pl-you">${esc(you.text)}</p>` : ''}<p>${esc((them && them.text) || t.line || '…')}</p></div>
+    // Their name opens what you can do with them (the classic person card) and
+    // comes back to the talk; "What was said" shows the whole talk in its own
+    // scroll (the classic ▸ history). Pack and talk mock-up, built 2026-12-23.
+    const said = (t.said || t.last).map(l => `<p class="${l.who === 'you' ? 'pl-you' : ''}">${esc(l.who === 'you' ? 'You: ' + l.text : l.text)}</p>`).join('');
+    return `<div class="pl-card pl-decision pl-talk"><div class="pl-talk-head"><button type="button" class="pl-eyebrow pl-talk-who" data-plh="talk-person">Talking with ${esc(t.name)} ›</button><button type="button" class="pl-text" data-plh="talk-hist">${ui.hist ? 'Now' : 'What was said'}</button></div>
+      <div class="pl-body${ui.hist ? ' pl-talk-said' : ''}">${ui.hist ? said : `${you ? `<p class="pl-you">${esc(you.text)}</p>` : ''}<p>${esc((them && them.text) || t.line || '…')}</p>`}</div>
       <div class="pl-choices">${shown.map(c => btn(`data-plh-reply="${esc(c.id)}"`, c.label, '')).join('')}</div>
       ${foot(next, '<button type="button" class="pl-text" data-plh="talk-end">End it</button>')}</div>`;
   }
@@ -151,6 +158,7 @@
       if (ui.open === 'name') return nameCard();
       if (ui.open === 'person' || ui.open === 'sub') return personCard();
       if (ui.open === 'list') return listCard();
+      if (ui.open === 'feast' && ui.feastFrom === 'list') return feastCard();
       return askCard();
     } catch (e) { console.warn('[playloop-haven] card', e); return ''; }
   }
@@ -211,8 +219,44 @@
         ${foot('<button type="button" class="pl-text left" data-pl="classic">Everyone at Haven</button>', '')}`;
     } catch (e) { console.warn('[playloop-haven] people panel', e); return ''; }
   }
+  // The feast opens first (blind study 1, D3: a stray tap hosted one and
+  // "ate my afternoon"): who comes, who stays away, the cost against the
+  // pantry and the time (havenLife.js havenFeastCard), then one clear
+  // "Host it" with the cost on the button. The feast's own line, after.
+  function feastCard() {
+    let f = null;
+    try { f = G().havenFeastCard(); } catch (e) { console.warn('[playloop-haven] feast card', e); }
+    if (!f) return '';
+    // Names Haven knows, up to three; strangers are counted, not described
+    // ("Vera and 10 others", 2026-12-24).
+    const stranger = (n) => /^(A|An|The|Someone)\b/.test(String(n));
+    const and = (xs) => xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+    const list = (xs, tag) => {
+      const known = xs.filter(x => !stranger(tag ? tag(x) : x)), shown = known.slice(0, 3).map(x => (typeof x === 'string' ? x : x.text));
+      const others = xs.length - shown.length;
+      return others ? (shown.length ? `${shown.join(', ')} and ${others} ${others === 1 ? 'other' : 'others'}` : `${others} ${others === 1 ? 'person' : 'people'}`) : and(shown);
+    };
+    const body = f.ok ? [
+      `<p>Coming: ${esc(list(f.come))}.</p>`,
+      f.stay.length ? `<p>Staying away: ${esc(list(f.stay.map(x => ({ name: x.name, text: `${x.name} (${x.why})` })), x => x.name))}.</p>` : '',
+      `<p>It costs ${esc(f.cost.toLocaleString())} kcal from the pantry, which holds about ${esc(f.have.toLocaleString())}. ${esc(f.timeText)}</p>`,
+    ].join('') : `<p>${esc(f.why)}</p>`;
+    return `<div class="pl-card pl-decision pl-feast"><div class="pl-eyebrow">Host a feast</div>
+      <div class="pl-body">${body}</div>
+      ${f.ok ? `<div class="pl-choices">${btn('data-plh="feast-host"', 'Host it', `${f.cost.toLocaleString()} kcal · ${f.endsDay ? 'ends the day' : f.timeWord}`)}</div>` : ''}
+      ${foot('', '<button type="button" class="pl-text" data-plh="feast-back">Back</button>')}</div>`;
+  }
+  const feastSaid = () => ui.feastSaid && ui.feastSaid.day === day() ? `<p class="pl-result">${esc(ui.feastSaid.text)}</p>` : '';
   // The rows of one line (a village's, the Table's, the titan's...).
-  function gatherRows(list) { return (list || []).filter(x => x.ok !== false).concat((list || []).filter(x => x.ok === false)).map(x => choiceBtn(`data-plh-gather="${esc(x.id)}"`, x)).join(''); }
+  function gatherRows(list) {
+    if ((list || []).some(x => x.id === 'feast')) {
+      if (ui.open === 'feast') return feastCard();
+      const said = feastSaid();
+      if (said) return said + gatherRowsOf(list);
+    }
+    return gatherRowsOf(list);
+  }
+  function gatherRowsOf(list) { return (list || []).filter(x => x.ok !== false).concat((list || []).filter(x => x.ok === false)).map(x => choiceBtn(`data-plh-gather="${esc(x.id)}"`, x)).join(''); }
   // Asks put aside tonight stay off the evening (Not now).
   function asideTonight(id) { return ui.aside[id] === day(); }
 
@@ -295,12 +339,21 @@
     on('[data-plh-person]', el => { ui.open = 'person'; ui.vid = el.dataset.plhPerson; ui.result = null; rr(); });
     // The early call closes the list once taken: the System's on-air line is
     // the answer, and it shows on the evening screen, not under a list.
-    on('[data-plh-gather]', el => run(() => { ui.result = null; const id = el.dataset.plhGather; const r = g.havenGatherDo(id); if (/^wave:/.test(id) && r && r.ok) ui.open = null; return r; }));
+    on('[data-plh-gather="feast"]', () => { ui.feastFrom = ui.open; ui.open = 'feast'; ui.result = null; rr(); });
+    on('[data-plh="feast-back"]', () => { ui.open = ui.feastFrom || null; rr(); });
+    on('[data-plh="feast-host"]', () => run(() => {
+      const r = g.havenGatherDo('feast');
+      const f = r && r.result;
+      const text = r && r.ok && f ? `The feast is held: ${f.showed.length} came, ${Number(f.spent || 0).toLocaleString()} kcal from the pantry.` : ((f && f.why) || (r && r.why) || 'No feast tonight.');
+      ui.open = ui.feastFrom || null; ui.feastSaid = { day: day(), text };
+      if (ui.open === 'list') ui.result = text;
+    }));
+    on('[data-plh-gather]:not([data-plh-gather="feast"])', el => run(() => { ui.result = null; const id = el.dataset.plhGather; const r = g.havenGatherDo(id); if (/^wave:/.test(id) && r && r.ok) ui.open = null; return r; }));
     on('[data-plh-do]', el => {
       const id = el.dataset.plhDo, arg = el.dataset.arg;
       const act = (g.havenPersonActs(ui.vid) || []).find(a => a.id === id);
       if (act && act.opts && arg == null) { ui.open = 'sub'; ui.sub = id; rr(); return; }
-      if (id === 'usename') { mark(); const r = g.havenPersonDo(ui.vid, 'usename'); ui.open = r && r.naming ? 'name' : 'person'; rr(); return; }
+      if (id === 'usename') { mark(); ui.nameNote = null; const r = g.havenPersonDo(ui.vid, 'usename'); ui.open = r && r.naming ? 'name' : 'person'; rr(); return; }
       run(() => {
         const r = g.havenPersonDo(ui.vid, id, arg);
         if (id === 'talk' && r && r.ok) { ui.open = 'talk'; ui.page = 0; }
@@ -309,17 +362,21 @@
     });
     on('[data-plh="name-go"]', () => {
       const inp = root.querySelector('#plh-usename');
-      run(() => { const r = g.havenPersonDo(ui.vid, 'usename', inp ? inp.value : ''); ui.result = r && r.ok ? `You named them "${r.result.name}."` : 'No name given.'; ui.open = 'person'; });
+      run(() => { const r = g.havenPersonDo(ui.vid, 'usename', inp ? inp.value : ''); const taken = r && r.result && r.result.taken; ui.nameNote = taken ? 'Somebody here has that name already. Another, or none.' : null; ui.result = r && r.ok ? `You named them "${r.result.name}."` : 'No name given.'; ui.open = taken ? 'name' : 'person'; });
     });
     const inp = root.querySelector('#plh-usename');
     if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = root.querySelector('[data-plh="name-go"]'); if (b) b.click(); } });
     on('[data-plh-reply]', el => run(() => { const r = g.havenTalkReply(ui.vid, el.dataset.plhReply); ui.page = 0; if (r && r.ended) ui.open = 'person'; }));
     on('[data-plh="reply-page"]', () => { ui.page++; rr(); });
+    on('[data-plh="talk-person"]', () => { ui.open = 'person'; ui.result = null; ui.hist = false; rr(); });
+    on('[data-plh="talk-back"]', () => { ui.open = 'talk'; ui.page = 0; rr(); });
+    on('[data-plh="talk-hist"]', () => { ui.hist = !ui.hist; rr(); });
     on('[data-plh="talk-end"]', () => run(() => { g.havenTalkEnd(ui.vid); ui.open = 'person'; }));
     on('[data-plh-table]', el => run(() => g.chooseTableOption(el.dataset.plhTable)));
     on('[data-plh-field]', el => {
       const id = el.dataset.plhField;
       if (id === 'bury') { ui.open = 'bury'; PLui().more = true; rr(); return; }
+      PLui().up = day(); // the waking line has been dealt with (playloop.js act)
       run(() => { ui.open = null; g.fieldStoreDo(id); });
     });
     on('[data-plh="bury-x"]', () => { ui.open = null; rr(); });

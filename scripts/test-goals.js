@@ -40,7 +40,12 @@ for (const g of SPEC.goals) {
   const num = v => typeof v === 'number' && isFinite(v);
   const thrOk = (v, k) => num(v) || (Array.isArray(v) && v.length === 2 && v.every(num) && v[0] <= v[1]) || (v === null && g.thresholdBy === 'pending' && typeof (g.band || {})[k] === 'string' && g.band[k].length > 40);
   ok(g.threshold && Object.values(g.threshold).length && Object.entries(g.threshold).every(([k, v]) => thrOk(v, k)), `${g.id}: thresholds are numbers (a pending goal's unset ones carry their band reasoning)`);
-  ok(g.thresholdBy === 'steve' || g.thresholdBy === 'proposed' || (g.thresholdBy === 'pending' && /^[A-D]$/.test(g.part || '')), `${g.id}: says who set the threshold (pending: which part of PRESSURE-PROPOSAL)`);
+  // 'agent' (2026-12-24): the coordinator set it. It must never read as
+  // Steve's number, so every threshold carries its band text and at least one
+  // says "Agent decision ... not Steve's number".
+  const bandText = Object.keys(g.threshold || {}).map(k => String((g.band || {})[k] || ''));
+  const agentSaid = bandText.every(b => b.length > 20) && bandText.some(b => /^Agent decision \(.*not Steve's number\./.test(b));
+  ok(g.thresholdBy === 'steve' || g.thresholdBy === 'proposed' || (g.thresholdBy === 'agent' && agentSaid) || (g.thresholdBy === 'pending' && /^[A-D]$/.test(g.part || '')), `${g.id}: says who set the threshold (pending: which part of PRESSURE-PROPOSAL; agent: the band says it is not Steve's)`);
   ok(!g.ledger || ledgerIds.has(g.ledger), `${g.id}: ledger item ${g.ledger} exists`);
   ok(Array.isArray(g.arms) && g.arms.length && g.arms.every(a => ['none', 'skills', 'abilities', 'fed', 'nogarden', 'fightaverse', 'nofood'].includes(a)), `${g.id}: arms are real probe arms`);
 }
@@ -55,8 +60,11 @@ for (const g of SPEC.goals) {
   // A pending goal reads unknown on every run today, so goals-eval cannot
   // flip it; its mutant blinds the probe to the field it reads, and
   // test-goals-pressure.js must notice (the mutant names the goal it proves).
-  const blind = g.thresholdBy === 'pending' ? mlist.filter(m => m.proves === g.id && (m.checks || []).some(c => /test-goals-pressure\.js/.test(c.cmd))) : [];
+  const blind = g.thresholdBy === 'pending' || g.thresholdBy === 'agent' ? mlist.filter(m => m.proves === g.id && (m.checks || []).some(c => /test-goals-pressure\.js/.test(c.cmd))) : [];
   ok(checks.length > 0 || blind.length > 0, `${g.id}: a mutant proves its measure`);
+  // An agent's band needs a second mutant, in the band itself: a wrong band
+  // must be noticed by test-goals-bands.js.
+  if (g.thresholdBy === 'agent') ok(mlist.some(m => m.proves === g.id && (m.checks || []).some(c => /test-goals-bands\.js/.test(c.cmd))), `${g.id}: a mutant proves its band`);
   const met = base && (base.goals || []).find(x => x.id === g.id);
   // Not met in the baseline: a positive control, or a breaking mutant if
   // the game has since come to meet it (scripts/mutation.js runs every check
@@ -88,7 +96,10 @@ ok(!hits.length, 'game source never refers to the goals eval, its baselines or m
 
 // 5: measures on made-up runs
 const G = id => SPEC.goals.find(g => g.id === id);
-const run = (o) => Object.assign({ alive: 10, hungry: 0, residentDays: 600, stock: {}, villagers: [], heldDays: {}, playerUse: {}, npcHeldDays: {}, npcUse: {}, abilityDefs: {}, garden: { playerKcal: 0, villagerKcal: 0, keeperDays: 0, playerTicks: 0, harvestEvents: 0, bedDeaths: {}, casts: {} }, forage: { kcal: 0, days: 0 }, told: 0, heard: 0, days: 60, over: false, day: 60 }, o);
+// residentsByDay (goals-eval pairRd): the resident-days spread over the days
+// played, unless a case gives its own.
+const spread = r => { if (r.residentsByDay !== undefined) return r; const n = Math.max(1, r.over ? (r.sampleDays || r.days) : r.days), q = Math.floor(r.residentDays / n), m = r.residentDays - q * n; r.residentsByDay = Array.from({ length: n }, (_, i) => q + (i < m ? 1 : 0)); return r; };
+const run = (o) => spread(Object.assign({ alive: 10, hungry: 0, residentDays: 600, stock: {}, villagers: [], heldDays: {}, playerUse: {}, npcHeldDays: {}, npcUse: {}, abilityDefs: {}, garden: { playerKcal: 0, villagerKcal: 0, keeperDays: 0, playerTicks: 0, harvestEvents: 0, bedDeaths: {}, casts: {} }, forage: { kcal: 0, days: 0 }, told: 0, heard: 0, days: 60, over: false, day: 60 }, o));
 const seeds = n => Array.from({ length: n }, (_, i) => i);
 {
   const none = seeds(8).map(() => run({ hungry: 60 }));
@@ -149,7 +160,10 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   const fp = (k, p) => run({ stock: { a: k }, villagers: [{ days: 60, levelsGained: p, abilitiesGained: 0 }] });
   ok(MEASURE['food-solution-power']({ none: [fp(1000, 1), fp(2000, 2), fp(3000, 3), fp(4000, 4)] }, G('food-solution-power')).met, 'food-solution-power: more food, more power -> met');
   ok(!MEASURE['food-solution-power']({ none: [fp(1000, 4), fp(2000, 3), fp(3000, 2), fp(4000, 1)] }, G('food-solution-power')).met, 'food-solution-power: more food, less power -> not met');
-  ok(!MEASURE['food-solution-power']({ none: [run({ stock: { 'fed-arm': 9e9, a: 1 }, villagers: [{ levelsGained: 9, abilitiesGained: 0 }] }), fp(2000, 2), fp(3000, 3), fp(4000, 4)] }, G('food-solution-power')).met, 'food-solution-power: the fed arm\'s food is never counted as a food solution');
+  ok(!MEASURE['food-solution-power']({ none: [run({ stock: { 'fed-arm': 9e9, a: 1 }, villagers: [{ days: 60, levelsGained: 9, abilitiesGained: 0 }] }), fp(2000, 2), fp(3000, 3), fp(4000, 4)] }, G('food-solution-power')).met, 'food-solution-power: the fed arm\'s food is never counted as a food solution');
+  // Newcomers of a few days have had no time to grow: power is read over those present 30 days or more (spearmanOld: everyone ever present).
+  const fpT = (k, p, newcomers) => run({ stock: { a: k }, villagers: [{ days: 60, levelsGained: p, abilitiesGained: 0 }, { days: 60, levelsGained: p, abilitiesGained: 0 }].concat(Array.from({ length: newcomers }, () => ({ days: 5, levelsGained: 0, abilitiesGained: 0 }))) });
+  { const m = MEASURE['food-solution-power']({ none: [fpT(1000, 1, 0), fpT(2000, 2, 3), fpT(3000, 3, 8), fpT(4000, 4, 20)] }, G('food-solution-power')); ok(m.met && m.metrics.spearman === 1 && m.metrics.spearmanOld < 0, 'food-solution-power: more food, more growth among those who stayed -> met, though newcomers drag the old mean the other way', JSON.stringify(m.metrics)); }
 }
 {
   ok(MEASURE['info-both-ways']({ none: seeds(4).map(() => run({ heard: 12, told: 9 })) }, G('info-both-ways')).met && !MEASURE['info-both-ways']({ none: seeds(4).map(() => run({ heard: 12, told: 0 })) }, G('info-both-ways')).met, 'info-both-ways: both directions needed');
@@ -185,12 +199,15 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   const pr = (p) => ({ waves: { arrivals: null, fought: {} }, dark: { wentDark: null, road: null, tableWalks: null }, rivals: { firsts: null }, ...p });
   const withBand = (id, thr) => Object.assign({}, G(id), { threshold: Object.assign({}, G(id).threshold, thr) });
   const M = (id, R, g) => MEASURE[id](R, g || G(id));
+  // A copy with the band unset again: the bands were set on 2026-12-24
+  // (test-goals-bands.js holds them); an unset one must still read unknown.
+  const unset = (id, ...keys) => withBand(id, Object.fromEntries(keys.map(k => [k, null])));
   // waves
   const cal = { 2: 12, 3: 30, 4: 60, 5: 90 };
   const wv = (arr, o) => run(Object.assign({ pressure: pr({ waves: { arrivals: arr, fought: { 1: 3, 2: 1 } } }), days: 90, over: false, day: 90 }, o));
   const wNone = M('waves-on-calendar', { none: n(4, () => run({})) });
   ok(!wNone.met && wNone.unknown && /waveArrivals/.test(wNone.note), 'waves: the game reports no arrivals (part A not landed) -> unknown');
-  const wUnset = M('waves-on-calendar', { none: n(4, () => wv(cal)) });
+  const wUnset = M('waves-on-calendar', { none: n(4, () => wv(cal)) }, unset('waves-on-calendar', 'wave2', 'wave3', 'wave4', 'wave5'));
   ok(!wUnset.met && wUnset.unknown && wUnset.metrics.wave3.first === 30 && /windows are unset/.test(wUnset.note), 'waves: arrivals reported, calendar windows unset -> unknown, the arrival days reported');
   const wb = withBand('waves-on-calendar', { wave2: [10, 15], wave3: [25, 35], wave4: [55, 65], wave5: [85, 95], fightAverseReachShareMin: 0.9 });
   ok(M('waves-on-calendar', { none: n(4, () => wv(cal)), fightaverse: n(4, () => wv(cal)) }, wb).met, 'waves: every arrival in its window, the fight-averse world reaches waves 3-4 -> met');
@@ -203,7 +220,7 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   const rising = () => pz(60, { 5: 10, 40: 60 }, { 5: 1, 50: 3 });
   const pzNone = M('pressure-rises', { none: n(4, () => run({})) });
   ok(!pzNone.met && pzNone.unknown && /waveArrivals/.test(pzNone.note), 'pressure rises: no wave calendar (part A not landed) -> unknown');
-  const pzUnset = M('pressure-rises', { none: n(4, rising) });
+  const pzUnset = M('pressure-rises', { none: n(4, rising) }, unset('pressure-rises', 'riseRunShareMin'));
   ok(!pzUnset.met && pzUnset.unknown && pzUnset.metrics.riseRunShare === 1 && pzUnset.metrics.hpPerDay.late > pzUnset.metrics.hpPerDay.early, 'pressure rises: reported, the band unset -> unknown, the rise reported');
   const pzb = withBand('pressure-rises', { riseRunShareMin: 0.5 });
   ok(M('pressure-rises', { none: n(4, rising) }, pzb).met, 'pressure rises: more HP lost a day and a deadlier wave in the second half -> met');
@@ -217,9 +234,9 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   ok(!dNone.met && dNone.unknown && /wentDark/.test(dNone.note), 'dark: the game reports no dark turns (part C not landed) -> unknown');
   const walksBoth = [{ road: 'light', path: 'beloved', outcome: 'downgraded' }, { road: 'dark', path: 'feared', outcome: 'downgraded' }, { road: 'dark', path: 'feared', outcome: 'won' }];
   const darkPanel = (winEvery) => n(MIN * 2, i => dk(i % 2, i % 2 ? 'dark' : 'light', i % winEvery === 1, walksBoth));
-  const dUnset = M('dark-side-tempts', { none: darkPanel(2) });
+  const dUnset = M('dark-side-tempts', { none: darkPanel(2) }, unset('dark-side-tempts', 'wentDarkRunShareMin', 'wentDarkRunShareMax'));
   ok(!dUnset.met && dUnset.unknown && dUnset.metrics.wentDarkRunShare === 0.5, 'dark: reported, the went-dark band unset -> unknown, the share reported');
-  const db = withBand('dark-side-tempts', { wentDarkRunShareMin: 0.2, wentDarkRunShareMax: 0.8 });
+  const db = withBand('dark-side-tempts', { wentDarkRunShareMin: 0.2, wentDarkRunShareMax: 0.8, judgedOnRuns: MIN * 2 });
   const dHalf = n(MIN * 2, i => dk(i % 2, i % 2 ? 'dark' : 'light', i % 4 === 1, walksBoth));
   ok(M('dark-side-tempts', { none: dHalf }, db).met, 'dark: half the runs have someone gone dark, half the dark-road runs won, both walks lost once -> met');
   ok(!M('dark-side-tempts', { none: n(MIN * 2, i => dk(i % 2, i % 2 ? 'dark' : 'light', i % 2 === 1, walksBoth)) }, db).met, 'dark: every dark-road run won (outside the win band) -> not met');
@@ -233,14 +250,15 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   const rb = withBand('rivals-matter', { rivalFirstRunShareMin: 0.2, rivalFirstRunShareMax: 0.6 });
   ok(M('rivals-matter', { none: n(4, i => rv(i ? [] : [{ village: 'v1', what: 'rung', day: 40 }])) }, rb).met, 'rivals: a rival first in a quarter of the runs -> met');
   ok(!M('rivals-matter', { none: n(4, () => rv([])) }, rb).met, 'rivals: a rival never first -> not met');
-  ok(M('rivals-matter', { none: n(4, i => rv(i ? [] : [{ village: 'v1', what: 'seat', day: 99 }])) }).unknown, 'rivals: the band unset -> unknown');
+  ok(M('rivals-matter', { none: n(4, i => rv(i ? [] : [{ village: 'v1', what: 'seat', day: 99 }])) }, unset('rivals-matter', 'rivalFirstRunShareMin', 'rivalFirstRunShareMax')).unknown, 'rivals: the band unset -> unknown');
   // food decisions
   const fNone = M('food-decisions-matter', { none: n(4, () => run({})) });
   ok(!fNone.met && fNone.unknown && /nofood/.test(fNone.note), 'food decisions: no policy plays the nofood arm (part D) -> unknown');
-  const fb = withBand('food-decisions-matter', { lostMoreMin: 2, hungryShareGainMin: 0.1 });
-  ok(M('food-decisions-matter', { none: n(8, () => run({})), nofood: n(8, i => run({ alive: i < 3 ? 0 : 10, communityLost: i < 3 })) }, fb).met, 'food decisions: three more Havens lost with no food decisions -> met');
-  ok(!M('food-decisions-matter', { none: n(8, () => run({})), nofood: n(8, () => run({})) }, fb).met, 'food decisions: no food decisions changes nothing -> not met');
-  ok(M('food-decisions-matter', { none: n(8, () => run({})), nofood: n(8, () => run({})) }).unknown, 'food decisions: the band unset -> unknown');
+  const fb = withBand('food-decisions-matter', { lostMoreMin: 2, perRuns: 8, hungryShareGainMin: 0.1 });
+  const nf = (o) => run(Object.assign({ foodAnswers: 0 }, o)); // the arm reports it answered no food decision
+  ok(M('food-decisions-matter', { none: n(8, () => run({})), nofood: n(8, i => nf({ alive: i < 3 ? 0 : 10, communityLost: i < 3 })) }, fb).met, 'food decisions: three more Havens lost with no food decisions -> met');
+  ok(!M('food-decisions-matter', { none: n(8, () => run({})), nofood: n(8, () => nf({})) }, fb).met, 'food decisions: no food decisions changes nothing -> not met');
+  ok(M('food-decisions-matter', { none: n(8, () => run({})), nofood: n(8, () => nf({})) }, unset('food-decisions-matter', 'lostMoreMin')).unknown, 'food decisions: the band unset -> unknown');
   // an arm the policy does not play is never run
   // Part D landed (w9, 2026-12-18): the play loop plays nofood (its neglectful player, PL_NOFOODCALLS); capable plays neither policy arm yet.
   ok(!E0.armPlayed('capable', 'fightaverse') && !E0.armPlayed('capable', 'nofood') && E0.armPlayed('playloop', 'nofood') && E0.armPlayed('capable', 'fed'), 'arms: the play loop plays nofood (part D); capable plays neither policy arm; the probe\'s own arms always run');
@@ -273,7 +291,7 @@ const E = require('./goals-eval.js');
   const { spawnSync } = require('child_process');
   const g = G('skills-make-or-break');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'test-goals-'));
-  const rec = (arm, seed, o) => Object.assign(run({ residentDays: 600 }), { policy: 'capable', arm, seed, days: SPEC.days }, o);
+  const rec = (arm, seed, o) => run(Object.assign({ residentDays: 600, policy: 'capable', arm, seed, days: SPEC.days }, o));
   const screen = SPEC.seeds.flatMap(s => [rec('none', s), rec('skills', s)]);
   // The made-up confirmation worlds, one per seed index i of 64.
   const worlds = {

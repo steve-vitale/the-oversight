@@ -7,6 +7,8 @@
 //   - ownStore(vid), ownStoreKcal(vid), ownStoreAdd(vid, kcal, kind) -> kcal not kept, ownStoreDraw(vid, want) -> kcal eaten, ownStoreRot(vid)
 //   - keepSplit(person, trustFactor, kcal) -> {haven, own}; keepHaul(vid, kcal, kind) -> kcal kept of a haul carried home
 //   - feedPrice(who, target), feedOptions(who), feedGate(who), feedIt(who, targetId), feedHeadroomKcal()
+//   - wellFedCfg(); wellFedIntake() -> {in, eaten, days} | null: what came into the pantry over the last week of day-ends against what Haven ate; wellFedPlate() -> 1 or the bigger plate tonight
+//   - wellFedPractice(who, day) -> {kind, track | ab} | null: what this person did today; wellFedGrow(who, r, day) -> XP a night past a full plate gave the day's practice
 //   - hardSeasonAhead() -> {inDays, food, from} | null; pantryPreservedKcal()
 //   - winterPutByOpen() -> bool: a hard season is near, Haven knows it, and less than leanReserveDays is put by; winterPutByShort() -> bool
 //   - havenKnowsLean() -> {why} | null: someone at Haven knows a hard season is coming (the bearer told them, or Haven lived one here); putByAskDue() -> {inDays} | null; answerPutBy('putby'|'later'): asked at most once a season (no busy work)
@@ -22,6 +24,9 @@
 //   - noteFoodLately(vid, kcal), foodLately(vid) -> kcal a day this person's work has been bringing home lately (null before a week)
 //   - storageBuildCfg(), storageBuildOffer() -> {ok, tier, parts, builder, useStash, capNow, capAfter}, startStorageBuild(), storageBuildWork(vid), storageBuildActive()
 // rules:
+//   - full_plate_on_flow: the bigger plate opens on food that keeps coming in above what Haven eats, with a cushion, no hunger stretch, no ration vote and no hard season unprovided for; never on a full shelf alone; an old save with no record stays shut (code: wellFedPlate, wellFedIntake)
+//   - full_plate_has_a_price: everyone at Haven, the bearer too, eats the bigger plate from the pantry, so overreaching closes it (code: wellFedPlate; game.js villagerMealDay, villageMeal)
+//   - full_plate_feeds_practice: past a full plate only what the person did that day grows, on its track or the bearer's practised ability; no deed, no growth, no deed added (code: wellFedGrow, wellFedPractice)
 //   - kept_not_vanished: a villager's kept share is stored as real dried items; a full store sends the rest to the pantry (code: keepSplit, ownStoreAdd; game.js villagerMealDay, villageLives ambient haul)
 //   - personality_data: how much is kept comes only from sharing style and temperament data, never a flat number (code: selfishness)
 //   - kinds_kept: pot, surplus and duty food carries its kind and taste axis (code: catchKind; game.js stockSurplus, resolveOneAssignment)
@@ -377,6 +382,117 @@
       } catch (e) { warn('hungerShareTick', e); }
       return res;
     },
+    // ---------------- A FULL PLATE (2026-12-24) ----------------
+    // wellFedCfg(): tracks.json wellFed with its defaults.
+    wellFedCfg() {
+      const c = (((this.data || {}).tracks || {}).wellFed) || {};
+      const num = (x, d) => (x == null || !isFinite(Number(x))) ? d : Number(x);
+      return { on: c.on === true, window: Math.max(1, Math.round(num(c.window, 7))), inOver: num(c.inOver, 1.1),
+        cushionDays: num(c.cushionDays, 2), plate: Math.max(1, num(c.plate, 1.25)), growSlope: Math.max(0, num(c.growSlope, 4)),
+        lines: c.lines || [], playerLines: c.playerLines || [] };
+    },
+    // wellFedIntake(): what came into the pantry over the last window
+    // day-ends against what Haven ate: {in, eaten, days} from pantryHist (the
+    // pantry at each day's end) and eatHistory (what was eaten at each day's
+    // end), both written in villageEats at the same day-end. null until the
+    // pantry has window + 1 day-ends on record.
+    wellFedIntake() {
+      const v = this.state.village || {};
+      const W = this.wellFedCfg().window;
+      const h = v.pantryHist || [], e = v.eatHistory || [];
+      if (h.length < W + 1 || e.length < W) return null;
+      const eaten = e.slice(-W).reduce((t, x) => t + (Number(x) || 0), 0);
+      return { in: (h[h.length - 1] - h[h.length - 1 - W]) + eaten, eaten, days: W };
+    },
+    // wellFedPlate(): how big Haven's plate is tonight, 1 (an ordinary plate)
+    // or wellFed.plate when food has kept coming in comfortably above what
+    // Haven eats, with a cushion, no hunger stretch, no ration vote and no
+    // hard season unprovided for. One reading per day-end.
+    wellFedPlate() {
+      try {
+        const C = this.wellFedCfg();
+        if (!C.on) return 1;
+        const v = this.state.village || {};
+        const day = dayOf(this);
+        if (v._wellFedRead && v._wellFedRead.day === day) return v._wellFedRead.plate;
+        let plate = 1;
+        const I = this.wellFedIntake();
+        if (I && I.eaten > 0 && I.in >= C.inOver * I.eaten) {
+          const pk = this.pantryKcal ? this.pantryKcal() : (v.pantryKcal || 0);
+          const hungry = (v.hungryDays || 0) > 0 || (this.havenHungerLevel && this.havenHungerLevel() > 0);
+          const rations = !!(v.rationing && (v.rationing.until || 0) >= day);
+          const winter = !!(this.hardSeasonAhead && this.hardSeasonAhead() && this.winterPutByShort && this.winterPutByShort());
+          if (pk >= C.cushionDays * I.eaten / I.days && !hungry && !rations && !winter) plate = C.plate;
+        }
+        v._wellFedRead = { day, plate };
+        return plate;
+      } catch (e) { warn('wellFedPlate', e); return 1; }
+    },
+    // wellFedPractice(who, day): what this person did today, for the plate to
+    // grow: {kind:'track', track} from the day's most-done deed, or for the
+    // bearer {kind:'ability', ab} when they practised a System ability more
+    // than they did deeds. null: no deed, no growth.
+    wellFedPractice(who, day) {
+      const isPlayer = who === 'player' || (this.villagerId && who === this.villagerId);
+      const s = this.state.scholar || {}, v = this.state.village || {};
+      const book = isPlayer ? (s.deedDay || {}) : ((v.npcDeedDay || {})[who] || {});
+      const deeds = ((this.trackData ? this.trackData() : {}).deeds) || {};
+      let best = null, bestN = 0, total = 0;
+      for (const id of Object.keys(book)) {
+        const r = book[id];
+        if (!r || r.day !== day || !(r.n > 0) || !deeds[id]) continue;
+        total += r.n;
+        if (r.n > bestN) { best = deeds[id].track; bestN = r.n; }
+      }
+      if (isPlayer) {
+        const uses = {};
+        for (const u of (s.abilityUseLog || [])) if (u && u.day === day && u.id) uses[u.id] = (uses[u.id] || 0) + 1;
+        let abId = null, abN = 0;
+        for (const id of Object.keys(uses)) {
+          const ab = (s.abilities || []).find(a => a && a.id === id);
+          if (ab && (ab.level || 1) < 3 && uses[id] > abN) { abId = id; abN = uses[id]; }
+        }
+        if (abId && abN > total) return { kind: 'ability', ab: (s.abilities || []).find(a => a && a.id === abId) };
+      }
+      return best ? { kind: 'track', track: best } : null;
+    },
+    // wellFedGrow(who, r, day): a night past a full plate grows the day's
+    // practice: growSlope x (r - 1), r held at the plate, fractions carried.
+    // The same for the bearer and every resident. -> whole XP given
+    wellFedGrow(who, r, day) {
+      try {
+        const C = this.wellFedCfg();
+        if (!C.on || !(r > 1)) return 0;
+        const isPlayer = who === 'player' || (this.villagerId && who === this.villagerId);
+        const what = this.wellFedPractice(who, day);
+        if (!what) return 0;
+        const v = this.state.village || {}, s = this.state.scholar || {};
+        const key = isPlayer ? 'player' : who;
+        v.wellFedCarry = v.wellFedCarry || {};
+        const carry = (v.wellFedCarry[key] || 0) + C.growSlope * (Math.min(r, C.plate) - 1);
+        const whole = Math.floor(carry);
+        v.wellFedCarry[key] = carry - whole;
+        if (!(whole > 0)) return 0;
+        if (what.kind === 'ability') {
+          if (this.advanceAbilityPractice && this.advanceAbilityPractice(what.ab, whole)) {
+            if (what.ab.level >= 3 && !what.ab.evolution && this.stageEvolution) this.stageEvolution(what.ab);
+            else this.say(`⬆️ ${what.ab.name || what.ab.id} deepened to L${what.ab.level}! ${this.abilityLevelBonus ? this.abilityLevelBonus(what.ab.id, what.ab.level) : ''}`.trim());
+          }
+        } else if (this.gainTrackXP) this.gainTrackXP(key, what.track, whole, 'well-fed');
+        try { this.tele && this.tele('food_wellfed', { who: key, kind: what.kind, target: what.kind === 'ability' ? what.ab.id : what.track, xp: whole }); } catch (e) { warn('tele', e); }
+        if (isPlayer) {
+          const L = C.playerLines;
+          if (L.length && v._wellFedSaidP !== day) { v._wellFedSaidP = day; this.say('🍲 ' + L[day % L.length]); }
+        } else if (C.lines.length && v._wellFedSaid !== day && this.scholarAtHaven && this.scholarAtHaven()) {
+          v._wellFedSaid = day;
+          const nouns = ((this.trackData ? this.trackData() : {}).nouns) || {};
+          const name = this.displayName ? this.displayName(who) : 'Someone';
+          const line = C.lines[day % C.lines.length].replace('{name}', name).replace('{work}', what.kind === 'track' ? (nouns[what.track] || 'work') : 'work');
+          this.say('🍲 ' + line);
+        }
+        return whole;
+      } catch (e) { warn('wellFedGrow', e); return 0; }
+    },
 
     // ---------- FEED IT ----------
     // The pantry's feedable surplus: fresh food above the plenty line
@@ -721,6 +837,8 @@
         if (prof === 'homebody') { L.cook += Number(cfg.homebodyCook) || 0; L.gather *= 0.5; L.hunt *= 0.5; L.fish *= 0.5; }
         const body = this.ageCapacity ? this.ageCapacity(p.age) : 1;
         L.gather *= body; L.hunt *= body; L.fish *= body;
+        // What their magic makes easy, they lean to (villager-magic.js).
+        if (this.magicLean) for (const k of ['gather', 'hunt', 'fish']) L[k] *= this.magicLean(vid, k);
         for (const k in L) L[k] = Math.max(0, Math.round(L[k] * 1000) / 1000);
       } catch (e) { warn('foodRoleLean', e); }
       return L;
@@ -898,7 +1016,9 @@
       const role = (away && away.role) || 'gather';
       const x = away && away.nx, y = away && away.ny;
       if (role === 'hunt' || role === 'fish') {
-        const got = this.takeGameNear(vid, x, y, role, n, r, season * body);
+        const hm = this.magicWork ? this.magicWork(vid, role) : { mult: 1, gift: 0 };
+        const got = this.takeGameNear(vid, x, y, role, n, r, season * body * hm.mult);
+        if (this.magicWorkDone) this.magicWorkDone(vid, role, got.kcal, hm);
         // FELT (villager-learning.js skillFelt): only when the wire is why
         // they did not come home empty (every take was the snare's).
         if (got.bySnare > 0 && got.takes > 0 && got.bySnare >= got.takes && this.skillFelt) {
@@ -946,7 +1066,10 @@
       // by what it actually gave them, picked bare or not, so the next
       // choice of ground can turn from it.
       try { if (gx != null && gy != null && this.vbrainNotePlace) this.vbrainNotePlace(vid, gx, gy, { forage: Math.max(0, Math.round(400 * place)) }); } catch (e) { warn('trip remember', e); }
-      const kcal = Math.max(0, Math.round((Number(cfg.kcalPerPart) || 900) * work * place * season * body * spreadMul));
+      // THEIR MAGIC (villager-magic.js), read on the gathering they do.
+      const wm = this.magicWork ? this.magicWork(vid, 'gather') : { mult: 1, gift: 0 };
+      const kcal = Math.max(0, Math.round((Number(cfg.kcalPerPart) || 900) * work * place * season * body * spreadMul * wm.mult) + wm.gift);
+      if (this.magicWorkDone) this.magicWorkDone(vid, 'gather', kcal, wm);
       return { kcal, kind: 'greens', role: 'gather', what: null, at: (gx != null ? { x: gx, y: gy } : null), walkedOn: (gx !== x || gy !== y) };
     },
 
@@ -1032,7 +1155,9 @@
           } catch (e) { warn('take bait', e); }
         }
 
-        const share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
+        let share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
+        // A lighter back brings more of the carcass home (villager-magic.js).
+        if (role === 'hunt' && this.magicLoad) share = Math.min(1, this.magicLoad(vid, share));
         // WHAT ONE PERSON LANDS AND CARRIES (fish, w14 broken-build finding 1,
         // 2026-12-17): a fish costs the work of landing it by its size, and
         // what they carry home has a limit: a fisher's parts of work land

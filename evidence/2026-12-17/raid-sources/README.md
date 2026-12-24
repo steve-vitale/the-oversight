@@ -1,5 +1,7 @@
 # Raids from known sources; applications with reasons; the scatter carry (2026-12-17)
 
+Correction, 2026-12-24 (w5): "villager deaths within 2 days of a raid" here count slain monsters. People only, counted again from the saved runs (D:/owtmp/w8/rev/out): 88, 144, 118 and 58 before; 3, 3, 0 and 0 after (published 252, 428, 301 and 206; 4, 5, 0 and 0).
+
 Round 6 of the sense review (coordinator, w8). Steve approved the raid design
 (STEVE-ANSWERS, commits 1df93b887 / 6b851af34) and added on 2026-12-17:
 "ver few things in this should be 'dice3 driven". Outcomes come from causes.

@@ -19,6 +19,9 @@ async function rest(H, scene) {
   check(scene, 'at rest the page fits the screen', m.page <= m.inner, m);
   check(scene, 'at rest every line is in the list box (nothing below the fold)', m.list != null && m.list <= m.box + 1, m);
   check(scene, 'Go to the fire is on screen', m.fire != null && m.fire <= m.inner, m);
+  const n = await H.page.evaluate(() => { const e = document.querySelector('.pl-fire [data-pl="line"]'), l = document.getElementById('pf-lines'), last = l && l.lastElementChild; if (!e || !last) return null; return { cut: e.scrollHeight > e.clientHeight + 1, more: e.classList.contains('cut') && !e.classList.contains('open') && e.scrollHeight <= e.clientHeight + 1, need: e.scrollHeight - e.clientHeight, room: l.clientHeight - (last.getBoundingClientRect().bottom - l.getBoundingClientRect().top) - 8 }; });
+  check(scene, 'the evening line is read in full when the screen has room for it', !n || !n.cut || n.room < n.need, n);
+  check(scene, 'a line shown whole says no "more" (w11 more only when it truly does not fit)', !n || !n.more, n);
   return m.lines;
 }
 async function eachLine(H, scene, lines) {
@@ -169,6 +172,8 @@ async function continueMid(H, scene, key) {
       const night = await H.page.evaluate(() => ({ night: !!document.querySelector('.pl-night'), warn: /Before you sleep/.test(document.body.innerText), decides: /decides in/.test(document.body.innerText), page: document.documentElement.scrollHeight, inner: innerHeight }));
       check(scene, 'Go to the fire opens the night', night.night, night);
       check(scene, r.court ? 'the night says the courted ally decides soon (Before you sleep)' : 'no courting, no warning at night', r.court ? night.warn && night.decides : !night.warn, night);
+      const nb = await H.page.evaluate(() => { const l = document.querySelector('.pl-night-list'); const bs = ['[data-pl="sleep"]', '[data-pl="night-x"]'].map(q => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }); return { buttons: bs.every(Boolean), folded: [...document.querySelectorAll('[data-pl-nopen]')].map(b => b.dataset.plNopen), scrolls: !!l && l.scrollHeight > l.clientHeight + 1 }; });
+      check(scene, 'the night keeps Sleep and Not yet on screen (folded: ' + (nb.folded.join(',') || 'none') + (nb.scrolls ? '; the list scrolls in its box' : '') + ')', nb.buttons, nb);
       await H.shot(scene + '-night');
       await H.tap('[data-pl="night-x"]', 'Not yet'); check(scene, 'Not yet comes back to the fire', await H.has('.pl-fire'), null);
       if (r.tag === 'd1') {

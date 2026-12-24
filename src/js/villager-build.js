@@ -25,6 +25,7 @@
 //   - vesselArmorFetch() -> {item, slot} | null; the vessel's own-stash armor fetch, once a day at haven (mirror of the weapon fetch)
 //   - villagerWeaponCraftDay() -> number crafted; a weaponless villager who personally knows a weapon recipe and can reach the materials (own pack / camp pile at home) crafts up the spear/bow recipe ladder and equips the result (own knowledge, own hands only)
 //   - villagerAmmoCraftDay() -> number of batches crafted; a bow/crossbow-carrier at home short of matching ammo crafts one batch from own carried materials / camp pile at home, using the existing arrow/bolt recipes (own hands only)
+//   - havenAmmoShareDay() -> [{from, to, mat, n, how}]; people with the craft make arrows and bolts, and people back from the creek or the forage ground bring sling stones, for whoever at home is nearly out
 //   - villagerBuildDay() -> the daily tick: gear, pending sheets
 //   - pickVillagerKnack(vid, choices) -> knack id chosen by buildScore
 //   - mantleBecome(oldId, newId) -> the new bearer keeps THEIR OWN tracks, XP, abilities, skills, knowledge, godhood and gear; the predecessor's do not pass (Steve 2026-10-14: "No I don't think you should take your XP or the abilities. You become that villager.")
@@ -79,6 +80,7 @@
       _feat[a.id] = {
         track: trackOf[a.id] || null,
         lane: a.lane || 'magic',
+        price: Number((a.metabolic || {}).daily) || 0,
         // build-around assembly only (buildarounds.js payoffs): the general
         // god-path lean is buildPathLean. Every magic ability carries a path
         // since the god-path redesign; counting them all here would double it.
@@ -139,7 +141,16 @@
   // The calling term in buildScore (villagers): what an ability on their
   // path is worth, and what one that would level a rival path costs.
   const CALLING_BONUS = 3, CALLING_RIVAL = 2;
-  const NPC_PASSIVE_TARGETS = ['combat.strike_damage', 'combat.dodge_chance', 'armor.flat'];
+  const NPC_PASSIVE_TARGETS = ['combat.strike_damage', 'combat.dodge_chance', 'armor.flat',
+    // villager-magic.js: food work and water
+    'forage.yield', 'forage.gift_chance', 'hunt.find_chance', 'hunt.success', 'fishing.yield', 'luck.global', 'water.rain_catch', 'water.purify',
+    // the body and healing
+    'body.sun_kcal', 'body.cold_need', 'food.bank_mult', 'food.eat_target_mult', 'healing.amount',
+    // the road
+    'travel.cost_mult', 'carry.weight_mult',
+    // the hearth
+    'fire.heat',
+  ];
   function npcVerbKnown(verb) {
     try { const GP = (globalThis.Scattering || {}).Godpath; return !!(GP && GP.VERBS && GP.VERBS[verb]); }
     catch (e) { warn('npcVerbKnown', e); return false; }
@@ -331,7 +342,9 @@
         if (know <= 0) return 0; // you can't plan around what nobody told you about
         const owned = this._buildOwned(who).filter(h => h !== opts.without && h !== id);
         const ownedSet = new Set(owned);
-        let sc = 1;
+        // The card's daily food price, read like the rest of the card: 1 off
+        // for each 1000 kcal a day (extra_stomach's 2200 is a second mouth).
+        let sc = 1 - (f.price || 0) / 1000;
         if (f.role === 'payoff') sc += 1; else if (f.role === 'enabler') sc += 0.5;
         if (f.combatAction) sc += 1; // "It should be a fight." Fights decide runs
         // same track: a build that keeps to its lane
@@ -1780,6 +1793,9 @@
         // bow/crossbow-carrier at home short of ammo crafts a batch
         // for themselves — the weapon-craft beat applied to arrows.
         try { if (this.villagerAmmoCraftDay) this.villagerAmmoCraftDay(); } catch (e) { warn('ammocraft', e); }
+        // AMMO SHARED (w14 2026-12-23): the ones with the craft, and the
+        // ones whose work took them past the stones, see to the others.
+        try { if (this.havenAmmoShareDay) this.havenAmmoShareDay(); } catch (e) { warn('ammoshare', e); }
         const v = this.state.village || {};
         for (const rid of (v.roster || [])) {
           if (rid === this.villagerId) continue;
@@ -2061,8 +2077,10 @@
         // today's seeing seeding — a villager taught today teaches
         // tomorrow, the same rule as the snapshot (a craft made
         // during this call cannot seed an attempt later in it).
-        let bowknowOn = false;
-        try { bowknowOn = (typeof process !== 'undefined' && process.env && process.env.BOWKNOW === '1'); } catch (e) {}
+        // On in play (w14 2026-12-23, ledger C17); BOWKNOW=0 turns
+        // it off for a measurement's control leg.
+        let bowknowOn = true;
+        try { bowknowOn = !(typeof process !== 'undefined' && process.env && process.env.BOWKNOW === '0'); } catch (e) {}
         if (bowknowOn) {
           try {
             const mentors = [];
@@ -2397,6 +2415,114 @@
         }
       } catch (e) { warn('villagerAmmoCraftDay', e); }
       return made;
+    },
+
+    // havenAmmoShareDay(): Haven's own source of ammunition (ledger C17).
+    // The duty above arms only the archer who makes the arrows. Here the
+    // people at home see to whoever is standing there with an empty weapon,
+    // the bearer included:
+    //  - a FLETCHER is someone who has made good arrows or bolts before
+    //    (v.ammoCraft level 2) or whose hands know wood (woodcraft). They work
+    //    from Haven's pile, on the archer's own recipe and cooldown, and the
+    //    batch succeeds or fails by the same bench (villagerCraftSucceeds, no
+    //    coin). Nobody learns the craft on other people's wood: a first try
+    //    spends the pile and holds up the archer who would have learned it;
+    //  - STONES come from whoever's work took them to the creek, the forage
+    //    ground or the diggings that day (v.workTag): a handful for a sling.
+    // Who gets them is who they like best of the people they can see; nobody
+    // makes for someone they cannot stand (haven-work.json ammoShare). The bearer does nothing for it but
+    // be there and be on good terms. Returns what was given.
+    havenAmmoShareDay() {
+      const given = [];
+      const v = this.state.village || {};
+      const day = (this.state.scholar || {}).day || 0;
+      const defs = this.data.items || [];
+      const cfg = (this.data.havenWork || {}).ammoShare; // haven-work.json
+      if (!cfg) return given;
+      const defOf = (e) => { const id = e && (e.itemId || e.id || (typeof e === 'string' ? e : null)); return id ? defs.find(d => d.id === id) : null; };
+      const unitsOf = (list, mat) => (list || []).reduce((n, e) => n + ((e && (e.material || e.itemId || e.id || e)) === mat ? (e.units == null ? 1 : e.units) : 0), 0);
+      const me = this.villagerId;
+      let atHaven = false;
+      try { atHaven = !!(this.playerAtHaven && this.playerAtHaven()); } catch (e) { warn('ammoshare where', e); }
+      const home = (v.roster || []).filter(id => id !== me && !(v.away || {})[id] && !((this.getPerson(id) || { dead: true }).dead));
+      // Who can be seen with an empty weapon, and what it takes.
+      const need = {};
+      const look = (id, worn, pack) => {
+        for (const e of Object.values(worn || {}).concat(pack || [])) {
+          const mat = ((defOf(e) || {}).weapon || {}).ammo;
+          if (!mat || !cfg.batch[mat]) continue;
+          if (unitsOf(pack, mat) < cfg.short) (need[id] = need[id] || new Set()).add(mat);
+        }
+      };
+      if (atHaven && !this.over) look(me, this.state.scholar.equipped, this.state.scholar.inventory);
+      for (const id of home) { const p = this.getPerson(id); look(id, p.equipped, p.items); }
+      if (!Object.keys(need).length) return given;
+      const regard = (from, to) => (to === me ? ((v.trust || {})[from] == null ? 10 : v.trust[from]) : this.pairAffinity(from, to));
+      // The best-liked person who lacks one of these; none they cannot stand.
+      const pickFor = (from, mats) => {
+        let best = null;
+        for (const [id, set] of Object.entries(need)) {
+          const mat = id === from ? null : mats.find(m => set.has(m));
+          if (!mat) continue;
+          const r = regard(from, id);
+          if (r >= cfg.regardMin && (!best || r > best.r)) best = { id, mat, r };
+        }
+        return best;
+      };
+      const name = (id) => (this.firstRef ? this.firstRef(id) : null) || (this.getPerson(id) || {}).name || 'Someone';
+      const Name = (id) => { const n = String(name(id)); return n.charAt(0).toUpperCase() + n.slice(1); };
+      const give = (from, to, mat, how) => {
+        const n = cfg.batch[mat], d = defOf(mat) || {};
+        if (to === me && mat === 'stone') this.addMaterial('stone', n);
+        else {
+          const pack = to === me ? (this.state.scholar.inventory = this.state.scholar.inventory || []) : ((p) => (p.items = p.items || []))(this.getPerson(to));
+          const row = pack.find(e => e && typeof e !== 'string' && (e.material || e.itemId || e.id) === mat);
+          if (row) row.units = (row.units == null ? 1 : row.units) + n;
+          else pack.push({ itemId: mat, material: mat, units: n, name: d.name || (mat === 'stone' ? 'Stone' : mat), kcalEach: 0, kg: d.kg || (mat === 'stone' ? 0.3 : 0.1) });
+        }
+        need[to].delete(mat);
+        given.push({ from, to, mat, n, how });
+        try { this.tele('ammo_share', { from, to: to === me ? 'player' : to, item: mat, n, how }); } catch (e) { warn('ammoshare tele', e); }
+        if (!atHaven) return;
+        if (how === 'stones') this.say(to === me ? `${Name(from)} empties a pocket into your hands: ${n} smooth stones. "Saw them and thought of your sling."` : `${Name(from)} drops ${n} smooth stones by ${name(to)}'s sling and goes to wash up.`);
+        else this.say(to === me ? `${Name(from)} has been at the workbench. ${n} ${mat === 'bolt' ? 'bolts' : 'arrows'}, still smelling of cut wood, and they are for you. "You were about out."` : `${Name(from)} hands ${name(to)} ${n} new ${mat === 'bolt' ? 'bolts' : 'arrows'} across the workbench.`);
+      };
+      v.arrowCraftCd = v.arrowCraftCd || {};
+      v.ammoCraft = v.ammoCraft || {};
+      for (const vid of home) {
+        try {
+          // Stones: picked up on the way back from the day's work.
+          const w = (v.workTag || {})[vid];
+          if (w && w.day >= day - 1 && cfg.stoneWork.indexOf(w.task) >= 0) {
+            const to = pickFor(vid, ['stone']);
+            if (to) { give(vid, to.id, 'stone', 'stones'); continue; }
+          }
+          if ((v.arrowCraftCd[vid] || -99) > day - 3) continue;
+          const lv = v.ammoCraft[vid] || {};
+          const wood = this.npcSkillLevel ? this.npcSkillLevel(vid, 'woodcraft') : 0;
+          const can = ['arrow', 'bolt'].filter(m => (lv[m] || 0) >= 2 || wood > 0);
+          const to = can.length ? pickFor(vid, can) : null;
+          if (!to) continue;
+          const recipe = (this.data.recipes || []).find(r => r.id === to.mat);
+          const st = this.stashState ? this.stashState() : null;
+          const mats = (st && st.materials) || null;
+          if (!recipe || !mats || Object.entries(recipe.materials).some(([m, n]) => (mats[m] || 0) < n)) continue;
+          for (const [m, n] of Object.entries(recipe.materials)) {
+            mats[m] -= n;
+            try { if (this.stashLog) this.stashLog('take', m, n, vid); } catch (e) { warn('ammoshare log', e); }
+          }
+          v.arrowCraftCd[vid] = day;
+          const ok = this.villagerCraftSucceeds(vid, to.mat, 2);
+          try { this.tele('ammo_craft', { vid, item: to.mat, ok }); } catch (e) { warn('ammoshare tele', e); }
+          if (!ok) {
+            if (atHaven) this.say(`${Name(vid)} split two shafts trying to make ${to.mat === 'bolt' ? 'bolts' : 'arrows'} for ${to.id === me ? 'you' : name(to.id)}. "Next ones will be straighter."`);
+            continue;
+          }
+          (v.ammoCraft[vid] = lv)[to.mat] = 2;
+          give(vid, to.id, to.mat, 'bench');
+        } catch (e) { warn('ammoshare one', e); }
+      }
+      return given;
     },
   };
 

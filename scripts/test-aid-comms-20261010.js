@@ -119,7 +119,8 @@ sec('2. tier 1 — runner');
     // runner died — fresh state, continue the deterministic sequence
     setupAid({ seed: SEED + tries }); raise();
   }
-  ok('runner sent (honest cost said aloud)', res === 'sent' && /day-parts? each way/.test(joinedSaid()));
+  // The cost is said in time words since 2026-12-24 (lead: no "day-part" a player reads).
+  ok('runner sent (honest cost said aloud)', res === 'sent' && /(a few hours|about six hours|most of the day|a day or more) each way/.test(joinedSaid()) && !/day-part/.test(joinedSaid()));
   const rn = Game.state.aidRunners[0];
   ok('runner record: real day-parts, never instant', !!rn && rn.partsLeft >= 1 && rn.phase === 'out');
   ok('runner gone from candidate pool', (() => {

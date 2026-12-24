@@ -29,6 +29,8 @@
       return extra;
     };
   }
+  // Whether food of yours ever reached another village (ledger.js fedVillage).
+  function fedAny() { return Object.keys((Game.progState && Game.progState().fedVillages) || {}).length > 0; }
   function pantryKcal() {
     try {
       const p = (Game.state.village || {}).pantry || [];
@@ -51,7 +53,7 @@
       if ((L.foodShared | 0) <= 0) return { earned: false, strength: 0, why: 'You never shared the food truth. They can\'t need a teacher who never taught.' };
       if (score < 10) return { earned: false, strength: 0, why: `Your standing isn't load-bearing yet (brokerage+might+foodShared ${score}, needs 10).` };
       const strength = Math.min(100, 30 + ((L.foodShared | 0) * 3) + ((L.brokerage | 0) * 2));
-      return { earned: true, strength, why: `Full seat. The food truth shared ${L.foodShared | 0} times — they need the teacher, not just the trick.` };
+      return { earned: true, strength, why: `Full seat. You taught the trick${fedAny() ? ', and you fed people with it' : ''} — they need the teacher, not just the trick.` };
     },
     abilities: {
       shared: [

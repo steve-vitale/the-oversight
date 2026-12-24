@@ -260,7 +260,7 @@ const ABIL = K.readJSON('src/data/abilities.json');
     T.ok('Long Table: the food you carry eases the hunger at the fire, 25 kcal a point', ok === true && eased > 0 && Math.abs(eased * 25 - ((2000 - s.kcal) + (inv0 - inv1))) < 1 && ids.every(id => !away[id] || Game.npcNeeds(id).hunger === 80), JSON.stringify({ eased, belly: 2000 - s.kcal, pack: inv0 - inv1 }));
     T.ok('…once a day', Game.useAbility('long_table', 'share_pot') === false);
     const src = K.readSrc('src/js/game.js');
-    T.ok('Harvest Table arms the feast surge in hostFeast (wired)', /HARVEST TABLE[\s\S]{0,400}hasAbility\('harvest_table'\)/.test(src));
+    T.ok('Harvest Table arms the feast surge in hostFeast (wired)', /HARVEST TABLE[\s\S]{0,400}(?:hasAbility|giftOn)\('harvest_table'\)/.test(src));
   }
 
   T.section('class: one classify for player and villager; lean is knowledge-gated');

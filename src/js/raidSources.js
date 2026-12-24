@@ -577,6 +577,7 @@
           try { paid = this._removePantryKcal ? (this._removePantryKcal(want) || 0) : 0; } catch (e) { warn('feed pay', e); }
           if (paid <= 0) return { ok: false, why: 'empty' };
           ov.pantryKcal = (ov.pantryKcal || 0) + paid;
+          try { if (this.fedVillage) this.fedVillage(ov.id, paid); } catch (e) { console.warn('[ledger] fed', e); }
           if (ov.famine && ov.pantryKcal >= (ov.population | 0) * 2000) ov.famine = false;
           try { if (this._nudgeOpinion) this._nudgeOpinion(ov.id, num(A.feedOpinion, 10), 'fed'); } catch (e) { warn('feed opinion', e); }
           // A BAND THAT IS PAID LEARNS HAVEN PAYS (2026-12-18, Steve: "Raids

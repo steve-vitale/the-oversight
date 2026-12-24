@@ -34,7 +34,24 @@ mast. Two things in the game were wrong, and one was missing:
   grid. It is now fought in the place screen.
 
 The gate (three slain, Overtime x3) is unchanged. No number was lowered.
-Reach has not been measured again since the change.
+
+**Measured again** (same bot, seeds 14001-14016, 180 days, before and after these
+changes). One run more or less at a gate is noise at this size.
+
+| Of 16 runs | Before | After |
+|---|---|---|
+| Finale slain | 4 | 5 |
+| Nielsen slain | 5 | 6 |
+| Network summoned / marched on | 4 / 4 | 5 / 4 |
+| Pieces taken, of 9, in each summoned run | 2, 3, 3, 1 | 1, 3, 1, 7, 0 |
+| Heart met | 0 | 0 |
+
+The Finale spends the coalition in 7 of 16. The marches end when blades run out.
+**The Network's numbers stay as they are, and no second band is built: the lead's
+decision, 2026-12-23, not Steve's.** His words are "Should be almost impossible to
+get", and 0 of 16 from this bot does not contradict them. Its limits: the bot keeps
+its bearer behind the blades and never strikes, waits long between assaults, and
+was not built for this fight, so it does not say what good play can do.
 
 ## The heart itself
 
@@ -69,28 +86,66 @@ it says the blades alone cannot win: 28 of them do about 100 a round against
 to 200, nobody can dodge it) was announced once in a line that scrolled away, and
 feeding it sat behind "More choices". Its count now stays on the card and the
 feeding leads. `scripts/network-heart-browser.js`, trusted touch, prepared scene,
-Continue in the middle of the count: 8 of 8 at 390x736 and 8 of 8 at 390x844, run again on lead/next with not one pixel past the screen allowed
-(`shots/`). 
+Continue in the middle of the count: 16 of 16 at 390x736 and at 390x844, with
+not one pixel past the screen allowed (`shots/`).
 
 ## Tests
 
-`scripts/godpath/test-network-road.js`: 21 passed. Six mutants killed.
+`scripts/godpath/test-network-road.js`: 42 passed. Eleven mutants killed.
 
 ## Open
 
-Titan omens still advance by a draw each day (titans.js titanMaybeOmen,
-titanAdvanceOmen). Not changed here.
+Titan omens no longer advance by a draw: see ../titan-omens/README.md.
 
 ## The bearer who dies with it (same day)
 
 A heart, march node, titan or Finale fight that was dead when the bearer died
 counted as standing (the heart came back at 1 health; with fewer than five blades
 the key was lost for the run). It now counts as fallen, at the price of the
-bearer: `scripts/godpath/test-double-fall.js`, 118 passed, every caller, two
+bearer: `scripts/godpath/test-double-fall.js`, 121 passed, every caller, three
 mutants killed. If nobody is left to take the mantle the run is lost as before
-("THE VILLAGE DIES OUT"); that ending does not mention the heart.
+("THE VILLAGE DIES OUT"), and that ending says the heart fell in the same fight.
 
 On the screen: the feeding names what it takes and what it costs, the creature
 stands clear of both labels (`fight-label-browser.js`, 44 of 44, now measuring the
 name plate too), and System talk about anything but a foe there stays off it.
 The pictures in `shots/` are from this version.
+
+What to feed it is the player's choice: one press lists what the pack holds, two
+to a row, each with its cost, and the memory beside them (`heart-feed-choose-*`).
+Going back costs no turn; a full pack scrolls in that list with the way back in
+sight; one thing alone keeps its single named button. A bot that names nothing
+feeds the first thing, as before.
+
+## What it is fed has to matter (same day)
+
+One arrow of twenty, or 250 kcal, ended the title card for the whole fight, so the
+cheapest thing was always the answer. Now a trifle is chewed and the count starts
+again; something that matters satisfies it for the fight.
+
+"Matters" is read from what the game already keeps, with no new table: a bonded
+thing or a keepsake in its own person's hands (the owner lock, `keepsakeMine`), a
+titan's relic (`titanRelic`), and what you wore or wielded when the card rose. A
+knife drawn during the count to be fed is a trifle, and so is a stranger's
+keepsake. One memory (250 kcal) is a trifle. Half the food in you, at least 500
+kcal, is not. The Finale's encore takes things only, neither kind of memory, and
+there too a trifle only puts it off. The list says which is which over each group
+(`heart-feed-choose-*`), and `heart-chewed-*` is the count after an arrow.
+
+**Prepared fights** (`heart-prepared.js`, `heart-feeding.sh`, `heart-feeding.log.gz`):
+seeds 77-84, up to 12 assaults, the same five rows as above; 32 series with 28
+blades and 8 with 12.
+
+| Hand | 28 blades: fell | Assaults lost | Feedings | 12 blades: fell |
+|---|---|---|---|---|
+| Before; names nothing | 19 of 32 | 4.9 | 4.2 | 2 of 8 |
+| After; names nothing | 19 of 32 | 4.9 | 4.2 | 2 of 8 |
+| After; only ever trifles | 13 of 32 | 6.1 | 28.6 | 0 of 8 |
+| After; gives up its own | 16 of 32 | 5.1 | 3.8 | 1 of 8 |
+
+The hand that names nothing is unmoved because the first thing in its fresh pack
+is its own; in a long run the first thing may be a trifle, and then it plays like
+the third row. Trifles cost a turn every third round and the heart still falls to
+them with a full coalition. Small samples: these spans overlap, and none of them
+says one hand is better than another.
+

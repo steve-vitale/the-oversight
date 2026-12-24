@@ -63,6 +63,25 @@ const SCENES = {
     H.check('it says what is there', /snare/i.test(await H.text('.pl-line') || ''), await H.text('.pl-line'));
     await H.shot('checked');
   },
+  // Waking away from Haven beside your own snare: that is told, Haven's news waits.
+  async wokeout(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      let at = null;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!at && Math.abs(x - h.x) + Math.abs(y - h.y) === 2 && G.isWildTile(x, y)) at = { x, y };
+      const t = G.map.tiles[at.y][at.x]; t.revealed = true; t.traps = [{ recipeId: 'snare', mx: 4, my: 4, setDay: 1, uses: 10, quietTold: true }]; t.wildlife = {};
+      G.map.px = at.x; G.map.py = at.y; G.state.journey = null; s.animal = null; G.state.worldMonsters = [];
+      s.dayTicks = 400; G.dayPart = 3;
+      const _p = G.checkPromises; G.checkPromises = function (k) { if (k == null) G.nightNote('word', 'Prepared: Haven waited for you.'); return _p.apply(this, arguments); };
+      G.sleep(); G.checkPromises = _p;
+      G.state.worldMonsters = []; s.animal = null;
+    });
+    await H.sheets();
+    const line = await H.text('.pl-line') || '';
+    H.check('waking out there, you are told of the snare beside you', /snare here took nothing/i.test(line), line);
+    H.check('and nothing of Haven', !/Haven waited/.test(line), line);
+    await H.shot('woke-out'); await H.fits('woke out');
+  },
   // Item 4: Run from something that holds its ground; the place afterwards.
   async escape(H) {
     await H.newRun(() => {
@@ -116,6 +135,248 @@ const SCENES = {
     await H.shot('asked');
     const st = await H.page.evaluate(() => { const v = Scattering.Game.state.village; return { water: v.water, on: Object.values(v.assignments || {}).filter(a => a.task === 'water').length }; });
     H.check('the water is in, and someone fetches it', st.on === 1 && st.water.clean >= 7 && st.water.dirty >= 2, st);
+  },
+  // Armor in the pack, given to somebody at home (w14 2026-12-24): the row,
+  // what can be given, the press, and what they say and wear after.
+  // Leaving a titan ends the assault for every blade: said on both ways out, before the press.
+  async assault(H) {
+    const NOTE = 'The assault ends here. It keeps its wounds; your blades fall back with you.';
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar;
+      s.knackChosen = true; s.day = 120; G.state.systemArrived = true; G.state.worldMonsters = []; G.state.journey = null; s.animal = null;
+      G.state.titans = { omens: {}, musters: {}, slain: {}, cast: { herald: 'herald', apocalypse: 'finale' }, campaigns: {} };
+      G.networkSummon(); const c = G.networkCampaign(), node = G.networkNodes()[0], t = c.tiles[node.id];
+      G.state.titans.musters.the_network = { allies: Array.from({ length: 24 }, (_, i) => ({ villageId: 'x' + i, vid: 'b' + i, name: 'Blade ' + i, hp: 100, wbonus: 3, varmor: 5 })), haven: [], declared: true, day: 119 };
+      G.map.px = t.x; G.map.py = t.y; G.map.tiles[t.y][t.x].revealed = true; s.mx = 1; s.my = 4;
+      G.startCombat(node.monster);
+      const f = G.tbfight, m = f.fighters.find(x => (x.mdef || {}).id === node.monster), p = G.tbFighter('p');
+      for (const e of f.fighters) if (e.kind === 'monster' && e !== m) { e.alive = false; e.hp = 0; }
+      m.hp = Math.round(m.maxHp * 0.4); m.speed = 1; m._pursuit = 1;
+      const gm = G.tbGridMax();
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const x = t.x + dx, y = t.y + dy, u = x >= 0 && x <= 8 && y >= 0 && y <= 8 && G.tileAt(x, y); if (u && u.type !== 'haven' && !u.isHaven && !G.travelBlockage(x, y)) { p.mx = dx < 0 ? 0 : dx > 0 ? gm : 4; p.my = dy < 0 ? 0 : dy > 0 ? gm : 4; break; } }
+      p.acted = false; p.moveLeft = 3; f.turnIdx = f.order.indexOf('p');
+    });
+    await H.sheets();
+    await H.shot('fight'); await H.fits('fight');
+    H.check('the fight is on screen', await H.has('[data-plf-choice], .pl-choice, .pl-run'), (await H.text('.pl') || '').slice(0, 300));
+    const all = async () => (await H.page.evaluate(() => document.body.innerText)) || '';
+    for (const sel of ['[data-plf-group="escape"]', '[data-plf-more]']) if (!(await all()).includes(NOTE) && await H.has(sel)) await H.tap(sel);
+    H.check('running says it ends the assault', (await all()).includes(NOTE), (await all()).slice(0, 900));
+    const cut = await H.page.evaluate((n) => { const b = [...document.querySelectorAll('.pl-fc-run small')].filter(x => x.textContent.includes(n)); return b.length ? b.map(x => x.scrollHeight - x.clientHeight) : null; }, NOTE);
+    H.check('and it is read whole, not cut off', cut && cut.every(n => n <= 1), cut);
+    await H.shot('run-choice'); await H.fits('run choice');
+    // The grid's own button (fights that still use the grid): prepared, read, taken away.
+    const grid = await H.page.evaluate(() => { const o = document.createElement('div'), r = document.createElement('div'); r.className = 'phone-primary-actions'; o.appendChild(r); document.body.prepend(o); Scattering.PlayLoop.edgeRun(); const t = [...o.querySelectorAll('.pl-run button')].map(b => b.textContent); const m = Scattering.Game.tbfight.fighters.find(x => x.kind === 'monster' && x.alive); m._pursuit = 3; Scattering.PlayLoop.edgeRun(); const t2 = [...o.querySelectorAll('.pl-run button')].map(b => b.textContent); o.remove(); return { t, t2 }; });
+    H.check('the grid edge says it too, where it ends', grid.t.some(x => x.includes(NOTE)), grid);
+    H.check('and only "It may follow" where it would', grid.t2.length > 0 && grid.t2.every(x => !/assault/.test(x) && /It may follow/.test(x)), grid);
+  },
+  async armor(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+      for (const id of v.roster) { (v.trust = v.trust || {})[id] = 60; const p = G.getPerson(id); if (p) p.equipped = {}; }
+      const arm = G.data.items.filter(i => i.armor).slice(0, 2);
+      s.inventory = arm.map(d => ({ itemId: d.id, name: d.name, units: 1, kg: d.kg || 1 })).concat(s.inventory || []);
+    });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.tap('[data-pl-line="people"]'); await H.shot('people');
+    await H.tap('[data-plh-person]');
+    H.check('the card has the row', /Give armor/.test(await H.text('.pl') || ''), await H.text('.pl'));
+    await H.shot('row'); await H.fits('row');
+    const row = H.page.locator('[data-plh-do="giftarmor"]').first();
+    const box = await row.boundingBox();
+    H.check('the row is on the screen without scrolling, and tall enough to press', box && box.y >= 0 && box.y + box.height <= H.page.viewportSize().height && box.height >= 40, box);
+    await H.tap('[data-plh-do="giftarmor"]'); await H.shot('choose'); await H.fits('choose');
+    H.check('it lists what you could give', /Theirs to keep/.test(await H.text('.pl') || ''), await H.text('.pl'));
+    const n0 = await H.page.evaluate(() => Scattering.Game.state.scholar.inventory.filter(i => (Scattering.Game.data.items.find(d => d.id === i.itemId) || {}).armor).length);
+    await H.tap('[data-plh-do="giftarmor"][data-arg]');
+    const n1 = await H.page.evaluate(() => Scattering.Game.state.scholar.inventory.filter(i => (Scattering.Game.data.items.find(d => d.id === i.itemId) || {}).armor).length);
+    H.check('one piece left the pack', n1 === n0 - 1, { n0, n1 });
+    await H.shot('given'); await H.fits('given');
+  },
+  // Item 6: asleep in the open with raw meat and a hunter on the next ground.
+  async meat(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      let at = null;
+      for (let y = 1; y < 8; y++) for (let x = 1; x < 8; x++) if (!at && Math.abs(x - h.x) + Math.abs(y - h.y) === 3 && G.isWildTile(x, y) && !G.isSafeTile(x, y)) at = { x, y };
+      G.map.tiles[at.y][at.x].revealed = true;
+      G.map.px = at.x; G.map.py = at.y; G.state.journey = null; s.animal = null;
+      const deer = G.data.animals.find(a => a.id === 'white_tailed_deer') || G.data.animals.find(a => a.calories > 9000);
+      s.inventory = [G.foodCarcass(deer, deer.calories, s.day, 'hunted')];
+      G.state.worldMonsters = []; G.spawnWorldMonster({ id: 'hushwolf' }, at.x + 1, at.y);
+      s.dayTicks = 400; G.dayPart = 3; s.knackChosen = true;
+    });
+    await H.sheets();
+    await H.prepare('lay down to sleep there', () => { const G = Scattering.Game, mt = G.monsterTurn; G.monsterTurn = () => {}; G.sleep(); G.monsterTurn = mt; Scattering.ui.rerender(); });
+    await H.sheets();
+    const body = await H.text('.pl') || '';
+    H.check('you wake with it there, and the line says what brought it', /smell of the meat/i.test(body), body.slice(0, 400));
+    await H.shot('woken'); await H.fits('woken');
+  },
+  // Haven gone, the party camps in the open: the night screen there warns.
+  async roadmeat(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar;
+      s.day = 9; G.state.journey = null; s.animal = null; G.state.worldMonsters = [];
+      G.scatterHaven('raid');
+      const deer = G.data.animals.find(a => a.id === 'white_tailed_deer') || G.data.animals.find(a => a.calories > 9000);
+      s.inventory = [G.foodCarcass(deer, deer.calories, s.day, 'hunted')];
+      const ov = (G.state.otherVillages || []).filter(v => v && v.id && !v.destroyed);
+      G.state.rivals = G.state.rivals || {}; G.state.rivals.courts = Object.assign({}, G.state.rivals.courts); G.state.rivals.courts[ov[0].id] = { by: ov[1].id, day: s.day }; for (const v of ov.slice(0, 2)) G.recordVillageLore(G.playerKnowerId(), v.id, { how: 'met' }); const ms = G.mshipState(); ms.allies = (ms.allies || []).concat(ov[0].id);
+      s.meatLesson = 4; s.dayTicks = 300; G.dayPart = 2; s.knackChosen = true;
+    });
+    await H.sheets();
+    await H.tap('[data-pl="fire"]');
+    const body = await H.text('.pl-night') || '';
+    H.check('at a road camp the night screen warns about raw meat before you sleep', /no fire to last the night/i.test(body), body.slice(0, 400));
+    H.check('and with a village being courted away the same night, under one heading', /decides in/.test(body) && (body.match(/before you sleep/gi) || []).length === 1, body.slice(0, 500));
+    await H.shot('roadmeat'); await H.fits('roadmeat');
+  },
+  // A stranger in a fight: how they carry themselves, and what a look does.
+  async stare(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      let at = null;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!at && Math.abs(x - h.x) + Math.abs(y - h.y) === 3 && G.isWildTile(x, y)) at = { x, y };
+      G.map.px = at.x; G.map.py = at.y; G.map.tiles[at.y][at.x].revealed = true;
+      G.state.journey = null; s.animal = null; G.state.worldMonsters = []; G.state.systemArrived = true; s.day = 40; s.knackChosen = true;
+      s.kcal = 2200; s.abilities = [{ id: 'intimidating_presence', level: 1 }];
+      s.mx = 4; s.my = 4;
+      G.apStartEncounter('countess_sable', { met: true, unaware: true, at: { mx: 5, my: 5 } });
+    });
+    await H.sheets();
+    H.check('the fight says how they carry themselves', /They watch you, enjoying this/.test(await H.text('.pl') || ''), await H.text('.pl'));
+    await H.shot('stare-before'); await H.fits('stare before');
+    const LOOK = '[data-pl-fc^="act:ability:intimidating_presence.stare_down"]';
+    if (!await H.has(LOOK)) await H.tap('[data-pl-fcmore]');
+    H.check('and the look says what it would meet', /They look enjoying this/.test(await H.text(LOOK) || ''), await H.text(LOOK));
+    await H.shot('stare-choice');
+    await H.tap(LOOK);
+    H.check('a hunter whole stays', await H.page.evaluate(() => { const f = Scattering.Game.tbfight; return !!f && !f.over && f.fighters.some(m => m.alienPid && !m.fled && m._stareHeld); }));
+    const pg = await H.text('.pl') || '';
+    H.check('and the screen says what the look did', /eyes for nothing else/.test(pg) && !/object Object/.test(pg), pg.slice(0, 400));
+    await H.shot('stare-after'); await H.fits('stare after');
+  },
+  // A stranger who has met you before: what the last time left shows when
+  // they are first seen, and in what they say once you know them.
+  async rival(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      let at = null;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!at && Math.abs(x - h.x) + Math.abs(y - h.y) === 3 && G.isWildTile(x, y)) at = { x, y };
+      G.map.px = at.x; G.map.py = at.y; G.map.tiles[at.y][at.x].revealed = true;
+      G.state.journey = null; s.animal = null; G.state.worldMonsters = []; G.state.systemArrived = true; s.day = 40; s.knackChosen = true;
+      s.mx = 4; s.my = 4;
+      G.apState().met.vex_marlowe = { encounters: 1, learned: 1, lastOutcome: 'fled', body: 2, purse: 2 };
+      G.strangerSight('vex_marlowe');
+    });
+    await H.sheets();
+    const pg = await H.text('.pl') || '';
+    H.check('a new face with a walk you know, and no name', /The walk, you have seen before/.test(pg) && !/Vex|alien/i.test(pg), pg.slice(0, 500));
+    await H.shot('rival-seen'); await H.fits('rival seen');
+    await H.prepare('known, and out of money', () => { const G = Scattering.Game, s = G.state.scholar, ap = G.apState(); G.state.strangerNear = null; ap.known.vex_marlowe = 'x'; Object.assign(ap.met.vex_marlowe, { purse: 0, seenBody: 2 }); G.strangerSight('vex_marlowe'); Scattering.ui.rerender(); });
+    await H.sheets();
+    const f = await H.text('.pl') || '';
+    H.check('they say the money ran out', /estate has stopped paying/.test(f), f.slice(0, 500));
+    await H.shot('rival-spent'); await H.fits('rival spent');
+  },
+  // Item 9: the first sight of a camp, and the first sit at its fire.
+  async camp(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.otherVillages[0];
+      s.day = 4; G.dayPart = 1; G.state.journey = null; s.animal = null; s.inventory = [];
+      let at = null;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!at && Math.abs(x - v.x) + Math.abs(y - v.y) === 1 && G.isWildTile(x, y)) at = { x, y };
+      G.map.tiles[at.y][at.x].revealed = true; G.map.px = at.x; G.map.py = at.y;
+      for (const o of G.state.otherVillages) if (o !== v) o.generated = true;
+    });
+    await H.prepare('came within sight of it', () => { const G = Scattering.Game; G.state.otherVillages[0].generated = false; G.checkVillageProximity(); Scattering.ui.rerender(); });
+    const card = await H.text('.pl-news') || '';
+    H.check('the sighting is a card in the camp\'s own words', card.length > 60, card);
+    await H.shot('first-sight'); await H.fits('first sight');
+    await H.prepare('walked to their fire', () => { const G = Scattering.Game, v = G.state.otherVillages[0]; G.map.px = v.x; G.map.py = v.y; G.map.tiles[v.y][v.x].revealed = true; G.checkVillageProximity(); Scattering.ui.rerender(); });
+    await H.sheets();
+    await H.tap('[data-pl-vc="talk"]'); await H.sheets();
+    const line = await H.text('.pl-line') || '';
+    H.check('the first sit is told', line.length > 60, line);
+    await H.shot('first-sit'); await H.fits('first sit');
+  },
+  // Item 11: a shaved head in words is a shaved head in the portrait.
+  async hair(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+      const ids = v.roster.filter(id => id !== G.villagerId), looks = ['with a shaved head', 'with a buzz cut', 'with a long braid', 'with grey-streaked hair'];
+      G.state.personLooks = {}; looks.forEach((l, i) => { G.state.personLooks[ids[i]] = l; });
+      globalThis.__ids = ids.slice(0, 4);
+    });
+    const ids = await H.page.evaluate(() => Object.keys(Scattering.Game.state.personLooks).slice(0, 4));
+    const html = await H.prepare('the four portraits side by side, drawn by the game', (list) => {
+      const G = Scattering.Game, d = document.createElement('div');
+      d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#20241f;color:#eee;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:20px;font:15px sans-serif';
+      d.innerHTML = list.map(id => { const p = G.getPerson(id), svg = Scattering.Sprites.villagerSprite(Object.assign({}, p, { hair: G.personHair(id) })); return `<div><div style="height:260px"><div style="transform:scale(3.4);transform-origin:0 0;width:52px">${svg}</div></div>${G.personDescriptor(id)}</div>`; }).join('');
+      document.body.appendChild(d); globalThis.__d = d; return d.innerHTML;
+    }, ids);
+    H.check('each is drawn as described', ['shaved', 'buzz', 'braid', 'streaked'].every(k => html.includes('data-hair="' + k + '"')));
+    await H.shot('portraits');
+  },
+  // Item 12: somebody wonders, on the first-light screen.
+  async talk(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.day = 2; s.activeQuest = null; G.dayPart = 0; s.dayTicks = 0;
+    });
+    await H.night();
+    H.check('the dawn screen', await H.has('.pl-dawn'));
+    await H.fits('dawn'); await H.shot('dawn');
+    if (await H.has('.pl-night-strip')) await H.tap('.pl-night-strip');
+    const list = (await H.text('.pl-cast-lines') || '') + (await H.text('.pl-night-strip') || '');
+    H.check('somebody wonders who would speak for them', /sat down with|who would we send|speak for us|asked to send/.test(list), list);
+    H.check('and nobody says table', !/table/i.test(await H.text('.pl') || ''));
+    await H.shot('dawn-opened'); await H.fits('dawn opened');
+  },
+  // Someone a stranger left for dead walked home: first light has it.
+  // One name, one person: a second Lark is refused on the card, the box stays.
+  async onename(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.dayTicks = 400; G.dayPart = 3; s.knackChosen = true; G.state.systemArrived = true;
+      const ids = v.roster.filter(id => id !== G.villagerId);
+      v.trust = v.trust || {}; v.trust[ids[0]] = 80; v.trust[ids[1]] = 80;
+      G.bestowUseName(ids[0], 'Lark');
+    });
+    await H.tap('[data-pl-line="people"]');
+    const id = await H.page.evaluate(() => { const G = Scattering.Game; return G.state.village.roster.filter(x => x !== G.villagerId)[1]; });
+    await H.tap(`[data-plh-person="${id}"]`);
+    await H.tap('[data-plh-do="usename"]');
+    H.check('the card asks what you call them', await H.has('#plh-usename'));
+    await H.page.fill('#plh-usename', 'Lark'); await H.tap('[data-plh="name-go"]');
+    H.check('a second Lark is refused, and the box stays', await H.has('#plh-usename') && /has that name already/.test(await H.text('.pl-name') || ''), await H.text('.pl-name'));
+    await H.fits('the refused name'); await H.shot('refused');
+    await H.page.fill('#plh-usename', 'Sparrow'); await H.tap('[data-plh="name-go"]');
+    H.check('another name is taken up', await H.page.evaluate(v => Scattering.Game.displayName(v), id) === 'Sparrow');
+    await H.shot('taken');
+  },
+  async nearmiss(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.day = 24; s.kcal = 2400; s.activeQuest = null; G.state.systemArrived = true;
+      const id = v.roster.find(x => x !== G.villagerId); v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[id] = ['molt'];
+    });
+    await H.page.evaluate(() => {
+      const G = Scattering.Game, id = Object.keys(G.state.village.npcAbilities).find(x => (G.state.village.npcAbilities[x] || []).includes('molt'));
+      const traps = G.checkTraps; let done = false; // the stranger catches them alone, that night
+      G.apPlaygroundPrey = () => id;
+      G.checkTraps = function () { if (!done) { done = true; this.apState().lastVillagerKillDay = -999; this.apPlaygroundKill('vex_marlowe', 'villager'); } return traps.apply(this, arguments); };
+    });
+    await H.night();
+    H.check('the dawn screen', await H.has('.pl-dawn'));
+    const said = await H.text('.pl') || '';
+    H.check('first light says they met a stranger', /met a stranger and barely walked away/.test(said), said.slice(0, 1600));
+    H.check('and not who', !/vex|marlowe|alien/i.test(said));
+    await H.shot('dawn'); await H.fits('dawn');
   },
 };
 
