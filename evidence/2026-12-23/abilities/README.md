@@ -229,3 +229,5 @@ offers a side is too few to be sure. What people took instead is spread thin: on
 new side for Second Wind, Pack Hunt 3, Green Thumb 3, then ones and twos. Almost
 everyone was in good health when offered (0 to 2 of any row were under 60), so this
 says nothing about how someone hurt would weigh it.
+
+Per-run summary of the 256 measured runs: old-new-64.json.gz.
