@@ -213,6 +213,12 @@
         return true;
       }
       if (tg.kind === 'direct') return null;
+      // A stranger's marked ground stays where it was marked, whoever it was
+      // meant for (minds.js); a name read aloud is only that person's.
+      if (tg.seen && /^ap(Net|Warrant|Heavy)$/.test(tg.kind || '')) {
+        if (tg.only && tg.only !== 'p') return true;
+        return !(tg.cells || []).some(c => c.cx === x && c.cy === y);
+      }
       const aimed = tg.aimKey || 'p';
       if (aimed !== 'p' && tg.kind !== 'squares' && tg.kind !== 'line') return null;
       // The mirror stag loses you when it cannot see you at the charge.
@@ -738,10 +744,12 @@
           here: k ? clearSquare(m, tg, p.mx, p.my, []) : null,
         };
       }
+      let shown = null;
+      try { shown = G.apShown ? G.apShown(m) : null; } catch (e) { warn('scene shown', e); }
       let seesYou = true;
       try { seesYou = G.canSee(m.mx, m.my, p.mx, p.my); } catch (e) { warn('scene sight', e); }
       return {
-        key: m.key, id: (m.mdef || {}).id || m.monsterId, name: nameOf(m), size: (G.fighterSize && G.fighterSize(m)) || 1,
+        shown, key: m.key, id: (m.mdef || {}).id || m.monsterId, name: nameOf(m), size: (G.fighterSize && G.fighterSize(m)) || 1,
         dist: G.fighterDistTo(m, p.mx, p.my), dx: m.mx - p.mx, dy: m.my - p.my,
         // Its health: the bar once you have survived what it does (known),
         // before that only how it looks (coordinator's call from canon,

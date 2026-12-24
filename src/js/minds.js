@@ -16,7 +16,11 @@
 //   - apChooseTarget(m) -> the fighter this persona goes for
 //   - apKitTurn(m, t) -> {consumed, t} : the persona uses its kit this turn (free steps, then at most one scored move)
 //   - apStrikeMod(m, t, base) -> {base, skip, line}: kit passives and persona restraint on the melee strike
-//   - apAfterStrike(m, t, landed) -> persona beats after a strike (savoring)
+//   - apAfterStrike(m, t, landed) -> what the blow leaves (slow, bleed) and persona beats after a strike (savoring)
+//   - apHasGear(m, id), apGearLands(m), apGearShows(m, t), apGearNotes(m) -> what the strangers' gear does, shown one turn and landing the next (encounters.js tbAlienTurn)
+//   - apHoldFeet(o, why), tbStepsOf(v) -> feet held a turn, hands free; the steps a friend really has (held, slowed)
+//   - apStrideOf(m, t), apThrowBack(m, o), apMayClose(m, x, y), apStampMarks, apStampLands, apUnfile() -> the read stride, the scream's throw, the closed square and its guards
+//   - apBeamKept(m, t) -> '' or the line that shows they are holding the beam back; apShown(m) -> what they visibly prepare (fight screen)
 //   - vaCharacter(v) -> {bold, proud, giving, from}: who a foreign village is (its people's temperaments, else a stable hash)
 //   - vaFamineChoice(v, linked) -> 'beg' | 'raid' | 'endure': a hungry village's scored choice (villageAgency.js _vaFamineAct)
 //   - contenderPresses(id, score) -> boolean: a would-be leader presses their claim today (villager-agency.js agencyLeadershipTick)
@@ -680,7 +684,8 @@
           const x = o.mx + dx, y = o.my + dy;
           if (x >= 0 && y >= 0 && x <= gmax && y <= gmax) cells.push({ cx: x, cy: y });
         }
-        m.telegraph = { kind: 'apNet', cells, aim: { x: o.mx, y: o.my }, aimKey: o.key, attackName: 'the humming ground', turnsLeft: 1, seen: true };
+        m.telegraph = { kind: 'apNet', cells, aim: { x: o.mx, y: o.my }, aimKey: o.key, attackName: 'the humming ground', turnsLeft: 1, seen: true,
+          tell: o.kind === 'player' ? 'The ground around you is humming. Be off it, or it takes your feet.' : `The ground around ${o.name} is humming.` };
         this.say(`⚠ ${o.kind === 'player' ? 'You step' : o.name + ' steps'} away, and the shawl on ${nm}'s shoulders begins to hum. The marked ground around ${o.kind === 'player' ? 'you' : 'them'} hums back. (Be off it before their next turn, or it takes your feet.)`);
         this.warnCells(cells, 1);
         return true;
@@ -693,7 +698,8 @@
             if ((x !== m.mx || y !== m.my) && Math.max(Math.abs(x - m.mx), Math.abs(y - m.my)) <= reach) cells.push({ cx: x, cy: y });
           }
           // Only the one who is named has anything to run from (tbDangerCells).
-          m.telegraph = { kind: 'apWarrant', cells, aim: { x: t.mx, y: t.my }, aimKey: t.key, only: t.key, reach, attackName: "the reading's reach", turnsLeft: 1, seen: true };
+          m.telegraph = { kind: 'apWarrant', cells, aim: { x: t.mx, y: t.my }, aimKey: t.key, only: t.key, reach, attackName: "the reading's reach", turnsLeft: 1, seen: true,
+            tell: `They are reading ${t.kind === 'player' ? 'your name' : t.name + "'s name"} aloud. Be more than ${reach} squares off when it ends.` };
           this.say(`⚠ ${nm} unrolls a paper and begins to read ${t.kind === 'player' ? 'your name' : t.name + "'s name"} off it, aloud. (Be more than ${reach} squares away when the reading ends.)`);
           this.warnCells(cells, 1);
           return true;
@@ -809,6 +815,14 @@
       const p = this.tbFighter('p');
       this.say(`DENIED. The ground ${p && p.alive ? this.apSquareBy(p, s) : 'there'} is closed: air you cannot walk into. (It holds while whoever stamped it stands here.)`);
       return true;
+    },
+    // What a stranger is visibly about to do, for the fight screen's one line
+    // (fightChoices.js scene): their mark's own words, or the stamp held up.
+    apShown(m) {
+      if (!m || m.kind !== 'hostile') return null;
+      if (m.telegraph) return m.telegraph.tell || null;
+      const p = this.tbFighter('p');
+      return m._apStamp && p && p.alive ? `They hold a stamp over the square ${this.apSquareBy(p, m._apStamp)}. It closes next.` : null;
     },
     // Where a square is, in words, from someone's feet.
     apSquareBy(o, s) {

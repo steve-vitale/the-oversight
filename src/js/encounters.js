@@ -3085,8 +3085,14 @@
       }
       var heavy = Math.round((m.heavyDmg || 18) * (m._enraged ? 1.5 : 1));
       m.telegraph = { kind: 'apHeavy', cells: cells, dmg: heavy, aim: { x: hx, y: hy }, attackName: amp ? 'the scream' : 'heavy strike', turnsLeft: 1 };
+      if (amp || at) { // what is different about it can be seen
+        m.telegraph.seen = true; m.telegraph.aimKey = t.key;
+        var whose = t.kind === 'player' ? 'you' : t.name;
+        m.telegraph.tell = amp ? 'One long breath in. The scream goes where ' + (t.kind === 'player' ? 'you stand' : t.name + ' stands') + ', and throws whoever it finds.'
+          : 'Feet planted, aimed one step ahead of ' + whose + '. Back the way you came is clear of it.';
+      }
       if (amp) this.say('⚠ ' + mName + ' draws a breath that goes on too long. The marked ground is where the SCREAM goes, and it throws whoever it finds. MOVE.');
-      else if (at) this.say('⚠ ' + mName + ' has been counting ' + (t.kind === 'player' ? 'your' : t.name + "'s") + ' steps, and plants their feet. HEAVY STRIKE, marked where the next step goes. Go back the way you came.');
+      else if (at) this.say('⚠ ' + mName + ' has been counting ' + (t.kind === 'player' ? 'your' : t.name + "'s") + ' steps, and plants their feet. HEAVY STRIKE, marked where the next step goes. Back the way you came is clear of it.');
       else this.say('⚠ ' + mName + ' plants their feet — HEAVY STRIKE winding up. The marked ground is about to erupt. MOVE.');
       try {
         this.warnCells(cells, 1);

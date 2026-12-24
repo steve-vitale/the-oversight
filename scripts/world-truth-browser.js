@@ -357,6 +357,47 @@ const SCENES = {
     H.check('and not who', !/vex|marlowe|alien/i.test(said));
     await H.shot('dawn'); await H.fits('dawn');
   },
+
+  // Prepared: a stranger's fight on open ground, one per piece of gear. The
+  // turns, the marks and the ways out are the game's own.
+  async gear(H) {
+    for (const [pid, name, tell, way] of [
+      ['vex_marlowe', 'net', /ground around you is humming/i, /Out of/],
+      ['kess', 'warrant', /reading your name aloud/i, /Out of/],
+      ['quill', 'stamp', /hold a stamp over the square/i, null],
+      ['howl', 'scream', /The scream goes where you stand/i, /Out of/],
+      ['dr_fenwick', 'stride', /one step ahead of you/i, /Out of/],
+    ]) {
+      await H.newRun(() => {
+        const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+        let at = null;
+        for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!at && Math.abs(x - h.x) + Math.abs(y - h.y) === 3 && G.isWildTile(x, y)) at = { x, y };
+        G.map.px = at.x; G.map.py = at.y; G.map.tiles[at.y][at.x].revealed = true;
+        G.state.journey = null; s.animal = null; G.state.worldMonsters = []; G.state.systemArrived = true; s.day = 40; s.knackChosen = true;
+        s.kcal = 2200; s.activeQuest = null; s.mx = 4; s.my = 4;
+      });
+      await H.sheets();
+      await H.page.evaluate((id) => {
+        const G = Scattering.Game, s = G.state.scholar;
+        G.genDetail = () => Array.from({ length: 9 }, () => Array(9).fill('grass'));
+        G.tbfight = null; G.state.alienEncounter = null; G.state.tbfight = null;
+        G.apStartEncounter(id, { at: { mx: 3, my: 4 }, met: true });
+        const f = G.tbfight, m = f.fighters.find(o => o.alienPid === id), p = G.tbFighter('p');
+        f.fighters = f.fighters.filter(o => o === m || o === p); f.order = ['p', m.key]; f.turnIdx = 0;
+        m.abilities = []; m.telegraph = null; m._apStamp = null; m._apServed = null; f.terraform = {}; p.stunned = 0;
+        Object.assign(p, { mx: 4, my: 4 }); Object.assign(m, { mx: 3, my: 4, apSpent: 0, apTurns: id === 'howl' || id === 'dr_fenwick' ? 2 : 0 });
+        p.hp = s.health = 100; m._apNear = { p: true }; m._apSaw = { p: { x: 3, y: 4 } };
+        if (id === 'vex_marlowe') { p.mx = s.mx = 7; }
+        G.tbAlienTurn(m); G.tbBeginTurn();
+      }, pid);
+      await H.page.evaluate(() => Scattering.ui.rerender());
+      const said = (await H.text('[data-pl="tell"]')) || '';
+      H.check(name + ': the fight screen says what is coming', tell.test(said), said);
+      if (way) H.check(name + ': and offers the way out of it', way.test((await H.text('.pl-fc-list')) || ''), (await H.text('.pl-fc-list')) || '');
+      H.check(name + ': no name you have not earned', !/vex|marlowe|kess|quill|howl|fenwick|alien/i.test((await H.text('.pl')) || ''));
+      await H.shot(name); await H.fits(name);
+    }
+  },
 };
 
 (async () => {

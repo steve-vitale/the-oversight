@@ -22922,6 +22922,175 @@
      "cmd": "scripts/godpath/test-near-miss.js"
     }
    ]
+  },
+  {
+   "id": "gear-read-by-nothing",
+   "area": "combat",
+   "why": "The strangers' gear is read by nothing again; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "return i === id || i === id + '_plus'; }));",
+   "replace": "return false; }));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-hold-not-friends",
+   "area": "combat",
+   "why": "A hold takes your steps and not your friend's; scripts/godpath/test-stranger-gear.js must see the friend walk.",
+   "file": "src/js/minds.js",
+   "find": "if (!v || (v.heldFeet || 0) > 0) return 0;",
+   "replace": "if (!v) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-slow-not-friends",
+   "area": "combat",
+   "why": "A slowed friend walks as far as ever; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/game.js",
+   "find": "v.speed = this.tbStepsOf ? this.tbStepsOf(v) : own;",
+   "replace": "v.speed = (v.heldFeet || 0) > 0 ? 0 : own;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-net-unseen",
+   "area": "combat",
+   "why": "The net takes your feet the moment you step away, with nothing shown first; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "m.telegraph = { kind: 'apNet', cells,",
+   "replace": "this.apHoldFeet(o, ''); m.telegraph = { kind: 'apNet', cells,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-hold-and-aim",
+   "area": "combat",
+   "why": "Whoever is held is aimed at in the same breath, with no step to answer it; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "if (m._apHeld && m._apHeld[t.key]) gear = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-stamp-on-somebody",
+   "area": "combat",
+   "why": "The stamp closes a square somebody is standing on; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "      if (f.fighters.some(o => o.alive && !o.fled && this.fighterTiles(o).some(([a, b]) => a === x && b === y))) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-stamp-last-step",
+   "area": "combat",
+   "why": "The stamp takes somebody's last open step; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "if (now.steps > 0 && then.steps < 1) return false;\n        if ((now.edge && !then.edge) || (now.filer && !then.filer)) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-stamp-shuts-in",
+   "area": "combat",
+   "why": "The stamp closes the gap that joins someone to the rest of the ground; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "if ((now.edge && !then.edge) || (now.filer && !then.filer)) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-throw-unseen-mark",
+   "area": "combat",
+   "why": "The scream throws you onto a mark you could not read; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "      if (hidden) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-throw-through-walls",
+   "area": "combat",
+   "why": "The scream throws you through a wall or a person; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "if ((x === o.mx && y === o.my) || !this.tbCanOccupy(o, x, y)) return false;",
+   "replace": "if (x === o.mx && y === o.my) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "gear-stride-unread",
+   "area": "combat",
+   "why": "The scanner's heavy strike is marked where you stand; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "var hx = at ? at.x : t.mx, hy = at ? at.y : t.my;",
+   "replace": "var hx = t.mx, hy = t.my;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-never-kept",
+   "area": "combat",
+   "why": "Vex, Sable and Rax fire whenever they have a line again; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "var kept = this.apBeamKept ? this.apBeamKept(fighter, t) : '';",
+   "replace": "var kept = '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
+  },
+  {
+   "id": "tick-kills-unasked",
+   "area": "combat",
+   "why": "A bleed kills one of yours without asking what refuses it; scripts/godpath/test-stranger-gear.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "if (target.hp <= 0 && target.alive && !(ours && self.tbWouldFall && self.tbWouldFall(target))) {",
+   "replace": "if (target.hp <= 0 && target.alive) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-stranger-gear.js"
+    }
+   ]
   }
  ]
 }

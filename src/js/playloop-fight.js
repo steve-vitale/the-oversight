@@ -50,6 +50,8 @@
   // The tell, in words: what it is doing, as much as you have earned.
   function tellLine(f, many) {
     const t = f.tell;
+    // A stranger's gear says for itself what it is about to do (minds.js apShown).
+    if (f.shown && !f.stunned) return f.shown;
     // One foe is "it" (its name is on the chip above); several are named.
     // A stranger is a person: what shows is how they carry themselves.
     if (f.bearing && !f.stunned && !t) return f.seesYou ? `${many ? cap(f.name) + ' watches' : 'They watch'} you, ${f.bearing}.` : `${many ? cap(f.name) + ' has' : 'They have'} lost sight of you.`;
