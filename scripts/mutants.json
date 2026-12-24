@@ -23694,8 +23694,8 @@
    "area": "brain",
    "why": "A sign was judged on its own account alone, not with every fresh account of that kind.",
    "file": "src/js/win-plan.js",
-   "find": "var seen = meetSignAccount(signs, sg.mid, meetDay(self));",
-   "replace": "var seen = meetSignAccount([sg], sg.mid, meetDay(self));",
+   "find": "var seen = meetSignAccount(signs, sg.mid, meetDay(self), members);",
+   "replace": "var seen = meetSignAccount([sg], sg.mid, meetDay(self), members);",
    "checks": [
     {
      "cmd": "scripts/test-signjudge.js"
