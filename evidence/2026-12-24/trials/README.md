@@ -138,3 +138,20 @@ These have a play-loop control:
   words.
 - test-day-words now sweeps "day part" too: 16 pass. Two mutants, both
   killed.
+
+## Seed block registered for the trials 64 (w11, 2026-12-24)
+
+- **712401-712464** (64 seeds): the trials confirmation, play loop first,
+  A = 20f107b990 (before) against D = 2ddc5958cc (the morning card and the
+  full beat pump). Capable may follow on the same seeds. Approved by the
+  lead. Not pooled with the 16 screening seeds 88117-88132.
+- The lead suggested 88301-88364, but it was partly used: 88301-88307 in
+  the October endgame rounds (evidence/2026-10-27/journey-endgame-r57 and
+  r58), and other numbers in that range turn up in scripts from the same
+  month. The 891xx-893xx blocks were taken too. 712401-712464 appears
+  nowhere in HEAD's evidence, docs, scripts or src (git grep).
+- The bot takes the first, most flattering trial every time
+  (capable.contest scores a choice by its do{} kcal, dmg and prize, and a
+  trial's do is {trial: id}). It reads neither food nor time, so this panel
+  measures a careless player. A careful player has the card's
+  "Turn it down".
