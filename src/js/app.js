@@ -13668,7 +13668,7 @@
         : (trust < 30 ? 'Guarded.' : trust < 60 ? 'Warming up.' : 'Trusts you.');
       const hb = health >= 70 ? '\uD83D\uDFE2' : health >= 40 ? '\uD83D\uDFE1' : '\uD83D\uDD34';
       infoHtml = `<p class="small">${esc(vp.formerOccupation || '')}${vp.homeRegion ? ' · ' + esc(vp.homeRegion) : ''}</p>
-        <p class="small">${hb} Health ${health}/${Game.villagerMaxHealth ? Game.villagerMaxHealth(villagerId) : 100} · ${tone}</p>
+        <p class="small">${hb} Health ${health}/${Math.max(100, health)} · ${tone}</p>
         <p class="small" style="opacity:.8">🗣 ${esc(Game.langLabel(Game.npcLangs(villagerId)))}</p>
         ${(() => { const w = Game.goalWant(villagerId); return w ? `<p class="small" style="opacity:.8">🎯 Wants ${esc(w)}.</p>` : ''; })()}
         <p class="small" style="opacity:.8">👁 Sees you as: ${esc(Game.repWords(villagerId))}.</p>

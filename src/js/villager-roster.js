@@ -101,7 +101,7 @@
         name: p.name || (this.displayName ? this.displayName(vid) : 'someone'),
         occupation: p.formerOccupation || '',
         age: p.age || null,
-        health, healthMax: this.villagerMaxHealth ? this.villagerMaxHealth(vid) : 100,
+        health,
         classLine: cl,
         abilities: ((v.npcAbilities || {})[vid] || []).map(id => abilityName(this, id)),
         skills: ((v.npcSkills || {})[vid] || []).map(sid => skillName(this, sid)),
@@ -155,7 +155,7 @@
         const gear = e.gear.length ? esc(e.gear.map(x => x.name).join(', ')) : '<span style="opacity:.8">nothing worn</span>';
         return `<div class="card roster-row" data-roster-id="${esc(e.id)}" style="margin:6px 0;padding:8px 10px">
           <p class="small"><b>${esc(e.name)}</b>${e.age ? ', ' + e.age : ''} — ${esc(e.occupation || 'survivor')}${e.away ? ' · <i>away</i>' : ''}</p>
-          <p class="small">${hb} ${e.health}/${e.healthMax || 100}${e.classLine ? ' · ◈ ' + esc(e.classLine) : ''}</p>
+          <p class="small">${hb} ${e.health}/${Math.max(100, e.health)}${e.classLine ? ' · ◈ ' + esc(e.classLine) : ''}</p>
           <p class="small">✦ ${ab}${e.sheets ? ` <span style="opacity:.75">(+${e.sheets} level-up pending)</span>` : ''}</p>
           ${e.skills.length ? `<p class="small" style="opacity:.8">Skills: ${esc(e.skills.join(', '))}</p>` : ''}
           <p class="small" style="opacity:.8">${tr || 'No track levels yet'}</p>

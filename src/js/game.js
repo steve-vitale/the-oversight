@@ -18876,7 +18876,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // see it, like every other return line here.
             if (hurtReturn && this.map.px === hx && this.map.py === hy) {
               const hpNow = (v.health || {})[rid];
-              this.say(`🧭 ${first} returns from the wilds hurt (health ${hpNow}/${this.villagerMaxHealth(rid)}) — the trip cut short.`);
+              this.say(`🧭 ${first} returns from the wilds hurt (health ${hpNow}/100) — the trip cut short.`);
             }
             // A GUARD WHO GATHERED (work food, 2026-12-17): who walked out with a
             // forager to watch their back gathered alongside them, and comes
@@ -33799,13 +33799,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         let reason = '';
         try { reason = this.awayReasonSentence ? (this.awayReasonSentence(vid) || '') : ''; } catch (e) { reason = ''; }
         const rs = reason ? (' ' + reason) : '';
-        if (take <= 0) this.say(`${first} is away from the haven, hurt (health ${hp}/${this.villagerMaxHealth(vid)}), and their pack is empty — nothing to eat out here.${rs}`);
-        else if (take < want) this.say(`${first} eats away from the haven on a short pack meal — ${Math.round(take)} kcal from the pack, ${Math.round(want)} wanted — while hurt (health ${hp}/${this.villagerMaxHealth(vid)}). The haven's shelves can't reach them out here.${rs}`);
+        if (take <= 0) this.say(`${first} is away from the haven, hurt (health ${hp}/100), and their pack is empty — nothing to eat out here.${rs}`);
+        else if (take < want) this.say(`${first} eats away from the haven on a short pack meal — ${Math.round(take)} kcal from the pack, ${Math.round(want)} wanted — while hurt (health ${hp}/100). The haven's shelves can't reach them out here.${rs}`);
         // (sim-hurttraveler-b: the old "far from the haven's shelves"
         // tail is dropped — it was false on sampled cases already
         // standing on the haven node but still ledger-away, and the
         // reason sentence now carries the line's meaning instead.)
-        else this.say(`${first} eats away from the haven — ${Math.round(take)} kcal from the pack — while hurt (health ${hp}/${this.villagerMaxHealth(vid)}).${rs}`);
+        else this.say(`${first} eats away from the haven — ${Math.round(take)} kcal from the pack — while hurt (health ${hp}/100).${rs}`);
       } catch (e) {}
     },
 

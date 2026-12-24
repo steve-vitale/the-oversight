@@ -149,7 +149,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   turn(DARK, 'system_dark__titan'); T.ok('a titan\'s is thirty more', G.villagerMaxHealth(id) === 130 && G.villagerMaxHealth(other) === 100, String(G.villagerMaxHealth(id)));
   v.health[id] = 100; const body = G.tbHumanFighter(id, 'villager', { mx: 1, my: 1 }); T.ok('healed up to it, not handed it', body.hp === 100 && body.maxHp === 130, body.hp + '/' + body.maxHp);
   v.health[id] = 130; { const b = G.tbHumanFighter(id, 'villager', { mx: 1, my: 1 }); T.ok('whole, they bring all of it to a fight', b.hp === 130 && b.maxHp === 130); }
-  T.ok('and the screens count out of it', G.rosterEntryOf(id).healthMax === 130 && G.partyMemberStatus(id).maxHp === 130 && G.partyMemberStatus(other).maxHp === 100);
+  { const shown = h => { v.health[id] = h; const m = G.partyMemberStatus(id); return m.hp + '/' + m.maxHp + ' ' + m.cond; };
+    const sound = shown(100), whole = shown(130), hurt = shown(45); T.ok('sound at a hundred reads whole, whole reads bigger, hurt reads hurt', sound === '100/100 ok' && whole === '130/130 ok' && hurt === '45/100 hurt', [sound, whole, hurt].join(', ')); }
   { const day = h => { v.health[id] = h; return G.villagerExpectedDaily(G.vpOf(id), id, v); }; T.ok('and do no more than a day\'s work with it', day(130) === day(100) && day(50) < day(100)); }
   { v.health[id] = 60; v.health[other] = 100; const ch = G.campHealerId, mh = G.magicHeal; G.campHealerId = g => g === 'here' ? other : null; G.magicHeal = () => 90; s.healerRoundsDay = null; const at = G.campPeopleIds; G.campPeopleIds = () => [id, other]; G.healerRounds(); const got = v.health[id];
     v.npcGifts = {}; v.health[id] = 60; s.healerRoundsDay = null; G.healerRounds(); T.ok('a healer can fill it, and nobody else past a hundred', got === 130 && v.health[id] === 100, got + ' ' + v.health[id]); G.campHealerId = ch; G.magicHeal = mh; G.campPeopleIds = at; }
