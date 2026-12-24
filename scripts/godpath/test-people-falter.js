@@ -58,6 +58,15 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   const mdef = JSON.parse(JSON.stringify(G.data.monsters.find(m => m.name === 'Dustboar'))); const m = { key: 'm_0', kind: 'monster', name: 'The beast', mdef, hp: 200, maxHp: 200, speed: 3, mx: 7, my: 7, alive: true, fled: false, stunned: 1 }; G.tbfight.fighters.push(m); G.tbMonsterTurn(m);
   const x = Object.assign(G.apBuildFighter('howl', 0, 0), { stunned: 1, mx: 0, my: 0 }); G.tbfight.fighters.push(x); G.tbAlienTurn(x);
   T.ok('theirs, yours, a beast\'s and a stranger\'s', [h, w, m, x].every(o => read.includes(o.key + ':stunned') && !o.stunned), read.join(' '));
-  G.seSpend = real; G.tbDamage = hit; G.tbAfterPlayerAction = after; G.tbfight = null;
+  G.seSpend = real;
+
+  T.section('on the phone');
+  // The paced turns the phone uses took an attacker for a beast and threw.
+  h = fight(); s.health = p.hp = 100; const errs = [], warn = console.warn; console.warn = (...w) => { errs.push(w.map(String).join(' ')); };
+  let took = 0; const ht = G.tbHostileTurn; G.tbHostileTurn = function (q) { if (q === h) took++; return ht.apply(this, arguments); };
+  G.tbAdvanceAsync(); for (let i = 0; i < 60 && !(took && G.tbIsPlayerTurn()); i++) await new Promise(r => setTimeout(r, 100));
+  console.warn = warn; G.tbHostileTurn = ht;
+  T.ok('somebody who attacks you takes their own turn', took === 1 && !errs.some(e => /turn failed/.test(e)), took + ' ' + errs.join(' | ').slice(0, 200));
+  G.tbDamage = hit; G.tbAfterPlayerAction = after; G.tbfight = null;
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

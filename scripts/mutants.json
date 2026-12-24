@@ -23273,6 +23273,19 @@
      "cmd": "scripts/godpath/test-people-falter.js"
     }
    ]
+  },
+  {
+   "id": "attackers-stand-still-on-the-phone",
+   "area": "combat",
+   "why": "The phone's paced turns give a person who attacks you a beast's turn, which throws; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
   }
  ]
 }
