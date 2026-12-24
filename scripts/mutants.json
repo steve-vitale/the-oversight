@@ -23926,7 +23926,7 @@
   {
    "id": "instruments-bot-fishers-by-belief",
    "area": "instruments",
-   "why": "The capable bot asks for food work by the figures on the card, and sends fishers home when their own day brings more.",
+   "why": "With COMPETENT_ASK_READ=1 the capable bot asks for food work by the figures on the card, and sends fishers home when their own day brings more.",
    "file": "scripts/policies/competent.js",
    "find": "if (g != null && g < 0) { Game.assignTask(id, 'rest', { via: 'in-person' });",
    "replace": "if (false) { Game.assignTask(id, 'rest', { via: 'in-person' });",

@@ -4594,8 +4594,9 @@ function staffDeadfallDuty(Game, ctx) {
 // to themselves (foodStore.js askFoodRead, ownDayRead: the card's own
 // figures, nothing else), and sent back to their own day when it no longer
 // does. Work nobody has done yet is tried by one person at a time. With no
-// figure for a person's own day yet, one tries. COMPETENT_ASK_READ=0 is the
-// old fixed belief that the hands belong on the creek.
+// figure for a person's own day yet, one tries. OFF unless
+// COMPETENT_ASK_READ=1 (the lead 2026-12-24): it showed no gain, and it would
+// change the bot every measurement uses. Off, the hands go to the creek.
 const FOOD_ASKS = ['fish', 'forage', 'hunt'];
 function foodAskGain(Game, vid, task) {
   const own = Game.ownDayRead(vid), r = Game.askFoodRead(vid, task);
@@ -4652,7 +4653,7 @@ function counterPlay(Game, ctx, opts) {
       const fishers = Object.values(v.assignments || {}).filter(a => a && a.task === 'fish').length;
       const day = (Game.state.scholar || {}).day || 0;
       const wantFishers = pantryKcal < 15000 ? 3 : (pantryKcal < 30000 || day <= 5) ? 2 : 1;
-      const byRead = process.env.COMPETENT_ASK_READ !== '0' && !(opts && opts.fixedCrew) && !!Game.askFoodRead;
+      const byRead = process.env.COMPETENT_ASK_READ === '1' && !(opts && opts.fixedCrew) && !!Game.askFoodRead;
       if (byRead) staffFoodByRead(Game, wantFishers, ctx);
       for (let i = fishers; !byRead && i < wantFishers; i++) {
         if (assignAnother(Game, 'fish', ['fisherman', 'fishing guide', 'sailor', 'hunter', 'cook'], ctx))

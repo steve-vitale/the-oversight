@@ -1,8 +1,9 @@
 'use strict';
 // Before you ask someone for food work, the card says what such a day has been
 // bringing home, beside what a day left to themselves brings (the lead
-// 2026-12-24). Work nobody has done says so and gives no figure. The capable
-// bot chooses from those figures, not from a belief that the creek is best.
+// 2026-12-24). Work nobody has done says so and gives no figure. With
+// COMPETENT_ASK_READ=1 the capable bot chooses from those figures; without it
+// the bot is the one every measurement uses, unchanged.
 // Prepared scene (labelled): a new run, day 10, everyone well and trusting,
 // one water with fish beside Haven; days are worked and closed by the game's
 // own duty and evening meal.
@@ -50,7 +51,7 @@ const C = require('./policies/competent');
   reset(); set(A, 'fish'); eve(A);
   T.ok('a day that brought nothing counts, and says so', /^Next to nothing$|\. Next to nothing$/.test(card(A, 'fish').sub), JSON.stringify(card(A, 'fish')));
 
-  T.section('the bot reads the card');
+  T.section('the bot that reads the card (its own arm)');
   const crew = (fish, ownK, env) => {
     reset(); const vg = G.state.village; vg.foodDays = { _haven: { fish, own: ownK } };
     set(A, 'fish'); G.dayPart = 0; vg.px = vg.px != null ? vg.px : 4;
@@ -59,9 +60,9 @@ const C = require('./policies/competent');
     try { C.counterPlay(G, {}, { noGarden: true }); } finally { G.playerAtHaven = was; if (e == null) delete process.env.COMPETENT_ASK_READ; else process.env.COMPETENT_ASK_READ = e; }
     return Object.values(G.state.village.assignments).filter(a => a.task === 'fish').length;
   };
-  const poor = crew(1000, 3000), good = crew(4000, 3000), fixed = crew(1000, 3000, '0');
+  const poor = crew(1000, 3000, '1'), good = crew(4000, 3000, '1'), fixed = crew(1000, 3000);
   T.ok('fishing that brings less than their own day: nobody is kept on it or asked', poor === 0, String(poor));
   T.ok('fishing that brings more: a crew is asked, the size the short pantry calls for', good === 3, String(good));
-  T.ok('failing control: the old fixed crew asks for fishers either way', fixed === 3, String(fixed));
+  T.ok('off by default: the fixed crew asks for fishers either way', fixed === 3, String(fixed));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
