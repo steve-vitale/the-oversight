@@ -9,6 +9,7 @@
 //   --after <dir> --seeds <csv> [--out <json>] | --selftest
 'use strict';
 const fs = require('fs');
+const MG = require('./lib/maybe-gz'); // per-seed evidence may be gzipped in place
 const path = require('path');
 const REPO = path.join(__dirname, '..');
 const LOST = ['village-lost', 'lost', 'over-lost'];
@@ -27,8 +28,8 @@ function median(xs) {
 function loadLeg(dir, seeds) {
   return seeds.map(seed => {
     const fp = path.join(REPO, dir, 'medadminconfirm-b-s' + seed + '-field.json');
-    if (!fs.existsSync(fp)) throw new Error('missing ' + fp);
-    return JSON.parse(fs.readFileSync(fp, 'utf8'));
+    if (!MG.exists(fp)) throw new Error('missing ' + fp);
+    return JSON.parse(MG.readText(fp));
   });
 }
 function people(r) {

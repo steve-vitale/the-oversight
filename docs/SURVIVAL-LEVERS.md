@@ -2809,3 +2809,63 @@ the null alone moved the tip by 9 points. Takes within 2 of Haven fell from
 Lever decision: kept, because Steve asked for contested ground and it costs
 Haven no measurable famine. Two builds that failed (food taken twice, and
 food parity) are recorded in the evidence README.
+
+## Raw meat is smelled (2026-12-23, w15, blind study 1 item N)
+
+Read `evidence/2026-12-23/world-truth`. The game told players they smelled of
+meat at night and nothing read what they carried.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Raw meat on the move | party.js monsterComing | carried meat ignored | adds the meat's strength (1 some, 2 strong) to how well a meat-hunter on the next ground finds you |
+| Raw meat asleep outdoors | party.js nightScent, from game.js sleep | carried meat ignored | the nearest meat-hunter (one ground, two for a true nose on a strong smell) comes in and wakes you, once a night; sleep on and it takes the raw meat. A fire fed to last holds it off; preserved meat does not smell |
+
+Measured on 84001-84016 (non-goal), playloop and capable, 30 iterations:
+- fights (108 and 168), nights and outcomes are the same before and after; one
+  more monster was noticed on the way (13 to 14);
+- the bots slept out 101 times (all `capable`), 5 with raw meat, none near a
+  hunter, so the panel alone cannot price the night;
+- on 320 nights of the same runs, raw meat would have brought something on 9%
+  of the wild ground (a rabbit's worth) or 12% (a carcass), and on none of it
+  without meat.
+Lever decision: kept. It has a cause, it is said beforehand (the sleep
+preview), and each way out of it is ordinary play: smoke it, feed the fire,
+leave it, sleep at home.
+
+## Food shared is food that left Haven (2026-12-23, w15, blind study 1 item O)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| foodShared (the Table's food price, food stance, stage texts) | ledger.js shareFood, fedVillage | every 200 kcal or more put in Haven's own pantry, and any gift to a Havener, 1 a 1,000 kcal, no ceiling; village aid a flat 1 | only food that reaches another village or a non-Havener, 1 a 1,000 kcal, at most 5 a delivery |
+
+Measured on 84001-84016, playloop and capable, 30 iterations, against item N:
+foodShared at the end fell from 97 to 37 a run (`playloop`) and 53 to 43
+(`capable`); what is left is mostly plants taught, which counts as before. All
+32 runs survived in both. People at the end 11.4 to 12.8 and 11.2 to 11.1,
+fights 108 to 100 and 168 to 188: the runs part company early, so these are
+within what a changed run does by itself, not a measured effect.
+Lever decision: kept. The count now means what the texts and the Table say it
+means. It makes the food side of a seat harder for someone who only ever fed
+their own.
+
+## The hall hears of food without a number (2026-12-23, w15, blind study 1 item A)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| What a told place is worth to listeners | placeLore.js worth (tellTheFire, bestYours) | calories only, so nuts and unsorted food were heard as nothing and the ground was avoided | uncounted food is heard at the calorie level matching its handfuls (poor, fair, good, rich) |
+
+Measured on 84001-84016, playloop and capable, 30 iterations, against item O:
+People at the end 12.8 to 12.5 (`playloop`) and 11.1 to 10.8 (`capable`), all 32
+runs survived in both, fights 100 to 101 and 188 to 174, food hoarded 5.7 to
+0.1 a run in `playloop` (two seeds). Nothing here is clear of run-to-run noise
+at 16 seeds: no sign of harm, and no claim of a gain.
+Lever decision: kept; people now go where you say the food was.
+
+## Meat smells for everyone; work offsets hoarding (2026-12-23, w15, follow-up)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Raw meat on an expedition night | party.js villagerNightScent, from villager-agency.js expeditionLeg | ignored | the player's rule: the nearest meat-hunter within its nose comes in and they meet it; if it is still standing it takes the meat. Whoever has learned it, or whose hall knows, keeps a fire |
+| foodHoarded | game.js takeFromPantryBulk | takes less gives over 3,000 kcal a day for a week | takes less gives less work for Haven |
+
+Measured on 84001-84016 with the rest of the branch: see the evidence README.

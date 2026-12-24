@@ -10,6 +10,7 @@
 //   - havenWorkProductionFactor(vid) -> 0 for a villager whose day went to Haven's upkeep, else the tools factor
 //   - toolsFactor() -> 1 down to 1 - mend.slowMax as wear goes unmended
 //   - havenStoresDays() -> {water, wood} days at today's use
+//   - havenWaterRead() -> {litres, capL, days, rationed, digWhy, text}: the stores panel's water line
 //   - havenWoodlotOpen() -> true unless a muster holds and the monster is within the yard's reach (the woodlot is Haven's yard)
 //   - havenFuelLogs() -> logs' worth Haven can burn: the woodpile, the stash's logs, its branches three to a log
 //   - havenBurnLogs(n) -> {logs, pile, stash, branches}: burns the pile first, then the stash's logs, then its branches
@@ -316,6 +317,35 @@
       const burn = this.havenHearthBurn().logs + Math.ceil(((w.dirty || 0)) / 6 / 3);
       const wood = burn > 0 ? this.havenFuelLogs() / burn : null;
       return { water, wood };
+    },
+    // Haven's water as the stores panel says it (R, blind study 1,
+    // 2026-12-23: a full 40 L cistern for 12 people read "1d" for days, and
+    // the half rations and the waiting cistern were said only in the log):
+    // litres of the cistern's room, days to one decimal, whether the hall
+    // is on half rations (game.js endDay's 2 L a head rule), and why the
+    // cistern is not being dug deeper when it holds under targetDays.
+    havenWaterRead() {
+      const v = this.state.village || {};
+      const w = v.water || {};
+      const litres = Math.round(((w.clean || 0) + (w.dirty || 0)) * 10) / 10;
+      const capL = this.waterCapL ? this.waterCapL() : (v.waterCapL || 40);
+      const living = Math.max(1, this.npcIds ? this.npcIds().length : (v.roster || []).length);
+      const days = Math.floor(this.havenStoresDays().water * 10) / 10;
+      const rationed = !!v.waterRationed;
+      const cis = cfg().cistern || {};
+      let digWhy = '';
+      if (capL / (2 * living) < (cis.targetDays || 3)) {
+        let hungry = false;
+        try { hungry = !!(this.havenHungerLevel && this.havenHungerLevel() > 0); } catch (e) { console.warn('[havenWork] hunger', e); }
+        const extra = Math.max(0, living - this.havenUpkeepBase());
+        digWhy = hungry ? 'While Haven is hungry nobody digs the cistern deeper: food comes first. Water runs still go out.'
+          : extra <= 0 ? 'Haven is small enough that the cistern is not dug deeper yet.'
+          : 'The cistern is dug deeper on days someone has the hands for it.';
+      }
+      const lasts = days < 1 ? 'under a day' : `${days} ${days === 1 ? 'day' : 'days'}`;
+      const text = `Water: ${litres} of ${capL} L, ${lasts} at 2 L a head.` +
+        (rationed ? ' Half rations: the cistern will not cover a full cup each.' : '') + (digWhy ? ' ' + digWhy : '');
+      return { litres, capL, days, rationed, digWhy, text };
     },
     // Fit and at Haven today: those with no duty first, then those whose
     // road keeps Haven.

@@ -469,9 +469,28 @@
     } catch (e) { warn('swap', e); }
     if (p.acted) return out;
     // SIGNATURE counters (the monster's own answers).
-    for (const s of sigActions(R)) {
+    // The answer to a count that is running (feeding the finale's title card)
+    // comes first: the card shows one signature up front, the rest behind More.
+    const due = s => (/^tbFiSacrifice:/.test(s.key) ? 0 : 1);
+    for (const s of sigActions(R).slice().sort((a, b) => due(a) - due(b))) {
       if ((f._fcRefused || {})[s.key]) continue; // refused once this fight: not offered again
       out.push({ id: 'act:sig:' + s.key, group: 'act', label: s.label, promise: s.hint || 'Its answer.', sig: true });
+    }
+    // Feeding the title card is a choice of what ("WHAT you feed it is the
+    // choice", sigW5.js). With more than one thing to give, the choice
+    // carries its options and the screen opens them; taken without an
+    // option (a bot, an old caller) it feeds what it always did.
+    const feed = out.find(c => c.id === 'act:sig:tbFiSacrifice:item');
+    const can = feed && G.tbFiFeedChoices ? G.tbFiFeedChoices() : [];
+    if (can.length > 1 || (can[0] && can[0].slot)) {
+      const mem = out.filter(c => /^act:sig:tbFiSacrifice:memor/.test(c.id));
+      const ends = 'It would be satisfied with this.', chews = 'It will chew on this a while.';
+      feed.ask = { label: '\u{1F381} Feed it', promise: 'A trifle buys time. Something of yours ends it.', title: 'What do you give it?' };
+      // price: the cost alone; the screen puts what it would do over each group.
+      const opt = (id, matters, label, price) => ({ id, group: 'act', matters, label, price, promise: `${price} ${matters ? ends : chews}` });
+      feed.options = can.map(c => opt(feed.id + ':' + c.id, c.matters, c.name, c.slot ? 'In use. Gone for good.' : c.units > 1 ? `Costs 1 of your ${c.units}.` : 'Gone for good.'))
+        .concat(mem.map(c => { const all = /memories$/.test(c.id); return opt(c.id, all, all ? 'Every good meal you remember' : 'A memory', c.promise.replace(/ It (would|will) .*$/, '')); }))
+        .sort((a, b) => (b.matters ? 1 : 0) - (a.matters ? 1 : 0));
     }
     // FOOD-PRICED abilities (the combat bar's own list).
     try {
@@ -806,7 +825,8 @@
     const R = read();
     if (!R) return { ok: false, why: 'No fight.' };
     if (!G.tbIsPlayerTurn()) return { ok: false, why: 'Not your turn.' };
-    const c = choices().choices.find(x => x.id === id);
+    const all = choices().choices;
+    const c = all.find(x => x.id === id) || all.reduce((o, x) => o || (x.options || []).find(y => y.id === id), null);
     if (!c) return { ok: false, why: 'That choice is not open now.' };
     if (c.ok === false) return { ok: false, why: c.promise, choice: c };
     const { p } = R;
@@ -828,7 +848,8 @@
       }
       if (parts[1] === 'strike') return { ok: G.tbPlayerStrike(parts[2]) !== false, choice: c };
       if (parts[1] === 'sig') {
-        const s = sigActions(R).find(x => x.key === parts.slice(2).join(':'));
+        const FEED = 'act:sig:tbFiSacrifice:item:', given = id.indexOf(FEED) === 0 ? id.slice(FEED.length) : null;
+        const s = given != null ? { key: 'tbFiSacrifice:item', call: () => G.tbFiSacrifice('item', given) } : sigActions(R).find(x => x.key === parts.slice(2).join(':'));
         if (!s) return { ok: false, why: 'Gone.' };
         // The engine's signature verb can refuse without spending anything
         // ("Nothing poisonous to offer."): the grid's button stays lit. Here a
@@ -875,6 +896,11 @@
   }
   function inPlace() {
     const R = read();
+    // A titan or a piece of its march is no raid on Haven, however near it
+    // stands. The Network's heart holds Haven's own sector, so its place is
+    // always one step from the fire: read as "at Haven", the last boss was
+    // always sent to the classic grid.
+    if (R && R.foes.some(m => familyOf(m) === 6)) return R.foes.every(m => m.kind === 'hostile' || FAMILIES.includes(familyOf(m)));
     if (!R || !R.foes.length) return false;
     // A contest's arena is the System's own ground, wherever it took you
     // from (nearly always Haven): played here like any other fight (C2).

@@ -80,7 +80,9 @@ function cardPress(o, st) {
     ok('card: FB_HAVEN_ANYWHERE=1 runs the slow race at Haven', race(true, [90, 80, 70], '1') === 'escape:haul');
   }
 
-  const Game = await K.load({ seed: 61901 });
+  // Re-seeded 2026-12-23 (a cast without repeats gives people other stories): on 61901 a real blow of 6
+  // now lands inside the "logged blow" turn and is rightly read. The assertions are unchanged.
+  const Game = await K.load({ seed: 61902 });
   await K.H.quietLog(async () => {
     // ---- T (grid): out of a shown line ----
     const grid = (env) => withEnv('CAP_NODODGE', env, () => {

@@ -10,6 +10,7 @@
 //   - overtimeThirdTitan() -> the uncast apocalypse id once tier >= thirdTitanTier (titans.js reads it)
 //   - overtimeRaidKnobs() -> {cooldown, skip, gorge} or null at tier 0 (havenGrowth.js reads it)
 //   - overtimeScaleFight(mid) -> applies the RERUN modifiers to a just-started fight
+//   - networkKeyLine() -> what still keeps the show on the air, in the System's words (which climaxes fell, stand or have not aired; what is left once none stand), or null when it is not the road
 //   - networkKeyReady() -> the key's gate (tier >= the_network.keyTier AND herald, nielsen, finale slain)
 // rules:
 //   - no_spoilers: nothing ticks, shows or speaks before the Table exists for the player (tableAnnounced + winDayFloorOk) (code: overtimeActive)
@@ -114,6 +115,8 @@
             ? ` The wait stretches — the village's standing buys time: ${interval} days between tiers, not ${num('daysPerTier', 7)}.`
             : '';
           this.say(`◈ OVERTIME ×${want} — wave 4–5 monsters return as RERUNS (+${Math.round(num('hpPerTier', 0.25) * want * 100)}% HP, +${Math.round(num('dmgPerTier', 0.12) * want * 100)}% damage${Math.floor(want / num('packEveryTiers', 2)) ? `, +${Math.floor(want / num('packEveryTiers', 2))} to every pack` : ''}). Raids come sooner. The table docks your standing −${st.penalty}. Take your seat from Haven to stop the clock.${stretch}`);
+          const keyLine = this.networkKeyLine();
+          if (keyLine) this.sysSay(keyLine);
           try { this.tele('overtime_tier', { tier: want }); } catch (e) { console.warn('overtime tele', e); }
           try { if (this.recordMoment) this.recordMoment(`Overtime ×${want}: the table waited, and the season kept going.`); } catch (e) { console.warn('overtime moment', e); }
         }
@@ -143,6 +146,32 @@
         skip: Math.max(0, num('raidSkipBase', 0.82) - num('raidSkipPerTier', 0.06) * t),
         gorge: 1 + num('gorgePerTier', 0.25) * t,
       };
+    },
+    // networkKeyLine(): the road to THE NETWORK, said by the show itself.
+    // Nothing in play ever said that three climaxes had to fall, so the last
+    // boss could only be met by accident (w14 2026-12-23). A climax you have
+    // not heard named stays unnamed ("If you don't know, it doesn't show").
+    networkKeyLine() {
+      try {
+        const pg = this.progState();
+        if (pg.networkSummoned || pg.networkFallen || pg.networkLost || pg.tableDone) return null;
+        const st = this.state.titans || {}, slain = st.slain || {}, omens = st.omens || {};
+        const all = ['herald', 'nielsen', 'finale'];
+        const title = id => ((this.titanDef ? this.titanDef(id) : null) || {}).title || 'one of them';
+        const fell = all.filter(t => slain[t]), left = all.filter(t => !slain[t]);
+        const live = !!pg.overtimeStarted;
+        if (!live && !fell.length) return null;
+        if (left.length) {
+          const named = left.filter(t => omens[t] && omens[t].stage >= 1);
+          const dark = left.length - named.length;
+          const parts = named.map(t => `${title(t)} still stands`);
+          if (dark) parts.push(dark === 1 ? 'one has not aired' : `${dark === 3 ? 'none' : 'two'} ha${dark === 3 ? 's' : 've not'} aired${dark === 3 ? ' yet' : ''}`);
+          return `This show runs on THREE climaxes. ${fell.length ? fell.map(title).join(' and ') + (fell.length > 1 ? ' are' : ' is') + ' down; ' : ''}${parts.join(', ')}. If all three ever fell while your chair sat empty, we would have nothing left to put on but OURSELVES. (Please don't.)`;
+        }
+        const need = ((this.titanDef ? this.titanDef('the_network') : null) || {}).keyTier || 3;
+        if (this.overtimeTier() < need) return 'All three climaxes are DOWN. There is nothing left in the building to air but the building. Keep us waiting and see what we put on. (Overtime \u00d7' + need + '. Do NOT sit down. Or do! Sit! PLEASE sit.)';
+        return null;
+      } catch (e) { console.warn('networkKeyLine', e); return null; }
     },
     networkKeyReady() {
       try {
