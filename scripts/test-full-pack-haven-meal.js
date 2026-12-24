@@ -4,8 +4,10 @@
 // bearer in the hall, the pack at its weight limit with loot, Haven's stores
 // far above plenty, belly at 1,000 kcal, trust under 30 on the original body
 // (the half ration). The evening's food rows are pressed through the game's
-// own calls: the night meal (villageMeal), Feed it (feedGate, feedOptions,
-// feedIt), and the classic pack sheet's take (takeFromPantry, food carried
+// own calls, not presses (node loads no UI): the night meal (villageMeal),
+// Feed it (feedGate, feedOptions, feedIt), Host a feast (havenFeastCard,
+// havenGatherDo('feast'), which feeds the host's seat too), and the classic
+// pack sheet's take (takeFromPantry, food carried
 // away, which does weigh). The same scene with an empty pack is the control.
 // It also records the coordinator's question: does Feed it fill the belly?
 // Usage: node scripts/test-full-pack-haven-meal.js
@@ -60,6 +62,13 @@ function evening(Game, s, v) {
   Game.villageMeal();
   out.meal = s.kcal - k2;
   out.takeBelly = k2 - k1;
+  // Host a feast (the Haven list's and the pantry card's row): everyone at
+  // Haven eats, the host's seat included, from the stores.
+  let card = null; try { card = Game.havenFeastCard(); } catch (e) { card = { error: e.message }; }
+  out.feastCard = card ? { ok: card.ok, cost: card.cost, endsDay: card.endsDay } : null;
+  const k3 = s.kcal; s.kcal = Math.min(s.kcal, 1000); const k3b = s.kcal;
+  let fr = null; try { fr = Game.havenGatherDo('feast'); } catch (e) { fr = { error: e.message }; }
+  out.feastOk = !!(fr && fr.ok); out.feastBelly = s.kcal - k3b; out.mealThenBelly = k3;
   return out;
 }
 
@@ -76,6 +85,7 @@ async function main() {
   ok('the night meal stays short of a full share at trust under 30 on the original body (the half ration)', a.meal < 2000, String(a.meal));
   ok('Feed it is offered alike with a full or an empty pack', !!(a.gate && b.gate) && a.gate.ok === b.gate.ok && a.options.length === b.options.length, JSON.stringify([a.gate, b.gate]));
   ok('Feed it does not fill the belly: it spends the stores on growth', a.feedBelly === 0 && b.feedBelly === 0, a.feedBelly + ' / ' + b.feedBelly);
+  ok('Host a feast is offered and feeds the host\'s own seat from the stores, full pack or not', a.feastOk && b.feastOk && a.feastBelly > 0 && a.feastBelly === b.feastBelly, JSON.stringify([a.feastCard, a.feastBelly, b.feastBelly]));
   ok('the classic take (food carried away) is refused for weight with a full pack and allowed with an empty one', a.take === 'refused' && b.take === 'taken', a.take + ' / ' + b.take);
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
