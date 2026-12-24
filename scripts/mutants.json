@@ -22071,8 +22071,8 @@
    "area": "food",
    "why": "the bearer eats an ordinary plate at Haven",
    "file": "src/js/game.js",
-   "find": "      const want = Math.min(share * _plateP, room);",
-   "replace": "      const want = Math.min(share, room);",
+   "find": "      const want = Math.min(Math.max(0, due * _plateP - belly), room);",
+   "replace": "      const want = Math.min(Math.max(0, due - belly), room);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-well-fed.js"
@@ -23733,8 +23733,8 @@
       "area": "food",
       "why": "The newcomer at low trust eats the whole need, not half. Must be seen by test-bearer-meal.js.",
       "file": "src/js/game.js",
-      "find": "const due = this.tableNeed(this.villagerId) * (halfRation ? 0.5 : 1);",
-      "replace": "const due = this.tableNeed(this.villagerId);",
+      "find": "      const _cut = halfRation ? 0.5 : 1;",
+      "replace": "      const _cut = 1;",
       "checks": [
         {
           "cmd": "scripts/godpath/test-bearer-meal.js"
@@ -23748,6 +23748,110 @@
       "file": "src/js/game.js",
       "find": "      try { if (!away && this.hearthStretch) need = Math.round(need * this.hearthStretch()); } catch (e) { console.warn('[tableNeed] hearth', e); }\n",
       "replace": "      need = need * 1.25;\n",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-price-not-served",
+      "area": "food",
+      "why": "The hall serves no separate part for the abilities' price, so a dear-ability bearer at Haven runs short past the fed line. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "      const pricePart = Math.round(_price * _cut * Math.min(1, _plateP) * (_ration ? 0.5 : 1));",
+      "replace": "      const pricePart = 0;",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-price-taken-twice",
+      "area": "food",
+      "why": "endDay takes the abilities' price from the belly even when the hall already paid it. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "      const metDrain = Math.max(0, this.metabolicDaily() - _tablePaid);",
+      "replace": "      const metDrain = this.metabolicDaily();",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-price-carried",
+      "area": "food",
+      "why": "What the hall paid for the price is never cleared, so it covers later nights away. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "      scholar.tablePrice = 0;\n      if (this.settleGifts) this.settleGifts('player', scholar.kcal + _tablePaid,",
+      "replace": "      if (this.settleGifts) this.settleGifts('player', scholar.kcal + _tablePaid,",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-price-unrationed",
+      "area": "food",
+      "why": "Rationing does not cut the abilities' price. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": " * (_ration ? 0.5 : 1));",
+      "replace": " * 1);",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-price-silent",
+      "area": "food",
+      "why": "The hall meal line no longer says what the abilities took. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "${pricePaid > 0 ? ` Your abilities took ${Math.round(pricePaid).toLocaleString('en-US')} kcal of it.` : ''}",
+      "replace": "",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-price-banked",
+      "area": "food",
+      "why": "The abilities' part goes into the belly (banked) instead of being spent that night. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "      scholar.tablePrice = pricePaid;",
+      "replace": "      scholar.kcal = (scholar.kcal || 0) + pricePaid; scholar.tablePrice = 0;",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-price-off-clock",
+      "area": "food",
+      "why": "The pantry clocks (burnHistory, the header's nights) leave out the abilities' price the hall served. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "      return Math.max(0, v.lastPlayerMeal || 0) + Math.max(0, v.lastPlayerPrice || 0);",
+      "replace": "      return Math.max(0, v.lastPlayerMeal || 0);",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-price-clock-unread",
+      "area": "food",
+      "why": "villageEats' burn clock reads the body's part only, not bearerMealBurn. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "      const honestNet = Math.max(0, totalDrawn - totalGive) + this.bearerMealBurn(v);",
+      "replace": "      const honestNet = Math.max(0, totalDrawn - totalGive) + (v.lastPlayerMeal || 0);",
       "checks": [
         {
           "cmd": "scripts/godpath/test-bearer-meal.js"

@@ -23,11 +23,15 @@
 //   8. a successor eats as the villager they are; an old save without an
 //      arrival day is known after day 14; a save round trip keeps the day
 //   9. the taking tax is unchanged
+//  10. the abilities' price as its own part: past the fed line, spent that
+//      night, said, halved by rationing; away from Haven it comes out of the
+//      belly; CONTROL: without it a dear-ability bearer at Haven runs short
 //
 // Run: node scripts/godpath/test-bearer-meal.js
 'use strict';
 const K = require('./lib');
-const T = K.reporter('test-bearer-meal');
+const T0 = K.reporter('test-bearer-meal');
+const T = Object.assign({}, T0, { ok: (l, c, e) => T0.ok(l, c, e == null || typeof e === 'string' ? e : JSON.stringify(e)) });
 
 (async () => {
   const G = await K.load({ seed: 64401, narration: true });
@@ -77,13 +81,14 @@ const T = K.reporter('test-bearer-meal');
     T.ok('a held ability has a daily price', price > 0, price);
     T.ok('the need carries it', G.tableNeed(id) === base + price, G.tableNeed(id) - base);
     const ate = meal(0);
-    T.ok('the meal covers body and price', ate === base + price, { ate, want: base + price });
+    T.ok('the belly gets the body\'s part', ate === base, { ate, base });
+    T.ok('the price is served as its own part', s.tablePrice === price, { tablePrice: s.tablePrice, price });
     const hn0 = s.hungerNights || 0;
     s.hydration = 100;
     G.endDay();
     s = G.state.scholar; v = G.state.village;
     T.ok('a night on that meal is not a hungry night: the price was taken once', (s.hungerNights || 0) === hn0, { hn0, hn: s.hungerNights });
-    T.ok('the next hall meal fills the need again', Math.round(s.kcal) === G.tableNeed(id), { kcal: s.kcal, need: G.tableNeed(id) });
+    T.ok('the next hall meal fills the need again', Math.round(s.kcal) === G.tableNeed(id) - price && s.tablePrice === price, { kcal: s.kcal, tablePrice: s.tablePrice, need: G.tableNeed(id) });
     s.abilities = [];
   }
 
@@ -93,7 +98,7 @@ const T = K.reporter('test-bearer-meal');
     s.abilities = ['deep_reserves'];
     T.ok('Deep Reserves raises the bank above the need', G.kcalCap() > G.tableNeed(id), { cap: G.kcalCap(), need: G.tableNeed(id) });
     const ate = meal(0);
-    T.ok('the hall serves the need only', ate === G.tableNeed(id), { ate, need: G.tableNeed(id), cap: G.kcalCap() });
+    T.ok('the hall serves the need only', ate + s.tablePrice === G.tableNeed(id) && ate <= G.fullLine(), { ate, price: s.tablePrice, need: G.tableNeed(id), cap: G.kcalCap() });
     s.abilities = [];
   }
 
@@ -158,6 +163,59 @@ const T = K.reporter('test-bearer-meal');
     const kOld = meal(0);
     T.ok('old gate: a day-40 original body at trust 5 is back on half', kOld === Math.round(G.tableNeed(id) * 0.5) && halfLine(), kOld);
     G.bearerNewToHaven = ownNew;
+  }
+
+  T.section('10. the abilities\' price is served past the fed line and spent that night');
+  {
+    const dear = G.data.abilities.filter(a => a.metabolic && a.metabolic.daily && a.id !== 'extra_stomach' && a.id !== 'fusion_reactor').sort((a, b) => b.metabolic.daily - a.metabolic.daily).slice(0, 5).map(a => a.id);
+    setDay(ad + 39, 70); stock(); s.injuries = []; s.abilities = dear.slice();
+    const price = G.metabolicDaily(), body = G.tableNeed(id) - price;
+    T.ok('five dear abilities cost more than the fed line can hold', body + price > G.kcalCap(), { body, price, cap: G.kcalCap() });
+    const p0 = G.pantryKcal();
+    const ate = meal(0);
+    T.ok('fed at Haven: the belly gets the body\'s part', ate === body, { ate, body });
+    T.ok('and the price is its own part', s.tablePrice === price, { tablePrice: s.tablePrice, price });
+    T.ok('the stores pay both', Math.round(p0 - G.pantryKcal()) >= body + price, { drawn: p0 - G.pantryKcal(), want: body + price });
+    T.ok('the line says what the abilities took', said.some(l => l.includes('Your abilities took ' + price.toLocaleString('en-US') + ' kcal of it')), said.slice(-2));
+    T.ok('the belly is not banked past the fed line', s.kcal <= G.fullLine());
+    T.ok('the pantry clocks count the price with the body\'s part', v.lastPlayerPrice === price && G.bearerMealBurn(v) === (v.lastPlayerMeal || 0) + price, { lastPlayerPrice: v.lastPlayerPrice, burn: G.bearerMealBurn(v), lastPlayerMeal: v.lastPlayerMeal });
+    {
+      // the burn clock: the same villageEats, from the same state and draws,
+      // with and without the price on the books
+      const snap = JSON.stringify(G.state), rnd = Math.random;
+      const burn = (pp) => { G.state = JSON.parse(snap); G.state.village.lastPlayerPrice = pp; let k = 0; Math.random = () => { k = (k * 9301 + 49297) % 233280; return k / 233280; }; try { G.villageEats(); } finally { Math.random = rnd; } const h = G.state.village.burnHistory || []; return h[h.length - 1] || 0; };
+      const withP = burn(price), without = burn(0);
+      G.state = JSON.parse(snap); s = G.state.scholar; v = G.state.village;
+      T.ok('the burn clock counts the price (villageEats)', Math.round(withP - without) === price, { withP, without, price });
+    }
+    const hn0 = s.hungerNights || 0;
+    s.hydration = 100; G.endDay(); s = G.state.scholar; v = G.state.village;
+    T.ok('a night on that meal is not hungry', (s.hungerNights || 0) === hn0, { hn0, hn: s.hungerNights });
+    T.ok('the price is not carried: the next meal sets it again, not on top', s.tablePrice === price, s.tablePrice);
+    // rationed
+    setDay(ad + 39, 70); stock(); v.rationing = { until: s.day + 3, votedDay: s.day };
+    const ateR = meal(0);
+    T.ok('rationed: half the body\'s part, within one 50-kcal piece (pieces are drawn whole)', Math.abs(ateR - body / 2) <= 50, { ateR, body });
+    T.ok('rationed: half the price', s.tablePrice === Math.round(price / 2), { tablePrice: s.tablePrice, price });
+    T.ok('rationed: the clocks count half the price, not the whole', v.lastPlayerPrice === Math.round(price / 2), v.lastPlayerPrice);
+    delete v.rationing;
+    // a night away: nothing from the hall, the price comes out of the belly
+    setDay(ad + 39, 70); stock(); meal(0);
+    const away0 = G.pantryInReach; G.pantryInReach = () => false;
+    s.hydration = 100; G.endDay(); s = G.state.scholar; v = G.state.village;
+    T.ok('the first night out spends what the hall served that day, and nothing is left of it', !(s.tablePrice > 0), s.tablePrice);
+    s.kcal = G.kcalCap();
+    const hnA = s.hungerNights || 0;
+    s.hydration = 100; G.endDay(); s = G.state.scholar; v = G.state.village;
+    T.ok('the next night away the price comes out of the belly, so a full bank still runs short', (s.hungerNights || 0) === hnA + 1, { hnA, hn: s.hungerNights });
+    G.pantryInReach = away0;
+    // CONTROL: without the price part the same Haven-fed bearer goes short
+    setDay(ad + 39, 70); stock(); meal(0);
+    s.tablePrice = 0; s.kcal = Math.min(G.kcalCap(), body + price);
+    const hnC = s.hungerNights || 0;
+    s.hydration = 100; G.endDay(); s = G.state.scholar; v = G.state.village;
+    T.ok('CONTROL: with the old capped meal and no price part the night is short', (s.hungerNights || 0) === hnC + 1, { hnC, hn: s.hungerNights });
+    s.abilities = [];
   }
 
   T.section('8. successors, old saves, save round trip');
