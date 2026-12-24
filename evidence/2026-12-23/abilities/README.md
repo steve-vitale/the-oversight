@@ -28,3 +28,16 @@ and the normal one does not (and the reverse); last refusals of death held and
 fired while resting; plots against the bearer; exiles.
 
 Nothing is tuned on what the 16 screening pairs (80001-80016) showed.
+
+## Added after the first holdout runs started, before any was looked at
+
+The lead asked how many pairs turn on Bloodhound alone (it sends its holders
+hunting; seed 80002). A pair *turns* when the stripped side falls and the
+normal one does not, or loses a quarter of its resident-days or more under the
+approved correction. Each such pair is run a third time with abilities as
+normal but Bloodhound's card blank. It turns on Bloodhound alone when that run
+loses at least half of what the stripped run lost. The result with every pair
+in is the one that decides; the result without the Bloodhound pairs is shown
+beside it.
+Both sides predate the contests, Network and night-word merges and w8's coming
+short-rations change; the lead confirms on the assembled set.
