@@ -22551,7 +22551,7 @@
    "area": "combat",
    "why": "Someone caught alone by a stranger dies whatever they hold; scripts/godpath/test-beam-death.js must see it.",
    "file": "src/js/alienPlayers.js",
-   "find": "          if (kept) { ap.lastVillagerKillDay = day; return true; }",
+   "find": "          if (kept) { ap.lastVillagerKillDay = day; this.apNearMiss(victim, [], true); return true; }",
    "replace": "          kept = null;",
    "checks": [
     {
@@ -22699,6 +22699,227 @@
    "checks": [
     {
      "cmd": "scripts/screen-truth-check.js --only first-gift-waking"
+    }
+   ]
+  },
+  {
+   "id": "trader-offer-day-part",
+   "area": "conversation",
+   "why": "The river trader's offer says the time, not the unit (lead 2026-12-24). test-day-words.js must see a day-part.",
+   "file": "src/js/game.js",
+   "find": "Trading takes ' + this.timeWords(128) + '. Rudeness",
+   "replace": "Trading takes a full day-part. Rudeness",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-trader-card-day-part",
+   "area": "conversation",
+   "why": "The play-loop trader card's button says its time (lead 2026-12-24). test-day-words.js must see the old label.",
+   "file": "src/js/playloop.js",
+   "find": "<span>Trade for ${g.timeWords(128)}</span>",
+   "replace": "<span>Trade a day-part</span>",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "runner-road-day-parts",
+   "area": "conversation",
+   "why": "A runner's road is said in time words (lead 2026-12-24). The test-day-words.js sweep must find the unit back in comms.js.",
+   "file": "src/js/comms.js",
+   "find": "' — ' + this.partWords(parts) + ' each way, and the road",
+   "replace": "' — ' + parts + ' day-parts each way, and the road",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "landmark-search-day-part",
+   "area": "conversation",
+   "why": "Landmark work says its time (lead 2026-12-24). test-day-words.js must see the old label.",
+   "file": "src/js/landmarks.js",
+   "find": "label: `🔎 Search ${k.name} (${this.timeWords(128)})`",
+   "replace": "label: `🔎 Search ${k.name} (a day-part)`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "part-words-wrong-unit",
+   "area": "conversation",
+   "why": "partWords counts day-parts of 128 ticks; a slip to raw parts would say 'a few minutes' for a runner's day. test-day-words.js must catch it.",
+   "file": "src/js/game.js",
+   "find": "return this.timeWords((Number(n) || 0) * per);",
+   "replace": "return this.timeWords(Number(n) || 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "herbal-data-day-parts",
+   "area": "conversation",
+   "why": "abilities.json's herbal remedy L2 line says hours, not day-parts (lead 2026-12-24). The test-day-words.js data sweep must find it.",
+   "file": "src/data/abilities.json",
+   "find": "easing lasts about 30 hours, not 18.",
+   "replace": "easing lasts 5 day-parts, not 3.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "pellet-seat-names-table-early",
+   "area": "table",
+   "why": "The pellet's cold-seat line does not name the Table before it is set (lead 2026-12-24). test-table-unnamed.js must see THE TABLE early.",
+   "file": "src/js/progression.js",
+   "find": "if (this.tableKnown && !this.tableKnown()) this.say('◈ A ring of pale light",
+   "replace": "if (false) this.say('◈ A ring of pale light",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "global-summons-names-table-early",
+   "area": "table",
+   "why": "The global summons does not say 'This is not the table' before it is set (lead 2026-12-24).",
+   "file": "src/js/hierarchy.js",
+   "find": "${this.tableKnown && this.tableKnown() ? 'This is not th",
+   "replace": "${true ? 'This is not th",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "global-feast-names-table-early",
+   "area": "table",
+   "why": "Feasting the cameras does not say 'the table makes a note' before it is set (lead 2026-12-24).",
+   "file": "src/js/hierarchy.js",
+   "find": "Somewhere, ${this.tableKnown && this.tableKnown() ? 'the table makes a note'",
+   "replace": "Somewhere, ${true ? 'the table makes a note'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "species-agency-names-table-early",
+   "area": "table",
+   "why": "The species-agency unlock does not say 'the table has your name' before it is set (lead 2026-12-24).",
+   "file": "src/js/hierarchy.js",
+   "find": "this.say(this.tableKnown && this.tableKnown() ? `◈ SYSTEM: \"Species agency",
+   "replace": "this.say(true ? `◈ SYSTEM: \"Species agency",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "global-journal-names-table-early",
+   "area": "table",
+   "why": "The journal's global note does not say 'The table comes later' before it is set (lead 2026-12-24).",
+   "file": "src/js/hierarchy.js",
+   "find": "'Haven is global — the world is watching.' + (this.tableKnown && this.tableKnown() ?",
+   "replace": "'Haven is global — the world is watching.' + (true ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "veteran-wait-names-table-early",
+   "area": "table",
+   "why": "A veteran's wait does not say 'the kills for the table' before it is set (lead 2026-12-24).",
+   "file": "src/js/villager-brain.js",
+   "find": "core = tk ? ' has the kills for the table",
+   "replace": "core = true ? ' has the kills for the table",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-fight-own-ending",
+   "area": "combat",
+   "why": "A fight with a stranger ends by its own copy of the rule: a friend's Lifeline is never asked for the bearer, and falling together counts as won; scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "if (p && !p.alive && _tbEndCheck) return _tbEndCheck.apply(this, arguments);",
+   "replace": "if (alive.length && p && !p.alive) { this.tbEnd('lost'); return true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
+  },
+  {
+   "id": "near-miss-untold",
+   "area": "godpath",
+   "why": "Someone a stranger left for dead walks home and nobody hears of it; scripts/godpath/test-near-miss.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.apNearMiss(victim, [], true); return true;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-near-miss.js"
+    }
+   ]
+  },
+  {
+   "id": "near-miss-names-them",
+   "area": "godpath",
+   "why": "Word of a near miss names who it was; scripts/godpath/test-near-miss.js must see more than a stranger.",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.displayName(vid) + ' met a stranger and barely walked away.'",
+   "replace": "this.displayName(vid) + ' met Vex Marlowe and barely walked away.'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-near-miss.js"
+    }
+   ]
+  },
+  {
+   "id": "near-miss-bearer-silent",
+   "area": "godpath",
+   "why": "The bearer nearly dies beside people and none of them speaks of it; scripts/godpath/test-near-miss.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "if (me) me._nearMiss = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-near-miss.js"
+    }
+   ]
+  },
+  {
+   "id": "near-miss-second-sight",
+   "area": "godpath",
+   "why": "Haven knows the bearer nearly died alone out there; scripts/godpath/test-near-miss.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (heard.length && this.seedGossip)",
+   "replace": "if (!heard.length) heard = this.npcIds().slice(0, 1);\n        if (this.seedGossip)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-near-miss.js"
     }
    ]
   },

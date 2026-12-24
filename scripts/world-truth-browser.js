@@ -337,6 +337,26 @@ const SCENES = {
     H.check('and nobody says table', !/table/i.test(await H.text('.pl') || ''));
     await H.shot('dawn-opened'); await H.fits('dawn opened');
   },
+  // Someone a stranger left for dead walked home: first light has it.
+  async nearmiss(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.day = 24; s.kcal = 2400; s.activeQuest = null; G.state.systemArrived = true;
+      const id = v.roster.find(x => x !== G.villagerId); v.npcAbilities = v.npcAbilities || {}; v.npcAbilities[id] = ['molt'];
+    });
+    await H.page.evaluate(() => {
+      const G = Scattering.Game, id = Object.keys(G.state.village.npcAbilities).find(x => (G.state.village.npcAbilities[x] || []).includes('molt'));
+      const traps = G.checkTraps; let done = false; // the stranger catches them alone, that night
+      G.apPlaygroundPrey = () => id;
+      G.checkTraps = function () { if (!done) { done = true; this.apState().lastVillagerKillDay = -999; this.apPlaygroundKill('vex_marlowe', 'villager'); } return traps.apply(this, arguments); };
+    });
+    await H.night();
+    H.check('the dawn screen', await H.has('.pl-dawn'));
+    const said = await H.text('.pl') || '';
+    H.check('first light says they met a stranger', /met a stranger and barely walked away/.test(said), said.slice(0, 1600));
+    H.check('and not who', !/vex|marlowe|alien/i.test(said));
+    await H.shot('dawn'); await H.fits('dawn');
+  },
 };
 
 (async () => {
