@@ -24248,6 +24248,48 @@
    "find": " && this.feedUse(v.villagerId, 'field_medicine')) {",
    "replace": ") {",
    "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-ambush-free",
+   "why": "an ambush in a fight nobody watched costs nothing",
+   "file": "src/js/fieldFights.js",
+   "find": "vHasAb('ambush') && ffFeed('ambush', 'set_ambush')",
+   "replace": "vHasAb('ambush')",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-deadaim-free",
+   "why": "a dead aim in a fight nobody watched costs nothing",
+   "file": "src/js/fieldFights.js",
+   "find": "vHasAb('dead_aim') && ffFeed('dead_aim', 'dead_aim_shot')",
+   "replace": "vHasAb('dead_aim')",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-deep-path",
+   "why": "deep in a path a villager pays more than the bearer for the same card",
+   "file": "src/js/foodPower.js",
+   "find": "      if (stated) return stated;\n",
+   "replace": "",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
   }
  ]
 }

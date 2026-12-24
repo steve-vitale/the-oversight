@@ -983,16 +983,8 @@
       // own hunger (kcal/25), refused at the same hunger>=80 gate the
       // godpath villager verbs use (godpath.js vCanPay/vPay parity).
       var ffKcal = function (id, actId) {
-        try {
-          var defs = _G.data.abilities || [];
-          for (var di = 0; di < defs.length; di++) {
-            if (defs[di].id !== id) continue;
-            var acts = defs[di].actions || [];
-            for (var ai2 = 0; ai2 < acts.length; ai2++)
-              if (acts[ai2].id === actId) return (acts[ai2].cost || {}).kcal || 0;
-            return acts.length ? ((acts[0].cost || {}).kcal || 0) : 0;
-          }
-        } catch (e) { console.warn('[fieldAbilities] kcal lookup', e); }
+        try { return _G.useKcalFor ? _G.useKcalFor(vid, id, actId) : 0; } // the one price of a use (foodPower.js)
+        catch (e) { console.warn('[fieldAbilities] kcal lookup', e); }
         return 0;
       };
       // A gift that takes no turn here still takes its food (foodPower.js).
@@ -1154,7 +1146,7 @@
         // ABILITY — AMBUSH (lay_wait): they were waiting too. Contact was
         // made, but the monster didn't see THEM first: one free opening
         // strike before round 1, the tactical formula, verbatim.
-        if (vHasAb('ambush')) {
+        if (vHasAb('ambush') && ffFeed('ambush', 'set_ambush')) {
           ffFired('ambush');
           var _od = lroll([4 + wb, 8 + wb]);
           // TIERSTRIKE (sim-gearup-b2): the ambush is the lead's own strike.
@@ -2010,7 +2002,7 @@
         // winds up — the strike below lands double, but the windup leaves
         // them open (the monster's hits land +2 this round). The telegraph
         // is the price.
-        abHaymakerRound = (round % 3 === 0) && vHasAb('haymaker');
+        abHaymakerRound = (round % 3 === 0) && vHasAb('haymaker') && ffFeed('haymaker', 'throw_haymaker');
         // HAYMAKER-FIRED (r103 instrument): the windup is the use — the
         // strike below is its payoff, the monster's +2 this round its price.
         if (abHaymakerRound) ffFired('haymaker');
@@ -2772,7 +2764,7 @@
                 // (consumed in sigW5FieldMonster via rec.actionKinds).
                 rec.log.push('R' + round + ': ' + vName + ' goes off-script — improvises, wild and unplanned. There is nothing to cancel.');
               }
-            } else if (!abMedicated && vHasAb('field_medicine') && vHp > 0 && vHp < vHpMax * 0.6) {
+            } else if (!abMedicated && vHasAb('field_medicine') && vHp > 0 && vHp < vHpMax * 0.6 && ffFeed('field_medicine')) {
               abMedicated = true;
               ffFired('field_medicine');
               var _mh = Math.min(20, vHpMax - vHp);
@@ -2786,7 +2778,7 @@
             // Full health, fresh monster: spend this turn going still. The
             // next strike is 2.5x and cannot miss — the exposure is the
             // rounds already survived un-aimed.
-            } else if (!abAimed && vHasAb('patient_aim') && !abAim && vHpRoundStart >= vHpMax && lead.hp > lead.maxHp * 0.5) {
+            } else if (!abAimed && vHasAb('patient_aim') && !abAim && vHpRoundStart >= vHpMax && lead.hp > lead.maxHp * 0.5 && ffFeed('patient_aim', 'take_aim')) {
               abAimed = true; abAim = true;
               ffFired('patient_aim');
               rec.log.push('R' + round + ': ' + vName + ' goes still. Breath slows. The world narrows to the target. (Take Aim — next shot 2.5x)');
@@ -2855,7 +2847,7 @@
             // foes are immune and the turn is still spent, honestly.
             // Success is a disengage, not a kill: the beast backs off
             // (mFlee) and stays out there, unwounded by the stare.
-            } else if (!abStared && vHasAb('intimidating_presence') && round <= 2) {
+            } else if (!abStared && vHasAb('intimidating_presence') && round <= 2 && ffFeed('intimidating_presence', 'stare_down')) {
               abStared = true;
               ffFired('intimidating_presence');
               var _sr = mdef.alienPid && this.apStareRead ? this.apStareRead(mdef.alienPid, members[0], ffModAdd('intimidating_presence', 'social.intimidate')) : null;
@@ -2885,7 +2877,7 @@
             // kill and no loot of war. Failure: exposed — the next blow
             // lands a quarter harder (monster phase above). Round 1
             // only: you walk into a fight as it starts, not as it ends.
-            } else if (!abPeaced && vHasAb('peacemaker') && !mdef.campaignOnly && round === 1) {
+            } else if (!abPeaced && vHasAb('peacemaker') && !mdef.campaignOnly && round === 1 && ffFeed('peacemaker', 'walk_in')) {
               abPeaced = true;
               ffFired('peacemaker');
               if (RR() < 0.35) {
@@ -2901,7 +2893,7 @@
             // +2 speed for the rest of it. Field initiative is rolled
             // from vSpeed every round, so the +2 lands in the engine's
             // own terms from the next round on.
-            } else if (!abReadFight && vHasAb('brawler_instinct')) {
+            } else if (!abReadFight && vHasAb('brawler_instinct') && ffFeed('brawler_instinct', 'read_fight')) {
               abReadFight = true;
               vSpeed += 2;
               ffFired('brawler_instinct');
@@ -2923,7 +2915,7 @@
               if (round === 1 && vHasAb('stalk')) { ffFired('stalk'); vd += 4; abNote += ' (stalker\'s opening +4)'; }
               // ABILITY — DEAD AIM: the executioner's shot — a wounded lead
               // gets the patient kill.
-              if (lead.hp < lead.maxHp * 0.35 && vHasAb('dead_aim')) { ffFired('dead_aim'); vd = vd * 2; abNote += ' (dead aim x2)'; }
+              if (lead.hp < lead.maxHp * 0.35 && vHasAb('dead_aim') && ffFeed('dead_aim', 'dead_aim_shot')) { ffFired('dead_aim'); vd = vd * 2; abNote += ' (dead aim x2)'; }
               // ABILITY — BLOOD TRAIL: the blood tells everything — follow
               // it in, +2 against a bleeding lead.
               else if (lead.hp < lead.maxHp * 0.5 && vHasAb('blood_trail')) { ffFired('blood_trail'); vd += 2; abNote += ' (blood trail +2)'; }
