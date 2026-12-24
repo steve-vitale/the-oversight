@@ -9712,6 +9712,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!v || !v.pantry) return 0;
       return v.pantry.reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
     },
+    // drawSpoilBy(drawn): the earliest spoilDay among the pieces a pantry draw
+    // took (undefined when none carries a clock). What goes back keeps it.
+    drawSpoilBy(drawn) {
+      let by;
+      for (const d of ((drawn && drawn.items) || [])) {
+        const sd = d && d.item && d.item.spoilDay;
+        if (Number.isFinite(sd) && (by === undefined || sd < by)) by = sd;
+      }
+      return by;
+    },
     stockPantry(kcal, name, opts) {
       const v = this.state.village;
       v.pantry = v.pantry || [];
@@ -9745,7 +9755,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           spoilDay: day + (opts.keepDays > 0 ? Math.round(opts.keepDays) : 3) + _sgb,
           safe: true, kg: Math.max(0.05, Math.round(pk / 5) / 1000),
         };
-        if (_sgb > 0) item.granaryDays = _sgb;
+        // FOOD KEEPS ITS AGE (w13 2026-12-24): food going BACK in the bins
+        // (meal leftovers, a ration returned) passes opts.spoilBy, the
+        // earliest spoilDay of what was drawn. A returned piece never
+        // outlives the food it came from; a meal can't reset the clock.
+        let _capped = false;
+        if (Number.isFinite(opts.spoilBy) && opts.spoilBy < item.spoilDay) { item.spoilDay = opts.spoilBy; _capped = true; }
+        if (_sgb > 0 && !_capped) item.granaryDays = _sgb;
         const existing = (this.stacksMatch && v.pantry.find(p => this.stacksMatch(p, item))) || null;
         if (existing) { this.mergeHarvestShares(existing, item, 1); existing.units += 1; }
         else v.pantry.push(item);
@@ -32953,7 +32969,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!biggest || k > biggest.k) biggest = { k, name: (d.item && d.item.name) || 'food' };
         }
         leftoverName = biggest ? biggest.name : 'food';
-        this.stockPantry(excess, 'Meal leftovers', {harvestShares:this.blendHarvestShares(
+        this.stockPantry(excess, 'Meal leftovers', {spoilBy:this.drawSpoilBy(drawn),harvestShares:this.blendHarvestShares(
           drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal}))),gardenShares:this.blendGardenShares(
           drawn.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal})))});
       }

@@ -6,6 +6,9 @@
 // other village's pantry at a joined fire), and the meal line says what was
 // really banked. Cases run in their own process (one harness per process).
 // Failing control: on lead/next 02fab9260a (arm off) haven and joined fail.
+// 'age' (w13 2026-12-24): what goes back keeps the age of the food it came
+// from; a meal or a ration can't reset the spoil clock. Failing control:
+// lead/next cf4615110d gives leftovers and ration returns a fresh 3 days.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -14,7 +17,7 @@ const { loadGame, setupGame, quietLog } = require('./sim-harness');
 let pass = 0, fail = 0;
 function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  FAIL ' + m); } }
 
-const CASES = ['haven', 'joined', 'noarm'];
+const CASES = ['haven', 'joined', 'noarm', 'age'];
 const which = process.argv[2];
 if (!which) {
   const { spawnSync } = require('child_process');
@@ -41,14 +44,39 @@ const pantryKcal = v => (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) 
       .filter(f => /process\.env\.CAPDRAW2/.test(fs.readFileSync(path.join(dir, f), 'utf8')));
     ok(hits.length === 0, 'no source file reads process.env.CAPDRAW2' + (hits.length ? ': ' + hits.join(', ') : ''));
   } else {
-    const { Game } = await loadGame({ seed: which === 'haven' ? 4242 : 4646, mode: 'honest-draw' });
+    const { Game } = await loadGame({ seed: which === 'haven' ? 4242 : which === 'age' ? 4848 : 4646, mode: 'honest-draw' });
     await quietLog(async () => { await setupGame(Game); });
     const v = Game.state.village, scholar = Game.state.scholar;
     const cap = Game.kcalCap();
     const said = [];
     const say0 = Game.say;
     Game.say = function (t) { said.push(String(t)); return say0.apply(this, arguments); };
-    if (which === 'haven') {
+    if (which === 'age') {
+      const day = scholar.day || 1;
+      const clocks = () => (v.pantry || []).filter(i => /Meal leftovers|Ration returned/.test(i.name)).map(i => i.spoilDay);
+      v.trust = v.trust || {}; v.trust[Game.villagerId] = 45;
+      delete v.rationing;
+      // A slab that spoils tomorrow: its leftovers spoil tomorrow too.
+      scholar.kcal = cap - 2130;
+      v.pantry = [{ name: 'Smoked haunch', kcalEach: 5900, units: 1, spoilDay: day + 1, safe: true }];
+      await quietLog(async () => { Game.villageMeal(); });
+      let c = clocks();
+      ok(c.length > 0 && c.every(d => d <= day + 1), 'meal leftovers keep the age of the food: spoil by day ' + (day + 1) + ', got ' + JSON.stringify(c));
+      // A long-keeping slab: cooked leftovers still keep only a few days.
+      scholar.kcal = cap - 2130;
+      v.pantry = [{ name: 'Smoked haunch', kcalEach: 5900, units: 1, spoilDay: day + 30, safe: true }];
+      await quietLog(async () => { Game.villageMeal(); });
+      c = clocks();
+      ok(c.length > 0 && c.every(d => d <= day + 30 && d >= day + 1), 'leftovers of long-keeping food never outlive it: ' + JSON.stringify(c));
+      // Rationing: the half put back keeps the age of the meal it came from.
+      scholar.kcal = cap - 2000;
+      v.pantry = [{ name: 'Prepared beans', kcalEach: 500, units: 8, spoilDay: day + 1, safe: true }];
+      v.rationing = { until: day + 1 };
+      v._rationSaidDay = -1;
+      await quietLog(async () => { Game.villageMeal(); });
+      c = (v.pantry || []).filter(i => i.name === 'Ration returned').map(i => i.spoilDay);
+      ok(c.length > 0 && c.every(d => d <= day + 1), 'a ration put back keeps the age of the meal: spoil by day ' + (day + 1) + ', got ' + JSON.stringify(c));
+    } else if (which === 'haven') {
       // One indivisible 5900-kcal piece, room for 2130: the draw takes it whole.
       v.trust = v.trust || {}; v.trust[Game.villagerId] = 45;
       scholar.kcal = cap - 2130;

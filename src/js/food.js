@@ -399,7 +399,7 @@
     queueHarvestMeal(eater, draw, route, nourishment) {
       if (!this._harvestMealDeferred) return this.recordHarvestDraw(eater,draw,route,nourishment);
       this._harvestPantryMeal={eater,route,nourishment,draw:{taken:draw.taken,items:(draw.items || []).map(p=>({
-        units:p.units,effectiveKcal:p.effectiveKcal,item:{harvestShares:p.item?.harvestShares,gardenShares:p.item?.gardenShares}}))}};
+        units:p.units,effectiveKcal:p.effectiveKcal,item:{harvestShares:p.item?.harvestShares,gardenShares:p.item?.gardenShares,spoilDay:p.item?.spoilDay}}))}};
     },
 
     // A foraged plant, knowledge-gated. Unknown plants aren't food yet.
