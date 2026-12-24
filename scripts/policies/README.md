@@ -13,6 +13,13 @@ controller revision, not a Game balance lever. Use this same controller on both
 Game roots; do not compare against the old controller as a Game-only change.
 See test-finale-counter-access and the release-contact2 retained screen.
 
+Play-loop joins (2026-12-25, w10, the lead's joining d): the play-loop bot
+accepts a request to join when the card's answer field says Haven can feed
+them (fed, membership.js foodSupports, which now counts the newcomer's own
+work), and no longer adds its own rule of AFFORD_DAYS (5) nights in the
+pantry. This is a controller revision: measure it as its own arm against the
+same Game root, never mixed with a Game change.
+
 ## Interface
 
 Each module exports a policy object:

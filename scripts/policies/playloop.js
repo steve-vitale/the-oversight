@@ -1999,11 +1999,14 @@ function eveningAsks(P, ctx) {
       c = shelterAnswer(P, a, ctx);
       if (!c) { bump(ctx, 'plShelterHeld'); continue; }
     } else {
-      // Someone asking to join: another mouth. Taken in when the pantry can
-      // carry them, turned away when it cannot, or when the card's answer
-      // field says Haven cannot feed them (a.fed, membership.js foodSupports;
-      // w10 2026-12-24: the bot reads the field, not the card's words).
-      if (a.kind === 'app') c = a.choices.find(x => x.id === (havenView(P).days >= AFFORD_DAYS && a.fed !== false ? 'accept' : 'refuse'));
+      // Someone asking to join: another mouth. Taken in when the card's
+      // answer field says Haven can feed them (a.fed, membership.js
+      // foodSupports, which counts their own work and the stores), turned
+      // away when it says not. POLICY REVISION (w10 2026-12-25, the lead's
+      // joining d): the bot's own extra rule, the pantry at AFFORD_DAYS or
+      // more, is gone; the card is the game's own answer. Runs before and
+      // after this are not the same player.
+      if (a.kind === 'app') c = a.choices.find(x => x.id === (a.fed !== false ? 'accept' : 'refuse'));
       else c = askChoice(P, a, ctx);
       if (c) bump(ctx, 'plAskJudged_' + a.kind);
     }

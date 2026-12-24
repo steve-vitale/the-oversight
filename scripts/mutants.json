@@ -23798,8 +23798,8 @@
    "area": "instruments",
    "why": "The play-loop bot reads the join card's answer field (fed), not its words. Reading the words must be seen by test-join-food-words.js.",
    "file": "scripts/policies/playloop.js",
-   "find": "havenView(P).days >= AFFORD_DAYS && a.fed !== false ? 'accept' : 'refuse'",
-   "replace": "havenView(P).days >= AFFORD_DAYS && !/cannot/.test(a.text || '') ? 'accept' : 'refuse'",
+   "find": "x.id === (a.fed !== false ? 'accept' : 'refuse')",
+   "replace": "x.id === (!/cannot/.test(a.text || '') ? 'accept' : 'refuse')",
    "checks": [
     {
      "cmd": "scripts/godpath/test-join-food-words.js"
@@ -23985,6 +23985,19 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-app-own-pantry-rule",
+   "area": "instruments",
+   "why": "The play-loop bot takes a join on the card's answer alone, without its own pantry rule (the lead's joining d). test-join-food-words must see the old AFFORD_DAYS rule.",
+   "file": "scripts/policies/playloop.js",
+   "find": "x.id === (a.fed !== false ? 'accept' : 'refuse')",
+   "replace": "x.id === (havenView(P).days >= AFFORD_DAYS && a.fed !== false ? 'accept' : 'refuse')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-food-words.js"
     }
    ]
   }

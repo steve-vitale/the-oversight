@@ -113,6 +113,8 @@ const K = require('./lib');
   T.ok('the same day carries a farmer, by their own work (' + withF.newcomerWork + ' kcal)', withF.dailyOk === true && withF.ok === true && withF.newcomerWork === Math.round(wF), JSON.stringify(withF));
   T.ok('the card\'s answer for the farmer is fed, and says the day carries one more', G.judgeApplication(farmer).fed === true && G.judgeApplication(farmer).reasons.some(r => /The day's food carries one more/.test(r)));
   T.ok('asking created nobody', (G.state.village.roster || []).length === before && JSON.stringify(Object.keys(v.rosterChars || {})) === persons);
-  T.ok('the play-loop bot reads the field, not the words', /havenView\(P\)\.days >= AFFORD_DAYS && a\.fed !== false \? 'accept' : 'refuse'/.test(K.readSrc('scripts/policies/playloop.js')) && !/can't feed\/\.test\(a\.text/.test(K.readSrc('scripts/policies/playloop.js')));
+  // DESIGN CHANGE ON PURPOSE (the lead's joining d): the bot takes the card's
+  // answer alone, without its own pantry rule.
+  T.ok('the play-loop bot reads the field alone, not the words or its own pantry rule', /x\.id === \(a\.fed !== false \? 'accept' : 'refuse'\)/.test(K.readSrc('scripts/policies/playloop.js')) && !/can't feed\/\.test\(a\.text/.test(K.readSrc('scripts/policies/playloop.js')));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
