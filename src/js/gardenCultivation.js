@@ -41,6 +41,7 @@
 //   - cultivateGarden(vid)
 //   - gardenYardOpen() (a mustered keeper or caster still works the beds unless the monster is within the yard's reach: shelter.js musterYardOpen)
 //   - gardenKeeperReady(vid)
+//   - gardenKeeperWhy(vid) -> why the keeper is not on the beds today, '' when free
 //   - setGardenKeeper(vid)
 //   - gardenKeeperTurn()
 //   - gardenWeedFactor(plot)
@@ -729,12 +730,28 @@
       const home=this.gardenHome();
       return node?.nx===home.x&&node?.ny===home.y&&(v.health?.[vid]??100)>=40&&(!this.isSheltered?.(vid)||this.gardenYardOpen());
     },
+    // gardenKeeperWhy: why a keeper is not working the beds today, in
+    // words, '' when they are free to (V, blind study 1, 2026-12-23: the
+    // card said "(unavailable)" with no reason). Same checks, same order
+    // as gardenKeeperReady; no beds at all comes first.
+    gardenKeeperWhy(vid) {
+      const v=this.state.village,person=this.getPerson(vid);
+      if(!person||person.dead||!(v.roster||[]).includes(vid))return 'no longer at Haven';
+      if(!this.gardenPlots().length)return 'no bed dug yet: other food work until one is';
+      if(this.waterFavorCompanions?.().includes(vid))return 'at the creek with you';
+      if(this.companyFavorHolding?.(vid))return 'keeping someone company';
+      const node=this.npcNode(vid),home=this.gardenHome();
+      if(!(node?.nx===home.x&&node?.ny===home.y))return 'away from Haven today';
+      if((v.health?.[vid]??100)<40)return 'too hurt to work';
+      if(this.isSheltered?.(vid)&&!this.gardenYardOpen())return 'sheltering from the monster';
+      return '';
+    },
     setGardenKeeper(vid) {
       if(this.over||this.inCombat()||this.playerTile()?.type!=='haven')return false;
       if(vid!=null&&!this.gardenKeeperReady(vid)){this.say('Choose a living resident who can work at Haven.');return false;}
       this.state.village.gardenKeeper=vid;
       this.state.village.gardenKeeperDeclined=!vid;
-      this.say(vid?`${this.displayName(vid)} will work the garden once each day while at Haven. Other orders take priority.`:'The garden has no standing caretaker.');
+      this.say(vid?`${this.displayName(vid)} will work the garden once each day while at Haven. Other orders take priority.${this.gardenPlots().length?'':' No bed is dug yet: until one is, they do other food work.'}`:'The garden has no standing caretaker.');
       this.tickAction(16);this.save();return true;
     },
     gardenKeeperTurn() {

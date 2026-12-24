@@ -248,6 +248,8 @@ const MEASURE = {
       reach[w] = open.length ? { share: r3(open.filter(r => arr(r)[w] != null && arr(r)[w] <= by).length / open.length), runs: open.length } : null;
     }
     metrics.fightAverseReach = reach;
+    // The arm's own arrival days, for the reader; the reach rule judges it.
+    metrics.fightAverseArrivals = Object.fromEntries(W.map(w => { const d = R.fightaverse.map(r => arr(r)[w]).filter(x => x != null); return ['wave' + w, d.length ? { first: Math.min(...d), last: Math.max(...d), runs: d.length } : null]; }));
     if (t.fightAverseReachShareMin == null) return pending('the fight-averse reach band is unset (goals.json band)', metrics);
     const judged = Object.values(reach).filter(Boolean);
     return { met: outside === 0 && judged.length > 0 && judged.every(x => x.share >= t.fightAverseReachShareMin), metrics };
@@ -289,6 +291,7 @@ const MEASURE = {
     if (t.wentDarkRunShareMin == null || t.wentDarkRunShareMax == null) return pending('the went-dark band is unset (goals.json band)', metrics);
     if (darkRuns.length < MIN_RUNS()) return pending(`${darkRuns.length} dark-road runs, fewer than ${MIN_RUNS()}`, metrics);
     if (!metrics.walks.light.walked || !metrics.walks.dark.walked) return pending('a road with no Table walk in the panel', metrics);
+    if (t.judgedOnRuns != null && R.none.length < t.judgedOnRuns) return pending(`judged on ${t.judgedOnRuns} runs, ${R.none.length} here`, metrics);
     const s = metrics.wentDarkRunShare;
     return { met: s >= t.wentDarkRunShareMin && s <= t.wentDarkRunShareMax && metrics.darkWinShare >= t.darkWinShareMin && metrics.darkWinShare <= t.darkWinShareMax && metrics.walks.light.lost >= t.lostWalksMin && metrics.walks.dark.lost >= t.lostWalksMin, metrics };
   },
@@ -309,8 +312,13 @@ const MEASURE = {
     const lostMore = none.filter((r, i) => !lost(r) && lost(off[i])).length - none.filter((r, i) => lost(r) && !lost(off[i])).length;
     const starve = runs => sum(runs.map(r => (r.deathCauses || {}).starvation || 0));
     const metrics = { runs: none.length, lostMore, hungryShareGain: r3(hs(off) - hs(none)), lostWith: none.filter(lost).length, lostWithout: off.filter(lost).length, starvationWith: starve(none), starvationWithout: starve(off) };
-    if (t.lostMoreMin == null || t.hungryShareGainMin == null) return pending('the band is unset (goals.json band)', metrics);
-    return { met: lostMore >= t.lostMoreMin || metrics.hungryShareGain >= t.hungryShareGainMin, metrics };
+    // The arm is only what it says if each of its runs reports that no food
+    // decision was answered; a run that does not say counts as not proven.
+    const unproven = off.filter(r => r.foodAnswers !== 0).length;
+    if (unproven) return pending(`${unproven} of ${off.length} nofood runs do not report zero food decisions answered`, metrics);
+    if (t.lostMoreMin == null) return pending('the band is unset (goals.json band)', metrics);
+    metrics.lostMoreNeeded = r3(t.lostMoreMin * none.length / t.perRuns);
+    return { met: lostMore >= metrics.lostMoreNeeded || (t.hungryShareGainMin != null && metrics.hungryShareGain >= t.hungryShareGainMin), metrics };
   },
   'run-length'(R, g) {
     const ends = R.none.map(r => r.over ? r.day : r.days);
@@ -406,6 +414,16 @@ function confirmPlan(slips, spec, days, landing) {
     }
   }
   return [...jobs.values()];
+}
+// Bots a goal names beside the one it is judged on (goals.json `beside`):
+// measured when this eval runs them, else the last recorded figure. Never
+// part of the verdict or the slip check.
+function besideLines(g, entry) {
+  return Object.keys(g.beside || {}).filter(p => p !== 'source').map(p => {
+    const m = (entry.beside || {})[p];
+    const now = m && !m.unknown ? (m.met ? 'at or above' : 'below') + ' it today ' + JSON.stringify(m.metrics) : 'below it when last recorded: ' + g.beside[p];
+    return `${p}: ${now}`;
+  });
 }
 // One goal's runs by arm for a policy over seeds (null when one is missing).
 // With a landing, only runs that landed that way count (a fixed run is never
@@ -562,7 +580,7 @@ async function main(argv) {
   const jobs = new Map();
   for (const g of goals) {
     if (g.panel === 'long') { for (const s of longSeeds) jobs.set(`${SPEC.long.policy}|none|${s}|${SPEC.long.days}`, { policy: SPEC.long.policy, arm: 'none', seed: s, days: SPEC.long.days, landing }); continue; }
-    for (const pol of (g.policies || policies).filter(p => policies.includes(p))) for (const arm of g.arms.filter(a => armPlayed(pol, a))) for (const s of seeds) jobs.set(`${pol}|${arm}|${s}|${days}`, { policy: pol, arm, seed: s, days, landing });
+    for (const pol of [...(g.policies || policies), ...Object.keys(g.beside || {})].filter(p => policies.includes(p))) for (const arm of g.arms.filter(a => armPlayed(pol, a))) for (const s of seeds) jobs.set(`${pol}|${arm}|${s}|${days}`, { policy: pol, arm, seed: s, days, landing });
   }
   const list = [...jobs.values()];
   const t0 = Date.now();
@@ -595,12 +613,18 @@ async function main(argv) {
       try { entry.perPolicy[pol] = MEASURE[g.id](R, g); }
       catch (e) { entry.perPolicy[pol] = { met: false, unknown: true, note: 'measure failed: ' + e.message }; }
     }
+    for (const pol of Object.keys(g.beside || {}).filter(p => policies.includes(p))) {
+      const R = Object.fromEntries(g.arms.map(arm => [arm, get(pol, arm, days)]));
+      if (Object.values(R).some(rs => rs.some(x => !x))) continue;
+      (entry.beside = entry.beside || {})[pol] = MEASURE[g.id](R, g);
+    }
     entry.met = Object.values(entry.perPolicy).length > 0 && Object.values(entry.perPolicy).every(p => p.met);
     report.goals.push(entry);
   }
   // ---- print
   console.log(`\n${'goal'.padEnd(28)} ${'met'.padEnd(5)} by policy`);
   for (const e of report.goals) console.log(`${e.id.padEnd(28)} ${(e.met ? 'yes' : Object.values(e.perPolicy).length && Object.values(e.perPolicy).every(p => p.unknown) ? '?' : 'NO').padEnd(5)} ${Object.entries(e.perPolicy).map(([p, m]) => `${p}:${m.met ? 'yes' : m.unknown ? 'unknown' : 'no'} ${m.unknown && m.note ? '(' + m.note + ') ' : ''}${JSON.stringify(m.metrics || m.note)}`).join('  ')}`);
+  for (const e of report.goals) { const g = goals.find(x => x.id === e.id); if (g.beside) console.log(`\n${e.id}, beside the verdict (not judged):\n  ` + besideLines(g, e).join('\n  ') + `\n  recorded from ${g.beside.source}`); }
   if (errors.length) console.log(`\n${errors.length} runs failed:\n  ` + report.errors.slice(0, 10).join('\n  '));
   report.byLanding = byLanding(results);
   if (landing === 'varied') {
@@ -705,4 +729,4 @@ function markdown(r) {
 }
 
 if (require.main === module) main().then(c => process.exit(c), e => { console.error(e && e.stack || e); process.exit(2); });
-module.exports = { pairWindow, pairRd, armPlayed, byLanding, landingMode, MEASURE, spearman, sourceHash, screenSlips, confirmSeeds, confirmPlan, gather, bootstrapMet, judgeSlip, baselineFromRuns, exitCode, main };
+module.exports = { besideLines, pairWindow, pairRd, armPlayed, byLanding, landingMode, MEASURE, spearman, sourceHash, screenSlips, confirmSeeds, confirmPlan, gather, bootstrapMet, judgeSlip, baselineFromRuns, exitCode, main };

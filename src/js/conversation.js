@@ -4316,6 +4316,7 @@
           if (!this.convoWouldBlock(vid, wline)) {
             this.convoAcceptWantQuestion(vid, opener);
             c.want.stage = 1; // surfaced, in the opening beats
+            this.convoNoteWantAsked(vid, want);
             try { if (want.def.onSurfaced) want.def.onSurfaced.call(this, vid); }
             catch (e) { console.warn('[convo] onSurfaced', e); }
             return { line: wline, thread: 'want', wantId: want.id };
@@ -4329,16 +4330,29 @@
           // via staleOpener(vid); the generic fallback names the want
           // plainly. Still ledger-checked — a blocked stale line falls
           // through honestly.
+          // A stale opener ("still on my mind") only from someone who has
+          // asked before (S, blind study 1, 2026-12-23: Boris said it on a
+          // first meeting, his fresh lines used up by others asking the
+          // same village-wide need). A first asker speaks the def's shared
+          // opener instead: the run you promised another, or their ask.
           let sline = null;
+          // (Only wants with a shared opener are gated: the rest keep their
+          // reframe, whose words do not claim an earlier ask.)
+          const before = this.convoWantAskedBefore(vid, want) || typeof want.def.sharedOpener !== 'function';
           try {
-            sline = (typeof want.def.staleOpener === 'function')
-              ? want.def.staleOpener.call(this, vid)
-              : this.convoWantStaleOpener(vid, want);
+            if (before) {
+              sline = (typeof want.def.staleOpener === 'function')
+                ? want.def.staleOpener.call(this, vid)
+                : this.convoWantStaleOpener(vid, want);
+            } else if (typeof want.def.sharedOpener === 'function') {
+              sline = want.def.sharedOpener.call(this, vid);
+            }
           } catch (e) { console.warn('[convo] staleOpener', e); sline = null; }
           if (sline) {
             const vsline = this.voiceLine(vid, sline);
             if (!this.convoWouldBlock(vid, vsline)) {
               c.want.stage = 1; // surfaced, in the opening beats
+              this.convoNoteWantAsked(vid, want);
               try { if (want.def.onSurfaced) want.def.onSurfaced.call(this, vid); }
               catch (e) { console.warn('[convo] onSurfaced', e); }
               return { line: vsline, thread: 'want', wantId: want.id };
@@ -8295,16 +8309,19 @@
               // line, and a resumed curious question re-hangs unfiltered.
               if (wline && typeof this.convoWouldBlock === 'function' && this.convoWouldBlock(vid, wline)) {
                 let sline = null;
+                // Stale only from someone who asked before (S, as in startConvo).
+                const before = !(c.want && c.want.def && typeof c.want.def.sharedOpener === 'function') || (this.convoWantAskedBefore ? this.convoWantAskedBefore(vid, c.want) : true);
                 try {
-                  sline = (c.want && c.want.def && typeof c.want.def.staleOpener === 'function')
+                  if (!before) sline = (c.want && c.want.def && typeof c.want.def.sharedOpener === 'function') ? c.want.def.sharedOpener.call(this, vid) : null;
+                  else sline = (c.want && c.want.def && typeof c.want.def.staleOpener === 'function')
                     ? c.want.def.staleOpener.call(this, vid)
                     : (typeof this.convoWantStaleOpener === 'function' ? this.convoWantStaleOpener(vid, c.want) : null);
-                } catch (e) { sline = null; }
+                } catch (e) { console.warn('[convo] menu stale opener', e); sline = null; }
                 if (sline && !this.convoWouldBlock(vid, sline)) wline = sline;
                 else wline = null;
               }
             }
-            if (c.want) c.want.stage = Math.max(c.want.stage || 0, 1);
+            if (c.want) { c.want.stage = Math.max(c.want.stage || 0, 1); if (wline && this.convoNoteWantAsked) this.convoNoteWantAsked(vid, c.want); }
           } catch (e) {}
           // WANT-AFTER-SECRET (journey-deepening r124): the want surfaced —
           // its job on this sitting's menu is done.

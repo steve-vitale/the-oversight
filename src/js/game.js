@@ -13,6 +13,9 @@
 //   - hurtFromStarvation(personId, damage) -> unmitigated NPC meal/famine damage, personal refusals and one death announcement
 //   - hostFeast(opts) -> feast report (feast ritual: guest list, real pantry cost, quality formula, broadcast beats, grantFeastBuff contract)
 //   - feastPlan(heads) -> planning data for the feast UI (no mutation)
+//   - feastInvite(opts) -> {ok, why, invited, showed, skipped, cost, ticks}: hostFeast's own guest list, cost and time, read before the press (the feast card, blind study 1 D3)
+//   - timeWords(ticks) -> 'a few minutes' | 'half an hour' | 'about an hour' | ... | 'most of the day': time on a button, never ticks
+//   - craftRead(recipeId) -> {level, blind, chance, odds, needs:[{mat, need, have}], short}: the craft card's honest read, craft's own reckoning (blind study 1 F); craftMatMatches(item, mat)
 //   - advanceAbilityPractice(ab, amount)
 //   - spendCombatAction(kind)
 //   - havenDoorLanding(cells) -> nearest connected exterior landing; preserves saved structures
@@ -3600,6 +3603,31 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // CRAFT: make a recipe you know (L3). Consumes materials. Creates an item with uses.
     // Items degrade: snare breaks after 2 catches. You make another.
+    // craftRead(recipeId): what the craft card can honestly say before the
+    // press, by craft's own reckoning (blind study 1, F: "Make (100%)", then
+    // "Need 1 vine"): the level, the success it works to, and (once the
+    // materials are known, level 2+) have and need for each.
+    // -> {level, blind, chance, odds, needs:[{mat, need, have}], short:[...]} | null
+    craftMatMatches(item, mat) {
+      // BAIT is not a material — it's food. Any edible item (berries, nuts,
+      // scraps) baits a deadfall.
+      return mat === 'bait' ? ((item.kcalEach || 0) > 0 && (item.units || 0) > 0) : item.material === mat;
+    },
+    craftRead(recipeId) {
+      const recipe = (this.data.recipes || []).find(r => r.id === recipeId);
+      if (!recipe) return null;
+      const level = (((this.state.codex.recipes || {})[recipeId]) || {}).level || 0;
+      const blind = level < 2;
+      const mats = Object.keys(recipe.materials || {});
+      const handKnown = (mats.indexOf('stone') >= 0 && this.hasKnowledgeUnlock('knap_tool'))
+        || ((mats.indexOf('vine') >= 0 || mats.indexOf('fiber') >= 0) && this.hasKnowledgeUnlock('make_cordage'));
+      const base = blind ? (handKnown ? 0.6 : 0.35) : (handKnown ? 1 : 0.85);
+      const chance = Math.max(0, Math.min(1, this.modTarget('craft.success', base)));
+      const odds = chance >= 0.99 ? 'sure' : chance >= 0.75 ? 'likely' : chance >= 0.5 ? 'even odds' : 'long odds';
+      const inv = this.state.scholar.inventory || [];
+      const needs = blind ? [] : Object.entries(recipe.materials || {}).map(([mat, need]) => ({ mat, need, have: inv.filter(i => this.craftMatMatches(i, mat)).reduce((t, i) => t + (i.units || 0), 0) }));
+      return { level, blind, chance, odds, needs, short: needs.filter(n => n.have < n.need) };
+    },
     craft(recipeId) {
       // DRAMA (Steve 2026-10-07): crafting gets an amber spark
       try { this.drama('abilityBurst', this.map.px, this.map.py, '#d4a017'); } catch (e) {}
@@ -3622,9 +3650,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // BAIT is not a material — it's food. Any edible item (berries, nuts,
       // scraps) baits a deadfall. The recipe text says "bait (berries or
       // nuts)"; the code honors it instead of demanding a phantom item.
-      const matMatches = (item, mat) => mat === 'bait'
-        ? ((item.kcalEach || 0) > 0 && (item.units || 0) > 0)
-        : item.material === mat;
+      const matMatches = (item, mat) => this.craftMatMatches(item, mat);
       for (const [mat, need] of Object.entries(recipe.materials)) {
         const have = inv.filter(i => matMatches(i, mat)).reduce((t, i) => t + i.units, 0);
         if (have < need) {
@@ -3660,11 +3686,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // recipe that takes stone; Cordage L1 (unlock make_cordage) covers any
       // that takes vine or fiber. Hands that know the work don't waste the
       // materials: 100% when you know the recipe, 60% (not 35%) blind.
-      const _mats = Object.keys(recipe.materials || {});
-      const _handKnown = (_mats.indexOf('stone') >= 0 && this.hasKnowledgeUnlock('knap_tool'))
-        || ((_mats.indexOf('vine') >= 0 || _mats.indexOf('fiber') >= 0) && this.hasKnowledgeUnlock('make_cordage'));
-      const baseRate = blind ? (_handKnown ? 0.6 : 0.35) : (_handKnown ? 1 : 0.85);
-      const success = Math.min(1, this.modTarget('craft.success', baseRate));
+      // (craftRead reckons it, so the card's odds are the craft's own.)
+      const success = this.craftRead(recipeId).chance;
       // NO COIN (Steve 2026-12-17 "very few things dice-driven"; 2026-10-14
       // "Villagers and players should get the same XP, when in doubt we
       // treat them the same way"): the villagers' bench rule
@@ -4889,7 +4912,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         };
         const line = goalLines[goal] || `"I don't know. Getting through today, I guess."`;
         this.say(`${first}: ${line}`);
-        if (!already && want) this.say(`(You learned what ${known ? first : 'they'} want: ${want}.)`);
+        if (!already && want) this.say(`(You learned what ${known ? first + ' wants' : 'they want'}: ${want}.)`);
         this.remember(vid, 'shared_goal', goal || 'unknown');
         return { ok: true, goal };
       }
@@ -6957,7 +6980,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         delete v.assignments[vid];
         v.gardenKeeper = vid; v.gardenKeeperDeclined = false;
         this.notePlaystyle('leader');
-        this.say(`📋 ${first} — 🌱 keeps the garden behind the hall: the beds once a day when they need it, until you say otherwise.`);
+        this.say(`📋 ${first} — 🌱 keeps the garden behind the hall: the beds once a day when they need it, until you say otherwise.${this.gardenPlots && !this.gardenPlots().length ? ` No bed is dug yet: until one is, ${first} does other food work.` : ''}`);
         this.observe('order', { target: vid, task });
         this.leadershipFriction(vid, task);
         this.save();
@@ -8919,7 +8942,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!worst) return null;
       const healer = caregiverId === this.villagerId ? 'You' : this.displayName(caregiverId);
       s.healerRoundsDay = s.day;
-      v.health[worst] = Math.min(100, worstHp + 15);
+      v.health[worst] = Math.min(100, worstHp + (this.magicHeal ? this.magicHeal(caregiverId, 15) : 15));
       try {
         const caregiver = caregiverId;
         this.noteCareRescue && this.noteCareRescue(caregiver, worst, worstHp, v.health[worst], 100, 'healer_rounds', place === 'haven' ? 'haven' : 'camp');
@@ -8927,7 +8950,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let nm = 'Someone';
       try { nm = this.displayName ? this.displayName(worst).split(' ')[0] : nm; } catch (e) {}
       if (place !== 'haven' || this.playerAtHaven())
-        this.say(`🩹 ${caregiverId === this.villagerId ? 'You make' : healer + ' makes'} rounds — ${nm} gets bound up properly. (${worstHp} → ${v.health[worst]} HP)`);
+        this.say(caregiverId === this.villagerId && this.hasAbility('the_touch') ? `🩹 You lay your hands on ${nm}, and the wound draws shut under them while you both watch. (${worstHp} → ${v.health[worst]} HP)`
+          : `🩹 ${caregiverId === this.villagerId ? 'You make' : healer + ' makes'} rounds — ${nm} gets bound up properly. (${worstHp} → ${v.health[worst]} HP)`);
       try {
         // HEALER ROAD (2026-11-05): the player-as-caregiver was nulled out
         // here (hid = null when the caregiver is the bearer) — a bearer who
@@ -13038,7 +13062,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // ability, so losing hive_mind (pact takes it) closes the sight
     // automatically — no stale flag to forget.
     hiveSight() {
-      try { return !!(this.hasAbility && this.hasAbility('hive_mind')); } catch (e) { return false; }
+      try { return !!(this.giftOn && this.giftOn('hive_mind')); } catch (e) { return false; }
     },
     // VILLAGER MAPS (Steve 2026-10-06): everyone has been somewhere.
     // Villagers' visited tiles seed their life experience — haven plus a
@@ -15541,7 +15565,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let duty = null;
       try { duty = this.medicDutyHolder ? this.medicDutyHolder() : null; } catch (e) {}
       if (duty && people.includes(duty)) return duty;
-      return people.find(id => id !== this.villagerId && /nurse|medic|doctor|paramedic|midwife|veterinarian|pharmacist|herbalist|dentist/i.test(String(this.getPerson(id).formerOccupation || ''))) || null;
+      return people.find(id => id !== this.villagerId && /nurse|medic|doctor|paramedic|midwife|veterinarian|pharmacist|herbalist|dentist/i.test(String(this.getPerson(id).formerOccupation || '')))
+        // With nobody trained, the one whose hands close wounds (the_touch).
+        || people.find(id => !!this.magicTarget && this.magicTarget(id, 'healing.amount', 100) > 100) || null;
     },
     campHealerName(place = 'here') {
       const id = this.campHealerId(place);
@@ -16130,7 +16156,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // fire to boil water." two feet from a flame. cookInTent already cooks
       // on the interior fire; boiling works on it too.
       const fireHere = this.nearFire() || (typeof this.tentFireLit === 'function' && this.tentFireLit());
-      if (!fireHere && !this.hasAbility('beard_moss')) { this.say('Need a fire to boil water.'); return null; }
+      if (!fireHere && !this.giftOn('beard_moss')) { this.say('Need a fire to boil water.'); return null; }
       s.water = s.water || [];
       // Count the boilable liters first: the fire has to survive the whole
       // boil for any of them to count.
@@ -16175,7 +16201,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // HONEST FAILURE (survivalist loop 2026-10-09): a fire that died under
       // the pot never boiled anything — say so, don't print the success copy.
       // The work happened (kcal + ticks already spent); the water is still risky.
-      const mossBoil = n > 0 && !fireHere && this.hasAbility('beard_moss');
+      const mossBoil = n > 0 && !fireHere && this.giftOn('beard_moss');
       if (fireDied) {
         this.say(`The fire died under the pot — the water never came to a boil. Still risky. Feed the fire and try again. (-${boilCost} kcal, ${this.pluralize(boilTicks, 'tick')} of wasted tending.)`);
       } else {
@@ -16442,7 +16468,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const fuel = this.fireFuel();
       if (!fuel) { this.say('You need fuel — gather fallen branches, or cut a log.'); return null; }
       const fc = s.firecraft = s.firecraft || { attempts: 0, successes: 0 };
-      const moss = this.hasAbility('beard_moss');
+      const moss = this.giftOn('beard_moss');
       const known = this.fireKnown();
       // TOOLS (Steve 2026-10-05): ordinary tools must have actual uses.
       // A lighter is fire on demand; tinder catches without the friction
@@ -17588,7 +17614,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Abilities
       const has = (id) => this.hasAbility(id);
       if (has('pack_rat')) cap += 5;
-      if (has('hoarder')) cap += 10;
+      if (this.giftOn('hoarder')) cap += 10;
       // Items: backpacks, etc. (equipped or in inventory)
       for (const item of (s.inventory || [])) {
         const def = this.data.items.find(i => i.id === (item.itemId || item.id));
@@ -17764,6 +17790,34 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!hist.length) return null;
       const burn = hist.reduce((a, b) => a + b, 0) / hist.length;
       return burn > 0 ? burn : null;
+    },
+
+    // pantryTrend: both figures behind the stores line (Q, blind study 1,
+    // 2026-12-23: "losing 20,000 a day while the number goes up"). net:
+    // the measured draw, what Haven eats beyond what its people bring in
+    // (pantryNetBurn; 0 when they cover it). change: what the pantry itself
+    // did per day over the same days, everything in and out, the bearer's
+    // food included. Null before two day-ends are measured.
+    pantryTrend() {
+      const v = this.state.village || {};
+      const h = v.pantryHist || [];
+      if (!(v.burnHistory || []).length) return null;
+      const b = this.pantryNetBurn();
+      const net = b == null ? 0 : Math.round(b);
+      if (h.length < 2) return { net, change: null, days: 0 };
+      return { net, change: Math.round((h[h.length - 1] - h[0]) / (h.length - 1)), days: h.length - 1 };
+    },
+    // pantryTrendText: the two figures in words.
+    pantryTrendText() {
+      const t = this.pantryTrend();
+      if (!t) return '';
+      // Rounded to two figures, in kcal: "about" with five digits is false precision (2026-12-24).
+      const f = (n) => { const a = Math.abs(n), k = Math.pow(10, Math.max(0, Math.floor(Math.log10(a || 1)) - 1)); return (Math.round(a / k) * k).toLocaleString('en-US') + ' kcal'; };
+      const eats = t.net > 0 ? `Haven eats about ${f(t.net)} a day more than its people bring in` : 'Its people bring in what Haven eats';
+      if (t.change == null) return eats + '.';
+      const over = t.days === 1 ? 'yesterday' : `over ${t.days} days`;
+      const went = t.change > 0 ? `went up about ${f(t.change)} a day` : t.change < 0 ? `went down about ${f(t.change)} a day` : 'held level';
+      return `${eats}; with what you bring, the pantry ${went} ${over}.`;
     },
 
     // The scattering clock is communal reserves, not personal hunger or the
@@ -18383,7 +18437,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // knowledge.json (L2 0.2, L3 0.35) through hunt.night_bonus; the
         // Still Hunt technique adds its own.
         nightHuntBonus = this.modTarget('hunt.night_bonus', 0);
-        if (this.hasAbility('night_eyes')) nightHuntBonus += 0.1;
+        if (this.giftOn('night_eyes')) nightHuntBonus += 0.1;
       }
       const chance = Math.min(0.95, (base + (isHunter ? 0.2 : 0) + wbonus + trackBonus + relicHunt + nightHuntBonus) * luck);
       this.noteToolUse(); // RELIC BOND: the spear, the snare, the knife.
@@ -20155,7 +20209,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const pb = Text.proBundle(pro);
       const map = {
         fear: `${pb.Sub} ${Text.conj('keep', pro)} glancing at the treeline.`,
-        hunger: `${pb.Sub} ${Text.conj('keep', pro)} rubbing their stomach, trying not to show it.`,
+        hunger: `${pb.Sub} ${Text.conj('keep', pro)} rubbing ${pb.poss} stomach, trying not to show it.`,
         loneliness: `${pb.Sub} ${Text.conj('be', pro)} sitting a little apart from the others.`,
         exhaustion: `${pb.Sub} ${Text.conj('move', pro)} slowly, like everything costs.`,
         grief: `${pb.Sub} ${Text.conj('stare', pro)} at nothing for a long time.`,
@@ -23473,7 +23527,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dDb = this.diseaseDebuffs ? this.diseaseDebuffs('scholar') : null;
         const healMult = dDb ? dDb.healMult : 1;
         const energyMult = dDb ? dDb.energyMult : 1;
-        const healAmt = Math.floor((crisis ? Math.floor(prev.heal / 2) : prev.heal) * healMult);
+        let healAmt = Math.floor((crisis ? Math.floor(prev.heal / 2) : prev.heal) * healMult);
+        // Hands that close wounds close their own overnight (the_touch, healing.amount).
+        if (this.magicHeal) healAmt = this.magicHeal(this.villagerId, healAmt);
         crisisHeal = healAmt;
         s.health = Math.min(this.maxHealth(), Math.round(s.health || 0) + healAmt);
         s.energy = crisis ? Math.round(60 * energyMult) : Math.round(100 * energyMult);
@@ -25121,7 +25177,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       keepers.sort((a, b) => b.knows - a.knows);
       if (gs.count) {
         const cur = v.gardenKeeper ? this.displayName(v.gardenKeeper) : null;
-        choices.push({ id: 'keeper', label: cur ? `Caretaker: ${cur}` : 'Ask someone to keep the garden', ok: keepers.length > 0 || !!cur, reason: keepers.length || cur ? 'Tends the beds once a day while at Haven' : 'Nobody at Haven is free to keep it' });
+        const curWhy = cur && this.gardenKeeperWhy ? this.gardenKeeperWhy(v.gardenKeeper) : '';
+        choices.push({ id: 'keeper', label: cur ? `Caretaker: ${cur}` : 'Ask someone to keep the garden', ok: keepers.length > 0 || !!cur, reason: curWhy ? 'Not on the beds today: ' + curWhy : keepers.length || cur ? 'Tends the beds once a day while at Haven' : 'Nobody at Haven is free to keep it' });
       }
       let seeds = [];
       // Best food per bed-day first (what you know), then the quickest.
@@ -25246,7 +25303,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const seeds = sowOpen ? this.sowOptions().map(o => `<button class="btn" data-garden-seed="${esc(o.pid)}">Sow ${esc(o.name)}${o.guided ? ' (guided)' : ''}<small>${esc(this.gardenSeedNote(o, o.units))}</small></button>`).join('') : '';
       const extra = this.state.scholar.insideHaven ? '' : (gs.dead ? btn('reclaim','Clear a dead bed · 40 kcal') : '') + (magic && gs.live ? btn('cultivate',`Cultivate · ${magic.costKcal} kcal · ${magic.growth}d growth`) : '');
       const village=this.state.village;
-      const keeper=village.gardenKeeper ? this.displayName(village.gardenKeeper) + (this.gardenKeeperReady(village.gardenKeeper) ? '' : ' (unavailable)') : 'none';
+      const keeper=village.gardenKeeper ? this.displayName(village.gardenKeeper) + (this.gardenKeeperWhy ? (this.gardenKeeperWhy(village.gardenKeeper) ? ' (' + this.gardenKeeperWhy(village.gardenKeeper) + ')' : '') : (this.gardenKeeperReady(village.gardenKeeper) ? '' : ' (unavailable)')) : 'none';
       const caretakers=keeperOpen ? (village.roster||[]).filter(id=>this.gardenKeeperReady(id)).map(id=>`<button class="btn" data-garden-keeper="${esc(id)}">${esc(this.displayName(id))}</button>`).join('') + `<button class="btn" data-garden-keeper="">No standing caretaker</button>` : '';
       return `<section class="garden-work">${head}<div class="garden-actions">${btns}${extra}</div>${feedback ? `<p class="garden-feedback" role="status">${esc(feedback)}</p>` : ''}${seeds}
         <details ${keeperOpen ? 'open' : ''} class="garden-keeper"><summary data-garden-caretakers>Caretaker: ${esc(keeper)}</summary><p class="small">One daily assignment at Haven. Other orders take priority.</p>${caretakers}</details>
@@ -26962,7 +27019,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         : ` A lit fire is a beacon — light through canvas, smoke on the wind. Sealed and dark, you're just a smell in the night.${meatLine}`;
       let dodgeLine = '';
       try {
-        if (this.hasAbility && this.hasAbility('night_eyes')) dodgeLine = ' Your night eyes read the dark — sometimes you slip away first.';
+        if (this.giftOn && this.giftOn('night_eyes')) dodgeLine = ' Your night eyes read the dark — sometimes you slip away first.';
         else if (this.skillKnown && this.skillKnown('nocturnal_patterns', 2)) dodgeLine = ' You read the night\u2019s patterns — sometimes you slip away first.';
       } catch (e) {}
       this.say(`🌙 ${castLine}${tentLine}${dodgeLine} Haven's walls end every argument.`);
@@ -27040,7 +27097,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       if (this.wanderer && this.map.px === this.wanderer.x && this.map.py === this.wanderer.y) {
         // eyes_in_back: you see behind you. Ambushes never surprise — always a warning first.
-        if (this.hasAbility('eyes_in_back') && !this.wanderer.warned) {
+        if (this.giftOn('eyes_in_back') && !this.wanderer.warned) {
           this.wanderer.warned = true;
           this.say('Your back-eyes catch it first — something big, pacing the treeline. It knows you see it. (no ambush)');
           return;
@@ -27238,7 +27295,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { mname = this.monsterDisplayName(monsterId) || mname; } catch (e) {}
       // eyes_in_back: ambushes never surprise — you catch it at the flap, and
       // it doesn't get inside. A regular fight, on your feet.
-      if (this.hasAbility('eyes_in_back')) {
+      if (this.giftOn('eyes_in_back')) {
         s.insideTent = null;
         s.tentSmoke = 0;
         this.pendingEncounter = true;
@@ -30092,7 +30149,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // get whatever's green — maybe nothing worth eating.
         const bounty = this.bountyFor(this.map.px, this.map.py);
         const thumbLvl = this.abilityLevel('green_thumb');
-        const thumbMult = thumbLvl >= 2 ? 2.0 : thumbLvl >= 1 ? 1.5 : 1.0;
+        // The card carries its own x1.5 (abilities.json forage.yield, read
+        // below); a deepened thumb makes it x2.
+        const thumbMult = thumbLvl >= 2 ? 2.0 / 1.5 : 1.0;
         // MODIFIER PIPELINE (audit 2026-10-14): relics, synergies, evolutions
         // and abilities that target forage.yield / luck.global used to apply
         // only in engine/forage.js, which the live sweep never calls.
@@ -30315,11 +30374,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // KNOWLEDGE-GATED like every other find: unknown nuts lump together
         // unnamed (sort at camp); known nuts arrive named.
         const giftChance = this.modTarget('forage.gift_chance', 0);
-        if (giftChance > 0 && Math.random() < giftChance) {
+        // The green's own gift (green_whisper): no squirrel in it, and no roll:
+        // the chances add up, sweep by sweep (tallyCause).
+        const fromGreen = giftChance > 0 && !this.hasAbility('squirrel_friend') && this.hasAbility('green_whisper');
+        if (giftChance > 0 && this.tallyCause('forageGift', 'player', giftChance)) {
           const nut = this.data.plants.find(pp => pp.id === 'hickory_nut');
           if (nut && !this.plantKnown(nut.id)) {
             this.addUnknownToLump(nut, 2, scholar.day);
-            this.say('A squirrel drops nuts at your feet and vanishes. A gift — unfamiliar ones, into the bag with the rest. (squirrel_friend)');
+            this.say(fromGreen ? 'The leaves here lean away from one spot. You part them: nuts, a double handful, nobody else would have found them. Unfamiliar ones, into the bag with the rest.' : 'A squirrel drops nuts at your feet and vanishes. A gift — unfamiliar ones, into the bag with the rest.');
           } else {
             // IN-SHELL HONESTY (forager break-it 2026-10-10): the old push
             // arrived shelled and edible (kcalEach 100, no foodKind) —
@@ -30330,11 +30392,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               plantId: 'hickory_nut', foodKind: 'nut', foodState: 'in_shell', edible: false,
               units: 2, unit: 'handful', kcalEach: 0, hiddenKcal: nut.caloriesPerUnit,
               spoilDay: scholar.day + (nut.spoilageDays || 60),
-              name: 'Squirrel gift (hickory nuts, in shell)',
-              prep: 'A squirrel left these. Crack and pick the nutmeats. (Shell action)',
+              name: fromGreen ? 'Hidden hickory nuts (in shell)' : 'Squirrel gift (hickory nuts, in shell)',
+              prep: `${fromGreen ? 'The green showed you these.' : 'A squirrel left these.'} Crack and pick the nutmeats. (Shell action)`,
               kg: 0.2,
             });
-            this.say('A squirrel drops nuts at your feet and vanishes. A gift — hickory nuts, still in the shell. Crack them open. (squirrel_friend)');
+            this.say(fromGreen ? 'The leaves here lean away from one spot. You part them: hickory nuts, a double handful, still in the shell. Crack them open.' : 'A squirrel drops nuts at your feet and vanishes. A gift — hickory nuts, still in the shell. Crack them open.');
           }
         }
         // eagle_eye/third_eye: the sharp-eyed find the odd one.
@@ -30809,7 +30871,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         // FOOD REALITY: state-based disease risk. Raw meat, must-cook plants.
         // Shown honestly before eating ("Risky: raw") — the gamble is informed.
-        if (it.diseaseRisk && !shellgut && this.exposeBody('scholar', 'gut', it.diseaseRisk.p)) {
+        const gutP = it.diseaseRisk ? this.gutRisk(it.diseaseRisk.p) : 0;
+        if (it.diseaseRisk && !shellgut && !this.exposeBody('scholar', 'gut', gutP)) this.gutHeld(it, gutP);
+        else if (it.diseaseRisk && !shellgut) {
           scholar.health = Math.max(0, (scholar.health || 100) - it.diseaseRisk.dmg);
           // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
           this.contractDisease('disease', { source: 'the ' + it.name });
@@ -31304,9 +31368,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // photosynthesis: gain 100 kcal in sunlight. Day parts are day; night is night.
       // (You're becoming a plant. The metabolic cost already took its cut.)
       // HONESTY: the bank cap applies — sunlight doesn't overfill the bar.
-      if (this.hasAbility('photosynthesis') && this.dayPart < 3) {
-        this.state.scholar.kcal = this.bellyAfter(this.state.scholar.kcal + 100);
-        this.say('Sunlight on your skin. You drink it. +100 kcal. (photosynthesis)');
+      const _sunK = this.dayPart < 3 ? Math.round(this.modTarget('body.sun_kcal', 0)) : 0;
+      if (_sunK > 0) {
+        this.state.scholar.kcal = this.bellyAfter(this.state.scholar.kcal + _sunK);
+        this.say(`Sunlight on your skin. You drink it. +${_sunK} kcal. (photosynthesis)`);
       }
       // FUSION REACTOR (Steve 2026-10-12): fallback offer tick — if a pellet
       // arrived by any path other than alienLootGrant, the System still notices.
@@ -31490,6 +31555,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     hasAbility(id) {
       return !!(globalThis.Scattering && globalThis.Scattering.hasAbility(this.state.scholar, id));
     },
+    // giftOn: held and awake today. villager-magic.js puts the hungry day in.
+    giftOn(id) { return this.hasAbility(id); },
     abilityLevel(id) {
       return (globalThis.Scattering && globalThis.Scattering.abilityLevel(this.state.scholar, id)) || 0;
     },
@@ -32713,6 +32780,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       for (const entry of all) {
         const aid = (entry && entry.id) || entry;
         const ab = this.data.abilities.find(a => a.id === aid);
+        if (this.state.scholar.giftRest && this.giftOn && !this.giftOn(aid)) continue; // it lies still (villager-magic.js)
         if (ab && ab.metabolic && ab.metabolic.daily) total += ab.metabolic.daily;
       }
       return total;
@@ -32839,7 +32907,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the old 3000 literal let the meal overfill a 2400-cap bank.
       const bankCap = this.kcalCap();
       const room = Math.max(0, bankCap - (scholar.kcal || 0));
-      const want = Math.min(share, room);
+      // A FULL PLATE: the bearer eats from the same plate as everyone at Haven.
+      const _plateP = this.wellFedPlate ? this.wellFedPlate() : 1;
+      const want = Math.min(share * _plateP, room);
+      if (_plateP > 1) { try { this.tele('food_plate', { who: 'player', extra: Math.round(Math.max(0, want - Math.min(share, room))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
       // THE HALL'S CUP (2026-12-17; Steve: "We want the player making
       // decisions, not just grinding out resources constantly."): at the hall
       // meal you drink from Haven's cistern like everyone at the table, so
@@ -34417,6 +34488,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const away = !!(v.away && v.away[vid]);
       let need = (person.kcalPerDay || 2000) * (0.7 + 0.3 * healthFactor);
       try { if (!away && this.hearthStretch) need = Math.round(need * this.hearthStretch()); } catch (e) {}
+      // HELD MAGIC EATS (villager-magic.js): the same daily price the
+      // player's body pays (metabolicDaily), in what this body needs.
+      if (this.magicBody) need = this.magicBody(vid, need, away);
       // THE POT (Steve 2026-12-15: "Everyone has to eat." ... "To varying
       // degree of selfishness depending on personality."): a villager who
       // shares by temperament and trusts Haven carries the day's catch home
@@ -34439,7 +34513,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // THEY FEED THEMSELVES FIRST unless they eat from the pot
       const ownEat = potSharer ? potHand : Math.min(produced, need);
-      let dayWant = need - ownEat;
+      // A FULL PLATE (foodStore.js wellFedPlate): while food keeps coming in
+      // comfortably above what Haven eats, everyone at Haven takes a bigger
+      // plate from the pantry; it eats the cushion, so overreaching closes it.
+      const _plate = (!away && this.wellFedPlate) ? this.wellFedPlate() : 1;
+      let dayWant = need * _plate - ownEat;
       // rhythm first: a fasting gorge draws nothing today
       const rhythm = this.mealRhythm(vid);
       let meals = rhythm === 'grazer' ? (Math.random() < 0.5 ? 4 : 3) : rhythm === 'gorge' ? 1 : 2;
@@ -34586,6 +34664,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // CAP-DOOR (sim-capdoor-b): a villager who ate their refused share is
       // not unfed — the starvation judgment reads true intake. Off: ateAll === ate.
       const ateAll = capdoorOn ? (ate + (refused - refusedKept) + dgEased) : (ate + dgEased);
+      // past a full plate, the day's practice grows (no deed, no growth)
+      if (_plate > 1 && !fasting && need > 0 && this.wellFedGrow) this.wellFedGrow(vid, ateAll / need, (this.state.scholar || {}).day || 0);
+      if (_plate > 1 && pile.taken > 0) { try { this.tele('food_plate', { who: vid, extra: Math.round(Math.max(0, pile.taken - Math.max(0, need - ownEat - storeAte))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
       this.recordHarvestIntake(intakeEater,[{kcal:ownEat,nourishment:ownEat}],'personal-work');
       if (storeAte > 0) this.recordHarvestIntake(intakeEater,[{kcal:storeAte,nourishment:storeAte}],'own-store');
       if (!away) {
@@ -34599,6 +34680,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // real intake (same honesty contract as the capdoor's refused-surplus).
       if (dgEased > 0) this.recordHarvestIntake(intakeEater,[{kcal:dgEased,
         nourishment:Math.min(dgEased,Math.max(0,need-ate))}],'depositgate-eased');
+      if (this.settleGifts && !fasting) this.settleGifts(vid, ateAll, need); // went hungry: a gift lies still (villager-magic.js)
       if (ateAll < need * 0.6 && !fasting) {
         this.hurtFromStarvation(vid, 8);
         if (Math.random() < 0.3 && !person.dead && this.playerAtHaven()) {
@@ -34926,12 +35008,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return 'Somebody tells the story again, the one everybody already knows. For one evening, hunger feels like a rumor.';
       } catch (e) { return OLD; }
     },
-    hostFeast(opts) {
+    // feastInvite(opts): who is asked, who comes and who stays away, what it
+    // costs and how long it takes: hostFeast's own reckoning, read before
+    // the press so the play loop's feast card says the truth (blind study
+    // 1, D3: a stray tap hosted one, "ate my afternoon").
+    feastInvite(opts) {
       opts = opts || {};
       const plan = this.feastPlan();
-      if (!plan.ok) return { ok: false, why: plan.why };
-      const s = this.state.scholar, v = this.state.village;
-      const day = plan.day;
+      if (!plan.ok) return { ok: false, why: plan.why, plan };
       // THE GUEST LIST: invited ∩ present. opts.guests overrides the default
       // (everyone who isn't hostile). The sick may be invited anyway — they
       // just won't come, and the report says so honestly.
@@ -34941,9 +35025,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         ? opts.guests.slice()
         : plan.guests.filter(g => g.status !== 'hostile').map(g => g.vid);
       invited = invited.filter(vid => statusOf[vid]);
-      if (!invited.length) return { ok: false, why: 'A feast alone is just dinner. Invite someone.' };
       const cost = Math.max(1500, 400 * (invited.length + 1));
-      if (plan.have < cost) return { ok: false, why: `The pantry holds about ${plan.have.toLocaleString()} kcal — a feast for ${invited.length + 1} needs ${cost.toLocaleString()}. Not today.` };
       // INVITED VS SHOWED UP: the distinction is real. The sick stay in
       // their tents; the hostile won't sit at your fire.
       const showed = [], skipped = [];
@@ -34952,7 +35034,30 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (g.status === 'here') showed.push(vid);
         else skipped.push({ vid, name: g.name, why: g.status === 'sick' ? 'stayed in their tent, feverish' : 'wouldn\'t sit at your fire' });
       }
-      if (!showed.length) return { ok: false, why: 'Nobody came — the invited are all abed or unwilling. The fire stays cold.' };
+      const out = { ok: true, why: '', plan, statusOf, invited, cost, showed, skipped, ticks: this.FEAST_TICKS };
+      if (!invited.length) { out.ok = false; out.why = 'A feast alone is just dinner. Invite someone.'; }
+      else if (plan.have < cost) { out.ok = false; out.why = `The pantry holds about ${plan.have.toLocaleString()} kcal — a feast for ${invited.length + 1} needs ${cost.toLocaleString()}. Not today.`; }
+      else if (!showed.length) { out.ok = false; out.why = 'Nobody came — the invited are all abed or unwilling. The fire stays cold.'; }
+      return out;
+    },
+    FEAST_TICKS: 48,
+    // timeWords(ticks): a length of time as the play loop says it, never in
+    // ticks (players do not know what a tick is; 2026-12-24). A day is 512
+    // ticks (four parts of 128, about six hours each), so a tick is about
+    // three minutes.
+    timeWords(ticks) {
+      const t = Math.max(0, Number(ticks) || 0);
+      return t <= 6 ? 'a few minutes' : t <= 14 ? 'half an hour' : t <= 28 ? 'about an hour' : t <= 50 ? 'a couple of hours'
+        : t <= 96 ? 'a few hours' : t <= 150 ? 'about six hours' : t <= 300 ? 'most of the day' : 'a day or more';
+    },
+    hostFeast(opts) {
+      opts = opts || {};
+      const inv = this.feastInvite(opts);
+      if (!inv.ok) return { ok: false, why: inv.why };
+      const plan = inv.plan;
+      const s = this.state.scholar, v = this.state.village;
+      const day = plan.day;
+      const { statusOf, invited, cost, showed, skipped } = inv;
       // the cost is real: draw actual items out of the pantry.
       const drawn = this.pantryDraw(v, cost, {});
       const spent = Math.round(drawn.taken || 0);
@@ -35061,7 +35166,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // feasts are rituals — they arm the surge without devotion (x1.3, x1.5
       // at L2). Devotion still wins when it's higher.
       try {
-        if (this.hasAbility && this.hasAbility('harvest_table')) {
+        if (this.giftOn && this.giftOn('harvest_table')) {
           const _ht = (this.abilityLevel('harvest_table') >= 2) ? 1.5 : 1.3;
           if ((surgeSpent || 0) < _ht) surgeSpent = _ht;
         }
@@ -35087,7 +35192,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         } else {
           try { this.remember(vid, 'feast', `${hostName} hosted a feast — real food, firelight, laughing.`); } catch (e) {}
           try { if (this.recordLifeseedEvent) this.recordLifeseedEvent(vid, 'feast_shared'); } catch (e) {}
-          try { this.bumpTrust(vid, 2 + qualityGated + ((this.hasAbility && this.hasAbility('harvest_table')) ? (this.abilityLevel('harvest_table') >= 3 ? 2 : 1) : 0), 'feast'); } catch (e) {}
+          try { this.bumpTrust(vid, 2 + qualityGated + ((this.giftOn && this.giftOn('harvest_table')) ? (this.abilityLevel('harvest_table') >= 3 ? 2 : 1) : 0), 'feast'); } catch (e) {}
         }
         try { const n = this.npcNeeds(vid);
           if (!vidReactor) this.recordHarvestDraw(this.captureIntakeEater(vid),drawn,'feast',
@@ -35164,7 +35269,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       // TRIGGER BUS: the village feasted — every living resident hears it.
       try { this.trig('onFeast', { actor: 'p', quality: feast && feast.quality }); } catch (e) { console.warn('[triggers] onFeast', e); }
-      try { if (this.tickAction) this.tickAction(48); } catch (e) {}
+      try { if (this.tickAction) this.tickAction(this.FEAST_TICKS); } catch (e) {}
       // STANDING (2026-10-13): the village remembers its feasts. The plenty
       // source of Standing reads state.feastLog — bounded, village-level, no
       // parallel tracking. quality>=1 (fine or legendary) counts as major; a
@@ -35478,6 +35583,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { if (this.hungerShareTick) this.hungerShareTick(); } catch (eHS) { console.warn('[foodStore] hunger share', eHS); }
       // keep pantryKcal in sync (derived, not source of truth)
       v.pantryKcal = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
+      // What the pantry itself held at each day's end (Q, blind study 1):
+      // the net draw leaves out what the bearer brings, so the store can
+      // rise while the draw reads as a loss. pantryTrend shows both.
+      v.pantryHist = (v.pantryHist || []).concat([v.pantryKcal]).slice(-8);
       // FAMINE: the slow kind. -4 health/day when the pantry is bare; people
       // fade. Health recovers +3/day when nobody's starving. (Per-person
       // shortfall is handled in villagerMealDay: -8 and a hungry night.)
@@ -36764,14 +36873,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         } else this.say('Rain. Steady, cold, honest rain.');
       } else if (this.state.weather === 'cold') {
         this.say('A cold snap. Breath smokes. The woods go quiet.');
-        if (this.hasAbility('cold_blooded')) {
+        const _coldBack = Math.round(2200 * (1 - this.modTarget('body.cold_need', 1)));
+        if (_coldBack > 0) {
           // HONESTY: the bank cap applies to refunds too.
-          scholar.kcal = this.bellyAfter(scholar.kcal + 440); // 20% of the 2200 daily need, returned
+          scholar.kcal = this.bellyAfter(scholar.kcal + _coldBack); // 20% of the 2200 daily need, returned
           this.say('Cold-blooded: your body budgets like an accountant. (-20% food need today)');
         }
       }
       // METABOLIC DRAIN: conservation of energy. System abilities cost food every day.
       // Power is a trade, not a tax — the System takes its cut in calories.
+      if (this.settleGifts) this.settleGifts('player', scholar.kcal, S.calories.dailyNeed(scholar) + this.metabolicDaily()); // gone to bed hungry: what was given lies still, unpaid (villager-magic.js)
       const metDrain = this.metabolicDaily();
       if (metDrain > 0) {
         scholar.kcal -= metDrain;
@@ -36806,7 +36917,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(got > 0 ? 'Ants march past your boot, laden. You follow them to a seep. +1L water (risky). (ant_trail)' : "Ants march past your boot, laden. You follow them to a seep — but your pack can't hold another liter. (ant_trail)");
       }
       // symbiote: it eats 200 kcal/day (in its metabolic cost) but purifies 1L of risky water daily.
-      if (this.hasAbility('symbiote')) {
+      for (let _sl = Math.round(this.modTarget('water.purify', 0)); _sl > 0; _sl--) {
         const bottles = scholar.water || [];
         const risky = bottles.find(b => b.quality === 'risky' && !b.chemical);
         if (risky) {
@@ -36814,6 +36925,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say('Your gut-tenant worked overnight: 1L of water is clean now. It hums, satisfied. (symbiote)');
         }
       }
+      // A FULL PLATE: the bearer grows by the same rule as every resident, by
+      // what the belly holds against tonight's burn, at Haven, from the day's practice.
+      try {
+        if (this.wellFedPlate && this.wellFedPlate() > 1 && (!this.playerAtHaven || this.playerAtHaven())) {
+          const _need = S.calories.dailyNeed(scholar);
+          if (_need > 0) this.wellFedGrow('player', (scholar.kcal || 0) / _need, scholar.day || 0);
+        }
+      } catch (eWF) { console.warn('[wellFed] player', eWF); }
       const res = S.calories.resolveDay(scholar, this.state.village, {
         weather: this.state.weather, dayTicks: scholar.dayTicks,
         damage: (amount, cause) => this.wornDamage(this.villagerId, amount, { scene: cause })
@@ -36899,6 +37018,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) { console.warn('[extinction] day', e); }
       // WATER REALITY (Steve 2026-10-08): the hearth boils the day's haul,
       // then everyone drinks — villagers drink like people now.
+      if (this.magicWater) this.magicWater(); // rain caught, water cleaned (villager-magic.js)
       try { this.hearthBoil(); } catch (e) {}
       try { this.villageDrinks(); } catch (e) {}
       // PARITY (2026-10-08): villagers get sick like you do — same vectors.
@@ -40991,7 +41111,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // engine fired a permanent x2 below 30% HP with no enemy check and no
       // dodge. Surrounded = 3+ living enemies standing. (The +50% dodge
       // lands in tbDamage's dodge block under the same condition.)
-      if (this.hasAbility('cornered_rat') && this.tbSurroundedBy(3)) {
+      if (this.giftOn('cornered_rat') && this.tbSurroundedBy(3)) {
         d *= 2;
         this.say('CORNERED RAT: surrounded — desperation is a weapon. (+100% damage, +50% dodge)');
       }
@@ -42570,7 +42690,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // CORNERED RAT (card-honest 2026-10-11, brawler playtest): +50% dodge
         // while surrounded — the card's second half. Same trigger as the
         // strike bonus in tbPlayerStrike: one condition, both halves.
-        try { if (this.hasAbility && this.hasAbility('cornered_rat') && this.tbSurroundedBy && this.tbSurroundedBy(3)) dodgeCh += 0.5; } catch (e) {}
+        try { if (this.giftOn && this.giftOn('cornered_rat') && this.tbSurroundedBy && this.tbSurroundedBy(3)) dodgeCh += 0.5; } catch (e) {}
         // NOWHERE MAN (build-around 2026-10-14): +5% dodge per tile moved unhit.
         // CARTOGRAPHER'S EYE (build-around 2026-10-14): terrain knowledge → dodge.
         try {
@@ -44057,6 +44177,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (const m of liveMonsters) if (!best || (m.hp || 0) < (best.hp || 0)) best = m;
         return best;
       };
+      // Who a stare or a word could reach at all (tbUnmoved).
+      const movable = liveMonsters.filter(m => !this.tbUnmoved(m));
       const cheb = (m) => Math.max(Math.abs((m.mx || 0) - (v.mx || 0)), Math.abs((m.my || 0) - (v.my || 0)));
 
       // WAR CRY (losing): the full bellow, sharing _warCried with the
@@ -44103,7 +44225,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // turn is spent either way, like the player's.
       if (!v._vStared) {
         if (this.npcHasAbility(vid, 'intimidating_presence')) {
-          const m = weakest();
+          const m = movable.slice().sort((a, b) => (a.hp || 0) - (b.hp || 0))[0];
           if (m) offer('intimidating_presence', { knownFearless: !!(v.speciesFought === true && (m.fearless || (m.mdef && m.mdef.fearless))) }, () => {
             v._vStared = true;
             const fearless = m.fearless || (m.mdef && m.mdef.fearless);
@@ -44125,7 +44247,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // for villagers). Success ends the fight for non-elders; failure
       // exposes (tbDamage's dodge block reads exposedTurns on any fighter).
       if (losing && !v._vWalkedIn) {
-        if (this.npcHasAbility(vid, 'peacemaker')) offer('peacemaker', {}, () => {
+        if (movable.length === liveMonsters.length && this.npcHasAbility(vid, 'peacemaker')) offer('peacemaker', {}, () => {
           v._vWalkedIn = true;
           const talkable = liveMonsters.filter(m => !m.elderCalm);
           if (talkable.length && Math.random() * 100 < 35) {
@@ -46618,6 +46740,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // example). Players, animals, and alien players keep their own
     // flight; mdef-less hostile fighters never fled through this path
     // (their fleeAt reads 0) and still don't. Called from tbMonsterTurn.
+    // UNMOVED (w14 2026-12-24): a mast, a limb or the heart of the Network, and
+    // the Finale's crew and credits, are built things. Nothing in them can be
+    // frightened, talked down, calmed or bought. A titan you have marched on
+    // holds the same way (War Cry and Buy Passage already said so of titans).
+    // It mattered: a stare that "worked" sent the last body off, the fight
+    // ended as a rout with the piece alive, and the march was lost.
+    tbUnmoved(m) {
+      const md = (m && m.mdef) || {};
+      if (md.campaignOnly) return true;
+      const tf = this.state && this.state.titans && this.state.titans._fight;
+      return !!(tf && (tf.titan || tf.campaign) && md.id && this.isTitan && this.isTitan(md.id));
+    },
     monsterMayFlee(m) {
       return !!(m && m.mdef && m.mdef.flee);
     },
@@ -51181,6 +51315,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // until a play-loop screen shows it; the 40-line log forgets.
       if (msg.indexOf('\u{1F4FA}') >= 0 && this.feedNote) {
         try { this.feedNote(entry); } catch (e) { console.warn('[systemFeed] note', e); }
+      } else if (this.missNote) {
+        // Words the top line may cut or push off: noted till read (systemFeed.js).
+        try { this.missNote(entry); } catch (e) { console.warn('[systemFeed] miss', e); }
       }
     },
     // normalizeLogEntries: lift ANY stored shape to tagged String-object
@@ -52880,6 +53017,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // matter". Only real plants get the knowledge-gated plant name;
         // everything else shows its stored name.
         if (!(this.data.plants || []).some(x => x.id === it.plantId)) return (it && it.name) || 'something';
+        // A detoxed plant is what it was made into (food.js detoxFood: manioc farinha).
+        if (it.detoxed && it.name) return it.name;
         return this.plantDisplayName(it.plantId);
       }
       return (it && it.name) || 'something';
@@ -52899,7 +53038,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // (fresh L1, no wrongAs possible), wrongTeaching (lie lands), and
         // resolveWrongName (truth lands) — all three keep pack and codex in
         // agreement about what you call it.
-        if (it.plantId === pid) { it.name = this.plantCalledName(pid); it.prep = this.itemPrepFor(pid); }
+        if (it.plantId === pid && !it.detoxed) { it.name = this.plantCalledName(pid); it.prep = this.itemPrepFor(pid); }
       }
     },
     // THE identification event. One path, every source. Names are earned here.

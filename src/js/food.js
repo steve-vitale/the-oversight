@@ -13,6 +13,7 @@
 //   - preyBoltPreview(a) -> {x, y, dir, edge} | {boxed} | {scatter} | {water} | {spent} | {stuck}: where a struck animal would bolt from where you stand now, by preyReaction's own rule (Track reads it: sense review 2026-12-17 #14)
 //   - carcassToMeat()
 //   - cookFood()
+//   - detoxOf(it) / needsDetox(it) / detoxFood(idx, container): a plant whose data names a detox (bitter manioc) is unprocessed until it is grated and fermented, then pressed and roasted (blind study 1, H)
 //   - renderFat()
 //   - pemmicanSets()
 //   - pemmicanPlan()     (per-set picks + honest bar counts, no consumption)
@@ -30,6 +31,7 @@
 //   - slowSpoilage()      (dawn: food in a preserver's keeping ages slower)
 //   - isPrepMaterial(it) / takePrepMaterial(idx, units) (actual counter stock into the pack)
 //   - takePrepFood(idx, units) (finished personal counter food into the pack)
+//   - testCautiouslyTicks(lump, rush) -> the most ticks a cautious test can take (the counter's label says it)
 //   - experimentWith()    (nibble: calorie/sickness knowledge without ID; bridges testCautiously)
 //   - bellyAfter(next)    (belly after an intake or cost: held to the cap; a belly a fallen cap left above it keeps what it holds and no intake raises it)
 // rules:
@@ -1850,6 +1852,30 @@
     // Real protocol: inspect -> skin -> lips -> taste -> meal, with waits.
     // Costs an afternoon. Small honest risks; rushing raises them a lot.
     // Targets the lump's plurality species ("a few that look alike").
+    // testCautiouslyTicks(lump, rush): the most ticks the test can take,
+    // read the way testCautiously reads it (fieldwork 8, rushed 16, else the
+    // careful protocol's waits, shortened by nibbles); it can end sooner.
+    // The label says it (blind study 1, D2: Nibble said its time, the test
+    // did not).
+    testCautiouslyTicks(lump, rush) {
+      const comp = lump && lump.lump;
+      const pids = comp ? Object.keys(comp) : [];
+      if (!pids.length) return 0;
+      let pid = pids[0], best = -1;
+      for (const c of pids) { if (comp[c].units > best) { best = comp[c].units; pid = c; } }
+      let fieldwork = false;
+      try {
+        const ExF = (typeof globalThis !== 'undefined' && globalThis.Scattering && globalThis.Scattering.Examine) || null;
+        const obsF = ExF && ExF.observationOf ? ExF.observationOf(pid) : null;
+        fieldwork = !!(obsF && obsF.count >= 3);
+      } catch (e) { console.warn('[food] test ticks fieldwork', e); }
+      if (rush) return 16;
+      if (fieldwork) return 8;
+      let expN = 0;
+      try { expN = ((this.state.codex.plants || {})[pid] || {}).experiments || 0; } catch (e) { console.warn('[food] test ticks nibbles', e); }
+      const wMul = expN > 0 ? Math.max(0.6, 1 - 0.1 * expN) : 1;
+      return [4, 12, 8, 16, 24].reduce((a, t) => a + Math.max(1, Math.round(t * wMul)), 0);
+    },
     testCautiously(idx, opts, container) {
       opts = opts || {};
       this._packFullStreak = 0;
@@ -2654,10 +2680,48 @@
       return { ok: true, taken, remaining: have - taken, name };
     },
 
+    // needsDetox(it): a plant whose data names a detox (plants.json
+    // "detox": bitter manioc's grate, ferment, press, roast) stays on the
+    // counter until it is done (blind study 1, H: Bitter Manioc counted as
+    // finished food and went into the pantry with the rest).
+    detoxOf(it) {
+      if (!it || it.detoxed || it.lump || !it.plantId) return null;
+      const p = (this.data.plants || []).find(x => x.id === it.plantId);
+      return (p && p.detox) || null;
+    },
+    needsDetox(it) { return !!this.detoxOf(it); },
+    // detoxFood(idx, container): the detox in two steps, as the plant's data
+    // says: grate and set the mash to ferment, then (after its days) press
+    // and roast it into what keeps. -> the item, or null when it cannot.
+    detoxFood(idx, container) {
+      const cont = container || this.prepStash();
+      const it = cont[idx];
+      const dx = this.detoxOf(it);
+      if (!dx) { this.say('Nothing there needs that.'); return null; }
+      const day = this.state.scholar.day || 1;
+      const name = (this.itemDisplayName ? this.itemDisplayName(it) : it.name) || 'It';
+      if (it.detoxFrom == null) {
+        it.detoxFrom = day;
+        it.spoilDay = Math.max(it.spoilDay || 0, day + (dx.days || 2) + 1);
+        this.tickAction(dx.startTicks || 24);
+        this.say(`You peel and grate the ${String(name).toLowerCase()}, and set the mash to ferment. It can be pressed and roasted from day ${day + (dx.days || 2)}.`);
+        return it;
+      }
+      const ready = it.detoxFrom + (dx.days || 2);
+      if (day < ready) { this.say(`The mash is still fermenting. It can be pressed and roasted from day ${ready}.`); return null; }
+      this.tickAction(dx.finishTicks || 32);
+      it.detoxed = true;
+      it.foodState = 'preserved';
+      it.name = dx.into || it.name;
+      it.spoilDay = day + (dx.keepsDays || 30);
+      this.say(`You press every drop of juice out of the mash and roast it dry: ${dx.into || 'food'} that keeps for months.`);
+      return it;
+    },
     // isUnprocessed: belongs on the counter, not in the pantry.
     isUnprocessed(it) {
       if (!it || !it.foodKind) return false;
       if (it.foodState === 'unknown') return true;
+      if (this.needsDetox && this.needsDetox(it)) return true;
       if (it.foodState === 'carcass') return true;
       if (it.foodState === 'in_shell') return true;
       if (it.foodState === 'cleaned') return true; // raw meat: the how-far decision
@@ -3045,7 +3109,9 @@
       const eaterId = this.villagerId, intakeEater = this.captureIntakeEater(eaterId);
       // SHELLGUT (Steve 2026-10-08): armor gut — nothing ingested touches you.
       const shellgut3 = this.hasStatus && this.hasStatus('scholar', 'shellgut');
-      if (it.diseaseRisk && !shellgut3 && this.exposeBody('scholar', 'gut', it.diseaseRisk.p)) {
+      const gutP3 = it.diseaseRisk ? this.gutRisk(it.diseaseRisk.p) : 0;
+      if (it.diseaseRisk && !shellgut3 && !this.exposeBody('scholar', 'gut', gutP3)) this.gutHeld(it, gutP3);
+      else if (it.diseaseRisk && !shellgut3) {
         const hpBefore = s.health == null ? 100 : s.health;
         this.addHealth(-it.diseaseRisk.dmg);
         const damage = Math.max(0, hpBefore - s.health);
@@ -3256,7 +3322,7 @@
         opts.push({
           id: 'raw',
           label: 'Eat raw now',
-          detail: `fast · risky (${it.diseaseRisk ? Math.round(it.diseaseRisk.p * 100) : 25}% sick) · ${it.kcalEach} kcal each`,
+          detail: `fast · ${this.gutRisk(1) <= 0.5 ? 'your stomach can take it' : 'risky'} (${Math.round(this.gutRisk(it.diseaseRisk ? it.diseaseRisk.p : 0.25) * 100)}% sick) · ${it.kcalEach} kcal each`,
         });
         opts.push({
           id: 'cook',

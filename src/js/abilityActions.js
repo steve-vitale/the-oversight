@@ -47,13 +47,14 @@
   // Who the low posture can work on: not a monster, and not a stranger,
   // who is a person (alienPlayers.js "separation").
   function _calmable(m) {
-    return !!m && m.kind !== 'monster' && m.kind !== 'player' && m.kind !== 'villager' && !m.alienPid;
+    return !!m && m.kind !== 'monster' && m.kind !== 'player' && m.kind !== 'villager' && m.kind !== 'ally' && !m.alienPid;
   }
   var TARGET_IF = {
     controlled: function (m) { return _ctl(m) || (m._bound || 0) > 0; },
     bindable: function (m) { return _ctl(m); },
     blinded: function (m) { return (m.blind || 0) > 0; },
     calmable: _calmable, // wired-exempt: dispatched by name from abilities.json targetIf
+    frightenable: function (m, game) { return !(game.tbUnmoved && game.tbUnmoved(m)); }, // wired-exempt: dispatched by name from abilities.json targetIf (Stare Down)
     hurt: function (x) { return (x.hp || 0) < (x.maxHp || 0); }
   };
 
@@ -490,7 +491,7 @@
         x = pool[i];
         if (range != null && x !== p && dist(x) > range) continue;
         if (act.targetSize != null && (this.fighterSize ? (this.fighterSize(x) || 1) : 1) > act.targetSize) continue;
-        if (pred && !pred(x)) continue;
+        if (pred && !pred(x, self)) continue;
         out.choices.push(entry(x));
       }
       return out;
@@ -878,6 +879,8 @@
     for (var i = 0; i < f.fighters.length; i++) {
       var m = f.fighters[i];
       if (!m || !m.alive) continue;
+      // Never one of your own: an 'ally' is a blade you mustered, and calming
+      // one used to end the whole fight (w14 2026-12-24).
       if (!_calmable(m)) continue;
       return m.key;
     }
@@ -1176,14 +1179,24 @@
       }
       return { ok: false, why: 'No one here to shield.' };
     },
+    'intimidating_presence.stare_down': function (game, target) {
+      // Refused before the turn is paid: a mast has no nerve to lose.
+      var m = target && game.tbFighter ? game.tbFighter(target) : null;
+      if (m && game.tbUnmoved && game.tbUnmoved(m)) return { ok: false, why: 'There is nothing in ' + m.name + ' to frighten. Nothing spent.' };
+      return { ok: true };
+    },
     'peacemaker.walk_in': function (game) {
       var f = game.tbfight;
       if (!f || f.over) return { ok: false, why: 'No fight to walk into.' };
+      var any = false;
       for (var i = 0; i < f.fighters.length; i++) {
         var m = f.fighters[i];
-        if (m.kind === 'monster' && m.alive && !m.fled) return { ok: true };
+        if (m.kind !== 'monster' || !m.alive || m.fled) continue;
+        // Talk ends a FIGHT, so it needs everyone in it able to listen.
+        if (game.tbUnmoved && game.tbUnmoved(m)) return { ok: false, why: 'There is no one in ' + m.name + ' to talk to. Nothing spent.' };
+        any = true;
       }
-      return { ok: false, why: 'Nothing left to talk down.' };
+      return any ? { ok: true } : { ok: false, why: 'Nothing left to talk down.' };
     },
     'peacemaker.make_friends': function (game) {
       var v = game.state.village;
