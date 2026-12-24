@@ -101,8 +101,32 @@ The measure also leaves out what a cook saves. On days the pantry was not full, 
 
 It is not a plain fault, so nothing was changed. The work is one part of the day, at the turn into night, but the ask keeps them home all day.
 
-## Asked fishing is paid more than once (found, not fixed)
+## One day of work for one day asked (fishing, wood, stone, deadfall)
 
-- `workFood.fish.dutyParts` is three parts, a day's catch, and the fish duty takes it every part it is worked. In the before runs 114 of 845 fishing days took it four times.
-- More often the asked fisher takes one day's catch in the morning and is then sent on a full gathering trip (villager-brain.js `vbrainAlignObjective`: fish, wood, stone and deadfall asks all walk out to forage). Those days (583) brought 8,132 kcal.
-- So asked fishing looked good (+1,441 kcal a day above) at least partly because it is two days' work. People asked for wood, stone or deadfall bring food home for the same reason.
+**What was wrong.** An asked fisher took a full day's catch every part (114 of 845 fishing days took it four times), and usually walked a full gathering trip after it (583 days, 8,132 kcal each). People asked for wood, stone or deadfall did one part of it and then foraged for the day.
+
+**What it is now.** What is asked is what they do. A day asked to fish is one day's catch over the three daylight parts, at the water. Wood, stone and deadfall take the three daylight parts at Haven, with no trip after.
+
+**What each asked person brought in food a day**, same 16 seeds (81201-81216), pooled over all runs, so no interval:
+
+| Asked to | Foraging fix only | With this | |
+|---|---|---|---|
+| Fish | 6,214 | 2,449 | their own fishing trips: 5,074 on 29 days, too few to compare |
+| Wood | 3,665 | 484 | |
+| Deadfall | 1,967 | 877 | |
+
+The food still shown for wood and deadfall was not traced; the ask can change or end within a day.
+
+**Effect on the run**, change per run with a 95% interval:
+
+| | Before | After both | Change | Against the foraging fix only |
+|---|---|---|---|---|
+| Resident-days | 883 | 970 | +87 +- 215 | +22 +- 149 |
+| Deaths per 1,000 resident-days | 3.5 | 4.2 | +0.7 +- 2.1 | +0.1 +- 1.5 |
+| Food in per resident-day | 3,004 | 2,573 | -431 +- 612 | -584 +- 404 |
+| From fishing duty | 237 | 74 | about -160 | about -170 |
+| Days of plenty | 34 | 22 | -12 +- 14 | -17 +- 8 |
+| Havens lost to famine | 3 of 16 | 0 of 16 | too few to say | 1 to 0 |
+| Runs won | 6 of 16 | 7 of 16 | too few to say | 9 to 7 |
+
+Less food comes in and there are fewer days of plenty. No harm to people shows, but 16 seeds cannot rule out a moderate one. Most of the drop in food (-503 of -584) is the Hoarder's interest, which grows with the size of the stores, not the asks themselves. No 64-seed run was made.
