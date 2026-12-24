@@ -72,7 +72,8 @@ The riddle phase and the Gauntlet's ending read out things that had nothing to
 do with the contest (a village meal, a stick fetched, a plant identified), and
 keepsake cards, System banners and the System's gift chooser could cover an
 ending. Now those wait and are read or opened after "Go on", with nothing lost.
-A plant taught as the contest's prize waits too. The keepsake a contest warmed
+A plant taught as the contest's prize (KNOWLEDGE DUMP) is read in the ending with
+the win (changed on the lead's word after the run below). The keepsake a contest warmed
 ("the cameras kept finding it") is one of its prizes and stays.
 
 The beast that leaves the Pit wins it and gives no carcass, trophy or kill;

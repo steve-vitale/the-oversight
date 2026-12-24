@@ -19887,6 +19887,19 @@
      "cmd": "scripts/godpath/test-network-road.js"
     }
    ]
+  },
+  {
+   "id": "contest-prize-waits",
+   "area": "contests",
+   "why": "KNOWLEDGE DUMP is a contest's own prize and stands in the ending with the plant it read. Sent to the waiting lines, the win is read without its prize; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "['_cxPrizeKnowledgeDump', prize]",
+   "replace": "['_cxPrizeKnowledgeDump', aside]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
   }
  ]
 }
