@@ -427,7 +427,19 @@ const BASELINE = {
   // 17/30, the food price alone (085dcb1a77) 17/29, the food work
   // (bb7257cb62) 11/19, and every later stage 10-12/20. Identical on re-runs.
   // Only the failing kinds move; tolerance stays ±25%.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 10, SEEK: 12, HUNT: 20 },
+  // Re-pinned 2026-12-25 (agent/w10-far-days on lead/next 492ed13d6d, on
+  // purpose: the lead's far days and the false-hunger fix): neighbours now
+  // live their food days (game.js liveUnvisitedDays, liveFarDays) instead of
+  // a flat drain, so this seed's world, and Haven's errands, move: EAT
+  // 25 -> 36 and HAUL 0 -> 4 are the only kinds outside tolerance; WATER 58,
+  // FORAGE 11, SEEK 13, HUNT 21, LEAVE 1 stay inside; maxTrust 67, entries
+  // 65, trustedOpen 7. Bisected by file: lead/next passes; the merged tree
+  // with villageAgency.js reverted passes; with only the visited villages'
+  // daily living (liveFarDays) or the famine-ended news held off it still
+  // gives EAT 36, so the unvisited villages' own food day moves it. The same
+  // change on the older base passed the old pin. Measured twice, identical.
+  // Only the failing kinds move; tolerance stays ±25%.
+  kinds: { LEAVE: 1, WATER: 61, EAT: 36, VISIT: 6, FORAGE: 10, SEEK: 12, HUNT: 20, HAUL: 4 },
 
 
 };

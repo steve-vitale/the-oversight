@@ -21,7 +21,9 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const K = require('./lib');
 
-const DAYS = 12;
+// 20 days (was 12): on lead/next 492ed13d6d no one asks to join in this
+// seed's first 12 days, so the observation check had nothing to observe.
+const DAYS = 20;
 async function runChild(seed, mode) {
   const { loadGame, setupGame, quietLog, runDays } = require(path.join(K.ROOT, 'scripts/sim-harness.js'));
   const pmod = require(path.join(K.ROOT, 'scripts/policies/playloop.js')); const policy = pmod.playloop || pmod;
