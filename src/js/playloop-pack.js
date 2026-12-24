@@ -194,7 +194,7 @@
       if (!eat) {
         const c = safe(() => g.pantryDonationOptions(idx), { ok: false, why: 'The pantry cannot take it now.' }) || {};
         ok = !!c.ok; max = ok ? c.maxUnits : 0;
-        note = ok ? `${c.maxUnits} of ${c.units} fit in the pantry. ${Math.min(ui.n, max) * c.kcalEach} kcal to the village; ${c.units - Math.min(ui.n, max)} stay with you. No time.` : (c.why || 'The pantry cannot take it now.');
+        note = ok ? `${c.maxUnits} of ${c.units} fit in the pantry. ${safe(() => g.kcalShown(i), true) ? Math.min(ui.n, max) * c.kcalEach : '?'} kcal to the village; ${c.units - Math.min(ui.n, max)} stay with you. No time.` : (c.why || 'The pantry cannot take it now.');
       }
       if (ui.n > max) ui.n = Math.max(1, max);
       return `<div class="pf-sec">${eat ? 'Eat' : 'Give to the pantry'} · ${esc(name)}</div>
@@ -304,7 +304,9 @@
       if ((k === 'eat' && (it.units || 1) > 1 && !safe(() => G().inCombat(), false)) || k === 'donate') {
         ui.sub = k; ui.n = 1; ui.pick = { idx, item: it, sig: JSON.stringify(it) }; ui.said = null; return rr();
       }
-      if (k === 'wearacc') { const w = safe(() => G().equipAccessory(idx), false); ui.said = w ? 'Worn.' : 'Not worn.'; ui.saidLine = ui.open; }
+      // Wear goes through the same feedback and save as every other verb: a
+      // worn keepsake must still be worn after a reload and Continue.
+      if (k === 'wearacc') run(() => G().equipAccessory(idx), 'Worn.');
       else if (DO[k]) { const [fn, ok] = DO[k](idx, el.dataset.vid); run(fn, ok); }
       // The item may be gone or moved (eaten, left, worn): close it when its row changed.
       if (inv()[idx] !== it) ui.item = null;

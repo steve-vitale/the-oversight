@@ -16035,11 +16035,9 @@
     }, 'Worn.'));
     slot.querySelectorAll('[data-unequip-slot]').forEach(b => b.onclick = rewire(() => Game.unequip(b.dataset.unequipSlot), 'Taken off.'));
     // KEEPSAKE GROWTH (Steve 2026-10-14): keepsakes and accessories wear in acc1-acc4.
-    slot.querySelectorAll('[data-wear-acc]').forEach(b => b.onclick = () => {
-      const worn = Game.equipAccessory(+b.dataset.wearAcc);
-      inlineView.result = worn ? 'Worn.' : 'Not worn.';
-      refresh();
-    });
+    // Through the pack's feedback and save, like Wear on other gear: a worn
+    // keepsake is still worn after a reload and Continue.
+    slot.querySelectorAll('[data-wear-acc]').forEach(b => b.onclick = rewire(() => Game.equipAccessory(+b.dataset.wearAcc), 'Worn.'));
     slot.querySelectorAll('[data-donate]').forEach(b => b.onclick = () => {
       const index=+b.dataset.donate,item=Game.state.scholar.inventory[index];
       if(!item)return;
@@ -16054,7 +16052,7 @@
       input.max=String(choice.maxUnits);input.disabled=!choice.ok;confirm.disabled=!choice.ok;
       slot.querySelector('[data-donation-fit]').disabled=!choice.ok;
       slot.querySelector('[data-donation-room]').textContent=choice.ok?`${choice.maxUnits} of ${choice.units} units fit in the pantry.`:choice.why;
-      const preview=()=>{const n=Number(input.value);slot.querySelector('[data-donation-preview]').textContent=choice.ok&&Number.isSafeInteger(n)&&n>0&&n<=choice.maxUnits?`${n*choice.kcalEach} kcal to the village. ${choice.units-n} units stay in your pack.`:'Choose a whole amount that fits.';};
+      const preview=()=>{const n=Number(input.value);slot.querySelector('[data-donation-preview]').textContent=choice.ok&&Number.isSafeInteger(n)&&n>0&&n<=choice.maxUnits?`${Game.kcalShown(view.donation.item)?n*choice.kcalEach:'?'} kcal to the village. ${choice.units-n} units stay in your pack.`:'Choose a whole amount that fits.';};
       input.oninput=preview;preview();
       slot.querySelector('[data-donation-fit]').onclick=()=>{if(choice.ok){input.value=String(choice.maxUnits);preview();}};
       slot.querySelector('[data-donation-cancel]').onclick=()=>{view.donation=null;view.result=null;refresh();};

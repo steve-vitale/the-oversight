@@ -17535,6 +17535,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // donateToPantry: give food to the village. Builds trust.
     // Generosity is remembered. This is how you earn your place.
+    // kcalShown(item): whether the player knows this food's kcal ("If you
+    // don't know, it doesn't show."): not for meat not yet known as food, nor
+    // a plant whose kcal canShow keeps hidden. The pack rows, both Give
+    // steppers and the donation line read it. Pure.
+    kcalShown(item) {
+      if (!item) return false;
+      if (item.foodKind === 'meat' && item.edible === false) return false;
+      try {
+        if (item.plantId && !String(item.plantId).startsWith('meat_') && (this.data.plants || []).some(x => x.id === item.plantId) && !this.canShow('plant', item.plantId, 'kcal')) return false;
+      } catch (e) { console.warn('[pantry] kcal shown', e && e.message); }
+      return true;
+    },
     pantryDonationOptions(idx) {
       const fail = why => ({ ok: false, why, maxUnits: 0 });
       if (this.over || this.won) return fail('This expedition has ended.');
@@ -17625,7 +17637,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // +25 via single takes: the old -5 sting was smaller than the grant).
       v.giveTrust = v.giveTrust || {};
       v.giveTrust[vid] = (v.giveTrust[vid] || 0) + trustGain;
-      this.say(`Donated ${item.name} (+${kcal} kcal). Trust +${trustGain}. They'll remember this.`);
+      this.say(`Donated ${item.name} (+${this.kcalShown(item) ? kcal : '?'} kcal). Trust +${trustGain}. They'll remember this.`);
       this.observe('donate');
       if (this.state.scholar.week1) this.state.scholar.week1.donate++;
       // GENEROUS XP needs a REAL gift (>= 200 kcal). token 1-kcal donations don't count.

@@ -18,6 +18,12 @@
 // 5. Blind study 1, VERDICTS C (app.js and playloop.js are DOM-only, read as
 //    source): closeChat clears the Actions panel; Back to the day closes a
 //    classic card or talk first and shows while one holds the classic view.
+// 6. (the lead 2026-12-24) Wear on an accessory goes through the pack's
+//    feedback and save in both packs; a food whose kcal the player does not
+//    know shows "?" in both Give steppers and in the donation line
+//    (Game.kcalShown), with a known food as the control.
+//    Mutants: pack-wear-unsaved, classic-wear-unsaved, pack-give-kcal-leak,
+//    classic-give-kcal-leak, donate-line-kcal-leak.
 //
 // Run: node scripts/godpath/test-pack-talk.js
 'use strict';
@@ -122,5 +128,41 @@ function loadInto(file, S, extra) {
   T.ok('C1: Back to the day closes an open classic card or talk first', /leaveClassicPanels\(\) \{ if \(chatView\) closeChat\(true\); inlineView = null; fieldPanel = null; \}/.test(app) && /if \(u\.leaveClassicPanels\) u\.leaveClassicPanels\(\);[^\n]*ui\.classic = false;/.test(pl));
   T.ok('C1: the pill shows while a classic card or talk holds the classic view', /const show = this\.enabled\(\) && !fight && \(ui\.classic \|\| !!\(ctx && \(ctx\.chat \|\| ctx\.inline\)\)\);/.test(pl) && /PL\.afterClassic\(\{ chat: !!chatView, inline: !!inlineView \}\)/.test(app));
   T.ok('the ••• menu\'s Pack opens the play loop\'s pack', /if \(k === 'pack' && S\.PlayLoopPack\) \{ S\.PlayLoopPack\.open\(ui\); rerender\(\); \}/.test(pl));
+
+  T.section('6. Wear is saved; an unknown kcal stays unknown (the lead 2026-12-24)');
+  // Wear on an accessory goes through the classic pack's feedback and save,
+  // as every other verb does (persistAction true), in both packs.
+  const sc6 = G.state.scholar;
+  sc6.inventory = [{ id: 'phase_shawl', name: 'Phase Shawl', units: 1, kg: 0.2 }];
+  sc6.equipped = {};
+  S.ui = S.ui || {};
+  const hadF = S.ui.packActionFeedback; let persisted = null;
+  S.ui.packActionFeedback = (fn, fb, persist) => { persisted = persist; fn(); return fb; };
+  press('wearacc', 0);
+  S.ui.packActionFeedback = hadF;
+  T.ok('Wear on an accessory goes through the pack\'s feedback and save, and it is worn', persisted === true && ['acc1', 'acc2', 'acc3', 'acc4'].some(k => sc6.equipped[k] && sc6.equipped[k].itemId === 'phase_shawl'), JSON.stringify({ persisted, eq: Object.keys(sc6.equipped) }));
+  T.ok('the classic pack\'s Wear goes through rewire (its feedback and save) too', /querySelectorAll\('\[data-wear-acc\]'\)\.forEach\(b => b\.onclick = rewire\(\(\) => Game\.equipAccessory\(\+b\.dataset\.wearAcc\), 'Worn\.'\)\);/.test(src('app.js')));
+  // A food whose kcal the player does not know: "?" in the row, the stepper and the donation line.
+  const plant = (G.data.plants || []).find(x => x && x.id && !String(x.id).startsWith('meat_') && !G.canShow('plant', x.id, 'kcal'));
+  const known = (G.data.plants || []).find(x => x && x.id && !String(x.id).startsWith('meat_') && G.canShow('plant', x.id, 'kcal'));
+  T.ok('fixture: a plant whose kcal is not known yet', !!plant);
+  sc6.inventory = [{ id: plant.id, plantId: plant.id, name: 'Odd tubers', units: 4, kg: 0.1, kcalEach: 137, edible: true, foodKind: 'plant', foodState: 'ready' }];
+  G.state.village.pantry = G.state.village.pantry || [];
+  T.ok('kcalShown: unknown plant no, unknown meat no, a plain food yes', G.kcalShown(sc6.inventory[0]) === false && G.kcalShown({ foodKind: 'meat', edible: false }) === false && G.kcalShown({ id: 'berries', kcalEach: 60 }) === true);
+  P.ui.open = 'food'; P.ui.item = 0; P.ui.sub = 'donate'; P.ui.n = 2; P.ui.pick = { idx: 0, item: sc6.inventory[0], sig: JSON.stringify(sc6.inventory[0]) };
+  const html6 = P.screen({}, {});
+  T.ok('the Give stepper says "? kcal to the village" for it, never the number', /\? kcal to the village/.test(html6) && !/274 kcal to the village/.test(html6), (html6.match(/[^>]{0,40}kcal to the village[^<]{0,20}/) || [''])[0]);
+  P.ui.sub = null; P.ui.pick = null; P.ui.item = null;
+  T.ok('the classic Give preview reads kcalShown too', /\$\{Game\.kcalShown\(view\.donation\.item\)\?n\*choice\.kcalEach:'\?'\} kcal to the village\./.test(src('app.js')));
+  const said6 = []; const sayO = G.say; G.say = m => said6.push(String(m));
+  G.donateToPantry(0, 1);
+  G.say = sayO;
+  T.ok('the donation line says "+? kcal", never the number', said6.some(m => /\(\+\? kcal\)/.test(m)) && !said6.some(m => /\+137 kcal/.test(m)), JSON.stringify(said6));
+  {
+    void known;
+    sc6.inventory = [{ id: 'berries', name: 'Berries', units: 2, kg: 0.1, kcalEach: 91, edible: true, foodKind: 'plant', foodState: 'ready' }];
+    const said7 = []; G.say = m => said7.push(String(m)); G.donateToPantry(0, 1); G.say = sayO;
+    T.ok('control: a food whose kcal is known says its number', said7.some(m => /\(\+91 kcal\)/.test(m)), JSON.stringify(said7));
+  }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

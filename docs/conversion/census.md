@@ -208,46 +208,46 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | LIVING WORLD: the land remembers | 9332 | play-loop | 1 | 1 | 10 |
 | VILLAGE KNOWLEDGE POOL | 9566 | play-loop | 26 | 26 | 113 |
 | DISEASE REWORK | 15042 | play-loop | 2 | 10 | 28 |
-| LINE OF SIGHT | 15850 | play-loop | 25 | 23 | 107 |
-| ALIVE: needs-driven villagers | 18929 | play-loop | 1 | 1 | 2 |
-| STRANGERS → PEOPLE | 18953 | play-loop | 4 | 4 | 22 |
-| GOALS | 19268 | classic | 0 | 2 | 7 |
-| REPUTATION | 19404 | classic | 0 | 2 | 17 |
-| LEADERSHIP COMPETITION | 20201 | play-loop | 2 | 0 | 25 |
-| KNOWLEDGE TAXONOMY: knowledge about ANYTHING | 21544 | classic | 0 | 1 | 16 |
-| NPC TIME ECONOMY | 21940 | play-loop | 2 | 0 | 5 |
-| DAY/NIGHT: continuous time | 22087 | play-loop | 2 | 1 | 32 |
-| SLEEP | 23343 | play-loop | 6 | 0 | 13 |
-| THE COMMONS | 24532 | engine | 0 | 0 | 2 |
-| HAVEN RAID COOLDOWN | 24641 | engine | 0 | 0 | 4 |
-| FARMING | 24724 | play-loop | 3 | 11 | 25 |
-| ALIVE: monsters are animals | 25444 | engine | 0 | 0 | 2 |
-| MONSTER KNOWLEDGE: progressive disclosure | 25454 | play-loop | 3 | 1 | 26 |
-| VILLAGE NAMING | 26112 | play-loop | 2 | 3 | 14 |
-| STANCE MACHINE: monsters are animals | 26611 | play-loop | 5 | 5 | 27 |
-| RELIC BOND | 27888 | play-loop | 3 | 7 | 49 |
-| 1. FAN CARE PACKAGE | 29406 | play-loop | 1 | 0 | 2 |
-| 2. THE QUIET WOODS | 29457 | play-loop | 1 | 0 | 2 |
-| 3. SYSTEM COOKING LESSON | 29528 | unwired | 0 | 0 | 1 |
-| 4. RIVER TRADER | 29589 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 29719 | engine | 0 | 0 | 3 |
-| 6. STORM FRONT | 29862 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 30736 | play-loop | 3 | 2 | 18 |
-| ABILITY LANES | 31647 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 31912 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 32066 | play-loop | 3 | 4 | 58 |
-| THE FEAST BUNDLE | 34808 | play-loop | 4 | 2 | 35 |
-| TURN-BASED GRID COMBAT | 37434 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 39325 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 39383 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 39724 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40330 | play-loop | 5 | 17 | 76 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44830 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 45335 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46255 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 46549 | classic | 0 | 1 | 13 |
-| BATCH 3 (2) | 47828 | play-loop | 2 | 4 | 30 |
-| PHOENIX REWORK | 51580 | play-loop | 9 | 10 | 74 |
+| LINE OF SIGHT | 15850 | play-loop | 26 | 23 | 108 |
+| ALIVE: needs-driven villagers | 18941 | play-loop | 1 | 1 | 2 |
+| STRANGERS → PEOPLE | 18965 | play-loop | 4 | 4 | 22 |
+| GOALS | 19280 | classic | 0 | 2 | 7 |
+| REPUTATION | 19416 | classic | 0 | 2 | 17 |
+| LEADERSHIP COMPETITION | 20213 | play-loop | 2 | 0 | 25 |
+| KNOWLEDGE TAXONOMY: knowledge about ANYTHING | 21556 | classic | 0 | 1 | 16 |
+| NPC TIME ECONOMY | 21952 | play-loop | 2 | 0 | 5 |
+| DAY/NIGHT: continuous time | 22099 | play-loop | 2 | 1 | 32 |
+| SLEEP | 23355 | play-loop | 6 | 0 | 13 |
+| THE COMMONS | 24544 | engine | 0 | 0 | 2 |
+| HAVEN RAID COOLDOWN | 24653 | engine | 0 | 0 | 4 |
+| FARMING | 24736 | play-loop | 3 | 11 | 25 |
+| ALIVE: monsters are animals | 25456 | engine | 0 | 0 | 2 |
+| MONSTER KNOWLEDGE: progressive disclosure | 25466 | play-loop | 3 | 1 | 26 |
+| VILLAGE NAMING | 26124 | play-loop | 2 | 3 | 14 |
+| STANCE MACHINE: monsters are animals | 26623 | play-loop | 5 | 5 | 27 |
+| RELIC BOND | 27900 | play-loop | 3 | 7 | 49 |
+| 1. FAN CARE PACKAGE | 29418 | play-loop | 1 | 0 | 2 |
+| 2. THE QUIET WOODS | 29469 | play-loop | 1 | 0 | 2 |
+| 3. SYSTEM COOKING LESSON | 29540 | unwired | 0 | 0 | 1 |
+| 4. RIVER TRADER | 29601 | play-loop | 3 | 0 | 4 |
+| 5. TRIAL OF THE SYSTEM | 29731 | engine | 0 | 0 | 3 |
+| 6. STORM FRONT | 29874 | play-loop | 3 | 0 | 9 |
+| SYSTEM QUESTS | 30748 | play-loop | 3 | 2 | 18 |
+| ABILITY LANES | 31659 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 31924 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 32078 | play-loop | 3 | 4 | 58 |
+| THE FEAST BUNDLE | 34820 | play-loop | 4 | 2 | 35 |
+| TURN-BASED GRID COMBAT | 37446 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 39337 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 39395 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 39736 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40342 | play-loop | 5 | 17 | 76 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44842 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 45347 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46267 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 46561 | classic | 0 | 1 | 13 |
+| BATCH 3 (2) | 47840 | play-loop | 2 | 4 | 30 |
+| PHOENIX REWORK | 51592 | play-loop | 9 | 10 | 74 |
 
 ## Content (src/data)
 

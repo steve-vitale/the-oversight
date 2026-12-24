@@ -22857,6 +22857,71 @@
      "cmd": "scripts/godpath/test-phone-fit.js"
     }
    ]
+  },
+  {
+   "id": "pack-wear-unsaved",
+   "area": "saves",
+   "why": "Wear on an accessory in the play loop's pack goes through the pack's feedback and save. Calling equipAccessory directly (no save) must be seen by test-pack-talk.js.",
+   "file": "src/js/playloop-pack.js",
+   "find": "if (k === 'wearacc') run(() => G().equipAccessory(idx), 'Worn.');",
+   "replace": "if (k === 'wearacc') { G().equipAccessory(idx); ui.said = 'Worn.'; ui.saidLine = ui.open; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "classic-wear-unsaved",
+   "area": "saves",
+   "why": "Wear on an accessory in the classic pack goes through rewire (feedback and save). The old direct call must be seen by test-pack-talk.js.",
+   "file": "src/js/app.js",
+   "find": "b.onclick = rewire(() => Game.equipAccessory(+b.dataset.wearAcc), 'Worn.')",
+   "replace": "b.onclick = () => { Game.equipAccessory(+b.dataset.wearAcc); inlineView.result = 'Worn.'; refresh(); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-give-kcal-leak",
+   "area": "food",
+   "why": "If you don't know, it doesn't show: the play loop's Give stepper says ? kcal for a food whose kcal is unknown. Printing the number must be seen by test-pack-talk.js.",
+   "file": "src/js/playloop-pack.js",
+   "find": "${safe(() => g.kcalShown(i), true) ? Math.min(ui.n, max) * c.kcalEach : '?'}",
+   "replace": "${Math.min(ui.n, max) * c.kcalEach}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "classic-give-kcal-leak",
+   "area": "food",
+   "why": "The classic Give preview says ? kcal for a food whose kcal is unknown. Printing the number must be seen by test-pack-talk.js.",
+   "file": "src/js/app.js",
+   "find": "${Game.kcalShown(view.donation.item)?n*choice.kcalEach:'?'}",
+   "replace": "${n*choice.kcalEach}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "donate-line-kcal-leak",
+   "area": "food",
+   "why": "The donation line says +? kcal for a food whose kcal is unknown. Printing the number must be seen by test-pack-talk.js.",
+   "file": "src/js/game.js",
+   "find": "(+${this.kcalShown(item) ? kcal : '?'} kcal)",
+   "replace": "(+${kcal} kcal)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
   }
  ]
 }
