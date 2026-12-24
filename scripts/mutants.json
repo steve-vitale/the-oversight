@@ -23560,6 +23560,19 @@
    ]
   },
   {
+   "id": "one-name-asking-creates",
+   "area": "conversation",
+   "why": "Asking whether a name is taken makes up a person not met yet and changes everybody after them; scripts/godpath/test-one-name.js must see it.",
+   "file": "src/js/naming-rite.js",
+   "find": "const p = (d.villagers || []).find(is) || (d.background_survivors || []).find(is);",
+   "replace": "const p = this.getPerson(vid);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-one-name.js"
+    }
+   ]
+  },
+  {
    "id": "one-name-newcomer-shared",
    "area": "conversation",
    "why": "A newcomer is drawn with a first name somebody at Haven has; scripts/godpath/test-one-name.js must see it.",

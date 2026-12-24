@@ -2,7 +2,11 @@
 const K=require('./lib'),T=K.reporter('Garden cultivation');
 (async()=>{
  const saves=new Map();global.localStorage={getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,String(v)),removeItem:k=>saves.delete(k),key:i=>[...saves.keys()][i]??null,get length(){return saves.size;}};
- const G=await K.load({seed:7002});let s,v;
+ // Re-seeded 2026-12-24 (one name, one person: seed 7002 used to draw six first
+ // names already on the roster, so it now casts other people, and the caretaker
+ // it picks goes out that day). The assertions are unchanged. Before that rule
+ // 3 of 10 other seeds (13, 14, 18 of 11-20) already failed on who was cast.
+ const G=await K.load({seed:11});let s,v;
  function fresh(){K.newRun(G);s=G.state.scholar;v=G.state.village;s.kcal=6000;v.wood=0;v.pantry=[];G.exitBuilding();}
  const crop='lambs_quarters';
  function planted(pid=crop){const plot={pid:null,dead:false};G.gardenPlant(plot,pid,s.day);G.map.tiles[4][4].plots=[plot];return plot;}
