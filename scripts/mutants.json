@@ -2487,7 +2487,7 @@
    "area": "instruments",
    "why": "The play-loop bot holds the evening's conversations at Haven, as a player reaches them through Everyone at Haven; without them villagers' own growth falls (villagers-own-paths grewShare, non-goal seeds 9101-9108: 0.797 with, 0.662 without before the 2026-12-16 merge; 0.741 with, 0.573 without after it, when the goal is no longer met there either way, so the goals-eval check had no passing baseline and the policy test checks the talk itself)",
    "file": "scripts/policies/playloop.js",
-   "find": "capableTalk(Game, ctx);",
+   "find": "capableTalk(G, ctx);",
    "replace": "void 0;",
    "checks": [
     {
@@ -12731,6 +12731,111 @@
    "checks": [
     {
      "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-arm-answers-begs",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the nofood arm hands out Haven's food to whoever asks from outside, so the arm that decides nothing about food still spends it",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (FOOD_ASKED.includes(a.kind) && NOFOODCALLS('asked')) return foodLapse(ctx, a.kind);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-arm-promises-food",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the nofood arm still promises people food in conversation",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (!NOFOODCALLS('promise')) return false;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-lapses-uncounted",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "a food card that ran out unanswered is not counted, so the cost of leaving it is invisible",
+   "file": "scripts/goals-probe.js",
+   "find": "F.lapsed[o.kind] = (F.lapsed[o.kind] || 0) + 1;",
+   "replace": "F.lapsed[o.kind] = 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-arm-takes-triage",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the nofood arm takes the relief card like any other player, so the arm that makes no food decision spends and hunts",
+   "file": "scripts/policies/playloop.js",
+   "find": "      if (NOFOODCALLS('relief')) return by('dismiss');\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-arm-asks-at-evening",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the nofood arm still asks people in the evening to forage or hunt when the stores run short",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (has('ask') && !NOFOODCALLS('ask') && days",
+   "replace": "if (has('ask') && days",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-counter-blind-to-asks",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the counter misses the player asking someone to food work, so a leaking arm reports zero",
+   "file": "scripts/goals-probe.js",
+   "find": "FOOD_TASKS.includes(task) && 'ask:' + task",
+   "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "nofood-counter-always-zero",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "the probe reports zero food decisions whatever the bot did",
+   "file": "scripts/goals-probe.js",
+   "find": "foodAnswers: Object.values(food.answered).reduce((a, b) => a + b, 0)",
+   "replace": "foodAnswers: 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-nofood-arm.js"
     }
    ],
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
