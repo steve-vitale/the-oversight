@@ -48,3 +48,13 @@ Every bot built on competent.js `competentEat`. In each of these, only runs with
 - w6's cautious and capable runs;
 - w8's capable-answers hunger panels;
 - about 60 competent-*.js variant policies in scripts/policies. `grep -l competentEat scripts/policies` lists them.
+
+## Goal readings on these seeds
+
+These are not goal seeds, so the readings only inform.
+
+- **abilities-used:** the player's share is 0.70 here against 0.80 in the shipped varied baseline. It rests on few held abilities: 33 held by the bearer across these 32 runs, against 25 in the baseline. The villagers' share is 0.97 (36 held) against 0.11 (36 held). The player share goes on the list for the end goals-eval.
+- **skills-make-or-break:** loss 0.042 before and 0.056 after. The 95% bootstrap intervals over seeds are -0.005 to 0.088 and 0.002 to 0.104. The bar is 0.10 or 3 more runs lost. The shipped baseline was 0.116 and the 64-seed confirmation 0.174. This looks like the same borderline result, not a shown drop.
+- **info-both-ways:** judged on playloop only, so it reads NO here only because these runs were capable-only.
+- **pressure-rises and rivals-matter:** judged by the coordinator's bands (19cbcccce9).
+- **Wins:** 0 of 32 is normal for capable at 90 days. The varied baseline had 0 of 24 and the confirmation 0 of 128.
