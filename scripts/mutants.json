@@ -22025,6 +22025,71 @@
      "cmd": "scripts/test-honest-draw.js"
     }
    ]
+  },
+  {
+   "id": "leftover-risk-dropped",
+   "area": "food",
+   "why": "Leftovers came back clean: poison and unsafe food were laundered by a meal.",
+   "file": "src/js/game.js",
+   "find": "if (opts.risk) for (const k of Object.keys(opts.risk))",
+   "replace": "if (false) for (const k of Object.keys(opts.risk))",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "leftover-risk-disease-cleared",
+   "area": "food",
+   "why": "Disease the village fire never reached vanished from the leftovers.",
+   "file": "src/js/game.js",
+   "find": "if (it.diseaseRisk && !cookedLike) out.diseaseRisk",
+   "replace": "if (false) out.diseaseRisk",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "leftover-risk-first-not-worst",
+   "area": "food",
+   "why": "Several pieces: the leftovers took the first risk, not the worst.",
+   "file": "src/js/game.js",
+   "find": "const worse = (a, b) => (!a || ((b.p || 0) > (a.p || 0))) ? b : a;",
+   "replace": "const worse = (a, b) => a || b;",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "leftover-risk-mixed-kind",
+   "area": "food",
+   "why": "A mixed meal came back labelled as one kind of food.",
+   "file": "src/js/game.js",
+   "find": "if (kinds.size === 1 && [...kinds][0])",
+   "replace": "if (kinds.size >= 1 && [...kinds][0])",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "leftover-risk-ration-unpassed",
+   "area": "food",
+   "why": "A ration put back lost the poison of the meal it came from.",
+   "file": "src/js/food.js",
+   "find": "safe:p.item?.safe,diseaseRisk:p.item?.diseaseRisk,poisonRisk:p.item?.poisonRisk,",
+   "replace": "safe:p.item?.safe,diseaseRisk:p.item?.diseaseRisk,",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
   }
  ]
 }

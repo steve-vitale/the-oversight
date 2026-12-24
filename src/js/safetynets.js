@@ -1614,7 +1614,7 @@
           var meal=this._harvestPantryMeal;
           var shares=meal?this.blendHarvestShares(meal.draw.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal}))):{};
           const garden=meal?this.blendGardenShares(meal.draw.items.map(d=>({item:d.item,weight:d.units*d.effectiveKcal}))):{};
-          if (this.stockPantry) this.stockPantry(give, 'Ration returned', { pieceKcal: 400, spoilBy: meal && this.drawSpoilBy ? this.drawSpoilBy(meal.draw) : undefined, harvestShares:shares, gardenShares:garden });
+          if (this.stockPantry) this.stockPantry(give, 'Ration returned', { pieceKcal: 400, spoilBy: meal && this.drawSpoilBy ? this.drawSpoilBy(meal.draw) : undefined, risk: meal && this.drawReturnRisk ? this.drawReturnRisk(meal.draw) : undefined, harvestShares:shares, gardenShares:garden });
           returned=give;
           v.lastPlayerMeal = (v.lastPlayerMeal || 0) - give;
           if (v._rationSaidDay !== day) {
