@@ -23159,6 +23159,32 @@
    ]
   },
   {
+   "id": "asked-day-called-off-for-company",
+   "area": "food",
+   "why": "Someone doing asked work is not called off it to walk with a forager and gather a second day's food.",
+   "file": "src/js/villager-objectives.js",
+   "find": "if ((v.assignments || {})[id]) continue;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-day-old-errand-kept",
+   "area": "food",
+   "why": "Asked before they set out, they drop the errand they had picked for themselves.",
+   "file": "src/js/game.js",
+   "find": "{ _err.state = 'done'; _err.kind = 'idle'; }",
+   "replace": "{}",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
+  },
+  {
    "id": "early-knowledge-duty-no-look",
    "area": "brain",
    "why": "A curious person asked to forage looks at the plants they do not know as they work.",

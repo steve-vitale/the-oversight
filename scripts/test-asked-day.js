@@ -84,6 +84,24 @@ const K = require('./godpath/lib'), T = K.reporter('asked day');
   T.ok('failing control: the old errand sends them all foraging', !stays(yard()));
   G.vbrainAlignObjective = align0;
   {
+    // Real errands, through assignTask and the door: an errand picked before
+    // the ask is dropped, and a forager's call for company passes them by.
+    const other = v0.roster.find(id => id !== G.villagerId && id !== R && G.getPerson(id) && !G.getPerson(id).dead);
+    const before = (ask) => { reset(); const v = G.state.village; v.assignments = {}; G.map.px = v.px != null ? v.px : 4; G.map.py = v.py != null ? v.py : 4;
+      Object.assign(G.objOf(R), { kind: 'FORAGE', purpose: 'forage', foodRole: 'gather', state: 'ready', indoor: false, tx: 3, ty: 3, partsLeft: 3 });
+      if (ask) G.assignTask(R, 'wood', { via: 'in-person' }); const o = G.objOf(R); return { asked: !!v.assignments[R], kind: o.kind, state: o.state }; };
+    const free = before(false), asked = before(true);
+    T.ok('asked before they set out, they drop the errand they had picked', free.state === 'ready' && asked.asked && asked.state === 'done' && asked.kind === 'idle', JSON.stringify({ free, asked }));
+    const company = (ask) => { reset(); const v = G.state.village; v.assignments = ask ? { [R]: { task: 'wood', standing: true } } : {};
+      const g = G.npcGoal, s = G.companionScore, m = G.npcMaxDist; G.npcGoal = () => 'belong'; G.companionScore = (a, id) => (id === R ? 5 : 0); G.companionRank0 = G.companionRank; G.companionRank = null; G.npcMaxDist = () => 9;
+      const inv = G.npcInviteDecision; G.npcInviteDecision = () => ({ accept: true, chance: 100, reasons: [] });
+      G.dayPart = 0; const h = { x: v.px != null ? v.px : 4, y: v.py != null ? v.py : 4 }; G.npcSetNode(R, h.x, h.y);
+      try { return G.objAskCompanion(other, { purpose: 'forage', kind: 'FORAGE', tx: h.x + 1, ty: h.y, partsLeft: 3 }, h.x, h.y); }
+      finally { G.npcGoal = g; G.companionScore = s; G.companionRank = G.companionRank0; delete G.companionRank0; G.npcMaxDist = m; G.npcInviteDecision = inv; } };
+    const c = { free: company(false), asked: company(true) };
+    T.ok('a forager calling for company does not take them off it (free, they go)', c.free === R && !c.asked, JSON.stringify(c));
+  }
+  {
     reset(); const o = errand('fish');
     T.ok('asked to fish, they go to the water to fish, whatever they had picked', o.purpose === 'forage' && o.foodRole === 'fish' && Math.max(Math.abs(o.tx - W.x), Math.abs(o.ty - W.y)) <= 1, JSON.stringify({ role: o.foodRole, x: o.tx, y: o.ty, W }));
     reset(); water().wildlife = {}; const g = errand('fish');

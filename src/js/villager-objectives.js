@@ -2078,6 +2078,10 @@
         // HAVEN MEDIC DUTY (sim-medicduty-a): the duty holder is never
         // picked as a companion/guard — the camp healer stays at Haven.
         try { if (this.medicDutyHolder && this.medicDutyHolder() === id) continue; } catch (e) {}
+        // ASKED WORK IS THE DAY (w5 2026-12-24): someone doing what you asked
+        // is not called off it to walk with a forager, which was a second
+        // day's gathering on top of the asked one.
+        if ((v.assignments || {})[id]) continue;
         // DORMANT MOTIVATIONS (rogue P1): 'alone' villagers are never asked
         // to walk guard — leave them be. Reads the GENERATED npcGoal.
         try { if (this.npcGoal && this.npcGoal(id) === 'alone') continue; } catch (e) {}

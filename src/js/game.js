@@ -6993,6 +6993,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return { ok: true, keeper: true };
       }
       v.assignments[vid] = { task, assignedDay: this.state.scholar.day, assignedPart: this.dayPart, via, buddy: (opts && opts.buddy) || null, standing: true };
+      // Asked before they set out, they drop the errand they had picked for
+      // themselves: the asked work is the day (w5 2026-12-24).
+      const _err = this.objOf ? this.objOf(vid) : null;
+      if (_err && _err.state === 'ready' && !_err.indoor && !(v.away || {})[vid] && !['LEAVE', 'HAUL', 'MEDSUPPLY'].includes(_err.kind)) { _err.state = 'done'; _err.kind = 'idle'; }
       // THE GAME NOTICES: leadership is a playstyle axis.
       this.notePlaystyle('leader');
       this.notePlaystyle('social');
