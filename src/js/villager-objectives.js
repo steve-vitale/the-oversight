@@ -2306,6 +2306,10 @@
         if (obj.purpose === 'forage' && this.workFoodOn && this.workFoodOn()) {
           var _dp = this.dayPart || 0;
           var _day = _dp < 3 ? 3 - _dp : 1;
+          // Asked to forage, they worked the morning before they set out: the
+          // trip is the rest of that day, not a second one (foodStore.js dutyForage).
+          var _dt = (v.dutyTrip || {})[vid];
+          if (_dt && _dt.day === s.day) { _day = Math.max(1, Math.min(_day, _dt.left)); _dt.left = 0; }
           obj.partsLeft = obj.tightened ? Math.min(_day, obj.partsLeft || 2) : _day;
         }
       } catch (eDay) { console.warn('[objectives] forager day', eDay); }

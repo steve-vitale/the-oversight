@@ -33,9 +33,12 @@ async function main() {
     person.personality.curiosity = 'curious';
   } catch (e) {}
   v.fieldNotes = {};
+  // Each call is a new morning's foraging: an asked forager works three parts
+  // a day and is then home (foodStore.js dutyForage, w5 2026-12-24).
+  const forageDay = () => { v.dutyTrip = {}; Game.resolveOneAssignment(forager, { task: 'forage' }); };
   // 6 forage resolutions ~= 2 days of assigned foraging
   for (let i = 0; i < 6; i++) {
-    try { Game.resolveOneAssignment(forager, { task: 'forage' }); } catch (e) {}
+    try { forageDay(); } catch (e) {}
   }
   const fn = (v.fieldNotes || {})[forager] || {};
   const totalLooks = Object.values(fn).reduce((a, b) => a + b, 0);
@@ -45,11 +48,11 @@ async function main() {
     !((v.taught[forager] || []).includes(id)) && !((v.sharedKnowledge || {})[id]) && !((Game.state.codex.plants || {})[id]));
   v.fieldNotes[forager] = { [pidA]: 2 };
   const sharedBefore = Object.keys(v.sharedKnowledge || {}).length;
-  try { Game.resolveOneAssignment(forager, { task: 'forage' }); } catch (e) {}
+  try { forageDay(); } catch (e) {}
   // force the pre-seeded plant to be the pick: run until it completes or 40 tries
   let completed = !!((v.sharedKnowledge || {})[pidA]);
   for (let i = 0; i < 40 && !completed; i++) {
-    try { Game.resolveOneAssignment(forager, { task: 'forage' }); } catch (e) {}
+    try { forageDay(); } catch (e) {}
     completed = !!((v.sharedKnowledge || {})[pidA]);
   }
   ok('3rd look identifies (sharedKnowledge grows)', completed, pidA);

@@ -8560,8 +8560,8 @@
    "area": "food",
    "why": "a stripped tile gives as much as a full one",
    "file": "src/js/foodStore.js",
-   "find": "if ((t.stock || 0) <= 0) place *= 0.3;",
-   "replace": "",
+   "find": "{ place *= 0.3; bare = true; }",
+   "replace": "{ bare = true; }",
    "checks": [
     {
      "cmd": "scripts/test-work-food.js"
@@ -8663,9 +8663,9 @@
    "id": "work-food-return-flat",
    "area": "food",
    "why": "the forage return pays the old haul, not the trip's catch",
-   "file": "src/js/game.js",
-   "find": "const _fCatch = _wfOn ? this.foodTripCatch(rid, away, Math.min(partsAway, away.duration || partsAway), _fRoll) : null;",
-   "replace": "const _fCatch = null;",
+   "file": "src/js/foodStore.js",
+   "find": "const got = this.workFoodOn() ? this.foodTripCatch(vid, away, parts, roll) : null;",
+   "replace": "const got = null;",
    "checks": [
     {
      "cmd": "scripts/test-work-food.js"
@@ -22960,6 +22960,71 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-pays-a-draw",
+   "area": "food",
+   "why": "Asked foraging is paid by the ground, the person and the season, as their own trip is, never by a draw (lead 2026-12-24).",
+   "file": "src/js/game.js",
+   "find": "const trip = this.dutyForage(vid);",
+   "replace": "const trip = { kcal: R(300, 600) * eff };",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-works-the-night",
+   "area": "food",
+   "why": "An asked forager is home by night, as on their own trips: three daylight parts pay, a fourth does not.",
+   "file": "src/js/foodStore.js",
+   "find": "if (d.left <= 0) return null;",
+   "replace": "if (d.left <= 0) d.left = 1;",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-sets-out-every-part",
+   "area": "food",
+   "why": "The day asked is one trip to one patch: it is worked out once, not each part.",
+   "file": "src/js/foodStore.js",
+   "find": "if (!d || d.day !== day) {",
+   "replace": "if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-ignores-the-split",
+   "area": "food",
+   "why": "A split commons deal keeps an asked crew off the neighbour's ground.",
+   "file": "src/js/foodStore.js",
+   "find": "at = at && !theirs(at.tx, at.ty) ?",
+   "replace": "at = at ?",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-forage-day-paid-twice",
+   "area": "food",
+   "why": "A morning worked for an ask and the trip walked after it are one day of three parts, not four.",
+   "file": "src/js/villager-objectives.js",
+   "find": "if (_dt && _dt.day === s.day) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-forage.js"
     }
    ]
   }

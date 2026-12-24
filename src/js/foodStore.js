@@ -19,6 +19,7 @@
 //   - ownStoreTake(vid, want) -> [{item, units}]; pantryTakeIn(taken) -> kcal; ownStoreOnLeave(vid, how) -> kcal left to Haven
 //   - workFoodOn(), workFoodCfg(); foodRoleLean(vid) -> {gather, hunt, fish, cook}; havenFoodNeed(pantryKcal) -> 0..1; foodWorkPick(vid, pantryKcal) -> [candidates]
 //   - foodTripCatch(vid, away, parts, roll) -> {kcal, kind, role, takes}; takeGameNear(vid, x, y, role, parts, roll, mult) -> {kcal, takes}; workerBody(vid); fishWaterNear()
+//   - foodTripHaul(vid, away, parts, roll) -> {kcal, got}: any food trip's pay; dutyForage(vid) -> {kcal, bare, stripped, at} | null: one part of an asked forager's day
 //   - noteFoodBrought(vid, kcal), foodBroughtToday(vid); homeCookDay(vid); nearGroundThin(hx, hy) -> 0..1 bare share of the ground next to Haven
 //   - noteFoodReturn(vid, role, kcal, parts); foodReturnExpect(vid) -> {gather, hunt, fish} kcal per part expected; foodReach(vid, hx, hy) -> tiles this person walks for food today
 //   - noteFoodLately(vid, kcal), foodLately(vid) -> kcal a day this person's work has been bringing home lately (null before a week)
@@ -41,6 +42,7 @@
 //   - food_roles: who gathers, hunts, fishes or cooks leans by job, path, temperament and range; Haven's need sets how hard they go (code: foodRoleLean, havenFoodNeed, foodWorkPick; villager-objectives.js objPick)
 //   - what_pays: a person weighs each food role by what it has brought home per part (their own trips, else Haven's); cooks put food by only while a hard season is still ahead, and each cook already at the racks halves the pull on the next (code: noteFoodReturn, foodReturnExpect, foodWorkPick; game.js npcNodeTravel)
 //   - walk_on: a forager who finds the patch picked bare remembers it bare and walks on to the neighbouring patch that still holds food, losing workFood.walkOnParts; with none near they scrape; the ground is remembered by what it actually gave (code: foodTripCatch; villager-brain.js vbrainForageYield opts.quiet, spatialScores)
+//   - asked_as_own: someone asked to forage, and whoever runs the foraging, is paid as for a trip of their own on the same ground: no draw, one patch a day, home by night (code: dutyForage, foodTripHaul; game.js resolveOneAssignment)
 //   - food_reach: how far a person walks for food is their own range, one tile more when the near ground is picked bare, and a homebody goes out once Haven is half short; no drawn distance (code: foodReach; villager-objectives.js objPick)
 //   - lean_known_through_people: Haven's people put food by for a hard season still ahead only when the bearer told them (the evening's Put food by) or Haven has lived a lean season on this land; once it is here everyone sees it (code: havenKnowsLean, winterPutByOpen, putByAskDue, answerPutBy; havenLife.js ASKS putby)
 //   - storage_is_work: bigger bins cost parts of people's hands (fewer with a builder or the stash's stone, branches and fiber) and raise the pantry cap by half when done (code: storageBuildOffer, startStorageBuild, storageBuildWork; havenLife.js 'storage')
@@ -1000,6 +1002,56 @@
       } catch (e) { warn('workerBody', e); return 1; }
     },
 
+    // foodTripHaul(vid, away, parts, roll) -> {kcal, got}: a food trip's pay,
+    // for a person's own trip and for the day's foraging someone was asked to
+    // do. got is foodTripCatch's result; WORKFOOD=0 keeps the old haul.
+    foodTripHaul(vid, away, parts, roll) {
+      const got = this.workFoodOn() ? this.foodTripCatch(vid, away, parts, roll) : null;
+      const kcal = got ? got.kcal : (typeof this.vbrainForageYield === 'function')
+        ? this.vbrainForageYield(vid, away, roll) : (200 + Math.floor(roll * 400));
+      return { kcal, got };
+    },
+
+    // dutyForage(vid) -> {kcal, bare, stripped, at} | null: one part of the
+    // day's foraging for someone who was asked, or who runs the foraging. The
+    // first part worked sets the day out as their own trip would be: the
+    // ground they would choose (vbrainSpatialTarget within foodReach), the
+    // daylight left (villager-objectives objDepart: three parts from dawn, one
+    // at night, none if they foraged on their own that day), and foodTripHaul's pay for that trip at the middle of its
+    // spread, so nothing is drawn. Each part brings its share home. null when
+    // the day's trip is done. Setting out on a trip of their own takes what is
+    // left of the day (objDepart), so asked or not it is one day's work. Kept in village.dutyTrip[vid], a day at a time.
+    dutyForage(vid) {
+      const v = this.state.village, day = dayOf(this), part = this.dayPart || 0;
+      if ((v.away || {})[vid]) return null; // out on a trip of their own: that is the part's work
+      const trips = v.dutyTrip = v.dutyTrip || {};
+      let d = trips[vid];
+      if (!d || d.day !== day) {
+        const hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+        // A split commons deal is two-sided: asked crews keep off their turf.
+        const theirs = (x, y) => (this.state.otherVillages || []).some(o => o.commons && o.commons.deal === 'split' && Math.abs(x - o.x) + Math.abs(y - o.y) <= 3);
+        let at = this.vbrainSpatialTarget ? this.vbrainSpatialTarget(vid, 'forage', hx, hy, Math.max(1, this.foodReach(vid, hx, hy))) : null;
+        at = at && !theirs(at.tx, at.ty) ? { x: at.tx, y: at.ty } : (this.forageTilesInZone(this.forageZone(vid), 1, vid)[0] || null);
+        const own = (v.workedToday || {})[vid];
+        const parts = part < 3 ? 3 - part : own && own.day === day && own.task === 'forage' ? 0 : 1;
+        if (!parts) return null; // back from their own foraging: that was the day's work
+        d = trips[vid] = { day, parts, left: parts, kcal: 0, bare: true, stripped: false, at: null };
+        if (at) {
+          const h = this.foodTripHaul(vid, { nx: at.x, ny: at.y, purpose: 'forage', role: 'gather' }, parts, 0.5);
+          d.kcal = h.kcal;
+          d.at = (h.got && h.got.at) || { x: at.x, y: at.y };
+          d.bare = !!(h.got && h.got.bare);
+          const t = this.tileAt(d.at.x, d.at.y);
+          d.stripped = !d.bare && !!t && t.maxStock > 0 && (t.stock || 0) <= 0;
+          this.noteFoodReturn(vid, 'gather', h.kcal, parts);
+          this.readGround(d.at.x, d.at.y);
+        }
+      }
+      if (d.left <= 0) return null;
+      d.left--;
+      return { kcal: d.kcal / d.parts, bare: d.bare, stripped: d.stripped, at: d.at };
+    },
+
     // foodTripCatch(vid, away, parts, roll): what a food trip brought home.
     // parts: day-parts out working. roll in [0,1): the one small spread
     // inside the causes (never the cause itself). Depletes what it took.
@@ -1055,11 +1107,11 @@
           if (best) { gx = best.x; gy = best.y; t = best.t; work = Math.max(0.5, n - (Number(cfg.walkOnParts) || 0.5)); }
         } catch (e) { warn('trip walk on', e); }
       }
-      let place = 1;
+      let place = 1, bare = false;
       try { if (this.vbrainForageYield) place = this.vbrainForageYield(vid, (gx === x && gy === y) ? away : Object.assign({}, away, { nx: gx, ny: gy }), 0.5, { quiet: true }) / 400; } catch (e) { warn('trip place', e); }
       if (t && t.maxStock > 0) {
         try { place *= this.vigorYieldMult ? this.vigorYieldMult(t.vigor) : 1; } catch (e) { warn('trip vigor', e); }
-        if ((t.stock || 0) <= 0) place *= 0.3;
+        if ((t.stock || 0) <= 0) { place *= 0.3; bare = true; }
         try { if (this.stripGround) this.stripGround(t, 1); } catch (e) { warn('trip strip', e); }
       }
       // WHAT THE GROUND GAVE (2026-12-17): the forager remembers this ground
@@ -1070,7 +1122,7 @@
       const wm = this.magicWork ? this.magicWork(vid, 'gather') : { mult: 1, gift: 0 };
       const kcal = Math.max(0, Math.round((Number(cfg.kcalPerPart) || 900) * work * place * season * body * spreadMul * wm.mult) + wm.gift);
       if (this.magicWorkDone) this.magicWorkDone(vid, 'gather', kcal, wm);
-      return { kcal, kind: 'greens', role: 'gather', what: null, at: (gx != null ? { x: gx, y: gy } : null), walkedOn: (gx !== x || gy !== y) };
+      return { kcal, kind: 'greens', role: 'gather', what: null, at: (gx != null ? { x: gx, y: gy } : null), walkedOn: (gx !== x || gy !== y), bare };
     },
 
     // takeGameNear(vid, x, y, role, parts, roll, mult): a hunter takes the

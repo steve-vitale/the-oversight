@@ -7526,27 +7526,24 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
 
       if (a.task === 'forage') {
-        // LIVING WORLD: villagers deplete REAL tiles in their personality zone.
-        // 5 foragers working the same area STRIP it. The village must branch out.
-        const depleteCount = Math.max(1, Math.round(R(2, 4) * eff));
-        const dep = this.villagerDepleteTiles(vid, depleteCount);
-        // DEPLETION 2026-10-10: tired ground feeds fewer mouths per press —
-        // the vigor multiplier is the slow pressure behind the fast stock
-        // cycle. The 0.3 fallback (stripped turf, scraps) stays: pressure,
-        // not a kill switch.
-        const vigorMult = this.vigorYieldMult(dep.avgVigor);
+        // PAID BY CAUSE (w5 2026-12-24): an asked forager, or the lead who runs
+        // the foraging, goes out as they do on a trip of their own: the ground
+        // they know, one patch worked, and what it holds for this person in
+        // this season (foodStore.js dutyForage, the own trip's own rules). The
+        // old pay was a 300-600 kcal draw a part whatever the ground, and it
+        // stripped two to four patches each part. No draw here.
+        const trip = this.dutyForage(vid);
+        if (!trip) return; // the daylight is worked: home by night, as on their own trips
         const BAForage = S.buildarounds;
         if (BAForage) BAForage.onForage(this, true, vid);
-        const cornucopia = BAForage ? BAForage.forageMult(this, vid) : 1;
-        const kcal = Math.round(R(300, 600) * eff * (dep.depleted > 0 ? vigorMult : 0.3) * cornucopia);
-        // less to find when the land is stripped — scarcity is real
+        const kcal = Math.round(trip.kcal * (BAForage ? BAForage.forageMult(this, vid) : 1));
         this.stockPantry(kcal, 'Foraged food', {harvestShares:this.harvestOrigin(vid), foodKind:'plant'});
         try { if (this.noteFoodBrought) this.noteFoodBrought(vid, kcal); } catch (eB) { console.warn('[workFood] brought forage', eB); }
         let landNote = '';
-        if (dep.depleted === 0) {
-          landNote = ` The ${dep.zone} are picked clean — ${first} found scraps. The village needs new ground.`;
-        } else if (dep.barren > 0) {
-          landNote = ` ${dep.barren} area${dep.barren > 1 ? 's' : ''} stripped bare ${dep.zone}.`;
+        if (trip.bare) {
+          landNote = ` The ground is picked clean; ${first} found scraps. The village needs new ground.`;
+        } else if (trip.stripped) {
+          landNote = ' That patch is stripped bare now.';
         }
         // KNOWLEDGE: foragers learn. What they learn, the village learns.
         let learned = '';
@@ -9533,27 +9530,6 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       candidates.sort((a, b) => (effRatio(b) - effRatio(a)) || (a.dist - b.dist));
       return candidates.slice(0, count);
-    },
-
-    // deplete specific tiles when a villager forages. The world remembers.
-    // Returns {depleted: n, barren: n, eroded: n, avgVigor} for messaging.
-    // DEPLETION 2026-10-10: runs through stripGround (the one path) — the
-    // village's hands wound vigor exactly like yours. Their report reads the
-    // ground for you: what the crew learns, the village learns. avgVigor
-    // scales the haul — tired ground feeds fewer mouths per press.
-    villagerDepleteTiles(vid, amount) {
-      const zone = this.forageZone(vid);
-      const tiles = this.forageTilesInZone(zone, amount, vid);
-      let barren = 0, eroded = 0, vigorSum = 0;
-      for (const { t, x, y } of tiles) {
-        const r = this.stripGround(t, 1);
-        eroded += r.eroded;
-        vigorSum += (t.vigor == null ? 100 : t.vigor);
-        try { this.readGround(x, y); } catch (e) {}
-        if ((t.stock || 0) === 0) barren++;
-      }
-      const avgVigor = tiles.length ? vigorSum / tiles.length : 100;
-      return { depleted: tiles.length, barren, eroded, avgVigor, zone: zone.label };
     },
 
     // vigorYieldMult(avgVigor): tired ground feeds fewer mouths per press.
@@ -18782,9 +18758,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // game or fish actually there, their own body. The one draw is
               // a small spread inside those causes. WORKFOOD=0: the old haul.
               const _wfOn = !!(this.workFoodOn && this.workFoodOn());
-              const _fCatch = _wfOn ? this.foodTripCatch(rid, away, Math.min(partsAway, away.duration || partsAway), _fRoll) : null;
-              const _fBase = _fCatch ? _fCatch.kcal : ((typeof this.vbrainForageYield === 'function')
-                ? this.vbrainForageYield(rid, away, _fRoll) : (200 + Math.floor(_fRoll * 400)));
+              const _fHaul = this.foodTripHaul(rid, away, Math.min(partsAway, away.duration || partsAway), _fRoll);
+              const _fCatch = _fHaul.got, _fBase = _fHaul.kcal;
               const kcal = Math.round(_fBase * (_fCatch && _fCatch.role !== 'gather' ? 1 : cornucopia));
               const _fKind = _fCatch ? _fCatch.kind : 'greens';
               const _fDid = _fCatch && _fCatch.role === 'hunt' ? 'hunting' : _fCatch && _fCatch.role === 'fish' ? 'fishing' : 'foraging the wilds';
