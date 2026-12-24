@@ -1630,7 +1630,11 @@
     // At Haven, say what leaving costs before the tap (Game.havenLeaveNote).
     let haven = '';
     try { haven = g.havenLeaveNote ? g.havenLeaveNote(f) : ''; } catch (e) { console.warn('[playloop] haven note', e); }
-    wrap.innerHTML = ok.map(([dx, dy, w]) => `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. It may follow.${haven ? ' ' + haven : ''}</small></button>`).join('');
+    // Against a titan, an edge it will not follow you over ends the assault.
+    const assault = (dx, dy) => {
+      try { return g.assaultLeaveNote && g.tbExitEnds(dx, dy) ? g.assaultLeaveNote(f) : ''; } catch (e) { console.warn('[playloop] assault note', e); return ''; }
+    };
+    wrap.innerHTML = ok.map(([dx, dy, w]) => { const end = assault(dx, dy); return `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. ${end || 'It may follow.'}${haven ? ' ' + haven : ''}</small></button>`; }).join('');
     wrap.querySelectorAll('button').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();

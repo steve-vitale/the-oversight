@@ -138,6 +138,38 @@ const SCENES = {
   },
   // Armor in the pack, given to somebody at home (w14 2026-12-24): the row,
   // what can be given, the press, and what they say and wear after.
+  // Leaving a titan ends the assault for every blade: said on both ways out, before the press.
+  async assault(H) {
+    const NOTE = 'The assault ends here. It keeps its wounds; your blades fall back with you.';
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar;
+      s.knackChosen = true; s.day = 120; G.state.systemArrived = true; G.state.worldMonsters = []; G.state.journey = null; s.animal = null;
+      G.state.titans = { omens: {}, musters: {}, slain: {}, cast: { herald: 'herald', apocalypse: 'finale' }, campaigns: {} };
+      G.networkSummon(); const c = G.networkCampaign(), node = G.networkNodes()[0], t = c.tiles[node.id];
+      G.state.titans.musters.the_network = { allies: Array.from({ length: 24 }, (_, i) => ({ villageId: 'x' + i, vid: 'b' + i, name: 'Blade ' + i, hp: 100, wbonus: 3, varmor: 5 })), haven: [], declared: true, day: 119 };
+      G.map.px = t.x; G.map.py = t.y; G.map.tiles[t.y][t.x].revealed = true; s.mx = 1; s.my = 4;
+      G.startCombat(node.monster);
+      const f = G.tbfight, m = f.fighters.find(x => (x.mdef || {}).id === node.monster), p = G.tbFighter('p');
+      for (const e of f.fighters) if (e.kind === 'monster' && e !== m) { e.alive = false; e.hp = 0; }
+      m.hp = Math.round(m.maxHp * 0.4); m.speed = 1; m._pursuit = 1;
+      const gm = G.tbGridMax();
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const x = t.x + dx, y = t.y + dy, u = x >= 0 && x <= 8 && y >= 0 && y <= 8 && G.tileAt(x, y); if (u && u.type !== 'haven' && !u.isHaven && !G.travelBlockage(x, y)) { p.mx = dx < 0 ? 0 : dx > 0 ? gm : 4; p.my = dy < 0 ? 0 : dy > 0 ? gm : 4; break; } }
+      p.acted = false; p.moveLeft = 3; f.turnIdx = f.order.indexOf('p');
+    });
+    await H.sheets();
+    await H.shot('fight'); await H.fits('fight');
+    H.check('the fight is on screen', await H.has('[data-plf-choice], .pl-choice, .pl-run'), (await H.text('.pl') || '').slice(0, 300));
+    const all = async () => (await H.page.evaluate(() => document.body.innerText)) || '';
+    for (const sel of ['[data-plf-group="escape"]', '[data-plf-more]']) if (!(await all()).includes(NOTE) && await H.has(sel)) await H.tap(sel);
+    H.check('running says it ends the assault', (await all()).includes(NOTE), (await all()).slice(0, 900));
+    const cut = await H.page.evaluate((n) => { const b = [...document.querySelectorAll('.pl-fc-run small')].filter(x => x.textContent.includes(n)); return b.length ? b.map(x => x.scrollHeight - x.clientHeight) : null; }, NOTE);
+    H.check('and it is read whole, not cut off', cut && cut.every(n => n <= 1), cut);
+    await H.shot('run-choice'); await H.fits('run choice');
+    // The grid's own button (fights that still use the grid): prepared, read, taken away.
+    const grid = await H.page.evaluate(() => { const o = document.createElement('div'), r = document.createElement('div'); r.className = 'phone-primary-actions'; o.appendChild(r); document.body.prepend(o); Scattering.PlayLoop.edgeRun(); const t = [...o.querySelectorAll('.pl-run button')].map(b => b.textContent); const m = Scattering.Game.tbfight.fighters.find(x => x.kind === 'monster' && x.alive); m._pursuit = 3; Scattering.PlayLoop.edgeRun(); const t2 = [...o.querySelectorAll('.pl-run button')].map(b => b.textContent); o.remove(); return { t, t2 }; });
+    H.check('the grid edge says it too, where it ends', grid.t.some(x => x.includes(NOTE)), grid);
+    H.check('and only "It may follow" where it would', grid.t2.length > 0 && grid.t2.every(x => !/assault/.test(x) && /It may follow/.test(x)), grid);
+  },
   async armor(H) {
     await H.newRun(() => {
       const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();

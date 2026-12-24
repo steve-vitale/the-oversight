@@ -639,8 +639,12 @@
       let haven = '';
       try { haven = G.havenLeaveNote ? G.havenLeaveNote(R.f) : ''; } catch (err) { warn('haven note', err); }
       if (haven) bits.push(haven);
+      // Getting clear of a titan ends the assault for everyone who came.
+      let assault = '';
+      try { assault = e.clear && G.assaultLeaveNote ? G.assaultLeaveNote(R.f) : ''; } catch (err) { warn('assault note', err); }
+      if (assault) bits.push(assault);
       out.push({ id: 'escape:' + mode, group: 'escape', label: mode === 'drop' ? 'Drop the pack and run' : 'Run with what you carry', promise: bits.join(' '),
-        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), leavesHaven: !!haven } });
+        risky: !e.clear || e.blows.length > 0, check: { kind: 'escape', clear: e.clear, blows: e.blows.map(m => m.key), leavesHaven: !!haven, endsAssault: !!assault } });
     }
     return out;
   }

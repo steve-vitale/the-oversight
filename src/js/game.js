@@ -40831,6 +40831,27 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (id === 'lockpick_raccoon') return 3;
       return 2;
     },
+    // Would this chaser give up at the next edge crossing? One read, used by
+    // the crossing itself and by what is said before it (tbExitEnds).
+    tbPursuitLeft(m) {
+      const md = (m && m.mdef) || {};
+      if (md.relentless) return Infinity;
+      let left = (m._pursuit === undefined || m._pursuit === null ? this.chasePersistence(md) : m._pursuit) - 1;
+      // ANCHOR KEEPSAKE (Steve 2026-10-14): L1 — chasers tire one crossing
+      // faster; L2 Hold — your flee can't be cut off (the relentless still
+      // come: only Haven or a kill ends them).
+      try { if (this.keepsakeAnchorPursuit) left -= this.keepsakeAnchorPursuit(); } catch (e) { console.warn('[keepsakes] anchor pursuit: ' + e.message); }
+      return left;
+    },
+    // Does leaving by this edge end the fight, or does it follow you over?
+    tbExitEnds(dx, dy) {
+      const f = this.tbfight;
+      if (!f || f.over || this.travelBlockage(this.map.px + dx, this.map.py + dy)) return false;
+      const t = this.tileAt(this.map.px + dx, this.map.py + dy);
+      if (t && (t.type === 'haven' || t.isHaven)) return true;
+      return !f.fighters.some(m => (m.kind === 'monster' || m.kind === 'hostile') && m.alive && !m.fled &&
+        (m.mdef || {}).follows !== false && this.tbPursuitLeft(m) > 0);
+    },
     tbBarrierExit(dx, dy) {
       const f = this.tbfight;
       if (!f || f.over || !this.tbIsPlayerTurn()) return false;
@@ -40949,12 +40970,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       for (const m of chasers) {
         const md = m.mdef || {};
         if (md.relentless) { relentlessHere = true; stillChasing.push(m); continue; }
-        if (m._pursuit === undefined || m._pursuit === null) m._pursuit = this.chasePersistence(md);
-        m._pursuit -= 1;
-        // ANCHOR KEEPSAKE (Steve 2026-10-14): L1 — chasers tire one crossing
-        // faster; L2 Hold — your flee can't be cut off (the relentless still
-        // come: only Haven or a kill ends them).
-        try { if (this.keepsakeAnchorPursuit) m._pursuit -= this.keepsakeAnchorPursuit(); } catch (e) { console.warn('[keepsakes] anchor pursuit: ' + e.message); }
+        m._pursuit = this.tbPursuitLeft(m);
         if (m._pursuit <= 0) { m.fled = true; gaveUp.push(m); }
         else stillChasing.push(m);
       }
