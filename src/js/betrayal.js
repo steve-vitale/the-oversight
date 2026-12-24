@@ -1002,12 +1002,13 @@
     v.talkRequests[p.weakest] = { line: `"Not so loud." __NAME__ waits until nobody is near. "${this.capFirst(leader)} means to hurt you, and I said I'd help. ${this.plotWhy(p)} ${out} I can't do it."`, day: this.state.scholar.day, plotTold: p.id };
   },
   // Why, as the one who tells it heard it said: the leader's own strongest
-  // cause, and whether you ever wronged them.
+  // cause, and whether you ever wronged them. A killing nobody saw is not
+  // theirs to throw at you.
   plotWhy(p) {
     const m = p.motive || [], has = (k) => m.includes(k);
     if (has('grievance')) return "It's the bad blood between you. It never healed.";
     const why = has('ambition') ? 'They want the running of this place, and you stand in the way.'
-      : has('fear') ? "They're afraid of what you've done to others."
+      : has('fear') && (this.justiceState().crimes || []).some(c => c.type === 'murder' && c.witnessed !== false) ? "They're afraid of what you've done to others."
       : has('prove') ? 'They want to be seen to do something big.' : '';
     const pay = has('harvest') ? `${why ? 'And the' : 'The'} System pays for a death, and yours would pay well.` : '';
     return [why, pay].filter(Boolean).join(' ') || "They wouldn't say why.";
