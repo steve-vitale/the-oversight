@@ -22584,6 +22584,19 @@
      "cmd": "scripts/godpath/test-rivals.js"
     }
    ]
+  },
+  {
+   "id": "stranger-fight-own-ending",
+   "area": "combat",
+   "why": "A fight with a stranger ends by its own copy of the rule: a friend's Lifeline is never asked for the bearer, and falling together counts as won; scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "if (p && !p.alive && _tbEndCheck) return _tbEndCheck.apply(this, arguments);",
+   "replace": "if (alive.length && p && !p.alive) { this.tbEnd('lost'); return true; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
   }
  ]
 }
