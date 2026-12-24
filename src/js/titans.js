@@ -2190,6 +2190,8 @@
   // The price, said once, before the fall is told.
   function titanFellSaid(snap, title) {
     if (!snap.fell) return;
+    // What the last ending says if nobody is left to carry the Codex (villageLostCopy).
+    titanState().fellWith = { title: title, name: snap.bearer || null, day: (Game.state.scholar || {}).day || 0 };
     Game.say('🕯️ ' + (snap.bearer || 'The bearer') + ' did not come out of that fight. Neither did ' + title + '. It is dead, and that was the price.');
   }
   function titanResolveFight(snap) {

@@ -2673,7 +2673,7 @@
     const s = this.state.scholar;
     try { this.justiceState().exiled = true; this.justiceState().exileDay = s.day; } catch (e) {}
     // CRISIS (Steve 2026-10-09): the schism — the moot cast YOU out.
-    try { if ((how === 'moot' || how === 'freeload') && this.fireCrisis) this.fireCrisis('schism', { name: 'You' }); } catch (e) {}
+    try { if ((how === 'moot' || how === 'freeload') && this.fireCrisis) this.fireCrisis('schism', { name: 'You' }); } catch (e) { console.warn('[betrayal] fireCrisis', e); }
     this.say(`Exiled. You leave with what you carry — nothing more. Behind you, Haven keeps its fire. Ahead: the world, which just got much bigger.`);
     // DEFIED-EXILE GRACE (journey-social 2026-10-11): the deadline is spoken
     // aloud — defiance has to be a choice, not a surprise. justiceTick gives
@@ -2914,7 +2914,7 @@
     this.state.pastVillages = this.state.pastVillages || [];
     if (!this.state.pastVillages.includes(old)) this.state.pastVillages.push(old);
     this.state.oldVillage = this.state.oldVillage || old.name;
-    try { old.closedOut = { day, how: 'bearer-joined-elsewhere', to: ov.name || null, bearer: pid }; } catch (e) {}
+    try { old.closedOut = { day, how: 'bearer-joined-elsewhere', to: ov.name || null, bearer: pid }; } catch (e) { console.warn('[betrayal] closedOut', e); }
     const playerChar = ((old.rosterChars || {})[pid]) || ((this.data.villagers || []).find(x => x && x.id === pid)) || null;
     // 2. their people become persons (the far record held only name/age)
     try { if (!Array.isArray(ov.roster) && typeof this.genVillageRoster === 'function') this.genVillageRoster(ov); } catch (e) { console.warn('[adopt] roster', e); }
@@ -2999,16 +2999,16 @@
     s.joinedVillage = null; s.probation = null;
     s.exiled = false; s.drifting = false; s.founding = null; s.codexCut = false;
     s.insideHaven = null;
-    try { this.justiceState().exiled = false; } catch (e) {}
-    try { this.state.pendingRaid = null; } catch (e) {}
+    try { this.justiceState().exiled = false; } catch (e) { console.warn('[betrayal] justiceState', e); }
+    try { this.state.pendingRaid = null; } catch (e) { console.warn('[betrayal] pendingRaid', e); }
     s.adoptions = s.adoptions || [];
     s.adoptions.push({ from: old.name || null, to: v.name, day, people: people.length, carried: carried.length });
-    try { this.journalNote && this.journalNote('village', 'adopted', `${v.name} is home now. ${old.name || 'The old village'} goes on without me.`); } catch (e) {}
+    try { this.journalNote && this.journalNote('village', 'adopted', `${v.name} is home now. ${old.name || 'The old village'} goes on without me.`); } catch (e) { console.warn('[betrayal] journalNote', e); }
     if (opts.carry) this.say(`🔥 ${old.name || 'Haven'} folds into ${v.name}. ${carried.length ? carried.length + ' of yours walk in beside you' : 'You walk in alone'}, and ${people.length} of theirs make room. One fire now, and it is yours to keep alive.`);
     else this.say(`🔥 ${v.name} is home now: their fire, their arguments, their dead to bury. ${people.length} people who voted you in, and they are yours to keep alive.`);
     this.say(`${old.name || 'The old village'} is behind you. Its story goes on without you, and you are not in it anymore. If you fall now, ${v.name} chooses who picks up the Codex.`);
-    try { this.recordMoment(`${this.displayName ? this.displayName(pid) : 'The bearer'} made ${v.name} home.`); } catch (e) {}
-    try { if (typeof this.metaUnlock === 'function') this.metaUnlock('mx-adopted'); } catch (e) {}
+    try { this.recordMoment(`${this.displayName ? this.displayName(pid) : 'The bearer'} made ${v.name} home.`); } catch (e) { console.warn('[betrayal] recordMoment', e); }
+    try { if (typeof this.metaUnlock === 'function') this.metaUnlock('mx-adopted'); } catch (e) { console.warn('[betrayal] metaUnlock', e); }
     return v;
   },
   // carryPersonKnowledge(old, v, id): A PERSON WALKS IN WITH WHAT THEY KNOW.
@@ -3498,9 +3498,12 @@
       }
     } else {
       // first sit: stories, not secrets. They're sizing you up.
-      this.say(`You sit with ${ov.name}. Wary eyes, polite nods. They'll trade news — who's sick, who's feuding, what the sky did last week — but nobody's showing a stranger where the good patches are. Come back. Let them learn your face.`);
+      // Each camp in its own words, by what it is and how it is doing (campVoices.js).
+      this.say(this.campFirstSit ? this.campFirstSit(ov) : `You sit with ${ov.name}. Wary eyes, polite nods. They'll trade news — who's sick, who's feuding, what the sky did last week — but nobody's showing a stranger where the good patches are. Come back. Let them learn your face.`);
       try { this.seedGossip('visit_' + ov.id + '_' + s.day, { trustworthy: 2 }, (this.npcIds ? this.npcIds() : []).slice(0, 3)); } catch (e) {}
     }
+    // Somebody boasts of a chair (tableTalk.js), once a run.
+    try { const boast = this.tableTalkBoast ? this.tableTalkBoast(ov) : ''; if (boast) this.say(boast); } catch (e) { console.warn('[table-talk] boast', e); }
     // YOU TEACH THEM: the exchange goes both ways — and generosity is remembered.
     const newToThem = Object.keys(mine).filter(pid => !theirCodex[pid]);
     if (newToThem.length) {
@@ -3556,6 +3559,7 @@
     if (gift < 700) { this.say(`You don't carry enough to make a gift of it — the pack wouldn't divide. (Eat up, pack more, come back.)`); return null; }
     const wasLean = (ov.pantryKcal || 0) <= 0;
     ov.pantryKcal = (ov.pantryKcal || 0) + gift;
+    try { if (this.fedVillage) this.fedVillage(ov.id, gift); } catch (e) { console.warn('[ledger] fed', e); }
     // trust: a 700 gift is a day of your food (+10); a 1500 feast is a statement
     // (+18). An empty pot doubles the memory (+4). Same-day repeats are
     // welcomed, not worshipped.
@@ -4013,7 +4017,7 @@
       fleeing: `They come fast and scared — a family, or what's left of one. "Please. We heard you take people in." Behind them, something worse than weather.`,
     };
     this.say(lines[type] + (visitor.fromVillageName && !visitor.returningScammer ? ` (${visitor.name}, of ${visitor.fromVillageName}.)` : ''));
-    try { this.journalNote && this.journalNote('village', 'stranger', visitor.name + ' arrived (' + type + (visitor.fromVillageName ? ', from ' + visitor.fromVillageName : '') + ').'); } catch (e) {}
+    try { this.journalNote && this.journalNote('village', 'stranger', visitor.name + ' arrived (' + type + (visitor.fromVillageName ? ', from ' + visitor.fromVillageName : '') + ').'); } catch (e) { console.warn('[betrayal] journalNote', e); }
     return visitor;
   },
   // strangerFrom(): who comes to Haven next, and why (no roll). Every

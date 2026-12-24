@@ -526,7 +526,8 @@
     journeyPlanTo(kind, target) {
       const from = { x: G.map.px, y: G.map.py };
       if (!target || (target.x === from.x && target.y === from.y)) return null;
-      const p = route(from, target, false) || route(from, target, true);
+      // Someone who knows the way is walking with you (nightWord.js): ground you have not seen is no wall.
+      const p = route(from, target, false) || route(from, target, true) || (target.outing ? route(from, target, true, true) : null);
       return p && p.length && p.length <= MAX_REACH ? plan(kind, target, p) : null;
     },
 

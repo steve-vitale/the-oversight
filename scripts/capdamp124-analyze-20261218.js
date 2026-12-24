@@ -13,6 +13,7 @@
 //   [seedsCsv] [outJson] [pilot|pooled]
 'use strict';
 const path = require('path');
+const MG = require('./lib/maybe-gz'); // per-seed evidence may be gzipped in place
 const fs = require('fs');
 const FD = require(path.join(__dirname, 'fulldeed-analyze-20261212'));
 const CV = require(path.join(__dirname, 'capvoicetruth-analyze-20261212'));
@@ -229,8 +230,8 @@ if (require.main === module) {
   const dir = process.env.CORPUS_DIR || path.join(__dirname, '..',
     'evidence', '2026-12-18', 'perseed-capdamp124-a', 'paired');
   const load = leg => seeds.map(seed => {
-    const j = JSON.parse(fs.readFileSync(path.join(dir,
-      'capdamp124-' + leg + '-s' + seed + '.json'), 'utf8'));
+    const j = JSON.parse(MG.readText(path.join(dir,
+      'capdamp124-' + leg + '-s' + seed + '.json')));
     const row = FD.classifySeed(j);
     row.leg = leg;
     row.utterances = CV.utterancesOf(j);

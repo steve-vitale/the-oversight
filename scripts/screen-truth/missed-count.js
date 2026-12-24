@@ -38,6 +38,10 @@ SCENES['missed-count'] = async (P, ok) => {
       if (placeTaps[st.day] < 3 && await P.has('.pl-place .pl-choice:not(.dim)')) { placeTaps[st.day]++; await go('place', '.pl-place .pl-choice:not(.dim)'); continue; }
       if (await P.has('button', 'Head home')) { await go('home', 'button', 'Head home'); continue; }
     }
+    // A fight on the road: run for it (the walker measures lines, not fights), or wait out a turn.
+    if (await P.has('button', 'Run for it')) { await go('run', 'button', 'Run for it'); continue; }
+    if (await P.has('button', 'Continue')) { await go('continue', 'button', 'Continue'); continue; }
+    if (await P.has('button', 'Wait')) { await go('fightwait', 'button', 'Wait'); continue; }
     if (await P.has('[data-pl="stay"]')) { await go('stay', '[data-pl="stay"]'); continue; }
     if (await P.has('[data-pl="line"]')) { await go('line', '[data-pl="line"]'); continue; }
     did.push('wait');

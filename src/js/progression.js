@@ -750,7 +750,7 @@
       // Engines waits for Regional Standing, or for a village that has
       // already done a seat's deeds (the seat bars are not raised by the arc).
       let seatNow = 'none';
-      try { seatNow = (((typeof this.tableSeat === 'function') ? this.tableSeat() : null) || {}).seat || 'none'; } catch (e) {}
+      try { seatNow = (((typeof this.tableSeat === 'function') ? this.tableSeat() : null) || {}).seat || 'none'; } catch (e) { console.warn('[progression] tableSeat', e); }
       if (want >= 2 && stage >= 2 && breadth >= 12 && crises >= 2 && (ladPeak >= 2 || seatNow !== 'none')) want = 3;
       // ARC IV DEED GATE (Steve 2026-10-10): the old breadth>=25 was a
       // KNOWLEDGE gate — knowledge is regional; some regions can't unlock

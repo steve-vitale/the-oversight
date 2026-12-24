@@ -1493,7 +1493,7 @@
           ? `${spec.name}${this.specOccLabel(spec)} cleans it in minutes — neat cuts, nothing wasted. ${units2 * per} kcal in honest portions. You watch closely.`
           : `${spec.name}${this.specOccLabel(spec)} cleans it in minutes — neat cuts, nothing wasted. But they won't vouch for the flesh: "Never seen its like. Test it before you trust it."`);
         // AUDIO (Steve 2026-10-06): the specialist's knife work — same beat as self-clean.
-        if (!hands) { try { this.audioEvent('animalButcher'); } catch (e) {} }
+        if (!hands) { try { this.audioEvent('animalButcher'); } catch (e) { console.warn('[food] audioEvent', e); } }
       } else if (task === 'cook') {
         if (it.rawKcal) {
           // DIGESTIBILITY: the specialist's fire uses the same honest math —

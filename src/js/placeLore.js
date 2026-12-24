@@ -28,6 +28,7 @@
 //   - survivors_tell: a villager's forage trip that comes home is an account of the ground they worked (who = their id, trip = true). It is heard only at Haven's fire (placeLoreHearFire from the evening screen, or at the latest Game.sleep at Haven); a villager who never came home tells nothing.
 //   - talk_trades_ground: a held conversation (conversation.js, 4+ lines) trades best ground both ways, as villagers do on a visit: their best seen place becomes an account from them, heard at once; your best recent find (honest, scaled by the ground you left) goes into their place memory as a story. Neither is told twice.
 //   - the_fire_runs_both_ways: at the fire, what you found foraging today is told to everyone sitting there, into their own place memory as a story (vbrainNotePlace secondhand); their own eyes outrank it. The story is honest: what you took is not there for them, so the yield they hear is what you got scaled by the ground you left (lush 1, thinning 0.6, picked 0.25, barren 0). A hunter who came home tells where, like a forager (ledger C5).
+//   - unpriced_food_is_food: a haul with no calories anyone can know yet is told by the handful and heard as what such an armful of known food is worth, never as nothing (code: worth, tellTheFire, bestYours)
 //   - known_is_accounts: how well known a place is comes from the number of distinct days and people with accounts, never from visits alone.
 // consumes:
 //   - Game.vbrainNotePlace, npcNode, getPerson, Game.cellInteract, huntAnimal, fish, searchRoom, fillWater, gatherFallen, pruneBranches, cutTree, clearBrush, sleep, genDetail, tileAt, depletionLevel, isSafeTile, displayName, journeyAtHome, playerTile, state.scholar.inventory/water/kcal/hydration
@@ -76,6 +77,7 @@
     a.tries++;
     a.kcal += Math.max(0, Math.round(rec.kcal || 0));
     a.units = (a.units || 0) + Math.max(0, rec.units || 0);
+    if (rec.raw > 0) a.raw = (a.raw || 0) + rec.raw;
     if (rec.kg > 0) a.kg = Math.round(((a.kg || 0) + rec.kg) * 10) / 10;
     for (const [k, n] of Object.entries(rec.items || {})) a.items[k] = (a.items[k] || 0) + n;
     if (!rec.empty) a.empty = false;
@@ -103,18 +105,18 @@
   }
   function diff(a, b) {
     const food = {}, mats = {}, other = {};
-    let kcal = 0, units = 0, kg = 0;
+    let kcal = 0, units = 0, kg = 0, raw = 0;
     for (const [k, v] of Object.entries(b.inv)) {
       const n = v.units - ((a.inv[k] && a.inv[k].units) || 0);
       if (n <= 0) continue;
-      if (v.edible) { food[k] = n; kcal += n * v.kcalEach; units += n; kg += Math.max(0, v.kg - ((a.inv[k] && a.inv[k].kg) || 0)); }
+      if (v.edible) { food[k] = n; kcal += n * v.kcalEach; units += n; if (!(v.kcalEach > 0) && !v.kg) raw += n; kg += Math.max(0, v.kg - ((a.inv[k] && a.inv[k].kg) || 0)); }
       else if (v.material) mats[k] = n;
       else other[k] = n;
     }
     // Only what came into the pack counts. Body kcal is not read: a verb
     // runs the clock, and a meal eaten from stores meanwhile is not what the
     // place gave (calibration 2026-12-15 caught a 1,845 kcal "forage").
-    return { food, mats, other, units, kcal, kg: Math.round(kg * 10) / 10, drank: b.hyd > a.hyd + 0.5, filled: b.water > a.water };
+    return { food, mats, other, units, raw, kcal, kg: Math.round(kg * 10) / 10, drank: b.hyd > a.hyd + 0.5, filled: b.water > a.water };
   }
   const has = (o) => Object.keys(o).length > 0;
   function part() { try { return G.dayPart != null ? G.dayPart : null; } catch (e) { return null; } }
@@ -147,7 +149,7 @@
       return r;
     };
   }
-  const food = (d, act, extra) => [act, Object.assign({ kcal: d.kcal, units: d.units, kg: d.kg, items: d.food, empty: d.kcal <= 0 && !has(d.food) }, extra || {})];
+  const food = (d, act, extra) => [act, Object.assign({ kcal: d.kcal, units: d.units, raw: d.raw, kg: d.kg, items: d.food, empty: d.kcal <= 0 && !has(d.food) }, extra || {})];
 
   function cellKind(cx, cy) {
     try { const det = G.genDetail(G.map.px, G.map.py); return (det[cy] || [])[cx] || null; }
@@ -174,7 +176,7 @@
         if (r == null && !(near && (kind === 'plant' || kind === 'bush'))) return r;
         const d = diff(before, snap());
         const at = [before.x, before.y];
-        if (d.kcal > 0 || has(d.food)) tell('forage', at[0], at[1], { kcal: d.kcal, units: d.units, items: d.food, empty: false, ground: groundNow(), part: part() });
+        if (d.kcal > 0 || has(d.food)) tell('forage', at[0], at[1], { kcal: d.kcal, units: d.units, raw: d.raw, items: d.food, empty: false, ground: groundNow(), part: part() });
         else if (kind === 'plant' || kind === 'bush') tell('forage', at[0], at[1], { empty: true, ground: groundNow(), part: part() });
         if (d.drank || d.filled) tell('water', at[0], at[1], { empty: false, part: part() });
         if (has(d.mats)) tell('material', at[0], at[1], { items: d.mats, empty: false, part: part() });
@@ -209,7 +211,7 @@
     if (args[0] !== 'forage') return null;
     const items = Object.assign({}, d.other, d.mats);
     if (has(items) && !has(d.food)) return ['salvage', { items, empty: false }];
-    return ['forage', { kcal: d.kcal, units: d.units, items: d.food, empty: d.kcal <= 0 && !has(d.food), ground: groundNow() }];
+    return ['forage', { kcal: d.kcal, units: d.units, raw: d.raw, items: d.food, empty: d.kcal <= 0 && !has(d.food), ground: groundNow() }];
   });
   watch('landmarkAct', (d, r) => {
     if (!r || r.ok === false) return null;
@@ -262,6 +264,21 @@
   // How much of what a place gave is still there, by the ground you left
   // (depletionLevel's words).
   const LEFT = { lush: 1, thinning: 0.6, picked: 0.25, barren: 0 };
+  // What a day's forage is worth in a story. Food nobody can put a number on
+  // yet (nuts in the shell, an unsorted bag) is told by the handful, and a
+  // listener takes a poor, fair, good or rich armful for what a poor, fair,
+  // good or rich haul of known food is (the two calibrated scales side by
+  // side; blind study 1 item A, 2026-12-23: the fire heard "nothing" over a
+  // grove that gave 115 handfuls of nuts). No number of theirs is the world's.
+  function worth(a) {
+    if (a.empty) return 0;
+    const kcal = Math.max(0, a.kcal || 0);
+    const raw = a.raw != null ? a.raw : (!kcal && !a.kg ? a.units || 0 : 0);
+    if (!(raw > 0)) return Math.round(kcal);
+    const n = Math.max(1, a.tries || 1), u = raw / n, U = levelsFor('units'), L = levelsFor('forage');
+    const per = u >= U[2] ? L[2] : u >= U[1] ? L[1] : u >= U[0] ? L[0] : L[0] / 2;
+    return Math.round(kcal + per * n);
+  }
   function tellTheFire() {
     if (!G.vbrainNotePlace) return [];
     const present = presentAtFire();
@@ -276,7 +293,7 @@
         // An honest story says what it gave and how you left it: what you
         // took is not there for them (ground_seen). The brain hears the
         // yield the ground still holds.
-        const story = Math.round(kcal * (a.ground && LEFT[a.ground] != null ? LEFT[a.ground] : 1));
+        const story = Math.round(worth(a) * (a.ground && LEFT[a.ground] != null ? LEFT[a.ground] : 1));
         // The kind of ground is part of the story (a place with no terrain is
         // unknown ground to the brain).
         let terrain = null;
@@ -323,8 +340,8 @@
     let best = null;
     for (const [k, list] of Object.entries(all())) {
       for (const a of list) {
-        if (a.who !== 'you' || a.act !== 'forage' || a.empty || !(a.kcal > 0) || day() - a.day > 7) continue;
-        const story = Math.round(a.kcal * (a.ground && LEFT[a.ground] != null ? LEFT[a.ground] : 1));
+        if (a.who !== 'you' || a.act !== 'forage' || a.empty || !(worth(a) > 0) || day() - a.day > 7) continue;
+        const story = Math.round(worth(a) * (a.ground && LEFT[a.ground] != null ? LEFT[a.ground] : 1));
         if (!best || story > best.story) { const [x, y] = k.split(',').map(Number); best = { x, y, gave: Math.round(a.kcal), ground: a.ground || null, story }; }
       }
     }

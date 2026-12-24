@@ -265,3 +265,20 @@ any state past that is PREPARED and labelled in the scene).
   editing src/js during that quick run. That is the guard working, not a
   race; it needs no fix.
 - screen-truth-check.js takes `--height 736` for the shorter phone.
+
+## Second merge with lead/next (w13 catches, w14 feed choice, w15 world truth)
+
+- Place line: w15's `woke` line (what the night did to someone sleeping
+  outdoors) stands first after `ui.msg`. While it or a message stands in
+  front, no recent line is shown, so `ui.topItems` is empty and those lines
+  stay unread (missed), and "more ▾" cuts nothing. Otherwise `lately()`
+  feeds `lineItems` as before.
+- mutants.json: three-way union by id (28 added from lead/next, 3 entries
+  only lead/next changed taken from it); catalog 1561, 0 problems. Census,
+  ontology and offline assets regenerated from the merged tree.
+- Browser scenes at 390x844 and 390x736: 63/63 truth checks pass at each
+  height. The measuring walker (missed-count) met a fight on day 6 and had
+  no rule for it; it now runs or waits. Rerun at 844 on the merged tree,
+  missed lines shown / open each screen, days 1-10:
+  dawn 1/12, 3/65, 3/64, 2/66, 2/52, 4/56, 1/51, 3/84, 2/90, 3/58, 4/58;
+  night 2/40, 4/37, 1/33, 0/26, 1/24, 0/20, 1/41, 0/67, 1/60, 2/45.

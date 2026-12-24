@@ -20,7 +20,8 @@
 //   - tbSpCheapFulfill()
 //   - tbTsOwnVenue()
 //   - tbNiPlayToCamera()
-//   - tbFiFeedItem() -> the pack row a feeding would take, or null
+//   - tbFiFeedItem() -> the pack row a feeding takes when nobody chose, or null
+//   - tbFiFeedChoices() -> [{row, id, name, units}] everything in the pack that can be fed, one per kind; tbFiSacrifice('item', id) feeds that one
 //   - tbFiSacrifice(kind)
 //   - tbNnBadNote(kind)
 //   - tbNnReadMemo()
@@ -1215,7 +1216,19 @@
       const inv = (this.state.scholar || {}).inventory || [];
       return inv.find(it => it && (it.units == null || (Number.isFinite(it.units) && it.units >= 1))) || null;
     },
-    tbFiSacrifice(kind) {
+    // tbFiFeedChoices(): what could be fed, one line per kind of thing.
+    tbFiFeedChoices() {
+      const by = {}, out = [];
+      for (const it of (this.state.scholar || {}).inventory || []) {
+        if (!it || !(it.units == null || (Number.isFinite(it.units) && it.units >= 1))) continue;
+        const name = String(it.name || it.itemId || it.id), n = it.units == null ? 1 : Math.floor(it.units);
+        if (by[name]) by[name].units += n;
+        else out.push(by[name] = { row: it, id: name, name, units: n });
+      }
+      return out;
+    },
+    // which: the chosen thing (a tbFiFeedChoices id); without one, the first.
+    tbFiSacrifice(kind, which) {
       const f = this.tbfight;
       if (!f || !this.tbIsPlayerTurn()) return false;
       const p = this.tbFighter('p');
@@ -1226,7 +1239,9 @@
       const s = this.state.scholar;
       if (kind === 'item') {
         const inv = s.inventory || [];
-        const idx = inv.indexOf(this.tbFiFeedItem());
+        const pick = which == null ? null : this.tbFiFeedChoices().find(c => c.id === which);
+        if (which != null && !pick) { this.say('You do not have that any more.'); return false; }
+        const idx = inv.indexOf(pick ? pick.row : this.tbFiFeedItem());
         if (idx < 0) { this.say('Your pack is empty — nothing to feed it. (Try a memory.)'); return false; }
         const it = inv[idx], iid = it.itemId || it.id, nm = it.name || iid;
         p.acted = true;
