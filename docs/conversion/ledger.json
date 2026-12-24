@@ -597,10 +597,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "equipment": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C11",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Since 2026-12-23 (w10) the play-loop pack wears, equips and takes off gear and keepsakes through the same Game calls (playloop-pack.js); the rest still reaches the player only through the classic view. Its content and rules stay."
   },
   "examine-recognition": {
    "status": "classic-only",
@@ -1021,10 +1021,10 @@
    "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
   },
   "progression": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C13",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Since 2026-12-23 (w10) the play-loop pack channels a worn keepsake once taught (playloop-pack.js); the rest still reaches the player only through the classic view. Its content and rules stay."
   },
   "raid-sources": {
    "status": "native",
@@ -1412,6 +1412,12 @@
    "work": "C12",
    "disposition": "keep",
    "why": "Built for the play loop (havenLife.js): the classic beats row and the Haven panel as one decision at a time in the evening, Haven's people and their conversations, gatherings, the Table seat and titans' musters; every choice runs the classic button's own Game function."
+  },
+  "playloop-pack": {
+   "status": "native",
+   "work": "C14",
+   "disposition": "keep",
+   "why": "Built for the play loop (2026-12-23, w10): the pack drawn as the evening fire's lines (water, food, not known yet, gear, things, worn, tools, make, the counter); every verb runs the classic pack's own Game call and feedback, and the whole counter still opens the classic pack."
   },
   "playloop-haven": {
    "status": "native",
@@ -2009,7 +2015,7 @@
   "Sheets: pack, codex, character": {
    "marker": "SHEET SYSTEM",
    "disposition": "keep",
-   "why": "The play loop already opens them from its menu (invSheet, codexScreen, characterSheet)."
+   "why": "The play loop already opens them from its menu (codexScreen, characterSheet); since 2026-12-23 the pack is the play loop's own (playloop-pack.js) and invSheet opens from its counter line for the whole counter."
   },
   "Grid fight: targeting, telegraphs, fight audio": {
    "marker": "TARGETING MODE",
