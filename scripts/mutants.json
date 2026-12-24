@@ -23610,6 +23610,58 @@
      "cmd": "scripts/godpath/test-one-name.js"
     }
    ]
-  }
- ]
+  },
+    {
+      "id": "bearer-meal-new-forever",
+      "area": "food",
+      "why": "The original body stays new to Haven for the whole run (the old lineage-only gate): a known bearer at trust under 30 is back on 1,000 kcal. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "      if (lin.length) return false;\n      return (((this.state.scholar || {}).day) || 0) <= 14;\n",
+      "replace": "      if (lin.length) return false;\n      return true;\n",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-meal-no-arrival-day",
+      "area": "food",
+      "why": "newGame never records the original body's arrival day, so the clock does not run from the day it joined Haven. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "      if (villager && villager.id) { this.state.village.arrivedDay",
+      "replace": "      if (false && villager && villager.id) { this.state.village.arrivedDay",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-meal-ignores-arrival",
+      "area": "food",
+      "why": "The gate ignores arrivedDay and counts from day 1 of the run. Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": "      if ((v.arrivedDay || {})[id] != null && typeof this.isNewcomer === 'function') return !!this.isNewcomer(id);\n",
+      "replace": "",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    },
+    {
+      "id": "bearer-meal-old-words",
+      "area": "food",
+      "why": "The half-ration line no longer says the way out (they get to know you with time). Must be seen by test-bearer-meal.js.",
+      "file": "src/js/game.js",
+      "find": " Live among them a little longer and you\\'ll eat as one of them.)",
+      "replace": ")",
+      "checks": [
+        {
+          "cmd": "scripts/godpath/test-bearer-meal.js"
+        }
+      ]
+    }
+]
 }

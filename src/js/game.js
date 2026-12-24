@@ -4,6 +4,7 @@
 // provides:
 //   - confrontStory(vid) -> the unanswered story about you that you know vid carries, or null; confrontRead(vid, g) -> {lean, clears, words}: how confronting them would go, from causes; confrontCfg()
 //   - state (scholar, village, world)
+//   - bearerNewToHaven() -> whether the bearer's body is one Haven does not know yet (14 days from arrivedDay, as isNewcomer)
 //   - tickAction(n)
 //   - doAction(actionId)
 //   - sleep()
@@ -2502,6 +2503,10 @@
       // A non-fluent protagonist is an informed choice — the card shows it.
       const villager = playerChar;
       this.state.village.name = 'Haven';
+      // KNOWN WITH TIME (w8 2026-12-24): the original body joins Haven today,
+      // as an arrival does (membership arrivalTick), so the village's
+      // half-ration gate runs on the same 14-day clock (bearerNewToHaven).
+      if (villager && villager.id) { this.state.village.arrivedDay = this.state.village.arrivedDay || {}; this.state.village.arrivedDay[villager.id] = (this.state.scholar && this.state.scholar.day) || 1; }
       // Starting pantry: REAL FOOD, not a number. 3-4 days for the group.
       // Breathing room to learn before the pressure hits. The scarcity comes later.
       const nPpl = 12;
@@ -32985,12 +32990,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // was taken over; isNewcomer covers mid-game arrivals via arrivedDay.)
       const pantry = v.pantry || [];
       const trust = v.trust && v.trust[scholar.villagerId] !== undefined ? v.trust[scholar.villagerId] : 10;
+      // KNOWN WITH TIME (w8 2026-12-24, an agent decision applying the
+      // 2026-10-23 entry above): the original body is new for the same 14
+      // days as any arrival, counted from the day it joined Haven
+      // (arrivedDay, isNewcomer), not for the whole run. bearerNewToHaven.
       let bodyIsNew = true;
-      try {
-        const lin = (typeof this.lineage === 'function') ? (this.lineage() || []) : [];
-        const newcomer = (typeof this.isNewcomer === 'function') ? !!this.isNewcomer(this.villagerId) : false;
-        bodyIsNew = lin.length === 0 || newcomer;
-      } catch (e) { bodyIsNew = true; }
+      try { bodyIsNew = this.bearerNewToHaven(); } catch (e) { console.warn('[meal] bearerNewToHaven', e); bodyIsNew = true; }
       const share = (trust < 30 && bodyIsNew) ? 1000 : trust < 60 ? 2000 : 2200;
       // R41: the beat must voice the same gate as the share -- a taken-over
       // established body at trust<30 banks 2000/2200, so the beat may not
@@ -33083,7 +33088,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (taken > 0) {
         // HONEST DRAW: the beat reports what was banked and names the
         // return — "+{taken} kcal" claimed kcal the body never banked.
-        this.say(`Village meal: +${Math.round(netBanked)} kcal from the communal pantry.${cup.line}${halfRation ? ' (Half ration — they don\'t trust you yet.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
+        this.say(`Village meal: +${Math.round(netBanked)} kcal from the communal pantry.${cup.line}${halfRation ? ' (Half ration — they don\'t know you yet. Live among them a little longer and you\'ll eat as one of them.)' : ''}${excess > 0 ? ` (You couldn't hold the whole ${leftoverName} — ${Math.round(excess).toLocaleString('en-US')} kcal went back in the bins as leftovers.)` : ''}`);
       } else {
         this.say(`No food in the pantry. The village is hungry.${cup.line}`);
       }
@@ -33752,6 +33757,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return Math.round(1500
         * this.occupationFoodSkill(p.formerOccupation || p.occupation)
         * this.ageCapacity(p.age));
+    },
+    // bearerNewToHaven(): is the bearer's body still one the village doesn't
+    // know yet (the half-ration gate in villageMeal)? One clock for everyone:
+    // an arrival day (the original body's is set in newGame) means
+    // isNewcomer's 14 days. A taken-over existing villager with no arrival
+    // day is known. An old save's original body has none: known past day 14.
+    bearerNewToHaven() {
+      const v = this.state.village || {}, id = this.villagerId;
+      if ((v.arrivedDay || {})[id] != null && typeof this.isNewcomer === 'function') return !!this.isNewcomer(id);
+      const lin = (typeof this.lineage === 'function') ? (this.lineage() || []) : [];
+      if (lin.length) return false;
+      return (((this.state.scholar || {}).day) || 0) <= 14;
     },
     villagerDaysHere(v) {
       // days since the village was founded (arrival proxy for the stranger curve)
