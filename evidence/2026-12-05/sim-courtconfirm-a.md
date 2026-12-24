@@ -1,5 +1,7 @@
 # COURT_ANSWER confirm — EVIDENCE (arm sim-courtconfirm-a)
 
+Correction, 2026-12-24 (w5): the deaths here count slain monsters. People only, counted again from the archived runs (git 718d04022c, `evidence/2026-12-05/perseed-courtconfirm-a`): 8.99 to 9.40 per 100 days, +0.41, inside the +2.0 bar, so this guardrail would have passed.
+
 Run: fleshout-20261205T0415Z (Loop A). Axis: scale-onramp.
 Base 41a728df1 (COUNTER_ANSWER default-ON flip included; worktree
 ff-merged to master tip before prereg); prereg bff7fb47a;

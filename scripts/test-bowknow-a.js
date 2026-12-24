@@ -39,7 +39,7 @@ function check(name, cond, extra) {
 async function main() {
   // ---- 1. Static wiring ----
   const vb = fs.readFileSync(path.join(REPO, 'src', 'js', 'villager-build.js'), 'utf8');
-  check('BOWKNOW env gate read in villagerWeaponCraftDay', /process\.env\.BOWKNOW === '1'/.test(vb));
+  check('BOWKNOW env gate read in villagerWeaponCraftDay', /process\.env\.BOWKNOW === '0'/.test(vb));
   check('mentoring block present (mentors/learners, one per mentor)', /BOWKNOW \(sim-bowknow-a/.test(vb) && /const mentors = \[\];/.test(vb) && /const pairs = Math\.min\(mentors\.length, learners\.length\)/.test(vb));
   check('teaching emits weapon_teach telemetry + a witnessed line', /weapon_teach/.test(vb) && /showed .* how a bow is strung/.test(vb));
   const mentorBlock = (vb.split('BOWKNOW (sim-bowknow-a')[1] || '').split('for (const vid of home)')[0];
@@ -87,7 +87,7 @@ async function main() {
     return st.materials;
   };
   const equippedId = function (vid, slot) { const e = (person(vid).equipped || {})[slot]; return e ? (e.itemId || e.id || null) : null; };
-  const setBowknow = function (on) { if (on) process.env.BOWKNOW = '1'; else delete process.env.BOWKNOW; };
+  const setBowknow = function (on) { if (on) delete process.env.BOWKNOW; else process.env.BOWKNOW = '0'; /* on in play since w14 2026-12-23 */ };
   const callDuty = function () {
     const origRandom = Math.random;
     try { Math.random = function () { return 0.01; }; return G.villagerWeaponCraftDay(); }

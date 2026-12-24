@@ -56,3 +56,35 @@ Mutants killed: `arena-at-haven-in-place`, `arena-beast-left-is-not-your-flight`
 - The System's own banners ("LIVE", "You WINS") still cross the screen for a
   second or two. The one that covered a choice moved to the top.
 - Emulated phones only, no real device.
+
+## Again on lead/next (978d5ecbee)
+
+Merged with the evening fire and w11's fixes: 708 passed, 2 failed, both from one
+thing. At 390x736 the Gauntlet's third gate drew one pixel past the screen,
+because the fight screen allowed itself one pixel before moving a choice behind
+"More choices". It now allows none; the pit and the Gauntlet at 736 then passed
+48 of 48. The other 14 scenes at 736, and all 16 at 844, passed on the merge as it
+was and were not run again after the one-line fix.
+
+## Only the contest's own lines (lead's review, same day)
+
+The riddle phase and the Gauntlet's ending read out things that had nothing to
+do with the contest (a village meal, a stick fetched, a plant identified), and
+keepsake cards, System banners and the System's gift chooser could cover an
+ending. Now those wait and are read or opened after "Go on", with nothing lost.
+A plant taught as the contest's prize (KNOWLEDGE DUMP) is read in the ending with
+the win (changed on the lead's word after the run below). The keepsake a contest warmed
+("the cameras kept finding it") is one of its prizes and stays.
+
+The beast that leaves the Pit wins it and gives no carcass, trophy or kill;
+a killed one still does (`test-contest-place.js`, routed, calmed and won).
+
+- `contest-place-browser.js`: 710 passed, 0 failed, all 16 scenes at both heights.
+- `test-contest-place.js`: 41 passed. Four new mutants killed.
+- Ordinary fights: `fight-label-browser.js` now also plays 25 monsters (the first
+  five of each wave) up to 12 turns each at both heights: 230 to 270 turns drawn a
+  run, none past the screen, no choice cut. Three runs, 44 of 44 each. Earlier runs
+  of the new section failed now and then: the bearer fell during a screenshot and
+  woke at Haven, where fights are the grid's. The probe now starts each fight on
+  the road.
+- If the page is reloaded on the ending itself, the waiting lines are in the log only.

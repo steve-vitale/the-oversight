@@ -208,6 +208,18 @@ function stdSnapshot(Game) {
   return out;
 }
 
+// The run's recorded deaths as {'<kind>:<cause>': n}; the bearer's own say
+// player:. No list means nobody counted: null, never an empty (deathless) run.
+function deathCounts(list) {
+  if (!Array.isArray(list)) return null;
+  const out = {};
+  for (const d of list) {
+    const k = (d.player ? 'player:' : (d.kind || 'other') + ':') + String(d.cause || 'unknown');
+    out[k] = (out[k] || 0) + 1;
+  }
+  return out;
+}
+
 async function runComparison(opts) {
   opts = opts || {};
   const label = opts.label || process.env.LEVER || 'unlabeled';
@@ -265,13 +277,7 @@ async function runComparison(opts) {
       };
       const result = await runDays(Game, policy, { days, manifest, sampleEvery: 10 });
       const end = stdSnapshot(Game);
-      const deaths = {};
-      try {
-        for (const d of (result.samples.deaths || [])) {
-          const k = (d.player ? 'player:' : (d.kind || 'other') + ':') + String(d.cause || 'unknown');
-          deaths[k] = (deaths[k] || 0) + 1;
-        }
-      } catch (e) {}
+      const deaths = deathCounts(result.samples && result.samples.deaths);
       // The first bearer's end: the earliest bearer death the live death
       // ledger recorded, and the first day the bearer was observed to be
       // someone else (a hand-off without a death shows only there). null =
@@ -428,7 +434,7 @@ if (require.main === module) {
   })().catch(e => { console.error('FATAL', e); process.exit(1); });
 }
 
-module.exports = { runComparison, printTable, POLICY_REGISTRY, stdSnapshot, fleeExitSummary };
+module.exports = { runComparison, deathCounts, printTable, POLICY_REGISTRY, stdSnapshot, fleeExitSummary };
 
 // Explicit opt-in comparison configuration. Omission preserves the standard driver.
 module.exports.comparisonCapabilities = {schemaVersion:1,origin:true,region:true,occupation:true};

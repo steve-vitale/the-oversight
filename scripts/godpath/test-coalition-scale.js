@@ -57,7 +57,12 @@ const fs=require('fs'),path=require('path'),K=require('./lib'),T=K.reporter('coa
  T.ok('Continue retains the battlefield origin for safe return',restored.coalitionArena?.origin?.bearer===origin.bearer);
  const corpse=G.registerDeath({kind:'monster',monsterId:'herald',name:'Prepared battlefield corpse',mx:22,my:22,cause:'prepared mapping fixture',items:[{itemId:'proof-loot',units:1}]});
  G.tbEnd('fled');
- T.ok('leaving the expanded field returns the same bearer to legal world coordinates',G.villagerId===origin.bearer&&G.state.scholar.mx===origin.mx&&G.state.scholar.my===origin.my&&!G.tbfight);
+ const sc=G.state.scholar,legal=G.villagerId===origin.bearer&&sc.mx>=0&&sc.my>=0&&sc.mx<=8&&sc.my<=8&&!G.cellProps(G.genDetail(site.x,site.y)[sc.my][sc.mx]).blocks&&!G.tbfight;
+ T.ok('leaving the expanded field returns the same bearer to legal world coordinates',legal);
+ // Changed 2026-12-23 (blind study 1 item I): it used to be the exact square you
+ // set out from, which can be right beside the thing you just fled.
+ const it=G.worldMonsters().find(m=>m.id==='herald'&&m.tx===site.x&&m.ty===site.y),far=(x,y)=>Math.max(Math.abs(x-it.mx),Math.abs(y-it.my));
+ T.ok('and farther from what you fled than where you set out, or out of its sight',!!it&&(far(sc.mx,sc.my)>far(origin.mx,origin.my)||!G.canSee(it.mx,it.my,sc.mx,sc.my)),it&&{it:[it.mx,it.my],you:[sc.mx,sc.my],origin});
  T.ok('battlefield corpse and its actual loot return to a reachable world square',corpse.mx>=0&&corpse.mx<=8&&corpse.my>=0&&corpse.my<=8&&!G.cellProps(G.genDetail(G.map.px,G.map.py)[corpse.my][corpse.mx]).blocks&&corpse.items[0].itemId==='proof-loot'&&corpse.items[0].units===1);
  T.done();
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

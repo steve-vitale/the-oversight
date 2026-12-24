@@ -1419,7 +1419,7 @@
       // at the ACTUAL paid amount (partial pantries aid partially).
       try {
         var _sov = this._otherVillage(other);
-        if (_sov && paid > 0) _sov.pantryKcal = Math.max(0, (_sov.pantryKcal || 0)) + paid;
+        if (_sov && paid > 0) { _sov.pantryKcal = Math.max(0, (_sov.pantryKcal || 0)) + paid; if (this.fedVillage) this.fedVillage(other, paid); }
       } catch (e) {}
       var onm = this._ovName(other);
       this._linkNote(link, 'tended', 'Haven sent grain (' + paid.toLocaleString() + ' kcal, trust +' + tGain + '); the bond is fed.');
@@ -2381,7 +2381,7 @@
         // trust math and the verb's beats untouched.
         try {
           var _gsov = this._otherVillage(link.subordinate);
-          if (_gsov && paid > 0) _gsov.pantryKcal = Math.max(0, (_gsov.pantryKcal || 0)) + paid;
+          if (_gsov && paid > 0) { _gsov.pantryKcal = Math.max(0, (_gsov.pantryKcal || 0)) + paid; if (this.fedVillage) this.fedVillage(link.subordinate, paid); }
         } catch (e) {}
         this._linkNote(link, 'renegotiation', 'Met grief with grain (' + paid.toLocaleString() + ' kcal, trust +' + tGain + '); the tribute leverage never landed.');
         if (frac >= 1) this.say(`🕊️ Haven sends ${paid.toLocaleString()} kcal to ${onm}'s fire — grief met with grain. The new speaker eats with Haven's people and the tribute stays where it was. (${this._trustShiftSay(tGain)}.)`);

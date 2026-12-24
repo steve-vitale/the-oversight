@@ -734,7 +734,7 @@
       learn(p, state, 'neighbour', v.name || null);
       const place = G.journeyPlaceName ? G.journeyPlaceName(p.x, p.y) : 'the ground near them';
       const beast = String(G.monsterDisplayName(p.holder.id) || 'something').replace(/\.+$/, '');
-      G.say(state === 'held' ? `${v.name || 'They'} warn you off ${place}: ${beast} holds it, and ${prizeName(p)} with it.` : `${v.name || 'They'} tell you ${place} is open again. ${cap(beast)} that held it is dead.`);
+      G.say(state === 'held' ? `${v.name ? v.name + ' warns' : 'They warn'} you off ${place}: ${beast} holds it, and ${prizeName(p)} with it.` : `${v.name ? v.name + ' tells' : 'They tell'} you ${place} is open again. ${cap(beast)} that held it is dead.`);
     }
   }
 

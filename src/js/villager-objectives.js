@@ -3125,7 +3125,7 @@
         if (playerAtHaven) this.say(n >= carry ? `💧 ${nm} is back from the creek with ${n}L for the hearth to boil.`
           : n <= 0 ? `💧 ${nm} is back from the creek with ${carry}L, but the cistern is full: none goes in, and it goes to the cook pot and the wash tubs.`
           : `💧 ${nm} is back from the creek with ${carry}L; the cistern takes ${n}L, and the rest goes to the cook pot and the wash tubs.`);
-        try { this.bumpTrust(vid, 1, 'hauled creek water home'); } catch (e) {}
+        try { this.bumpTrust(vid, 1, 'hauled creek water home'); } catch (e) { console.warn('[villager-objectives] bumpTrust', e); }
         // WORK FOOD: a water run is real work for Haven (pulling weight), so
         // the one who gathers water is never read as idle for bringing no food.
         try {
@@ -3157,7 +3157,7 @@
         if (_knowsSnare) {
           _snareR = R();
           _snareRoll = _snareR < _snareCh;
-          try { this.luckRoll('snare', _snareCh, _snareRoll); } catch (e) {}
+          try { this.luckRoll('snare', _snareCh, _snareRoll); } catch (e) { console.warn('[villager-objectives] luckRoll', e); }
           try { if (this.npcSkillUse) this.npcSkillUse(vid, 'snare_wire', 1); } catch (eU) { console.warn('[objectives] snare use', eU); }
         }
         if (_snareRoll) {

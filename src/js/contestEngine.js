@@ -345,7 +345,7 @@
         // The partner died on camera: real removal, real news.
         // KILLER NAMED (Lead 2026-12-18): the one who struck the blow is the
         // opponent; a System-made duel is killed-to-live, not murder.
-        try { if (typeof this._cxKillContestant === 'function') this._cxKillContestant(partner, (contest || {}).id, pid); } catch (e) {}
+        try { if (typeof this._cxKillContestant === 'function') this._cxKillContestant(partner, (contest || {}).id, pid); } catch (e) { console.warn('[contestEngine] _cxKillContestant', e); }
         try { if (typeof this._cxGossip === 'function') this._cxGossip('died', partner, (contest || {}).name); } catch (e2) {}
       }
       return { outcome: map[0], detail: `dueled ${pnm}: ${map[1]}`, log: L, killedBy: rec.outcome === 'aDied' ? partner : null };

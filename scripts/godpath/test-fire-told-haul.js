@@ -39,6 +39,16 @@ const K = require('./lib'), T = K.reporter('fire told haul');
   T.ok('the ruin: the book found there is what it gave', at(ruin) && /trapper handbook/.test(at(ruin).gotText), JSON.stringify(at(ruin)));
   T.ok('bare ground: nothing to say it gave', at(bare) && !at(bare).gotText, JSON.stringify(at(bare)));
 
+  // What the listeners keep (blind study 1 item A, the open part): their own
+  // choice of ground reads this number.
+  const ear = at(nuts).to[0], mem = p => ((G.state.village.vbrain.places[ear] || {})[p[0] + ',' + p[1]] || {}).forage;
+  const rich = G.data.placeLore.levels.forage[2];
+  T.ok('the grove is remembered as a rich haul picked over, not as nothing', mem(nuts) === Math.round(rich * 0.25), mem(nuts));
+  T.ok('control: ground that gave no food is remembered as giving none', mem(ruin) === 0 && mem(bare) === 0, [mem(ruin), mem(bare)]);
+  G.placeTellYield('forage', nuts[0] , nuts[1], { who: 'you', kcal: 0, units: 0, raw: 0, items: {}, empty: false, ground: 'lush' });
+  const t2 = G.placeLoreTalk(v.roster.find(id => id !== G.villagerId && id !== ear));
+  T.ok('in talk, it is ground worth telling of', t2 && t2.told && t2.told.x === nuts[0] && t2.told.y === nuts[1] && t2.told.story > 0, JSON.stringify(t2 && t2.told));
+
   // The night screen's sentence, from playloop.js's own toldText.
   const src = K.readSrc('src/js/playloop.js');
   const i = src.indexOf('  const LEFT_WORD = {');
