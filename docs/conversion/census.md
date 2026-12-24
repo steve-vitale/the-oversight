@@ -92,7 +92,7 @@ Systems: 175. Reached from the play loop: 74. Classic screens only: 36. Engine o
 | modifier-pipeline | `engine/modifiers.js` | play-loop | 1/11 | 3 |
 | monsterBehaviors | `monsterBehaviors.js` | engine | 0/2 | 0 |
 | move-anim | `move-anim.js` | play-loop | 1/10 | 8 |
-| naming-rite | `naming-rite.js` | play-loop | 2/5 | 0 |
+| naming-rite | `naming-rite.js` | play-loop | 2/6 | 0 |
 | network-campaign | `network-campaign.js` | play-loop | 1/9 | 1 |
 | nomad | `nomad.js` | classic | 0/7 | 1 |
 | nomad-drive | `nomad-drive.js` | play-loop | 4/24 | 3 |
@@ -200,48 +200,48 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | LEADER PLAYSTYLE: DELEGATION | 6585 | play-loop | 3 | 1 | 10 |
 | REMOTE ASSIGNMENT: leadership abilities | 6993 | classic | 0 | 1 | 21 |
 | LIVING WORLD: the land remembers | 9306 | play-loop | 1 | 1 | 10 |
-| VILLAGE KNOWLEDGE POOL | 9540 | play-loop | 20 | 30 | 110 |
-| DISEASE REWORK | 14944 | play-loop | 1 | 11 | 28 |
-| LINE OF SIGHT | 15750 | play-loop | 18 | 29 | 105 |
-| ALIVE: needs-driven villagers | 18800 | play-loop | 1 | 1 | 2 |
-| STRANGERS → PEOPLE | 18824 | play-loop | 4 | 3 | 21 |
-| GOALS | 19131 | classic | 0 | 2 | 7 |
-| REPUTATION | 19267 | classic | 0 | 2 | 17 |
-| LEADERSHIP COMPETITION | 20064 | play-loop | 2 | 0 | 25 |
-| KNOWLEDGE TAXONOMY: knowledge about ANYTHING | 21407 | classic | 0 | 1 | 16 |
-| NPC TIME ECONOMY | 21803 | play-loop | 2 | 0 | 5 |
-| DAY/NIGHT: continuous time | 21950 | play-loop | 2 | 1 | 32 |
-| SLEEP | 23206 | play-loop | 5 | 1 | 13 |
-| THE COMMONS | 24380 | engine | 0 | 0 | 2 |
-| HAVEN RAID COOLDOWN | 24489 | engine | 0 | 0 | 4 |
-| FARMING | 24572 | play-loop | 3 | 11 | 25 |
-| ALIVE: monsters are animals | 25291 | engine | 0 | 0 | 2 |
-| MONSTER KNOWLEDGE: progressive disclosure | 25301 | play-loop | 3 | 1 | 26 |
-| VILLAGE NAMING | 25959 | play-loop | 2 | 3 | 14 |
-| STANCE MACHINE: monsters are animals | 26458 | play-loop | 5 | 5 | 27 |
-| RELIC BOND | 27734 | play-loop | 2 | 8 | 49 |
-| 1. FAN CARE PACKAGE | 29252 | classic | 0 | 1 | 2 |
-| 2. THE QUIET WOODS | 29303 | play-loop | 1 | 0 | 2 |
-| 3. SYSTEM COOKING LESSON | 29374 | unwired | 0 | 0 | 1 |
-| 4. RIVER TRADER | 29435 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 29565 | engine | 0 | 0 | 3 |
-| 6. STORM FRONT | 29708 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 30577 | play-loop | 1 | 4 | 18 |
-| ABILITY LANES | 31483 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 31748 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 31902 | play-loop | 3 | 4 | 58 |
-| THE FEAST BUNDLE | 34634 | play-loop | 2 | 2 | 33 |
-| TURN-BASED GRID COMBAT | 37222 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 39113 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 39171 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 39512 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40118 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44578 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 45083 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46003 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 46297 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 47564 | play-loop | 2 | 4 | 29 |
-| PHOENIX REWORK | 51295 | play-loop | 7 | 11 | 74 |
+| VILLAGE KNOWLEDGE POOL | 9540 | play-loop | 20 | 30 | 111 |
+| DISEASE REWORK | 14988 | play-loop | 1 | 11 | 28 |
+| LINE OF SIGHT | 15794 | play-loop | 18 | 29 | 105 |
+| ALIVE: needs-driven villagers | 18844 | play-loop | 1 | 1 | 2 |
+| STRANGERS → PEOPLE | 18868 | play-loop | 4 | 3 | 21 |
+| GOALS | 19175 | classic | 0 | 2 | 7 |
+| REPUTATION | 19311 | classic | 0 | 2 | 17 |
+| LEADERSHIP COMPETITION | 20108 | play-loop | 2 | 0 | 25 |
+| KNOWLEDGE TAXONOMY: knowledge about ANYTHING | 21451 | classic | 0 | 1 | 16 |
+| NPC TIME ECONOMY | 21847 | play-loop | 2 | 0 | 5 |
+| DAY/NIGHT: continuous time | 21994 | play-loop | 2 | 1 | 32 |
+| SLEEP | 23250 | play-loop | 5 | 1 | 13 |
+| THE COMMONS | 24424 | engine | 0 | 0 | 2 |
+| HAVEN RAID COOLDOWN | 24533 | engine | 0 | 0 | 4 |
+| FARMING | 24616 | play-loop | 3 | 11 | 25 |
+| ALIVE: monsters are animals | 25335 | engine | 0 | 0 | 2 |
+| MONSTER KNOWLEDGE: progressive disclosure | 25345 | play-loop | 3 | 1 | 26 |
+| VILLAGE NAMING | 26003 | play-loop | 2 | 3 | 14 |
+| STANCE MACHINE: monsters are animals | 26502 | play-loop | 5 | 5 | 27 |
+| RELIC BOND | 27778 | play-loop | 2 | 8 | 49 |
+| 1. FAN CARE PACKAGE | 29296 | classic | 0 | 1 | 2 |
+| 2. THE QUIET WOODS | 29347 | play-loop | 1 | 0 | 2 |
+| 3. SYSTEM COOKING LESSON | 29418 | unwired | 0 | 0 | 1 |
+| 4. RIVER TRADER | 29479 | play-loop | 3 | 0 | 4 |
+| 5. TRIAL OF THE SYSTEM | 29609 | engine | 0 | 0 | 3 |
+| 6. STORM FRONT | 29752 | play-loop | 3 | 0 | 9 |
+| SYSTEM QUESTS | 30621 | play-loop | 1 | 4 | 18 |
+| ABILITY LANES | 31527 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 31792 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 31946 | play-loop | 3 | 4 | 58 |
+| THE FEAST BUNDLE | 34678 | play-loop | 2 | 2 | 33 |
+| TURN-BASED GRID COMBAT | 37266 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 39157 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 39215 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 39556 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40162 | play-loop | 4 | 17 | 72 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44622 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 45127 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46047 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 46341 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 47608 | play-loop | 2 | 4 | 29 |
+| PHOENIX REWORK | 51339 | play-loop | 7 | 11 | 74 |
 
 ## Content (src/data)
 
