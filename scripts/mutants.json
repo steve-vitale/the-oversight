@@ -24147,7 +24147,7 @@
    "id": "same-price-board-starved",
    "why": "a villager with nothing in them casts anyway",
    "file": "src/js/game.js",
-   "find": "          if (!this.canFeedUse(vid, root, act)) return;\n",
+   "find": "        if (!this.canFeedUse(vid, root, act)) return;\n",
    "replace": "",
    "mustKill": "Steve: \"when in doubt we treat them the same way.\""
   },
@@ -24233,6 +24233,20 @@
    "file": "src/js/buildarounds.js",
    "find": "!has(game, L, 'battlefield_grace')) return;\n        if (![",
    "replace": "!L.isPlayer || !has(game, L, 'battlefield_grace')) return;\n        if (![",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-medicine-free",
+   "why": "a villager binds a wound mid-fight for nothing",
+   "file": "src/js/game.js",
+   "find": " && this.feedUse(v.villagerId, 'field_medicine')) {",
+   "replace": ") {",
    "mustKill": "Steve: \"when in doubt we treat them the same way.\""
   }
  ]

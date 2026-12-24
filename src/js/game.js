@@ -44206,15 +44206,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const _I = this.combatSituation ? this.combatSituation(v) : null;
       const _opts = [];
       const offer = (id, x, cast) => {
-        // A gift burns food in a villager as it does in the bearer: the same
-        // price, and no cast from a body that cannot pay it (foodPower.js).
+        // A use burns food in a villager as it does in the bearer, gift or
+        // skill: the same price, and none from a body that cannot pay it
+        // (foodPower.js).
         const root = id === 'settle_debt' ? 'trade_of_blows' : id;
-        if (!this.isSkillLane(root)) {
-          const act = id === 'settle_debt' ? id : ((this.abilityDef(root) || {}).actions || []).filter(a => a.context === 'combat').map(a => a.id)[0];
-          if (!this.canFeedUse(vid, root, act)) return;
-          const free = cast;
-          cast = () => { const done = free() === true; if (done) this.feedUse(vid, root, act); return done; };
-        }
+        const act = id === 'settle_debt' ? id : ((this.abilityDef(root) || {}).actions || []).filter(a => a.context === 'combat').map(a => a.id)[0];
+        if (!this.canFeedUse(vid, root, act)) return;
+        const free = cast;
+        cast = () => { const done = free() === true; if (done) this.feedUse(vid, root, act); return done; };
         let sc = 5;
         try { if (_I && this.combatAbilityScore) sc = this.combatAbilityScore(id, _I, x || {}); } catch (e) { console.warn('[minds] ability score', e); }
         _opts.push({ id, sc: Math.round(sc * 100) / 100, cast, i: _opts.length });
@@ -44631,7 +44630,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // sees the healed HP (field order: action first, morale at round end).
       if (v.villagerId && !v._fieldMedicated && (v.hp || 0) > 0 && (v.hp || 0) < (v.maxHp || 1) * 0.6) {
         try {
-          if (this.npcHasAbility && this.npcHasAbility(v.villagerId, 'field_medicine')) {
+          if (this.npcHasAbility && this.npcHasAbility(v.villagerId, 'field_medicine') && this.feedUse(v.villagerId, 'field_medicine')) {
             v._fieldMedicated = true;
             const _fmHeal = Math.min(20, (v.maxHp || 0) - (v.hp || 0));
             v.hp = Math.min(v.maxHp || 0, (v.hp || 0) + 20);

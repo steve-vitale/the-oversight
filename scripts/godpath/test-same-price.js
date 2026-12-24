@@ -3,7 +3,7 @@
 // "when in doubt we treat them the same way", "they were always meant to be
 // powered by food"). Seven gifts used to cost the bearer and never a villager.
 // Proves:
-//   - on the board, each of the seven takes the bearer's price from a
+//   - on the board, each of the seven, and each human skill, takes the bearer's price from a
 //     villager's belly, once, and one who cannot pay does not use it;
 //   - in a fight away from the bearer, the four that were free are paid there;
 //   - Blood Frenzy's double blow burns the 50 its card says, from either, and
@@ -32,8 +32,8 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
     for (const x of [id, other]) { G.npcNeeds(x).hunger = 20; const p = G.vpOf(x); p.items = []; p.equipped = {}; p.backgroundAbilities = []; }
     said.length = 0;
   }
-  function board() {
-    const m = K.fight(G, 'moderator', { party: true, px: 0, py: 0, mx: 6, my: 4 });
+  function board(beast) {
+    const m = K.fight(G, beast || 'moderator', { party: true, px: 0, py: 0, mx: 6, my: 4 });
     m.hp = m.maxHp = 5000;
     const at = x => G.tbfight.fighters.find(f => f.villagerId === x), n = at(id), o = at(other), p = G.tbFighter('p');
     for (const x of [n, o, p]) { x.hp = x.maxHp = 100; x.fled = false; }
@@ -65,7 +65,19 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   }
   fresh([], ['unbreakable']); { const { n, m } = board(); n.hp = 40; G.tbDamage(n.key, 5, 'a blow', m.key); G.tbDamage(n.key, 5, 'a blow', m.key); T.ok('a brace is paid once', belly(id) === 20 + Math.round(G.abilityKcalCost('unbreakable', 'brace') / 25), String(belly(id))); }
   fresh([], ['trade_of_blows']); { const { n } = board(); n._vTradeOpened = true; n._taken = 60; T.ok('the debt settled is a use of its own', G.tbVillagerAbility(n) === true && belly(id) === 20 + Math.round(G.abilityKcalCost('trade_of_blows', 'settle_debt') / 25), String(belly(id))); }
-  fresh([], ['haymaker']); { const { n } = board(); n.hp = 40; const did = G.tbVillagerAbility(n); T.ok('a human skill is not this rule\'s to charge', did === true && belly(id) === 20, did + ' ' + belly(id)); }
+  // ---- and what they learned as people ----
+  const SKILLS = { tripwire: 'string', peacemaker: 'walk_in', ambush: 'set_ambush', haymaker: 'throw_haymaker', dead_aim: 'dead_aim_shot', patient_aim: 'take_aim', brawler_instinct: 'read_fight', intimidating_presence: 'stare_down' };
+  for (const [skill, act] of Object.entries(SKILLS)) {
+    const bearer = bearerPays(skill, act), stage = (n, m) => { if (skill === 'dead_aim') m.hp = 100; if (skill === 'ambush' || skill === 'patient_aim') n.hp = 100; else n.hp = skill === 'peacemaker' ? 40 : 60; };
+    const beast = skill === 'peacemaker' ? 'hushwolf' : null; // a machine cannot be talked down
+    fresh([], [skill]); let { n, m } = board(beast); stage(n, m);
+    const did = G.tbVillagerAbility(n) === true, paid = belly(id) - 20;
+    T.ok(`${skill}: a skill too costs them what it costs the bearer`, did && bearer > 0 && paid === Math.round(bearer / 25), `did ${did} bearer ${bearer} hunger +${paid}`);
+    fresh([], [skill]); ({ n, m } = board(beast)); stage(n, m); G.npcNeeds(id).hunger = 79.5;
+    T.ok(`${skill}: and none on an empty belly`, G.tbVillagerAbility(n) !== true && belly(id) === 79.5, String(belly(id)));
+  }
+  { fresh(['field_medicine']); const { p } = board(); p.hp = 40; s.kcal = 2000; G.activateAbility('field_medicine'); const bearer = 2000 - s.kcal;
+    fresh([], ['field_medicine']); const { n } = board(); n.hp = 40; G.tbVillagerTurn(n); T.ok('a wound bound mid-fight costs the same', bearer > 100 && n._fieldMedicated && belly(id) === 20 + Math.round(bearer / 25), bearer + ' ' + belly(id)); }
 
   // ---- away from the bearer ----
   const real = G.feedUse;
@@ -90,17 +102,17 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
 
   // ---- Blood Frenzy ----
   const card = G.data.abilities.find(a => a.id === 'blood_frenzy');
-  T.ok('the price is the one on the card', card.description.includes(`costs ${G.abilityKcalCost('blood_frenzy')} kcal`));
+  T.ok('the price is the one on the card', card.description.includes(`costs ${card.useKcal} kcal`));
   const BA = globalThis.Scattering.buildarounds;
   function frenzy(who, poor) {
     if (who === 'p') fresh(['blood_frenzy']); else fresh([], ['blood_frenzy']);
-    const { n, m } = board(), key = who === 'p' ? 'p' : n.key, out = [];
+    const { n, m } = board(), key = who === 'p' ? 'p' : n.key, out = []; out.price = G.abilityKcalCost('blood_frenzy', null, who === 'p' ? undefined : id); // more for someone deep in that path
     for (let i = 0; i < 4; i++) { if (i === 2 && poor) { s.kcal = 480; G.npcNeeds(id).hunger = 79.5; } const k = s.kcal, h = belly(id); const mult = BA.frenzyMult(G, key); G.trig('onHit', { actor: key, target: m, strike: true, amount: 1 }); out.push([mult, k - s.kcal, belly(id) - h]); }
     return out;
   }
   const fp = frenzy('p'), fv = frenzy('v');
-  T.ok('the bearer\'s third blow is double and burns 50', fp.map(x => x[0]).join() === '1,1,2,1' && fp.map(x => x[1]).join() === '0,0,50,0', JSON.stringify(fp));
-  T.ok('a villager\'s too', fv.map(x => x[0]).join() === '1,1,2,1' && fv.map(x => x[2]).join() === '0,0,2,0', JSON.stringify(fv));
+  T.ok('the bearer\'s third blow is double and burns its price', fp.map(x => x[0]).join() === '1,1,2,1' && fp.price >= 50 && fp.map(x => x[1]).join() === `0,0,${fp.price},0`, JSON.stringify(fp));
+  T.ok('a villager\'s too', fv.map(x => x[0]).join() === '1,1,2,1' && fv.map(x => x[2]).join() === `0,0,${Math.round(fv.price / 25)},0`, JSON.stringify(fv));
   T.ok('neither lands it with nothing to burn', frenzy('p', true).every(x => x[0] === 1 && x[1] === 0) && frenzy('v', true).every(x => x[0] === 1 && x[2] === 0));
 
   // ---- Battlefield Grace ----

@@ -174,10 +174,16 @@
     // a gift that does not go through useAbility asks here: the bearer's
     // price, the asker's own body. Too hungry to pay: it does not happen.
     // who: a villager id; 'p' or 'player', the bearer.
+    useKcalFor(who, id, act) {
+      const me = who === 'p' || who === 'player' || who === this.villagerId;
+      // a treatment's own bill comes on top, as activateAbility charges it
+      const native = act ? 0 : (((this.data.abilities.find(a => a.id === id) || {}).legacyCost || {}).kcal || 0);
+      return this.abilityKcalCost(id, act, me ? undefined : who) + native;
+    },
     canFeedUse(who, id, act) {
       try {
         const me = who === 'p' || who === 'player' || who === this.villagerId;
-        const kcal = this.abilityKcalCost(id, act, me ? undefined : who);
+        const kcal = this.useKcalFor(who, id, act);
         if (me) return this.foodPowerGate().ok && (this.state.scholar.kcal || 0) >= kcal;
         const n = this.npcNeeds(who);
         return !n || (n.hunger || 0) + kcal / 25 < V_USE_HUNGER_GATE;
@@ -187,7 +193,7 @@
       try {
         if (!this.canFeedUse(who, id, act)) return false;
         const me = who === 'p' || who === 'player' || who === this.villagerId;
-        const kcal = this.abilityKcalCost(id, act, me ? undefined : who);
+        const kcal = this.useKcalFor(who, id, act);
         if (me) this.state.scholar.kcal -= kcal;
         else { const n = this.npcNeeds(who); if (n) n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }
         this.tele('gift_fed', { who: me ? 'player' : who, ability: id, act: act || null, kcal });
