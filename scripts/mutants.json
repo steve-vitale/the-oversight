@@ -23766,6 +23766,19 @@
      "cmd": "scripts/godpath/test-party-orders.js"
     }
    ]
+  },
+  {
+   "id": "told-every-single-time",
+   "area": "combat",
+   "why": "Somebody told to stand fast or shown the way round has to be told again every turn, so asking becomes a press a turn; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "(fighter.told = fighter.told || {})[order] = true;",
+   "replace": "(fighter.told = {})[order] = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
   }
  ]
 }

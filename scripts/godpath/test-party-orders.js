@@ -78,6 +78,17 @@ const T = K.reporter('party-orders' + (CONTROL ? ' (control)' : ''));
   T.ok('not to someone whose nature is to keep away from it', !/flank/.test(kinds()), kinds());
   S = setup([[7, 7]], { mx: 8, my: 8 }, [5, 5]); T.ok('nor with its back to the corner', !/flank/.test(kinds()), kinds());
 
+  T.section('told once, they know');
+  S = setup([[3, 4]], { mx: 4, my: 4 }, [1, 4]); const bite = () => { S.v[0].holding = false; S.m.telegraph = { kind: 'direct', targetKey: S.v[0].key, dmg: [10, 10], turnsLeft: 1, pattern: { type: 'direct', range: 3 }, attackName: 'Bite' }; };
+  bite(); turn(S.v[0]); T.ok('untold, they do not stand fast', !S.v[0].holding);
+  bite(); G.fightChoose(offers().find(x => /:hold:/.test(x.id)).id); turn(S.v[0]);
+  bite(); T.ok('the next blow at them is not asked about again', !/hold/.test(kinds()), kinds());
+  turn(S.v[0]); T.ok('they stand fast for it unasked', S.v[0].holding === true);
+  S.m.telegraph = null; S.v[0].holding = false; hp = S.m.hp; turn(S.v[0]); T.ok('and only when there is one: else they fight', !S.v[0].holding && S.m.hp < hp, String(hp - S.m.hp));
+  S = setup([[3, 3]], { mx: 4, my: 4 }, [1, 4]); G.orderMember(S.v[0].villagerId, 'flank'); turn(S.v[0]);
+  [S.v[0].mx, S.v[0].my] = [3, 3]; T.ok('nor is the way round, once they have been shown it', !/flank/.test(kinds()), kinds());
+  turn(S.v[0]); T.ok('they go round unasked', G.tbIsBehind(S.m, S.v[0].mx, S.v[0].my), at(S.v[0]));
+
   T.section('who would run runs');
   S = setup([[2, 5], [2, 3, 0.3]], { mx: 4, my: 4 }, [1, 4]); G.orderMember(S.v[0].villagerId, 'carry'); const wr = G.tbVillagerWouldRun; G.tbVillagerWouldRun = v => v === S.v[0];
   T.ok('and is not asked', !offers().some(x => x.id.endsWith(S.v[0].villagerId)));

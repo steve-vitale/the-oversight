@@ -38,4 +38,12 @@ people: 5.7 asks a fight; won 0.44 with, 0.45 without; bearer's health left 0.83
 and 0.82. Level, so the orders are a choice of who takes the risk, not a gain a bot
 can bank. Those fights were run before the "one is enough" rule.
 
+5.7 asks in 6.5 rounds is a chore. With "one is enough" it was still 5.9 in 7.1
+(72 fights). So: told once, they know. Somebody asked to stand fast, or shown the
+way round, does it for the rest of the fight whenever it would do something, and
+is not asked again; nor is anybody whose own next step already ends behind it.
+Now 2.5 asks in 7.0 rounds, about one every third round (stand fast 2.3 to 0.5,
+get behind it 3.4 to 1.7, which is each of three people about half the time).
+Won 0.44 before and after; bearer died 0.08 and 0.11 (6 and 8 of 72).
+
 Not looked at: a real party made by conversation and marched out, and whole runs.
