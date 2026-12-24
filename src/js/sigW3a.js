@@ -589,8 +589,7 @@
       var atk = sigStrikeAttacker(game, sourceLabel);
       var gc = (t.sigG || {}).facing;
       if (atk && gc && (gc.x || gc.y)) {
-        var dot = (atk.mx - t.mx) * gc.x + (atk.my - t.my) * gc.y;
-        if (dot > 0) {
+        if (_g.Scattering.combat.sideOfBody(t, atk.mx, atk.my, gc.x, gc.y) === 'front') {
           out = Math.max(1, Math.round(out * 0.35));
           say(game, 'The sound-block swings forward — the strike rings off it. (Frontal — flank it.)');
         }

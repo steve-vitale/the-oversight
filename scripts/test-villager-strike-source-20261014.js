@@ -30,7 +30,10 @@ const K = require('./godpath/lib');
       hp: 500, maxHp: 500, alive: true, fled: false, speed: 3, moveLeft: 3, acted: false,
       telegraph: null, stunned: 0, hesitate: 0,
     };
-    Game.tbfight = { id: 'vss', fighters: [v, m], order: ['v0', 'm0'], turnIdx: 0, round: 1, over: false };
+    // The bearer stands across it from them: a flanking blow counts only from
+    // behind, seen from the bearer (2026-12-24).
+    const me = { key: 'p', kind: 'player', name: 'You', mx: 8, my: 4, hp: 100, maxHp: 100, alive: true, fled: false, speed: 3, moveLeft: 3 };
+    Game.tbfight = { id: 'vss', fighters: [me, v, m], order: ['v0', 'm0'], turnIdx: 0, round: 1, over: false };
     // FOOD IS FUEL (godpath-buff 2026-10-14): a well-fed villager (hunger
     // <= 25) carries the player's overcharge (x1.25). This test measures the
     // role/flank sources, so the villager is fed but not topped up.

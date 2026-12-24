@@ -122,6 +122,50 @@
     return Math.max(0, body.mx - x, x - (body.mx + bodySize(body) - 1),
       body.my - y, y - (body.my + bodySize(body) - 1));
   }
+  // sideOfBody: which side of a body the square (x,y) is on, when the body
+  // faces along (lx,ly): 'front', 'side' or 'behind'. THE ONE READER for
+  // "behind" and "flanked". The whole body counts: behind is past its last
+  // square, in front is past its first, and beside any of it is its side.
+  function sideOfBody(body, x, y, lx, ly) {
+    if (!lx && !ly) return 'side';
+    const s = bodySize(body);
+    let lo = Infinity, hi = -Infinity;
+    for (const dx of [0, s - 1]) for (const dy of [0, s - 1]) {
+      const along = (body.mx + dx) * lx + (body.my + dy) * ly;
+      if (along < lo) lo = along;
+      if (along > hi) hi = along;
+    }
+    const at = x * lx + y * ly;
+    return at > hi ? 'front' : at < lo ? 'behind' : 'side';
+  }
+  // facingFrom: the way a body faces when it is looking at (x,y), from its middle.
+  function facingFrom(body, x, y) {
+    const s = bodySize(body);
+    return { x: 2 * x - (2 * body.mx + s - 1), y: 2 * y - (2 * body.my + s - 1) };
+  }
+  // pathTo: the shortest walk from (fx,fy) to a square want(x,y) accepts, as
+  // [[x,y]..], by the same steps stepToward makes. Never through a blocked
+  // or a marked square. [] when already there, null when there is no way.
+  function pathTo(fx, fy, want, blocked, avoidCells, gridMax = 8) {
+    const from = new Map([[key(fx, fy), null]]);
+    const queue = [[fx, fy]];
+    for (let qi = 0; qi < queue.length; qi++) {
+      const [x, y] = queue[qi];
+      if (want(x, y)) {
+        const path = [];
+        for (let at = [x, y]; from.get(key(at[0], at[1])); at = from.get(key(at[0], at[1]))) path.unshift(at);
+        return path;
+      }
+      // straight steps before slanting ones: of two equal walks, the plainer
+      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]]) {
+        const nx = x + dx, ny = y + dy, k = key(nx, ny);
+        if (from.has(k) || !inGrid(nx, ny, gridMax) || blocked(nx, ny) || (avoidCells && avoidCells.has(k))) continue;
+        from.set(k, [x, y]);
+        queue.push([nx, ny]);
+      }
+    }
+    return null;
+  }
   function nearestEnemy(fighters, f) {
     let best = null, bestD = 99;
     for (const o of fighters) {
@@ -410,6 +454,6 @@
   global.Scattering = global.Scattering || {};
   global.Scattering.combat = {
     roll, cheb, key, inGrid, turnOrder, patternCells,
-    isFoe, nearestEnemy, distanceToBody, stepToward, straightStep, routeField, stepAway, villagerDecide,
+    isFoe, nearestEnemy, distanceToBody, sideOfBody, facingFrom, pathTo, stepToward, straightStep, routeField, stepAway, villagerDecide,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6462,8 +6462,8 @@
    "id": "titan-lurer-always-lives",
    "why": "the lurer survives whatever their speed",
    "file": "src/js/roads.js",
-   "find": "if (_lSpeed <= _tSpeed && !this.standsAgain(lurer, {",
-   "replace": "if (false && !this.standsAgain(lurer, {"
+   "find": "      if (_lSpeed <= _tSpeed) {",
+   "replace": "      if (false) {"
   },
   {
    "area": "combat",
@@ -11176,8 +11176,8 @@
    "area": "brain",
    "why": "a beloved, calm player is not plotted against",
    "file": "src/js/betrayal.js",
-   "find": "return avg > 55 && this.justiceHeat() < 20;",
-   "replace": "return false;",
+   "find": "if (avg > 55 && heat < 20) return;",
+   "replace": "if (avg > 999 && heat < 20) return;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-social-causes.js"
@@ -14070,8 +14070,8 @@
    "area": "combat",
    "why": "a bleed that finishes a villager names whoever applied it",
    "file": "src/js/statusEffects.js",
-   "find": "self.tbPersonFalls(target, { byPerson: byPerson })",
-   "replace": "self.tbPersonFalls(target, { byPerson: null })",
+   "find": "cause: 'combat', killerId: byPerson, witnesses:",
+   "replace": "cause: 'combat', killerId: null, witnesses:",
    "checks": [
     {
      "cmd": "scripts/godpath/test-kill-xp.js"
@@ -15223,8 +15223,8 @@
    "area": "brain",
    "why": "the hot-headed take a refusal personally",
    "file": "src/js/betrayal.js",
-   "find": "if (kind === 'hot' && (!you || p.declined)) {",
-   "replace": "if (false) {",
+   "find": "if (kind === 'hot') { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE);",
+   "replace": "if (false) { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
@@ -15236,7 +15236,7 @@
    "area": "brain",
    "why": "a target pressed again trusts the one asking less",
    "file": "src/js/betrayal.js",
-   "find": "if (!you && p.inviter && p.inviter !== p.target && this.bondAdd) {",
+   "find": "if (p.inviter && p.inviter !== p.target && this.bondAdd) {",
    "replace": "if (false) {",
    "checks": [
     {
@@ -15249,8 +15249,8 @@
    "area": "brain",
    "why": "after standing down, only a stronger motive moves them against that person again",
    "file": "src/js/betrayal.js",
-   "find": "if (sd && (m.score <= sd.score || (sd.own != null && m.own <= sd.own) || !this.plotNewCause(a, b, sd))) continue;",
-   "replace": "if (sd && !this.plotNewCause(a, b, sd)) continue;",
+   "find": "        if (sd && m.score <= sd.score) continue;\n",
+   "replace": "",
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
@@ -15262,8 +15262,8 @@
    "area": "brain",
    "why": "no clock ends a villager plot: people do",
    "file": "src/js/betrayal.js",
-   "find": "if (this.plotCooled(p)) { this.plotStandDown(p, 'cooled'); continue; }",
-   "replace": "if (day - (p.day || 0) > 4) { p.active = false; p.resolved = true; continue; }",
+   "find": "if (age > 4 && this.isPlayer(p.target)) {",
+   "replace": "if (age > 4) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-moot-memory-lures.js"
@@ -16793,8 +16793,8 @@
    "area": "combat",
    "why": "a fighter already hurt who meets a defender lives through a strike as if hale",
    "file": "src/js/raidSources.js",
-   "find": "const falls = met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40);",
-   "replace": "const falls = met[i] >= 2;",
+   "find": "        if (met[i] >= 2 || hOf(id) <= num(A.ableHealth, 40)) dead.push(id); else wounded.push(id);",
+   "replace": "        if (met[i] >= 2) dead.push(id); else wounded.push(id);",
    "checks": [
     {
      "cmd": "scripts/godpath/test-world-causes.js"
@@ -22695,8 +22695,8 @@
    "area": "combat",
    "why": "Someone caught alone by a stranger dies whatever they hold; scripts/godpath/test-beam-death.js must see it.",
    "file": "src/js/alienPlayers.js",
-   "find": "if (this.standsAgain(victim, {",
-   "replace": "if (false && this.standsAgain(victim, {",
+   "find": "          if (kept) { ap.lastVillagerKillDay = day; this.apNearMiss(victim, [], true); return true; }",
+   "replace": "          kept = null;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-beam-death.js"
@@ -23612,6 +23612,175 @@
    ]
   },
   {
+   "id": "a-free-press-ends-the-turn",
+   "area": "instruments",
+   "why": "A drawn blade reads as a refused press and the bot loses the blow it was drawn for; scripts/test-playloop-hand-swap.js must see it.",
+   "file": "scripts/lib/fight-choice-bot.js",
+   "find": "  return /^free:/.test(((st && st.log)",
+   "replace": "  return false && /^free:/.test(((st && st.log)",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-hand-swap.js"
+    }
+   ]
+  },
+  {
+   "id": "orders-stop-at-nine",
+   "area": "combat",
+   "why": "An order given on a titan's bigger board stops at the ninth square and quietly does nothing; scripts/godpath/test-board-size.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "const ny = v.my + Math.sign(nearest.my - v.my);\n          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;",
+   "replace": "const ny = v.my + Math.sign(nearest.my - v.my);\n          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-board-size.js"
+    }
+   ]
+  },
+  {
+   "id": "wall-stops-at-nine",
+   "area": "combat",
+   "why": "The eviction wall is planned as if every board were nine squares; scripts/godpath/test-board-size.js must see it.",
+   "file": "src/js/partyTactics.js",
+   "find": "for (i = 0; i <= this.tbGridMax(); i++) {",
+   "replace": "for (i = 0; i <= 8; i++) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-board-size.js"
+    }
+   ]
+  },
+  {
+   "id": "flank-bonus-without-being-behind",
+   "area": "combat",
+   "why": "A flanking blow pays its half again from in front of it or beside it: the words say they are behind it and they are not; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "atk.kind === 'villager' && tgtF && this.tbIsBehind(tgtF, atk.mx, atk.my));",
+   "replace": "atk.kind === 'villager' && tgtF);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "behind-a-big-one-is-beside-it",
+   "area": "combat",
+   "why": "Behind is read from one corner of a big body, so standing beside it counts as behind it; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "for (const dx of [0, s - 1]) for (const dy of [0, s - 1]) {\n      const along",
+   "replace": "for (const dx of [s - 1]) for (const dy of [s - 1]) {\n      const along",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "point-circles-and-never-strikes",
+   "area": "combat",
+   "why": "A point who gets behind it spends the turn on it, every turn, and never lands a blow (as shipped: 34 times 'behind it now' and one blow a fight); scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "        return !there; // there: the rest of the turn is the strike",
+   "replace": "        return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-flanks-from-its-own-side",
+   "area": "combat",
+   "why": "Packmates on the biter's own side count as coming from both sides; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/partyTactics.js",
+   "find": "          C.sideOfBody(target, c[0], c[1], look.x, look.y) === 'behind';",
+   "replace": "          C.sideOfBody(target, c[0], c[1], look.x, look.y) !== 'none';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-never-circles",
+   "area": "combat",
+   "why": "The second of a pack comes in beside the first instead of going round, so packs lose their teeth; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/partyTactics.js",
+   "find": "        if (!path || path.length > (m.speed || 0)) continue;",
+   "replace": "        if (!path || path.length > 0) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "order-costs-the-bearer",
+   "area": "combat",
+   "why": "Asking one of the party quietly ends the bearer's action though the card says it is free; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "      fighter.order = order || null;\n",
+   "replace": "      fighter.order = order || null; { const p = this.tbFighter('p'); if (p) p.acted = true; }\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "order-offered-for-nothing",
+   "area": "combat",
+   "why": "An order they cannot carry out this turn (nobody to reach, no way round) is offered all the same: a chore, not a decision; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "        if (!way || way.length > reach) continue;\n",
+   "replace": "        if (!way) continue;\n",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "order-holds-whoever-would-run",
+   "area": "combat",
+   "why": "A word from the bearer overrides somebody's own judgment that the fight is lost; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "      if (v.order && this.tbVillagerWouldRun(v)) { v.order = null; return false; }\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "orders-have-no-button",
+   "area": "combat",
+   "why": "The orders exist and nothing on the fight screen gives one, as shipped until 2026-12-24; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "      for (const o of (G.orderOffers ? G.orderOffers() : []))",
+   "replace": "      for (const o of [])",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
+   "id": "told-every-single-time",
+   "area": "combat",
+   "why": "Somebody told to stand fast or shown the way round has to be told again every turn, so asking becomes a press a turn; scripts/godpath/test-party-orders.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "(fighter.told = fighter.told || {})[order] = true;",
+   "replace": "(fighter.told = {})[order] = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-party-orders.js"
+    }
+   ]
+  },
+  {
    "id": "muster-stands-off",
    "area": "combat",
    "why": "Blades who came by muster hang back round the bearer until the fight breaks up at 120 rounds; scripts/godpath/test-muster-walk-in.js must see it.",
@@ -23970,32 +24139,6 @@
    ]
   },
   {
-   "id": "orders-stop-at-nine",
-   "area": "combat",
-   "why": "An order given on a titan's bigger board stops at the ninth square and quietly does nothing; scripts/godpath/test-board-size.js must see it.",
-   "file": "src/js/party-formal.js",
-   "find": "const nx = v.mx + dx, ny = v.my + dy;\n          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;",
-   "replace": "const nx = v.mx + dx, ny = v.my + dy;\n          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-board-size.js"
-    }
-   ]
-  },
-  {
-   "id": "wall-stops-at-nine",
-   "area": "combat",
-   "why": "The eviction wall is planned as if every board were nine squares; scripts/godpath/test-board-size.js must see it.",
-   "file": "src/js/partyTactics.js",
-   "find": "for (i = 0; i <= this.tbGridMax(); i++) {",
-   "replace": "for (i = 0; i <= 8; i++) {",
-   "checks": [
-    {
-     "cmd": "scripts/godpath/test-board-size.js"
-    }
-   ]
-  },
-  {
    "id": "snake-walks-through-walls",
    "area": "combat",
    "why": "The ducks read the board wrong and go straight through walls; scripts/godpath/test-snake-walls.js must see it.",
@@ -24039,8 +24182,8 @@
    "area": "combat",
    "why": "Whoever is dragged clear ends on the carrier's own square; scripts/godpath/test-put-down.js must see it.",
    "file": "src/js/party-formal.js",
-   "find": "v.mx = nx; v.my = ny; this.tbStand(wounded, bx, by);",
-   "replace": "v.mx = nx; v.my = ny; wounded.mx = nx; wounded.my = ny;",
+   "find": "[wounded.mx, wounded.my] = haul.to;",
+   "replace": "[wounded.mx, wounded.my] = haul.at;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-put-down.js"

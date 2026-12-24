@@ -44614,6 +44614,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return _done;
     },
 
+    // Would they run, given their turn now? Their own read of the fight and
+    // their nature, nothing spent. The turn asks it, and so does an order.
+    tbVillagerWouldRun(v) {
+      const sealed = this.contestFleeSealed
+        ? this.contestFleeSealed({ fight: this.tbfight || null })
+        : (!!((this.state || {}).arenaContest) || !!((this.tbfight || {}).noFlee));
+      // RALLIED (2026-10-13): the speech holds — no fleeing while it lasts.
+      // The already-fled stay fled; a speech can't call back the gone.
+      if (sealed || v.rallied > 0 || !this.tbVillagerHopeless(v)) return false;
+      const hpFrac = (v.hp || 0) / Math.max(1, v.maxHp || 1);
+      const st = v._fighterState || null;
+      const fleeLine = (st && st.curve && st.curve.fleeLine != null)
+        ? st.curve.fleeLine
+        : (v.fleeLine != null ? v.fleeLine
+          : (v.ai === 'brave' ? 0.4 : v.ai === 'helpful' ? 0.7 : 0.5));
+      let holdForPlayer = false;
+      if (v.ai === 'helpful' && hpFrac >= 0.25) {
+        try {
+          const p = this.tbFighter('p');
+          holdForPlayer = !!(p && p.alive && (p.hp || 0) / Math.max(1, p.maxHp || 1) < 0.35);
+        } catch (e) {}
+      }
+      const shouldFlee = st && this.fighterShouldFlee
+        ? this.fighterShouldFlee(st, { hopeless: true, winning: false, hpFrac })
+        : (hpFrac < fleeLine);
+      return !holdForPlayer && !!shouldFlee;
+    },
     tbVillagerTurn(v) {
       const f = this.tbfight;
       // STATUS EFFECTS (Steve 2026-10-07): per-turn ticks (bleed/burn), expiry.
@@ -44646,6 +44673,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say(`${v.name} is on the line — the voice won't stop, and they can't hang up. They lose the turn.`);
         return;
       }
+      // A WORD FROM THE BEARER, or their own part in the party (party-formal.js).
+      if (this.tbPartyOrderTurn && this.tbPartyOrderTurn(v)) return;
       // FIELD MEDICINE (tactical parity 2026-10-13): the field engine binds
       // the wound instead of striking — once per fight, below 60% HP, +20.
       // Ported verbatim: it spends the turn, and the hopeless read below
@@ -44686,64 +44715,41 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // alive is a purpose, not purposelessness.
       // Phase 5: seal is the single contestFleeSealed gate (shared with
       // field); fleeLine / should-flee come from fighterState.
-      const sealed = this.contestFleeSealed
-        ? this.contestFleeSealed({ fight: this.tbfight || null })
-        : (!!((this.state || {}).arenaContest) || !!((this.tbfight || {}).noFlee));
-      // RALLIED (2026-10-13): the speech holds — no fleeing while it lasts.
-      // The already-fled stay fled; a speech can't call back the gone.
-      if (!sealed && !(v.rallied > 0) && this.tbVillagerHopeless(v)) {
-        const hpFrac = (v.hp || 0) / Math.max(1, v.maxHp || 1);
-        const st = v._fighterState || null;
-        const fleeLine = (st && st.curve && st.curve.fleeLine != null)
-          ? st.curve.fleeLine
-          : (v.fleeLine != null ? v.fleeLine
-            : (v.ai === 'brave' ? 0.4 : v.ai === 'helpful' ? 0.7 : 0.5));
-        let holdForPlayer = false;
-        if (v.ai === 'helpful' && hpFrac >= 0.25) {
+      if (this.tbVillagerWouldRun(v)) {
+        // Unkillable ARMY (OVE-136): last living Unkillable ours blade in a
+        // titan fight refuses the rout — stripable via
+        // Game.unkillableLastStandingLeanFor / titanLastStandingContinuity.
+        try {
+          if (this.titanLastStandingContinuity) {
+            const _ls = this.titanLastStandingContinuity({ forFighter: v });
+            if (_ls && _ls.refusedRout) return;
+          }
+        } catch (e) { console.warn('[titan] last-standing continuity', e); }
+        // WAR CRY (tactical parity 2026-10-13): the field engine fires this
+        // INSTEAD of fleeing when the trajectory turns hopeless — once per
+        // fight the cry staggers the monster (it hesitates: loses its next
+        // attack) and they hold the line this round. The next round
+        // decides again, honestly. Not in sealed arenas (field: noFlee).
+        if (!v._warCried && v.villagerId) {
           try {
-            const p = this.tbFighter('p');
-            holdForPlayer = !!(p && p.alive && (p.hp || 0) / Math.max(1, p.maxHp || 1) < 0.35);
+            if (this.npcHasAbility && this.npcHasAbility(v.villagerId, 'war_cry')) {
+              v._warCried = true;
+              let _wcFoe = null;
+              try { _wcFoe = S.combat.nearestEnemy(f.fighters, v); } catch (e) {}
+              if (_wcFoe && _wcFoe.f) {
+                this.applyControl(_wcFoe.f, 'hesitate', 1, { mode: 'add' });
+                this.say(`${v.name} BELLOWS — not volume, a promise. The ${this.encTheName(_wcFoe.f)} falters. They hold the line a little longer. (War Cry)`);
+              } else {
+                this.say(`${v.name} BELLOWS — not volume, a promise. They hold the line a little longer. (War Cry)`);
+              }
+              return;
+            }
           } catch (e) {}
         }
-        const shouldFlee = st && this.fighterShouldFlee
-          ? this.fighterShouldFlee(st, { hopeless: true, winning: false, hpFrac })
-          : (hpFrac < fleeLine);
-        if (!holdForPlayer && shouldFlee) {
-          // Unkillable ARMY (OVE-136): last living Unkillable ours blade in a
-          // titan fight refuses the rout — stripable via
-          // Game.unkillableLastStandingLeanFor / titanLastStandingContinuity.
-          try {
-            if (this.titanLastStandingContinuity) {
-              const _ls = this.titanLastStandingContinuity({ forFighter: v });
-              if (_ls && _ls.refusedRout) return;
-            }
-          } catch (e) { console.warn('[titan] last-standing continuity', e); }
-          // WAR CRY (tactical parity 2026-10-13): the field engine fires this
-          // INSTEAD of fleeing when the trajectory turns hopeless — once per
-          // fight the cry staggers the monster (it hesitates: loses its next
-          // attack) and they hold the line this round. The next round
-          // decides again, honestly. Not in sealed arenas (field: noFlee).
-          if (!v._warCried && v.villagerId) {
-            try {
-              if (this.npcHasAbility && this.npcHasAbility(v.villagerId, 'war_cry')) {
-                v._warCried = true;
-                let _wcFoe = null;
-                try { _wcFoe = S.combat.nearestEnemy(f.fighters, v); } catch (e) {}
-                if (_wcFoe && _wcFoe.f) {
-                  this.applyControl(_wcFoe.f, 'hesitate', 1, { mode: 'add' });
-                  this.say(`${v.name} BELLOWS — not volume, a promise. The ${this.encTheName(_wcFoe.f)} falters. They hold the line a little longer. (War Cry)`);
-                } else {
-                  this.say(`${v.name} BELLOWS — not volume, a promise. They hold the line a little longer. (War Cry)`);
-                }
-                return;
-              }
-            } catch (e) {}
-          }
-          v.fled = true;
-          try { S.Godpath?.finishTacticalEscape(this, f, v); } catch (e) { console.warn('[godpath] retreat', e); }
-          this.say(`${v.name} sees how this ends — and runs while running still works.`);
-          return;
-        }
+        v.fled = true;
+        try { S.Godpath?.finishTacticalEscape(this, f, v); } catch (e) { console.warn('[godpath] retreat', e); }
+        this.say(`${v.name} sees how this ends — and runs while running still works.`);
+        return;
       }
       const danger = this.tbDangerCells(); // instinct, not knowledge
       // FOOTPRINT (break-it combat 2026-10-09): validate the mover's whole
@@ -44755,7 +44761,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // THE COMBAT BRAIN (minds.js 2026-11-14): with no Rally mark, the
       // villager's own scored read picks the foe — the most killable threat,
       // the one on a badly wounded friend, the one the others are already on.
-      let prefer = (v.coordRounds > 0 && v.coordKey) ? v.coordKey : null;
+      // Behind one of them (party-formal's flank): that is the one they hit.
+      let prefer = (v.flanking && v.flankKey) || ((v.coordRounds > 0 && v.coordKey) ? v.coordKey : null);
       if (!prefer && v.villagerId && this.combatFocusTarget) {
         try { prefer = this.combatFocusTarget(v); } catch (e) { console.warn('[minds] focus target', e); }
       }
@@ -45559,7 +45566,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const fc = m.mothFacing || {};
       const fx = fc.x || 0;
       const fy = (fc.y === undefined || fc.y === null) ? 1 : fc.y;
-      return (cells || []).filter(c => (c.cx - m.mx) * fx + (c.cy - m.my) * fy > 0);
+      return (cells || []).filter(c => S.combat.sideOfBody(m, c.cx, c.cy, fx, fy) === 'front');
     },
 
     // HUMMICE: the swarm is one instrument. Deaths drop voices out of the
@@ -47363,8 +47370,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // a tactic-only move (landlord's Jurisdiction Spread: no damage
             // range) rolled undefined[0] and threw mid-turn; it deals none.
             let dmg = Array.isArray(tg.dmg) ? S.combat.roll(tg.dmg) : (tg.dmg || 0), missed = false;
-            // FLANK (party tactics 2026-10-10): packmates beside the target
-            // hit harder. Computed at resolve — never stale. 0 for duels.
+            // FLANK (party tactics 2026-10-10): packmates on the target's far
+            // side make the blow harder. Computed at resolve — never stale. 0 for duels.
             const flankD = this.tbFlankBonus ? this.tbFlankBonus(m, t) : 0;
             if (flankD > 0) dmg += flankD;
             if (m.blind > 0 && Math.random() < 0.5) { missed = true; }
@@ -49995,7 +50002,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.tbEndCheck(); return;
         }
         if (useFifo) this.encSetPhase(m, this.encPhaseFor(m, 'resolve'));
-        for (let i = 0; i < m.speed; i++) {
+        // A pack with one of its own on the target already comes in from the far side.
+        const circled = !!(this.tbPackCircle && this.tbPackCircle(m, foe.f, 1, blocked, danger));
+        for (let i = 0; !circled && i < m.speed; i++) {
           if (Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my)) <= 1) break;
           const s = this.tbStepToward(m, foe.f.mx, foe.f.my, blocked, danger);
           if (!s) break;
@@ -50003,8 +50012,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         if (Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my)) <= 1) {
           this.say(`${this.encSubject(m)} is on ${foe.f.kind === 'player' ? 'you' : foe.f.name} — no warning, just teeth.`);
-          // FLANK (party tactics 2026-10-10): packmates beside the target
-          // bite harder. Party-gated inside tbFlankBonus; 0 for duels.
+          // FLANK (party tactics 2026-10-10): packmates on the target's far
+          // side make the bite harder. Party-gated inside tbFlankBonus; 0 for duels.
           const flank = this.tbFlankBonus ? this.tbFlankBonus(m, foe.f) : 0;
           if (flank > 0) this.say(`They're coming from both sides — nowhere to turn. (FLANKED +${flank})`);
           // STATUS CURRENCY: the rush keeps its silent name-only label, but
@@ -50062,7 +50071,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // MOTH: it doesn't advance — it drifts, erratically, toward light.
       let approachHandled = false;
       if (!heronStatue && this.mothIs(m)) approachHandled = this.tbMothApproach(m, foe, blocked);
-      else if (!heronStatue) for (let i = 0; i < m.speed; i++) {
+      else if (!heronStatue && !(this.tbPackCircle && this.tbPackCircle(m, foe.f, this.encWantRange(m, pat), blocked, danger))) for (let i = 0; i < m.speed; i++) {
         const d = m.battleSize ? this.fighterDistTo(m,foe.f.mx,foe.f.my) : Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my));
         const want = this.encWantRange(m, pat);
         if (d <= want) break;
