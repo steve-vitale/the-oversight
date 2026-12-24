@@ -906,7 +906,9 @@
       const list = g.placeLoreWhoList ? g.placeLoreWhoList(t.to || []) : '';
       if (list) to = list;
     } catch (e) { console.warn('[playloop] told names', e); }
-    const what = t.gave > 0 ? `it gave about ${Math.round(t.gave / 10) * 10} kcal` : 'it gave nothing';
+    // Calories when you know them, else what you got (nuts in the shell, a
+    // book); "nothing" only when nothing came from the place today.
+    const what = t.gave > 0 ? `it gave about ${Math.round(t.gave / 10) * 10} kcal` : t.gotText ? `it gave ${t.gotText}` : 'it gave nothing';
     const left = LEFT_WORD[t.ground] ? `, and you left it ${LEFT_WORD[t.ground]}` : '';
     return `You told ${to} ${what}${left}`;
   }

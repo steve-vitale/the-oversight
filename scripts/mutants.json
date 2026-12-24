@@ -19416,6 +19416,45 @@
      "cmd": "scripts/godpath/test-keeps-no-clock.js"
     }
    ]
+  },
+  {
+   "id": "fire-told-kcal-only",
+   "area": "brain",
+   "why": "Told at the fire says what you got when its kcal are unknown (nuts in the shell) or it came by another act (a book from a ruin). Saying only kcal brings back 'it gave nothing' over 115 handfuls; test-fire-told-haul.js must see it.",
+   "file": "src/js/placeLore.js",
+   "find": "const gotText = itemsText(got) || (units > 0 ? `${units} handfuls` : '');",
+   "replace": "const gotText = '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-told-haul.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-told-line-ignores-haul",
+   "area": "brain",
+   "why": "The night screen's told line uses what you got when there are no kcal. Dropping it says 'it gave nothing' over the haul; test-fire-told-haul.js must see it.",
+   "file": "src/js/playloop.js",
+   "find": ": t.gotText ? `it gave ${t.gotText}` : 'it gave nothing';",
+   "replace": ": 'it gave nothing';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-told-haul.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-told-salvage-left-out",
+   "area": "brain",
+   "why": "What a place gave by another act today (a salvage find) counts in what you told; leaving salvage out says the ruin gave nothing; test-fire-told-haul.js must see it.",
+   "file": "src/js/placeLore.js",
+   "find": "!['forage', 'hunt', 'fish', 'salvage', 'material'].includes(b.act)) continue;",
+   "replace": "!['forage', 'hunt', 'fish', 'material'].includes(b.act)) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-fire-told-haul.js"
+    }
+   ]
   }
  ]
 }
