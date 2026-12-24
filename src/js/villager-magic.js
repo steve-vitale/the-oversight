@@ -16,6 +16,8 @@
 //   - magicWater() -> {rain, cleaned}: rain caught and water cleaned at Haven's cistern this morning
 //   - magicBody(who, need, away) -> what a villager must eat today after their magic and its price
 //   - (magicWork reads travel.cost_mult; magicLoad reads carry.weight_mult)
+//   - magicHeal(who, hp, {hands}) -> healing after their gifts; with hands (laid on another's wound) the use burns food, and too hungry leaves hp as it was
+//   - giftUsePrice(who, target) -> kcal one use of their unpriced gifts for that work burns; giftCanUse(who, target) -> have they the food for it
 //   - magicLoad(who, load) -> how much a person brings home in one trip
 //   - magicHearthTold() -> the hearth's saving, on record and now and then felt
 //   - magicHearth() -> {vid, mult}: the best fire-tender at Haven, and the part of the wood the hearth then burns
@@ -27,6 +29,7 @@
 // rules:
 //   - one_reader: every use asks magicTarget; no ability is named in this file (code: magicTarget)
 //   - fuel_is_real: a villager eats for their magic every day, as the player does (code: magicPrice, magicBody)
+//   - a_use_burns_food: a gift with no daily price that is laid on another's wound burns the price of a use, bearer and villager alike (code: magicHeal, giftUsePrice)
 //   - hungry_people_rest_a_gift: a day on under 60% of what the body needs and a person's paid gifts that bring no food are off until a day finds them fed, price and effect together; villagers and the bearer by the same rule, asked when the day's eating is done (code: settleGifts, magicResting, held, giftOn, engine/modifiers.js giftRests)
 //   - no_dice: a chance on a card adds up in the cause tally (code: magicWork)
 //   - only_where_it_is: someone away from Haven changes nothing at Haven (code: atHome)
@@ -261,10 +264,29 @@
         return Math.max(1, Math.round(n));
       } catch (e) { warn('magicBody', e); return need; }
     },
-    magicHeal(who, hp) {
+    // opts.hands: laid on somebody else's wound. That is a use of the gift, and
+    // a use burns food (foodPower.js abilityKcalCost, the one price of a use).
+    // Too hungry to pay: only what they know without it.
+    magicHeal(who, hp, opts) {
       const r = Math.round(this.magicTarget(who, 'healing.amount', hp));
-      if (r > hp) this.magicDid(who, 'healing.amount', { hp: r - hp });
+      if (r <= hp) return r;
+      const kcal = opts && opts.hands ? this.giftUsePrice(who, 'healing.amount') : 0;
+      if (kcal > 0) {
+        if (!this.giftCanUse(who, 'healing.amount')) return hp;
+        if (isPlayer(this, who)) this.state.scholar.kcal -= kcal;
+        else { const n = this.npcNeeds(who); n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }
+      }
+      this.magicDid(who, 'healing.amount', { hp: r - hp, kcal });
       return r;
+    },
+    giftUsePrice(who, target) {
+      return held(this, who).filter(c => c.lane && priceOf(c) === 0 && modsOn(c, target).length)
+        .reduce((n, c) => n + this.abilityKcalCost(c.id, null, isPlayer(this, who) ? undefined : who), 0);
+    },
+    giftCanUse(who, target) {
+      const kcal = this.giftUsePrice(who, target);
+      if (isPlayer(this, who)) return this.foodPowerGate().ok && (this.state.scholar.kcal || 0) >= kcal;
+      return this.villagerBodyCanCast(who);
     },
     // ---------- the road ----------
     magicLoad(who, load) { return load / Math.max(0.1, this.magicTarget(who, 'carry.weight_mult', 1)); },
