@@ -18,6 +18,7 @@ const C = require('./policies/competent');
   v0.trust = v0.trust || {}; v0.health = v0.health || {};
   const R = v0.roster.filter(id => id !== G.villagerId && G.getPerson(id) && !G.getPerson(id).dead);
   for (const id of R) { v0.trust[id] = 60; v0.health[id] = 100; }
+  G.map.px = v0.px != null ? v0.px : 4; G.map.py = v0.py != null ? v0.py : 4; // the bearer is home
   const [A, B] = R, FISH = G.regionFish()[0];
   for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const t = G.tileAt(x, y); if (t && /creek|pond|wetland/.test(t.type)) t.wildlife = {}; }
   const w = G.tileAt((v0.px != null ? v0.px : 4) + 1, v0.py != null ? v0.py : 4); w.type = 'creek'; w.wildlife = { [FISH]: 400 };
@@ -44,6 +45,8 @@ const C = require('./policies/competent');
   T.ok('a day the ask began part way through is left out', !(G.state.village.foodDays || {})[A], JSON.stringify(G.state.village.foodDays));
   reset(); set(A, 'fish'); G.dayPart = 1; G.assignTask(A, 'rest', { via: 'in-person' }); own(A, 900);
   T.ok('so is a day it ended part way through', !((G.state.village.foodDays || {})[A] || {}).own, JSON.stringify(G.state.village.foodDays));
+  reset(); set(A, 'fish'); G.map.px = 0; G.map.py = 0; fishDay(A); G.map.px = keep.map.px; G.map.py = keep.map.py;
+  T.ok('an evening the bearer was not at Haven for is not known', /Nobody here has spent a day on it yet/.test(card(A, 'fish').sub), card(A, 'fish').sub);
   reset(); set(A, 'fish'); eve(A);
   T.ok('a day that brought nothing counts, and says so', /next to nothing/.test(card(A, 'fish').sub), JSON.stringify(card(A, 'fish')));
 

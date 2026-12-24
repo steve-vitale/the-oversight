@@ -1324,7 +1324,8 @@
     // brought home is remembered under what their day was: the food work they
     // were asked to do, or a day left to themselves. Remembered per person
     // (half old, half new) and for Haven (four fifths old), as trips are. A day the ask
-    // began or ended part way through is neither, and is left out.
+    // began or ended part way through is neither, and is left out. Only evenings
+    // the bearer is at Haven to see what came in are remembered.
     foodDayKind(vid) {
       const v = this.state.village || {}, d = dayOf(this), a = (v.assignments || {})[vid];
       if ((v.askEnded || {})[vid] === d) return null;
@@ -1334,6 +1335,7 @@
     noteFoodDay(vid, kcal) {
       try {
         const v = this.state.village || {}, d = dayOf(this), kind = this.foodDayKind(vid);
+        if (!this.playerAtHaven()) return;
         if (!vid || vid === this.villagerId || !['forage', 'fish', 'hunt', 'garden', 'own'].includes(kind)) return;
         const all = v.foodDays = v.foodDays || {}, k = Math.max(0, Number(kcal) || 0);
         const mine = all[vid] = all[vid] || {}, haven = all._haven = all._haven || {};

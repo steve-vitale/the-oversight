@@ -23287,6 +23287,19 @@
      "cmd": "scripts/test-ask-says-food.js"
     }
    ]
+  },
+  {
+   "id": "ask-food-days-unseen",
+   "area": "food",
+   "why": "The ask card speaks only from evenings the bearer was at Haven for.",
+   "file": "src/js/foodStore.js",
+   "find": "if (!this.playerAtHaven()) return;\n        if (!vid || vid === this.villagerId ||",
+   "replace": "if (!vid || vid === this.villagerId ||",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
   }
  ]
 }
