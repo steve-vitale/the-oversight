@@ -115,7 +115,9 @@
     try { return g.playShow ? g.playShow(items, surface) : (items || []).map(it => it.text).join(' '); }
     catch (e) { console.warn('[playloop] show', e); return ''; }
   }
-  function lastLine(surface) { return showLines(recentLines().slice(-3), surface || 'haven'); }
+  // The last three, or every line that waited for a contest to end.
+  function lately(items) { return items.some(l => l.held) ? items : items.slice(-3); }
+  function lastLine(surface) { return showLines(lately(recentLines()), surface || 'haven'); }
   // A System line without its 📺 SYSTEM: mark; the section says whose it is.
   function castBody(t) { return String(t).replace(/^\u{1F4FA}\s*(SYSTEM:\s*)?/u, ''); }
 
@@ -664,7 +666,7 @@
     // message, in the classic perception line's manner (docs/PERCEPTION.md).
     let taught = [];
     try { taught = g.placeTaught ? g.placeTaught(x, y).slice(0, 2) : []; } catch (e) { console.warn('[playloop] lessons', e); }
-    let line = (ui.msg || showLines(recent.filter(l => l !== sight).slice(-3), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
+    let line = (ui.msg || showLines(lately(recent.filter(l => l !== sight)), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     return `<div class="pl pl-place">
       <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.aware : null, enc) })}
         ${threat || (fv && !pending0 ? fv.pill : '')}<div class="pl-pills"><span>${esc(jkind)} · ${esc(partLabel(g, st))}</span><span>Food ${food}% · Water ${water}%</span></div>
@@ -873,7 +875,7 @@
     // The evening's own news (the lines since the last press): a line that
     // names a village is that village's; the rest is Haven's line on top.
     const walkLine = t => /^Travel \d+ tiles? to /.test(String(t || ''));
-    const items = recentLines().slice(-3).filter(l => !walkLine(l.text));
+    const items = lately(recentLines()).filter(l => !walkLine(l.text));
     let fl = { villages: [], asks: [], haven: { stores: [], fire: [], table: [], titan: [], show: [], relay: [] }, news: [] };
     // After a press in a line, every line it said stays together, for that line (below), not split among villages.
     const pressed = !!fire.pressAt && items.length > 0;

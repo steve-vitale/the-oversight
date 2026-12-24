@@ -24,7 +24,7 @@ Systems: 176. Reached from the play loop: 76. Classic screens only: 35. Engine o
 | comms | `comms.js` | play-loop | 10/36 | 0 |
 | companion-score | `companion-score.js` | engine | 0/2 | 0 |
 | contest-engine | `contestEngine.js` | engine | 0/4 | 0 |
-| contests | `contests.js` | play-loop | 1/65 | 1 |
+| contests | `contests.js` | play-loop | 2/65 | 1 |
 | conversation | `conversation.js` | play-loop | 2/38 | 0 |
 | conversation-topics | `convoTopics.js` | engine | 0/10 | 0 |
 | convo-beats | `convo-beats.js` | engine | 0/5 | 0 |
@@ -145,7 +145,7 @@ Systems: 176. Reached from the play loop: 76. Classic screens only: 35. Engine o
 | standing | `standing.js` | engine | 0/7 | 0 |
 | standoff | `standoff.js` | play-loop | 6/10 | 0 |
 | statusEffects | `statusEffects.js` | classic | 0/24 | 4 |
-| systemFeed | `systemFeed.js` | play-loop | 5/8 | 0 |
+| systemFeed | `systemFeed.js` | play-loop | 6/9 | 0 |
 | table | `table.js` | play-loop | 4/53 | 0 |
 | table-assimilated | `table-assimilated.js` | unwired | 0/0 | 0 |
 | table-beloved | `table-beloved.js` | unwired | 0/0 | 0 |
@@ -242,7 +242,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | BATCH 3 | 46003 | classic | 0 | 2 | 13 |
 | MULTI-MOVE ENGINE | 46297 | classic | 0 | 1 | 12 |
 | BATCH 3 (2) | 47564 | play-loop | 2 | 4 | 29 |
-| PHOENIX REWORK | 51295 | play-loop | 7 | 11 | 74 |
+| PHOENIX REWORK | 51295 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

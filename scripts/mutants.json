@@ -19624,6 +19624,58 @@
      "cmd": "scripts/godpath/test-contest-place.js"
     }
    ]
+  },
+  {
+   "id": "contest-reads-the-village-meal",
+   "area": "contests",
+   "why": "While a contest is on, only its own lines are read; a meal, a thing fetched, a plant learned waits until after it. Treating every line as the contest's puts them back in its text; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "if (!ownLine(log[i], t)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "contest-loses-what-waited",
+   "area": "contests",
+   "why": "What a contest kept back is told in the usual place after Go on, all of it. Handing on nothing loses the carcass and the meal; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "g.playHold(s8.other, s8.first)",
+   "replace": "g.playHold([], s8.first)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "banner-crosses-the-ending",
+   "area": "contests",
+   "why": "A keepsake's card or a System banner said while a contest ends waits for Go on. Drawing it at once covers the ending's words; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "if (!ending() || ",
+   "replace": "if (true || ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-opens-over-the-contest",
+   "area": "contests",
+   "why": "The System's gift sheet waits until a contest's ending has been read. If showing() says no, the sheet covers the verdict; test-contest-place.js must see it.",
+   "file": "src/js/playloop-contest.js",
+   "find": "return takes(g, view);",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
   }
  ]
 }
