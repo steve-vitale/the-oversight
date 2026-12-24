@@ -38861,30 +38861,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           : (i === 0 ? { x: srcMx, y: srcMy } : freeSpotNear(srcMx, srcMy, takenSpots));
         // MULTI-TILE (Steve 2026-10-06): reserve all occupied tiles.
         const msize = Math.max(1, Math.min(3, mdef.size || 1));
-        // Validate the spawn block fits — find a valid 2x2 if needed.
+        // The whole body on free ground if there is any, as far from you as a
+        // one-square animal would open here, and never on anybody. Where the
+        // trees or the water leave no room for it, it lies partly among them.
         let sx = spot.x, sy = spot.y;
         if (msize > 1) {
-          const tryBlock = (bx, by) => {
+          const held = new Set(takenSpots);
+          if (i === 0 && (srcMx !== px || srcMy !== py)) held.delete(srcMx + ',' + srcMy);
+          const want = Math.max(1, Math.abs(spot.x - px), Math.abs(spot.y - py));
+          let best = null;
+          for (let by = 0; by + msize <= 9; by++) for (let bx = 0; bx + msize <= 9; bx++) {
+            let shut = 0, on = false;
             for (let dy = 0; dy < msize; dy++) for (let dx = 0; dx < msize; dx++) {
-              const x = bx + dx, y = by + dy;
-              if (x < 0 || x > 8 || y < 0 || y > 8) return false;
-              if (terrainBlocked(x, y)) return false;
-              if (takenSpots.has(x + ',' + y)) return false;
+              if (held.has((bx + dx) + ',' + (by + dy))) on = true;
+              if (terrainBlocked(bx + dx, by + dy)) shut++;
             }
-            return true;
-          };
-          if (!tryBlock(sx, sy)) {
-            // Search for a valid block near the spawn point
-            let found = false;
-            for (let r = 1; r <= 4 && !found; r++) {
-              for (let dy = -r; dy <= r && !found; dy++) for (let dx = -r; dx <= r && !found; dx++) {
-                const bx = sx + dx, by = sy + dy;
-                if (tryBlock(bx, by)) { sx = bx; sy = by; found = true; }
-              }
-            }
-            // If no 2x2 fits (extremely rare), fall back to size 1
-            if (!found) { /* keep sx,sy; size handled at fighter level */ }
+            if (on) continue;
+            const gap = Math.max(bx - px, px - bx - msize + 1, by - py, py - by - msize + 1);
+            const rank = [shut, Math.abs(gap - want), -gap, Math.max(Math.abs(bx - spot.x), Math.abs(by - spot.y))];
+            const k = best ? rank.findIndex((v, j) => v !== best.rank[j]) : 0;
+            if (!best || (k >= 0 && rank[k] < best.rank[k])) best = { x: bx, y: by, rank };
           }
+          if (best) { sx = best.x; sy = best.y; }
           for (let dy = 0; dy < msize; dy++) for (let dx = 0; dx < msize; dx++)
             takenSpots.add((sx + dx) + ',' + (sy + dy));
         } else {

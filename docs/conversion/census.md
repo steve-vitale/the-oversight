@@ -238,16 +238,16 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ABILITY SYNERGIES | 32221 | play-loop | 3 | 4 | 60 |
 | THE FEAST BUNDLE | 34978 | play-loop | 4 | 2 | 36 |
 | TURN-BASED GRID COMBAT | 37609 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 39500 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 39558 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 39899 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40502 | play-loop | 5 | 17 | 82 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45126 | classic | 0 | 3 | 31 |
-| MONSTER BATCH 2: bespoke encounter behavior | 45638 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46556 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 46850 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 48145 | play-loop | 2 | 4 | 30 |
-| PHOENIX REWORK | 51903 | play-loop | 8 | 11 | 74 |
+| earned knowledge | 39498 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 39556 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 39897 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40500 | play-loop | 5 | 17 | 82 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 45124 | classic | 0 | 3 | 31 |
+| MONSTER BATCH 2: bespoke encounter behavior | 45636 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46554 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 46848 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 48143 | play-loop | 2 | 4 | 30 |
+| PHOENIX REWORK | 51901 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
