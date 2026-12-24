@@ -42728,6 +42728,59 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return true;
     },
 
+    // tbHostileFalls(t, _byPerson): the death of somebody who came at you, by a
+    // blow (tbDamage) or by the wound it left (statusEffects.js tick): what it
+    // was to you, who saw it, whose harvest.
+    tbHostileFalls(t, _byPerson) {
+      t.alive = false;
+      // KILLING A PERSON: the text depends on who they were and why.
+      // Self-defense, a monster in human skin, an innocent — different deaths.
+      const vDarkK = this.npcDark(t.villagerId);
+      const selfDefK = (this.tbfight || {}).aggressor === 'npc';
+      let kl;
+      if (selfDefK) {
+        kl = [
+          `☠ ${t.name} stops moving. It was them or you. Your hands shake anyway — but differently.`,
+          `☠ Self-defense. That's what you'll tell yourself. It's even true. It doesn't help as much as it should.`,
+        ];
+      } else if (vDarkK && vDarkK.kind === 'malicious') {
+        kl = [
+          `☠ ${t.name} is still. The clearing feels lighter, and that frightens you more than the killing.`,
+          `☠ Done. You keep waiting to feel worse about it than you do.`,
+          `☠ ${t.name} won't hurt anyone now. You tell yourself that's why. Mostly it's why.`,
+        ];
+      } else if (vDarkK && vDarkK.kind === 'benign') {
+        kl = [
+          `☠ ${t.name} stops moving. They never hurt anyone. You did.`,
+          `☠ ${t.name} is dead. The wrongness of it sits in your chest like a stone.`,
+        ];
+      } else {
+        kl = [
+          `☠ ${t.name} stops moving. The clearing is very quiet. Your hands won't stop shaking.`,
+          `☠ ${t.name} is dead. You did that. No one is clapping, whatever the System says.`,
+          `☠ It's over. ${t.name} lies still. You keep waiting for them to get up.`,
+        ];
+      }
+      this.say(kl[Math.floor(Math.random() * kl.length)]);
+      try { this.addTrauma(this.traumaForKill(t.villagerId)); } catch (e) {}
+      // THE murder event: exactly one, witness-gated, right here.
+      // (registerDeath below must NOT fire it again — one killing, one
+      // village reaction. Unwitnessed: the crime is recorded as unsolved
+      // but the village doesn't react to what it never saw.)
+      try {
+        let wit = 0;
+        const f = this.tbfight;
+        if (f) for (const o of f.fighters) {
+          if (o.alive && !o.fled && o.kind === 'villager' && o.villagerId &&
+              o.villagerId !== t.villagerId && o.villagerId !== this.villagerId) wit++;
+        }
+        this.villageEvent('murder', { victim: t.villagerId, witnessed: wit > 0 });
+      } catch (e) {}
+      // harvestBy: the hand that struck (an ally's blow is the ally's harvest);
+      // justified: they came at you first (the self-defense price).
+      try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
+    },
+
     tbDamage(targetKey, dmg, sourceLabel, sourceKey, opts) {
       try { S.Godpath?.observeApexHunt(this, this.tbfight, targetKey); } catch (e) { console.warn('[godpath] encounter damage', e); }
       const t = this.tbFighter(targetKey);
@@ -43534,54 +43587,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // (tbPersonOf), is the killer registerDeath pays (tracks.js harvestKill).
         const _byPerson = this.tbPersonOf ? this.tbPersonOf(sourceKey, sourceLabel) : null;
         if (this.tbPersonFalls(t, { byPerson: _byPerson })) { /* yours or an ally: the one route */ }
-        else if (t.kind === 'hostile') {
-          // KILLING A PERSON: the text depends on who they were and why.
-          // Self-defense, a monster in human skin, an innocent — different deaths.
-          const vDarkK = this.npcDark(t.villagerId);
-          const selfDefK = (this.tbfight || {}).aggressor === 'npc';
-          let kl;
-          if (selfDefK) {
-            kl = [
-              `☠ ${t.name} stops moving. It was them or you. Your hands shake anyway — but differently.`,
-              `☠ Self-defense. That's what you'll tell yourself. It's even true. It doesn't help as much as it should.`,
-            ];
-          } else if (vDarkK && vDarkK.kind === 'malicious') {
-            kl = [
-              `☠ ${t.name} is still. The clearing feels lighter, and that frightens you more than the killing.`,
-              `☠ Done. You keep waiting to feel worse about it than you do.`,
-              `☠ ${t.name} won't hurt anyone now. You tell yourself that's why. Mostly it's why.`,
-            ];
-          } else if (vDarkK && vDarkK.kind === 'benign') {
-            kl = [
-              `☠ ${t.name} stops moving. They never hurt anyone. You did.`,
-              `☠ ${t.name} is dead. The wrongness of it sits in your chest like a stone.`,
-            ];
-          } else {
-            kl = [
-              `☠ ${t.name} stops moving. The clearing is very quiet. Your hands won't stop shaking.`,
-              `☠ ${t.name} is dead. You did that. No one is clapping, whatever the System says.`,
-              `☠ It's over. ${t.name} lies still. You keep waiting for them to get up.`,
-            ];
-          }
-          this.say(kl[Math.floor(Math.random() * kl.length)]);
-          try { this.addTrauma(this.traumaForKill(t.villagerId)); } catch (e) {}
-          // THE murder event: exactly one, witness-gated, right here.
-          // (registerDeath below must NOT fire it again — one killing, one
-          // village reaction. Unwitnessed: the crime is recorded as unsolved
-          // but the village doesn't react to what it never saw.)
-          try {
-            let wit = 0;
-            const f = this.tbfight;
-            if (f) for (const o of f.fighters) {
-              if (o.alive && !o.fled && o.kind === 'villager' && o.villagerId &&
-                  o.villagerId !== t.villagerId && o.villagerId !== this.villagerId) wit++;
-            }
-            this.villageEvent('murder', { victim: t.villagerId, witnessed: wit > 0 });
-          } catch (e) {}
-          // harvestBy: the hand that struck (an ally's blow is the ally's harvest);
-          // justified: they came at you first (the self-defense price).
-          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
-        }
+        else if (t.kind === 'hostile') this.tbHostileFalls(t, _byPerson);
         else {
           // STRIKEFALL (sim-strikefall-a 2026-11-13, finding #2303): the
           // player strike composes its "You STRIKE for N" line AFTER

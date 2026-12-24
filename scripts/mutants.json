@@ -23221,6 +23221,45 @@
      "cmd": "scripts/godpath/test-bleed-seen.js"
     }
    ]
+  },
+  {
+   "id": "people-never-bleed",
+   "area": "combat",
+   "why": "A human attacker wears a wound that takes nothing from them; scripts/godpath/test-people-bleed.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "if (this.seTickFighter && this.seTickFighter(h)) return;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
+  },
+  {
+   "id": "people-bleed-out-unrecorded",
+   "area": "combat",
+   "why": "A person bleeds to death from your knife and nobody is dead on the record; scripts/godpath/test-people-bleed.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "if (target.kind === 'hostile' && target.villagerId && !target.alienPid) self.tbHostileFalls",
+   "replace": "if (false) self.tbHostileFalls",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
+  },
+  {
+   "id": "people-hold-the-wrong-side",
+   "area": "combat",
+   "why": "An attacker spends the turn saving the one they came for; scripts/godpath/test-people-bleed.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "const side = o => v.kind === 'hostile' ? o.kind === 'hostile' && !o.alienPid :",
+   "replace": "const side = o => v.kind === 'hostile' ? true :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-bleed.js"
+    }
+   ]
   }
  ]
 }

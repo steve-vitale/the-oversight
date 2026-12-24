@@ -18,7 +18,7 @@
 //   - apStrikeMod(m, t, base) -> {base, skip, line}: kit passives and persona restraint on the melee strike
 //   - apAfterStrike(m, t, landed) -> what the blow leaves (slow, bleed) and persona beats after a strike (savoring)
 //   - apHasGear(m, id), apGearLands(m), apGearShows(m, t), apGearNotes(m) -> what the strangers' gear does, shown one turn and landing the next (encounters.js tbAlienTurn)
-//   - tbHoldTurn(v) -> true when they spent the turn stopping a bleed that would finish one of ours, themself included
+//   - tbHoldTurn(v) -> true when they spent the turn stopping a bleed that would finish one of their side, themself included
 //   - apHoldFeet(o, why), tbStepsOf(v) -> feet held a turn, hands free; the steps a friend really has (held, slowed)
 //   - apStrideOf(m, t), apThrowBack(m, o), apMayClose(m, x, y), apStampMarks, apStampLands, apUnfile() -> the read stride, the scream's throw, the closed square and its guards
 //   - apBeamKept(m, t) -> '' or the line that shows they are holding the beam back; apShown(m) -> what they visibly prepare (fight screen)
@@ -631,7 +631,9 @@
         }
         return !o.villagerId || !this.pairAffinity || this.pairAffinity(v.villagerId, o.villagerId) >= 0;
       };
-      const need = f.fighters.filter(o => ['player', 'villager', 'ally'].includes(o.kind) && o.alive && !o.fled && (this.bleedOf(o) || {}).ends && would(o))
+      // whoever fights beside them: yours for yours, theirs for theirs
+      const side = o => v.kind === 'hostile' ? o.kind === 'hostile' && !o.alienPid : ['player', 'villager', 'ally'].includes(o.kind);
+      const need = f.fighters.filter(o => side(o) && o.alive && !o.fled && (this.bleedOf(o) || {}).ends && would(o))
         .sort((a, b) => (a.hp - b.hp) || (cheb(a, v.mx, v.my) - cheb(b, v.mx, v.my)));
       if (!need.length) return false;
       const danger = this.tbDangerCells(null, v), blocked = (x, y) => !this.tbCanOccupy(v, x, y);
@@ -978,6 +980,20 @@
   });
 
   Object.assign(Game, methods);
+
+  // Somebody who came at you bleeds like anyone: at the start of their turn,
+  // however they spend it, and they may stop a wound the same way. A stranger
+  // from outside ticks in their own turn (alienPlayers.js).
+  const _hostileTurn = Game.tbHostileTurn;
+  if (typeof _hostileTurn === 'function') {
+    Game.tbHostileTurn = function (h) {
+      if (h && h.alive && !h.fled && !h.alienPid) {
+        if (this.seTickFighter && this.seTickFighter(h)) return;
+        if (this.tbHoldTurn(h)) return;
+      }
+      return _hostileTurn.apply(this, arguments);
+    };
+  }
 
   // A friend whose feet are held says so and spends the hold with the turn,
   // whichever way the turn is taken (an order, a role, their own read).
