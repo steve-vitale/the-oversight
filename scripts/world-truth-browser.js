@@ -136,6 +136,33 @@ const SCENES = {
     const st = await H.page.evaluate(() => { const v = Scattering.Game.state.village; return { water: v.water, on: Object.values(v.assignments || {}).filter(a => a.task === 'water').length }; });
     H.check('the water is in, and someone fetches it', st.on === 1 && st.water.clean >= 7 && st.water.dirty >= 2, st);
   },
+  // Armor in the pack, given to somebody at home (w14 2026-12-24): the row,
+  // what can be given, the press, and what they say and wear after.
+  async armor(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+      for (const id of v.roster) { (v.trust = v.trust || {})[id] = 60; const p = G.getPerson(id); if (p) p.equipped = {}; }
+      const arm = G.data.items.filter(i => i.armor).slice(0, 2);
+      s.inventory = arm.map(d => ({ itemId: d.id, name: d.name, units: 1, kg: d.kg || 1 })).concat(s.inventory || []);
+    });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.shot('people');
+    await H.tap('[data-plh-person]');
+    H.check('the card has the row', /Give armor/.test(await H.text('.pl') || ''), await H.text('.pl'));
+    await H.shot('row'); await H.fits('row');
+    const row = H.page.locator('[data-plh-do="giftarmor"]').first();
+    const box = await row.boundingBox();
+    H.check('the row is on the screen without scrolling, and tall enough to press', box && box.y >= 0 && box.y + box.height <= H.page.viewportSize().height && box.height >= 40, box);
+    await H.tap('[data-plh-do="giftarmor"]'); await H.shot('choose'); await H.fits('choose');
+    H.check('it lists what you could give', /Theirs to keep/.test(await H.text('.pl') || ''), await H.text('.pl'));
+    const n0 = await H.page.evaluate(() => Scattering.Game.state.scholar.inventory.filter(i => (Scattering.Game.data.items.find(d => d.id === i.itemId) || {}).armor).length);
+    await H.tap('[data-plh-do="giftarmor"][data-arg]');
+    const n1 = await H.page.evaluate(() => Scattering.Game.state.scholar.inventory.filter(i => (Scattering.Game.data.items.find(d => d.id === i.itemId) || {}).armor).length);
+    H.check('one piece left the pack', n1 === n0 - 1, { n0, n1 });
+    await H.shot('given'); await H.fits('given');
+  },
   // Item 6: asleep in the open with raw meat and a hunter on the next ground.
   async meat(H) {
     await H.newRun(() => {
