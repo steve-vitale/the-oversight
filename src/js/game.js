@@ -17987,7 +17987,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // THE LEDGER (audit 2026-10-14): the food truth's hoarder half —
         // hoardFood (ledger.js) had no caller, so foodStance/the Table never
         // saw a net-taker. Same kcal/1000 scale as shareFood.
-        try { if (this.hoardFood) this.hoardFood(totalKcal); } catch (e) { console.warn('hoardFood failed', e); }
+        // Work for Haven offsets what you take here as it does on the
+        // freeloader's clock (Steve 2026-11-15: "most activities should count
+        // towards pulling weight"): eating what your work fed is not hoarding.
+        const pulled = this.workRate7 ? this.workRate7(vid) : 0;
+        try { if (this.hoardFood && netRate7b - pulled >= 3000) this.hoardFood(totalKcal); } catch (e) { console.warn('hoardFood failed', e); }
       }
       // BLATANT THEFT with witnesses present: direct confrontation.
       // Nothing stops your hand — but someone may stop your nerve.
@@ -23289,9 +23293,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           warn = (warn ? warn + ' ' : '') + `Tonight will cost you — ${bits.join(' and ')}. Eat and drink before you sleep, or the spiral starts at midnight.`;
         }
       }
-      // Asleep in the open beside raw meat (party.js nightScent).
+      // Asleep in the open beside raw meat (party.js nightScent). Said once
+      // you have learned it; the first time, the waking teaches it.
       try {
-        if (this.meatScent && !this.isSafeTile(this.map.px, this.map.py) && this.meatScent()) warn = (warn ? warn + ' ' : '') + 'There is raw meat here, and the smell of it carries. A fire that lasts the night would keep what hunts it off.';
+        if (this.meatScent && this.knowsMeatSmell() && !this.isSafeTile(this.map.px, this.map.py) && this.meatScent() && !(q === 'fireside' && this.fireLastsTillDawn())) warn = 'Raw meat, and no fire to last the night: you know what the smell brings in. Smoke it, eat it, leave it somewhere else, or build a fire that lasts.' + (warn ? ' ' + warn : '');
       } catch (e) { console.warn('[sleep] meat', e); }
       return {
         quality: q,
@@ -26942,7 +26947,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         ? `The night shift is out: ${named.join(' and ')}. They own the dark — the cast turns over after sunset, and every step is riskier.`
         : `Something owns the night out here. You haven't learned its name yet — but the dark gets busier after sunset, and every step is riskier.`;
       const inTent = !!(s.insideTent);
-      const meatLine = this.meatScent && this.meatScent() ? ' And tonight the smell is raw meat.' : '';
+      const meatLine = this.meatScent && this.knowsMeatSmell() && this.meatScent() ? ' And tonight the smell is raw meat.' : '';
       const tentLine = inTent
         ? ` You're tented. A lit fire is a beacon — light through canvas, smoke on the wind. Sealed and dark, you're just a smell in the night.${meatLine}`
         : ` A lit fire is a beacon — light through canvas, smoke on the wind. Sealed and dark, you're just a smell in the night.${meatLine}`;

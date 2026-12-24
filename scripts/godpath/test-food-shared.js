@@ -58,5 +58,16 @@ const T = K.reporter('test-food-shared');
   G.state.pendingBeg = { villageId: ov.id, amount: 2000, speaker: 'Ana' };
   G.answerBeg('give');
   T.ok('a beggar answered counts once', shared() === 2, shared());
+
+  T.section('what the Table says of it');
+  {
+    const why = () => { const p = G.tableEarnedPaths().find(x => x.id === 'indispensable'); return p && p.why; };
+    fresh(); G.ledger().foodShared = 37; G.ledger().brokerage = 5;
+    const seat = G.tableSeat; G.tableSeat = () => ({ seat: 'full', detail: {} });
+    T.ok('the teacher line has no number in it', /You taught the trick — they need the teacher/.test(why() || '') && !/\d/.test(why()), why());
+    G.fedVillage(ov.id, 2000);
+    T.ok('and says you fed people once you have', /you fed people with it/.test(why() || ''), why());
+    G.tableSeat = seat;
+  }
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

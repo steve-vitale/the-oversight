@@ -36,6 +36,15 @@ const K = require('./godpath/lib');
   Game.takeFromPantryBulk({ 0: 2 });
   T.ok('net giver bulk take -> foodHoarded unchanged', (L().foodHoarded | 0) === h1);
 
+  // Work for Haven counts on this side too (w15, 2026-12-23): the food you
+  // take is offset by what your work brought in, as on the freeloader's clock.
+  v.pantry = [food()]; v.gives = {}; v.takes = {}; v.giveHist = {}; v.takeHist = {}; v.workHist = {};
+  Game.recordTakeHist(vid, 22000); Game.recordWorkHist(vid, 14000);
+  const h2 = L().foodHoarded | 0;
+  Game.takeFromPantryBulk({ 0: 3 });
+  T.ok('someone whose work fed Haven eats from its stores -> foodHoarded unchanged', (L().foodHoarded | 0) === h2, 'delta=' + ((L().foodHoarded | 0) - h2));
+  v.workHist = {};
+
   // --- betrayed ---
   T.section('betrayed');
   const others = (v.roster || []).filter(id => id !== vid);

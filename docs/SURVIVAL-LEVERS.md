@@ -2834,3 +2834,12 @@ runs survived in both, fights 100 to 101 and 188 to 174, food hoarded 5.7 to
 0.1 a run in `playloop` (two seeds). Nothing here is clear of run-to-run noise
 at 16 seeds: no sign of harm, and no claim of a gain.
 Lever decision: kept; people now go where you say the food was.
+
+## Meat smells for everyone; work offsets hoarding (2026-12-23, w15, follow-up)
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Raw meat on an expedition night | party.js villagerNightScent, from villager-agency.js expeditionLeg | ignored | the player's rule: the nearest meat-hunter within its nose comes in and they meet it; if it is still standing it takes the meat. Whoever has learned it, or whose hall knows, keeps a fire |
+| foodHoarded | game.js takeFromPantryBulk | takes less gives over 3,000 kcal a day for a week | takes less gives less work for Haven |
+
+Measured on 84001-84016 with the rest of the branch: see the evidence README.

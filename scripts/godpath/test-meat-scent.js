@@ -77,16 +77,55 @@ const T = K.reporter('test-meat-scent');
   { const q = G.sleepQuality, f = G.fireLastsTillDawn; G.sleepQuality = () => 'fireside'; G.fireLastsTillDawn = () => true; r = night(); G.sleepQuality = q; G.fireLastsTillDawn = f; }
   T.ok('a fire fed to last keeps it at the edge', r && r.kind === 'kept' && !G.monsterAt(at.x, at.y) && s.inventory.length === 1, r && r.kind);
 
+  set([raw()], [['hushwolf', 3, 0], ['hushwolf', -3, 0]]);
+  T.ok('one three grounds off cannot smell it and stays there', night() === null && !G.monsterAt(at.x, at.y));
+
+  T.section('the same for someone out on an expedition');
+  {
+    const v = G.state.village, vid = v.roster.find(id => id !== G.villagerId), st = G.agencyState(), day0 = s.day;
+    const out = (meat) => {
+      set([], [['hushwolf', 1, 0]]);
+      G.map.px = 4; G.map.py = 4; // you are home; they are out there
+      v.away = v.away || {}; v.away[vid] = { nx: at.x, ny: at.y, sinceDay: s.day, duration: 3 };
+      st.exped[vid] = { tx: at.x, ty: at.y, legs: 0, dist: 3, finds: [], encounters: [], meat: meat ? [{ kcal: 9000, unknown: [] }] : [] };
+      (v.health = v.health || {})[vid] = 100;
+    };
+    v.meatLessons = {}; v.meatKnown = 0; s.meatLesson = 0;
+    out(false); T.ok('no meat: nothing', G.villagerNightScent(vid, at.x, at.y) === null);
+    out(true); G.state.worldMonsters[0].tx = at.x + 3; T.ok('three grounds off: nothing', G.villagerNightScent(vid, at.x, at.y) === null);
+    out(true); G.dayPart = 1; T.ok('by day: nothing', G.villagerNightScent(vid, at.x, at.y) === null);
+    out(true);
+    const met = []; const em = G.expeditionMonster; G.expeditionMonster = function (id, d, p, m) { met.push([id, m && m.id]); };
+    const node = G.npcNode; G.npcNode = id => id === vid ? { nx: at.x, ny: at.y } : node.call(G, id);
+    G.expeditionLeg(vid, 4, 4, true);
+    T.ok('asleep out there with meat, it comes in and they meet it', met.length === 1 && met[0][1] === 'hushwolf', met);
+    T.ok('what is left standing takes the meat', st.exped[vid].meat.length === 0 && !!st.exped[vid].meatLost);
+    G.log = []; const ex = st.exped[vid]; G.expeditionReturn(vid, true);
+    T.ok('home, they tell it, and then you know', G.log.some(l => /home without the meat/.test(String(l.text || l))) && G.knowsMeatSmell() && !!v.meatKnown);
+    out(true); met.length = 0;
+    const r2 = G.villagerNightScent(vid, at.x, at.y);
+    T.ok('whoever has learned it keeps a fire, and it stays at the edge', r2 && r2.kind === 'kept' && !G.monsterAt(at.x, at.y), r2 && r2.kind);
+    G.expeditionMonster = em; G.npcNode = node; delete st.exped[vid]; delete v.away[vid]; s.day = day0;
+  }
+
   T.section('through the real night');
   const quiet = () => { G.monsterTurn = () => {}; };
   const mt = G.monsterTurn; quiet();
   set([raw()], [['hushwolf', 1, 0]]);
   const d0 = s.day;
-  T.ok('lying down says the smell carries', /raw meat/.test(G.sleepPreview().warn || ''), G.sleepPreview().warn);
+  const warned = () => /Raw meat.*Smoke it, eat it, leave it.*fire that lasts/.test(G.sleepPreview().warn || '');
+  s.meatLesson = 0;
+  T.ok('before you have learned it, nothing warns you', !warned() && !/raw meat/i.test(G.sleepPreview().warn || ''), G.sleepPreview().warn);
   G.sleep();
+  T.ok('the waking teaches it', G.knowsMeatSmell());
   T.ok('you wake before dawn with it there', s.day === d0 && !!G.monsterAt(at.x, at.y), { day: s.day, d0 });
   set([], [['hushwolf', 1, 0]]);
-  T.ok('control: no meat, no warning', !/raw meat/.test(G.sleepPreview().warn || ''));
+  T.ok('control: no meat, no warning', !/raw meat/i.test(G.sleepPreview().warn || ''));
+  set([raw()], []);
+  T.ok('from then on lying down with it says what would help', warned(), G.sleepPreview().warn);
+  { const q = G.sleepQuality, f = G.fireLastsTillDawn; G.sleepQuality = () => 'fireside'; G.fireLastsTillDawn = () => true;
+    T.ok('not beside a fire that lasts', !warned()); G.fireLastsTillDawn = () => false; T.ok('but beside one that will not', warned()); G.sleepQuality = q; G.fireLastsTillDawn = f; }
+  set([], [['hushwolf', 1, 0]]);
   T.ok('control: no meat, it does not come', G.nightScent() === null && !G.monsterAt(at.x, at.y));
   G.monsterTurn = mt;
   T.done();

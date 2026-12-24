@@ -1022,8 +1022,8 @@
    "area": "conversation",
    "why": "the told story ignores how you left the ground (tells the full yield of a picked place)",
    "file": "src/js/placeLore.js",
-   "find": "        const story = Math.round(kcal * (a.ground && LEFT[a.ground] != null ? LEFT[a.ground] : 1));",
-   "replace": "        const story = Math.round(kcal);"
+   "find": "        const story = Math.round(worth(a) * (a.ground && LEFT[a.ground] != null ? LEFT[a.ground] : 1));\n        // The kind of ground is part",
+   "replace": "        const story = Math.round(worth(a));\n        // The kind of ground is part"
   },
   {
    "id": "lore-fire-tells-absent",
@@ -6306,8 +6306,8 @@
    "id": "coming-territorial-leaves-ground",
    "why": "a territorial monster leaves its ground for noise next door",
    "file": "src/js/party.js",
-   "find": "        if (mst === 'territorial' || mst === 'grazing') continue;",
-   "replace": "        if (mst === 'grazing') continue;"
+   "find": "        if (mst === 'territorial' || mst === 'grazing') continue;\n        const score = noise",
+   "replace": "        if (mst === 'grazing') continue;\n        const score = noise"
   },
   {
    "area": "combat",
@@ -19630,7 +19630,7 @@
    "area": "prey",
    "why": "What the traps did overnight went only to the log, which no play-loop screen reads (blind study 1, P and W). Dropping the listener must be seen by test-night-word.js.",
    "file": "src/js/nightWord.js",
-   "find": "      for (const t of said) note('trap', t);",
+   "find": "      for (const t of said) note('trap', t, { mine: !/sits empty/.test(t) || /\\bhere sits empty/.test(t) });",
    "replace": "      for (const t of said) void t;",
    "checks": [
     {
@@ -19955,7 +19955,7 @@
   },
   {
    "id": "cast-shares-a-dream",
-   "area": "social",
+   "area": "conversation",
    "why": "two people in a cast are given the same lines",
    "file": "src/js/lifeseed.js",
    "find": "used.set(kind + '::' + t, n(t) + 1);",
@@ -19968,7 +19968,7 @@
   },
   {
    "id": "land-said-twice",
-   "area": "social",
+   "area": "conversation",
    "why": "every neighbour from one region describes it again",
    "file": "src/js/lifeseed.js",
    "find": "seen.set(ls.regionId, nth + 1);",
@@ -19981,7 +19981,7 @@
   },
   {
    "id": "portrait-ignores-the-words",
-   "area": "social",
+   "area": "conversation",
    "why": "a shaved head is drawn with hair",
    "file": "src/js/sprites.js",
    "find": "const said = v.hair || '';",
@@ -19994,11 +19994,11 @@
   },
   {
    "id": "hair-words-unheard",
-   "area": "social",
+   "area": "conversation",
    "why": "the hair the words give never reaches the portrait",
    "file": "src/js/game.js",
-   "find": "const known = (this.state.personLooks || {})[vid];\n      const look = known",
-   "replace": "const known = '';\n      const look = known",
+   "find": "return { 'with a shaved head': 'shaved',",
+   "replace": "return { 'with a shaved skull': 'shaved',",
    "checks": [
     {
      "cmd": "scripts/godpath/test-hair-matches.js"
@@ -20054,6 +20054,45 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-table-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "villagers-do-not-smell",
+   "area": "food",
+   "why": "someone out overnight with raw meat is never found by it",
+   "file": "src/js/villager-agency.js",
+   "find": "_sc = this.villagerNightScent ? this.villagerNightScent(vid, nx, ny) : null;",
+   "replace": "_sc = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-meat-scent.js"
+    }
+   ]
+  },
+  {
+   "id": "scent-warned-before-learned",
+   "area": "food",
+   "why": "the meat warning is given to someone who never learned it",
+   "file": "src/js/party.js",
+   "find": "return !!(s.meatLesson || l[this.villagerId]);",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-meat-scent.js"
+    }
+   ]
+  },
+  {
+   "id": "work-is-hoarding",
+   "area": "food",
+   "why": "food your own work brought in is counted as hoarded",
+   "file": "src/js/game.js",
+   "find": "netRate7b - pulled >= 3000",
+   "replace": "netRate7b >= 3000",
+   "checks": [
+    {
+     "cmd": "scripts/test-ledger-hoard-betray-20261014.js"
     }
    ]
   }
