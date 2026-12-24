@@ -5,8 +5,8 @@
 //   - havenAsks() -> [{id, kind, eyebrow, text, choices:[{id, label, sub, ok, why}]}] every decision Haven is waiting on: the long way home (a changed reunion, a village on the road), beats (fold-in, a beg, raiders, a contested fire, petitioners, a crisis, the muster, lingerers, aid quests, relief, aid offered or begged, the System's favor, the season's put-by), a rival's tribute (rivals.js), applications, the realm's links (demands, calls, crises, renegotiations, the first accord, a counter-offer, a war party), the national court and the Broken Crown, the relay (who holds it, a System scene on the wires), stage choices, a leadership challenge, fewer mouths in a famine and a merit claim on a place (darkPulls.js), a justice confrontation
 //   - havenAnswer(askId, choiceId) -> {ok, why}: runs the classic answer for that choice
 //   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each (a hold Haven knows of is the line: darkPersonLine)
-//   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, stand up to whoever holds them in fear, amends, mediate, support, rally, confront, their request, a use-name)
-//   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName)
+//   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, stand up to whoever holds them in fear, amends, mediate, support, rally, confront, their request, a use-name, ask the System about the pods for someone you told you would)
+//   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName, podAsk)
 //   - havenFeastCard() -> {ok, why, cost, have, come:[name], stay:[{name, why}], ticks, endsDay, timeText}: the feast before the press, by hostFeast's own reckoning (blind study 1, D3)
 //   - havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter, bigger bins (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); the Table (its seat, standing once the Table is set, and backing someone for it); a located titan (the war council, Haven's commitment, arming the allies, the chaos road)
 //   - havenShelterRow() -> {id, label, sub, ok, why}|null the shelter row: only while someone needs a bed (sleeping rough, walking here, asking to join, or every bed taken), naming them and the 10 wood, refused with the woodpile it has
@@ -33,7 +33,7 @@
 // consumes:
 //   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
 //   - answerFoldOffer, answerBeg, answerRaidDefense, answerSuccession, petitionInterview, conductPetitionMoot, answerPetition, aidCrisis, aidCryAbilities, callForHelp, shelterStandDown, shelterMuster, shelterThreatNearHaven, musterKnown, musterSortieParty, shelterSortie, shelterCallHelp, lingeringRaiders, answerLingerer, answerAidQuest, handInAidQuest, abandonAidQuest, answerRelief, reliefHuntPlan, aidRunnerPreview, monsterNoun, answerAidOffer, answerAidBeg, answerSystemFavor, mshipState, judgeApplication, acceptApplication, refuseApplication, villageLinks, answerDemand, answerDefenseCall, answerTradeCall, answerCovenantCrisis, answerRenegotiation, answerAccord, answerCounter, answerRaid, answerGlobalChoice, stageChoicesOpen, answerStageChoice, challengeSiteOptions, yieldChallenge, standGround, justicePendingConfront, justiceRespond, justiceRestitutionOwed, tablePreview, tableOfferSeatTaker, tableFacilitate, villagerAscensionScore, titanSelfActions, titanSelfDo, storageBuildOffer, startStorageBuild, waveEarlyCallOffer, callNextWaveEarly
-//   - startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, npcMood, npcNeeds, trustTone, personActivityLine
+//   - startConvo, convoUI, convoTurn, endConvo, giveFoodOptions, giveFood, delegateTasks, assignmentFor, assignTask, askAbout, comfortOptions, comfort, canMakeAmends, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, villageQuestStatus, completeVillageQuest, useNameAvailable, bestowUseName, podAskReady, podPromiseOpen, podAsk (pods.js), npcMood, npcNeeds, trustTone, personActivityLine
 //   - darkPendingMouths, darkAnswerMouths, darkPendingMerit, darkAnswerMerit, darkPersonLine, darkPersonKnown, darkStandUp
 //   - putByAskDue, answerPutBy (foodStore.js: the season's put-by)
 //   - hostFeast, graves, payGraveRespects, examineGrave, buildShelter, payTribute, tendLink
@@ -576,6 +576,16 @@
         try { if (G.counterTeachable && G.counterTeachable()) topics.push(['beasttricks', '"Any tricks for the beasts?"']); } catch (e) { console.warn('[havenLife] tricks', e && e.message); }
         out.push({ id: 'askabout', label: 'Ask about…', sub: 'What they want, what they have heard', ok: true, opts: topics.map(([id, label]) => ({ id, label })) });
       }
+      // ASK ABOUT THE PODS (pods.js podAsk, the classic own-tile button and
+      // its rules): on the card of someone you told you would ask (convo
+      // seek_taken), the only way you know whose people sleep in the pods.
+      try {
+        const told = ((G.state.village || {}).takenPromises || {})[vid] != null;
+        if (told && G.podAskReady && G.podAskReady()) {
+          const open = G.podPromiseOpen && G.podPromiseOpen(vid);
+          out.push({ id: 'podask', label: 'Ask the System about the pods', sub: (open ? 'You said you would ask. ' : 'For them again. ') + 'The System will want a favor.', ok: true });
+        }
+      } catch (e) { console.warn('[havenLife] pods ask', e && e.message); }
       // NAMING RITE (naming-rite.js): a use-name for an adult who trusts you.
       try { if (G.useNameAvailable && G.useNameAvailable(vid)) out.push({ id: 'usename', label: 'Can I call you something?', sub: 'A name from you; their true name stays theirs', ok: true }); } catch (e) { console.warn('[havenLife] usename', e && e.message); }
       try {
@@ -603,8 +613,9 @@
       // What is happening with this person now comes first: standing up to the
       // one they fear, then the story they carry about you (w12 2026-12-21: at
       // 390x736 both sat below the card's fold, under Talk, Give food and Ask
-      // about). The rest keep their order.
-      const NOW = ['standup', 'confront'];
+      // about). The rest keep their order. The ask about the pods, ready
+      // once a week, comes next: a promise unkept for 21 days breaks aloud (game.js dawn).
+      const NOW = ['standup', 'confront', 'podask'];
       const rank = a => (NOW.indexOf(a.id) >= 0 ? NOW.indexOf(a.id) : NOW.length);
       return out.map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || x.i - y.i).map(x => x.a);
     },
@@ -640,6 +651,7 @@
       if (actId === 'support') return { ok: !!G.askSupport(vid) };
       if (actId === 'rally') return { ok: !!G.rallyVillage() };
       if (actId === 'confront') return { ok: !!G.confrontGossip(vid) };
+      if (actId === 'podask') return { ok: !!G.podAsk(vid) };
       return { ok: false };
     },
 

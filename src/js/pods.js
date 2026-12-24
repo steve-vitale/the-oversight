@@ -11,7 +11,9 @@
 //   - podStake(answer) -> what an answer costs, for its button
 //   - podJackpotCard() -> the wheel as the play loop's card (three spins, or walk away)
 //   - podJackpotWalk() -> walk away from the wheel (history: jackpot-walked)
-//   - podAsk() -> "ask the System about the pods" (fulfills promises, costs a favor owed)
+//   - podAsk(vid?) -> "ask the System about the pods" (fulfills the promise to vid if open, else the oldest; costs a favor owed)
+//   - podAskReady() -> the classic button's rules: past day 7, the System here, no intrusion pending, a week since the last ask
+//   - podPromiseOpen(vid) -> you told vid you would ask, and have not yet
 //   - podChampioned() -> history reader: championed run
 //   - podShrugged() -> history reader: shrugged run
 //   - podJackpotLost() -> history reader: jackpot lost
@@ -59,7 +61,7 @@
   // "stay quiet") said as the intrusion asks them (podIntrude's own lines).
   const POD_CARD = {
     camera: { title: '📺 THE PODS, ON THE FEED', text: 'A pod fills the screen. The pods need an answer.', act: 'Speak for them', actSub: 'On camera.', quiet: 'Let the segment play', quietSub: '' },
-    famine: { title: '🍲 THE PODS\' DRAW', text: 'The life-support math is on the table at the fire.', act: 'Defend the pods', actSub: 'Real food, off the village\'s plate.', quiet: 'Let the question hang', quietSub: '' },
+    famine: { title: '🍲 THE PODS\' DRAW', text: 'Someone does the life-support math out loud at the fire.', act: 'Defend the pods', actSub: 'Real food, off the village\'s plate.', quiet: 'Let the question hang', quietSub: '' },
     dangle: { title: '📡 THE SYSTEM\'S BARGAIN', text: 'A favor for a peek at the pods. A peek for a promise.', act: 'Bargain', actSub: 'The System always collects.', quiet: 'No bargain', quietSub: '' },
   };
 
@@ -103,7 +105,7 @@
     // Costs: the System takes a cut — a favor owed. It always deflects, but
     // each asking is wearier than the last; it notices you won't drop it.
     // Fulfills the oldest open takenPromise.
-    podAsk() {
+    podAsk(prefer) {
       const d = day();
       try {
         const v = Game.state.village || {};
@@ -121,7 +123,7 @@
         '"Again with the pods! They\'re FINE! The file says fine! ...Why do you keep asking? The audience is STARTING to notice you care. Care is CONTENT, little one."',
         '"...You know what? Fine. ONE pod. Look — see? Breathing. Cozy. Asleep. Happy? GOOD. Now stop asking, you\'re making the sponsors nervous."',
       ];
-      Game.sysSay('📡 ' + (deflects[Math.min(asks, deflects.length - 1)]));
+      Game.sysSay((deflects[Math.min(asks, deflects.length - 1)]));
       podRemember('asked', { cost: 'favor owed', note: 'asked the System about the pods' });
       // Fulfill the oldest open promise.
       try {
@@ -129,7 +131,8 @@
         const promises = v.takenPromises || {};
         const open = Object.keys(promises).filter(id => !podHistory().some(h => h.kind === 'promise-kept' && h.vid === id));
         if (open.length) {
-          const vid = open[0];
+          // Asked for someone (the play loop's person card): their promise first.
+          const vid = prefer && open.indexOf(prefer) >= 0 ? prefer : open[0];
           podRemember('promise-kept', { vid, cost: 'favor owed', note: 'kept the promise to ' + first(vid) });
           podOpinion(vid, 8, 'kept their word about the pods');
           Game.say(`You tell ${first(vid)} what the System said — which is nothing, said loudly. ${first(vid)} nods slowly. "You asked. That's... that's the whole thing. You asked."`);
@@ -138,6 +141,19 @@
       try { vPods().lastAsk = d; } catch (e) {}
       try { Game.save(); } catch (e) {}
       return true;
+    },
+
+    // podAskReady(): the classic own-tile button's rules (app.js): past day
+    // 7, the System here, no intrusion waiting, a week since the last ask.
+    podAskReady() {
+      const d = day(), p = (Game.state.village || {}).pods;
+      if (d <= 7 || !Game.state.systemArrived || (p && p.pending)) return false;
+      return d - ((p && p.lastAsk) || 0) >= 7;
+    },
+    // podPromiseOpen(vid): you told them you would ask, and have not yet.
+    podPromiseOpen(vid) {
+      const promises = (Game.state.village || {}).takenPromises || {};
+      return promises[vid] != null && !podHistory().some(h => h.kind === 'promise-kept' && h.vid === vid);
     },
 
     // ============ INTRUSIONS ============
@@ -235,7 +251,7 @@
       if (choice === 'act') {
         if (t === 'camera') {
           try { Game.state.systemFavorsOwed = (Game.state.systemFavorsOwed || 0) + 1; } catch (e) {}
-          Game.sysSay('📡 "OH! The Bearer SPEAKS! \'Those are PEOPLE, not content!\' — ooh, CLIP THAT. The audience is EATING it. (And we\'ll be collecting, little one. We always collect.)"');
+          Game.sysSay('"OH! The Bearer SPEAKS! \'Those are PEOPLE, not content!\' — ooh, CLIP THAT. The audience is EATING it. (And we\'ll be collecting, little one. We always collect.)"');
           podRemember('acted', { intrusion: t, cost: 'favor owed', note: 'spoke for the pods on camera' });
           for (const id of mourners()) podOpinion(id, 5, 'spoke up on the broadcast');
         } else if (t === 'famine') {
@@ -254,7 +270,7 @@
           for (const id of mourners()) podOpinion(id, 6, 'fed the pods from a thin pantry');
         } else {
           try { Game.state.systemFavorsOwed = (Game.state.systemFavorsOwed || 0) + 1; } catch (e) {}
-          Game.sysSay('📡 "A BARGAIN! Sealed! ...The peek: they dream. Did you know? Little flickers behind the glass. Cute! The promise: you\'ll owe us. We\'ll decide what for. That\'s the fun part — for US."');
+          Game.sysSay('"A BARGAIN! Sealed! ...The peek: they dream. Did you know? Little flickers behind the glass. Cute! The promise: you\'ll owe us. We\'ll decide what for. That\'s the fun part — for US."');
           podRemember('acted', { intrusion: t, cost: 'favor owed', note: 'bargained with the System over the pods' });
           // THE JACKPOT'S DOOR (2026-11-18): podJackpotStage was built with a
           // 'dangle' default and never called. The bargain is how the System
@@ -265,7 +281,7 @@
         podRemember('shrugged', { intrusion: t, note: 'let it play / let it hang / didn\'t bargain' });
         for (const id of mourners()) podOpinion(id, -4, 'said nothing when it mattered');
         if (t === 'camera') Game.say('You let the segment play. The pod fills the screen, then doesn\'t. Somewhere, a mourner watches you not speak, and files it.');
-        else if (t === 'famine') Game.say('You let the question hang. The math stays on the table like a knife nobody picks up. The mourners pick it up — with their eyes.');
+        else if (t === 'famine') Game.say('You let the question hang. The math hangs over the fire like a knife nobody picks up. The mourners pick it up — with their eyes.');
         else Game.say('"No bargain." The System pouts for exactly one camera. "Fine! Keep your little mysteries! We\'ll be here. We\'re ALWAYS here."');
       }
       try { Game.save(); } catch (e) {}
