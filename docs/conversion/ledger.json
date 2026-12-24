@@ -1141,11 +1141,17 @@
    "disposition": "keep",
    "why": "What a villager knows changes the work they already do (the hunt, Haven's mending, the hearth's boiling, the bench, the healer's patch, the road with you), deepens by use and spreads by lessons from causes. It runs every day whatever the screen; the player meets it as people, one felt line when a skill made the difference."
   },
+  "villager-magic": {
+   "status": "engine",
+   "work": "C5",
+   "disposition": "keep",
+   "why": "What a person's magic does to the work, meal, water, wound, load and hearth they already deal with, and what it costs them in food. It runs every day whatever the screen; the player meets it as people, one felt line when a gift made the difference."
+  },
   "spawn-knack": {
-   "status": "classic-only",
+   "status": "native",
    "work": "C2",
-   "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "disposition": "keep",
+   "why": "The first gift is chosen on its sheet and then felt in the play loop: what it tells you at a place, the lit night, and a line on its first two nights (2026-12-23)."
   },
   "sprites": {
    "status": "infrastructure",
@@ -2176,7 +2182,7 @@
    },
    "items:dried_apples": {
     "kind": "bot",
-    "why": "2026-12-23: the pack trader sells it (src/data/early-variety.json; test-loot-sources.js). No run of 64 took it: the bots seldom meet the place or buy food there.",
+    "why": "2026-12-24 (w14, 34 play-loop runs of 60 days): the pack trader sells it, but only the classic screen shows him (systems.wayfarers, work C7), so a play-loop player cannot buy it at all. He came with it in 9 of the 34 runs, and the bearer could always have paid. The note before this, that bots seldom meet him, was wrong.",
     "wired": "check-wired src/js/wayfarers.js, src/js/landmarks.js: 0 unwired; both read the data in play",
     "work": "C17"
    },
@@ -2188,19 +2194,19 @@
    },
    "items:hardtack": {
     "kind": "bot",
-    "why": "2026-12-23: the pack trader sells it (src/data/early-variety.json; test-loot-sources.js). No run of 64 took it: the bots seldom meet the place or buy food there.",
+    "why": "2026-12-24 (w14, 34 play-loop runs of 60 days): the pack trader sells it, but only the classic screen shows him (systems.wayfarers, work C7), so a play-loop player cannot buy it at all. He came with it in 7 of the 34 runs, and the bearer could always have paid. The note before this, that bots seldom meet him, was wrong.",
     "wired": "check-wired src/js/wayfarers.js, src/js/landmarks.js: 0 unwired; both read the data in play",
     "work": "C17"
    },
    "items:peanut_butter": {
     "kind": "bot",
-    "why": "2026-12-23: it lies in the wreck (src/data/early-variety.json; test-loot-sources.js). No run of 64 took it: the bots seldom meet the place or buy food there.",
+    "why": "2026-12-24 (w14, 34 play-loop runs of 60 days): it lies in the wreck. A wreck was on the map in 24 runs and found in 12; other people emptied it first in 23 and the bearer in 1. So the chance comes up, and going there early gets it; the bot does not go for it.",
     "wired": "check-wired src/js/wayfarers.js, src/js/landmarks.js: 0 unwired; both read the data in play",
     "work": "C17"
    },
    "items:trail_mix_bag": {
     "kind": "bot",
-    "why": "2026-12-23: it lies in the wreck (src/data/early-variety.json; test-loot-sources.js). No run of 64 took it: the bots seldom meet the place or buy food there.",
+    "why": "2026-12-24 (w14, 34 play-loop runs of 60 days): it lies in the wreck. A wreck was on the map in 24 runs and found in 12; other people emptied it first in 23 and the bearer in 1. So the chance comes up, and going there early gets it; the bot does not go for it.",
     "wired": "check-wired src/js/wayfarers.js, src/js/landmarks.js: 0 unwired; both read the data in play",
     "work": "C17"
    },

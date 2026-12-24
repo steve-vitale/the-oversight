@@ -8,6 +8,7 @@
 //   - metaUnlock(id)
 //   - metaList()
 //   - metaSummary()
+//   - metaTableSeen()
 //   - metaNotePlant(pid)
 //   - metaNoteAnimal(aid)
 //   - metaNoteMonster(mid)
@@ -276,9 +277,24 @@
       try { if (typeof Game.toast === 'function') Game.toast('\u{1F3C6} ' + def.name + ' \u2014 ' + def.desc); } catch (e) {}
       return def;
     },
+    // NO SPOILERS (Steve 2026-10-14: "Not just greyed out before 90,
+    // nonexistent."): the Table's achievements, and the one that names it,
+    // are not listed, counted or hinted at until a past run or this one has
+    // reached the Table (an unlocked Table achievement, or this run's Table set).
+    metaTableSeen() {
+      try {
+        const s = this._meta();
+        if (ACH.some(a => a.cat === 'table' && s.unlocked[a.id])) return true;
+        return !!(this.tableKnown && this.tableKnown());
+      } catch (e) { console.warn('[meta] table seen', e); return false; }
+    },
+    _metaShown() {
+      const seen = this.metaTableSeen();
+      return ACH.filter(a => seen || !(a.cat === 'table' || a.id === 'es-clean-table'));
+    },
     metaList() {
       const s = this._meta();
-      return ACH.map(a => ({
+      return this._metaShown().map(a => ({
         id: a.id, cat: a.cat, name: a.name, desc: a.desc, hint: a.hint,
         unlocked: !!s.unlocked[a.id],
         at: s.unlocked[a.id] ? s.unlocked[a.id].at : null,
@@ -288,11 +304,13 @@
       const s = this._meta();
       const byCat = {};
       for (const [cid, clabel] of CATS) byCat[cid] = { label: clabel, total: 0, unlocked: 0 };
-      for (const a of ACH) {
+      const shown = this._metaShown();
+      for (const a of shown) {
         byCat[a.cat].total++;
         if (s.unlocked[a.id]) byCat[a.cat].unlocked++;
       }
-      return { total: ACH.length, unlocked: Object.keys(s.unlocked).length, byCat };
+      for (const cid of Object.keys(byCat)) if (!byCat[cid].total) delete byCat[cid];
+      return { total: shown.length, unlocked: shown.filter(a => s.unlocked[a.id]).length, byCat };
     },
 
     // ---- event notes: each is store-only, exception-guarded by the wraps ----

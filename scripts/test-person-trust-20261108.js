@@ -418,7 +418,16 @@ const BASELINE = {
   // maxTrust 57, entries 86, trustedOpen 5. Bisected commit by commit:
   // cda8e6cb35 through 8353499511 (items 1-5) give FORAGE 8; e10a32342d
   // (item 6) gives 17. Only the failing kind moves; tolerance stays ±25%.
-  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 17, SEEK: 12, HUNT: 30 },
+  // Re-pinned 2026-12-23 (agent/w6-abilities, villagers' magic works on food,
+  // on purpose): a gathering or hunting trip by someone whose gift helps it
+  // brings more home (villager-magic.js magicWork), so fewer trips fill the
+  // same need: FORAGE 17 -> 10 and HUNT 30 -> 20 are the only kinds outside
+  // tolerance; WATER 61, EAT 23, SEEK 13, LEAVE 1 stay inside; maxTrust 69,
+  // entries 63, trustedOpen 7. Bisected stage by stage: e15d4c270f gives
+  // 17/30, the food price alone (085dcb1a77) 17/29, the food work
+  // (bb7257cb62) 11/19, and every later stage 10-12/20. Identical on re-runs.
+  // Only the failing kinds move; tolerance stays ±25%.
+  kinds: { LEAVE: 1, WATER: 61, EAT: 25, VISIT: 6, FORAGE: 10, SEEK: 12, HUNT: 20 },
 
 
 };

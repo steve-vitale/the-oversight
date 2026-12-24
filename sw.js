@@ -136,6 +136,7 @@ const ASSETS = [
   "./src/js/debug-scenarios.js?v=d8eaf1dea-20261219-112428",
   "./src/js/keepsakes.js?v=d8eaf1dea-20261219-112428",
   "./src/js/skill-teaching.js?v=d8eaf1dea-20261219-112428",
+  "./src/js/villager-magic.js?v=d8eaf1dea-20261219-112428",
   "./src/js/villager-learning.js?v=d8eaf1dea-20261219-112428",
   "./src/js/person-trust.js?v=d8eaf1dea-20261219-112428",
   "./src/js/companion-score.js?v=d8eaf1dea-20261219-112428",

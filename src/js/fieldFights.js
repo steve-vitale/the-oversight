@@ -1055,7 +1055,13 @@
       // the record names which held abilities/skills changed the fight. The
       // telemetry-hooks wrap on fieldFight emits one skill_used row per
       // unique id. Record-only: no RNG, no state writes, no behaviour change.
-      var ffFired = function (id) { try { (rec.ffFired || (rec.ffFired = [])).push(id); } catch (e) { console.warn('[fieldAbilities] fired record', e); } };
+      // On the fight's own record, and on the same telemetry a villager's
+      // cast writes anywhere else (a brace, a cry or a tag off-screen was
+      // used, and nothing said so).
+      var ffFired = function (id) {
+        try { (rec.ffFired || (rec.ffFired = [])).push(id); G.villagerAbilityEffect(vid, id, { field: true }); }
+        catch (e) { console.warn('[fieldAbilities] fired record', e); }
+      };
       // "Controlled" in the tactical engine's own terms (tbPlayerShove /
       // tbPlayerBind gates): stunned, rooted, bound, blinded or hesitating.
       // Off-screen those states are: a stun landing this round or queued
@@ -2848,7 +2854,17 @@
             } else if (!abStared && vHasAb('intimidating_presence') && round <= 2) {
               abStared = true;
               ffFired('intimidating_presence');
-              if (mdef.fearless) {
+              var _sr = mdef.alienPid && this.apStareRead ? this.apStareRead(mdef.alienPid, members[0], ffModAdd('intimidating_presence', 'social.intimidate')) : null;
+              if (_sr) {
+                // A stranger answers by who they are and how hurt (alienPlayers.js).
+                if (_sr.turns) {
+                  rec.outcome = 'mFlee'; rec.staredDown = true;
+                  rec.log.push('R' + round + ': ' + vName + ' locks eyes and doesn\'t look away. They back off, and go. (Stare Down)');
+                  break;
+                }
+                abStun = Math.max(abStun, 1);
+                rec.log.push('R' + round + ': ' + vName + ' locks eyes. They hold it, and miss their moment. (Stare Down)');
+              } else if (mdef.fearless || mdef.campaignOnly) {
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes with it. It doesn\'t blink. This one doesn\'t know fear — or doesn\'t care. (Stare Down — truly fearless)');
               } else if (RR() < Math.min(0.95, 0.5 + ffModAdd('intimidating_presence', 'social.intimidate'))) {
                 rec.outcome = 'mFlee'; rec.staredDown = true;
@@ -2865,7 +2881,7 @@
             // kill and no loot of war. Failure: exposed — the next blow
             // lands a quarter harder (monster phase above). Round 1
             // only: you walk into a fight as it starts, not as it ends.
-            } else if (!abPeaced && vHasAb('peacemaker') && round === 1) {
+            } else if (!abPeaced && vHasAb('peacemaker') && !mdef.campaignOnly && round === 1) {
               abPeaced = true;
               ffFired('peacemaker');
               if (RR() < 0.35) {
@@ -4080,7 +4096,10 @@
         }
         // SYNERGY (2026-11-05): a fight won with an ability in play teaches
         // more — the deed for the win, the bonus for the ability that fired.
-        if (vid && vid !== 'player' && rec.outcome === 'vKill' && (rec.ffFired || []).length && this.creditSynergy) {
+        // The gifts they paid for (godpath.js fieldAct: Rage, Static Toss...)
+        // are kept on gpF.used, not ffFired, and count the same: the bearer's
+        // and an ally's do on the board.
+        if (vid && vid !== 'player' && rec.outcome === 'vKill' && ((rec.ffFired || []).length || (gpF && Object.keys(gpF.used || {}).length)) && this.creditSynergy) {
           try { this.creditSynergy(vid, 'fight_with_ability'); } catch (e) { console.warn('[tracks] fight synergy', e); }
         }
         // VILLAGER KNOWLEDGE (parity 2026-10-14): whoever fought beside them

@@ -41,6 +41,7 @@
     plan: 0,                 // which of its routes
     night: false,            // the night screen is up
     duskPick: null,          // the day whose dusk reopened the choice of a day out (C4)
+    up: null,                // the day you were up and about on: its waking line is dealt with
     menu: false,             // the ••• sheet
     more: false,             // the place's "more here" list
     snap: null,              // {day, tracks} at the start of the day
@@ -234,12 +235,17 @@
   function sceneSVG(kind, part, x, y, opts) {
     opts = opts || {};
     const H = opts.h || 300;
-    const sky = SKY[part] || SKY[1];
+    let sky = SKY[part] || SKY[1];
     const night = part === 3;
-    const f = night ? 0.42 : part === 2 ? 0.78 : 1;
+    // Someone the dark hides nothing from (spawn-knack.js seesDark) sees the
+    // same night lit: moon-silver land, the creature plain.
+    let clear = false;
+    try { clear = part >= 2 && !!(G() && G().seesDark && G().seesDark()); } catch (e) { console.warn('[playloop] sight', e); }
+    const f = clear ? (night ? 0.86 : 1) : night ? 0.42 : part === 2 ? 0.78 : 1;
     // Night pulls the land toward moonlit blue instead of just darkening it.
     const mix = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); const ch = (sh) => Math.round(((A >> sh) & 255) * (1 - t) + ((B >> sh) & 255) * t); return '#' + ((1 << 24) + (ch(16) << 16) + (ch(8) << 8) + ch(0)).toString(16).slice(1); };
-    const land = (LAND[kind] || LAND.forest_floor).map((c, i) => night ? mix(darken(c, 0.7), '#16202E', 0.55 + i * 0.1) : darken(c, f));
+    const land = (LAND[kind] || LAND.forest_floor).map((c, i) => night ? (clear ? mix(darken(c, 0.95), '#8FA6BE', 0.3) : mix(darken(c, 0.7), '#16202E', 0.55 + i * 0.1)) : darken(c, f));
+    if (clear && night) sky = ['#2A3A55', '#7C93AD', '#EDE6D2'];
     const id = 'pl' + Math.floor(hash(x, y, part) * 1e6);
     const sunX = 70 + Math.round(hash(x, y, 9) * 250);
     let fg = '';
@@ -307,7 +313,7 @@
       <path d="${hills(x, y, Math.round(H * 0.73), 2, 14)}" fill="${land[2]}"/>
       ${fg}
       ${opts.fire ? `<circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="18" fill="#F5A524" opacity="0.2"/><circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="3.5" fill="#FFC861"/>` : ''}
-      ${creatureLayer(opts.creature, H, x, y, night ? 0.55 : part === 2 ? 0.82 : 1, opts.clear, opts.floor)}
+      ${creatureLayer(opts.creature, H, x, y, clear ? 1 : night ? 0.55 : part === 2 ? 0.82 : 1, opts.clear, opts.floor)}
       <rect y="${H - 70}" width="390" height="70" fill="url(#${id}f)"/>
     </svg>`;
   }
@@ -731,9 +737,15 @@
     // message, in the classic perception line's manner (docs/PERCEPTION.md).
     let taught = [];
     try { taught = g.placeTaught ? g.placeTaught(x, y).slice(0, 2) : []; } catch (e) { console.warn('[playloop] lessons', e); }
-    // Woken out here: what the night did beside you (nightWord.js).
+    // Woken out here: what the night did beside you (nightWord.js), until
+    // you have done something about the morning (ui.up, see act).
     let woke = '';
-    try { woke = !ui.msg && g.nightWordHere ? g.nightWordHere().slice(0, 2).map(w => w.text).join(' ') : ''; } catch (e) { console.warn('[playloop] woke', e); }
+    try { woke = !ui.msg && ui.up !== g.state.scholar.day && g.nightWordHere ? g.nightWordHere().slice(0, 2).map(w => w.text).join(' ') : ''; } catch (e) { console.warn('[playloop] woke', e); }
+    // What a first gift tells you here (giftSense) is a line of its own, in
+    // full size, in the room of the place's lesson. It waits for the waking
+    // line to be dealt with, so it is never small print under it.
+    const sense = !enc && !pending0 && !woke && g.giftSense ? g.giftSense() : '';
+    if (sense) taught = [];
     // lately holds back older lines unless one is held open; those it
     // holds back, or that a message or the waking line stands in front of,
     // are never shown, so they stay unread (missed).
@@ -748,6 +760,7 @@
         ${stops.length ? `<div class="pl-stops" style="grid-template-columns:repeat(${Math.min(5, stops.length)},minmax(0,1fr))" role="list" aria-label="Today's route">${bar}</div>` : ''}
         <div class="pl-title"><h1>${esc(name)}</h1><span>${esc(known)}${gives ? ' · ' + esc(gives) : ''}${riskTxt ? ' · ' + riskTxt : ''}${S.PlayLoopHeld ? S.PlayLoopHeld.title(g, x, y) : ''}</span></div>
         ${line ? `<p class="pl-line" data-pl="line">${esc(line)}</p>` : ''}
+        ${sense && !pending ? `<p class="pl-sense">${esc(sense)}</p>` : ''}
         ${taught.length && !pending ? `<p class="pl-taught">${esc(taught.map(l => l.text).join(' · '))}</p>` : ''}
         ${news}
         ${pending || `<div class="pl-choices${ui.more ? ' scroll' : ''}">${(ui.more ? rows : main).join('')}
@@ -1204,6 +1217,9 @@
       const cup = g.state.scholar.supperCup;
       if (cup && cup.day === st.day && cup.litres > 0) felt = [{ kind: 'meal', text: `You drink ${cup.litres}L from the cistern.` }].concat(felt);
     } catch (e) { console.warn('[playloop] supper cup', e); }
+    // A first gift's first two nights (spawn-knack.js giftTonight), in place of a quiet line.
+    const gift = g.giftTonight ? g.giftTonight() : null;
+    if (gift) felt = [gift].concat(felt.filter(f => f.kind !== 'quiet')).slice(0, 3);
     const learned = [];
     try {
       const places = g.state.places || {};
@@ -1318,6 +1334,7 @@
   function rerender() { const r = UI().rerender; if (r) r(); }
   function act(fn) {
     ui.msg = null; markLog();
+    ui.up = (G().state.scholar || {}).day; // up and about: the waking line has been dealt with
     const run = UI().runCellAction;
     // A choice that gives its own one-line account (fieldDo 'work:N': the
     // stay's summary) has that account as the place's line; the steps it
@@ -1618,7 +1635,11 @@
     // At Haven, say what leaving costs before the tap (Game.havenLeaveNote).
     let haven = '';
     try { haven = g.havenLeaveNote ? g.havenLeaveNote(f) : ''; } catch (e) { console.warn('[playloop] haven note', e); }
-    wrap.innerHTML = ok.map(([dx, dy, w]) => `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. It may follow.${haven ? ' ' + haven : ''}</small></button>`).join('');
+    // Against a titan, an edge it will not follow you over ends the assault.
+    const assault = (dx, dy) => {
+      try { return g.assaultLeaveNote && g.tbExitEnds(dx, dy) ? g.assaultLeaveNote(f) : ''; } catch (e) { console.warn('[playloop] assault note', e); return ''; }
+    };
+    wrap.innerHTML = ok.map(([dx, dy, w]) => { const end = assault(dx, dy); return `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. ${end || 'It may follow.'}${haven ? ' ' + haven : ''}</small></button>`; }).join('');
     wrap.querySelectorAll('button').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();

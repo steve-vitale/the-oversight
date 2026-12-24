@@ -530,7 +530,7 @@
         const at = !G.havenStoresAccess || G.havenStoresAccess() !== 'none';
         const opts = !at ? [] : inv.map((it, i) => ({ it, i, d: D.find(d => d.id === (it && (it.itemId || it.id))) }))
           .filter(x => x.d && x.d.armor && !x.it.bonded && !(G.isKeepsake && G.isKeepsake(x.it)))
-          .map(x => ({ id: x.i, label: strip(x.it.name || x.d.name), sub: 'Theirs to keep' }));
+          .map(x => ({ id: x.i, label: strip(x.it.name || x.d.name), sub: !G.giftArmorWorn || G.giftArmorWorn(x.d.id, vid) ? 'Theirs to keep' : 'Theirs to keep. They wear better already.' }));
         if (opts.length) out.push({ id: 'giftarmor', label: 'Give armor', sub: '', ok: true, opts });
       } catch (e) { console.warn('[havenLife] armor', e && e.message); }
       try {

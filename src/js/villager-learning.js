@@ -504,7 +504,8 @@
       for (const sid of kb.by) {
         try { this.tele('skill_changed', { skill: sid, who: vid, kind: 'patch' }); } catch (e) { warn('tele patch', e); }
       }
-      return Math.round(PATCH * h + kb.add);
+      const patch = Math.round(PATCH * h + kb.add);
+      return this.magicHeal ? this.magicHeal(vid, patch) : patch; // the_touch and its kind (villager-magic.js)
     },
 
     // ---------- D. the bench, without a coin ----------
