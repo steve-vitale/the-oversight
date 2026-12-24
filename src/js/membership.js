@@ -417,6 +417,9 @@
         if (!app) return;
         m.applications.push(app);
         this.joinLogRequest(app, 'applicant');
+        // Their own word is news of home: an applicant fleeing hunger tells
+        // Haven their village is starving (heardFamine, far days 2026-12-24).
+        if (app.cause === 'famine' && app.fromVillage && this.heardFamine) { try { this.heardFamine(app.fromVillage, true, 'word'); } catch (eHF) { console.warn('[membership] heard famine', eHF && eHF.message); } }
         this.say(`📨 Word came: ${app.name} ${app.fromVillageName ? 'of ' + app.fromVillageName + ' ' : ''}wants to join Haven. "${app.reason}" — they haven't set foot here. The village will judge.`);
         try { if (this.journalNote) this.journalNote('village', 'application', app.name + ' applied remotely.'); } catch (e) {}
       } catch (e) {}

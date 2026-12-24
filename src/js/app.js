@@ -18450,7 +18450,7 @@
                 // never reachable. Feeding a famine unasked is a real choice:
                 // Haven's food for their regard, and it can end the famine.
                 try {
-                  const starving = (Game.state.otherVillages || []).filter(v => v && !v.extinct && v.famine && (!Game.knowsVillage || Game.knowsVillage(v)));
+                  const starving = (Game.state.otherVillages || []).filter(v => v && !v.extinct && Game.knownFamine && Game.knownFamine(v) && (!Game.knowsVillage || Game.knowsVillage(v)));
                   if (starving.length && Game.aidVillage) {
                     html += '<div style="margin-top:4px"><p class="small" style="opacity:.75"><b>🥣 Starving neighbours:</b></p>' + starving.map(v =>
                       `<p class="small">${esc(v.name || v.id)} is in famine. <button class="btn sm ghost" data-aid-village="${v.id}">Send 2,000 kcal</button></p>`).join('') + '</div>';

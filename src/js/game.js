@@ -11299,6 +11299,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       const targetDay = this.state.scholar.day;
       const daysToSim = targetDay - village.day;
+      // At their fire Haven sees their hunger for itself (heardFamine), once
+      // their days are lived up to today (below, or already by liveFarDays).
+      const seen = () => { try { if (((opts && opts.how) || 'visit') === 'visit' && this.heardFamine) this.heardFamine(village.id, !!village.famine, 'visit'); } catch (e) { console.warn('[far] seen', e); } };
       // Already lived to today (liveUnvisitedDays): the first visit only meets
       // them; it neither feeds nor starves them.
       if (daysToSim <= 0) {
@@ -11307,6 +11310,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (!village.roster) this.genVillageRoster(village);
           village.generated = true;
         }
+        seen();
         return;
       }
       // generate their knowledge profile on first sim (geography + people)
@@ -11330,6 +11334,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.simVillageDay(village);
       }
       village.generated = true;
+      seen();
     },
 
     // directionTo: compass direction from (fx,fy) to (tx,ty), for rumor text.
@@ -11387,6 +11392,35 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         for (const ch of String(v.id) + ':' + (v.day || 0)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
         Math.random = this.mulberry32 ? this.mulberry32(h || 1) : mr;
         try { this.simVillageDay(v, { groundTaken }); } catch (e) { console.warn('[far] unvisited day', e); v.day = (v.day || 0) + 1; } finally { Math.random = mr; }
+        n++;
+      }
+      return n;
+    },
+    // liveFarDays(v): every neighbour lives its days while Haven is away, not
+    // only the ones it has never approached (the lead 2026-12-24: a visited
+    // village's stores stood still between visits, so its famine could
+    // neither start nor end until the next visit, and its hungry kept
+    // walking to Haven on a famine long over). An unvisited village lives by
+    // liveUnvisitedDays; a visited one by the same simVillageDay on its own
+    // ground, one day at a time up to today, on the same village.day
+    // watermark catchUpSim uses (a visit then finds nothing left to live, and
+    // an old save lives its missed days once). The land heals through
+    // regrowLand's day watermark, so it heals once a day however many
+    // villages live it. The day's draws come from a stream seeded by the
+    // world, the village and the day: living them moves none of the game's
+    // own draws. The village you joined lives by tickJoinedVillage.
+    liveFarDays(v) {
+      if (!v || v.id === 'haven' || v.extinct || !((v.population | 0) > 0)) return 0;
+      if (!v.generated) return this.liveUnvisitedDays ? this.liveUnvisitedDays(v) : 0;
+      if (((this.state && this.state.scholar) || {}).joinedVillage === v.id) return 0;
+      const today = ((this.state && this.state.scholar) || {}).day || 0;
+      const mr = Math.random;
+      let n = 0;
+      while ((v.day || 0) < today && n < 400) {
+        let h = (((this.map && this.map.worldSeed) || 1) >>> 0) ^ 0x85ebca6b;
+        for (const ch of String(v.id) + ':' + (v.day || 0)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+        Math.random = this.mulberry32 ? this.mulberry32(h || 1) : mr;
+        try { this.regrowLand(v.day || 0); this.simVillageDay(v); } catch (e) { console.warn('[far] visited day', e); v.day = (v.day || 0) + 1; } finally { Math.random = mr; }
         n++;
       }
       return n;

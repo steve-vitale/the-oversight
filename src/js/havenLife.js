@@ -838,7 +838,7 @@
               .forEach(pr => out.push({ id: 'feud:' + pr.a + '|' + pr.b, group: 'neighbours', label: `Set ${nmOf(pr.a)} against ${nmOf(pr.b)}${pr.realm ? ' (one realm)' : ''}`, sub: '1,500 kcal of gifts and lies', ok: true }));
           }
           // STARVING NEIGHBOURS: Haven's food for their regard.
-          for (const v of (G.state.otherVillages || []).filter(x => x && !x.extinct && x.famine && knows(x))) out.push({ id: 'famine:' + v.id, group: 'neighbours', label: `Send ${v.name || v.id} 2,000 kcal`, sub: 'They are in famine', ok: true });
+          for (const v of (G.state.otherVillages || []).filter(x => x && !x.extinct && G.knownFamine(x) && knows(x))) out.push({ id: 'famine:' + v.id, group: 'neighbours', label: `Send ${v.name || v.id} 2,000 kcal`, sub: 'They are in famine', ok: true });
         }
       } catch (e) { console.warn('[havenLife] neighbours', e && e.message); }
       // THE STANDING LADDER: the feast bundle's buy-out and the capstone deeds.
@@ -920,7 +920,7 @@
         if (lines[id]) return lines[id];
         const v = ovs.find(x => x.id === id);
         if (!v) return null;
-        lines[id] = { id, name: v.name || String(id), visited: !!v.generated, famine: !!v.famine, gathers: [], asks: [], news: [], say: [], want: [] };
+        lines[id] = { id, name: v.name || String(id), visited: !!v.generated, famine: G.knownFamine(v), gathers: [], asks: [], news: [], say: [], want: [] };
         order.push(id);
         return lines[id];
       };
@@ -992,7 +992,7 @@
           l.say.push({ text: `${by} is courting them. They say Haven has done little for them lately. Gifts, aid or trade could keep them; they decide in ${left} ${left === 1 ? 'day' : 'days'}.`, hot: true });
         }
         for (const a of l.asks) l.want.push({ text: a.eyebrow, hot: a.kind === 'threat' || a.kind === 'warparty', rank: 90 });
-        if (v.famine) { l.want.push({ text: 'Starving', hot: true, rank: 70 }); l.say.push({ text: 'They are in famine.' }); }
+        if (G.knownFamine(v)) { l.want.push({ text: 'Starving', hot: true, rank: 70 }); l.say.push({ text: 'They are in famine.' }); }
         if (link && link.subordinate === 'haven' && !(link.tributePaidWeek >= wk)) {
           l.want.push({ text: 'Tribute due', rank: 60 });
           l.say.push({ text: `Haven's tribute to them is due this week (${num(link.tributeKcalPerWeek || 0)} kcal).` });
