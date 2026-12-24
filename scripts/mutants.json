@@ -7154,7 +7154,7 @@
    "area": "food",
    "why": "a raw ration packed at dawn counts as cooked, so uncooked meat carries no dose; test-food-sickness-causes.js must see the raw-meat dose",
    "file": "src/js/game.js",
-   "find": "      if (item.diseaseRisk && !cookedByVillage && item.foodState !== 'cooked')\n",
+   "find": "      if (item.diseaseRisk && !this.fireCooked(item, cookedByVillage))\n",
    "replace": "      if (false)\n",
    "checks": [
     {
@@ -22396,8 +22396,8 @@
    "area": "food",
    "why": "Disease the village fire never reached vanished from the leftovers.",
    "file": "src/js/game.js",
-   "find": "if (it.diseaseRisk && !cookedLike) out.diseaseRisk",
-   "replace": "if (false) out.diseaseRisk",
+   "find": "if (it.diseaseRisk && !cookedLike) {",
+   "replace": "if (false) {",
    "checks": [
     {
      "cmd": "scripts/test-honest-draw.js"
