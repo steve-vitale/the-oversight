@@ -99,6 +99,9 @@ module.exports = { SCENES, phone, newRun, ok };
 
 if (require.main === module) (async () => {
   for (const f of fs.readdirSync(path.join(__dirname, 'screen-truth'))) if (/\.js$/.test(f)) require(path.join(__dirname, 'screen-truth', f));
+  // A name that matches no scene is a failure, not a pass with nothing run.
+  const unknown = ONLY.filter(n => !SCENES[n]);
+  if (unknown.length) { console.error('screen-truth-check: no such scene: ' + unknown.join(', ')); process.exit(1); }
   const { chromium } = require(process.env.PLAYWRIGHT);
   const srv = await serve(); const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME });

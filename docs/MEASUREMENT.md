@@ -327,7 +327,8 @@ mechanically incomparable — cross-era reading is manual, never a compare run.
   `entered` now agree by construction (both count the sitting) until a future
   ruling separates them.
 - **753 — village deaths and player deaths are tracked separately.**
-  `villageDeaths` counts every death recorded in the run; `playerDeaths`
+  `villageDeaths` counts every death recorded in the run, slain monsters
+  included, so it is never a count of people (`humanDeaths` is); `playerDeaths`
   counts only deaths of the player-flagged character. Comparability map, by
   builder: old per-arm panels computed `playerDeaths` as total deaths — read
   those columns as `villageDeaths` now. Old shared panels already computed

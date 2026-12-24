@@ -32891,7 +32891,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the old 3000 literal let the meal overfill a 2400-cap bank.
       const bankCap = this.kcalCap();
       const room = Math.max(0, bankCap - (scholar.kcal || 0));
-      const want = Math.min(share, room);
+      // A FULL PLATE: the bearer eats from the same plate as everyone at Haven.
+      const _plateP = this.wellFedPlate ? this.wellFedPlate() : 1;
+      const want = Math.min(share * _plateP, room);
+      if (_plateP > 1) { try { this.tele('food_plate', { who: 'player', extra: Math.round(Math.max(0, want - Math.min(share, room))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
       // THE HALL'S CUP (2026-12-17; Steve: "We want the player making
       // decisions, not just grinding out resources constantly."): at the hall
       // meal you drink from Haven's cistern like everyone at the table, so
@@ -34491,7 +34494,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       // THEY FEED THEMSELVES FIRST unless they eat from the pot
       const ownEat = potSharer ? potHand : Math.min(produced, need);
-      let dayWant = need - ownEat;
+      // A FULL PLATE (foodStore.js wellFedPlate): while food keeps coming in
+      // comfortably above what Haven eats, everyone at Haven takes a bigger
+      // plate from the pantry; it eats the cushion, so overreaching closes it.
+      const _plate = (!away && this.wellFedPlate) ? this.wellFedPlate() : 1;
+      let dayWant = need * _plate - ownEat;
       // rhythm first: a fasting gorge draws nothing today
       const rhythm = this.mealRhythm(vid);
       let meals = rhythm === 'grazer' ? (Math.random() < 0.5 ? 4 : 3) : rhythm === 'gorge' ? 1 : 2;
@@ -34638,6 +34645,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // CAP-DOOR (sim-capdoor-b): a villager who ate their refused share is
       // not unfed — the starvation judgment reads true intake. Off: ateAll === ate.
       const ateAll = capdoorOn ? (ate + (refused - refusedKept) + dgEased) : (ate + dgEased);
+      // past a full plate, the day's practice grows (no deed, no growth)
+      if (_plate > 1 && !fasting && need > 0 && this.wellFedGrow) this.wellFedGrow(vid, ateAll / need, (this.state.scholar || {}).day || 0);
+      if (_plate > 1 && pile.taken > 0) { try { this.tele('food_plate', { who: vid, extra: Math.round(Math.max(0, pile.taken - Math.max(0, need - ownEat - storeAte))) }); } catch (eTP) { console.warn('[wellFed] tele', eTP); } }
       this.recordHarvestIntake(intakeEater,[{kcal:ownEat,nourishment:ownEat}],'personal-work');
       if (storeAte > 0) this.recordHarvestIntake(intakeEater,[{kcal:storeAte,nourishment:storeAte}],'own-store');
       if (!away) {
@@ -36893,6 +36903,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say('Your gut-tenant worked overnight: 1L of water is clean now. It hums, satisfied. (symbiote)');
         }
       }
+      // A FULL PLATE: the bearer grows by the same rule as every resident, by
+      // what the belly holds against tonight's burn, at Haven, from the day's practice.
+      try {
+        if (this.wellFedPlate && this.wellFedPlate() > 1 && (!this.playerAtHaven || this.playerAtHaven())) {
+          const _need = S.calories.dailyNeed(scholar);
+          if (_need > 0) this.wellFedGrow('player', (scholar.kcal || 0) / _need, scholar.day || 0);
+        }
+      } catch (eWF) { console.warn('[wellFed] player', eWF); }
       const res = S.calories.resolveDay(scholar, this.state.village, {
         weather: this.state.weather, dayTicks: scholar.dayTicks,
         damage: (amount, cause) => this.wornDamage(this.villagerId, amount, { scene: cause })

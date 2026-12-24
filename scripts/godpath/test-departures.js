@@ -76,6 +76,11 @@ const K = require('./lib'), T = K.reporter('departures');
   pg.tableAnnounced = true;
   T.ok('once the Table is announced, the tribute names it', /given to the Table/.test(G.departureText(tribute)), G.departureText(tribute));
   pg.tableAnnounced = false;
+  // The bearer's own death is the "who fell" card's, never a Gone line.
+  const bearerName = nameOf(G.villagerId);
+  G.noteDeparture(G.villagerId, 'killed');
+  const afterBearer = G.departuresTake(day + 1, 'dawn');
+  T.ok('the bearer is not said again under Gone from Haven', !afterBearer.some(t => t.indexOf(bearerName) === 0), JSON.stringify(afterBearer));
   T.ok('every removal kept a record', (v.departed || []).length >= 4, JSON.stringify(v.departed));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

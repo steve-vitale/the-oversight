@@ -2683,6 +2683,7 @@ The lead's rounds 6 and 7 asked w8 to make these outcomes follow causes. Steve,
   Raids a run went from 3.9-4.7 to 0.06-0.44. Villager deaths within 2 days of a
   raid fell from 206-428 a panel to 0-5. Havens lost fell from 22 to 5 across the
   four reviewer panels. No village raided a hale Haven.
+  Correction, 2026-12-24 (w5): these deaths count slain monsters. People only: 58-144 a panel to 0-3 (see the note in the evidence README).
 - **Neighbours' crises (`migration.json crisis`, reach 0).** A crisis is a stock
   of what presses on the village: a beast on its own tile, a raid it suffered,
   famine or a lean store, and people it has lost. It replaces the 1.5% daily
@@ -2704,6 +2705,7 @@ The lead's rounds 6 and 7 asked w8 to make these outcomes follow causes. Steve,
 - **Survival on 610001-610016 (playloop).** Deaths went 59.8 to 58.3. Runs ending
   early went 6 to 3. Haven living at the end went 12.4 to 11.6. Neighbour
   villages alive went 3.94 to 3.69.
+- Correction, 2026-12-24 (w5): "Deaths went 59.8 to 58.3" counts slain monsters and cannot be counted again.
 
 ## Rolls left out of round 7; raids a little less rare (2026-12-18)
 
@@ -2739,6 +2741,7 @@ landing.
   - Every raid was warned by a rumour and scouts.
   - Deaths per raid night went from 3 to 1 and from 2.5 to 2.18.
   - Villager deaths a run went from 38.4 to 28.4 and from 32.6 to 36.9.
+  - Correction, 2026-12-24 (w5): these deaths, and the deaths per raid night in this section, count slain monsters. People only: 6.1 to 2.8 and 4.5 to 5.1 a run; 0 to 1 and 0 to 0.18 per raid night.
   - No Haven was lost. One Haven was scattered on day 86 and adopted.
   - Applications went from 18.75 to 12.1 on the calibration seeds. On the
     panel they went from 3.7 to 13.5, from a neighbour's famine on two

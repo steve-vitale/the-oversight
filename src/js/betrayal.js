@@ -1324,7 +1324,11 @@
     try { name = String(this.displayName ? this.displayName(vid) : vid); } catch (e) { console.warn('[departures] name', e); }
     const dc = this._deathCause && this._deathCause.vid === vid ? this._deathCause : null;
     this._deathCause = null;
-    const rec = { vid, name, how: how || 'left', day: (this.state.scholar || {}).day || 0, cause: dc ? dc.cause : null, dest: !!(opts && opts.dest), told: null };
+    // The bearer's own death is said by the play loop's "who fell" card
+    // (playloop.js fallenCard), never again under "Gone from Haven".
+    const bearer = vid === this.villagerId;
+    const rec = { vid, name, how: how || 'left', day: (this.state.scholar || {}).day || 0, cause: dc ? dc.cause : null, dest: !!(opts && opts.dest), told: bearer ? 'fallen' : null };
+    if (bearer) rec.bearer = true;
     v.departed = (v.departed || []).concat([rec]).slice(-40);
     return rec;
   },

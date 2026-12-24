@@ -1,5 +1,7 @@
 # Raids a little less rare, through causes (agent/w8, round 8)
 
+Correction, 2026-12-24 (w5): "villager deaths" and "deaths per raid night" here count slain monsters. People only, counted again from the saved runs (D:/owtmp/w8/rev/out8): villager deaths a run 6.1 to 2.8 (calibration) and 4.5 to 5.1 (panel); deaths per raid night 0 to 1 and 0 to 0.18. The 8-day breeding that was turned down killed 1.22 people per raid night, not 5.22.
+
 Steve: "Raids should be a little less rare. The rest are okay."
 Target set by the coordinator: about 0.5-1 raids a run on varied-landing
 panels. It is set by simulation on non-goal seeds, through causes and never
