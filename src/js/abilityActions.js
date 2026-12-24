@@ -48,7 +48,7 @@
     controlled: function (m) { return _ctl(m) || (m._bound || 0) > 0; },
     bindable: function (m) { return _ctl(m); },
     blinded: function (m) { return (m.blind || 0) > 0; },
-    calmable: function (m) { return m.kind !== 'monster'; }, // wired-exempt: dispatched by name from abilities.json targetIf
+    calmable: function (m) { return m.kind !== 'monster' && !m.alienPid; }, // wired-exempt: dispatched by name from abilities.json targetIf
     hurt: function (x) { return (x.hp || 0) < (x.maxHp || 0); }
   };
 
@@ -873,7 +873,7 @@
     for (var i = 0; i < f.fighters.length; i++) {
       var m = f.fighters[i];
       if (!m || !m.alive) continue;
-      if (m.kind === 'monster' || m.kind === 'player' || m.kind === 'villager') continue;
+      if (m.kind === 'monster' || m.kind === 'player' || m.kind === 'villager' || m.alienPid) continue;
       return m.key;
     }
     return null;
@@ -1012,7 +1012,7 @@
       // Refuse before the turn is spent, not after.
       var key = target || _calmableFighter(game);
       var m = key && game.tbFighter ? game.tbFighter(key) : null;
-      if (!m || !m.alive || m.kind === 'monster' || m.kind === 'player' || m.kind === 'villager')
+      if (!m || !m.alive || m.kind === 'monster' || m.kind === 'player' || m.kind === 'villager' || m.alienPid)
         return { ok: false, why: 'Nothing here to calm.' };
       return { ok: true };
     },
@@ -1535,6 +1535,12 @@
       // Only works on non-predatory animals (not monsters).
       if (m.kind === 'monster') {
         game.say('You try the calming breath, the low posture. It doesn\'t care — this thing isn\'t an animal, it\'s a monster. It\'s coming. (Calm — failed, it\'s a monster.)');
+        return false;
+      }
+      // A stranger is a person (alienPlayers.js "separation"): the low
+      // posture is for animals. It used to send one off half the time.
+      if (m.alienPid) {
+        game.say('You lower your hands, breathe slow. They watch you do it. This is a person, not an animal. (Calm)');
         return false;
       }
       // 50% chance to end the fight peacefully.

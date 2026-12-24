@@ -3,7 +3,9 @@
 // had one stranger back 13 and 16 times, whole each time and unchanged.
 // Proves on the real engine:
 //   - a village that drives a stranger off is rid of them (apDeactivate),
-//     and one it fails to drive off is still there.
+//     and one it fails to drive off is still there;
+//   - Calm is for animals: it neither offers nor works on a stranger, and a
+//     fight that ends quietly is never written down as you running.
 // Usage: node scripts/godpath/test-rival-returns.js [seed]
 const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
@@ -44,6 +46,36 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   const lost = await retaliate('defeat');
   ok('control: one the village could not drive off is still about', lost.fought === 1 && lost.here === true, JSON.stringify(lost));
   delete G.apActive().countess_sable;
+
+  // ---- Calm, and how an ending is written down ----
+  const fight = (pid, over) => {
+    G.tbfight = null; delete G.state.alienEncounter;
+    s.health = 100;
+    const m = Object.assign(G.apBuildFighter(pid, 5, 4), over || {});
+    const p = { key: 'p', kind: 'player', name: 'You', hp: 100, maxHp: 100, alive: true, fled: false, acted: false, moveLeft: 3, mx: 4, my: 4 };
+    G.tbfight = { id: 'rival', over: false, round: 1, fighters: [p, m], order: ['p', m.key], turnIdx: 0 };
+    return m;
+  };
+  const said = [];
+  const say0 = G.say; G.say = function (t) { said.push(String(t)); return say0.apply(this, arguments); };
+  s.kcal = 5000; s.abilities = [{ id: 'animal_ken', level: 1 }, { id: 'intimidating_presence', level: 1 }];
+  const calm = () => (G.activatableAbilities() || []).find(x => x.id === 'animal_ken.calm_beast') || {};
+  await quietLog(() => fight('vex_marlowe'));
+  ok('Calm is not offered against a stranger', !calm().available, JSON.stringify(calm()));
+  Math.random = () => 0.1; let tried;
+  await quietLog(() => { tried = G.activateAbility('animal_ken.calm_beast', 'ap_vex_marlowe'); });
+  Math.random = rnd0;
+  ok('and does not end the fight if pressed anyway', !!G.tbfight && !G.tbfight.over && !G.tbFighter('ap_vex_marlowe').fled, String(tried));
+  G.tbfight = { over: false, round: 1, fighters: [G.tbfight.fighters[0], { key: 'h_x', kind: 'hostile', name: 'Someone', hp: 50, maxHp: 50, alive: true, fled: false, mx: 5, my: 4 }], order: ['p', 'h_x'], turnIdx: 0 };
+  ok('control: it is still offered where it was, beside someone who is not a stranger', !!calm().available, JSON.stringify(calm()));
+  const ends = {};
+  for (const r of ['calmed', 'routed', 'fled']) {
+    ap.met = {}; await quietLog(() => { fight('sarge'); G.tbEnd(r); });
+    ends[r] = (ap.met.sarge || {}).lastOutcome;
+  }
+  ok('a fight that ended quietly is not one you ran from', ends.calmed === 'parted', JSON.stringify(ends));
+  ok('one that drove them off is one you won', ends.routed === 'won', JSON.stringify(ends));
+  ok('control: running is still running', ends.fled === 'fled', JSON.stringify(ends));
 
   console.log(`\n${pass} passed, ${fail} failed (seed ${seed})`);
   process.exit(fail ? 1 : 0);

@@ -1158,7 +1158,7 @@
         // "Magnificent. Truly. The moment the light went out") and a player
         // loss played their DEFEAT lines ("You BEAT me!"). victoryLines are
         // spoken when the PERSONA wins; defeatLines when the persona loses.
-        var lines = outcome === 'won' ? p.defeatLines : p.victoryLines;
+        var lines = outcome === 'won' ? p.defeatLines : outcome === 'parted' ? null : p.victoryLines;
         if (lines && lines.length && this.apKnowsAlien(pid)) {
           var _ol = lines[Math.floor(Math.random() * lines.length)];
           this.say('🎭 ' + p.name + ': "' + _ol + '"');
@@ -3791,7 +3791,10 @@
       var r = _tbEnd ? _tbEnd.apply(this, arguments) : undefined;
       try {
         if (alienPid) {
-          var outcome = result === 'won' ? 'won' : result === 'lost' ? 'lost' : 'fled';
+          // A fight that ended quietly is not one you ran from, and one that
+          // drove them off is one you won ('calmed' and 'routed' both used to
+          // be booed as fleeing).
+          var outcome = (result === 'won' || result === 'routed') ? 'won' : result === 'lost' ? 'lost' : result === 'calmed' ? 'parted' : 'fled';
           this.apOnCombatEnd(alienPid, outcome, { killed: alienKilled });
           // Clear the encounter state
           if (this.state.alienEncounter) delete this.state.alienEncounter;

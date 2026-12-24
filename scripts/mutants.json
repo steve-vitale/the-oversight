@@ -20473,6 +20473,32 @@
      "cmd": "scripts/godpath/test-rival-returns.js"
     }
    ]
+  },
+  {
+   "id": "calm-sends-a-stranger-off",
+   "area": "abilities",
+   "why": "Calm is for animals; a stranger is a person. A coin that ends the fight with one is how a hunter left whole and came back; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/abilityActions.js",
+   "find": "if (m.alienPid) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "quiet-ending-booed-as-running",
+   "area": "combat",
+   "why": "A fight that ends quietly, or that drives a stranger off, is not one you ran from; it used to cost the crowd's favor and let them gloat; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "(result === 'won' || result === 'routed') ? 'won' : result === 'lost' ? 'lost' : result === 'calmed' ? 'parted' : 'fled'",
+   "replace": "result === 'won' ? 'won' : result === 'lost' ? 'lost' : 'fled'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
   }
  ]
 }
