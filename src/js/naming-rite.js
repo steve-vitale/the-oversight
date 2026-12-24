@@ -9,6 +9,8 @@
 // provides:
 //   - useNameThreshold()
 //   - useNameAvailable(vid)
+//   - nameTaken(name, exceptVid) -> vid|'' : who living at Haven, the party and
+//     those away included, already goes by that first name or use-name
 //   - bestowUseName(vid, name)
 //   - distantShortName(p)
 //   - sanitizeGivenName(name)
@@ -17,6 +19,11 @@
 //     explicit player action (bestowUseName), never automatically.
 //   - identity_adds_never_replaces: calledName is preferred, the true name
 //     is kept on the record and stays reachable.
+//   - one_name_one_person: a newcomer is never given a first name somebody at
+//     Haven goes by (game.js genNameForOrigin takes the next free one on the
+//     same list), and you cannot call two people the same thing. When a whole
+//     list is taken the name stands, and the screens tell them apart
+//     (havenLife.js distinctNames). Nobody already named is renamed.
 //   - knowledge_gated: names the player gives are known by definition; no
 //     surface leaks a name the player hasn't earned.
 // consumes:
@@ -58,6 +65,21 @@
       } catch (e) { return false; }
     },
 
+    // nameTaken: who at Haven already answers to it. The dead keep nothing
+    // back: a name can be given again once they are gone.
+    nameTaken(name, exceptVid) {
+      const v = (this.state || {}).village;
+      // the screens show one word of a use-name, so one word is what must differ
+      const low = n => String(n || '').trim().split(' ')[0].toLowerCase(), want = low(name);
+      if (!v || !want) return '';
+      for (const vid of (v.roster || [])) {
+        if (vid === exceptVid) continue;
+        const p = this.getPerson ? this.getPerson(vid) : null;
+        if (p && !p.dead && (low(p.name) === want || low(p.calledName) === want)) return vid;
+      }
+      return '';
+    },
+
     // sanitizeGivenName: what the player typed, cleaned. Null when there's
     // nothing to bestow — the caller narrates the refusal honestly.
     sanitizeGivenName(name) {
@@ -77,6 +99,15 @@
       if (vid === this.villagerId) { this.say('Your own name is yours already.'); return { ok: false }; }
       const clean = this.sanitizeGivenName(name);
       if (!clean) { this.say('You open your mouth — and no name comes. Some other time.'); return { ok: false, empty: true }; }
+      // TWO LARKS (seed 84303): one party of five had two of each, and one
+      // seemed to go on fighting after the other died.
+      const other = this.nameTaken(clean, vid);
+      if (other) {
+        const known = this.state.systemArrived || (this.nameKnown && this.nameKnown(other));
+        const theirs = other === this.villagerId ? 'That one is yours.' : known ? `There is a ${clean} here already.` : 'They shake their head: somebody here has that one already.';
+        this.say(`"${clean}," you start, and stop. ${theirs} Two of one name at one fire is no use to anybody. Another, or none.`);
+        return { ok: false, taken: other };
+      }
       const trueFirst = String(v.name || 'Someone').split(' ')[0];
       const temp = (typeof this.npcTemper === 'function') ? this.npcTemper(vid) : 'steady';
       const replacing = !!v.calledName;

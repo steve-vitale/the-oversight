@@ -823,7 +823,14 @@
       }
       const culture = cultures[cultureId];
       if (culture && culture.first && culture.last) {
-        const first = pick(culture.first);
+        // ONE NAME, ONE PERSON (naming-rite.js nameTaken): somebody at Haven has
+        // it already, so the next free one on the same list. No second draw.
+        const drawn = pick(culture.first), list = culture.first, at = list.indexOf(drawn);
+        let first = drawn;
+        if (this.nameTaken && this.nameTaken(drawn)) for (let i = 1; i < list.length; i++) {
+          const next = list[(at + i) % list.length];
+          if (!this.nameTaken(next)) { first = next; break; }
+        }
         let last = pick(culture.last);
         // nameCultures femSurname 'slavic': Anna Ivanova, not Anna Ivanov.
         if (culture.femSurname === 'slavic' && (culture.fem || []).includes(first)) last = this.feminineSurname(last);

@@ -2161,7 +2161,12 @@ function people(P, ctx, days) {
     else if (has('mediate')) act('mediate');
     else if (has('usename')) {
       const r = act('usename');
-      if (r && r.naming) act('usename', USE_NAMES[String(p.vid).split('').reduce((h, ch) => h + ch.charCodeAt(0), 0) % USE_NAMES.length]);
+      // A name somebody here has already is refused: the next one on the list.
+      const at = String(p.vid).split('').reduce((h, ch) => h + ch.charCodeAt(0), 0);
+      if (r && r.naming) for (let i = 0; i < USE_NAMES.length; i++) {
+        const q = act('usename', USE_NAMES[(at + i) % USE_NAMES.length]);
+        if (!(q && q.result && q.result.taken)) break;
+      }
     } else if (has('confront')) act('confront');
     else { talk(P, ctx, p.vid); pressed = true; }
     reread();
