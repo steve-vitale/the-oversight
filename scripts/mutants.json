@@ -20117,7 +20117,7 @@
    "area": "abilities",
    "why": "A healer's gift closes more of the hurt. Returning the bare patch leaves the_touch doing nothing; test-villager-magic.js must see it.",
    "file": "src/js/villager-learning.js",
-   "find": "this.magicHeal ? this.magicHeal(vid, patch) : patch",
+   "find": "this.magicHeal ? this.magicHeal(vid, patch, { hands: true }) : patch",
    "replace": "patch",
    "checks": [
     {
@@ -24066,6 +24066,62 @@
    "find": "        s.evoFlags = {};",
    "replace": "",
    "mustKill": "Steve: \"No I don't think you should take your XP or the abilities. You become that villager.\""
+  },
+  {
+   "id": "gifted-healer-free",
+   "area": "abilities",
+   "why": "someone lays healing hands on another and it costs them nothing",
+   "file": "src/js/villager-magic.js",
+   "find": "else { const n = this.npcNeeds(who); n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-structural-combat-wounds.js"
+    }
+   ],
+   "mustKill": "Steve: \"Abilities should be stronger, and they were always meant to be powered by food.\""
+  },
+  {
+   "id": "gifted-healer-bearer-free",
+   "area": "abilities",
+   "why": "the bearer lays healing hands on another and it costs them nothing",
+   "file": "src/js/villager-magic.js",
+   "find": "if (isPlayer(this, who)) this.state.scholar.kcal -= kcal;",
+   "replace": "if (isPlayer(this, who)) {}",
+   "checks": [
+    {
+     "cmd": "scripts/test-structural-combat-wounds.js"
+    }
+   ],
+   "mustKill": "Steve: \"Abilities should be stronger, and they were always meant to be powered by food.\""
+  },
+  {
+   "id": "gifted-healer-starving",
+   "area": "abilities",
+   "why": "a starving person with the gift still makes rounds",
+   "file": "src/js/game.js",
+   "find": "> 100 && this.giftCanUse(id, 'healing.amount')) || null;",
+   "replace": "> 100) || null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-structural-combat-wounds.js"
+    }
+   ],
+   "mustKill": "Steve: \"Abilities should be stronger, and they were always meant to be powered by food.\""
+  },
+  {
+   "id": "gifted-healer-ignored",
+   "area": "abilities",
+   "why": "with nobody trained, the one whose hands close wounds treats nobody",
+   "file": "src/js/game.js",
+   "find": "|| people.find(id => !!this.magicTarget && this.magicTarget(id, 'healing.amount', 100) > 100",
+   "replace": "|| people.find(id => false && this.magicTarget(id, 'healing.amount', 100) > 100",
+   "checks": [
+    {
+     "cmd": "scripts/test-structural-combat-wounds.js"
+    }
+   ],
+   "mustKill": "Steve: \"Abilities should be stronger, and they were always meant to be powered by food.\""
   }
  ]
 }
