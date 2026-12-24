@@ -24,6 +24,9 @@
 //    (Game.kcalShown), with a known food as the control.
 //    Mutants: pack-wear-unsaved, classic-wear-unsaved, pack-give-kcal-leak,
 //    classic-give-kcal-leak, donate-line-kcal-leak.
+// 7. (the lead 2026-12-24) The Make panel reads Game.craftRead: have and need,
+//    a short material named on a press that cannot be pressed, craft's odds in
+//    words. Mutants: pack-craft-short-pressable, pack-craft-own-odds.
 //
 // Run: node scripts/godpath/test-pack-talk.js
 'use strict';
@@ -164,5 +167,31 @@ function loadInto(file, S, extra) {
     const said7 = []; G.say = m => said7.push(String(m)); G.donateToPantry(0, 1); G.say = sayO;
     T.ok('control: a food whose kcal is known says its number', said7.some(m => /\(\+91 kcal\)/.test(m)), JSON.stringify(said7));
   }
+
+  T.section('7. Make asks the game: have and need, a short material names itself and cannot be pressed (the lead 2026-12-24)');
+  // Blind study 1, F ("Make (100%)", then "Need 1 vine") came back in the play
+  // loop's Make panel, which reckoned its own odds. It reads Game.craftRead now.
+  const rec7 = (G.data.recipes || []).find(x => x.id === 'arrow') || (G.data.recipes || []).find(x => x.materials && Object.keys(x.materials).length >= 2);
+  G.state.codex.recipes = G.state.codex.recipes || {};
+  G.state.codex.recipes[rec7.id] = Object.assign({}, G.state.codex.recipes[rec7.id], { level: 3 });
+  const mats7 = Object.entries(rec7.materials), last7 = mats7[mats7.length - 1];
+  const fill7 = short => { sc6.inventory = mats7.map(([m, n], i) => ({ material: m, name: m, units: short && i === mats7.length - 1 ? n - 1 : n, kg: 0.1, spoilDay: 9999 })).filter(it => it.units > 0); };
+  const craftBtn = html => { const m = html.match(new RegExp(`<button[^>]*data-pk-craft="${rec7.id}"[^>]*>[\\s\\S]*?</button>`)); return m ? m[0] : ''; };
+  P.ui.open = 'make'; P.ui.item = null; P.ui.sub = null;
+  fill7(true);
+  let b7 = craftBtn(P.screen({}, {}));
+  T.ok('one short: the press names it and cannot be pressed', / disabled[ >]/.test(b7.split('>')[0] + '>') && b7.indexOf(`${rec7.name}: need 1 ${last7[0]}`) >= 0, b7);
+  T.ok('one short: have and need for each material, the short one marked', b7.indexOf(`${last7[1] - 1}/${last7[1]} ${last7[0]} (short)`) >= 0, b7);
+  fill7(false);
+  b7 = craftBtn(P.screen({}, {}));
+  const rd7 = G.craftRead(rec7.id);
+  T.ok('control: everything in the pack, it can be pressed, with craft\'s own odds in words', !/ disabled[ >]/.test(b7.split('>')[0] + '>') && b7.indexOf(`Make ${rec7.name} · ${rd7.odds}`) >= 0, b7);
+  T.ok('no percentage on the Make panel', !/%/.test(b7), b7);
+  const crO = G.craftRead;
+  G.craftRead = function (id) { const r = crO.call(this, id); return r && Object.assign({}, r, { odds: 'long odds' }); };
+  b7 = craftBtn(P.screen({}, {}));
+  G.craftRead = crO;
+  T.ok('the odds are Game.craftRead\'s, not the screen\'s own', b7.indexOf(`Make ${rec7.name} · long odds`) >= 0, b7);
+  P.ui.open = null;
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

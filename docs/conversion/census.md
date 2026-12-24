@@ -64,7 +64,7 @@ Systems: 181. Reached from the play loop: 82. Classic screens only: 32. Engine o
 | foodStore | `foodStore.js` | play-loop | 2/21 | 0 |
 | forage-engine | `engine/forage.js` | play-loop | 1/3 | 0 |
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
-| game-core | `game.js` | play-loop | 18/93 | 17 |
+| game-core | `game.js` | play-loop | 19/93 | 16 |
 | game-state | `engine/state.js` | play-loop | 1/18 | 5 |
 | gardenCultivation | `gardenCultivation.js` | play-loop | 1/68 | 4 |
 | godhood | `godhood.js` | play-loop | 3/14 | 3 |
@@ -199,7 +199,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | TIME ECONOMY | 281 | classic | 0 | 1 | 1 |
 | REGIONS | 384 | play-loop | 1 | 0 | 23 |
 | EXPEDITION SETUP | 626 | play-loop | 2 | 4 | 52 |
-| NON-VERBAL COMMUNICATION | 3145 | play-loop | 4 | 5 | 30 |
+| NON-VERBAL COMMUNICATION | 3145 | play-loop | 5 | 4 | 30 |
 | THEFT & INTIMIDATION | 4417 | classic | 0 | 2 | 5 |
 | SOCIAL ACTIONS: paths to the content | 4692 | play-loop | 4 | 3 | 11 |
 | LEADERSHIP LINE POOLS & CONTENDER ESCALATION ARC | 5652 | play-loop | 9 | 2 | 27 |
@@ -247,7 +247,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | BATCH 3 | 46281 | classic | 0 | 2 | 13 |
 | MULTI-MOVE ENGINE | 46575 | classic | 0 | 1 | 13 |
 | BATCH 3 (2) | 47854 | play-loop | 2 | 4 | 30 |
-| PHOENIX REWORK | 51607 | play-loop | 9 | 10 | 74 |
+| PHOENIX REWORK | 51607 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
@@ -293,7 +293,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | originPicker.json | originPicker | classic | app.js, game.js |
 | pellet-boost.json | pelletBoost | engine | feastBuff.js, game.js |
 | place-lore.json | placeLore | play-loop | game.js, heldPlaces.js, placeLore.js |
-| plants.json | plants | play-loop | app.js, betrayal.js, contests.js, conversation.js, convo-wants.js, examine.js, fieldChoices.js, food.js, game.js, gardenCultivation.js, heldPlaces.js, journal.js, nightWord.js, nomad-wild.js, perceive.js, playloop-pack.js, rivals.js, spawn-knack.js, sprites.js, table.js, villager-agency.js, villager-build.js, villager-magic.js |
+| plants.json | plants | classic | app.js, betrayal.js, contests.js, conversation.js, convo-wants.js, examine.js, fieldChoices.js, food.js, game.js, gardenCultivation.js, heldPlaces.js, journal.js, nightWord.js, nomad-wild.js, perceive.js, rivals.js, spawn-knack.js, sprites.js, table.js, villager-agency.js, villager-build.js, villager-magic.js |
 | presentation.json | presentation | classic | app.js, game.js, presentation.js |
 | recipes.json | recipes | play-loop | app.js, encounters.js, fieldChoices.js, fieldStores.js, game.js, journeys.js, nightWord.js, playloop-pack.js, skill-teaching.js, villager-build.js, villager-objectives.js |
 | regions.json | regions | engine | game.js, lifeseed.js, nomad-drive.js, whereAreWe.js, world.js |

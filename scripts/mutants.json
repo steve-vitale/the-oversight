@@ -23413,6 +23413,71 @@
      "cmd": "scripts/godpath/test-pack-talk.js"
     }
    ]
+  },
+  {
+   "id": "pack-craft-short-pressable",
+   "area": "conversation",
+   "why": "Short of a material, the play loop's Make press names it and cannot be pressed (blind study 1, F: 'Make (100%)', then 'Need 1 vine'; the lead 2026-12-24). A press that stays live when short must be seen by test-pack-talk.js section 7.",
+   "file": "src/js/playloop-pack.js",
+   "find": "if (sh) return btn(`data-pk-craft=\"${esc(r.id)}\" disabled`,",
+   "replace": "if (sh) return btn(`data-pk-craft=\"${esc(r.id)}\"`,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-craft-own-odds",
+   "area": "conversation",
+   "why": "The Make press says craft's own odds (Game.craftRead), not a number the screen reckons itself. A fixed word in place of craftRead's must be seen by test-pack-talk.js section 7.",
+   "file": "src/js/playloop-pack.js",
+   "find": "`${verb} ${r.name}${rd ? ' · ' + rd.odds : ''}`",
+   "replace": "`${verb} ${r.name}${rd ? ' · ' + (rd.chance >= 0.8 ? 'likely' : 'even odds') : ''}`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-open-dayword",
+   "area": "conversation",
+   "why": "Opening the package says its real cost in people's words (timeWords of openFanPackage's 128 ticks), never 'a day-part' (w11 day words). test-day-words.js must see the old words.",
+   "file": "src/js/playloop-pack.js",
+   "find": "sub: safe(() => g.timeWords(128), 'some time') + ', on camera' }",
+   "replace": "sub: 'A day-part, on camera' }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-line-read-uncut",
+   "area": "conversation",
+   "why": "The evening's line reads in full only when the fire has room for it; shown whole, it counts as read. Marking a line full without the room must be seen by screen-truth-check b1-missed (the second long line must stay cut and come back at night).",
+   "file": "src/js/playloop.js",
+   "find": "        if (room >= news.scrollHeight - news.clientHeight) {",
+   "replace": "        if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only b1-missed"
+    }
+   ]
+  },
+  {
+   "id": "fire-line-full-unread",
+   "area": "conversation",
+   "why": "A line shown whole at the fire counts as read; one never shown whole comes back at night. A full line left unread must be seen by screen-truth-check b1-missed ('in the missed list exactly when it was cut').",
+   "file": "src/js/playloop.js",
+   "find": "          try { const g = G(); if (g.playShow) g.playShow(ui.topItems || [], 'opened'); } catch (e) { console.warn('[playloop] full line', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only b1-missed"
+    }
+   ]
   }
  ]
 }
