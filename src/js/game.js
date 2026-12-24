@@ -23280,6 +23280,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           warn = (warn ? warn + ' ' : '') + `Tonight will cost you — ${bits.join(' and ')}. Eat and drink before you sleep, or the spiral starts at midnight.`;
         }
       }
+      // Asleep in the open beside raw meat (party.js nightScent).
+      try {
+        if (this.meatScent && !this.isSafeTile(this.map.px, this.map.py) && this.meatScent()) warn = (warn ? warn + ' ' : '') + 'There is raw meat here, and the smell of it carries. A fire that lasts the night would keep what hunts it off.';
+      } catch (e) { console.warn('[sleep] meat', e); }
       return {
         quality: q,
         // SURVIVAL-ATTRITION (2026-10-10): heal ladder raised.
@@ -23365,7 +23369,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // longer gives. The System's interruption interrupts — wake with a
       // start, no dawn accounting, same as a fight or an encounter.
       const tentAtStart = !!s.insideTent;
-      let woke = false, guard = 0;
+      let woke = false, scentWoke = false, guard = 0;
       // CONTEST GRAB (survivalist loop 2026-10-09): the dawn briefing inside
       // endDay can resolve a pending contest MID-SLEEP — contestInterruption
       // sets state.activeContest, a modal the old checks didn't watch for.
@@ -23381,10 +23385,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // naturally — and we check for danger between chunks.
         this.tickAction(Math.min(T.TICKS_PER_BATCH, remaining));
         if (this.tbfight || this.pendingEncounter || this.over || grabbed() || (tentAtStart && !s.insideTent)) { woke = true; break; }
+        // Raw meat in the open brings what hunts it (party.js nightScent).
+        let scent = null;
+        try { scent = this.nightScent ? this.nightScent() : null; } catch (e) { console.warn('[sleep] scent', e); }
+        if (scent && scent.kind === 'woke') { woke = scentWoke = true; break; }
       }
       this._sleeping = null;
       if (woke || this.tbfight || this.pendingEncounter || this.over || grabbed()) {
-        if (!this.over) this.say('You wake with a start — something is wrong.');
+        if (!this.over && !scentWoke) this.say('You wake with a start — something is wrong.');
         return this.status();
       }
       // You slept through to dawn. endDay already ran: meals eaten, metabolism
@@ -26925,9 +26933,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         ? `The night shift is out: ${named.join(' and ')}. They own the dark — the cast turns over after sunset, and every step is riskier.`
         : `Something owns the night out here. You haven't learned its name yet — but the dark gets busier after sunset, and every step is riskier.`;
       const inTent = !!(s.insideTent);
+      const meatLine = this.meatScent && this.meatScent() ? ' And tonight the smell is raw meat.' : '';
       const tentLine = inTent
-        ? ` You're tented. A lit fire is a beacon — light through canvas, smoke on the wind. Sealed and dark, you're just a smell in the night.`
-        : ` A lit fire is a beacon — light through canvas, smoke on the wind. Sealed and dark, you're just a smell in the night.`;
+        ? ` You're tented. A lit fire is a beacon — light through canvas, smoke on the wind. Sealed and dark, you're just a smell in the night.${meatLine}`
+        : ` A lit fire is a beacon — light through canvas, smoke on the wind. Sealed and dark, you're just a smell in the night.${meatLine}`;
       let dodgeLine = '';
       try {
         if (this.hasAbility && this.hasAbility('night_eyes')) dodgeLine = ' Your night eyes read the dark — sometimes you slip away first.';

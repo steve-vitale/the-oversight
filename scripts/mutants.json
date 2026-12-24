@@ -19796,6 +19796,58 @@
      "cmd": "scripts/godpath/test-night-word.js"
     }
    ]
+  },
+  {
+   "id": "meat-has-no-smell",
+   "area": "food",
+   "why": "raw meat on you draws nothing on the move",
+   "file": "src/js/party.js",
+   "find": " + this.meatDraw(mdef);\n        if (score < need)",
+   "replace": ";\n        if (score < need)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-meat-scent.js"
+    }
+   ]
+  },
+  {
+   "id": "smoked-meat-smells",
+   "area": "food",
+   "why": "preserved meat smells like raw",
+   "file": "src/js/party.js",
+   "find": "if (st === 'preserved' || st === 'pemmican' || st === 'rendered' || /smoked|dried|jerky|salted/i.test(String(it.name || ''))) return 0;\n        const each",
+   "replace": "const each",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-meat-scent.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-does-not-hold-it-off",
+   "area": "food",
+   "why": "a fire fed to last does not keep the meat-hunter at the edge",
+   "file": "src/js/party.js",
+   "find": "if (this.sleepQuality() === 'fireside' && this.fireLastsTillDawn()) {\n        this.say(`In the night something circles",
+   "replace": "if (false) {\n        this.say(`In the night something circles",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-meat-scent.js"
+    }
+   ]
+  },
+  {
+   "id": "sleep-ignores-the-scent",
+   "area": "food",
+   "why": "the night never asks what your meat brings in",
+   "file": "src/js/game.js",
+   "find": "scent = this.nightScent ? this.nightScent() : null;",
+   "replace": "scent = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-meat-scent.js"
+    }
+   ]
   }
  ]
 }

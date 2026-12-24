@@ -27,3 +27,17 @@ the square you set out from (`test-coalition-scale.js`, one mutant). Screen: `es
 `favor-water.js` waterToPour, pourWater, waterAsk, askForWater; rows in
 `havenLife.js`. `scripts/godpath/test-cistern-water.js` (16 checks), three
 mutants. Screens: `water-*`.
+
+## N: raw meat is smelled
+`party.js` meatScent, meatDraw, meatHunterNear, nightScent; read by
+monsterComing by day and by the sleep loop at night. `test-meat-scent.js`
+(25 checks), four mutants. Screen: `meat-woken`.
+16 seeds (84001-84016), 30 iterations (about 55 game days), before and after,
+`playloop` and `capable` (`panel-N.json.gz`): fights 108 and 168, nights and
+outcomes all identical; one more monster was noticed on the way (13 to 14).
+The bots gave it little to do: 101 nights in the open, all by `capable`, 5 of
+them with raw meat, none near a hunter. So a second count asked, on 320 nights
+of the same runs, on how much of the wild ground raw meat would bring
+something: 9% of it with a rabbit's worth, 12% with a whole carcass, none
+without. A night out with meat is a risk about one time in eight or ten, not
+every night.

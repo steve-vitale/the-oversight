@@ -2783,3 +2783,25 @@ the null alone moved the tip by 9 points. Takes within 2 of Haven fell from
 Lever decision: kept, because Steve asked for contested ground and it costs
 Haven no measurable famine. Two builds that failed (food taken twice, and
 food parity) are recorded in the evidence README.
+
+## Raw meat is smelled (2026-12-23, w15, blind study 1 item N)
+
+Read `evidence/2026-12-23/world-truth`. The game told players they smelled of
+meat at night and nothing read what they carried.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| Raw meat on the move | party.js monsterComing | carried meat ignored | adds the meat's strength (1 some, 2 strong) to how well a meat-hunter on the next ground finds you |
+| Raw meat asleep outdoors | party.js nightScent, from game.js sleep | carried meat ignored | the nearest meat-hunter (one ground, two for a true nose on a strong smell) comes in and wakes you, once a night; sleep on and it takes the raw meat. A fire fed to last holds it off; preserved meat does not smell |
+
+Measured on 84001-84016 (non-goal), playloop and capable, 30 iterations:
+- fights (108 and 168), nights and outcomes are the same before and after; one
+  more monster was noticed on the way (13 to 14);
+- the bots slept out 101 times (all `capable`), 5 with raw meat, none near a
+  hunter, so the panel alone cannot price the night;
+- on 320 nights of the same runs, raw meat would have brought something on 9%
+  of the wild ground (a rabbit's worth) or 12% (a carcass), and on none of it
+  without meat.
+Lever decision: kept. It has a cause, it is said beforehand (the sleep
+preview), and each way out of it is ordinary play: smoke it, feed the fire,
+leave it, sleep at home.
