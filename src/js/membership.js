@@ -15,6 +15,7 @@
 //   - applicationAsks(app) -> what a request to join puts to you: its cause, the card's reasons and the home's state; a refusal is held against this until it changes; applicationHeld(app) -> true while a refused person (or the same ask from their village) has nothing new to say (w13 r5)
 //   - havenDecisionsWaiting(), havenPointerTick() -> what waits in the Haven card, and the one-time line saying where to answer (2026-11-19)
 //   - leaverLands(vid) -> village id | 'road' | null: someone whose own goal was escape, a day past Haven's watch, is gone for good through the leave rule (sense review 2026-12-17 #6)
+//   - villageShort(ov) -> true when a neighbour not in famine holds under one day's food a head in its own stores (the shortage push, w10 2026-12-25)
 //   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
 //   - villageTroubleFor(ov, p) -> {kind, ...facts} | null: the trouble at home this person feels today: Haven-made disorder and a monster or raid crisis touch everyone; a succession's losers, the bereaved and those who walked out in a split feel their village's own crisis, the winners and bystanders do not; for roads.json plunder.disarrayDays from its start (w10 2026-12-24)
 //   - villageKnowsHavenByContact(ovId) -> true only when the village met Haven at its fire or swore a bond (lore visit/link), never by hearsay or broadcast
@@ -461,8 +462,11 @@
       var A = this._applyRules();
       var rest = ((A.restless || {})[p.temperament]);
       if (rest == null) rest = A.restlessDefault != null ? A.restlessDefault : 0.4;
-      var out = { famine: 0, trouble: 0, partner: 0, ties: 0, name: 0 };
+      var out = { famine: 0, shortage: 0, trouble: 0, partner: 0, ties: 0, name: 0 };
       if (ctx.famine) out.famine = (A.famine || 0) * rest;
+      // A real shortage short of famine (w10 2026-12-25, the lead's b): the
+      // stores at home hold under a day's food a head (villageShort).
+      else if (ctx.short) out.shortage = (A.shortage || 0) * rest;
       // Trouble touches people unequally (villageTroubleFor): ctx.trouble is
       // the village-wide kind, or a function of the person.
       var tr = typeof ctx.trouble === 'function' ? ctx.trouble(p) : ctx.trouble;
@@ -504,13 +508,13 @@
         // broadcast or a tie does not carry Haven's name (the lead 2026-12-24).
         var known = this.villageKnowsHavenByContact(ov.id);
         var self = this, ovT = ov;
-        var ctx = { known: known, regard: ov.opinion || 0, famine: !!ov.famine, ties: ties,
+        var ctx = { known: known, regard: ov.opinion || 0, famine: !!ov.famine, short: this.villageShort(ov), ties: ties,
           trouble: function (pp) { return self.villageTroubleFor(ovT, pp); } };
         for (var r = 0; r < ov.roster.length; r++) {
           var p = ov.roster[r];
           if (!p || p.alive === false || (p.age | 0) < 18) continue;
           var mo = this.applicantMotives(ov, p, ctx);
-          var push = mo.famine + mo.trouble + mo.partner + mo.ties + mo.name;
+          var push = mo.famine + mo.shortage + mo.trouble + mo.partner + mo.ties + mo.name;
           var res = +(p.leaveResolve || 0);
           // A leaky stock: resolve settles at push/fade, so a mild, steady
           // pull alone never sends anyone; hunger, love or several causes do.
@@ -524,6 +528,16 @@
         }
       }
       return best;
+    },
+
+    // villageShort(ov): the village's own stores, as they stand today, hold
+    // under one day's food a head (2000 kcal a person), and it is not yet in
+    // famine. What its people see in their own stores. Pure read.
+    villageShort(ov) {
+      if (!ov || ov.extinct || ov.famine) return false;
+      var n = ov.population | 0;
+      if (n <= 0) return false;
+      return (+ov.pantryKcal || 0) < n * 2000;
     },
 
     // villageKnowsHavenByContact(ovId): the village met Haven at its fire or
@@ -654,6 +668,7 @@
         if (lost.length) return 'We buried ' + first(lost[lost.length - 1].name) + (lost.length > 1 ? ' and ' + (lost.length - 1) + ' more' : '') + ' at ' + home + ', all of them to hunger. You have food. I will not be next.';
         return 'The stores at ' + home + ' are gone. You have food. That is the whole of it.';
       }
+      if (cause === 'shortage') return 'The stores at ' + home + ' are down to the last of it. Not hunger yet. I would rather go before it is.';
       if (cause === 'trouble') {
         var t = this.villageTroubleFor(ov, p) || {};
         if (t.kind === 'plundered') return (t.by && t.by !== 'haven' && nameOf(t.by) ? nameOf(t.by) : 'Raiders') + ' burned what ' + home + ' had' + ago(t.since) + '. I will not wait for them to come back.';
@@ -702,7 +717,7 @@
         var tk = ov.id ? this.villageTroubleFor(ov, face) : null;
         trouble = tk ? tk.kind : false;
       } catch (e) { console.warn('[membership] asks trouble', e && e.message); }
-      return [app.cause || '', reasons.join(' '), ov.famine ? 'famine' : '', trouble ? 'trouble:' + trouble : '', app.fromVillage ? this._havenTiesOf(app.fromVillage) : 0].join('|');
+      return [app.cause || '', reasons.join(' '), ov.famine ? 'famine' : (this.villageShort(ov) ? 'short' : ''), trouble ? 'trouble:' + trouble : '', app.fromVillage ? this._havenTiesOf(app.fromVillage) : 0].join('|');
     },
     // applicationHeld(app): a no holds. True while this person was turned
     // away, or someone from their village was turned away asking the same

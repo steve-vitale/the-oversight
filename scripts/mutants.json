@@ -20238,6 +20238,19 @@
      "cmd": "scripts/godpath/test-far-days.js"
     }
    ]
+  },
+  {
+   "id": "join-shortage-silent",
+   "area": "food",
+   "why": "A real shortage at home short of famine (stores under a day a head) pushes a neighbour toward Haven at half the famine rate (the lead's joining b). test-join-pushes must see the shortage push drop.",
+   "file": "src/js/membership.js",
+   "find": "      else if (ctx.short) out.shortage = (A.shortage || 0) * rest;",
+   "replace": "      else if (false) out.shortage = (A.shortage || 0) * rest;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
   }
  ]
 }
