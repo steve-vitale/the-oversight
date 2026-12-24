@@ -1757,9 +1757,9 @@
         const hungry = others.filter(id => ((game.npcNeeds(id) || {}).hunger || 0) >= h);
         if (!hungry.length) continue;
         vPay(vid, kcal);
-        if (game.practiceGift) game.practiceGift(vid, 'long_table', 2);
         const pot = shareThePot(game, others, kcal, want => (game.ownStoreDraw ? game.ownStoreDraw(vid, want) : 0));
         v._longTableDay[vid] = day;
+        if (game.practiceGift) game.practiceGift(vid, 'long_table', 2);
         game.say(`${game.displayName(vid)} sets the pot in the middle with what they carry, and everyone at the fire eats from it. ${pot.fed} bellies fuller tonight, theirs a little emptier. (Long Table)`);
         try { game.tele && game.tele('godpath_verb', { ability: 'long_table', verb: 'feed_camp', who: vid, fed: pot.fed, hungry: hungry.length, kcal: pot.kcal }); } catch (e) { warn('tele vfeed', e); }
         if (vLvl(vid, 'long_table') >= 3 && game.bondAdd) for (const id of others) { try { game.bondAdd(id, vid, 1, 'the long table'); } catch (e) { warn('long table bond', e); } }

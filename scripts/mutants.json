@@ -430,7 +430,7 @@
    "area": "gardens",
    "why": "Villagers hold abilities as plain ids; a plan that reads only {id, level} records leaves every villager's green magic unused (the bug the first test missed).",
    "file": "src/js/gardenCultivation.js",
-   "find": ".map(a => typeof a === 'string' ? { id: a, level: 1 } : a).filter(Boolean);",
+   "find": ".map(a => typeof a === 'string' ? { id: a, level: this.npcAbilityLevel?.(vid,a) || 1 } : a).filter(Boolean);",
    "replace": ";",
    "checks": [
     {
