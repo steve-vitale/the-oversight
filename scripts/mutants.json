@@ -23052,6 +23052,19 @@
      "cmd": "scripts/godpath/test-beat-pump.js"
     }
    ]
+  },
+  {
+   "id": "trial-food-note-off",
+   "area": "conversation",
+   "why": "The trial card says Haven's nights of food so a careful player can turn it down. test-system-trial.js must see the line missing.",
+   "file": "src/js/game.js",
+   "find": "          foodNote: true,",
+   "replace": "          foodNote: false,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-system-trial.js"
+    }
+   ]
   }
  ]
 }

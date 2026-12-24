@@ -10,6 +10,7 @@
 //   - challengeApply(ctx, choices) -> authored choices with mods applied + at most ctx.max gated options appended (never at index 0)
 //   - challengeApplyDo(d, opts) -> log; the beat effect vocabulary (trial / trialDecline: the System's trial, game.js; note, dmg, heal, kcal, give, pantry, trauma, trust, favor, fracture, unity, notability, trackXP, learn, loot, moment)
 //   - challengeBeat(def) -> opens (or queues) a played choice beat on the contest modal; challengePump() opens the next queued beat when nothing else holds the modal
+//   - beatFoodNote() -> "Haven has food for N nights." (the Stores row's number), added to a beat whose def says foodNote
 //   - challengePumpSettled(where) -> the pump after a settled press, sleep or load (doAction, sleep, load, and the play loop's presses); a held modal keeps the beat queued in place
 //   - challengeBeatChoose(idx) -> resolves a beat choice (contestChoose routes kind 'beat' here)
 //   - challengeYield() -> an open, unanswered beat gives the modal back to a firing contest and requeues
@@ -506,7 +507,11 @@
       });
       let applied;
       try { applied = this.challengeApply(ctx, authored); } catch (e) { warn('beat options: ' + e.message); applied = { choices: authored }; }
-      const text = (def.title ? def.title + '\n\n' : '') + (def.text || '');
+      // A beat that asks for hours or food says Haven's nights of food as
+      // the Stores row does, read when it opens (w11 2026-12-24, lead: a
+      // careful player can say no to the trial the bot always takes).
+      const food = def.foodNote ? this.beatFoodNote() : '';
+      const text = (def.title ? def.title + '\n\n' : '') + (def.text || '') + (food ? ' ' + food : '');
       st.activeContest = {
         kind: 'beat', beatKind: ctx.kind, beatId: def.id, title: def.title || '◈ A DECISION',
         contestId: 'beat:' + def.id, participant: 'player', participants: ['player'], others: [],
@@ -516,6 +521,14 @@
       this.say(text);
       try { this.tele('challenge_beat_open', { kind: ctx.kind, id: def.id, options: applied.choices.length, gated: applied.added || 0 }); } catch (e) { warn('tele: ' + e.message); }
       return st.activeContest;
+    },
+    // beatFoodNote(): Haven's food in nights, the Stores row's own number
+    // (pantryDaysEstimate) and words.
+    beatFoodNote() {
+      let d = null;
+      try { d = this.pantryDaysEstimate ? this.pantryDaysEstimate() : null; } catch (e) { warn('food note: ' + e.message); }
+      if (d == null || !Number.isFinite(d)) return '';
+      return 'Haven has food for ' + (d < 1 ? 'under a night' : Math.floor(d) === 1 ? '1 night' : Math.floor(d) + ' nights') + '.';
     },
     // challengeYield(): an open, unanswered beat gives the modal back (a
     // contest is about to take it) and waits on the queue.

@@ -23,6 +23,10 @@ const K = require('./lib'), T = K.reporter('system trial');
   T.ok('each trial says its cost on the button: about six hours, -250 kcal', ch.slice(0, 3).every(c => /about six hours · −250 kcal$/.test(c.sub)), ch.map(c => c.sub).join(' | '));
   T.ok('opened at first light, each trial says it takes the morning', (G.state.scholar.dayTicks || 0) < 32 && ch.slice(0, 3).every(c => /the morning, about six hours · −250 kcal$/.test(c.sub)), ch.map(c => c.sub).join(' | '));
   T.ok('turning it down says it costs nothing', /costs nothing$/.test(ch[3].sub), ch[3].sub);
+  { const n = G.pantryDaysEstimate(), want = n < 1 ? 'under a night' : Math.floor(n) === 1 ? '1 night' : Math.floor(n) + ' nights';
+    T.ok('the card says Haven\'s food in nights, as the Stores row does', ac.phases[0].text.endsWith('Pick one, or turn it down. Haven has food for ' + want + '.'), ac.phases[0].text); }
+  { const s0 = G.state.activeContest; G.state.activeContest = null; G.challengeBeat({ kind: 'event', id: 'no_food_note', title: 'X', text: 'Plain.', choices: [{ label: 'Fine', do: {} }] });
+    T.ok('control: a beat without foodNote says nothing about food', G.state.activeContest.phases[0].text === 'X\n\nPlain.', G.state.activeContest.phases[0].text); G.state.activeContest = s0; }
   { const s0 = G.state.scholar, t = s0.dayTicks; s0.dayTicks = 200; const late = G.challengeStake({ trial: 'stone' }); s0.dayTicks = t;
     T.ok('control: a card opened later in the day does not claim the morning', /^about six hours · −250 kcal$/.test(late), late); }
 

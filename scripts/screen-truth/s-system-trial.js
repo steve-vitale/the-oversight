@@ -19,6 +19,8 @@ SCENES['trial-turn-down'] = async (P, ok) => {
   const labels = await offer(P);
   const btns = await card(P);
   ok('the card shows the three trials, each with its cost (the morning, about six hours), and Turn it down', btns.length === 4 && labels.every((l, i) => btns[i].indexOf(l) === 0 && /the morning, about six hours · −250 kcal/.test(btns[i])) && /^Turn it down.*costs nothing/.test(btns[3]), btns);
+  const said = await P.page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
+  ok('the card says Haven\'s food in nights before the choice', /Pick one, or turn it down\. Haven has food for (under a night|1 night|\d+ nights)\./.test(said), said.slice(0, 300));
   ok('the whole card fits the phone screen', await P.page.evaluate(() => [...document.querySelectorAll('[data-pl-contest]')].every(b => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })));
   await P.shot('trial-card');
   const k0 = await P.page.evaluate(() => Scattering.Game.state.scholar.kcal);

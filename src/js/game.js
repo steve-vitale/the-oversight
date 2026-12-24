@@ -29759,6 +29759,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.challengeBeat({
           kind: 'event', id: 'trial_offer', title: '◈ THE SYSTEM\'S TRIAL', max: 0,
           text: 'The System has designed a trial just for you. Pick one, or turn it down.',
+          foodNote: true,
           choices: options.map(o => ({ label: o.label, sub: o.desc, do: { trial: o.id } }))
             .concat([{ label: 'Turn it down', sub: 'The System will take it personally.', do: { trialDecline: true } }]),
         }, { defer: true });
