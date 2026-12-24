@@ -20634,8 +20634,9 @@
         const days = e.day || 0;
         const dstr = `${days} ${days === 1 ? 'day' : 'days'}`;
         let tail = '';
-        if (e.outcome === 'village-lost') tail = ' — the last';
-        else if (e.outcome === 'lone-death') tail = ' — alone, the last';
+        const cause = e.cause ? ` (${esc(e.cause)})` : '';
+        if (e.outcome === 'village-lost') tail = cause + ' — the last';
+        else if (e.outcome === 'lone-death') tail = cause + ' — alone, the last';
         else if (e.outcome === 'sad-winners') tail = ' — survived, barely';
         else if (e.outcome === 'haven-endures') tail = ` — ${esc(e.epithet || e.frame || 'the ending')}`;
         else if (e.cause) tail = ` (${esc(e.cause)})`;

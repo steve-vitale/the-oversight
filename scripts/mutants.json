@@ -21207,11 +21207,115 @@
    "area": "conversation",
    "why": "Several who went the same way are one line with known names and a count, never strangers listed by description (the scatter pushed Sleep off the night screen, 2026-12-24). test-departures.js must see one line each.",
    "file": "src/js/betrayal.js",
-   "find": "const key = [r.how, r.cause || '', r.dest ? 1 : 0].join('|');",
+   "find": "const key = this.departureText(Object.assign({}, r, { name: '\\u0000' }));",
    "replace": "const key = String(r.vid) + '|' + r.how;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-departures.js"
+    }
+   ]
+  },
+  {
+   "id": "departures-group-ignores-destination",
+   "area": "conversation",
+   "why": "People are grouped only when their printed line is the same but for the name (lead review 2026-12-24); two who went different ways stay two lines. test-departures.js must see them merged.",
+   "file": "src/js/betrayal.js",
+   "find": "const key = this.departureText(Object.assign({}, r, { name: '\\u0000' }));",
+   "replace": "const key = r.how + '|' + (r.cause || '');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-departures.js"
+    }
+   ]
+  },
+  {
+   "id": "last-bearer-dies-twice",
+   "area": "saves",
+   "why": "A run that is over has no bearer left to die; a second playerDeath in the same tick wrote the last bearer again ('the expedition'). test-last-bearer-once.js must see two entries.",
+   "file": "src/js/ledger.js",
+   "find": "if (this.over) return;",
+   "replace": "if (false) return;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-last-bearer-once.js"
+    }
+   ]
+  },
+  {
+   "id": "legend-pushes-dead-bearer-again",
+   "area": "saves",
+   "why": "The legend completes the death entry this run just pushed for the same bearer instead of adding the person again. test-last-bearer-once.js must see two entries.",
+   "file": "src/js/ledger.js",
+   "find": "if (prev && !prev.outcome && prev.cause && prev.villagerId === this.villagerId",
+   "replace": "if (false && prev && !prev.outcome && prev.cause && prev.villagerId === this.villagerId",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-last-bearer-once.js"
+    }
+   ]
+  },
+  {
+   "id": "capstone-mercy-names-table-early",
+   "area": "table",
+   "why": "Before the Table is set the capstone mercy line does not name it (no spoilers). test-table-unnamed.js must see THE TABLE.",
+   "file": "src/js/table.js",
+   "find": "if (!this.tableKnown()) return '◈ From now on, the world holds its breath.",
+   "replace": "if (false) return '◈ From now on, the world holds its breath.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "charter-voice-names-table-early",
+   "area": "table",
+   "why": "The charter voice says 'the table wants a deed' only once the Table is set. test-table-unnamed.js must see it early.",
+   "file": "src/js/hierarchy.js",
+   "find": "(this.tableKnown && this.tableKnown() ? 'the table wants a deed' : 'Haven needs a deed')",
+   "replace": "'the table wants a deed'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "relay-at-table-early",
+   "area": "table",
+   "why": "The relay's 'ask me again at the table' waits for the Table to be set. test-table-unnamed.js must see it early.",
+   "file": "src/js/relay-dialogue.js",
+   "find": "t = t.split('{atTable}').join(known ? 'at the table' : 'when it counts')",
+   "replace": "t = t.split('{atTable}').join('at the table')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "leave-haven-names-table-early",
+   "area": "table",
+   "why": "Leaving Haven says it gives up the Table only once the Table is set. test-table-unnamed.js must see it early.",
+   "file": "src/js/nomad-drive.js",
+   "find": "say(tk ? `Walk away from Haven?",
+   "replace": "say(true ? `Walk away from Haven?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "achievements-table-listed-early",
+   "area": "table",
+   "why": "The Table's achievements are not listed, counted or hinted until a run has reached it ('0/8' would give it away). test-table-unnamed.js must see them early.",
+   "file": "src/js/metaProgression.js",
+   "find": "return ACH.filter(a => seen || !(a.cat === 'table' || a.id === 'es-clean-table'));",
+   "replace": "return ACH.filter(a => true || !(a.cat === 'table' || a.id === 'es-clean-table'));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
     }
    ]
   }

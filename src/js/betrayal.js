@@ -1360,7 +1360,8 @@
     for (const r of (v.departed || [])) {
       if (r.told || r.day > d) continue;
       r.told = surface || 'night';
-      const key = [r.how, r.cause || '', r.dest ? 1 : 0].join('|');
+      // Grouped only when the printed line is the same but for the name.
+      const key = this.departureText(Object.assign({}, r, { name: '\u0000' }));
       if (!byKey[key]) { byKey[key] = { r, names: [] }; groups.push(byKey[key]); }
       byKey[key].names.push(String(r.name || 'Someone'));
     }

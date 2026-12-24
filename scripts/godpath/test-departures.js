@@ -58,6 +58,11 @@ const K = require('./lib'), T = K.reporter('departures');
   for (const n of ['Mei', 'Raj', 'A person, maybe 40s, with a limp']) rec(n, 'exiled');
   const mixed = G.departuresTake(day + 2, 'dawn');
   T.ok('known names first, then the rest counted, the verb plural', mixed.length === 1 && mixed[0] === 'Mei, Raj and 1 other were sent away from Haven.', JSON.stringify(mixed));
+  // Two who fled, one to another village and one into the wild: the lines
+  // differ, so they stay two lines.
+  v2.departed = v2.departed.concat([{ vid: 'xA', name: 'Ana', how: 'fled', day: day + 2, cause: null, dest: true, told: null }, { vid: 'xB', name: 'Bo', how: 'fled', day: day + 2, cause: null, dest: false, told: null }]);
+  const apart = G.departuresTake(day + 2, 'night');
+  T.ok('two who went different ways are two lines', apart.length === 2 && apart.includes('Ana ran from Haven to another village.') && apart.includes('Bo ran from Haven.'), JSON.stringify(apart));
   for (const n of ['Mei', 'Raj']) rec(n, 'fled');
   const two = G.departuresTake(day + 2, 'night');
   T.ok('two known names are joined with "and"', two[0] === 'Mei and Raj ran from Haven.', JSON.stringify(two));

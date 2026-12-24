@@ -19,6 +19,7 @@
 //   - tableChooseSeatTaker(id)
 //   - tableOfferSeatTaker()
 //   - tableActive()
+//   - tableKnown()
 //   - tableEntryBlock()
 //   - chooseTableOption(id)
 //   - tableStartPath(pathId)
@@ -208,6 +209,8 @@
     _capstoneSeatLine() {
       try {
         const g = (typeof this.deedGateReady === 'function') ? this.deedGateReady() : null;
+        // Before the Table is set it does not exist for the player (tableKnown).
+        if (!this.tableKnown()) return 'The deed is done.';
         if (g && g.ok) return 'The seat is open.';
       } catch (e) {}
       return 'The deed is done — the seat still waits on the deeds.';
@@ -222,6 +225,7 @@
     // ("the world holds its breath") stays; the promise now names
     // exactly what is safe. VOICING ONLY.
     _capstoneMercyLine() {
+      if (!this.tableKnown()) return '◈ From now on, the world holds its breath. The wild can still take your food — but it cannot take your people.';
       return '◈ THE TABLE — between now and the seat, the world holds its breath. The wild can still take your food — but it cannot take your people.';
     },
     ladderDeliverCapstone(kind) { // wired-exempt: leg-3 Haven entry point (app.js panelHaven calls it; the delivery action lives there)
@@ -290,7 +294,8 @@
           pg.ladderCapstone = kind;
           pg.ladderCapstoneDay = day;
           pg.ladderCapstoneDetail = { veterans: seen.slice(), names: names.slice() };
-          this.say(`◈ THE TRIBUTE — ${names.join(' and ')} walk out of Haven in the table's service, two fighters the galaxy asked for by name. The village is smaller tonight. ${this._capstoneSeatLine()}`);
+          this.say(this.tableKnown() ? `◈ THE TRIBUTE — ${names.join(' and ')} walk out of Haven in the table's service, two fighters the galaxy asked for by name. The village is smaller tonight. ${this._capstoneSeatLine()}`
+            : `◈ THE TRIBUTE — ${names.join(' and ')} walk out of Haven, two fighters the galaxy asked for by name. The village is smaller tonight. ${this._capstoneSeatLine()}`);
           this.say(this._capstoneMercyLine());
           try { this.save(); } catch (e) {}
           return { ok: true, kind, veterans: seen.slice(), names: names.slice(), day };
@@ -304,7 +309,8 @@
           pg.ladderCapstone = kind;
           pg.ladderCapstoneDay = day;
           pg.ladderCapstoneDetail = link ? { link: (link.subordinate || link.b || link.a || null) } : {};
-          this.say(`◈ THE CHARTER — the seal is set. Haven trades as a nation now, and the table has the charter on its ring. ${this._capstoneSeatLine()}`);
+          this.say(this.tableKnown() ? `◈ THE CHARTER — the seal is set. Haven trades as a nation now, and the table has the charter on its ring. ${this._capstoneSeatLine()}`
+            : `◈ THE CHARTER — the seal is set. Haven trades as a nation now, and the galaxy has the charter on record. ${this._capstoneSeatLine()}`);
           this.say(this._capstoneMercyLine());
           try { this.save(); } catch (e) {}
           return { ok: true, kind, day, link: (pg.ladderCapstoneDetail && pg.ladderCapstoneDetail.link) || null };
@@ -318,7 +324,8 @@
           pg.ladderCapstone = kind;
           pg.ladderCapstoneDay = day;
           pg.ladderCapstoneDetail = { bundleDay };
-          this.say(`◈ THE EMBASSY — the table is set, the bundle is served, and the galaxy ate from it. ${this._capstoneSeatLine()}`);
+          this.say(this.tableKnown() ? `◈ THE EMBASSY — the table is set, the bundle is served, and the galaxy ate from it. ${this._capstoneSeatLine()}`
+            : `◈ THE EMBASSY — the bundle is served, and the galaxy ate from it. ${this._capstoneSeatLine()}`);
           this.say(this._capstoneMercyLine());
           try { this.save(); } catch (e) {}
           return { ok: true, kind, day, bundleDay };
@@ -1701,6 +1708,17 @@
     // existential risk). Ambient routers gate on this flag; the table's
     // own stakes never check it. Derived from run state (no new persisted
     // fields): active from tableScene until any resolve sets phase 'done'.
+    // tableKnown(): whether the Table exists for the player yet. NO SPOILERS
+    // (Steve 2026-10-14: "Not just greyed out before 90, nonexistent. Don't
+    // spoil the game for them."; the day floor lifted 2026-11-16): it exists
+    // once it is set (announced), sat, or in session. Lines that would name it
+    // earlier read this and say something else until then.
+    tableKnown() {
+      try {
+        const pg = this.progState ? this.progState() : null;
+        return !!(pg && (pg.tableAnnounced || pg.tableDone)) || !!(this.tableActive && this.tableActive());
+      } catch (e) { console.warn('[table] known', e); return false; }
+    },
     tableActive() {
       try {
         const pg = this.progState ? this.progState() : null;
