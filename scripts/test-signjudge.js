@@ -91,6 +91,7 @@ const noteFled = (G, mid, ids) => { if (typeof G.noteFledKind === 'function') G.
       if (r.outcome === 'vFlee' && r.fleeHopeless) { fleds++; marked = p2.slice(0, 3).filter(id => fledToday(G2, id, 'rerun')).length; }
       else G2._fledKind = {};
     }
+    ok(fleds > 0, 'the setup found a natural hopeless flight in 40 fights (' + fleds + '); without one the next claim is untested');
     ok(fleds > 0 && marked >= 1, 'a party that fled it hopeless is marked (' + marked + ' of 3, ' + fleds + ' hopeless flights)');
   }
   if (which === 'signseen') {
@@ -116,21 +117,28 @@ const noteFled = (G, mid, ids) => { if (typeof G.noteFledKind === 'function') G.
     v.winPlan[a] = Object.assign(v.winPlan[a] || {}, { w5seek: true, needWave: 5, stage: 'party' });
     const day = Game.state.scholar.day;
     const base = { mid: 'rerun', x: Math.min(8, hx + 2), y: hy, day, source: b, kind: 'met' };
-    // Four fought it, took 30 a round off its 1300, it took 40 a round off them.
-    const hard = { n: 4, rounds: 3, dealt: 360, mHpLeft: 940, taken: 120, hardest: 35, died: 1, fled: true, outcome: 'vFlee' };
+    // Every sign walk is a deed walk to be seen: the question is whether
+    // they can get away again, by what the witnesses saw.
+    // Four met it and three of them died: most who met it did not come home.
+    const hard = { n: 4, rounds: 3, dealt: 360, mHpLeft: 940, taken: 260, hardest: 35, died: 3, fled: true, outcome: 'vFlee' };
     v.meetSigns = [Object.assign({}, base, { seen: hard })];
     const aim2 = Game.winPlanMeetAim(a, hx, hy, [a, b]);
-    ok(!(aim2 && aim2.sign), 'two people do not walk to what four could not stand (' + JSON.stringify(aim2) + ')');
-    // The same witnesses, a beast barely scratching them: the party can win.
+    ok(!(aim2 && aim2.sign), 'nobody walks to be seen by what most who met it did not come home from (' + JSON.stringify(aim2) + ')');
+    // Four met it, could not win, fled it hopeless, and three came home: a
+    // walk to be seen still goes, though no party could win it.
+    const lost = Object.assign({}, hard, { taken: 120, died: 1 });
+    v.meetSigns = [Object.assign({}, base, { seen: lost })];
+    const aim3 = Game.winPlanMeetAim(a, hx, hy, [a, b]);
+    ok(aim3 && aim3.sign && aim3.sign.mid === 'rerun', 'a fight nobody could win but most came home from is still walked to be seen');
     const soft = Object.assign({}, hard, { taken: 12, hardest: 8, died: 0, fled: false, outcome: 'mFlee' });
     v.meetSigns = [Object.assign({}, base, { seen: soft })];
     const aim4 = Game.winPlanMeetAim(a, hx, hy, [a, b, c, d]);
-    ok(aim4 && aim4.sign && aim4.sign.mid === 'rerun', 'a party that can win on what was seen still goes');
+    ok(aim4 && aim4.sign && aim4.sign.mid === 'rerun', 'everyone came home: the party goes');
     const big = Object.assign({}, soft, { hardest: 40 });
     v.meetSigns = [Object.assign({}, base, { seen: big })];
     v.health[c] = 39;
     const aimBlow = Game.winPlanMeetAim(a, hx, hy, [a, b, c, d]);
-    ok(!(aimBlow && aimBlow.sign), 'a party member a blow like the hardest seen would drop keeps the party off it');
+    ok(!(aimBlow && aimBlow.sign), 'a party member a blow like the hardest seen would drop before they could leave keeps the party off it');
     v.health[c] = 100;
     // A sign with no fight seen: nothing known argues against it.
     v.meetSigns = [Object.assign({}, base, { kind: 'evaded' })];

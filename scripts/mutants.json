@@ -23495,9 +23495,9 @@
   {
    "id": "signjudge-off",
    "area": "brain",
-   "why": "A party walked to a sign because one was seen there, not because it could win.",
+   "why": "A party walked to a sign because one was seen there, not because it could get away again.",
    "file": "src/js/win-plan.js",
-   "find": "if (members && !meetSignWinnable(self, signs, sg, members)) { judged++; continue; }",
+   "find": "if (members && !meetSignEscapable(self, signs, sg, members)) { judged++; continue; }",
    "replace": "if (false) { judged++; continue; }",
    "checks": [
     {
@@ -23521,9 +23521,22 @@
   {
    "id": "signjudge-blow-ignored",
    "area": "brain",
-   "why": "A party walked to a beast whose hardest blow would drop one of them.",
+   "why": "A party walked to be seen by a beast whose hardest blow would drop one of them before they could leave.",
    "file": "src/js/win-plan.js",
    "find": "if ((seen.hardest | 0) > 0 && minHp <= (seen.hardest | 0)) return false;",
+   "replace": "if (false) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "signjudge-home-ignored",
+   "area": "brain",
+   "why": "A party walked to be seen by a beast most of whose witnesses did not come home.",
+   "file": "src/js/win-plan.js",
+   "find": "if (home <= died) return false;",
    "replace": "if (false) return false;",
    "checks": [
     {

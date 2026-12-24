@@ -2351,13 +2351,14 @@
     if (!!b.fled !== !!a.fled) return b.fled ? b : a;
     return b;
   }
-  // SIGNJUDGE (w13, lead 2026-12-24): a party walks to a sign only if it
-  // judges, from what the witnesses of that kind of beast saw, that it can
-  // win: their own blows (the witnesses' per fighter, times this party's
-  // number) against the beast's whole HP as seen, and what it did to the
-  // witnesses per round against this party's HP, at the read's winning
-  // margin (rounds to kill <= rounds to drop x 1.1); and nobody in the party
-  // is within the hardest blow seen. The freshest account of this kind
+  // SIGNJUDGE (w13, lead 2026-12-24): a party judges a sign by what the
+  // walk is for. Every walk aimed at a sign is a w5seek deed walk: the
+  // full seat wants Producers faced, and facing counts even if they run
+  // (winPlanFightGate). So the question is not whether they can win but
+  // whether they can get away again, by what the witnesses of that kind
+  // saw: most of the people who met it came home, and nobody in this
+  // party is within the hardest blow seen (one blow like it would drop
+  // them before they could leave). The freshest account of this kind
   // counts. With no fight seen of this kind, nothing argues against going
   // (agent decision): first contact is how it is learned. No roll.
   function meetSignSeenFor(signs, mid) {
@@ -2369,28 +2370,24 @@
     }
     return best ? best.seen : null;
   }
-  function meetSignWinnable(self, signs, sg, members) {
+  function meetSignEscapable(self, signs, sg, members) {
     var seen = sg.seen && sg.seen.rounds > 0 ? sg.seen : meetSignSeenFor(signs, sg.mid);
     if (!seen) return true;
     if (seen.outcome === 'vKill') return true;
     var hv = ((self.state && self.state.village) || {}).health || {};
-    var n = 0, hp = 0, minHp = Infinity;
+    var n = 0, minHp = Infinity;
     for (var i = 0; i < (members || []).length; i++) {
       var id = members[i];
       if (!id || !alive(self, id)) continue;
       var h = hv[id]; h = (h === undefined || h === null) ? 100 : Number(h);
       if (!Number.isFinite(h) || h <= 0) continue;
-      n++; hp += h; if (h < minHp) minHp = h;
+      n++; if (h < minHp) minHp = h;
     }
     if (!n) return false;
-    var perFighter = (seen.dealt / seen.rounds) / Math.max(1, seen.n | 0);
-    var dpr = perFighter * n;
-    var hpFull = (seen.mHpLeft | 0) + (seen.dealt | 0);
-    var rtk = dpr > 0 ? hpFull / dpr : Infinity;
-    var rate = (seen.taken | 0) / seen.rounds;
-    var rtd = rate > 0 ? hp / rate : Infinity;
+    var died = Math.max(0, seen.died | 0), home = Math.max(0, (seen.n | 0) - died);
+    if (home <= died) return false;
     if ((seen.hardest | 0) > 0 && minHp <= (seen.hardest | 0)) return false;
-    return rtk <= rtd * 1.1;
+    return true;
   }
   function meetAimSign(self, hx, hy, members) {
     try {
@@ -2407,7 +2404,7 @@
         if (!sg || sg.x == null || sg.y == null) continue;
         if (sg.x === hx && sg.y === hy) continue;
         if (day - sg.day <= MEET_SIGN_MAX_AGE) {
-          if (members && !meetSignWinnable(self, signs, sg, members)) { judged++; continue; }
+          if (members && !meetSignEscapable(self, signs, sg, members)) { judged++; continue; }
           if (judged) bump(self, 'meetSignJudgedPast');
           return { sign: sg };
         }
