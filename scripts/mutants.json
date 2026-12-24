@@ -24241,6 +24241,58 @@
      "cmd": "scripts/godpath/test-beat-pump.js"
     }
    ]
+  },
+  {
+   "id": "ambusher-stands-where-it-started",
+   "area": "combat",
+   "why": "w15 2026-12-24: every kind that strikes with no warning stood still like the turtle, so an anaconda never reached anyone",
+   "file": "src/js/game.js",
+   "find": "if (snapFoe !== reach && (m.mdef || {}).follows) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ambusher-comes-closer.js"
+    }
+   ]
+  },
+  {
+   "id": "big-ambusher-measured-from-its-corner",
+   "area": "combat",
+   "why": "w15 2026-12-24: an anaconda touching you with its side counted as three squares off",
+   "file": "src/js/game.js",
+   "find": "        const d = Math.min(...this.fighterTiles(o).map(([x, y]) => this.fighterDistTo(m, x, y)));",
+   "replace": "        const d = Math.max(Math.abs(o.mx - m.mx), Math.abs(o.my - m.my));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ambusher-comes-closer.js"
+    }
+   ]
+  },
+  {
+   "id": "unheard-striker-gives-itself-away",
+   "area": "combat",
+   "why": "w15 2026-12-24: the tiger's breath sounded when it turned to someone, before the pounce that is meant to come unheard",
+   "file": "src/js/game.js",
+   "find": "        if (!this.tbStrikesUnheard(m)) this.audioEvent(cfg.aggroAudio || 'deerAggro');",
+   "replace": "        this.audioEvent(cfg.aggroAudio || 'deerAggro');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ambusher-comes-closer.js"
+    }
+   ]
+  },
+  {
+   "id": "big-ambusher-walks-its-corner",
+   "why": "w15 2026-12-24: routed by its top-left corner, the anaconda could not come from two sides of four on real ground",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "const to = this.tbBodyStep(m, near.f, blocked, danger);",
+   "replace": "const to = { x: near.f.mx, y: near.f.my };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ambusher-comes-closer.js"
+    }
+   ]
   }
  ]
 }

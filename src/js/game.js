@@ -43924,6 +43924,71 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (Number.isInteger(f.battleSize) && f.battleSize>0 && f.battleSize<=12) return f.battleSize;
       return Math.max(1, Math.min(3, ((f.mdef && f.mdef.size) || f.size || 1)));
     },
+    // The nearest foe to any part of this body, however big it is.
+    tbNearestToBody(m) {
+      let best = null;
+      for (const o of ((this.tbfight || {}).fighters || [])) {
+        if (!o.alive || o.fled || o === m || !S.combat.isFoe(m, o)) continue;
+        const d = Math.min(...this.fighterTiles(o).map(([x, y]) => this.fighterDistTo(m, x, y)));
+        if (!best || d < best.d) best = { f: o, d };
+      }
+      return best;
+    },
+    tbAmbushCells(m, pattern, foe) {
+      const cells = new Map();
+      for (const [x, y] of this.fighterTiles(m))
+        for (const c of S.combat.patternCells(pattern, x, y, foe.mx, foe.my, this.tbGridMax())) cells.set(c.cx + ',' + c.cy, c);
+      return [...cells.values()];
+    },
+    // The first step of the shortest way to a place where some part of this body
+    // touches them, or failing that, to the nearest place it fits. Walking its
+    // top-left corner onto their square asks them to stand in the way of
+    // themselves: from two sides of four there is no such way.
+    tbBodyStep(m, foe, blocked, danger) {
+      const at = (x, y) => Math.min(...this.fighterTiles(foe).map(([a, b]) => this.fighterDistTo({ ...m, mx: x, my: y }, a, b)));
+      const seek = shut => {
+        const seen = new Set([m.mx + ',' + m.my]), queue = [{ x: m.mx, y: m.my, first: null }];
+        let best = { d: at(m.mx, m.my), first: null };
+        for (const q of queue) {
+          const d = at(q.x, q.y);
+          if (d < best.d) best = { d, first: q.first };
+          if (d <= 1) break;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const x = q.x + dx, y = q.y + dy, k = x + ',' + y;
+            if (seen.has(k) || shut(x, y)) continue;
+            seen.add(k); queue.push({ x, y, first: q.first || { x, y } });
+          }
+        }
+        return best;
+      };
+      let way = seek(blocked);
+      if (danger && danger.size) {
+        const clear = seek((x, y) => danger.has(x + ',' + y) || blocked(x, y));
+        if (clear.first && clear.d <= way.d) way = clear;
+      }
+      return way.first;
+    },
+    tbAmbushApproach(m, blocked, danger) {
+      const from = m.mx + ',' + m.my;
+      let near = this.tbNearestToBody(m);
+      for (let i = 0; near && near.d > 1 && i < (m.speed || 1); i++) {
+        const to = this.tbBodyStep(m, near.f, blocked, danger);
+        const s = to && this.tbStepToward(m, to.x, to.y, blocked, danger);
+        if (!s) break;
+        m.mx = s.x; m.my = s.y;
+        near = this.tbNearestToBody(m);
+      }
+      if (!near || from === m.mx + ',' + m.my) {
+        const f = this.tbfight;
+        if (near && f && !this.tbBodyStep(m, near.f, blocked, danger) && !(f._noWay || (f._noWay = {}))[m.key]) {
+          f._noWay[m.key] = true;
+          this.say(`${this.encSubject(m)} can't get any closer to ${near.f.kind === 'player' ? 'you' : near.f.name} from there. It waits.`);
+        }
+        return;
+      }
+      const who = near.f.kind === 'player' ? 'you' : near.f.name;
+      this.say(near.d <= 1 ? `${this.encSubject(m)} has come right up to ${who}.` : `${this.encSubject(m)} comes closer, in no hurry.`);
+    },
     tbPatternCells(f, pattern, tx, ty) {
       if (f.battleSize) {
         const size = this.fighterSize(f);
@@ -45409,8 +45474,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const t = this.tbFighter(q[0]);
         const who = t ? (t.kind === 'player' ? 'you' : t.name) : 'someone';
         if (!cfg.quiet) this.say(this.encThreatLines(m).snap.replace('{who}', who));
-        this.audioEvent(cfg.aggroAudio || 'deerAggro');
+        if (!this.tbStrikesUnheard(m)) this.audioEvent(cfg.aggroAudio || 'deerAggro');
       }
+    },
+    // What strikes with no warning keeps its voice until it has struck: turning
+    // to whoever stood next to it gave the tiger's breath away before the pounce.
+    tbStrikesUnheard(m) {
+      if (this.turtleIs(m)) return false;
+      const kinds = this.tbMoveKit(m).map(a => (a.pattern || {}).type);
+      return (kinds.includes('ambush') && !m.ambushVoiced) || (kinds.includes('rush') && !m.moveTurnsUsed);
     },
     // Queue narration helpers — thin delegates over encThreatLines (the
     // unified framework). Batch 4 called these directly; they resolve the
@@ -49918,13 +49990,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (pat.type === 'ambush') {
         // speedbump: doesn't move. If ANYONE's adjacent, SNAP — no warning.
         // (The FIFO head might be farther off; the snap doesn't care about the queue.)
-        let snapFoe = foe;
-        if (snapFoe.d > 1) {
-          const near = S.combat.nearestEnemy(f.fighters, m);
-          if (near && near.d <= 1) snapFoe = near;
-        }
+        // A big ambusher is its whole body: measured from its top-left corner, an
+        // anaconda touching you with its side counted as three squares off.
+        const reach = this.tbNearestToBody(m);
+        const snapFoe = reach && reach.d <= 1 ? reach : foe;
+        // Only what the data says cannot follow stays put (the turtle). The rest
+        // stood where the fight opened and did nothing until someone walked up to
+        // them. Coming closer is their whole turn and their whole warning: the
+        // blow waits for the next one, so you can still be gone.
+        if (snapFoe !== reach && (m.mdef || {}).follows) { this.tbAmbushApproach(m, blocked, danger); this.tbEndCheck(); return; }
         if (snapFoe.d <= 1) {
-          const cells = this.tbPatternCells(m, pat, snapFoe.f.mx, snapFoe.f.my);
+          const cells = this.tbAmbushCells(m, pat, snapFoe.f);
           if (this.turtleIs(m)) {
             if (useFifo) this.encSetPhase(m, this.encPhaseFor(m, 'resolve'));
             const named = m.name !== ((m.mdef || {}).unknown || 'something moving');
