@@ -70,7 +70,7 @@ Systems: 175. Reached from the play loop: 74. Classic screens only: 36. Engine o
 | godpath | `godpath.js` | play-loop | 4/32 | 1 |
 | godverbs | `godverbs.js` | engine | 0/22 | 0 |
 | graves | `graves.js` | play-loop | 3/9 | 2 |
-| haven-life | `havenLife.js` | play-loop | 10/13 | 0 |
+| haven-life | `havenLife.js` | play-loop | 11/14 | 0 |
 | havenGrowth | `havenGrowth.js` | play-loop | 2/19 | 1 |
 | havenWork | `havenWork.js` | play-loop | 2/21 | 0 |
 | held-places | `heldPlaces.js` | play-loop | 5/11 | 0 |
@@ -114,7 +114,7 @@ Systems: 175. Reached from the play loop: 74. Classic screens only: 36. Engine o
 | playloop-fight | `playloop-fight.js` | play-loop | 0/1 | 0 |
 | playloop-haven | `playloop-haven.js` | play-loop | 0/1 | 0 |
 | playloop-held | `playloop-held.js` | play-loop | 0/1 | 0 |
-| playloop-roads | `playloop-roads.js` | play-loop | 0/5 | 0 |
+| playloop-roads | `playloop-roads.js` | play-loop | 1/5 | 0 |
 | playloop-scatter | `playloop-scatter.js` | play-loop | 0/1 | 0 |
 | playloopField | `playloop-field.js` | play-loop | 2/2 | 0 |
 | pods | `pods.js` | classic | 0/26 | 5 |

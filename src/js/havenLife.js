@@ -10,6 +10,7 @@
 //   - havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter, bigger bins (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); the Table (its seat, standing once the Table is set, and backing someone for it); a located titan (the war council, Haven's commitment, arming the allies, the chaos road)
 //   - havenShelterRow() -> {id, label, sub, ok, why}|null the shelter row: only while someone needs a bed (sleeping rough, walking here, asking to join, or every bed taken), naming them and the 10 wood, refused with the woodpile it has
 //   - havenGatherDo(id, arg) -> {ok, why}
+//   - havenFireLines(opts) -> {villages:[{id, name, words, want, top, rank, quiet, say, asks, gathers, news, court}], asks, haven:{stores, fire, table, titan, show, relay}, news} the evening fire's lines: every ask, every row of the fire and every news line placed on exactly one village's line or on Haven's (pure read; w10 2026-12-23)
 //   - havenTalk(vid) -> {ok}: opens the conversation (startConvo)
 //   - havenTalkState(vid) -> {active, name, line, last, choices} (convoUI)
 //   - havenTalkReply(vid, choiceId) -> {ok, ended} (convoTurn)
@@ -25,6 +26,7 @@
 //   - table_never_gates_on_godhood: the seat is offered exactly when tablePreview says it is ready; nothing here reads godhood (code: havenGatherings table)
 //   - early_call_row: the exam calendar's early call (Steve 2026-12-18) is a standing row ('wave:call') shown only while waveEarlyCallOffer says it is open; choosing it runs callNextWaveEarly (code: havenGatherings, havenGatherDo 'wave')
 //   - standing_not_asked: the Table's seat and a located titan's verbs are standing rows at the fire, never an evening ask (Steve 2026-12-17: "It will get annoying if we ask them about the table every morning after it's available. Make it an option in haven once unlocked."); the classic keeps them in the Haven panel and the camp bar the same way (code: havenGatherings table, titan)
+//   - one_line_per_village: on the evening fire a village's asks, its rows and the news that names it are on that village's line; a row for two villages (setting one against another) is on both; nothing is dropped (code: havenFireLines)
 //   - ask_now_is_state: on "Ask for help" the task a person already does each day (a standing ask) is shown as "Doing it each day", a state and not a press; pressing it through the engine runs nothing and reports {ok:true, now:true} (w13 r4, the busy-work audit; Steve 2026-12-18: "Make sure there's no busy work.") (code: havenPersonActs ask, havenPersonDo; playloop-haven.js personCard sub)
 // consumes:
 //   - state.pendingFold/pendingBeg/pendingRaidDefense/pendingSuccession/pendingPetition/pendingAidQuest/activeAidQuest/relief/pendingAidOffer/pendingAidBeg/pendingSystemFavor/pendingCounter/pendingRaid/pendingAccord/pendingGlobal, village.shelterMustered, village.challenge
@@ -877,6 +879,129 @@
         }
       } catch (e) { console.warn('[havenLife] back', e && e.message); }
       return out;
+    },
+    // ---- the evening fire: one line per village (w10 2026-12-23) ----
+    // Where every ask and every row of the fire lives on the evening's
+    // lines: a village's own asks, its links' and its neighbourly rows and
+    // the news that names it go on that village's line; the rest is
+    // Haven's (stores, the fire, the Table, the titan, the show, the relay,
+    // and the asks at Haven's own door). Nothing is dropped: an ask or a row
+    // that names a village nobody listed opens a line for that village.
+    // Pure read; opts {asks, gathers, news:[text]} lets the screen pass what
+    // it already read.
+    havenFireLines(opts) {
+      const G = this, o = opts || {};
+      const warn = (w, e) => console.warn('[havenLife] fire ' + w, e && e.message);
+      let asks = o.asks, gathers = o.gathers;
+      try { if (!asks) asks = G.havenAsks(); } catch (e) { warn('asks', e); asks = []; }
+      try { if (!gathers) gathers = G.havenGatherings(); } catch (e) { warn('gatherings', e); gathers = []; }
+      const d = day(), wk = Math.floor(d / 7);
+      let links = [];
+      try { links = (G.villageLinks ? G.villageLinks('haven') : []) || []; } catch (e) { warn('links', e); }
+      const otherOf = l => (l.subordinate === 'haven' ? l.primary : (l.subordinate || (G._linkOther ? G._linkOther(l, 'haven') : null)));
+      const linkById = {};
+      for (const l of links) linkById[l.id] = l;
+      const ovs = (G.state.otherVillages || []).filter(v => v && v.id !== 'haven');
+      const knows = v => { try { return !G.knowsVillage || !!G.knowsVillage(v); } catch (e) { warn('knows', e); return false; } };
+      const lines = {}, order = [];
+      const lineFor = id => {
+        if (id == null) return null;
+        if (lines[id]) return lines[id];
+        const v = ovs.find(x => x.id === id);
+        if (!v) return null;
+        lines[id] = { id, name: v.name || String(id), visited: !!v.generated, famine: !!v.famine, gathers: [], asks: [], news: [], say: [], want: [] };
+        order.push(id);
+        return lines[id];
+      };
+      for (const v of ovs) if (!v.extinct && knows(v)) lineFor(v.id);
+      const LINK_KEYED = ['tribute', 'grain', 'arrears', 'forgive', 'repay', 'aidreq', 'renegotiate', 'bid', 'breakaway'];
+      const VILLAGE_KEYED = ['bow', 'askbow', 'covenant', 'trade', 'muster', 'understanding', 'famine'];
+      const HOME = { pool: 'stores', feast: 'stores', storage: 'stores', buyout: 'stores', respects: 'fire', markers: 'fire', shelter: 'fire', capstone: 'fire', table: 'table', back: 'table', wave: 'show', relay: 'relay' };
+      const haven = { stores: [], fire: [], table: [], titan: [], show: [], relay: [] };
+      for (const g of gathers || []) {
+        const [k, a] = String(g.id).split(':');
+        let vs = [];
+        if (LINK_KEYED.indexOf(k) >= 0 && linkById[a]) vs = [otherOf(linkById[a])];
+        else if (VILLAGE_KEYED.indexOf(k) >= 0) vs = [a];
+        else if (k === 'feud') vs = String(a).split('|');
+        const ls = vs.map(lineFor).filter(Boolean);
+        if (ls.length) { for (const l of ls) l.gathers.push(g); continue; }
+        const home = (g.group === 'titan' || /^titan/.test(k)) ? 'titan' : (HOME[k] || (g.group === 'table' ? 'table' : g.group === 'wave' ? 'show' : g.group === 'relay' ? 'relay' : g.group === 'links' ? 'stores' : 'fire'));
+        haven[home].push(g);
+      }
+      // An ask belongs to the village it is about: a rival's envoy, a
+      // link's demand or call, a counter-offer, a war party, raiders from a
+      // neighbour. The rest come to Haven's own door.
+      const askVillage = a => {
+        const parts = String(a.id).split(':');
+        try {
+          if (a.kind === 'tribute') return parts[1];
+          if (a.kind === 'link') { const l = linkById[parts[1]]; return l ? otherOf(l) : null; }
+          if (a.kind === 'threat' && parts[1] === 'v') return parts[2];
+          if (a.kind === 'counter') return (G.state.pendingCounter || {}).targetId || null;
+          if (a.kind === 'warparty') return (G.state.pendingRaid || {}).target || null;
+        } catch (e) { warn('ask village', e); }
+        return null;
+      };
+      const havenAsks = [];
+      for (const a of asks || []) { const l = lineFor(askVillage(a)); if (l) l.asks.push(a); else havenAsks.push(a); }
+      // News that names a village is that village's line (the first name it says).
+      const names = order.map(id => ({ id, re: new RegExp('\\b' + String(lines[id].name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b') }));
+      const havenNews = [];
+      for (const t of o.news || []) {
+        let best = null, at = Infinity;
+        for (const n of names) { const m = n.re.exec(String(t)); if (m && m.index < at) { at = m.index; best = n.id; } }
+        if (best) lines[best].news.push(String(t)); else havenNews.push(String(t));
+      }
+      // How each village stands, in words, and what it wants tonight.
+      let allies = [];
+      try { allies = ((G.mshipState ? G.mshipState() : null) || {}).allies || []; } catch (e) { warn('allies', e); }
+      const courts = ((G.state.rivals || {}).courts) || {};
+      const wait = ((((G.data || {}).migration || {}).rivals) || {}).answerDays || 3;
+      const tword = t => (G.trustWord ? G.trustWord(t) : (t >= 70 ? 'firm' : t >= 50 ? 'steady' : t >= 30 ? 'cooling' : 'fraying'));
+      const out = [];
+      for (const id of order) {
+        const l = lines[id], v = ovs.find(x => x.id === id);
+        const link = links.find(x => x.status === 'active' && otherOf(x) === id) || null;
+        let s;
+        if (link) s = link.kind === 'covenant' ? 'In league' : link.kind === 'trade' ? 'Charter' : link.subordinate === 'haven' ? 'Haven bows to them' : 'Bows to Haven';
+        else s = (v.opinion || 0) >= 20 ? 'Think well of Haven' : (v.opinion || 0) <= -20 ? 'Think poorly of Haven' : 'No ties';
+        const ally = allies.indexOf(id) >= 0;
+        if (ally) s = 'Ally · ' + s.charAt(0).toLowerCase() + s.slice(1);
+        if (link) s += ', ' + tword(link.trust);
+        if (!v.generated) s += ', never visited';
+        l.words = s;
+        l.allied = ally;
+        const c = courts[id];
+        if (c) {
+          const left = Math.max(0, wait - (d - (c.day || d)));
+          const by = (ovs.find(x => x.id === c.by) || {}).name || 'A rival';
+          l.court = { by, left };
+          l.want.push({ text: 'Courted', hot: true, rank: 100 });
+          l.say.push({ text: `${by} is courting them. They say Haven has done little for them lately. Gifts, aid or trade could keep them; they decide in ${left} ${left === 1 ? 'day' : 'days'}.`, hot: true });
+        }
+        for (const a of l.asks) l.want.push({ text: a.eyebrow, hot: a.kind === 'threat' || a.kind === 'warparty', rank: 90 });
+        if (v.famine) { l.want.push({ text: 'Starving', hot: true, rank: 70 }); l.say.push({ text: 'They are in famine.' }); }
+        if (link && link.subordinate === 'haven' && !(link.tributePaidWeek >= wk)) {
+          l.want.push({ text: 'Tribute due', rank: 60 });
+          l.say.push({ text: `Haven's tribute to them is due this week (${num(link.tributeKcalPerWeek || 0)} kcal).` });
+        }
+        if (link && link.subordinate !== 'haven' && !(link.tendedWeek >= wk) && (+link.trust || 0) < 30) {
+          l.want.push({ text: 'Wants grain', rank: 50 });
+          l.say.push({ text: 'Their trust in Haven is fraying and no grain went to them this week.' });
+        }
+        if (link && (link.arrears || 0) > 0) l.say.push({ text: `They owe Haven ${num(link.arrears)} kcal from old tribute.` });
+        if (link && (link.aidDebtKcal || 0) > 0) l.say.push({ text: `Haven owes them ${num(link.aidDebtKcal)} kcal of aid.` });
+        if (l.news.length) l.want.push({ text: 'News', rank: 20 });
+        if (!link && !ally) l.say.push({ text: v.generated ? 'You have sat at their fire.' : 'You know them by word only.' });
+        l.want.sort((a, b) => b.rank - a.rank);
+        l.top = l.want[0] || null;
+        l.rank = l.top ? l.top.rank : 0;
+        l.quiet = !l.want.length;
+        out.push(l);
+      }
+      out.sort((a, b) => b.rank - a.rank);
+      return { villages: out, asks: havenAsks, haven, news: havenNews };
     },
     havenGatherDo(id, arg) {
       const G = this, L = this.havenLifeLog();
