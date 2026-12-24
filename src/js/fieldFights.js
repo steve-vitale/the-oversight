@@ -1010,10 +1010,7 @@
       var ffPay = function (kcal) {
         if (!kcal) return;
         try {
-          if (typeof _G.npcNeeds === 'function') {
-            var n2 = _G.npcNeeds(vid);
-            if (n2) n2.hunger = Math.min(100, (n2.hunger || 0) + Math.round(kcal / 25));
-          }
+          _G.burnFood(vid, kcal);
         } catch (e) { console.warn('[fieldAbilities] pay', e); }
       };
       var ffModAdd = function (id, target) {

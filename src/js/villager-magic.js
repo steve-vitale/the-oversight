@@ -300,7 +300,7 @@
           n -= sun; this.magicDid(who, 'body.sun_kcal', { kcal: sun });
           this.skillFelt('magic_sun', `${nameOf(this, who)} sat out in the sun through the meal and never came in for the bowl. "I've eaten," they say.`);
         }
-        n += this.magicPrice(who);
+        n += this.magicPrice(who) + (this.burnOwed ? this.burnOwed(who) : 0); // what it takes to hold them, and what using them burned
         if (this.magicResting(who) && ((v.npcAbilities || {})[who] || []).some(id => rests(cards(this)[id]))) this.skillFelt('magic_rest', `${nameOf(this, who)} has gone quiet and ordinary since the bins ran down. "It eats too," they say. "It can wait until we have."`);
         // THE BANK (food.bank_mult, food.eat_target_mult, as the player's
         // bankMult): with the stores full they eat ahead; with the stores
@@ -333,7 +333,7 @@
       if (kcal > 0) {
         if (!this.giftCanUse(who, 'healing.amount')) return hp;
         if (isPlayer(this, who)) this.state.scholar.kcal -= kcal;
-        else { const n = this.npcNeeds(who); n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }
+        else this.burnFood(who, kcal);
       }
       this.magicDid(who, 'healing.amount', { hp: r - hp, kcal });
       return r;

@@ -953,7 +953,7 @@
         } catch (e) { warn('mantle languages', e); }
         if (person) { person.items = []; person.equipped = {}; person.stashed = []; } // the bearer's kit lives on scholar.* now — never counted twice
         // they are the bearer now: no villager records
-        for (const k of ['npcAbilities', 'npcGifts', 'npcXp', 'npcSkills', 'npcKnow', 'npcBuild', 'npcDeedDay', 'npcGodpath']) { if (v[k]) delete v[k][newId]; }
+        for (const k of ['npcAbilities', 'npcGifts', 'npcBurn', 'npcXp', 'npcSkills', 'npcKnow', 'npcBuild', 'npcDeedDay', 'npcGodpath']) { if (v[k]) delete v[k][newId]; }
         try { if (this.recomputeActiveSynergies) this.recomputeActiveSynergies(); } catch (e) { warn('mantle synergies', e); }
         try { this.tele('mantle_become', { from: oldId, to: newId, abilities: s.abilities.length, gear: Object.keys(s.equipped).length }); } catch (e) { warn('tele', e); }
         return true;

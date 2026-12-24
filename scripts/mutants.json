@@ -7213,7 +7213,7 @@
    "area": "prey",
    "why": "a rationing vote halves the body's need with the draw, so the rationed are as fed on half (Steve 2026-12-17: \"Idk what emergency hunt or long table are or where they came from. Sound like they aren't actually needed\"; coordinator 2026-12-17: no relief option makes food); test-relief-hunt.js must see the rationed hungrier",
    "file": "src/js/game.js",
-   "find": "      const bodyNeed = person._rationHalf ? need * 2 : need;",
+   "find": "      const bodyNeed = person._rationHalf ? (need - burned) * 2 + burned : need;",
    "replace": "      const bodyNeed = need;",
    "checks": [
     {
@@ -22019,7 +22019,7 @@
    "area": "food",
    "why": "the bigger plate draws nothing extra: no price",
    "file": "src/js/game.js",
-   "find": "      let dayWant = need * _plate - ownEat;",
+   "find": "      let dayWant = (need - burned) * _plate + burned - ownEat;",
    "replace": "      let dayWant = need - ownEat;",
    "checks": [
     {
@@ -24072,8 +24072,8 @@
    "area": "abilities",
    "why": "someone lays healing hands on another and it costs them nothing",
    "file": "src/js/villager-magic.js",
-   "find": "else { const n = this.npcNeeds(who); n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }",
-   "replace": "",
+   "find": "else this.burnFood(who, kcal);",
+   "replace": "else {}",
    "checks": [
     {
      "cmd": "scripts/test-structural-combat-wounds.js"
@@ -24248,6 +24248,90 @@
    "find": " && this.feedUse(v.villagerId, 'field_medicine')) {",
    "replace": ") {",
    "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-never-owed",
+   "why": "what a gift burned never reaches the stores: supper wipes it",
+   "file": "src/js/foodPower.js",
+   "find": "        B[vid] = Math.max(0, (B[vid] || 0) + kcal);\n",
+   "replace": "        B[vid] = 0;\n",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-eaten-forever",
+   "why": "a burn is eaten back every night",
+   "file": "src/js/foodPower.js",
+   "find": "if (left >= 1) B[vid] = left; else delete B[vid];",
+   "replace": ";",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-forgiven",
+   "why": "a burn thin stores cannot cover is forgotten",
+   "file": "src/js/foodPower.js",
+   "find": "if (left >= 1) B[vid] = left; else delete B[vid];",
+   "replace": "delete B[vid];",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-grows-body",
+   "why": "a full plate multiplies what a gift burned",
+   "file": "src/js/game.js",
+   "find": "let dayWant = (need - burned) * _plate + burned - ownEat;",
+   "replace": "let dayWant = need * _plate - ownEat;",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-verbs-free",
+   "why": "a villager's subclass verbs are owed to no meal",
+   "file": "src/js/godpath.js",
+   "find": "    try { Game.burnFood(vid, kcal); }",
+   "replace": "    try { const n = Game.npcNeeds(vid); n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-gifts-eat.js"
+    }
+   ],
+   "id": "gifts-eat-away-free",
+   "why": "a fight nobody watched is owed to no meal",
+   "file": "src/js/fieldFights.js",
+   "find": "          _G.burnFood(vid, kcal);",
+   "replace": "          ;",
+   "mustKill": "Steve: \"they were always meant to be powered by food\" (AGENTS.md)"
   }
  ]
 }

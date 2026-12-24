@@ -60,7 +60,7 @@ Systems: 181. Reached from the play loop: 82. Classic screens only: 32. Engine o
 | finale-campaign | `finale-campaign.js` | play-loop | 1/11 | 0 |
 | finishLog | `finishLog.js` | engine | 0/4 | 0 |
 | food | `food.js` | play-loop | 14/32 | 0 |
-| foodPower | `foodPower.js` | engine | 0/11 | 0 |
+| foodPower | `foodPower.js` | engine | 0/12 | 0 |
 | foodStore | `foodStore.js` | play-loop | 2/21 | 0 |
 | forage-engine | `engine/forage.js` | play-loop | 1/3 | 0 |
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
@@ -236,18 +236,18 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ABILITY LANES | 31704 | play-loop | 2 | 2 | 16 |
 | KNOWLEDGE EFFECTS | 31969 | engine | 0 | 0 | 10 |
 | ABILITY SYNERGIES | 32123 | play-loop | 3 | 4 | 60 |
-| THE FEAST BUNDLE | 34880 | play-loop | 4 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 37511 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 39402 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 39460 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 39801 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40407 | play-loop | 5 | 17 | 77 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44935 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 45440 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46360 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 46654 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 47949 | play-loop | 2 | 4 | 30 |
-| PHOENIX REWORK | 51702 | play-loop | 8 | 11 | 74 |
+| THE FEAST BUNDLE | 34882 | play-loop | 4 | 2 | 36 |
+| TURN-BASED GRID COMBAT | 37513 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 39404 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 39462 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 39803 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40409 | play-loop | 5 | 17 | 77 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44937 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 45442 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46362 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 46656 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 47951 | play-loop | 2 | 4 | 30 |
+| PHOENIX REWORK | 51704 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

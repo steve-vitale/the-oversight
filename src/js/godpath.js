@@ -1728,7 +1728,7 @@
     catch (e) { warn('vCanPay', e); return false; }
   }
   function vPay(vid, kcal) {
-    try { const n = Game.npcNeeds && Game.npcNeeds(vid); if (n) n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }
+    try { Game.burnFood(vid, kcal); }
     catch (e) { warn('vPay', e); }
   }
   // LONG TABLE, CAST BY VILLAGERS (parity, Steve 2026-10-14: "when in doubt

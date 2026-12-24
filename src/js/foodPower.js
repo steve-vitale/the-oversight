@@ -6,6 +6,7 @@
 //   - assemblyPriceMult(path, who)
 //   - foodPowerGate()
 //   - canFeedUse(who, id, act), feedUse(who, id, act) -> a use outside useAbility: the bearer's price from the asker's own body, or it does not happen
+//   - burnFood(vid, kcal), burnOwed(vid), burnEaten(vid, ate, need) -> what a villager's gifts burned, owed to and eaten at their next meal
 //   - overcharged()
 //   - abilityPowerMult()
 //   - overchargeMult()
@@ -174,6 +175,36 @@
     // a gift that does not go through useAbility asks here: the bearer's
     // price, the asker's own body. Too hungry to pay: it does not happen.
     // who: a villager id; 'p' or 'player', the bearer.
+    // burnFood(vid, kcal): WHAT A GIFT BURNED IS EATEN BACK (Steve: "they were
+    // always meant to be powered by food"; the lead, 2026-12-24). A villager's
+    // use used to raise their hunger and nothing else, and supper, sized by
+    // the body alone, wiped it: no food ever left the pantry. Now they are
+    // hungrier until they eat, and owe their next meal that much, kcal for
+    // kcal (game.js villagerMealDay, burnEaten). A negative kcal gives it back.
+    burnFood(vid, kcal) {
+      try {
+        const v = this.state.village, n = this.npcNeeds(vid);
+        if (!v || !n || !kcal) return;
+        n.hunger = Math.max(0, Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)));
+        const B = v.npcBurn = v.npcBurn || {};
+        B[vid] = Math.max(0, (B[vid] || 0) + kcal);
+        if (!B[vid]) delete B[vid];
+      } catch (e) { console.warn('[foodPower] burnFood', e); }
+    },
+    burnOwed(vid) { return Math.max(0, (((this.state.village || {}).npcBurn || {})[vid]) || 0); },
+    // The day's eating is done: the body eats first, so what is short is short
+    // of the burn, stays owed, and stays felt. What was covered eases the
+    // hunger the burn itself put on, once.
+    burnEaten(vid, ate, need) {
+      const owed = this.burnOwed(vid);
+      if (!owed) return 0;
+      const left = Math.max(0, Math.min(owed, need - ate)), eaten = owed - left;
+      const B = this.state.village.npcBurn, n = this.npcNeeds(vid);
+      if (left >= 1) B[vid] = left; else delete B[vid];
+      n.hunger = Math.max(Math.round(left / 25), (n.hunger || 0) - Math.round(eaten / 25));
+      if (eaten > 0) this.tele('gift_eaten', { who: vid, kcal: Math.round(eaten), left: Math.round(left) });
+      return eaten;
+    },
     useKcalFor(who, id, act) {
       const me = who === 'p' || who === 'player' || who === this.villagerId;
       // a treatment's own bill comes on top, as activateAbility charges it
@@ -195,7 +226,7 @@
         const me = who === 'p' || who === 'player' || who === this.villagerId;
         const kcal = this.useKcalFor(who, id, act);
         if (me) this.state.scholar.kcal -= kcal;
-        else { const n = this.npcNeeds(who); if (n) n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }
+        else this.burnFood(who, kcal);
         this.tele('gift_fed', { who: me ? 'player' : who, ability: id, act: act || null, kcal });
         return true;
       } catch (e) { console.warn('[foodPower] feedUse', e); return false; }
