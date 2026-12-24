@@ -460,6 +460,7 @@
     'hunt.trap_catch':         { more: 'trap catches', less: 'trap catches' },
     'luck.global':             { more: 'luck', less: 'luck' },
     'monster.detect_chance':   { more: 'early warning of monsters', less: 'early warning of monsters', noun: 'early warning of monsters', chance: true },
+    'animal.notice_mult':      { more: 'how fast animals notice you', less: 'how fast animals notice you' },
     'monster.hear_mult':       { custom: function (op, v) { return (op === 'multiply' && v > 1) ? 'monsters hear you ' + trimNum(v) + 'x as well' : (op === 'multiply' ? pct(1 - v) + ' less noticeable to monsters' : '+' + trimNum(v) + ' monster hearing'); } },
     'ruin.find_mult':          { more: 'ruin finds', less: 'ruin finds', noun: 'ruin finds', chance: true },
     'social.intimidate':       { noun: 'intimidation', chance: true },

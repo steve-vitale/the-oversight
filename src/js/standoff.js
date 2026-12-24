@@ -72,6 +72,7 @@
     try {
       q += Math.max(0, 1 - G.modTarget('travel.encounter_chance', 1));
       q += G.modTarget('stealth.move_silent', 0, {});
+      q += Math.max(0, 1 - G.modTarget('animal.notice_mult', 1)); // beast_calm: it lets you nearer
     } catch (e) { warn('quiet', e); }
     return Math.max(0, Math.min(0.9, q));
   }

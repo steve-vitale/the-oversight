@@ -11,6 +11,11 @@
 //   - liveKnackChoices()
 //   - knackHeldIds()
 //   - knackDue()
+//   - giftSense() -> what a first gift the bearer holds tells them at this place now, or '' (a pure read of what is really there)
+//   - giftTonight(place?) -> the gift's own line for its first two nights ({kind, text}) or null (a pure read)
+//   - seesDark() -> true when the dark hides nothing from the bearer (night_eyes): the scenes are drawn lit
+//   - greenWarns(pid) -> true when the green tells the bearer this unfamiliar plant is one to leave
+//   - gutRisk(p) -> the sickness dose raw or off food really puts on this stomach; gutHeld(it, p): says it when a strong stomach took it
 // rules:
 //   - knack_system_granted_early: true (code: spawn-knack.js — knacks are unlock.type latent_knack, never system_offer at grant; zero System chrome in copy or UI because the System hasn't formally arrived — but the fiction is GIVEN, not innate)
 //   - latent_knack_not_skill: true (code: spawn-knack.js — knacks are not teachable earthly skills; they are unexplained and fill a System slot)
@@ -177,9 +182,92 @@
       try { this.recomputeActiveSynergies(); } catch (e) {}
       s.knackChoices = null;
       s.knackChosen = true;
+      s.knackDay = s.day;
       s.knackWaitSaid = false;
       this.say(`💭 ${choice.name}. It wasn't there last week. Something gave it to you — something that's still on its way. Naming it makes it yours on purpose. (Your first ability — a gift from whatever's coming. It deepens with use.)`);
       return null;
+    },
+
+    // ---------- a first gift is felt at once ----------
+    // (2026-12-23, a fresh player picked Night Eyes and never saw it work.
+    // Steve: growth is felt, not named.) Every line is a read of what is
+    // really there, or says how the thing itself feels; no names, no numbers.
+    seesDark() { return !!(this.hasAbility && this.hasAbility('night_eyes')); },
+    greenWarns(pid) {
+      if (!this.hasAbility('green_whisper')) return false;
+      return ((this.data.plants || []).find(p => p.id === pid) || {}).edibility === 'avoid';
+    },
+    gutRisk(p) { return p * Math.max(0, this.modTarget('food.poison_chance', 1)); },
+    gutHeld(it, p) {
+      const s = this.state.scholar;
+      if (!(p > 0) || this.gutRisk(1) > 0.5 || s.gutHeldDay === s.day) return;
+      s.gutHeldDay = s.day;
+      this.say(`The ${it.name} should have folded you in half. It goes down warm and stays down.`);
+    },
+    // The nearest ground, within reach, that ok(tile, x, y) likes: {x, y, d, dir} or null.
+    _giftNear(reach, ok) {
+      const px = this.map.px, py = this.map.py, T = this.map.tiles;
+      let best = null;
+      for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+        const d = Math.max(Math.abs(dx), Math.abs(dy));
+        const t = d && T[py + dy] && T[py + dy][px + dx];
+        if (!t || (best && best.d <= d) || !ok(t, px + dx, py + dy)) continue;
+        const ns = dy < 0 ? 'north' : dy > 0 ? 'south' : '', ew = dx < 0 ? 'west' : dx > 0 ? 'east' : '';
+        const far = Math.abs(dx) >= 2 * Math.abs(dy) ? ew : Math.abs(dy) >= 2 * Math.abs(dx) ? ns : ns + ew;
+        best = { x: px + dx, y: py + dy, d, dir: far };
+      }
+      return best;
+    },
+    // One row on the place screen: every line stays under 60 letters.
+    giftSense() {
+      try {
+        if (!this.map || (this.isSafeTile && this.isSafeTile(this.map.px, this.map.py))) return '';
+        const has = id => this.hasAbility(id);
+        const dark = (this.dayPart || 0) >= 2;
+        const beasts = (this.worldMonsters ? this.worldMonsters() : []).filter(Boolean);
+        const beast = () => this._giftNear(1, (t, x, y) => beasts.some(m => m.tx === x && m.ty === y));
+        if (dark && has('night_eyes')) {
+          const b = beast();
+          if (b) return `Something moves to the ${b.dir}. You see it plainly.`;
+          return 'The dark hides nothing from you. Nothing moves nearby.';
+        }
+        if (has('bloodhound')) {
+          const b = beast();
+          if (b) return `Animal, rank and close, on the air from the ${b.dir}.`;
+          const w = this._giftNear(3, (t, x, y) => /^(creek|wetland|swamp|river|pond|lake)$/.test(t.type) && !(this.mapSeen && this.mapSeen(x, y)));
+          if (w) return `You can smell water, ${w.d > 1 ? 'a way off to the ' : 'close, to the '}${w.dir}.`;
+        }
+        if (has('beast_calm')) {
+          const a = (this.state.scholar || {}).animal;
+          if (a && (!a.pstate || a.pstate === 'graze') && !((a.aware || 0) >= 0.5)) return 'It looked up, saw you, and went back to what it was doing.';
+        }
+        if (has('green_whisper') && this.fieldChoices) {
+          const ps = (this.fieldChoices() || []).filter(c => /^patch:/.test(c.id));
+          if (ps.some(c => Object.keys((c.info || {}).avoid || {}).some(n => /leans away/.test(n)))) return 'The green leans toward you, all but some. You leave those.';
+          if (ps.length) return 'The green here leans toward you. None of it means harm.';
+        }
+      } catch (e) { console.warn('[spawn-knack] gift sense', e); }
+      return '';
+    },
+    giftTonight() {
+      try {
+        const s = this.state.scholar || {};
+        const g = (s.abilities || []).find(a => a && a.latent);
+        if (!g) return null;
+        const n = s.day - (s.knackDay || 1);
+        if (n < 0 || n > 1) return null;
+        const hurt = (s.health == null ? 100 : s.health) < (this.maxHealth ? this.maxHealth() : 100);
+        const L = {
+          night_eyes: ['The fire is down to coals, and you can still count the leaves on the far trees. Nobody else is even looking that way.', 'The firelight stops a few steps out for everyone else. For you it keeps going, all the way across the field.'],
+          bloodhound: ['With your eyes shut you know who is sitting where. Smoke, wool, river mud, onions.', 'You know who has been down to the water today before anyone says a word about it.'],
+          beast_calm: ['A bird comes down on the rail by your hand and stays there.', 'The night birds do not stop singing when you walk under them. They stop for everyone else.'],
+          green_whisper: ['The weeds by the step have turned to face your side of the door.', 'You put a hand in the grass on the way in, and it closed around your fingers.'],
+          the_touch: hurt ? ['You lie with a palm over the worst of it. The heat goes out of it while you count.', 'The scrape has shut under your hand. You check it twice.']
+            : ['Your palms are warm tonight, and there is nothing to put them to. They stay warm.', 'A blister you had this morning is gone where your thumb was resting on it.'],
+          iron_stomach: ['Nothing you have swallowed lately has come back to trouble you. You notice, because something always used to.', 'Your stomach used to have opinions about this kind of food. It has gone quiet.'],
+        }[g.id];
+        return L ? { kind: 'gift', text: L[n] } : null;
+      } catch (e) { console.warn('[spawn-knack] gift tonight', e); return null; }
     },
 
     // grantVillagerKnacks: villagers are all other players too — they get

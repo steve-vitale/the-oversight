@@ -2163,7 +2163,7 @@ ONE teaching mechanic for human skills, the same for everyone (Steve 2026-10-14:
 ### spawn-knack (`spawn-knack.js`)
 The spawn knack — the System's early touch. Granted before the System's formal arrival (sent ahead), unexplained at grant time but GIVEN — never innate, never "always had" (Steve 2026-10-14). Backstory-rooted via lifeseed memories.
 
-**Provides:** knackChoicesFor(char), chooseKnack(id), grantVillagerKnacks(), npcKnack(vid), knackGossipLine(tellerVid, targetVid), knackDef(id), liveKnackChoices(), knackHeldIds(), knackDue()
+**Provides:** knackChoicesFor(char), chooseKnack(id), grantVillagerKnacks(), npcKnack(vid), knackGossipLine(tellerVid, targetVid), knackDef(id), liveKnackChoices(), knackHeldIds(), knackDue(), giftSense() -> what a first gift the bearer holds tells them at this place now, or '' (a pure read of what is really there), giftTonight(place?) -> the gift's own line for its first two nights ({kind, text}) or null (a pure read), seesDark() -> true when the dark hides nothing from the bearer (night_eyes): the scenes are drawn lit, greenWarns(pid) -> true when the green tells the bearer this unfamiliar plant is one to leave, gutRisk(p) -> the sickness dose raw or off food really puts on this stomach; gutHeld(it, p): says it when a strong stomach took it
 
 **Rules:**
 - knack_system_granted_early: true (code: spawn-knack.js — knacks are unlock.type latent_knack, never system_offer at grant; zero System chrome in copy or UI because the System hasn't formally arrived — but the fiction is GIVEN, not innate)

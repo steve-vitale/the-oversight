@@ -214,12 +214,17 @@
   function sceneSVG(kind, part, x, y, opts) {
     opts = opts || {};
     const H = opts.h || 300;
-    const sky = SKY[part] || SKY[1];
+    let sky = SKY[part] || SKY[1];
     const night = part === 3;
-    const f = night ? 0.42 : part === 2 ? 0.78 : 1;
+    // Someone the dark hides nothing from (spawn-knack.js seesDark) sees the
+    // same night lit: moon-silver land, the creature plain.
+    let clear = false;
+    try { clear = part >= 2 && !!(G() && G().seesDark && G().seesDark()); } catch (e) { console.warn('[playloop] sight', e); }
+    const f = clear ? (night ? 0.86 : 1) : night ? 0.42 : part === 2 ? 0.78 : 1;
     // Night pulls the land toward moonlit blue instead of just darkening it.
     const mix = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); const ch = (sh) => Math.round(((A >> sh) & 255) * (1 - t) + ((B >> sh) & 255) * t); return '#' + ((1 << 24) + (ch(16) << 16) + (ch(8) << 8) + ch(0)).toString(16).slice(1); };
-    const land = (LAND[kind] || LAND.forest_floor).map((c, i) => night ? mix(darken(c, 0.7), '#16202E', 0.55 + i * 0.1) : darken(c, f));
+    const land = (LAND[kind] || LAND.forest_floor).map((c, i) => night ? (clear ? mix(darken(c, 0.95), '#8FA6BE', 0.3) : mix(darken(c, 0.7), '#16202E', 0.55 + i * 0.1)) : darken(c, f));
+    if (clear && night) sky = ['#2A3A55', '#7C93AD', '#EDE6D2'];
     const id = 'pl' + Math.floor(hash(x, y, part) * 1e6);
     const sunX = 70 + Math.round(hash(x, y, 9) * 250);
     let fg = '';
@@ -287,7 +292,7 @@
       <path d="${hills(x, y, Math.round(H * 0.73), 2, 14)}" fill="${land[2]}"/>
       ${fg}
       ${opts.fire ? `<circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="18" fill="#F5A524" opacity="0.2"/><circle cx="${opts.fire}" cy="${Math.round(H * 0.68)}" r="3.5" fill="#FFC861"/>` : ''}
-      ${creatureLayer(opts.creature, H, x, y, night ? 0.55 : part === 2 ? 0.82 : 1, opts.clear)}
+      ${creatureLayer(opts.creature, H, x, y, clear ? 1 : night ? 0.55 : part === 2 ? 0.82 : 1, opts.clear)}
       <rect y="${H - 70}" width="390" height="70" fill="url(#${id}f)"/>
     </svg>`;
   }
@@ -664,6 +669,9 @@
     // message, in the classic perception line's manner (docs/PERCEPTION.md).
     let taught = [];
     try { taught = g.placeTaught ? g.placeTaught(x, y).slice(0, 2) : []; } catch (e) { console.warn('[playloop] lessons', e); }
+    // What a first gift tells you here takes that line's room (giftSense).
+    const sense = !enc && !pending0 && g.giftSense ? g.giftSense() : '';
+    if (sense) taught = [{ text: sense }];
     let line = (ui.msg || showLines(recent.filter(l => l !== sight).slice(-3), 'place') || (info.text || '')).replace(/^Travel \d+ tiles? to [^.]*\.\s*(—\s*)?/, '');
     return `<div class="pl pl-place">
       <div class="pl-art">${sceneSVG(kindArt, g.dayPart || 0, x, y, { label: name, creature: creatureHere(sd ? sd.aware : null, enc) })}
@@ -1111,6 +1119,9 @@
       const cup = g.state.scholar.supperCup;
       if (cup && cup.day === st.day && cup.litres > 0) felt = [{ kind: 'meal', text: `You drink ${cup.litres}L from the cistern.` }].concat(felt);
     } catch (e) { console.warn('[playloop] supper cup', e); }
+    // A first gift's first two nights (spawn-knack.js giftTonight), in place of a quiet line.
+    const gift = g.giftTonight ? g.giftTonight() : null;
+    if (gift) felt = [gift].concat(felt.filter(f => f.kind !== 'quiet')).slice(0, 3);
     const learned = [];
     try {
       const places = g.state.places || {};

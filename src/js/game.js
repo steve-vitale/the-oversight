@@ -8925,7 +8925,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let nm = 'Someone';
       try { nm = this.displayName ? this.displayName(worst).split(' ')[0] : nm; } catch (e) {}
       if (place !== 'haven' || this.playerAtHaven())
-        this.say(`🩹 ${caregiverId === this.villagerId ? 'You make' : healer + ' makes'} rounds — ${nm} gets bound up properly. (${worstHp} → ${v.health[worst]} HP)`);
+        this.say(caregiverId === this.villagerId && this.hasAbility('the_touch') ? `🩹 You lay your hands on ${nm}, and the wound draws shut under them while you both watch. (${worstHp} → ${v.health[worst]} HP)`
+          : `🩹 ${caregiverId === this.villagerId ? 'You make' : healer + ' makes'} rounds — ${nm} gets bound up properly. (${worstHp} → ${v.health[worst]} HP)`);
       try {
         // HEALER ROAD (2026-11-05): the player-as-caregiver was nulled out
         // here (hid = null when the caregiver is the bearer) — a bearer who
@@ -15532,7 +15533,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let duty = null;
       try { duty = this.medicDutyHolder ? this.medicDutyHolder() : null; } catch (e) {}
       if (duty && people.includes(duty)) return duty;
-      return people.find(id => id !== this.villagerId && /nurse|medic|doctor|paramedic|midwife|veterinarian|pharmacist|herbalist|dentist/i.test(String(this.getPerson(id).formerOccupation || ''))) || null;
+      return people.find(id => id !== this.villagerId && /nurse|medic|doctor|paramedic|midwife|veterinarian|pharmacist|herbalist|dentist/i.test(String(this.getPerson(id).formerOccupation || '')))
+        // With nobody trained, the one whose hands close wounds (the_touch).
+        || people.find(id => id === this.villagerId ? this.hasAbility('the_touch') : !!(this.npcHasAbility && this.npcHasAbility(id, 'the_touch'))) || null;
     },
     campHealerName(place = 'here') {
       const id = this.campHealerId(place);
@@ -23442,7 +23445,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const dDb = this.diseaseDebuffs ? this.diseaseDebuffs('scholar') : null;
         const healMult = dDb ? dDb.healMult : 1;
         const energyMult = dDb ? dDb.energyMult : 1;
-        const healAmt = Math.floor((crisis ? Math.floor(prev.heal / 2) : prev.heal) * healMult);
+        let healAmt = Math.floor((crisis ? Math.floor(prev.heal / 2) : prev.heal) * healMult);
+        // Hands that close wounds close their own overnight (the_touch, healing.amount).
+        if (this.magicHeal) healAmt = this.magicHeal(this.villagerId, healAmt);
         crisisHeal = healAmt;
         s.health = Math.min(this.maxHealth(), Math.round(s.health || 0) + healAmt);
         s.energy = crisis ? Math.round(60 * energyMult) : Math.round(100 * energyMult);
@@ -30285,11 +30290,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // KNOWLEDGE-GATED like every other find: unknown nuts lump together
         // unnamed (sort at camp); known nuts arrive named.
         const giftChance = this.modTarget('forage.gift_chance', 0);
-        if (giftChance > 0 && Math.random() < giftChance) {
+        // The green's own gift (green_whisper): no squirrel in it, and no roll:
+        // the chances add up, sweep by sweep (tallyCause).
+        const fromGreen = giftChance > 0 && !this.hasAbility('squirrel_friend') && this.hasAbility('green_whisper');
+        if (giftChance > 0 && this.tallyCause('forageGift', 'player', giftChance)) {
           const nut = this.data.plants.find(pp => pp.id === 'hickory_nut');
           if (nut && !this.plantKnown(nut.id)) {
             this.addUnknownToLump(nut, 2, scholar.day);
-            this.say('A squirrel drops nuts at your feet and vanishes. A gift — unfamiliar ones, into the bag with the rest. (squirrel_friend)');
+            this.say(fromGreen ? 'The leaves here lean away from one spot. You part them: nuts, a double handful, nobody else would have found them. Unfamiliar ones, into the bag with the rest.' : 'A squirrel drops nuts at your feet and vanishes. A gift — unfamiliar ones, into the bag with the rest.');
           } else {
             // IN-SHELL HONESTY (forager break-it 2026-10-10): the old push
             // arrived shelled and edible (kcalEach 100, no foodKind) —
@@ -30300,11 +30308,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               plantId: 'hickory_nut', foodKind: 'nut', foodState: 'in_shell', edible: false,
               units: 2, unit: 'handful', kcalEach: 0, hiddenKcal: nut.caloriesPerUnit,
               spoilDay: scholar.day + (nut.spoilageDays || 60),
-              name: 'Squirrel gift (hickory nuts, in shell)',
-              prep: 'A squirrel left these. Crack and pick the nutmeats. (Shell action)',
+              name: fromGreen ? 'Hidden hickory nuts (in shell)' : 'Squirrel gift (hickory nuts, in shell)',
+              prep: `${fromGreen ? 'The green showed you these.' : 'A squirrel left these.'} Crack and pick the nutmeats. (Shell action)`,
               kg: 0.2,
             });
-            this.say('A squirrel drops nuts at your feet and vanishes. A gift — hickory nuts, still in the shell. Crack them open. (squirrel_friend)');
+            this.say(fromGreen ? 'The leaves here lean away from one spot. You part them: hickory nuts, a double handful, still in the shell. Crack them open.' : 'A squirrel drops nuts at your feet and vanishes. A gift — hickory nuts, still in the shell. Crack them open.');
           }
         }
         // eagle_eye/third_eye: the sharp-eyed find the odd one.
@@ -30779,7 +30787,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         // FOOD REALITY: state-based disease risk. Raw meat, must-cook plants.
         // Shown honestly before eating ("Risky: raw") — the gamble is informed.
-        if (it.diseaseRisk && !shellgut && this.exposeBody('scholar', 'gut', it.diseaseRisk.p)) {
+        const gutP = it.diseaseRisk ? this.gutRisk(it.diseaseRisk.p) : 0;
+        if (it.diseaseRisk && !shellgut && !this.exposeBody('scholar', 'gut', gutP)) this.gutHeld(it, gutP);
+        else if (it.diseaseRisk && !shellgut) {
           scholar.health = Math.max(0, (scholar.health || 100) - it.diseaseRisk.dmg);
           // DISEASE (statusEffects engine, Steve 2026-10-07): data-driven, ticks per dayPart.
           this.contractDisease('disease', { source: 'the ' + it.name });

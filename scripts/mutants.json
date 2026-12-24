@@ -19652,6 +19652,97 @@
    ]
   },
   {
+   "id": "gift-night-stays-black",
+   "area": "abilities",
+   "why": "the night is drawn as black for someone the dark hides nothing from",
+   "file": "src/js/playloop.js",
+   "find": "clear = part >= 2 && !!(G() && G().seesDark && G().seesDark());",
+   "replace": "clear = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-night-says-nothing",
+   "area": "abilities",
+   "why": "Night Eyes tells its holder nothing after dark",
+   "file": "src/js/spawn-knack.js",
+   "find": "if (dark && has('night_eyes')) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-beasts-notice-as-ever",
+   "area": "abilities",
+   "why": "animals notice a beast-calm bearer as fast as anyone",
+   "file": "src/js/encounters.js",
+   "find": "rate *= this.modTarget('animal.notice_mult', 1);",
+   "replace": "rate *= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-green-never-warns",
+   "area": "abilities",
+   "why": "the green never tells which plant is wrong",
+   "file": "src/js/spawn-knack.js",
+   "find": "if (!this.hasAbility('green_whisper')) return false;",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-touch-treats-nobody",
+   "area": "abilities",
+   "why": "with nobody trained, the one whose hands close wounds is not the healer",
+   "file": "src/js/game.js",
+   "find": "people.find(id => id === this.villagerId ? this.hasAbility('the_touch') :",
+   "replace": "people.find(id => id === this.villagerId ? false :",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-gut-like-anyone",
+   "area": "abilities",
+   "why": "an iron stomach takes raw food's whole dose",
+   "file": "src/js/spawn-knack.js",
+   "find": "return p * Math.max(0, this.modTarget('food.poison_chance', 1));",
+   "replace": "return p;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-first-nights-silent",
+   "area": "abilities",
+   "why": "the first two nights say nothing of the gift",
+   "file": "src/js/spawn-knack.js",
+   "find": "return L ? { kind: 'gift', text: L[n] } : null;",
+   "replace": "return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
    "id": "magic-counts-knowledge-twice",
    "area": "abilities",
    "why": "what the bearer knows of wounds is added again as if it were magic",

@@ -2008,13 +2008,13 @@
       const power = villagerPowerMult(game, vid);
       // monster.detect_chance: adds are the holder's own eyes (bird_whisperer
       // +0.2, third_eye +0.3); a multiply under 1 is the world not noticing
-      // them (beast_calm x0.75).
+      // them (beast_calm's animal.notice_mult x0.75).
       let detAdd = 0, detMul = 1;
       for (const id of (vAbs || [])) {
         const d = defOf(id);
         if (!d || d.lane !== 'magic') continue;
         for (const m of (d.modifiers || [])) {
-          if (!m || m.target !== 'monster.detect_chance' || m.condition) continue;
+          if (!m || (m.target !== 'monster.detect_chance' && m.target !== 'animal.notice_mult') || m.condition) continue;
           if (m.op === 'add') detAdd += m.value || 0;
           else if (m.op === 'multiply' && m.value < 1) detMul *= m.value;
         }

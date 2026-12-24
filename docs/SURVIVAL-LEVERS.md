@@ -20,6 +20,8 @@ by group are in evidence/2026-12-23/abilities.
 | The road | magicWork, foodStore.js carcass share, havenWork.js waterCarryL | not read | cheaper miles leave more day for the work; a lighter load carries more home |
 | The hearth's wood | havenWork.js havenHearthBurn | not read | the best fire-tender at home saves wood (each point of heat is a quarter more burn) |
 | Pairings in fights | godpath.js villagerStrikeMult, absorbVillagerHit, fieldStrike, fieldIncoming | not read | the card's fight numbers, under the card's conditions |
+| First gifts that did nothing (Night Eyes, Green Whisper, Beast-calm) | party/standoff/food quiet, game.js forage gift, encounters.js animalTurn | a multiply on a base of 0: no effect in the player's hands (Beast-calm also lowered their own early warning) | quiet +0.1 a level; a hidden find's tally +0.2 a sweep; animals notice at x0.75 a level |
+| The Touch, Iron Gut | game.js campHealerId, sleep; eatOne, food.js eatStashOne | rest and first aid only; spoiled food only | the healer when nobody is trained, and the holder's own night's healing x1.3; raw food's sickness dose x0.25 |
 
 Haven's own food target still counts 2,000 kcal a head, not the magic's price.
 
