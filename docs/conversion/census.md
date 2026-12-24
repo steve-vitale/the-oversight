@@ -9,7 +9,7 @@ Systems: 179. Reached from the play loop: 78. Classic screens only: 35. Engine o
 | System | File | Reach | Functions the play loop calls | Functions only the classic screens call |
 |---|---|---|---|---|
 | abilityActions | `abilityActions.js` | play-loop | 1/5 | 1 |
-| alienPlayers | `alienPlayers.js` | play-loop | 5/91 | 0 |
+| alienPlayers | `alienPlayers.js` | play-loop | 5/92 | 0 |
 | audio-registry | `audio-registry.js` | classic | 0/6 | 1 |
 | betrayal | `betrayal.js` | classic | 0/52 | 4 |
 | bond-initiation | `bond-initiation.js` | engine | 0/23 | 0 |

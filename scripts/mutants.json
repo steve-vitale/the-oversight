@@ -20460,6 +20460,19 @@
      "cmd": "scripts/godpath/test-network-road.js"
     }
    ]
+  },
+  {
+   "id": "village-win-changes-nothing",
+   "area": "combat",
+   "why": "A village that drives a stranger off is rid of them. The call that said so named a function that never existed, so the stranger was killing again the next day; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.apDeactivate(pid, 'driven off by villagers');",
+   "replace": "/* mutant: nothing changes */",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
   }
  ]
 }

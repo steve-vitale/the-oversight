@@ -58,6 +58,7 @@
 //   - apPlaygroundTick()
 //   - apMaybeActivate()
 //   - apMaybeDeactivate()
+//   - apDeactivate(pid, why) -> true: an active stranger leaves now (the village drove them off)
 //   - apPlaygroundAction()
 //   - apPlaygroundKill()
 //   - apPlaygroundBurn()
@@ -2366,6 +2367,18 @@
       }
     },
 
+    // apDeactivate(pid, why) -> true when they were here and are gone now.
+    // apVillagerRetaliate has called this since 2026-10-13 and it never
+    // existed: a village that drove a stranger off had them killing again
+    // the next day (found 2026-12-23).
+    apDeactivate: function (pid, why) {
+      var active = this.apActive();
+      if (!active[pid]) return false;
+      delete active[pid];
+      try { this.tele && this.tele('alien_left', { pid: pid, why: why || '' }); } catch (e) { console.warn('[alien] left', e); }
+      return true;
+    },
+
     // THE PLAYGROUND TICK: each active alien does something every day.
     // Called from apDailyTick.
     apPlaygroundTick: function () {
@@ -3087,14 +3100,12 @@
           if (rec.outcome === 'victory') {
             this.say('🎉 They drove ' + aname + ' off! The village cheers — they fought back and won.');
             // Alien retreats, doesn't die (backup bodies per canon)
-            try {
-              if (this.apDeactivate) this.apDeactivate(pid, 'driven off by villagers');
-            } catch (e3) {}
+            this.apDeactivate(pid, 'driven off by villagers');
           } else {
             this.say('💔 ' + aname + ' fought them off. The village mourns — bravery wasn\'t enough this time.');
           }
         }
-      } catch (e) {}
+      } catch (e) { console.warn('[alien] retaliate', e); }
     },
 
     // ============ ALIEN ARMOR TRANSITION (Steve 2026-10-07) ============
