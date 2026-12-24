@@ -20733,6 +20733,123 @@
      "cmd": "scripts/godpath/test-beam-death.js"
     }
    ]
+  },
+  {
+   "id": "plot-never-tires-of-you",
+   "area": "social",
+   "why": "Plots against the bearer never lose their nerve; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "try { down = this.lureRefused(p); }",
+   "replace": "try { down = false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-outlives-its-reason",
+   "area": "social",
+   "why": "A mended quarrel changes nothing for a plot already made; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "if (this.plotCooled(p)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-nobody-tells",
+   "area": "social",
+   "why": "The weakest of them never speaks; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "if (this.plotConscience(p)) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-telling-is-free",
+   "area": "social",
+   "why": "Telling on the others costs nothing; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "this.recordGrievance(vid, p.weakest, 'told_on_us', 20);",
+   "replace": "void vid;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-again-for-nothing",
+   "area": "social",
+   "why": "The careful, and those with no quarrel, start again with nothing new; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "if (!sd.noQuarrel && this.lureTemper(a) !== 'careful') return true;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "plot-refusals-are-cause",
+   "area": "social",
+   "why": "Their own refused lures count as a new cause; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "g.by === a && g.against === b && g.kind !== 'lure_refused').length",
+   "replace": "g.by === a && g.against === b).length",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "invite-sign-for-all",
+   "area": "social",
+   "why": "Everyone sees the sign, noticing or not; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "else if (load && see >= 35)",
+   "replace": "else if (load)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "invite-sign-only-when-plotted",
+   "area": "social",
+   "why": "A sign with an invitation is proof of a plot; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "const load = inv.defId === 'traps' || inv.defId === 'carry' || !!p;",
+   "replace": "const load = !!p;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "told-moot-behind-the-favour",
+   "area": "social",
+   "why": "Someone tells you of a plot and the replies answer a favour instead; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/conversation.js",
+   "find": "(toldCase && ch.id === 'betrayal:moot:' + toldCase.id)?0:",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
   }
  ]
 }

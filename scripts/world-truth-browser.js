@@ -260,6 +260,42 @@ const SCENES = {
     H.check('each is drawn as described', ['shaved', 'buzz', 'braid', 'streaked'].every(k => html.includes('data-hair="' + k + '"')));
     await H.shot('portraits');
   },
+  // A plot against you: the sign with the invitation, then the weakest of
+  // them wants a word, and what you can do with it.
+  async told(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.day = 12; s.activeQuest = null; G.dayPart = 3; s.dayTicks = 0; s.knackChosen = true; G.state.systemArrived = true;
+      s.abilities = [{ id: 'observer', level: 1 }];
+      const [lead, a1, a2] = G.npcIds();
+      for (const id of G.npcIds()) v.trust[id] = 15;
+      G.recordGrievance(lead, G.villagerId, 'theft', 70);
+      const p = G.armPlot(lead, [a1, a2], G.villagerId, G.motiveBetween(lead, G.villagerId));
+      p.weakest = a2; for (const k of Object.keys(G.betrayalState().invites)) G.betrayalState().invites[k].pending = null;
+      p.inviter = a1; G.inviteHistory(a1).pending = { defId: 'look', day: 12, plotId: p.id };
+      G.state.__scene = { a1, a2, id: p.id }; // prepared scene only
+    });
+    await H.sheets();
+    await H.prepare('sat down with the one who asks (an opener that is no question)', () => { const G0 = Scattering.Game, op0 = G0.convoOpening; G0.convoOpening = () => ({ line: '"Evening."' }); Scattering.PlayLoopHaven.ui.vid = G0.state.__scene.a1; G0.havenTalk(G0.state.__scene.a1); G0.convoOpening = op0; Scattering.PlayLoopHaven.ui.open = 'talk'; Scattering.ui.rerender(); });
+    let card = await H.text('.pl-talk') || '';
+    H.check('no sign before they have asked', /another pair of eyes/.test(card) || !/carrying more/.test(await H.text('.pl') || ''), card);
+    for (let i = 0; i < 4 && !/another pair of eyes/.test(card); i++) { await H.tap('[data-plh-reply]'); card = await H.text('.pl-talk') || ''; }
+    H.check('the sign comes with the invitation', /another pair of eyes[\s\S]*carrying more than usual/.test(card), card.slice(0, 500));
+    await H.shot('told-sign'); await H.fits('told sign');
+    await H.prepare('the talk ended, and a day passed', () => { const G = Scattering.Game; G.endConvo(Scattering.Game.state.__scene.a1, 'left'); G.state.village.trust[Scattering.Game.state.__scene.a2] = 60; G.state.scholar.day += 2; G.npcPlotTick(); Scattering.PlayLoopHaven.ui.open = null; Scattering.ui.rerender(); });
+    H.check('someone wants a word', /A word from/.test(await H.text('.pl') || ''), (await H.text('.pl') || '').slice(0, 400));
+    await H.shot('told-word'); await H.fits('told word');
+    await H.tap('[data-pl-line="people"]'); await H.shot('told-list');
+    await H.tap(`[data-plh-person="${await H.page.evaluate(() => Scattering.Game.state.__scene.a2)}"]`); await H.tap('[data-plh-do="talk"]');
+    const t = await H.text('.pl-talk') || '';
+    H.check('they say it', /means to hurt you/.test(t), t);
+    await H.shot('told-heard'); await H.fits('told heard');
+    H.check('and it is over, with a case to bring', await H.page.evaluate(() => { const G = Scattering.Game, b = G.betrayalState(); return b.plots.find(p => p.id === Scattering.Game.state.__scene.id).dissolved === 'told' && b.cases.some(c => c.charge === 'plot'); }));
+    let found = false;
+    for (let i = 0; i < 6 && !found; i++) { found = await H.has('[data-plh-reply^="betrayal:moot"]'); if (!found && await H.has('[data-plh="reply-page"]')) await H.tap('[data-plh="reply-page"]'); }
+    H.check('a moot is among your replies', found, await H.text('.pl-talk'));
+    await H.shot('told-moot'); await H.fits('told moot');
+  },
   // Item 12: somebody wonders, on the first-light screen.
   async talk(H) {
     await H.newRun(() => {

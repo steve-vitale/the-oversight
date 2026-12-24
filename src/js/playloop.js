@@ -953,6 +953,7 @@
     let people = 0, roads = {}, word = null;
     try { people = (g.havenPeople() || []).length; } catch (e) { console.warn('[playloop] people count', e); }
     try { for (const r of (g.villagerRoadsTonight ? g.villagerRoadsTonight() : [])) { if (!roads[r.vid]) roads[r.vid] = r.text; if (!word) word = r; } } catch (e) { console.warn('[playloop] roads', e); }
+    try { const pw = g.plotWord ? g.plotWord() : null; if (pw) { roads[pw.vid] = pw.text; word = pw; } } catch (e) { console.warn('[playloop] word', e); }
     out.push({ id: 'people', name: "Haven's people", words: `${people} at the fire`, want: word ? `A word from ${String(word.name).split(' ')[0]}` : people ? 'Sit and talk' : '', pinned: !!(H && H.peopleOpen() && H.ui.open !== 'list'),
       panel: () => (H ? H.peoplePanel(roads, fl.haven.fire) : '<div class="pl-choices"><button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button></div>') });
     // Tonight's asks at Haven's own door: a line each, or one shared line when the screen needs the room.

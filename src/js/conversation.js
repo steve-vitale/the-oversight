@@ -943,7 +943,13 @@
       return chunks.length ? chunks : [t];
     },
 
+    // sayLine: an invitation spoken carries what can be seen with it.
     sayLine(vid, line, opts) {
+      const said = this.sayLineOnly(vid, line, opts);
+      if (said && opts && opts.inviteBeat && this.inviteSignSeen) this.inviteSignSeen(vid);
+      return said;
+    },
+    sayLineOnly(vid, line, opts) {
 
       const c = this.convoGet(vid);
       const t = String(line == null ? '' : line);
@@ -3936,6 +3942,7 @@
         // and fires next conversation (the 48-entry ledger slides).
         if (!this.convoWouldBlock(vid, tline)) {
           treq.delivered = true;
+          if (treq.plotTold && this.plotHeard) this.plotHeard(vid, treq);
           return { line: tline, thread: 'request' };
         }
       }
@@ -5661,7 +5668,12 @@
       // actions page after them (rank 6); nothing stripped.
       const secretThread = c.thread === 'secret' && !c.secretAnswered &&
         !c.windingDown && !c.choosingSubject;
+      // They have just told on the others (betrayal.js plotHeard): putting it to
+      // the village answers what was said, ahead of any other want of theirs.
+      const toldCase = c.thread === 'request' && this.betrayalState ?
+        (this.betrayalState().cases || []).find(k => k.informer === vid && k.status === 'open' && !k.trial) : null;
       const rank=ch=>(ch.id==='dlg:favor_cancel'&&favorEndUrgent)?-1:
+        (toldCase && ch.id === 'betrayal:moot:' + toldCase.id)?0:
         ((stage0Want || secretThread) && /^(betrayal:|confront:)/.test(ch.id))?6:
         (stage0Want && ch.id.startsWith('dlg:'))?1:
         (secretThread && ch.id.startsWith('secret:'))?1:
@@ -10120,6 +10132,7 @@
           c.transcript.push({ who: 'you', text: gesture });
           this.say(gesture);
           inv.spoken = true;
+          if (this.inviteSignSeen) gesture += this.inviteSignSeen(vid, ' ');
         }
       } catch (e) {}
       // The returned opening line carries BOTH — the first thing the player

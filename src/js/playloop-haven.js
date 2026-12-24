@@ -134,12 +134,14 @@
     if (!t || !t.active) { ui.open = 'person'; ui.page = 0; return personCard(); }
     const them = t.last.filter(l => l.who === 'them').slice(-1)[0];
     const you = t.last.filter(l => l.who === 'you').slice(-1)[0];
+    // what you see while they say it (betrayal.js inviteSign), if it came after
+    const seen = t.last.slice(-1)[0];
     const per = 3, pages = Math.max(1, Math.ceil(t.choices.length / per));
     if (ui.page >= pages) ui.page = 0;
     const shown = t.choices.slice(ui.page * per, ui.page * per + per);
     const next = pages > 1 ? `<button type="button" class="pl-text left" data-plh="reply-page">More replies (${ui.page + 1}/${pages})</button>` : '';
     return `<div class="pl-card pl-decision pl-talk"><div class="pl-eyebrow">Talking with ${esc(t.name)}</div>
-      <div class="pl-body">${you ? `<p class="pl-you">${esc(you.text)}</p>` : ''}<p>${esc((them && them.text) || t.line || '…')}</p></div>
+      <div class="pl-body">${you ? `<p class="pl-you">${esc(you.text)}</p>` : ''}<p>${esc((them && them.text) || t.line || '…')}</p>${seen && seen.who === 'narr' ? `<p>${esc(seen.text)}</p>` : ''}</div>
       <div class="pl-choices">${shown.map(c => btn(`data-plh-reply="${esc(c.id)}"`, c.label, '')).join('')}</div>
       ${foot(next, '<button type="button" class="pl-text" data-plh="talk-end">End it</button>')}</div>`;
   }

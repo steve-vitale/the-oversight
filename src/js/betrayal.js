@@ -9,7 +9,12 @@
 //   - adoptedKnowFarRecord(ov, people) -> {lived, experts, task, plants, field[], practice[], places[]}|null (an adopted neighbour's people know what a home villager knows after the days their far record lived: field XP, focus practice, plants, turf)
 //   - phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09)
 //   - grievanceBetween(a, b)
-//   - motiveBetween(a, b)
+//   - motiveBetween(a, b, skip) -> {score, reasons}; skip leaves one kind of grievance out
+//   - plotStandDown(p, how) / plotCooled(p) / plotNewCause(a, b, sd) / plotMotiveNow(p) / quarrelCount(a, b): when a plot is let go, and what it takes to start again (one rule for you and for villagers)
+//   - plotConscience(p) / plotTell(p) / plotToldOn(p) / plotHeard(vid, treq) / plotWord() -> {vid, name, text}|null: the weakest of them tells, what it costs them, and the case you can bring
+//   - bearerBeloved() -> the village stands with you, so nobody plots
+//   - inviteSignSeen(vid, lead) -> puts that sign in the talk after the asking
+//   - inviteSign(vid) -> one plain thing an observant person sees with an invitation, or ''
 //   - recordGrievance(g)
 //   - inviteHistory()
 //   - pendingInvite()
@@ -219,12 +224,14 @@
       return true;
     },
     // grievance: 0..100. Why A might want B hurt. Symmetric-capable.
-    grievanceBetween(a, b) {
+    // skip: a kind of grievance to leave out (a plotter's own refused lures
+    // deepen the grudge, but are no new cause to try again).
+    grievanceBetween(a, b, skip) {
       let g = 0;
       const v = this.state.village;
       // recorded grievances
       for (const gr of ((v.betrayal || {}).grievances || [])) {
-        if (gr.by === a && gr.against === b) g += gr.severity || 15;
+        if (gr.by === a && gr.against === b && !(skip && gr.kind === skip)) g += gr.severity || 15;
       }
       // conflicts with tension (resolved ones contribute nothing — tension is
       // zeroed on resolve, and a dead-party conflict must not feed grievances)
@@ -254,10 +261,10 @@
       try { if (this.bondAdd) this.bondAdd(by, against, -Math.min(12, (severity || 15) / 2), 'grievance'); } catch (e) {}
     },
     // motive for A to move against B: grievance + ambition + fear + envy
-    motiveBetween(a, b) {
-      let score = this.grievanceBetween(a, b) * 0.8;
+    motiveBetween(a, b, skip) {
+      let score = this.grievanceBetween(a, b, skip) * 0.8;
       const reasons = [];
-      if (this.grievanceBetween(a, b) >= 20) reasons.push('grievance');
+      if (this.grievanceBetween(a, b, skip) >= 20) reasons.push('grievance');
       try {
         const vp = this.vpOf(a) || {};
         const goal = vp.goal || this.npcGoal(a);
@@ -592,7 +599,8 @@
       // stale pendings expire
       for (const vid of Object.keys(bs.invites)) {
         const h = bs.invites[vid];
-        if (h.pending && this.state.scholar.day - h.pending.day > 2) h.pending = null;
+        // a plot's invitation stands as long as the plot does
+        if (h.pending && !h.pending.plotId && this.state.scholar.day - h.pending.day > 2) h.pending = null;
       }
     },
     // DAY-1 NUDGE: on the first day, someone comes to YOU. "Can we talk?"
@@ -658,6 +666,9 @@
     },
     declineInvite(vid) {
       const hist = this.inviteHistory(vid);
+      const pid = hist.pending && hist.pending.plotId;
+      const lured = pid && (this.betrayalState().plots || []).find(p => p.id === pid && p.active);
+      if (lured) lured.declined = true;
       hist.pending = null;
       hist.count++;
       // BREAK-IT (social r10 2026-10-10): (t[vid] || 10) resurrected a real-0
@@ -862,7 +873,7 @@
     for (const a of roster) {
       for (const b of candidates) {
         if (a === b) continue;
-        const m = this.motiveBetween(a, b);
+        const m = this.motiveBetween(a, b, 'lure_refused');
         // KILL XP (Steve 2026-12-18): the harvest pulls the ringleader, by
         // who they are and what the village would do (tracks.js harvestPull).
         // Only the one who strikes takes it, so it moves the ringleader alone.
@@ -871,7 +882,7 @@
         // STOOD DOWN: after a plot against this person lost its nerve, only
         // a stronger motive than the one that failed moves them again.
         const sd = (bs.stoodDown || {})[a + '>' + b];
-        if (sd && m.score <= sd.score) continue;
+        if (sd && (m.score <= sd.score || !this.plotNewCause(a, b, sd))) continue;
         const threshold = this.isPlayer(b) ? 45 : 35;
         if (m.score >= threshold && (!best || m.score > best.m.score)) best = { a, b, m };
       }
@@ -887,10 +898,8 @@
     // NPC-targeted plots skip the beloved gate.
     try {
       if (this.isPlayer(best.b)) {
-        const avg = roster.reduce((s, id) => s + (((this.state.village.trust || {})[id]) || 10), 0) / roster.length;
-        const heat = this.justiceHeat();
         // Beloved and calm: they do not plot against you (no 10% leak).
-        if (avg > 55 && heat < 20) return;
+        if (this.bearerBeloved()) return;
       }
     } catch (e) { console.warn('[betrayal] beloved gate', e); }
     // BROODING (dice census #8, 2026-12-17; was a 40% coin a day): a
@@ -914,6 +923,123 @@
     if (acc.length < 2) return;
     bs.brooding = null; // the grievance became a plan; the next one broods afresh
     this.armPlot(best.a, acc, best.b, best.m);
+  },
+  // Once a plot has come to nothing, the careful, and anyone who had no
+  // quarrel to begin with, wait until something has happened between them.
+  // Their own failed tries are not that.
+  plotNewCause(a, b, sd) {
+    if (!sd.noQuarrel && this.lureTemper(a) !== 'careful') return true;
+    return this.quarrelCount(a, b) > (sd.quarrels || 0);
+  },
+  quarrelCount(a, b) {
+    return (this.betrayalState().grievances || []).filter(g => g.by === a && g.against === b && g.kind !== 'lure_refused').length;
+  },
+  // The motive as it stands today, harvest and all.
+  plotMotiveNow(p) {
+    const m = this.motiveBetween(p.leader, p.target, 'lure_refused');
+    const h = this.harvestPull ? this.harvestPull(p.leader, p.target) : null;
+    return { score: Math.min(100, m.score + ((h && h.score > 0) ? h.score : 0)), reasons: m.reasons };
+  },
+  // They let it go, for whatever reason, and it is remembered: the same two
+  // are not back at it on the motive that has just failed. how: 'nerve' |
+  // 'cooled' | 'told' | 'failed'.
+  plotStandDown(p, how) {
+    const bs = this.betrayalState();
+    p.active = false; p.resolved = true;
+    if (how !== 'failed') { p.expired = true; p.dissolved = how; }
+    try {
+      const h = this.inviteHistory(p.inviter);
+      if (h && h.pending && h.pending.plotId === p.id) h.pending = null;
+    } catch (e) { console.warn('[plot] invite pending', e); }
+    const rq = (this.state.village || {}).talkRequests || {};
+    if (how !== 'told' && rq[p.weakest] && rq[p.weakest].plotTold === p.id) delete rq[p.weakest];
+    let score = p.motiveScore || 0, reasons = p.motive || [];
+    try { const now = this.plotMotiveNow(p); score = Math.max(score, now.score); reasons = now.reasons; } catch (e) { console.warn('[plot] stand-down motive', e); }
+    (bs.stoodDown = bs.stoodDown || {})[p.leader + '>' + p.target] = { day: (this.state.scholar || {}).day || 0, score, refusals: p.refusals || 0, how, noQuarrel: !reasons.includes('grievance'), quarrels: this.quarrelCount(p.leader, p.target) };
+  },
+  // Has the reason gone? The quarrel mended, the harvest not worth it, or the
+  // whole village now stands with the bearer.
+  plotCooled(p) {
+    if (this.plotMotiveNow(p).score < (this.isPlayer(p.target) ? 45 : 35)) return true;
+    return this.isPlayer(p.target) && this.bearerBeloved();
+  },
+  bearerBeloved() {
+    const roster = this.npcIds();
+    if (!roster.length) return false;
+    const avg = roster.reduce((s, id) => s + (((this.state.village.trust || {})[id]) || 10), 0) / roster.length;
+    return avg > 55 && this.justiceHeat() < 20;
+  },
+  // The weakest of them will not go through with it: they are fond of the one
+  // it is meant for, or they never had much against them and it sits badly.
+  // It takes them a day or two to say so.
+  plotConscience(p) {
+    const w = p.weakest;
+    if (!w || p.told || w === p.leader || !this.npcIds().includes(w)) return false;
+    if (((this.state.scholar || {}).day || 0) - (p.day || 0) < 2) return false;
+    if (this.isPlayer(p.target) && this.npcEnglishLevel && this.npcEnglishLevel(w) < 1) return false;
+    const fond = this.isPlayer(p.target) ? ((((this.state.village.trust || {})[w]) || 10) >= 50) : this.pairAffinity(w, p.target) >= 25;
+    if (fond) return true;
+    const own = this.motiveBetween(w, p.target, 'lure_refused').score;
+    return own < 20 && (this.lureTemper(w) === 'careful' || (this.getDoubts(w, true) || []).length > 0);
+  },
+  // Telling: another villager is warned there and then and stays home. You
+  // have to hear it from them: they want a word (talk request).
+  plotTell(p) {
+    p.told = true;
+    if (!this.isPlayer(p.target)) {
+      try { this.recordGrievance(p.target, p.leader, 'plotted_against', 20); } catch (e) { console.warn('[plot] told', e); }
+      this.plotToldOn(p);
+      this.plotStandDown(p, 'told');
+      return;
+    }
+    const leader = this.whoTag(p.leader), out = p.inviter === p.weakest ? 'I was the one meant to walk you out there.' : `Don't go walking with ${this.whoTag(p.inviter)}, not now.`;
+    const v = this.state.village; v.talkRequests = v.talkRequests || {};
+    v.talkRequests[p.weakest] = { line: `"Not so loud." __NAME__ waits until nobody is near. "${this.capFirst(leader)} means to hurt you, and I said I'd help. ${out} I can't do it."`, day: this.state.scholar.day, plotTold: p.id };
+  },
+  // It costs them their place with the others.
+  plotToldOn(p) {
+    for (const vid of [p.leader, ...(p.accomplices || [])]) {
+      if (!vid || vid === p.weakest) continue;
+      try { this.recordGrievance(vid, p.weakest, 'told_on_us', 20); } catch (e) { console.warn('[plot] told on', e); }
+    }
+  },
+  // You heard them out: it is over, and you can put it to the fire.
+  plotHeard(vid, treq) {
+    const p = (this.betrayalState().plots || []).find(x => x.id === (treq || {}).plotTold);
+    if (!p || p.sprung || p.resolved) return null;
+    this.plotStandDown(p, 'told');
+    this.plotToldOn(p);
+    const c = this.openCase(p, 'plot');
+    c.informer = vid;
+    this.moveBelief(c, -25, `${this.disp(vid)} was one of them, and says so`);
+    return c;
+  },
+  // Who wants a word with you about it, for the evening's list of people.
+  plotWord() {
+    const rq = (this.state.village || {}).talkRequests || {};
+    for (const vid of Object.keys(rq)) if (rq[vid] && rq[vid].plotTold && !rq[vid].delivered && this.npcIds().includes(vid)) return { vid, name: this.displayName(vid), text: 'A word with you, when nobody is near.' };
+    return null;
+  },
+  // What goes with an invitation, for someone who notices people. Plain sight,
+  // and no verdict: an honest walk to a trap line has them loaded down too.
+  inviteSign(vid) {
+    const inv = this.pendingInvite(vid);
+    if (!inv || inv.signed) return '';
+    const p = inv.plotId && (this.betrayalState().plots || []).find(x => x.id === inv.plotId);
+    const see = this.socialPerception(), who = this.capFirst(this.whoTag(vid));
+    const load = inv.defId === 'traps' || inv.defId === 'carry' || !!p;
+    let sign = '';
+    if (p && see >= 65) sign = 'Someone went out that way earlier, and not alone.';
+    else if (load && see >= 35) sign = `${who} is carrying more than usual.`;
+    if (sign) inv.signed = true;
+    return sign;
+  },
+  // Put it in the talk, right after they ask.
+  inviteSignSeen(vid, lead) {
+    const sign = this.inviteSign(vid);
+    if (!sign) return '';
+    try { this.convoGet(vid).transcript.push({ who: 'narr', text: sign }); } catch (e) { console.warn('[plot] sign', e); }
+    return (lead || '') + sign;
   },
   recruitAccomplices(leader, target) {
     const v = this.state.village;
@@ -1300,6 +1426,8 @@
     if (outcome === 'hurt') {
       try { this.recordGrievance(plot.target, plot.leader, 'ambushed', 60); } catch (e) {}
     }
+    // They tried, and that person is still here: it counts as a failed try.
+    if (outcome !== 'killed') this.plotStandDown(plot, 'failed');
     // seed the aftermath as a case the player can discover
     const c = this.openCase(plot, outcome === 'killed' ? 'murder' : 'ambush');
     // (cover story is seeded inside openCase — first-mover advantage)
@@ -1504,6 +1632,7 @@
     // (Leaving resolved=false / state='confront' was stale state after a
     // transition — any future "open plots" query would misfire on it.)
     plot.outcome = outcome; plot.resolved = true; plot.state = 'aftermath';
+    this.plotStandDown(plot, 'failed');
     const s = this.state.scholar;
     // end any ambush conversation
     try {
@@ -1605,10 +1734,12 @@
       }
     } catch (e) { console.warn('[moot] act guard', e); }
     const id = 'case_' + (++bs.seq);
-    const accused = [plot.leader, ...plot.accomplices];
+    // Only talked of, not done: the one who told you is not in the dock.
+    const planned = charge === 'plot';
+    const accused = [plot.leader, ...plot.accomplices].filter(a => !(planned && a === plot.weakest));
     const c = {
       id, plotId: plot.id, charge, day: this.state.scholar.day,
-      accused, target: plot.target, weakest: plot.weakest,
+      accused, target: plot.target, weakest: planned ? null : plot.weakest,
       belief: {}, evidence: [], bribes: [], exposedBribes: [],
       inconsistencies: [], status: 'open', flipped: null,
       playerRole: this.isPlayer(plot.target) ? 'target' : (this.isPlayer(accused[0]) || accused.some(a => this.isPlayer(a)) ? 'accused' : 'bystander'),
@@ -1680,6 +1811,12 @@
     c.coverSeeded = true;
     const plot = (this.betrayalState().plots || []).find(p => p.id === c.plotId) || {};
     const tname = this.disp(c.target);
+    if (c.charge === 'plot') {
+      // nothing happened out there, so there is no ground to read
+      c.coverStory = 'It was talk. People say things at a fire.';
+      c.inconsistencies = [];
+      return;
+    }
     const stories = [
       { text: `${tname} came at us out there. We defended ourselves.`, dims: { trustworthy: -10, brave: 4 } },
       { text: `It was already happening when we got there — something in the trees. We ran.`, dims: { trustworthy: -6 } },
@@ -4932,23 +5069,24 @@
     const day = this.state.scholar.day;
     for (const p of (bs.plots || [])) {
       if (!p.active || p.sprung || p.resolved) continue;
-      const age = day - (p.day || 0);
-      // the player's own plots keep the old window (their answer comes
-      // through acceptInvite); a villager target's refusals move the
-      // plotters instead (lureRefused)
-      if (age > 4 && this.isPlayer(p.target)) {
-        // stale: the moment passed, the conspirators lost their nerve. Slot frees.
-        p.active = false; p.resolved = true; p.expired = true;
-        try {
-          const h = this.inviteHistory(p.inviter);
-          if (h && h.pending && h.pending.plotId === p.id) h.pending = null;
-        } catch (e) {}
+      // the one they meant to lure, or the one leading it, is gone: it ends
+      if ((this.isMember && ((!this.isPlayer(p.target) && !this.isMember(p.target)) || !this.isMember(p.leader)))) {
+        try { const hg = this.inviteHistory(p.inviter); if (hg.pending && hg.pending.plotId === p.id) hg.pending = null; } catch (e) { console.warn('[plot] gone', e); }
+        p.active = false; p.resolved = true; p.expired = true; p.dissolved = 'gone';
         continue;
       }
-      if (this.isPlayer(p.target)) continue; // player plots spring via acceptInvite
-      // the one they meant to lure, or the one leading it, is gone: it ends
-      if ((this.isMember && (!this.isMember(p.target) || !this.isMember(p.leader)))) {
-        p.active = false; p.resolved = true; p.expired = true; p.dissolved = 'gone';
+      if (this.plotCooled(p)) { this.plotStandDown(p, 'cooled'); continue; }
+      if (this.plotConscience(p)) { this.plotTell(p); if (p.resolved) continue; }
+      if (this.isPlayer(p.target)) {
+        // You answer for yourself (acceptInvite springs it). Every day you
+        // stay home is a refused lure like anyone's. While they still have
+        // the nerve the invitation stands, and is made again if you said no.
+        if (day <= (p.day || 0)) continue;
+        let down = false;
+        try { down = this.lureRefused(p); } catch (e) { console.warn('[plot] lure refused', e); }
+        p.declined = false;
+        const h = this.inviteHistory(p.inviter);
+        if (!down && !h.pending) h.pending = { defId: this.inviteDefFor(p.inviter, h), day, plotId: p.id };
         continue;
       }
       // TACKLE-INVITE (2026-10-27): the target DECIDES, by character —
@@ -4973,29 +5111,19 @@
   },
   // lureRefused(p): the target would not come out today. By cause, no roll.
   lureRefused(p) {
-    const bs = this.betrayalState();
     const kind = this.lureTemper(p.leader);
     if (p.nerve == null) p.nerve = LURE_NERVE[kind] || LURE_NERVE.steady;
     p.refusals = (p.refusals || 0) + 1;
     p.nerve -= 1;
-    // the hot-headed take it personally: the grudge deepens
-    if (kind === 'hot') { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE); } catch (e) { console.warn('[plot] grudge', e); } }
+    // the hot-headed take it personally: the grudge deepens (yours only when
+    // you said no to their face)
+    const you = this.isPlayer(p.target);
+    if (kind === 'hot' && (!you || p.declined)) { try { this.recordGrievance(p.leader, p.target, 'lure_refused', LURE_GRUDGE); } catch (e) { console.warn('[plot] grudge', e); } }
     // pressed again, the target trusts the one asking less
-    if (p.inviter && p.inviter !== p.target && this.bondAdd) { try { this.bondAdd(p.target, p.inviter, -LURE_WARY, 'kept asking me out'); } catch (e) { console.warn('[plot] wary', e); } }
+    if (!you && p.inviter && p.inviter !== p.target && this.bondAdd) { try { this.bondAdd(p.target, p.inviter, -LURE_WARY, 'kept asking me out'); } catch (e) { console.warn('[plot] wary', e); } }
     if (p.nerve > 0) return false;
     // nerve gone: they stand down, and the motive that failed is remembered
-    p.active = false; p.resolved = true; p.expired = true; p.dissolved = 'nerve';
-    try {
-      const h = this.inviteHistory(p.inviter);
-      if (h && h.pending && h.pending.plotId === p.id) h.pending = null;
-    } catch (e) { console.warn('[plot] invite pending', e); }
-    let score = p.motiveScore || 0;
-    try {
-      const m = this.motiveBetween(p.leader, p.target);
-      const hp = this.harvestPull ? this.harvestPull(p.leader, p.target) : null;
-      score = Math.max(score, Math.min(100, m.score + ((hp && hp.score > 0) ? hp.score : 0)));
-    } catch (e) { console.warn('[plot] stand-down motive', e); }
-    (bs.stoodDown = bs.stoodDown || {})[p.leader + '>' + p.target] = { day: (this.state.scholar || {}).day || 0, score, refusals: p.refusals };
+    this.plotStandDown(p, 'nerve');
     return true;
   },
   betrayalDaily() {
@@ -5010,7 +5138,8 @@
     try { this.scamDaily(); } catch (e) {} // delayed scam discovery: sharp villagers remark
     try { this.visitorDaily(); } catch (e) {} // stale visitors move on; frees the stranger slot
     try { this.hostileVisitorTick(); } catch (e) {} // hostile wanderers may act
-    // simmer: conflicts gain a little tension; grievances fade very slowly.
+    // simmer: conflicts gain a little tension. (Grievances do not fade; this
+    // comment used to say they did. Open question, docs/OPEN-QUESTIONS.md.)
     try { this.conflictSimmer(); } catch (e) { console.warn('[betrayal] simmer', e && e.message); }
   },
   // conflictSimmer: FROM THE TWO OF THEM, NOT A ROLL (Steve 2026-12-17: "ver
@@ -5091,6 +5220,7 @@
       const cs = cases.find(x => x && x.id === caseId);
       if (!cs) continue;
       c.caseFramed[caseId] = true;
+      if (cs.informer === vid) continue; // they told you of it themselves
       const charge = cs.charge || 'theft';
       let line;
       if (vid === cs.target) {
@@ -5098,7 +5228,7 @@
       } else {
         let tname = '';
         try { tname = this.disp(cs.target); } catch (e) { tname = ''; }
-        line = `"There's still the matter of the ${charge} of ${tname}. Nobody's settled it."`;
+        line = charge === 'plot' ? '"What they had planned for you. Nobody\'s settled that."' : `"There's still the matter of the ${charge} of ${tname}. Nobody's settled it."`;
       }
       try { this.sayLine(vid, line, { diegeticAct: true }); }
       catch (e) { console.warn('[betrayal] case framing sayLine', e); }
@@ -5176,13 +5306,13 @@
     for (const cs of cases) {
       if (cs.status !== 'open' && cs.status !== 'dormant') continue;
       const tname = this.disp(cs.target);
-      if (cs.status === 'open' && this.isPlayer(cs.target)) {
+      if (cs.status === 'open' && this.isPlayer(cs.target) && cs.charge !== 'plot') {
         out.push({ id: 'betrayal:wounds:' + cs.id, label: '"Look at me. Does this look like I started it?" (show your wounds)' });
       }
-      if (cs.status === 'open' && !cs.siteExamined && cs.playerRole !== 'accused') {
+      if (cs.status === 'open' && !cs.siteExamined && cs.playerRole !== 'accused' && cs.charge !== 'plot') {
         out.push({ id: 'betrayal:site:' + cs.id, label: 'Go back to the site. Look at the ground.' });
       }
-      if (cs.status === 'open' && !cs.witnessesNamed && cs.playerRole !== 'accused') {
+      if (cs.status === 'open' && !cs.witnessesNamed && cs.playerRole !== 'accused' && cs.charge !== 'plot') {
         // role-aware: "us" only when you were there; the juror asks about them
         const sawUs = this.isPlayer(cs.target);
         out.push({ id: 'betrayal:witnesses:' + cs.id, label: sawUs ? '"Who saw us leave?" (name the witnesses)' : '"Who saw them leave?" (name the witnesses)' });
@@ -5220,7 +5350,7 @@
         // c.trial) could never re-convene — re-picks spoke "The moot is
         // called" verbatim while the engine no-opped (r110v1 s31103 d13-15).
         if (!cs.trial && cs.playerRole !== 'accused') {
-          out.push({ id: 'betrayal:moot:' + cs.id, label: `Call a moot — put the ${cs.charge} of ${tname} to the village` });
+          out.push({ id: 'betrayal:moot:' + cs.id, label: cs.charge === 'plot' ? 'Call a moot — put what they planned for you to the village' : `Call a moot — put the ${cs.charge} of ${tname} to the village` });
         }
       }
       // LETLIE vs PENDING VOTE (journey-crisis r355 2026-12-12): while a
@@ -5593,6 +5723,7 @@
       assault: 'Raising hands against one of us',
       murder: 'Murder. There — said plain',
       cannibalism: 'Cannibalism. Eating one of us',
+      plot: 'Planning harm to one of us',
     }[charge] || 'Crimes against the village';
   },
   // Unified pipeline: is the formal track currently holding the player?
