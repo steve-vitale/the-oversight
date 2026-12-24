@@ -22584,6 +22584,58 @@
      "cmd": "scripts/godpath/test-rivals.js"
     }
    ]
+  },
+  {
+   "id": "muster-stands-off",
+   "area": "combat",
+   "why": "Blades who came by muster hang back round the bearer until the fight breaks up at 120 rounds; scripts/godpath/test-muster-walk-in.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "if (!f.mustered || (f.hp",
+   "replace": "if (true || (f.hp",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-muster-walk-in.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-hurt-walk-in",
+   "area": "combat",
+   "why": "A mustered blade hurt past their own line is walked at the thing anyway; scripts/godpath/test-muster-walk-in.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "< (f.fleeLine != null ? f.fleeLine : 0.5)) return false;",
+   "replace": "< 0) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-muster-walk-in.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-walks-into-the-mark",
+   "area": "combat",
+   "why": "The walk in steps onto a marked square the blade understands; scripts/godpath/test-muster-walk-in.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "if (!s || (dangerCells && dangerCells.has(key(s.x, s.y)))) break;",
+   "replace": "if (!s) break;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-muster-walk-in.js"
+    }
+   ]
+  },
+  {
+   "id": "muster-stamp-missing",
+   "area": "combat",
+   "why": "The muster no longer marks its own, so nobody walks in; scripts/godpath/test-muster-walk-in.js must see it.",
+   "file": "src/js/titans.js",
+   "find": "      o.mustered = true;",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-muster-walk-in.js"
+    }
+   ]
   }
  ]
 }
