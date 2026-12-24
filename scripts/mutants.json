@@ -2971,8 +2971,8 @@
    "area": "food",
    "why": "feeding costs no food: growth from nothing",
    "file": "src/js/foodStore.js",
-   "find": "else { const d = this.pantryDraw(v, t.kcal, {}); paid = d.taken; }",
-   "replace": "else { paid = t.kcal; }",
+   "find": "          const d = this.pantryDraw(v, t.kcal, {}); paid = d.taken;",
+   "replace": "          paid = t.kcal;",
    "checks": [
     {
      "cmd": "scripts/test-feed-ability.js"
@@ -11618,8 +11618,8 @@
    "area": "brain",
    "why": "route endOpen lets the end itself be a known blockage",
    "file": "src/js/journeys.js",
-   "find": "if (blocked && known(nx, ny) && !(isEnd && endOpen)) continue;",
-   "replace": "if (blocked && known(nx, ny)) continue;",
+   "find": "          if (cc && !(isEnd && endOpen)) {",
+   "replace": "          if (cc) {",
    "checks": [
     {
      "cmd": "scripts/test-playloop-policy.js"
@@ -24239,6 +24239,409 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "ambusher-stands-where-it-started",
+   "area": "combat",
+   "why": "w15 2026-12-24: every kind that strikes with no warning stood still like the turtle, so an anaconda never reached anyone",
+   "file": "src/js/game.js",
+   "find": "if (snapFoe !== reach && (m.mdef || {}).follows) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ambusher-comes-closer.js"
+    }
+   ]
+  },
+  {
+   "id": "big-ambusher-measured-from-its-corner",
+   "area": "combat",
+   "why": "w15 2026-12-24: an anaconda touching you with its side counted as three squares off",
+   "file": "src/js/game.js",
+   "find": "        const d = Math.min(...this.fighterTiles(o).map(([x, y]) => this.fighterDistTo(m, x, y)));",
+   "replace": "        const d = Math.max(Math.abs(o.mx - m.mx), Math.abs(o.my - m.my));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ambusher-comes-closer.js"
+    }
+   ]
+  },
+  {
+   "id": "unheard-striker-gives-itself-away",
+   "area": "combat",
+   "why": "w15 2026-12-24: the tiger's breath sounded when it turned to someone, before the pounce that is meant to come unheard",
+   "file": "src/js/game.js",
+   "find": "        if (!this.tbStrikesUnheard(m)) this.audioEvent(cfg.aggroAudio || 'deerAggro');",
+   "replace": "        this.audioEvent(cfg.aggroAudio || 'deerAggro');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ambusher-comes-closer.js"
+    }
+   ]
+  },
+  {
+   "id": "big-ambusher-walks-its-corner",
+   "why": "w15 2026-12-24: routed by its top-left corner, the anaconda could not come from two sides of four on real ground",
+   "file": "src/js/game.js",
+   "area": "combat",
+   "find": "const to = this.tbBodyStep(m, near.f, blocked, danger);",
+   "replace": "const to = { x: near.f.mx, y: near.f.my };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ambusher-comes-closer.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-judged-by-average",
+   "area": "food",
+   "why": "A take is judged by what it leaves Haven, not the 7-day average: one 10,000 kcal night hid under the average (the 76106 drain). Judging by the average again lets it pass unseen; test-pantry-take.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "      if (rec.past || rec.taken <= rec.allow) return null;",
+   "replace": "      if (rec.past || this.takeRate7(this.state.scholar.villagerId) < 3000) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-reaction-rolled",
+   "area": "food",
+   "why": "The same situation gives the same reaction (no dice: Steve 2026-12-17). Picking the line by a roll again breaks it; test-pantry-take.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "pool[rec.day % pool.length]",
+   "replace": "pool[Math.floor(Math.random() * pool.length)]",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-reacts-unseen",
+   "area": "food",
+   "why": "Nobody near, nobody reacts. Reacting with no witness puts the old silent notice back as a phantom; test-pantry-take.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "      if (!wit.length) { log.alone++; return { past: true, by: null, line: null }; }",
+   "replace": "      if (!wit.length) wit.push((v.roster || []).find(id => id !== this.villagerId));",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-allowance-no-plenty",
+   "area": "food",
+   "why": "The day's allowance is a day's food plus the stores' plenty, so a food build still banks from a full Haven unmarked. Dropping the plenty marks every full-Haven bank; test-pantry-take.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "      v.takeDay = { day, taken: 0, allow: Math.round(fed * allowDays(this) + plenty), past: false };",
+   "replace": "      v.takeDay = { day, taken: 0, allow: Math.round(fed * allowDays(this)), past: false };",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-nights-not-the-header",
+   "area": "food",
+   "why": "A take is priced in the evening header's own whole nights, one answer. Counting a take by a gross 2,000 kcal a mouth gives the player a second answer; test-pantry-take.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "        return Math.max(0, this.pantryNightsFor(Math.max(0, pk - Math.max(0, kcal || 0))));",
+   "replace": "        return Math.max(0, Math.floor((pk - Math.max(0, kcal || 0)) / (((v.roster || []).length || 12) * 2000)));",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "header-nights-rounded",
+   "area": "food",
+   "why": "The header's nights were factored into pantryNightsFor, unchanged: whole nights, floored. Rounding moves every evening's number; test-pantry-take.js must see it.",
+   "file": "src/js/game.js",
+   "find": "        if (burn == null) return 999;\n        return Math.floor(pk / burn);",
+   "replace": "        if (burn == null) return 999;\n        return Math.round(pk / burn);",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "nights-added-draw-ignored-when-covered",
+   "area": "food",
+   "why": "pantryNightsFor(pk, addDraw) adds a draw (one more mouth) to the measured one. When Haven is covered, one more mouth can still tip it into a draw; answering 999 from the covered net alone tells the join card the newcomer costs nothing.",
+   "file": "src/js/game.js",
+   "find": "      return raw > 0 ? Math.floor(pk / raw) : 999;",
+   "replace": "      return this.pantryNetBurn() == null ? 999 : (raw > 0 ? Math.floor(pk / raw) : 999);",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-it-take-not-counted",
+   "why": "The bearer feeding an ability from the stores spends Haven food: it counts toward the day's takes. Dropping the count lets Feed it plus a pack take go past the share unmarked.",
+   "find": "          if (rec) rec.taken += Math.max(0, Math.round(paid));",
+   "replace": "          if (rec) void 0;",
+   "area": "food",
+   "file": "src/js/foodStore.js",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-it-take-counted-twice",
+   "why": "Feed it is counted once, in feedIt. A second record (a wired caller adding its own) would mark a take past the share that is not.",
+   "find": "          if (rec) rec.taken += Math.max(0, Math.round(paid));",
+   "replace": "          if (rec) rec.taken += 2 * Math.max(0, Math.round(paid));",
+   "area": "food",
+   "file": "src/js/foodStore.js",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "feed-it-counts-residents",
+   "why": "A resident feeding their own growth is not the bearer's take; counting it would charge the bearer for Haven's own feeding.",
+   "find": "          const rec = player ? this.pantryTakeOpen() : null;",
+   "replace": "          const rec = this.pantryTakeOpen();",
+   "area": "food",
+   "file": "src/js/foodStore.js",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-seen-from-afar",
+   "area": "food",
+   "why": "Only a take made in the hall can be seen there; from afar (the System's reach) the bearer's hall position is stale. Letting the hall react to a take from afar invents witnesses; test-pantry-take.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "      if (!this.havenStoresAccess || this.havenStoresAccess() !== 'inside') { log.away++; return { past: true, by: null, line: null }; }",
+   "replace": "      if (false) { log.away++; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-cross-is-wall",
+   "area": "journeys",
+   "why": "the planner calls every block a wall again, crossable ones too (AB3 playloop 75903: no way home off a washed-out bank)",
+   "file": "src/js/journeys.js",
+   "find": "    return c.can ? { wall: false, legs:",
+   "replace": "    return false ? { wall: false, legs:",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-cross-free",
+   "area": "journeys",
+   "why": "a crossing costs nothing in the plan, so it clears a tree rather than walk a short way around",
+   "file": "src/js/journeys.js",
+   "find": "            step += cc.legs;",
+   "replace": "            step += 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-outward-kept",
+   "area": "journeys",
+   "why": "with no way home the outward journey stays the next step (Turn for home walked into the creek)",
+   "file": "src/js/journeys.js",
+   "find": "        if (G.state.journey && G.state.journey.kind !== 'home') G.journeyEnd();",
+   "replace": "        if (false) G.journeyEnd();",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-silent",
+   "area": "journeys",
+   "why": "no way home is not said aloud (the silent null)",
+   "file": "src/js/journeys.js",
+   "find": "        if (G.state.noWayHomeSaid !== mark) { G.state.noWayHomeSaid = mark; G.say(why); }",
+   "replace": "        if (G.state.noWayHomeSaid !== mark) { G.state.noWayHomeSaid = mark; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-no-nohome",
+   "area": "journeys",
+   "why": "turn for home with no way home walks on instead of answering nohome",
+   "file": "src/js/journeys.js",
+   "find": "      if (home && !G.state.journey && !G.journeyAtHome()) return { stop: 'nohome',",
+   "replace": "      if (false) return { stop: 'nohome',",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-scramble-price",
+   "area": "journeys",
+   "why": "the reader quotes a scramble cheaper than clearBlockage charges (planner and engine disagree)",
+   "file": "src/js/game.js",
+   "find": "Object.assign(out, { can: true, how: 'scramble', label: 'Scramble across', ticks: 32, kcal: 80 });",
+   "replace": "Object.assign(out, { can: true, how: 'scramble', label: 'Scramble across', ticks: 32, kcal: 40 });",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-bridge-not-built",
+   "area": "journeys",
+   "why": "the card's Bridge it on a fast creek calls clearBlockage, which says it cannot be cleared by hand",
+   "file": "src/js/game.js",
+   "find": "      if (cross && cross.how === 'bridge' && (!bf || bf.type === 'washed_out')) return this.buildBridge(x, y);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-unseen-wall",
+   "area": "journeys",
+   "why": "a block on unseen ground is planned around (the plan knows what the bearer does not)",
+   "file": "src/js/journeys.js",
+   "find": "        if (known(nx, ny)) {\n          const cc = crossCost(nx, ny, c.x, c.y);",
+   "replace": "        if (true) {\n          const cc = crossCost(nx, ny, c.x, c.y);",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "pl-nowayhome-as-home",
+   "area": "instruments",
+   "why": "the bot takes no journey for being home while away (finishes the day at Haven from a creek tile)",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (!j && process.env.PL_NOWAYHOME !== '0' && !P.journeyAtHome()) {",
+   "replace": "    if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "pl-block-reader-ignored",
+   "area": "instruments",
+   "why": "the bot offers itself no crossing where the card (blockCrossing) offers one",
+   "file": "scripts/policies/playloop.js",
+   "find": "    return !!(c && c.can);\n  }\n  if (CLEARABLE[b.blockType]) return true;",
+   "replace": "    return false;\n  }\n  if (CLEARABLE[b.blockType]) return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "pl-strandwatch-blind",
+   "area": "instruments",
+   "why": "strandings are never counted, so panels cannot show them",
+   "file": "scripts/policies/playloop.js",
+   "find": "    if (w.n >= 3) {\n      bump(ctx, 'plStrandedDays');",
+   "replace": "    if (w.n >= 99) {\n      bump(ctx, 'plStrandedDays');",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "pl-strandwatch-fed",
+   "area": "instruments",
+   "why": "a fed bearer resting on one tile is counted as stranded",
+   "file": "scripts/policies/playloop.js",
+   "find": "    const hungry = st.kcal != null && st.kcalCap && st.kcal < st.kcalCap * 0.6;",
+   "replace": "    const hungry = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "stranded-plan-hides-crossing",
+   "area": "journeys",
+   "why": "a seen block on the route is left off the plan, so its cost is first met on arrival",
+   "file": "src/js/journeys.js",
+   "find": "    const crossings = crossingsOn(path);",
+   "replace": "    const crossings = [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
+  },
+  {
+   "id": "fear-of-a-killing-nobody-saw",
+   "area": "brain",
+   "why": "An unseen killing frightens the whole village into plotting; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "this.knownCrimes().some(c => c.type === 'murder')",
+   "replace": "(this.justiceState().crimes || []).some(c => c.type === 'murder')",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
+  },
+  {
+   "id": "unseen-crimes-judged",
+   "area": "brain",
+   "why": "w15 2026-12-24: a village you asked for shelter, and the daily accuser at your own fire, judged you on a killing nobody saw",
+   "file": "src/js/betrayal.js",
+   "find": "    knownCrimes() { return (this.justiceState().crimes || []).filter(c => c.witnessed !== false); },",
+   "replace": "    knownCrimes() { return this.justiceState().crimes || []; },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-crimes-nobody-saw.js"
+    }
+   ]
+  },
+  {
+   "id": "restitution-gives-the-secret-away",
+   "area": "brain",
+   "why": "w15 2026-12-24: the food they asked for rose with a killing they knew nothing of",
+   "file": "src/js/justice.js",
+   "find": "      const known = j.crimes.filter(c => c.witnessed !== false);\n      const murders = known",
+   "replace": "      const known = j.crimes;\n      const murders = known",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-crimes-nobody-saw.js"
     }
    ]
   },

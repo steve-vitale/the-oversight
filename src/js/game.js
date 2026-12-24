@@ -5,6 +5,7 @@
 //   - confrontStory(vid) -> the unanswered story about you that you know vid carries, or null; confrontRead(vid, g) -> {lean, clears, words}: how confronting them would go, from causes; confrontCfg()
 //   - state (scholar, village, world)
 //   - tickAction(n)
+//   - blockCrossing(x, y, fx, fy, opts) -> null | {blockType, can, how, label, ticks, kcal, wood, why}: the one reader of what a block takes (journeys.js planner, clearBlockage and the play screen's block card read it)
 //   - doAction(actionId)
 //   - sleep()
 //   - eat()
@@ -13404,6 +13405,40 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       return null;
     },
+    // blockCrossing(x, y, fx, fy) -> null when the way into (x, y) is open;
+    // otherwise what stands there and what getting past it really takes:
+    // { blockType, x, y, can, how: 'cut'|'clear'|'scramble'|'bridge'|null,
+    //   label, ticks, kcal, wood, why }. THE ONE READER (w13 2026-12-24,
+    // agent decision after AB3 playloop 75903, a bearer who starved for 17
+    // days on a creek tile she could have scrambled off): the journey
+    // planner (journeys.js route), clearBlockage and the play screen's block
+    // card all read this, so what the planner calls a wall is what the
+    // screen offers no way past, and the reverse. Hand work (a fallen tree,
+    // rubble, a washed-out bank) is always possible; a bridge needs 4 wood
+    // in the pack; a fast creek with no wood and no swimmer is a wall.
+    // opts.anySide: read the tile's own blockage whichever side you stand
+    // on (clearBlockage works the tile, not the approach).
+    blockCrossing(x, y, fx, fy, opts) {
+      let b = null;
+      try { b = this.travelBlockage(x, y, fx, fy); } catch (e) { console.warn('blockCrossing', e); b = null; }
+      if (!b && opts && opts.anySide) {
+        const t = this.tileAt(x, y);
+        if (t && t.blockFrom) b = { kind: 'blockage', blockType: t.blockFrom.type, x, y };
+      }
+      if (!b) return null;
+      const wood = this.woodCount ? this.woodCount() : 0;
+      const out = { blockType: b.blockType, x, y, can: false, how: null, label: '', ticks: 0, kcal: 0, wood: 0, why: '' };
+      if (b.blockType === 'fallen_tree') Object.assign(out, { can: true, how: 'cut', label: 'Clear it', ticks: 32, kcal: 60, wood: -2 });
+      else if (b.blockType === 'rubble') Object.assign(out, { can: true, how: 'clear', label: 'Clear it', ticks: 32, kcal: 40 });
+      else if (b.blockType === 'washed_out') {
+        if (wood >= 4) Object.assign(out, { can: true, how: 'bridge', label: 'Bridge it', ticks: 96, kcal: 60, wood: 4 });
+        else Object.assign(out, { can: true, how: 'scramble', label: 'Scramble across', ticks: 32, kcal: 80 });
+      } else if (b.blockType === 'creek') {
+        if (wood >= 4) Object.assign(out, { can: true, how: 'bridge', label: 'Bridge it', ticks: 96, kcal: 60, wood: 4 });
+        else out.why = `The creek runs fast here: a bridge takes 4 wood (you have ${wood}), or a swimmer.`;
+      } else out.why = 'Something blocks the path that hands cannot clear.';
+      return out;
+    },
     // sweepHavenApproachBlockages(): drop blockFrom entries whose guarded
     // approach origin is haven or ruin. A blockage guards the approach FROM
     // (x+bf.dx, y+bf.dy) — see travelBlockage above. World-gen can no longer
@@ -13437,6 +13472,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (this.inCombat()) { this.sayOncePerFight('Not mid-fight — the barrier is the way out.'); return false; }
       const dest = this.tileAt(x, y);
       const bf = dest.blockFrom;
+      // THE ONE READER (blockCrossing): what it says can be done is what is
+      // done here. A fast creek with 4 wood in the pack is bridged, as the
+      // play screen's "Bridge it" says (before, that button called this and
+      // was told the creek can't be cleared by hand).
+      const cross = this.blockCrossing(x, y, undefined, undefined, { anySide: true });
+      if (cross && cross.how === 'bridge' && (!bf || bf.type === 'washed_out')) return this.buildBridge(x, y);
       if (!bf) {
         // NO SILENT ACTIONS (explorer loop 2026-10-05): a creek blockage is
         // not clearable by hand — bridge it or swim it. Say so; don't die quiet.
@@ -17865,6 +17906,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the whole village hears about this one
       try { this.observe('hoard', {}); } catch (e) {}
       try { this.remember(confronter, 'confronted_theft', 'called you out for taking too much'); } catch (e) {}
+      return true; // it spoke (pantryTakeJudge does not speak twice)
     },
 
     // theftNerve(id, blatant): how ready a witness is to call your take out
@@ -17953,14 +17995,30 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     pantryDaysEstimate() {
       const v = this.state.village || {};
       const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
+      return this.pantryNightsFor(pk);
+    },
+    // pantryNightsFor(pk): whole nights pk kcal of stores lasts at Haven's
+    // measured draw on its stores (pantryNetBurn: eating minus what its
+    // people bring in), the header's one rule; 999 when its people cover it.
+    // pantryDaysEstimate and the take and gift words (foodStore.js
+    // havenTakeWords) read this, so the player never sees two answers.
+    // addDraw (optional, kcal a day): a draw added to the measured one, for
+    // a question like one more mouth (w10's join card); 0 is the header.
+    pantryNightsFor(pk, addDraw) {
+      const v = this.state.village || {};
       const hist = v.burnHistory || [];
+      const add = Math.max(0, +addDraw || 0);
       if (!hist.length) {
         const pop = ((v.roster || []).length) || 12;
-        return Math.floor(pk / Math.max(1, pop * 2000));
+        return Math.floor(pk / Math.max(1, pop * 2000 + add));
       }
-      const burn = this.pantryNetBurn();
-      if (burn == null) return 999;
-      return Math.floor(pk / burn);
+      if (!add) {
+        const burn = this.pantryNetBurn();
+        if (burn == null) return 999;
+        return Math.floor(pk / burn);
+      }
+      const raw = hist.reduce((a, b) => a + b, 0) / hist.length + add;
+      return raw > 0 ? Math.floor(pk / raw) : 999;
     },
 
     // PRODTHROTTLE (2026-10-13, Steve make-the-call, documented for overrule):
@@ -18075,6 +18133,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('The pantry is in the hall. Your hands are not.');
         return null;
       }
+      // THE DAY'S ALLOWANCE (foodStore.js pantryTakeOpen) is read before this take moves the stores.
+      try { if (this.pantryTakeOpen) this.pantryTakeOpen(); } catch (e) { console.warn('[pantry] take open', e); }
       const pantry = this.state.village.pantry || [];
       const v = this.state.village;
       let totalKcal = 0, totalKg = 0, totalUnits = 0;
@@ -18157,9 +18217,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // ZERO-TRUST STAYS ZERO (same doctrine as bumpTrust + the revoke
         // path below): (v.trust[vid] || 15) resurrected a 0-trust villager
         // to 13 on every take — a hated leader could never stay hated.
-        const curTake = v.trust[vid] === undefined ? 15 : v.trust[vid];
-        v.trust[vid] = Math.max(0, curTake - 2);
-        if (Math.random() < 0.3) this.say('Someone watches you load up. They say nothing.');
+        // THE NOTICE MOVED (w9 2026-12-24, agent decision, OPEN-QUESTIONS.md):
+        // the silent trust -2 and its 30% line ("Someone watches you load
+        // up") are now pantryTakeJudge's: someone at Haven who saw a take
+        // past the stores' plenty says so, by who they are, every time.
+        // The 7-day pattern still reaches the hoard ledger here.
         this.observe('hoard');
         // THE LEDGER (audit 2026-10-14): the food truth's hoarder half —
         // hoardFood (ledger.js) had no caller, so foodStance/the Table never
@@ -18174,7 +18236,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Nothing stops your hand — but someone may stop your nerve.
       // totalKcal is THIS pack (one take); the rate check inside reads
       // takeHist (recorded above, before the trust bar).
-      try { this.theftConfrontation(totalKcal); } catch (e) {}
+      let spokeB = false;
+      try { spokeB = !!this.theftConfrontation(totalKcal); } catch (e) { console.warn('[pantry] theft confrontation', e); }
+      try { if (this.pantryTakeJudge) this.pantryTakeJudge(totalKcal, spokeB); } catch (e) { console.warn('[pantry] take judge', e); }
       // TAKE-BACK (miser break-it 2026-10-08): the single-take path penalizes
       // taking back what you gave; the bulk path never did — donate 5000 /
       // bulk-take 5000 cycled +trust for free at zero food cost (measured
@@ -18238,6 +18302,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
       if (item.units <= 0) return null;
+      // THE DAY'S ALLOWANCE (foodStore.js pantryTakeOpen) is read before this take moves the stores.
+      try { if (this.pantryTakeOpen) this.pantryTakeOpen(); } catch (e) { console.warn('[pantry] take open', e); }
       // weight check (includes water: 1L = 1kg)
       const carry = (this.state.scholar.inventory || []).reduce((t, i) => t + (i.kg || 0) * (i.units || 1), 0) + this.waterWeight();
       const max = this.carryCapacity();
@@ -18290,20 +18356,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             try { this.observe('caught_you_stealing'); } catch (e) {}
             this.say('Caught red-handed! They saw you steal. Trust -20.');
           }
-        } else {
-          // ZERO-TRUST STAYS ZERO (same doctrine as bumpTrust + the revoke
-          // path below): (v.trust[vid] || 15) resurrected a 0-trust villager
-          // to 13 on every take — a hated leader could never stay hated.
-          const curTake = v.trust[vid] === undefined ? 15 : v.trust[vid];
-          v.trust[vid] = Math.max(0, curTake - 2);
-          if (Math.random() < 0.3) this.say('Someone watches you take food. They say nothing, but you feel it.');
         }
+        // THE NOTICE MOVED (w9 2026-12-24): the silent trust -2 and its 30%
+        // line are now pantryTakeJudge's, below (foodStore.js): someone who
+        // saw a take past the stores' plenty says so, every time.
       }
       // BLATANT-THEFT CHECK on THIS take (r8): the old code passed the
       // cumulative lifetime total, so ~2 days of ordinary communal eating
       // tripped the "2x in one take" bar. Sustained small-take hoarding is
       // caught by the trailing-7d rate check inside theftConfrontation.
-      try { this.theftConfrontation(item.kcalEach || 0); } catch (e) {}
+      let spoke1 = false;
+      try { spoke1 = !!this.theftConfrontation(item.kcalEach || 0); } catch (e) { console.warn('[pantry] theft confrontation', e); }
+      try { if (this.pantryTakeJudge) this.pantryTakeJudge(item.kcalEach || 0, spoke1); } catch (e) { console.warn('[pantry] take judge', e); }
       // EXPLOIT: donate-then-take-back. If net goes negative after donating, big penalty.
       // (They remember you gave. They remember you took it back. That's worse.)
       const gave = v.gives[vid] || 0;
@@ -43924,6 +43988,71 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (Number.isInteger(f.battleSize) && f.battleSize>0 && f.battleSize<=12) return f.battleSize;
       return Math.max(1, Math.min(3, ((f.mdef && f.mdef.size) || f.size || 1)));
     },
+    // The nearest foe to any part of this body, however big it is.
+    tbNearestToBody(m) {
+      let best = null;
+      for (const o of ((this.tbfight || {}).fighters || [])) {
+        if (!o.alive || o.fled || o === m || !S.combat.isFoe(m, o)) continue;
+        const d = Math.min(...this.fighterTiles(o).map(([x, y]) => this.fighterDistTo(m, x, y)));
+        if (!best || d < best.d) best = { f: o, d };
+      }
+      return best;
+    },
+    tbAmbushCells(m, pattern, foe) {
+      const cells = new Map();
+      for (const [x, y] of this.fighterTiles(m))
+        for (const c of S.combat.patternCells(pattern, x, y, foe.mx, foe.my, this.tbGridMax())) cells.set(c.cx + ',' + c.cy, c);
+      return [...cells.values()];
+    },
+    // The first step of the shortest way to a place where some part of this body
+    // touches them, or failing that, to the nearest place it fits. Walking its
+    // top-left corner onto their square asks them to stand in the way of
+    // themselves: from two sides of four there is no such way.
+    tbBodyStep(m, foe, blocked, danger) {
+      const at = (x, y) => Math.min(...this.fighterTiles(foe).map(([a, b]) => this.fighterDistTo({ ...m, mx: x, my: y }, a, b)));
+      const seek = shut => {
+        const seen = new Set([m.mx + ',' + m.my]), queue = [{ x: m.mx, y: m.my, first: null }];
+        let best = { d: at(m.mx, m.my), first: null };
+        for (const q of queue) {
+          const d = at(q.x, q.y);
+          if (d < best.d) best = { d, first: q.first };
+          if (d <= 1) break;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const x = q.x + dx, y = q.y + dy, k = x + ',' + y;
+            if (seen.has(k) || shut(x, y)) continue;
+            seen.add(k); queue.push({ x, y, first: q.first || { x, y } });
+          }
+        }
+        return best;
+      };
+      let way = seek(blocked);
+      if (danger && danger.size) {
+        const clear = seek((x, y) => danger.has(x + ',' + y) || blocked(x, y));
+        if (clear.first && clear.d <= way.d) way = clear;
+      }
+      return way.first;
+    },
+    tbAmbushApproach(m, blocked, danger) {
+      const from = m.mx + ',' + m.my;
+      let near = this.tbNearestToBody(m);
+      for (let i = 0; near && near.d > 1 && i < (m.speed || 1); i++) {
+        const to = this.tbBodyStep(m, near.f, blocked, danger);
+        const s = to && this.tbStepToward(m, to.x, to.y, blocked, danger);
+        if (!s) break;
+        m.mx = s.x; m.my = s.y;
+        near = this.tbNearestToBody(m);
+      }
+      if (!near || from === m.mx + ',' + m.my) {
+        const f = this.tbfight;
+        if (near && f && !this.tbBodyStep(m, near.f, blocked, danger) && !(f._noWay || (f._noWay = {}))[m.key]) {
+          f._noWay[m.key] = true;
+          this.say(`${this.encSubject(m)} can't get any closer to ${near.f.kind === 'player' ? 'you' : near.f.name} from there. It waits.`);
+        }
+        return;
+      }
+      const who = near.f.kind === 'player' ? 'you' : near.f.name;
+      this.say(near.d <= 1 ? `${this.encSubject(m)} has come right up to ${who}.` : `${this.encSubject(m)} comes closer, in no hurry.`);
+    },
     tbPatternCells(f, pattern, tx, ty) {
       if (f.battleSize) {
         const size = this.fighterSize(f);
@@ -45409,8 +45538,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const t = this.tbFighter(q[0]);
         const who = t ? (t.kind === 'player' ? 'you' : t.name) : 'someone';
         if (!cfg.quiet) this.say(this.encThreatLines(m).snap.replace('{who}', who));
-        this.audioEvent(cfg.aggroAudio || 'deerAggro');
+        if (!this.tbStrikesUnheard(m)) this.audioEvent(cfg.aggroAudio || 'deerAggro');
       }
+    },
+    // What strikes with no warning keeps its voice until it has struck: turning
+    // to whoever stood next to it gave the tiger's breath away before the pounce.
+    tbStrikesUnheard(m) {
+      if (this.turtleIs(m)) return false;
+      const kinds = this.tbMoveKit(m).map(a => (a.pattern || {}).type);
+      return (kinds.includes('ambush') && !m.ambushVoiced) || (kinds.includes('rush') && !m.moveTurnsUsed);
     },
     // Queue narration helpers — thin delegates over encThreatLines (the
     // unified framework). Batch 4 called these directly; they resolve the
@@ -49918,13 +50054,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (pat.type === 'ambush') {
         // speedbump: doesn't move. If ANYONE's adjacent, SNAP — no warning.
         // (The FIFO head might be farther off; the snap doesn't care about the queue.)
-        let snapFoe = foe;
-        if (snapFoe.d > 1) {
-          const near = S.combat.nearestEnemy(f.fighters, m);
-          if (near && near.d <= 1) snapFoe = near;
-        }
+        // A big ambusher is its whole body: measured from its top-left corner, an
+        // anaconda touching you with its side counted as three squares off.
+        const reach = this.tbNearestToBody(m);
+        const snapFoe = reach && reach.d <= 1 ? reach : foe;
+        // Only what the data says cannot follow stays put (the turtle). The rest
+        // stood where the fight opened and did nothing until someone walked up to
+        // them. Coming closer is their whole turn and their whole warning: the
+        // blow waits for the next one, so you can still be gone.
+        if (snapFoe !== reach && (m.mdef || {}).follows) { this.tbAmbushApproach(m, blocked, danger); this.tbEndCheck(); return; }
         if (snapFoe.d <= 1) {
-          const cells = this.tbPatternCells(m, pat, snapFoe.f.mx, snapFoe.f.my);
+          const cells = this.tbAmbushCells(m, pat, snapFoe.f);
           if (this.turtleIs(m)) {
             if (useFifo) this.encSetPhase(m, this.encPhaseFor(m, 'resolve'));
             const named = m.name !== ((m.mdef || {}).unknown || 'something moving');
