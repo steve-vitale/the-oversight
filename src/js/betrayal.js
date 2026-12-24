@@ -4097,6 +4097,7 @@
       // they join the roster as a background survivor
       const nid = 'visjoin_' + vis.day;
       v.roster = v.roster || []; v.roster.push(nid);
+      try { if (this.tallySource) this.tallySource('join', 'visitor:' + vis.type); } catch (e) { console.warn('[visitor] tally', e && e.message); }
       const t = v.trust || {}; t[nid] = 20;
       // RECRUIT-GHOST FIX (journey deepening r11 2026-10-13): a bare roster
       // id is an un-talkable ghost. The visitor had a name and a past —

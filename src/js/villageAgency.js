@@ -354,12 +354,12 @@
       var day = 0;
       try { day = (this.state.scholar || {}).day || 0; } catch (e) {}
       var faces = this.ensureFaces(v);
-      var claimants = [], tempers = [];
+      var claimants = [], tempers = [], claimantIds = [];
       try {
         var roster = (v.roster || []).filter(function (p) { return p && p.alive !== false && !p.left && (p.age || 20) >= 18; });
         for (var i = 0; i < roster.length && claimants.length < 3; i++) {
           var nm = firstOf(roster[i].name);
-          if (nm !== faces.leader.name && claimants.indexOf(nm) < 0) { claimants.push(nm); tempers.push(roster[i].temperament || 'steady'); }
+          if (nm !== faces.leader.name && claimants.indexOf(nm) < 0) { claimants.push(nm); tempers.push(roster[i].temperament || 'steady'); claimantIds.push(roster[i].id || null); }
         }
       } catch (e) { console.warn('[villageAgency] claimants', e && e.message); }
       var guard = 0;
@@ -372,7 +372,7 @@
       // who they are; the one who wins leads the village's choices, raids
       // on Haven among them (raidSources.js villageLeaderBold).
       // The quarrel lasts while the claimants argue: two days a claimant.
-      inner.crisis = { type: 'succession', since: day, resolveIn: 2 + 2 * claimants.length, claimants: claimants, tempers: tempers, deadLeader: faces.leader.name, cause: cause || null };
+      inner.crisis = { type: 'succession', since: day, resolveIn: 2 + 2 * claimants.length, claimants: claimants, claimantIds: claimantIds, tempers: tempers, deadLeader: faces.leader.name, cause: cause || null };
       inner.tenseDays = 0; inner.leaderHungry = 0; inner.leaderFrom = day;
       inner.tension = Math.min(100, inner.tension + 20);
       inner.runnerSent = false;
@@ -389,6 +389,10 @@
       var faces = this.ensureFaces(v);
       faces.leader = { name: winner };
       faces.leaderTemper = (c.tempers || [])[c.claimants.indexOf(winner)] || null;
+      // Who lost the fire is kept: they feel it (membership.js villageTroubleFor).
+      var wi = c.claimants.indexOf(winner);
+      inner.lastSuccession = { day: (this.state.scholar || {}).day || 0, winner: winner,
+        loserIds: (c.claimantIds || []).filter(function (id, k) { return id && k !== wi; }) };
       inner.crisis = null;
       inner.tension = Math.max(0, inner.tension - 25);
       return winner;
@@ -451,6 +455,7 @@
         if (paid > 0) {
           try {
             var vp = this.state.village || {}; vp.pantry = vp.pantry || [];
+            if (this.tallySource) this.tallySource('tribute', 'extort', paid);
             this.depositPantryPieces(vp, { name: 'Tribute — ' + nm, kcalEach: paid, units: 1, spoilDay: day + 14, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500); // in pieces, as tribute grain (agent/w10-granary-pieces)
           } catch (e) {}
         }
@@ -551,7 +556,7 @@
         pantryKcal: Math.max(0, kcal || 0),
         knowledge: v.knowledge || 0,
         generated: false, rumored: false,
-        isSplinter: true, splinterCause: cause, parentVillage: v.id,
+        isSplinter: true, splinterCause: cause, parentVillage: v.id, foundedDay: day,
         opinion: cause === 'hardline' ? -10 : 0,
       };
       this.ensureFaces(nv);
@@ -1026,7 +1031,7 @@
         v.rosterChars = v.rosterChars || {};
         v.rosterChars[hydrated.id] = hydrated;
         v.roster = v.roster || [];
-        if (v.roster.indexOf(hydrated.id) < 0) v.roster.push(hydrated.id);
+        if (v.roster.indexOf(hydrated.id) < 0) { v.roster.push(hydrated.id); try { if (this.tallySource) this.tallySource('join', 'petition:' + (pet.cause || 'unsaid')); } catch (e) { console.warn('[villageAgency] tally', e && e.message); } }
         v.trust = v.trust || {};
         v.trust[hydrated.id] = 5; // wary newcomer — trust is earned
         try {

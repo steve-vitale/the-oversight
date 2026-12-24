@@ -15,6 +15,9 @@
 //   - havenDecisionsWaiting(), havenPointerTick() -> what waits in the Haven card, and the one-time line saying where to answer (2026-11-19)
 //   - leaverLands(vid) -> village id | 'road' | null: someone whose own goal was escape, a day past Haven's watch, is gone for good through the leave rule (sense review 2026-12-17 #6)
 //   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
+//   - villageTroubleFor(ov, p) -> {kind, ...facts} | null: the trouble at home this person feels today: Haven-made disorder and a monster or raid crisis touch everyone; a succession's losers, the bereaved and those who walked out in a split feel their village's own crisis, the winners and bystanders do not; for roads.json plunder.disarrayDays from its start (w10 2026-12-24)
+//   - villageKnowsHavenByContact(ovId) -> true only when the village met Haven at its fire or swore a bond (lore visit/link), never by hearsay or broadcast
+//   - tallySource(kind, src, n) -> counts what Haven gained by which road: state.sourceTally.join / .tribute (kcal)
 //   - debateIntake(app)
 //   - rejoinMembership()
 //   - severMembership(vid)
@@ -440,11 +443,14 @@
       if (rest == null) rest = A.restlessDefault != null ? A.restlessDefault : 0.4;
       var out = { famine: 0, trouble: 0, partner: 0, ties: 0, name: 0 };
       if (ctx.famine) out.famine = (A.famine || 0) * rest;
-      if (ctx.trouble) out.trouble = (A.trouble || 0) * rest;
+      // Trouble touches people unequally (villageTroubleFor): ctx.trouble is
+      // the village-wide kind, or a function of the person.
+      var tr = typeof ctx.trouble === 'function' ? ctx.trouble(p) : ctx.trouble;
+      if (tr) out.trouble = (A.trouble || 0) * rest;
       var gone = ov.goneToHaven || {};
       var pHere = p.partner && gone[p.partner];
       if (pHere && !(this.deadMarked && this.deadMarked(pHere)) && (this.state.village.roster || []).indexOf(pHere) >= 0) out.partner = A.partner || 0;
-      if (ctx.ties > 0) out.ties = (A.tie || 0) * ctx.ties * rest;
+      if (ctx.ties > 0) out.ties = (A.tie || 0) * Math.min(ctx.ties, A.tieMax != null ? A.tieMax : Infinity) * rest;
       if (ctx.known && ctx.regard > 0) out.name = (A.name || 0) * Math.min(1, ctx.regard / 100) * rest;
       // A village that hates Haven: only hunger or love sends anyone there.
       if (ctx.regard <= (A.hateBelow != null ? A.hateBelow : -30)) { out.trouble = 0; out.ties = 0; out.name = 0; }
@@ -464,8 +470,6 @@
       (m.applications || []).concat(m.arrivals || []).forEach(function (a) { if (a && a.faceId) pending[a.faceId] = 1; });
       var drawn = {};
       try { this.migrantDrawn().forEach(function (d) { drawn[d.id] = 1; }); } catch (e) { console.warn('[membership] apply drawn', e && e.message); }
-      var view = 0;
-      try { view = this.havenViewership ? this.havenViewership() : 0; } catch (e) { console.warn('[membership] apply view', e && e.message); }
       var best = null;
       for (var i = 0; i < ovs.length; i++) {
         var ov = ovs[i];
@@ -475,11 +479,13 @@
         }
         if (!Array.isArray(ov.roster)) continue;
         var ties = this._havenTiesOf(ov.id);
-        var known = false;
-        try { known = !!(this.villageKnowsVillage && this.villageKnowsVillage(ov.id, 'haven')); } catch (e) { console.warn('[membership] apply known', e && e.message); }
-        if (!known && (ties > 0 || view >= (A.heardAtView || 999))) known = true;
+        // Haven's name counts only where the village really knows Haven: it
+        // met Haven at its fire or swore a bond (lore visit/link). Hearsay, a
+        // broadcast or a tie does not carry Haven's name (the lead 2026-12-24).
+        var known = this.villageKnowsHavenByContact(ov.id);
+        var self = this, ovT = ov;
         var ctx = { known: known, regard: ov.opinion || 0, famine: !!ov.famine, ties: ties,
-          trouble: !!(this.villageInDisorder && this.villageInDisorder(ov.id)) };
+          trouble: function (pp) { return self.villageTroubleFor(ovT, pp); } };
         for (var r = 0; r < ov.roster.length; r++) {
           var p = ov.roster[r];
           if (!p || p.alive === false || (p.age | 0) < 18) continue;
@@ -500,6 +506,121 @@
       return best;
     },
 
+    // villageKnowsHavenByContact(ovId): the village met Haven at its fire or
+    // swore a bond with it (its own lore, how visit or link). A rumor, a
+    // broadcast or a teller's word is not contact. Pure read.
+    villageKnowsHavenByContact(ovId) {
+      var e = null;
+      try { e = this.villageLoreEntry ? this.villageLoreEntry('village:' + ovId, 'haven') : null; } catch (err) { console.warn('[membership] contact lore', err && err.message); }
+      return !!(e && (e.how === 'visit' || e.how === 'link'));
+    },
+
+    // villageTroubleFor(ov, p): the trouble at home this person feels today,
+    // as {kind, ...facts}, or null. A crisis touches people unequally, as far
+    // as the records tell them apart (the lead 2026-12-24):
+    //  - Haven-made disorder (plunder's disarray, a feud), a monster at
+    //    their door, a raid they suffered: the whole village.
+    //  - A succession: those who claimed the fire and lost it; the winner
+    //    and everyone else (whose side is not recorded) not at all.
+    //  - A split: the ones who walked out (a splinter village's people,
+    //    hardliners apart); those who stayed not at all.
+    //  - Anyone whose partner died while their village was in crisis.
+    // A crisis counts while it holds and for roads.json plunder.disarrayDays
+    // from its start, the length Haven's own plunder leaves a village in
+    // disorder. Hunger is not trouble: famine has its own push. Pure read.
+    villageTroubleFor(ov, p) {
+      if (!ov || ov.extinct) return null;
+      var R = (this.roadsCfg && this.roadsCfg()) || {};
+      var D = ((R.plunder || {}).disarrayDays) | 0;
+      var day = (this.state.scholar || {}).day || 0;
+      var inner = ov.inner || {};
+      var recent = function (since) { return since != null && day - since < D; };
+      var feud = null;
+      try { feud = this.villageFeuding ? this.villageFeuding(ov.id) : null; } catch (e) { console.warn('[membership] trouble feud', e && e.message); }
+      if (ov.disarray && (ov.disarray.until | 0) > day) return { kind: 'plundered', by: ov.disarray.by || null, since: ov.disarray.day != null ? ov.disarray.day : null };
+      if (feud) return { kind: 'feud', other: feud.a === ov.id ? feud.b : feud.a };
+      var cr = ov.crisis, last = inner.lastCrisis;
+      var inCrisis = false;
+      if (cr && (cr.kind === 'monster' || cr.kind === 'raid')) return { kind: cr.kind, since: cr.since };
+      if (last && (last.kind === 'monster' || last.kind === 'raid') && recent(last.since)) return { kind: last.kind, since: last.since };
+      if (cr || (last && recent(last.since))) inCrisis = true;
+      var ls = inner.lastSuccession;
+      if (inner.crisis && inner.crisis.type === 'succession') inCrisis = true;
+      if (ls && recent(ls.day)) {
+        inCrisis = true;
+        if (p && p.id && (ls.loserIds || []).indexOf(p.id) >= 0) return { kind: 'lost-fire', winner: ls.winner, since: ls.day };
+      }
+      if (ov.isSplinter && ov.splinterCause !== 'hardline' && ov.foundedDay != null && recent(ov.foundedDay)) {
+        var par = null;
+        try { par = this._roadsVillage ? this._roadsVillage(ov.parentVillage) : null; } catch (e) { console.warn('[membership] trouble parent', e && e.message); }
+        return { kind: 'walked', cause: ov.splinterCause, from: (par && par.name) || null, since: ov.foundedDay };
+      }
+      if (inCrisis && p && p.partner && Array.isArray(ov.roster)) {
+        for (var i = 0; i < ov.roster.length; i++) {
+          var q = ov.roster[i];
+          if (q && q.id === p.partner && q.alive === false && q.deathDay != null && (ov.day | 0) - q.deathDay < D) return { kind: 'bereaved', who: q.name || null, cause: q.cause || null };
+        }
+      }
+      return null;
+    },
+
+    // tallySource(kind, src, n): what Haven gained and by which road, a plain
+    // count the sims read: state.sourceTally.join[src] people,
+    // state.sourceTally.tribute[src] kcal.
+    tallySource(kind, src, n) {
+      try {
+        var t = this.state.sourceTally || (this.state.sourceTally = {});
+        var k = t[kind] || (t[kind] = {});
+        k[src] = (k[src] || 0) + (n == null ? 1 : +n || 0);
+      } catch (e) { console.warn('[membership] tally', e && e.message); }
+    },
+
+    // applicantOwnReason(ov, p, cause): what this person says, in their own
+    // words, from what is true for them: who they buried, who took the fire,
+    // who of theirs is at Haven, how their village came to know Haven. Pure.
+    applicantOwnReason(ov, p, cause) {
+      var home = ov.name || 'home';
+      var first = function (n) { return String(n || '').split(' ')[0]; };
+      var day = (this.state.scholar || {}).day || 0;
+      var self = this;
+      var nameOf = function (id) { try { var o = self._roadsVillage ? self._roadsVillage(id) : null; return (o && o.name) || null; } catch (e) { console.warn('[membership] reason village', e && e.message); return null; } };
+      var ago = function (since) { var n = since != null ? day - since : null; return n == null ? '' : n <= 1 ? ' a day ago' : ' ' + n + ' days ago'; };
+      if (cause === 'famine') {
+        var lost = (ov.roster || []).filter(function (q) { return q && q.alive === false && q.cause === 'hunger' && q.deathDay != null && (ov.day | 0) - q.deathDay < (((self.roadsCfg && self.roadsCfg().plunder) || {}).disarrayDays | 0); });
+        if (lost.length) return 'We buried ' + first(lost[lost.length - 1].name) + (lost.length > 1 ? ' and ' + (lost.length - 1) + ' more' : '') + ' at ' + home + ', all of them to hunger. You have food. I will not be next.';
+        return 'The stores at ' + home + ' are gone. You have food. That is the whole of it.';
+      }
+      if (cause === 'trouble') {
+        var t = this.villageTroubleFor(ov, p) || {};
+        if (t.kind === 'plundered') return (t.by && t.by !== 'haven' && nameOf(t.by) ? nameOf(t.by) : 'Raiders') + ' burned what ' + home + ' had' + ago(t.since) + '. I will not wait for them to come back.';
+        if (t.kind === 'feud') return home + ' and ' + (nameOf(t.other) || 'our neighbours') + ' are at each other\'s throats. I want no part of what comes next.';
+        if (t.kind === 'monster') return 'Something has stood at ' + home + '\'s door since' + (ago(t.since) || ' it came') + '. Nobody goes out any more. I would rather walk.';
+        if (t.kind === 'raid') return home + ' was raided' + ago(t.since) + '. They are still counting what was taken. I am done counting.';
+        if (t.kind === 'lost-fire') return 'I stood for ' + home + '\'s fire and ' + (t.winner || 'the other one') + ' took it. I will not kneel to ' + (t.winner || 'them') + '.';
+        if (t.kind === 'bereaved') return 'I buried ' + (first(t.who) || 'the one I loved') + ' at ' + home + (t.cause === 'hunger' ? ', to hunger' : '') + '. There is nothing there for me now.';
+        if (t.kind === 'walked') {
+          var why = { 'succession-loser': 'when we backed the wrong fire', peaceful: 'rather than raid', 'famine-flight': 'to find a fire that feeds', cannibal: 'after what was eaten there' }[t.cause] || '';
+          return 'We walked out of ' + (t.from || 'our old fire') + (why ? ' ' + why : '') + '. ' + home + ' is too small to hold us.';
+        }
+        return home + ' is tearing itself apart. I want no part of what comes next.';
+      }
+      if (cause === 'ties') {
+        var v = this.state.village || {}, cf = v.cameFrom || {}, hf = v.homeOf || {}, ours = [];
+        (v.roster || []).forEach(function (id) { if ((cf[id] === ov.id || hf[id] === ov.id) && !(self.deadMarked && self.deadMarked(id))) ours.push(id); });
+        var nm = null;
+        try { nm = ours.length && this.displayName ? first(this.displayName(ours[0])) : null; } catch (e) { console.warn('[membership] reason tie', e && e.message); }
+        if (nm) return nm + (ours.length > 1 ? ' and ' + (ours.length - 1) + ' more' : '') + ' from ' + home + ' are with you. They send word it is better.';
+        return 'People from ' + home + ' are with you now. They send word it is better.';
+      }
+      if (cause === 'name') {
+        var e = null;
+        try { e = this.villageLoreEntry ? this.villageLoreEntry('village:' + ov.id, 'haven') : null; } catch (err) { console.warn('[membership] reason lore', err && err.message); }
+        var how = e && e.how === 'link' ? 'Haven swore a bond with ' + home : 'Haven came to our fire at ' + home;
+        return how + ((ov.opinion || 0) >= 50 ? ', and they still talk of it' : '') + '. I want to see if it is true, what they say.';
+      }
+      return null;
+    },
+
     _topMotive(mo) { var cause = 'name', top = -1; for (var k in mo) if (mo[k] > top) { top = mo[k]; cause = k; } return cause; },
     // applicationAsks(app): what this request to join puts to you, as the
     // card reads it plus the home's state: the reason they come, the card's
@@ -512,8 +633,12 @@
       var reasons = [];
       try { reasons = this.judgeApplication(app).reasons || []; } catch (e) { console.warn('[membership] asks judge', e && e.message); }
       var trouble = false;
-      try { trouble = !!(this.villageInDisorder && ov.id && this.villageInDisorder(ov.id)); } catch (e) { console.warn('[membership] asks trouble', e && e.message); }
-      return [app.cause || '', reasons.join(' '), ov.famine ? 'famine' : '', trouble ? 'trouble' : '', app.fromVillage ? this._havenTiesOf(app.fromVillage) : 0].join('|');
+      try {
+        var face = (ov.roster || []).find(function (q) { return q && q.id === app.faceId; }) || null;
+        var tk = ov.id ? this.villageTroubleFor(ov, face) : null;
+        trouble = tk ? tk.kind : false;
+      } catch (e) { console.warn('[membership] asks trouble', e && e.message); }
+      return [app.cause || '', reasons.join(' '), ov.famine ? 'famine' : '', trouble ? 'trouble:' + trouble : '', app.fromVillage ? this._havenTiesOf(app.fromVillage) : 0].join('|');
     },
     // applicationHeld(app): a no holds. True while this person was turned
     // away, or someone from their village was turned away asking the same
@@ -542,21 +667,17 @@
         var pid = (ov.goneToHaven || {})[face.partner];
         if (pid) partnerName = String(this.displayName(pid)).split(' ')[0];
       } catch (e) { console.warn('[membership] applicant partner', e && e.message); }
-      var reasons = {
-        famine: 'There is nothing left to eat at ' + home + '. You have food. That is the whole of it.',
-        trouble: home + ' is tearing itself apart. I want no part of what comes next.',
-        partner: partnerName + ' is with you. I am coming to them.',
-        ties: 'People from ' + home + ' are with you now. They send word it is better.',
-        name: 'Word of Haven reached ' + home + '. I want to see if it is true.',
-      };
       var regard = ov.opinion || 0;
+      var reasons = { partner: partnerName + ' is with you. I am coming to them.' };
+      reasons[pick1.cause] = this.applicantOwnReason(ov, face, pick1.cause) || reasons[pick1.cause];
+      if (!reasons[pick1.cause]) reasons[pick1.cause] = 'Word of Haven reached ' + home + '. I want to see if it is true.';
       return {
         id: 'mig_' + face.id, faceId: face.id, name: face.name, age: face.age, temperament: face.temperament || null,
         formerOccupation: occ, charId: null, keepName: true,
         reputation: regard >= 20 ? 'good' : regard <= -20 ? 'bad' : 'unknown',
         fromVillage: ov.id, fromVillageName: ov.name, cause: pick1.cause,
         day: (this.state.scholar || {}).day || 0,
-        reason: reasons[pick1.cause] || reasons.name,
+        reason: reasons[pick1.cause],
       };
     },
     // judgeApplication: the pipeline. Reputation, skills, mouths, roof —
@@ -729,6 +850,7 @@
           }
           if (!mig.road) { app.fromVillage = mig.id; app.fromVillageName = mig.name; }
           v.roster.push(nid);
+          this.tallySource('join', app.via ? app.via + (app.arch ? ':' + app.arch : '') : app.road ? 'road' : 'applicant:' + (app.cause || 'unsaid'));
           // Who they left: their village remembers where they went (a
           // partner may follow), and Haven where they came from.
           if (!mig.road && mig.id) {
@@ -1082,6 +1204,7 @@
                 } catch (e4a) {}
                 if (_repayGot > 0) {
                   var v = this.state.village || {}; v.pantry = v.pantry || [];
+                  this.tallySource('tribute', 'favor-repaid', _repayGot);
                   this.depositPantryPieces(v, { name: 'Favor repaid — ' + tonm, kcalEach: _repayGot, units: 1, spoilDay: day + 21, safe: true, kgPerKcal: this.bulkFoodKgPerKcal() }, 500); // in pieces, as tribute grain (agent/w10-granary-pieces)
                 }
                 if (_repayGot >= _repayWant) {
@@ -1375,6 +1498,7 @@
         if (!nm) { try { var g = this.genNameForOrigin('village', true); nm = g && g.name; } catch (e) { console.warn('[membership] captive name', e && e.message); } }
         var nid = 'cap_' + villageId + '_' + day + '_' + i;
         v.roster.push(nid);
+        this.tallySource('join', 'captive');
         try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, { id: nid, name: nm || 'a captive', age: (mig.face && mig.face.age) || 30, formerOccupation: 'survivor' }); } catch (e) { console.warn('[membership] captive hydrate', e && e.message); }
         v.trust = v.trust || {}; v.trust[nid] = R0.trust | 0;
         v.homeOf = v.homeOf || {}; v.homeOf[nid] = mig.id;
@@ -1614,6 +1738,7 @@
         var nid = 'kin_' + String(k.owner) + '_' + i;
         if (roster.indexOf(nid) >= 0) continue;
         roster.push(nid);
+        this.tallySource('join', 'family');
         try { if (this.ensureRosterPerson) this.ensureRosterPerson(nid, { id: nid, name: k.name, age: 30, formerOccupation: 'survivor' }); } catch (e) { console.warn('[membership] kin hydrate', e && e.message); }
         v.trust = v.trust || {}; v.trust[nid] = 40;
         v.arrivedDay = v.arrivedDay || {}; v.arrivedDay[nid] = day;

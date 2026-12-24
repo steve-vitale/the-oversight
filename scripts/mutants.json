@@ -20043,6 +20043,71 @@
      "cmd": "scripts/godpath/test-use-name-unique.js"
     }
    ]
+  },
+  {
+   "id": "join-name-hearsay",
+   "area": "conversation",
+   "why": "Haven's name pushes a neighbour only where their village knows Haven by contact (a visit or a bond). Counting a rumor must be seen by test-reasons-to-join.js.",
+   "file": "src/js/membership.js",
+   "find": "return !!(e && (e.how === 'visit' || e.how === 'link'));",
+   "replace": "return !!e;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reasons-to-join.js"
+    }
+   ]
+  },
+  {
+   "id": "join-trouble-everyone",
+   "area": "conversation",
+   "why": "A succession touches the claimants who lost it, not the winner. Touching everyone must be seen by test-reasons-to-join.js.",
+   "file": "src/js/membership.js",
+   "find": "if (p && p.id && (ls.loserIds || []).indexOf(p.id) >= 0) return { kind: 'lost-fire'",
+   "replace": "if (p) return { kind: 'lost-fire'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reasons-to-join.js"
+    }
+   ]
+  },
+  {
+   "id": "join-trouble-lasts",
+   "area": "conversation",
+   "why": "A village's crisis counts for roads.json plunder.disarrayDays from its start. Counting it for ever must be seen by test-reasons-to-join.js.",
+   "file": "src/js/membership.js",
+   "find": "var recent = function (since) { return since != null && day - since < D; };",
+   "replace": "var recent = function (since) { return since != null; };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reasons-to-join.js"
+    }
+   ]
+  },
+  {
+   "id": "join-ties-uncapped",
+   "area": "conversation",
+   "why": "At most tieMax ties push a neighbour toward Haven. No cap must be seen by test-reasons-to-join.js.",
+   "file": "src/js/membership.js",
+   "find": "Math.min(ctx.ties, A.tieMax != null ? A.tieMax : Infinity)",
+   "replace": "ctx.ties",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reasons-to-join.js"
+    }
+   ]
+  },
+  {
+   "id": "join-reason-generic",
+   "area": "conversation",
+   "why": "Each applicant's card gives their own reason from what is true for them. The old stock line must be seen by test-reasons-to-join.js.",
+   "file": "src/js/membership.js",
+   "find": "reasons[pick1.cause] = this.applicantOwnReason(ov, face, pick1.cause) || reasons[pick1.cause];",
+   "replace": "reasons[pick1.cause] = reasons[pick1.cause];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-reasons-to-join.js"
+    }
+   ]
   }
  ]
 }

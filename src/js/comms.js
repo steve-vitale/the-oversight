@@ -1096,6 +1096,8 @@
           var kind = 'door', top = -1;
           for (var pk in vt.parts) if (vt.parts[pk] > top) { top = vt.parts[pk]; kind = pk; }
           ov.crisis = { kind: kind === 'door' ? 'monster' : kind, since: _day(this) };
+          // Kept after it clears: its people feel it for a while (membership.js villageTroubleFor).
+          ov.inner.lastCrisis = { kind: ov.crisis.kind, since: ov.crisis.since };
           var nm = ov.name || 'the other fire';
           var LINES = {
             door: 'Riders from ' + nm + ': something\'s at THEIR door now. They can\'t spare anyone — and they wanted Haven to know first.',
