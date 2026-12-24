@@ -1,5 +1,7 @@
 # Counter-enriched pair confirm — EVIDENCE (arm sim-pairconfirm2-a)
 
+Correction, 2026-12-24 (w5): the "fewer village deaths" given below as support count slain monsters, so they do not show that fewer people died.
+
 Run: fleshout-20261204T2015Z (Loop A). Axis: scale-onramp.
 Judged base: master e37c89272; all 32 judged cells + both
 panels ran on that one base (anchor 4a3ba01fc528 = instrument
