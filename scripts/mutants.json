@@ -22096,8 +22096,8 @@
    "area": "abilities",
    "why": "Calming an allied blade ended the whole fight, the muster's assault with it.",
    "file": "src/js/abilityActions.js",
-   "find": "if (!m || !m.alive || m.kind === 'monster' || m.kind === 'player' || m.kind === 'villager' || m.kind === 'ally')",
-   "replace": "if (!m || !m.alive || m.kind === 'monster' || m.kind === 'player' || m.kind === 'villager')",
+   "find": "m.kind !== 'villager' && m.kind !== 'ally' && ",
+   "replace": "m.kind !== 'villager' && ",
    "checks": [
     {
      "cmd": "scripts/godpath/test-pieces-hold.js"
@@ -22296,6 +22296,292 @@
    "checks": [
     {
      "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "village-win-changes-nothing",
+   "area": "combat",
+   "why": "A village that drives a stranger off is rid of them. The call that said so named a function that never existed, so the stranger was killing again the next day; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.apDeactivate(pid, 'driven off by villagers');",
+   "replace": "/* mutant: nothing changes */",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-sends-a-stranger-off",
+   "area": "abilities",
+   "why": "Calm is for animals; a stranger is a person. A coin that ends the fight with one is how a hunter left whole and came back; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/abilityActions.js",
+   "find": "&& !m.alienPid;",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "quiet-ending-booed-as-running",
+   "area": "combat",
+   "why": "A fight that ends quietly, or that drives a stranger off, is not one you ran from; it used to cost the crowd's favor and let them gloat; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "(result === 'won' || result === 'routed') ? 'won' : result === 'lost' ? 'lost' : result === 'calmed' ? 'parted' : 'fled'",
+   "replace": "result === 'won' ? 'won' : result === 'lost' ? 'lost' : 'fled'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "village-win-never-heard",
+   "area": "combat",
+   "why": "A field fight ends vKill or mFlee when the villager wins, never 'victory'; waiting for a word no fight says means no village ever drove a stranger off; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (rec.outcome === 'vKill' || rec.outcome === 'mFlee') {",
+   "replace": "if (rec.outcome === 'victory') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rich-hunter-stared-off",
+   "area": "combat",
+   "why": "A rich hunter sent off whole by a look is how one came back sixteen times; who they are decides, not the look alone; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (wealth === 'rich') return { turns: false, why: disp };",
+   "replace": "if (wealth === 'rich') return { turns: true, why: 'hurt' };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "look-costs-them-nothing",
+   "area": "combat",
+   "why": "A look at someone it cannot turn still has to do something, or the ability is worthless against the people it is most wanted for; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "m._stareHeld = true; m._stareWait = on;",
+   "replace": "m._stareHeld = true; m._stareWait = on; return plan.does;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "drawn-stranger-strikes-the-other",
+   "area": "combat",
+   "why": "A stranger drawn by a look goes for the one who gave it; otherwise the line says one thing and the blow lands on someone else; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "if (_by) t = _by;",
+   "replace": "if (_by) t = t;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "look-promise-says-nothing",
+   "area": "combat",
+   "why": "Whether a look will turn them has to show before you spend the turn on it; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "text: ` They look ${G.apBearing(m, menace)}.`",
+   "replace": "text: ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-never-looks-back",
+   "area": "combat",
+   "why": "A villager's look follows the same rule as yours; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/game.js",
+   "find": "return !!(this.apVillagerLook && this.apVillagerLook(v));",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "field-look-is-a-coin",
+   "area": "combat",
+   "why": "A look in a fight told and not played follows the same rule as one you are in; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": "var _sr = mdef.alienPid && this.apStareRead ?",
+   "replace": "var _sr = false ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "threat-is-a-coin",
+   "area": "combat",
+   "why": "A threat said aloud sent any stranger off one time in four, whole or hurt; it follows the same rule as a look; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/justice.js",
+   "find": "const ch = read ? (read.turns ? 1 : 0) : 0.25 +",
+   "replace": "const ch = 0.25 +",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-back-whole",
+   "area": "combat",
+   "why": "A stranger comes back whole however the last fight went; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "var hp = Math.max(1, maxHp - this.apMissing(pid));",
+   "replace": "var hp = maxHp;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-never-waits",
+   "area": "combat",
+   "why": "A stranger is out hunting the day after a beating; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (!this.apFit(pid)) continue; // still mending from the last time",
+   "replace": "        // still mending from the last time",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-purse-bottomless",
+   "area": "combat",
+   "why": "The rich buy a new body for ever; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "rec.purse = purse - 1;",
+   "replace": "rec.purse = purse;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-learns-from-a-look",
+   "area": "combat",
+   "why": "A look that sent them off makes them stronger; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "rec.learned = this.apLearned(pid) + (how === 'stared' || how === 'parted' ? 0 : 1);",
+   "replace": "rec.learned = this.apLearned(pid) + 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-look-counts-as-beating",
+   "area": "combat",
+   "why": "Sent off by a look, they say you beat them; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "var lines = how === 'stared' || how === 'walked' || outcome",
+   "replace": "var lines = outcome",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-return-shows-nothing",
+   "area": "combat",
+   "why": "A new body, a wound or an empty purse changes nothing you can see; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (body > seen) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-village-leaves-no-mark",
+   "area": "combat",
+   "why": "A village fight leaves nothing on the stranger; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.apLeave(pid, drove ? 'driven_off' : 'fought_off', leader,",
+   "replace": "void (pid, drove ? 'driven_off' : 'fought_off', leader,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-kills-unasked",
+   "area": "combat",
+   "why": "A stranger's beam kills without asking what the person holds; scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "          this.tbWouldFall(t);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-prey-unasked",
+   "area": "combat",
+   "why": "Someone caught alone by a stranger dies whatever they hold; scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "          if (kept) { ap.lastVillagerKillDay = day; return true; }",
+   "replace": "          kept = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-fall-off-the-record",
+   "area": "combat",
+   "why": "A beam death skips the shared fall (roster, the fallen, the record); scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "!this.tbPersonFalls(t, { cause: 'alien_beam' })",
+   "replace": "!!t",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-seat-names-the-table",
+   "area": "godpath",
+   "why": "News of a rival's seat names the Table before Haven has heard of one; scripts/godpath/test-rivals.js must see it.",
+   "file": "src/js/rivals.js",
+   "find": "this.sayHavenNews(set ? ",
+   "replace": "this.sayHavenNews(true ? ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
     }
    ]
   }

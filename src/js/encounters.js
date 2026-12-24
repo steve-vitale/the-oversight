@@ -2934,7 +2934,9 @@
     // their first turn finding you.
     if (m.hesitate > 0) {
       m.hesitate -= 1;
-      this.say(mName + ' turns, looking for where you came from.');
+      // A look held them (alienPlayers.js apStareDown), or they never saw you come.
+      if (m._stareWait) { this.say(mName + ' does not take their eyes off ' + m._stareWait + '.'); m._stareWait = null; }
+      else this.say(mName + ' turns, looking for where you came from.');
       endTurn();
       return;
     }
@@ -3021,6 +3023,12 @@
       var _apT = (typeof this.apChooseTarget === 'function') ? this.apChooseTarget(m) : null;
       if (_apT && _apT.alive && !_apT.fled) t = _apT;
     } catch (eT) { console.warn('[minds] alien target', eT); }
+    // Drawn by a look (apStareDown): the one who gave it, for two turns.
+    if ((m._drawnTurns || 0) > 0) {
+      m._drawnTurns -= 1;
+      var _by = f.fighters.find(function (o) { return o && o.key === m._drawnBy && o.alive && !o.fled; });
+      if (_by) t = _by;
+    }
 
     // 5. Close in (half speed while recovering).
     var budget = (m.apSpent > 0) ? Math.max(1, Math.ceil((m.speed || 4) / 2)) : (m.speed || 4);
