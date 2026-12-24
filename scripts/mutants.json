@@ -22586,6 +22586,279 @@
    ]
   },
   {
+   "id": "assault-note-silent",
+   "area": "contests",
+   "why": "leaving a titan ended the assault for every blade and nothing said so",
+   "file": "src/js/titans.js",
+   "find": "if (march) return 'The assault ends here.'",
+   "replace": "if (march) return ''; if (march) return 'The assault ends here.'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-assault-leave-note.js"
+    }
+   ]
+  },
+  {
+   "id": "assault-note-when-followed",
+   "area": "contests",
+   "why": "the note is promised at an edge the titan follows you over",
+   "file": "src/js/game.js",
+   "find": "(m.mdef || {}).follows !== false && this.tbPursuitLeft(m) > 0);",
+   "replace": "(m.mdef || {}).follows !== false && this.tbPursuitLeft(m) > 99);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-assault-leave-note.js"
+    }
+   ]
+  },
+  {
+   "id": "assault-note-claims-wounds",
+   "area": "contests",
+   "why": "it is said to keep wounds it does not have",
+   "file": "src/js/titans.js",
+   "find": "var kept = lead && lead.hp < lead.maxHp",
+   "replace": "var kept = lead",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-assault-leave-note.js"
+    }
+   ]
+  },
+  {
+   "id": "xp-field-gift-win-unpaid",
+   "area": "godpath",
+   "why": "A villager who wins a fight away from the board with a paid gift learns what the bearer does for one. Read only the free ones again and test-ability-xp-parity.js must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": " || (gpF && Object.keys(gpF.used || {}).length)) && this.creditSynergy) {",
+   "replace": ") && this.creditSynergy) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-xp-parity.js"
+    }
+   ]
+  },
+  {
+   "id": "xp-free-cast-unmarked",
+   "area": "godpath",
+   "why": "A gift that takes no turn still marks the fight for the villager who cast it. Drop the mark and test-ability-xp-parity.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "if (f && !f.over && v.villagerId) (f._abilityUsedBy = f._abilityUsedBy || {})[v.villagerId] = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-xp-parity.js"
+    }
+   ]
+  },
+  {
+   "id": "xp-own-wound-unpaid",
+   "area": "godpath",
+   "why": "A villager who mends their own wound on the board learns what the bearer does. Drop the deed and test-ability-xp-parity.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "if (Game.creditDeed) Game.creditDeed(p.villagerId, 'healing');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-xp-parity.js"
+    }
+   ]
+  },
+  {
+   "id": "xp-field-mend-unpaid",
+   "area": "godpath",
+   "why": "The same mending in a fight away from the board. Drop the deed and test-ability-xp-parity.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "if (Game.creditDeed) Game.creditDeed(G.vid, 'healing');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-xp-parity.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-line-under-waking",
+   "area": "conversation",
+   "why": "The gift waits for the waking line instead of being squeezed in under it. Show both at once and screen-truth-check first-gift-waking must see it.",
+   "file": "src/js/playloop.js",
+   "find": "!enc && !pending0 && !woke && g.giftSense",
+   "replace": "!enc && !pending0 && g.giftSense",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only first-gift-waking"
+    }
+   ]
+  },
+  {
+   "id": "gift-line-never-follows",
+   "area": "conversation",
+   "why": "Once the morning is dealt with the gift gets its own line. Leave the waking line up and it never follows; screen-truth-check first-gift-waking must see it.",
+   "file": "src/js/playloop.js",
+   "find": "ui.up !== g.state.scholar.day && g.nightWordHere",
+   "replace": "g.nightWordHere",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only first-gift-waking"
+    }
+   ]
+  },
+  {
+   "id": "trader-offer-day-part",
+   "area": "conversation",
+   "why": "The river trader's offer says the time, not the unit (lead 2026-12-24). test-day-words.js must see a day-part.",
+   "file": "src/js/game.js",
+   "find": "Trading takes ' + this.timeWords(128) + '. Rudeness",
+   "replace": "Trading takes a full day-part. Rudeness",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "playloop-trader-card-day-part",
+   "area": "conversation",
+   "why": "The play-loop trader card's button says its time (lead 2026-12-24). test-day-words.js must see the old label.",
+   "file": "src/js/playloop.js",
+   "find": "<span>Trade for ${g.timeWords(128)}</span>",
+   "replace": "<span>Trade a day-part</span>",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "runner-road-day-parts",
+   "area": "conversation",
+   "why": "A runner's road is said in time words (lead 2026-12-24). The test-day-words.js sweep must find the unit back in comms.js.",
+   "file": "src/js/comms.js",
+   "find": "' — ' + this.partWords(parts) + ' each way, and the road",
+   "replace": "' — ' + parts + ' day-parts each way, and the road",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "landmark-search-day-part",
+   "area": "conversation",
+   "why": "Landmark work says its time (lead 2026-12-24). test-day-words.js must see the old label.",
+   "file": "src/js/landmarks.js",
+   "find": "label: `🔎 Search ${k.name} (${this.timeWords(128)})`",
+   "replace": "label: `🔎 Search ${k.name} (a day-part)`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "part-words-wrong-unit",
+   "area": "conversation",
+   "why": "partWords counts day-parts of 128 ticks; a slip to raw parts would say 'a few minutes' for a runner's day. test-day-words.js must catch it.",
+   "file": "src/js/game.js",
+   "find": "return this.timeWords((Number(n) || 0) * per);",
+   "replace": "return this.timeWords(Number(n) || 0);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "herbal-data-day-parts",
+   "area": "conversation",
+   "why": "abilities.json's herbal remedy L2 line says hours, not day-parts (lead 2026-12-24). The test-day-words.js data sweep must find it.",
+   "file": "src/data/abilities.json",
+   "find": "easing lasts about 30 hours, not 18.",
+   "replace": "easing lasts 5 day-parts, not 3.",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "pellet-seat-names-table-early",
+   "area": "table",
+   "why": "The pellet's cold-seat line does not name the Table before it is set (lead 2026-12-24). test-table-unnamed.js must see THE TABLE early.",
+   "file": "src/js/progression.js",
+   "find": "if (this.tableKnown && !this.tableKnown()) this.say('◈ A ring of pale light",
+   "replace": "if (false) this.say('◈ A ring of pale light",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "global-summons-names-table-early",
+   "area": "table",
+   "why": "The global summons does not say 'This is not the table' before it is set (lead 2026-12-24).",
+   "file": "src/js/hierarchy.js",
+   "find": "${this.tableKnown && this.tableKnown() ? 'This is not th",
+   "replace": "${true ? 'This is not th",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "global-feast-names-table-early",
+   "area": "table",
+   "why": "Feasting the cameras does not say 'the table makes a note' before it is set (lead 2026-12-24).",
+   "file": "src/js/hierarchy.js",
+   "find": "Somewhere, ${this.tableKnown && this.tableKnown() ? 'the table makes a note'",
+   "replace": "Somewhere, ${true ? 'the table makes a note'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "species-agency-names-table-early",
+   "area": "table",
+   "why": "The species-agency unlock does not say 'the table has your name' before it is set (lead 2026-12-24).",
+   "file": "src/js/hierarchy.js",
+   "find": "this.say(this.tableKnown && this.tableKnown() ? `◈ SYSTEM: \"Species agency",
+   "replace": "this.say(true ? `◈ SYSTEM: \"Species agency",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "global-journal-names-table-early",
+   "area": "table",
+   "why": "The journal's global note does not say 'The table comes later' before it is set (lead 2026-12-24).",
+   "file": "src/js/hierarchy.js",
+   "find": "'Haven is global — the world is watching.' + (this.tableKnown && this.tableKnown() ?",
+   "replace": "'Haven is global — the world is watching.' + (true ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
+   "id": "veteran-wait-names-table-early",
+   "area": "table",
+   "why": "A veteran's wait does not say 'the kills for the table' before it is set (lead 2026-12-24).",
+   "file": "src/js/villager-brain.js",
+   "find": "core = tk ? ' has the kills for the table",
+   "replace": "core = true ? ' has the kills for the table",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-table-unnamed.js"
+    }
+   ]
+  },
+  {
    "id": "stranger-fight-own-ending",
    "area": "combat",
    "why": "A fight with a stranger ends by its own copy of the rule: a friend's Lifeline is never asked for the bearer, and falling together counts as won; scripts/godpath/test-beam-death.js must see it.",

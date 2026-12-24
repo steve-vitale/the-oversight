@@ -582,7 +582,7 @@
   const ACTION_META = {
     Forage: 'Gather what grows', Drink: 'A few minutes', 'Fill water (1L)': 'A few minutes', Fish: 'An hour, line in', 'Gather fallen': 'Firewood',
     Search: 'Go through it', Examine: 'Look closely', Use: '', Hunt: 'Go after it', Stalk: 'Quietly', 'Rest (a while)': 'A while', Rest: 'A while',
-    'Investigate the quiet woods': 'A day-part, tracking them', 'Start a fire (big job)': 'Big job', 'Pitch tent': 'Shelter', 'Set up camp': 'A camp out here', 'Cut down (big job)': 'Big job', 'Prune branches': 'Wood', 'Clear brush (a while)': 'A while',
+    get 'Investigate the quiet woods'() { const w = G().timeWords(128); return w.replace(/^./, c => c.toUpperCase()) + ', tracking them'; }, 'Start a fire (big job)': 'Big job', 'Pitch tent': 'Shelter', 'Set up camp': 'A camp out here', 'Cut down (big job)': 'Big job', 'Prune branches': 'Wood', 'Clear brush (a while)': 'A while',
   };
   const LORE_ACT = { forage: 'forage', hunt: 'hunting', fish: 'fishing', salvage: 'salvage' };
   function actionLabel(a) {
@@ -935,7 +935,7 @@
       if (!rt || rt.day !== (g.state.scholar.day || 1) || rt.greeted) return '';
       return `<div class="pl-card pl-decision"><div class="pl-eyebrow">At the gate</div><div class="pl-body"><p>A trader from the downriver village, pack heavy, smile practiced. Here till dusk.</p></div>
         <div class="pl-choices"><button type="button" class="pl-choice" data-pl-trader="feed"><span>Feed them</span><small>About 600 kcal from the stores</small></button>
-        <button type="button" class="pl-choice" data-pl-trader="trade"><span>Trade a day-part</span><small>They size up what Haven needs</small></button>
+        <button type="button" class="pl-choice" data-pl-trader="trade"><span>Trade for ${g.timeWords(128)}</span><small>They size up what Haven needs</small></button>
         <button type="button" class="pl-choice" data-pl-trader="snub"><span>Turn them away</span><small>Free, but the river remembers</small></button></div></div>`;
     } catch (e) { console.warn('[playloop] trader', e); return ''; }
   }
@@ -1630,7 +1630,11 @@
     // At Haven, say what leaving costs before the tap (Game.havenLeaveNote).
     let haven = '';
     try { haven = g.havenLeaveNote ? g.havenLeaveNote(f) : ''; } catch (e) { console.warn('[playloop] haven note', e); }
-    wrap.innerHTML = ok.map(([dx, dy, w]) => `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. It may follow.${haven ? ' ' + haven : ''}</small></button>`).join('');
+    // Against a titan, an edge it will not follow you over ends the assault.
+    const assault = (dx, dy) => {
+      try { return g.assaultLeaveNote && g.tbExitEnds(dx, dy) ? g.assaultLeaveNote(f) : ''; } catch (e) { console.warn('[playloop] assault note', e); return ''; }
+    };
+    wrap.innerHTML = ok.map(([dx, dy, w]) => { const end = assault(dx, dy); return `<button type="button" data-dx="${dx}" data-dy="${dy}">Run for it · ${w}<small>Spends your movement. ${end || 'It may follow.'}${haven ? ' ' + haven : ''}</small></button>`; }).join('');
     wrap.querySelectorAll('button').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();

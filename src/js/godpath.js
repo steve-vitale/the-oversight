@@ -1334,6 +1334,9 @@
       if (t.kind === 'player') { try { Game.state.scholar.health = Math.max(0, t.hp); } catch (e) { warn('heal sync', e); } }
       const healed = t.hp - before;
       noteCareRescue(Game, wardPerson(Game, p), wardPerson(Game, t), before, t.hp, t.maxHp, 'mending_hands', 'battle');
+      // A villager who mends their own wound learns what the bearer does
+      // above ("Villagers and players should get the same XP"), same caps.
+      if (t === p && p.villagerId && healed > 0) { try { if (Game.creditDeed) Game.creditDeed(p.villagerId, 'healing'); } catch (e) { warn('mending self deed', e); } }
       if (C.isP) { try { const BA = S.buildarounds; if (BA && BA.onHeal) BA.onHeal(Game, t.key, healed, Math.max(0, base - healed)); } catch (e) { warn('onHeal', e); } }
       const tn = t.kind === 'player' ? 'your' : (t === p ? 'their own' : `${t.name}'s`);
       say(C, `Your hands find ${t.name}'s wound and it closes under them: +${healed} HP. (Mending Hands)`,
@@ -2114,6 +2117,7 @@
           allyBit = ' The thread runs to their ally: +' + (out.allyHp - c.allyHp) + ' HP.';
         }
         L.push('R' + c.round + ': ' + c.vName + ' presses the wound and it knits: +' + (out.vHp - c.vHp) + ' HP. (Mending Hands)' + allyBit);
+        try { if (Game.creditDeed) Game.creditDeed(G.vid, 'healing'); } catch (e) { warn('field mending deed', e); } // the bearer's deed for the same press
         out.consumed = true; return out;
       }
       const pw = G.power || 1;
@@ -2699,7 +2703,14 @@
       const r = _tva.apply(this, arguments);
       if (r) return r;
       const c = villagerCast(this, v);
-      if (c === 'free') { const c2 = villagerCast(this, v); return c2 === true; }
+      if (c === 'free') {
+        // A free cast (Coin Guard, Stoke) is an ability used in this fight
+        // like any other, whatever they do with the turn: the bearer's marks
+        // the fight in useAbility, whether or not it took the turn.
+        const f = this.tbfight;
+        if (f && !f.over && v.villagerId) (f._abilityUsedBy = f._abilityUsedBy || {})[v.villagerId] = true;
+        const c2 = villagerCast(this, v); return c2 === true;
+      }
       return c === true;
     };
   }
