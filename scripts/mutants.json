@@ -23532,6 +23532,19 @@
      "cmd": "scripts/test-competent-haven-take.js"
     }
    ]
+  },
+  {
+   "id": "two-on-one-square",
+   "area": "combat",
+   "why": "The bearer walks onto one of our own and stands on top of them; scripts/godpath/test-one-square.js must see it.",
+   "file": "src/js/game.js",
+   "find": "while (path.length && (this.tbBlocked(",
+   "replace": "while (false && (this.tbBlocked(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-one-square.js"
+    }
+   ]
   }
  ]
 }

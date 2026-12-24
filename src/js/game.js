@@ -28,6 +28,7 @@
 //   - fieldFitBlock(tx, ty, mx, my, size) (world-spawn footprint validation)
 //   - tbCanOccupy(f, nx, ny) (validated movement: whole-footprint occupancy)
 //   - tbHumanFighter(vid, kind, pos, extra), tbPlaceHumans(fighters, gmax), tbSyncHumanHealth(f) (living human combat state, legal entry and persistent wounds)
+//   - tbOwnAt(mover, cx, cy) -> the one of our own on that square, or null
 //   - tbAdvance()
 //   - tbOtherAllies(actor), tbCommandPlayer(actor, label), tbBeginCommandedPlayerTurn(), tbResumeCommandedTurn() (canonical support recipients; queued human-chosen extra turns through save/load)
 //   - tbRoundWrap(f) (shared round wrap: order re-sort, ROUND call, belltoad chorus arrivals, whiff-forever guard — sync + stepped-async)
@@ -40713,6 +40714,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!p || p.moveLeft <= 0) { this.say('No movement left this turn.'); return false; }
       const path = this.findPath(p.mx, p.my, cx, cy);
       if (!path || !path.length) { this.say('No path there.'); return false; }
+      // ONE BODY A SQUARE (2026-12-24): a tap on one of our own used to stand
+      // the bearer on top of them. You walk as near as the way there is free.
+      const own = this.tbOwnAt(p, cx, cy);
+      if (own) {
+        const ground = this.genDetail(this.map.px, this.map.py);
+        while (path.length && (this.tbBlocked(path[path.length - 1][0], path[path.length - 1][1]) || (ground[path[path.length - 1][1]] || [])[path[path.length - 1][0]] === 'door')) path.pop();
+        if (!path.length) { this.say(`${own.name} is standing there.`); return false; }
+        [cx, cy] = path[path.length - 1];
+      }
       // THE MODERATOR (Steve 2026-10-06): muted verbs inside its suppression
       // field are violations — the attempt spends the turn (modVerbBlocked).
       if (this.modVerbBlocked('move')) return true;
@@ -43731,6 +43741,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     tbVillagerSyncPos(v) {
       const vpos = this.state.village && this.state.village.positions;
       if (vpos && vpos[v.villagerId]) { vpos[v.villagerId].mx = v.mx; vpos[v.villagerId].my = v.my; }
+    },
+
+    tbOwnAt(mover, cx, cy) {
+      const f = this.tbfight, C = S.combat;
+      if (!f) return null;
+      return f.fighters.find(o => o !== mover && (o.kind === 'villager' || o.kind === 'ally') && o.alive && !o.fled &&
+        !C.isFoe(mover, o) && this.fighterTiles(o).some(([x, y]) => x === cx && y === cy)) || null;
     },
 
     // true danger cells — for AI instincts only. NEVER shown to the player.
