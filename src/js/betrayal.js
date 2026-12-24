@@ -12,7 +12,7 @@
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b, skip) -> {score, reasons}; skip leaves one kind of grievance out
 //   - plotStandDown(p, how) / plotCooled(p) / plotNewCause(a, b, sd) / plotMotiveNow(p) / quarrelCount(a, b): when a plot is let go, and what it takes to start again (one rule for you and for villagers)
-//   - plotConscience(p) / plotTell(p) / plotToldOn(p) / plotHeard(vid, treq) / plotWord() -> {vid, name, text}|null: the weakest of them tells, what it costs them, and the case you can bring
+//   - plotConscience(p) / plotTell(p) / plotWhy(p) / plotToldOn(p) / plotHeard(vid, treq) / plotWord() -> {vid, name, text}|null: the weakest of them tells, what it costs them, and the case you can bring
 //   - bearerBeloved() -> the village stands with you, so nobody plots
 //   - inviteSignSeen(vid, lead) -> puts that sign in the talk after the asking
 //   - inviteSign(vid) -> one plain thing an observant person sees with an invitation, or ''
@@ -999,7 +999,18 @@
     }
     const leader = this.whoTag(p.leader), out = p.inviter === p.weakest ? 'I was the one meant to walk you out there.' : `Don't go walking with ${this.whoTag(p.inviter)}, not now.`;
     const v = this.state.village; v.talkRequests = v.talkRequests || {};
-    v.talkRequests[p.weakest] = { line: `"Not so loud." __NAME__ waits until nobody is near. "${this.capFirst(leader)} means to hurt you, and I said I'd help. ${out} I can't do it."`, day: this.state.scholar.day, plotTold: p.id };
+    v.talkRequests[p.weakest] = { line: `"Not so loud." __NAME__ waits until nobody is near. "${this.capFirst(leader)} means to hurt you, and I said I'd help. ${this.plotWhy(p)} ${out} I can't do it."`, day: this.state.scholar.day, plotTold: p.id };
+  },
+  // Why, as the one who tells it heard it said: the leader's own strongest
+  // cause, and whether you ever wronged them.
+  plotWhy(p) {
+    const m = p.motive || [], has = (k) => m.includes(k);
+    if (has('grievance')) return "It's the bad blood between you. It never healed.";
+    const why = has('ambition') ? 'They want the running of this place, and you stand in the way.'
+      : has('fear') ? "They're afraid of what you've done to others."
+      : has('prove') ? 'They want to be seen to do something big.' : '';
+    const pay = has('harvest') ? `${why ? 'And the' : 'The'} System pays for a death, and yours would pay well.` : '';
+    return [why, pay].filter(Boolean).join(' ') || "They wouldn't say why.";
   },
   // It costs them their place with the others.
   plotToldOn(p) {

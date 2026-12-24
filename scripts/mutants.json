@@ -22987,6 +22987,19 @@
      "cmd": "scripts/godpath/test-plots-let-go.js"
     }
    ]
+  },
+  {
+   "id": "plot-teller-hides-the-reason",
+   "area": "godpath",
+   "why": "Whoever warns you leaves out why the leader wants you hurt; scripts/godpath/test-plots-let-go.js must see it.",
+   "file": "src/js/betrayal.js",
+   "find": "${this.plotWhy(p)} ${out}",
+   "replace": "${out}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-plots-let-go.js"
+    }
+   ]
   }
  ]
 }
