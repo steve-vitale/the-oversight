@@ -29,3 +29,27 @@ compares arms and says nothing about how hard these fights are to win.
 
 Not measured here: whole runs, and how often a bot's party has a point in it. The
 competent bot can pick a role when a conversation offers one.
+
+## The monsters' side (its own commit)
+
+A wolf's bite was "FLANKED" by any packmate beside its victim, even one standing
+at the biter's shoulder. It now has to be on the far side. That alone made packs
+easier, so packs circle: with one of them on somebody already, the next goes round
+to the far side if its legs reach. No number in the data changed.
+
+64 fights against a hushwolf pack of four, bearer and three people, nobody with a
+role. Means per fight.
+
+| | won | rounds | bearer lost | bearer died | people lost | flank damage |
+|---|---|---|---|---|---|---|
+| before | 0.14 | 6.2 | 86.0 | 0.58 | 38.3 | 28.3 |
+| the reader alone (not kept) | 0.17 | 6.7 | 79.6 | 0.45 | 38.0 | 10.3 |
+| the reader, and they circle (kept) | 0.09 | 6.6 | 87.0 | 0.58 | 38.5 | 15.8 |
+
+The bonus itself is smaller, because only the far side counts, but the pack as a
+whole hurts as much as it did. Differences this size are within what 64 fights can
+show, so this says "not easier that we can see", no more.
+
+32 fights against the reunion with a late bearer and four people: flank damage 1.8
+a fight before, 1.6 after; blows and losses the same. It bites from three squares
+off, so it is seldom beside anybody to flank.

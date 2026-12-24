@@ -9,7 +9,7 @@ const T = K.reporter('flank' + (CONTROL ? ' (control)' : ''));
 
 (async () => {
   const G = await K.load({ seed: Number(process.env.SEED || 7) }), C = globalThis.Scattering.combat;
-  if (CONTROL) G.tbIsBehind = () => true;
+  if (CONTROL) { G.tbIsBehind = () => true; G.tbPackCircle = () => false; }
   const said = [], say = G.say; G.say = function (t) { said.push(String(t)); return say.apply(this, arguments); };
   const heard = w => said.some(s => s.includes(w));
   let role = null; G.inParty = id => /^b\d/.test(id); G.roleOf = id => (/^b\d/.test(id) ? role : null);
@@ -72,5 +72,32 @@ const T = K.reporter('flank' + (CONTROL ? ' (control)' : ''));
   G.encUsesFifo = () => true; G.encCurrentTarget = () => S.p; v = S.v[0];
   const got = [turn(v), turn(v), turn(v)];
   T.ok('round, and blow after blow from behind', got.join() === '15,15,15', got.join(' '));
+
+  T.section('a pack comes from both sides of you');
+  const pack = (cells, hit) => {
+    F.meet(G, 'hushwolf', { i: 0, known: true, party: 3 });
+    const f = G.tbfight, p = G.tbFighter('p'), near = f.fighters.filter(o => o.kind === 'villager');
+    const det = G.genDetail(G.map.px, G.map.py); for (let y = 0; y <= 8; y++) for (let x = 0; x <= 8; x++) det[y][x] = 'grass';
+    f.gridSize = 9; f.terraform = {}; p.mx = 4; p.my = 4; near.forEach((o, i) => { o.mx = 3 + i; o.my = 6; });
+    const w0 = f.fighters.find(o => o.kind === 'monster');
+    const ws = cells.map(([mx, my], i) => Object.assign({}, w0, { key: 'w' + i, mx, my, hp: 50, maxHp: 50, speed: 5, telegraph: null, threatQueue: null }));
+    f.fighters = [p].concat(near, ws); said.length = 0;
+    return { f, p, ws };
+  };
+  let W = pack([[4, 5], [5, 4], [3, 4], [5, 5]]);
+  T.ok('packmates level with it or on its own side add nothing', W.ws.length === 4 && G.tbFlankBonus(W.ws[0], W.p) === 0, String(G.tbFlankBonus(W.ws[0], W.p)));
+  W = pack([[4, 5], [4, 3], [3, 3], [8, 8]]);
+  T.ok('each on the far side adds two', G.tbFlankBonus(W.ws[0], W.p) === 4, String(G.tbFlankBonus(W.ws[0], W.p)));
+  G.tbTacticalFoe = () => ({ f: W.p, d: 3 }); G.encCurrentTarget = () => W.p; G.encUsesFifo = () => false;
+  const none = () => false;
+  W = pack([[7, 4], [5, 4]]);
+  T.ok('the second one goes round to the far side', G.tbPackCircle(W.ws[0], W.p, 1, (x, y) => !G.tbCanOccupy(W.ws[0], x, y)) && W.ws[0].mx < 4 && G.tbFlankBonus(W.ws[0], W.p) === 2, at(W.ws[0]));
+  W = pack([[7, 4], [5, 4]]); W.ws[0].speed = 2;
+  T.ok('not when its legs do not reach that far', G.tbPackCircle(W.ws[0], W.p, 1, none) === false && at(W.ws[0]) === '7,4', at(W.ws[0]));
+  W = pack([[8, 4], [5, 4]]);
+  for (const w of W.ws) w.mdef = Object.assign({}, w.mdef, { attacks: null, attack: Object.assign({}, w.mdef.attack, { damage: [10, 10] }) });
+  const dealt = [], td = G.tbDamage; G.tbDamage = function (k, d) { dealt.push(k + ' ' + d); return td.apply(this, arguments); };
+  W.ws[0].speed = 5; G.tbMonsterTurn(W.ws[0]); G.tbDamage = td;
+  T.ok('and in a fight it does, and bites harder for it', heard('coming from both sides') && W.ws[0].mx < 4, at(W.ws[0]) + ' ' + dealt.join() + ' ' + said.join(' | ').slice(0, 300));
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -45503,7 +45503,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const fc = m.mothFacing || {};
       const fx = fc.x || 0;
       const fy = (fc.y === undefined || fc.y === null) ? 1 : fc.y;
-      return (cells || []).filter(c => (c.cx - m.mx) * fx + (c.cy - m.my) * fy > 0);
+      return (cells || []).filter(c => S.combat.sideOfBody(m, c.cx, c.cy, fx, fy) === 'front');
     },
 
     // HUMMICE: the swarm is one instrument. Deaths drop voices out of the
@@ -47293,8 +47293,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // a tactic-only move (landlord's Jurisdiction Spread: no damage
             // range) rolled undefined[0] and threw mid-turn; it deals none.
             let dmg = Array.isArray(tg.dmg) ? S.combat.roll(tg.dmg) : (tg.dmg || 0), missed = false;
-            // FLANK (party tactics 2026-10-10): packmates beside the target
-            // hit harder. Computed at resolve — never stale. 0 for duels.
+            // FLANK (party tactics 2026-10-10): packmates on the target's far
+            // side make the blow harder. Computed at resolve — never stale. 0 for duels.
             const flankD = this.tbFlankBonus ? this.tbFlankBonus(m, t) : 0;
             if (flankD > 0) dmg += flankD;
             if (m.blind > 0 && Math.random() < 0.5) { missed = true; }
@@ -49924,7 +49924,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.tbEndCheck(); return;
         }
         if (useFifo) this.encSetPhase(m, this.encPhaseFor(m, 'resolve'));
-        for (let i = 0; i < m.speed; i++) {
+        // A pack with one of its own on the target already comes in from the far side.
+        const circled = !!(this.tbPackCircle && this.tbPackCircle(m, foe.f, 1, blocked, danger));
+        for (let i = 0; !circled && i < m.speed; i++) {
           if (Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my)) <= 1) break;
           const s = this.tbStepToward(m, foe.f.mx, foe.f.my, blocked, danger);
           if (!s) break;
@@ -49932,8 +49934,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
         if (Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my)) <= 1) {
           this.say(`${this.encSubject(m)} is on ${foe.f.kind === 'player' ? 'you' : foe.f.name} — no warning, just teeth.`);
-          // FLANK (party tactics 2026-10-10): packmates beside the target
-          // bite harder. Party-gated inside tbFlankBonus; 0 for duels.
+          // FLANK (party tactics 2026-10-10): packmates on the target's far
+          // side make the bite harder. Party-gated inside tbFlankBonus; 0 for duels.
           const flank = this.tbFlankBonus ? this.tbFlankBonus(m, foe.f) : 0;
           if (flank > 0) this.say(`They're coming from both sides — nowhere to turn. (FLANKED +${flank})`);
           // STATUS CURRENCY: the rush keeps its silent name-only label, but
@@ -49991,7 +49993,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // MOTH: it doesn't advance — it drifts, erratically, toward light.
       let approachHandled = false;
       if (!heronStatue && this.mothIs(m)) approachHandled = this.tbMothApproach(m, foe, blocked);
-      else if (!heronStatue) for (let i = 0; i < m.speed; i++) {
+      else if (!heronStatue && !(this.tbPackCircle && this.tbPackCircle(m, foe.f, this.encWantRange(m, pat), blocked, danger))) for (let i = 0; i < m.speed; i++) {
         const d = m.battleSize ? this.fighterDistTo(m,foe.f.mx,foe.f.my) : Math.max(Math.abs(foe.f.mx - m.mx), Math.abs(foe.f.my - m.my));
         const want = this.encWantRange(m, pat);
         if (d <= want) break;
