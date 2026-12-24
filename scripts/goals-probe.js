@@ -203,7 +203,7 @@ async function probe({ seed, policyName, days, arm }) {
     casts: { player: 0, keeper: 0, other: 0 }, castBy: {}, playerUse: {}, playerUseFail: {}, heldDays: {}, npcHeldDays: {},
     npcUse: {}, hungry: 0, residentDays: 0, lowPantryDays: 0, sampleDays: 0, residentsByDay: [], leanDays: 0, told: 0, bedDeaths: { weeds: 0, other: 0 },
     forageTrips: 0, forageKcal: 0, forageDays: 0, work: {}, present: {}, startLevels: {}, startAbilities: {}, startRoster: 0, maxRoster: 0, fedKcal: 0,
-    books: { eaten: 0, eased: 0, held: 0 }, pantryShareSum: 0, pantryShareMax: 0, plentyDays: 0, maxHungryDays: 0,
+    books: { eaten: 0 }, pantryShareSum: 0, pantryShareMax: 0, plentyDays: 0, maxHungryDays: 0,
   };
   const food = watchFood(G);
   let curTask = null;
@@ -374,15 +374,8 @@ async function probe({ seed, policyName, days, arm }) {
   const sample = () => {
     const v = v0();
     A.sampleDays++;
-    // Haven's food books, one finished day at a time: eaten (what the day's
-    // meals drew), and what a pantry over four fresh days kept from being
-    // made (eased, people working less) or handed in (held, kept by hand).
-    try {
-      const y = (G.state.scholar.day || 0) - 1, sumOf = r => r && typeof r.kcal === 'number' ? r.kcal : 0;
-      A.books.eaten += (v.eatHistory || []).slice(-1)[0] || 0;
-      A.books.eased += sumOf(((v._plentyDepri || {}).days || {})[y]);
-      A.books.held += sumOf(((v._depositGate || {}).days || {})[y]);
-    } catch (e) { warn('food books', e); }
+    // What the day's meals drew from Haven's food.
+    try { A.books.eaten += (v.eatHistory || []).slice(-1)[0] || 0; } catch (e) { warn('food books', e); }
     // The pantry against its cap, the days over the throttle's plenty line
     // (pantryFreshDays > 4: the full-pantry rule), and the famine clock.
     try {
