@@ -1655,6 +1655,16 @@ function bedtime(P, ctx) {
     if ((s.water || []).length === n0) break;
     bump(ctx, 'plBedDrinks');
   }
+  // CREEK WATER IN THE CISTERN (w8 2026-12-24, the lead's call): with no
+  // clean water at Haven and the bottles gone, a sensible player drinks the
+  // cistern's unboiled creek water when thirst is the greater danger, by the
+  // same mark as the creek's risky bottles above (Water under 30), from the
+  // stores' own row. PL_NOCREEK=1 is the arm without it.
+  if (!process.env.PL_NOCREEK && (s.hydration ?? 100) < 30 && !(s.water || []).length) {
+    let row = null;
+    try { row = (P.havenGatherings() || []).find(x => x.id === 'creekdrink' && x.ok !== false); } catch (e) { console.warn('[playloop bot] creek row', e && e.message); }
+    if (row) { const r = P.havenGatherDo('creekdrink'); bump(ctx, r && r.ok ? 'plCreekDrinks' : 'plCreekRefused'); }
+  }
   const bst = P.status() || {}, cap = bst.kcalCap || 2400;
   if ((s.kcal || 0) < cap * BED_FOOD) {
     const food = (i) => i && (i.kcalEach || 0) > 0 && (i.units || 0) > 0 && i.edible !== false && !(i.spoilDay != null && i.spoilDay <= (s.day || 0));
