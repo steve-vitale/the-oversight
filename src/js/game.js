@@ -39325,7 +39325,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(c.acted ? 'You can\'t act — the world tilts, and the turn slips past.' : (c._heldWhy || 'You\'re frozen — you can\'t move. (stunned)'));
           c._heldWhy = '';
           this.tbRefreshTelegraphUI();
-          if (c.acted) { this.tbAdvance(); return; }
+          if (c.acted) { if (!this.seTickFighter(c)) this.tbAdvance(); return; } // a lost turn still bleeds
         } else {
           // SLOW (statusEffects engine, Steve 2026-10-07): heavy limbs.
           c.moveLeft = Math.max(0, Math.floor((c.speed || 0) * this.seMoveMod(c))); c.acted = false; c.beamTicks = 0;

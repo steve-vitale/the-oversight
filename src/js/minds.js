@@ -1003,17 +1003,20 @@
   const _turnHeld = Game.tbVillagerTurn;
   if (typeof _turnHeld === 'function') {
     Game.tbVillagerTurn = function (v) {
-      // Their bleeding comes first, however the turn is taken: an order or a
-      // role used to skip it, and the card said they were dying when they were not.
-      if (v && v.alive && !v.fled) {
-        if (this.seTickFighter && this.seTickFighter(v)) return;
-        v._ticked = true;
-      }
       const held = v && (v.heldFeet || 0) > 0;
       if (held && v.alive && !v.fled) this.say(`${v.name} cannot lift a foot. Their hands are free.`);
       try { return this.tbHoldTurn(v) ? undefined : _turnHeld.apply(this, arguments); }
-      finally { if (v) delete v._ticked; if (held) v.heldFeet = Math.max(0, v.heldFeet - 1); }
+      finally { if (held) v.heldFeet = Math.max(0, v.heldFeet - 1); }
     };
+  }
+
+  // ONE RULE FOR A WOUND (2026-12-24): it bleeds on every turn its owner has,
+  // one lost to a stun as well, an ordered one as well; beast, stranger,
+  // attacker or friend. The bearer's lost turn does the same (tbBeginTurn).
+  for (const k of ['tbMonsterTurn', 'tbAlienTurn', 'tbHostileTurn', 'tbVillagerTurn']) {
+    const _turn = Game[k];
+    if (typeof _turn !== 'function') { console.warn('[minds] no ' + k); continue; }
+    Game[k] = function (f) { return this.seOwnTurn(f, () => _turn.apply(this, arguments)); };
   }
 
   // WHO HURT THEM LAST: a persona remembers whose blow just landed (the

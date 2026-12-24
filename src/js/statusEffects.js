@@ -11,6 +11,7 @@
 //   - seMoveMod(f)
 //   - seSteps(f)
 //   - seFizzle(f)
+//   - seOwnTurn(f, take) -> a fighter's turn: bleed and the rest tick first, lost turn or not, then take()
 //   - seSpend(f, field) -> true when a turn is owed to 'stunned' or 'hesitate', and one is paid
 //   -- STATUS CURRENCY (build engine phase 2, 2026-11-14) --
 //   - applyControl(target, id, turns, opts)
@@ -554,6 +555,8 @@
         if (!def) { self.seRemove(target, st); return; }
         // CONTROL PLUMBING: the legacy field is the clock; nothing to tick.
         if (def.bridge && def.bridge.control) return;
+        // A stun still owed has not worn off: the turn it costs comes first.
+        if (!isScholar && def.bridge && def.bridge.legacyField && (target[def.bridge.legacyField] || 0) > 0) return;
         var want = (scope === 'dayPart') ? 'dayPart' : 'turn';
         var eased = !!(st.easedUntil && pIdx < st.easedUntil);
         if (def.tick && def.tick.per === want) {
@@ -688,7 +691,7 @@
 
     // Combat tick for one fighter at turn start. Returns true if the fight ended.
     seTickFighter: function (f) {
-      if (!f || !f.alive || f._ticked) return false; // _ticked: this turn's is done (minds.js)
+      if (!f || !f.alive || f._ticked) return false; // _ticked: this turn's is done (seOwnTurn)
       f._slowSteps = 0; // a new turn: the slowed step budget starts over
       this.tickStatuses(f, 'combat');
       try {
@@ -769,6 +772,16 @@
     seSteps: function (f) {
       var base = (f && f.speed) || 3;
       return Math.max(1, Math.floor(base * this.seMoveMod(f)));
+    },
+
+    // seOwnTurn: what they carry comes first, whoever they are and however the
+    // turn then goes. It was read at a different place in each kind of turn, so
+    // a stunned beast, stranger or attacker stopped bleeding and a friend did not.
+    seOwnTurn: function (f, take) {
+      if (!f || !f.alive || f.fled || f._ticked) return take();
+      if (this.seTickFighter(f)) return undefined;
+      f._ticked = true;
+      try { return take(); } finally { delete f._ticked; }
     },
 
     // seSpend: the one reader of a turn lost to a stun or a falter. True once

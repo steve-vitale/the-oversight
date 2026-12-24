@@ -23201,8 +23201,8 @@
    "area": "combat",
    "why": "Someone acting on an order does not bleed though the card says they are; scripts/godpath/test-bleed-seen.js must see it.",
    "file": "src/js/minds.js",
-   "find": "if (this.seTickFighter && this.seTickFighter(v)) return;",
-   "replace": "",
+   "find": "'tbHostileTurn', 'tbVillagerTurn']) {",
+   "replace": "'tbHostileTurn']) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-bleed-seen.js"
@@ -23268,6 +23268,32 @@
    "file": "src/js/party.js",
    "find": "while (moves < (h._rooted ? 0 : h.speed || 3)) {",
    "replace": "while (moves < (h.speed || 3)) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "lost-turn-stops-the-bleeding",
+   "area": "combat",
+   "why": "A stunned beast, stranger or attacker stops bleeding again; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "return this.seOwnTurn(f, () => _turn.apply(this, arguments));",
+   "replace": "return (f && f.stunned > 0) ? _turn.apply(this, arguments) : this.seOwnTurn(f, () => _turn.apply(this, arguments));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "your-lost-turn-stops-the-bleeding",
+   "area": "combat",
+   "why": "The bearer's own lost turn skips their bleeding; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (!this.seTickFighter(c)) this.tbAdvance(); return; }",
+   "replace": "this.tbAdvance(); return; }",
    "checks": [
     {
      "cmd": "scripts/godpath/test-people-falter.js"

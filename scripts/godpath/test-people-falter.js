@@ -60,6 +60,31 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7;
   T.ok('theirs, yours, a beast\'s and a stranger\'s', [h, w, m, x].every(o => read.includes(o.key + ':stunned') && !o.stunned), read.join(' '));
   G.seSpend = real;
 
+  T.section('a wound bleeds on every turn, a lost one too');
+  const adv = G.tbAdvance, holds = G.tbHoldTurn; G.tbAdvance = () => {}; G.tbHoldTurn = () => false; // nobody stops it
+  const bodies = () => {
+    if (!v.roster.includes(a2)) v.roster.push(a2); G.getPerson(a2).dead = false; v.health[a2] = 100;
+    const a = fight({ _bound: 99 });
+    const f1 = G.tbHumanFighter(a2, 'villager', { mx: 3, my: 4 }), m1 = Object.assign({}, m, { hp: 200, stunned: 0, statuses: [] }), x1 = Object.assign(G.apBuildFighter('howl', 0, 0), { mx: 0, my: 0 });
+    for (const b of [f1, m1, x1]) { b.speed = 0; G.tbfight.fighters.push(b); G.tbfight.order.push(b.key); }
+    return [['an attacker', a, () => G.tbHostileTurn(a)], ['a friend', f1, () => G.tbVillagerTurn(f1)], ['a beast', m1, () => G.tbMonsterTurn(m1)], ['a stranger', x1, () => G.tbAlienTurn(x1)],
+      ['you', p, () => { G.tbfight.turnIdx = 0; G.tbBeginTurn(); }]];
+  };
+  G.tbDamage = () => 0; // only the wound takes anything
+  for (let i = 0; i < 5; i++) for (const stun of [false, true]) {
+    const run = (hp, stacks) => {
+      const [name, b, go] = bodies()[i]; b.hp = hp; if (b === p) s.health = hp;
+      G.applyStatus(b, 'bleed', { source: 'a cut' }); b.statuses.find(q => q.id === 'bleed').stacks = stacks;
+      const lose = () => { if (stun) { G.applyStatus(b, b === p ? 'stun_full' : 'stun', { turns: 1, source: 'a cry', silent: true }); } };
+      lose(); go(); const one = b.hp, up = b.alive; lose(); b.acted = b.fled = false; go(); // whoever ran is brought back: this asks about the wound
+      return { name, one, up, two: b.hp, owed: b.stunned || 0, left: (b.statuses.find(q => q.id === 'bleed') || {}).turnsLeft };
+    };
+    const slow = run(60, 1), fast = run(4, 3);
+    T.ok(`${slow.name}${stun ? ', stunned' : ''}: once a turn`, slow.one === 56 && slow.two === 52 && slow.left === 1 && !slow.owed, JSON.stringify(slow));
+    T.ok(`${slow.name}${stun ? ', stunned' : ''}: a new wound does not finish them, the next tick does`, fast.one === 1 && fast.up && fast.two === 0, JSON.stringify(fast));
+  }
+  G.tbAdvance = adv; G.tbHoldTurn = holds; G.tbDamage = hit;
+
   T.section('on the phone');
   // The paced turns the phone uses took an attacker for a beast and threw.
   h = fight(); s.health = p.hp = 100; const errs = [], warn = console.warn; console.warn = (...w) => { errs.push(w.map(String).join(' ')); };
