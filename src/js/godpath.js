@@ -2633,17 +2633,19 @@
   // Cheating death: Ember Heart (food pays), then Back from the Brink.
   const _md = Game.maybeCheatDeath;
   if (typeof _md === 'function') {
-    Game.maybeCheatDeath = function (cause) {
+    // opts.blow: a monster or a person struck this off the board, where one
+    // attack is one fight (game.js isBlow). In a live fight it is once a fight.
+    Game.maybeCheatDeath = function (cause, opts) {
       const s = this.state.scholar;
       if (s.health <= 0) syncPlayerSurvivalUses();
       let cheated = false, refusal = null;
       const fatal = s.health <= 0, windBefore = [s.secondWindDay, s.secondWindUses], moltBefore = [s.moltWeek, s.moltUses];
       try {
-        const f = this.tbfight;
-        if (f && !f.over && s.health <= 0 && this.hasAbility('ember_heart') && !f._emberUsed) {
+        const f = this.tbfight, live = !!(f && !f.over);
+        if ((live ? !f._emberUsed : opts?.blow) && s.health <= 0 && this.hasAbility('ember_heart')) {
           const cost = this.abilityLevel('ember_heart') >= 3 ? 450 : 600;
           if ((s.kcal || 0) >= cost) {
-            f._emberUsed = true;
+            if (live) f._emberUsed = true;
             s.kcal -= cost;
             s.health = Math.max(1, Math.ceil(this.maxHealth() * (this.abilityLevel('ember_heart') >= 2 ? 0.3 : 0.2)));
             this.say(`EMBER HEART: the blow lands, and the furnace eats it. ${cost} kcal burn in one breath and you stand back up at ${s.health} HP.`);

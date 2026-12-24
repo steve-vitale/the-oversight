@@ -2104,9 +2104,7 @@
       const c = this.tbFighter(f.order[f.turnIdx]);
       if (!c || !c.alive || c.fled) continue;
       if (c.kind === 'player') { this.tbBeginTurn(); return; }
-      if (c.kind === 'villager') this.tbVillagerTurn(c);
-      else if (c.kind === 'hostile') this.tbHostileTurn(c);
-      else this.tbMonsterTurn(c);
+      this.tbTakeTurn(c);
       if (this.tbEndCheck()) return;
     }
   };
