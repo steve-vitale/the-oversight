@@ -905,7 +905,7 @@
       this.creditDeed?.(vid,'gardening');
       if(npc){
         // Practice: the gift deepens with the cast, as the bearer's does in useAbility.
-        this.practiceGift?.(vid,plan.source,2);
+        this.practiceGift?.(vid,plan.source,2,'food');
         if(this.map.px===this.gardenHome().x&&this.map.py===this.gardenHome().y&&!this.state.scholar.insideHaven){
           this.noteVillagerAbilityUse(vid,plan.source);
           // The player stood by: they know this person works garden magic (gardenMagicKnown).

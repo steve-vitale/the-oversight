@@ -28778,23 +28778,28 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const all = (s.abilities || []).concat(s.backgroundAbilities || []);
       const ab = all.find(a => (a.id || a) === s.pendingEvolution);
       if (!ab) return null;
-      const full = ((this.data.evolutions || {}).evolutions || []).find(e => e.id === evoId);
       const rootId = s.pendingEvolution;
-      ab.id = evoId;
-      ab.name = choice.name;
-      ab.evolvedFrom = rootId;
-      ab.evolution = { id: evoId, modifiers: (full && full.modifiers) || [], flags: (full && full.flags) || [] };
-      ab.level = 3; ab.xp = 0;
+      this.evolveAbility(ab, evoId);
       s.evolutionChoices = null;
       s.pendingEvolution = null;
       s.evolutionDeferred = false;
       try { this.tele('ability_evolved', { from: rootId, to: evoId, who: 'player' }); } catch (e) {}
       this.say(`🌀 ${choice.name}. ${choice.verb}`);
       if (choice.flavor) this.say(this.quoteWrap(choice.flavor));
-      // Evolution flags that need engine hooks are applied here (one-liners).
-      this.applyEvolutionFlags(ab);
       this.recomputeActiveSynergies();
       return null;
+    },
+    // evolveAbility(ab, evoId): the held record becomes its evolved form, root
+    // kept as evolvedFrom, its flags on. The bearer's choice, and the gift of
+    // a villager who takes up the mantle already turned.
+    evolveAbility(ab, evoId) {
+      const def = ((this.data.evolutions || {}).evolutions || []).find(e => e.id === evoId);
+      if (!def) return false;
+      ab.evolvedFrom = ab.id; ab.id = evoId; ab.name = def.name;
+      ab.evolution = { id: evoId, modifiers: def.modifiers || [], flags: def.flags || [] };
+      ab.level = 3; ab.xp = 0;
+      this.applyEvolutionFlags(ab);
+      return true;
     },
     // applyEvolutionFlags: qualitative flags that the modifier pipeline can't
     // express. Each flag gets exactly one honest hook — no theater.
@@ -42762,6 +42767,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return true;
     },
 
+    // missCounter(t, sourceKey): a blow missed a villager whose gift turned to
+    // meet it: half a strike back, as the bearer's own (counter_on_miss).
+    missCounter(t, sourceKey) {
+      const atk = sourceKey ? this.tbFighter(sourceKey) : null;
+      if (!atk || !atk.alive || !this.villagerTurned || !this.villagerTurned('counter_on_miss').includes(t)) return 0;
+      this.say(`${t.name} answers the miss before it has finished missing.`);
+      return this.tbDamage(sourceKey, Math.max(1, Math.round(this.magicTarget(t.villagerId, 'combat.strike_damage', 8) * 0.5)), t.name, t.key, { quiet: true });
+    },
+
     tbDamage(targetKey, dmg, sourceLabel, sourceKey, opts) {
       try { S.Godpath?.observeApexHunt(this, this.tbfight, targetKey); } catch (e) { console.warn('[godpath] encounter damage', e); }
       const t = this.tbFighter(targetKey);
@@ -42776,6 +42790,17 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           }
         }
       } catch (e) {}
+      // A villager whose gift turned that way does the same, once a fight, for
+      // the bearer or anyone beside them, while they can stand the blow.
+      if (t && t.alive && (t.kind === 'player' || t.kind === 'villager') && dmg > 0 && !(opts && opts.noIntercept) && this.villagerTurned) {
+        const from = sourceKey ? this.tbFighter(sourceKey) : null;
+        const w = from && (from.kind === 'monster' || from.kind === 'hostile') ? this.villagerTurned('intercept_ally').find(x => x !== t && !x._stoodIn && x.hp > dmg) : null;
+        if (w) {
+          w._stoodIn = true;
+          this.say(`${w.name} steps into the blow meant for ${t.kind === 'player' ? 'you' : t.name}.`);
+          return this.tbDamage(w.key, dmg, sourceLabel, sourceKey, Object.assign({}, opts, { noIntercept: true }));
+        }
+      }
       // HONESTY (break-it combat 2026-10-09): returns the ACTUAL damage
       // applied, so callers state the number that landed — not the number
       // they asked for. Monster-state modifiers (turtle bunker x0.15, boar
@@ -43237,7 +43262,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             final = Math.round(final * 0.4);
             this.say(`${t.name} braces — takes it on the shoulder, rolling with it. ${pre} → ${final}. (Unbreakable)`);
             this.villagerAbilityEffect(t.villagerId, 'unbreakable', { saved: pre - final });
-            this.practiceGift(t.villagerId, 'unbreakable', 2);
+            this.practiceGift(t.villagerId, 'unbreakable', 2, 'guard');
           }
         } catch (e) {}
       }
@@ -43310,7 +43335,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if ((t.kind === 'villager' || t.kind === 'ally') && final > 0 && this.tbfight) {
         // COIN GUARD / LAST RITES / PROPHECY on a villager (parity 2026-10-14)
         if (final > 0) {
-          try { const GPv = (globalThis.Scattering || {}).Godpath; if (GPv && GPv.absorbVillagerHit) final = GPv.absorbVillagerHit(this, t, final); }
+          try { const GPv = (globalThis.Scattering || {}).Godpath; if (GPv && GPv.absorbVillagerHit) final = GPv.absorbVillagerHit(this, t, final, sourceKey); }
           catch (e) { console.warn('[godpath] villager absorb', e); }
         }
       }

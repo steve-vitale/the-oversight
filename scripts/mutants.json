@@ -24052,6 +24052,132 @@
      "cmd": "scripts/godpath/test-ember-anywhere.js"
     }
    ]
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-never",
+   "why": "a villager's gift reaches its third level and never turns",
+   "file": "src/js/villager-magic.js",
+   "find": "if (rec.level >= 3 && this.giftTurns(who, id, rec)) return true;",
+   "replace": "if (false) return true;",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-use-ignored",
+   "why": "what they used a gift for makes no difference to what it becomes",
+   "file": "src/js/villager-magic.js",
+   "find": "(W.use || 0) * use",
+   "replace": "0 * use",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-nature-ignored",
+   "why": "who they are makes no difference to what it becomes",
+   "file": "src/js/villager-magic.js",
+   "find": "(W.nature || 0) * nature",
+   "replace": "0 * nature",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-trade-ignored",
+   "why": "their trade makes no difference to what it becomes",
+   "file": "src/js/villager-magic.js",
+   "find": "(W.trade || 0) * share(trade, L.trade)",
+   "replace": "0 * share(trade, L.trade)",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-does-nothing",
+   "why": "what a villager's gift turned into changes none of their numbers",
+   "file": "src/js/villager-magic.js",
+   "find": "return e ? [c, { id: c.id, modifiers: e.modifiers }] : [c];",
+   "replace": "return [c];",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-off-the-bus",
+   "why": "what a villager's gift turned into never acts on the board",
+   "file": "src/js/engine/triggers.js",
+   "find": "const e = mine[id].evo && game.giftEvolution",
+   "replace": "const e = false && game.giftEvolution",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-never-stands",
+   "why": "nobody steps in front of a blow",
+   "file": "src/js/game.js",
+   "find": "this.villagerTurned('intercept_ally').find(",
+   "replace": "[].find(",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-unseen",
+   "why": "a changed person is never seen to have changed",
+   "file": "src/js/villager-magic.js",
+   "find": "if (e && e.felt) this.say(",
+   "replace": "if (false) this.say(",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turn-lost-at-mantle",
+   "why": "a villager who takes up the mantle loses what their gift became",
+   "file": "src/js/villager-build.js",
+   "find": "if (g.evo && this.evolveAbility) this.evolveAbility(a, g.evo);",
+   "replace": "",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }

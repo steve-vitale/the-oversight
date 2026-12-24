@@ -11,6 +11,10 @@
 //   - settleGifts(who, ate, need) -> when the day's eating is done: whether they went hungry and their paid gifts that find no food lie still, unpaid, until a day finds them fed; the player is told when it starts and ends
 //   - npcAbilityLevel(who, id) -> how deep a villager's held gift has grown (1-3; 0 when not held)
 //   - practiceGift(who, id, amount) -> a villager used a gift: it deepens on the bearer's thresholds (game.js advanceAbilityPractice), and is felt, never named
+//   - giftUseKind(who, id) -> strike, guard, food or table: what a use was for, read off the moment
+//   - giftTurns(who, id, rec) -> the bearer's third-level choice, made by the villager who holds it: what they used it for, their trade, their temperament (evolutions.json leans, leanWeights); no draw
+//   - giftEvolution(who, id) -> the evolution a villager's gift has taken, or null; villagerTurned(flag) in a fight -> the villagers up and fighting whose evolution carries that flag
+//   - giftTurnsSeen(who) -> the change in them, felt when the bearer is there to see it
 //   - giftPractice(who, day) -> {rec, n}: the gift they used most that day, for a full plate to grow (foodStore.js wellFedPractice)
 //   - giftOn(id, who) -> they hold it and it is awake today (for gifts whose work is always on; a power pressed by choice asks hasAbility)
 //   - magicWork(who, role) -> {mult, gift}: what magic does to a day of gathering, hunting or fishing
@@ -64,7 +68,13 @@
     }
     const rest = g.magicResting(vid);
     return ((v.npcAbilities || {})[vid] || []).map(id => C[id]).filter(c => c && !(rest && rests(c)))
+      .flatMap(c => { const e = turned(g, vid, c.id); return e ? [c, { id: c.id, modifiers: e.modifiers }] : [c]; })
       .concat(((v.npcSynergies || {})[vid] || []).map(id => C['syn:' + id])).filter(Boolean);
+  }
+  // The evolution on a villager's own record of the gift, whoever asks.
+  function turned(g, vid, id) {
+    const rec = (((((g.state || {}).village || {}).npcGifts || {})[vid]) || {})[id];
+    return rec && rec.evo ? (((g.data || {}).evolutions || {}).evolutions || []).find(e => e.id === rec.evo) || null : null;
   }
   const priceOf = c => Number((c.metabolic || {}).daily) || 0;
   // A gift that brings food or water in earns its price on a thin day too.
@@ -90,6 +100,7 @@
     3: [n => `${n} does not reach for it any more. It is there, like a hand is there. People leave them a little more room at the table.`,
       n => `Something in ${n} has gone quiet and very deep. "It isn't getting stronger," they say. "I'm getting out of its way."`],
   };
+  const sees = (g, who) => !!((g.playerAtHaven && g.playerAtHaven()) || (g.tbfight && (g.tbfight.fighters || []).some(f => f.villagerId === who)));
   function atHome(g) {
     const v = (g.state && g.state.village) || {};
     return (v.roster || []).filter(id => {
@@ -166,6 +177,7 @@
     // villager when their meal is settled (villagerMealDay).
     settleGifts(who, ate, need) {
       try {
+        if (!isPlayer(this, who) && sees(this, who)) this.giftTurnsSeen(who); // it happened while you were elsewhere
         const s = this.state.scholar, v = this.state.village || {}, C = cards(this), me = isPlayer(this, who);
         const own = me ? (s.abilities || []).concat(s.backgroundAbilities || []) : ((v.npcAbilities || {})[who] || []);
         const holds = own.some(e => rests(C[(e && e.id) || e])), was = this.magicResting(who);
@@ -192,7 +204,7 @@
         return (((v.npcGifts || {})[who] || {})[id] || {}).level || 1;
       } catch (e) { warn('npcAbilityLevel', e); return 1; }
     },
-    practiceGift(who, id, amount) {
+    practiceGift(who, id, amount, kind) {
       try {
         const v = this.state.village || {}, own = ((v.npcAbilities || {})[who] || []);
         if (!who || isPlayer(this, who)) return false;
@@ -203,6 +215,9 @@
         const day = (this.state.scholar || {}).day || 0;
         if (rec.day !== day) { rec.day = day; rec.uses = 0; }
         rec.uses++;
+        const how = rec.how = rec.how || {}, k = kind || this.giftUseKind(who, id);
+        how[k] = (how[k] || 0) + 1;
+        if (rec.level >= 3) return this.giftTurns(who, id, rec); // an old save's gift, at its bottom before anyone could choose
         return this.giftGrows(who, id, rec, amount || 1);
       } catch (e) { warn('practiceGift', e); return false; }
     },
@@ -210,8 +225,56 @@
       if (!this.advanceAbilityPractice(rec, amount)) return false;
       this.tele('villager_gift_deepened', { who, ability: id, level: rec.level });
       const lines = GROWN[rec.level] || GROWN[3], name = nameOf(this, who);
-      if ((this.playerAtHaven && this.playerAtHaven()) || (this.tbfight && (this.tbfight.fighters || []).some(f => f.villagerId === who))) this.say(lines[name.length % lines.length](name));
+      if (rec.level >= 3 && this.giftTurns(who, id, rec)) return true; // the change in them is what is seen
+      if (sees(this, who)) this.say(lines[name.length % lines.length](name));
       return true;
+    },
+    giftUseKind(who, id) {
+      const f = this.tbfight, me = f && (f.fighters || []).find(x => x.villagerId === who);
+      if (!me) return 'strike';
+      const low = x => x && x.alive && !x.fled && (x.hp || 0) <= (x.maxHp || 100) / 2;
+      return f.fighters.some(x => (x.kind === 'player' || x.kind === 'villager' || x.kind === 'ally') && low(x)) ? 'guard' : 'strike';
+    },
+    giftTurns(who, id, rec) {
+      try {
+        if (rec.evo || rec.evolution || !(rec.level >= 3)) return false;
+        const D = this.data.evolutions || {}, W = D.leanWeights || {}, p = this.vpOf ? this.vpOf(who) : null;
+        const how = rec.how || {}, trade = (this.occupationLean && this.occupationLean(p && p.occupationId)) || {};
+        const temper = this.npcTemper ? this.npcTemper(who) : ((p || {}).personality || {}).temperament;
+        const share = (o, keys) => { const all = Object.values(o).reduce((n, x) => n + x, 0); return all > 0 ? (keys || []).reduce((n, k) => n + (o[k] || 0), 0) / all : 0; };
+        let best = null;
+        for (const e of this.evolutionChoicesFor(id)) {
+          const L = e.leans; if (!L) continue;
+          const use = share(how, L.use), nature = (L.nature || []).includes(temper) ? 1 : 0;
+          const score = (W.use || 0) * use + (W.trade || 0) * share(trade, L.trade) + (W.nature || 0) * nature;
+          // Even: what they did with it decides, then who they are.
+          if (!best || score > best.score || (score === best.score && (use > best.use || (use === best.use && nature > best.nature)))) best = { e, score, use, nature };
+        }
+        if (!best) return false;
+        // An old save's record in the kit is the bearer's shape: keep it so.
+        const mine = this.state.village.npcGifts[who] = this.state.village.npcGifts[who] || {}, own = mine[id] = mine[id] || rec;
+        own.evo = best.e.id; own.untold = 1;
+        this.tele('ability_evolved', { from: id, to: best.e.id, who });
+        // Theirs to bring up, or not (convoTopics.js t2LatelyEvent).
+        if (this.remember) this.remember(who, 'not_as_before', best.e.said, { sticky: true });
+        if (sees(this, who)) this.giftTurnsSeen(who);
+        return true;
+      } catch (e) { warn('giftTurns', e); return false; }
+    },
+    giftEvolution(who, id) { return isPlayer(this, who) || !this.giftOn(id, who) ? null : turned(this, who, id); },
+    villagerTurned(flag) {
+      const gifts = (this.state.village || {}).npcGifts || {};
+      return ((this.tbfight || {}).fighters || []).filter(f => f.kind === 'villager' && f.alive && !f.fled && gifts[f.villagerId] &&
+        Object.keys(gifts[f.villagerId]).some(id => gifts[f.villagerId][id].evo && ((this.giftEvolution(f.villagerId, id) || {}).flags || []).includes(flag)));
+    },
+    giftTurnsSeen(who) {
+      const mine = ((this.state.village || {}).npcGifts || {})[who] || {};
+      for (const id of Object.keys(mine)) {
+        if (!mine[id].untold) continue;
+        delete mine[id].untold;
+        const e = turned(this, who, id);
+        if (e && e.felt) this.say(e.felt.split('{name}').join(nameOf(this, who)));
+      }
     },
     giftPractice(who, day) {
       const v = this.state.village || {}, mine = (v.npcGifts || {})[who] || {};

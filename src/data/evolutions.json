@@ -1,5 +1,6 @@
 {
  "_comment": "ABILITY EVOLUTIONS \u2014 Steve 2026-10-11. At L3 mastery, an ability EVOLVES: the player chooses what it becomes. Family-level (pool-level), 2 divergent paths per family. Every evolution moves the needle (see needle{}) AND changes how the ability plays (see verb). Retune-first, never cut.",
+ "leanWeights": {"use": 2, "trade": 1, "nature": 1},
  "evolutions": [
   {
    "choiceText": "Your hands have learned perfect economy. Healing shouldn't cost the healer.",
@@ -9,6 +10,9 @@
    ],
    "flavor": "The knowledge in your fingers stops asking permission.",
    "id": "care__surgeon",
+   "leans": {"use": ["strike", "guard"], "trade": ["craft", "combat", "strange"], "nature": ["steady", "dry", "stoic", "intense", "restless", "sardonic", "prickly", "bold"]},
+   "felt": "{name} ties off a dressing without looking at their hands. It takes them no longer than a knot in a boot.",
+   "said": "My hands know it now. I only have to stay out of their way and not think of the person.",
    "modifiers": [
     {
      "op": "multiply",
@@ -33,6 +37,9 @@
    ],
    "flavor": "You don't just heal the sick anymore. You make the village uninviting to sickness itself.",
    "id": "care__warden",
+   "leans": {"use": ["food", "table"], "trade": ["social", "field"], "nature": ["cautious", "warm", "gentle", "withdrawn", "anxious", "earnest", "fidgety", "mischievous"]},
+   "felt": "{name} has moved two bedrolls away from each other and will not say why. People breathe easier.",
+   "said": "I look at someone and I know they will be ill by the end of the week. So I move their bedroll. Is that strange?",
    "modifiers": [
     {
      "op": "multiply",
@@ -137,6 +144,9 @@
    ],
    "flavor": "Something old wakes up when the fighting starts. It is very good at this.",
    "id": "combat__red_mist",
+   "leans": {"use": ["strike"], "trade": ["combat", "strange"], "nature": ["bold", "prickly", "restless", "intense", "sardonic", "fidgety", "mischievous", "dry"]},
+   "felt": "{name} used to wait for the first blow. Now they are walking toward it, and they look rested.",
+   "said": "I used to be afraid before. Now I am only afraid after. I am not sure that is better.",
    "modifiers": [
     {
      "op": "multiply",
@@ -161,6 +171,9 @@
    ],
    "flavor": "You stop dodging. You start standing in the way. It works.",
    "id": "combat__iron_warden",
+   "leans": {"use": ["guard", "food", "table"], "trade": ["craft", "field", "social"], "nature": ["steady", "cautious", "warm", "gentle", "withdrawn", "anxious", "earnest", "stoic"]},
+   "felt": "{name} has started standing on the outside of every group, between it and the dark. Nobody asked them to.",
+   "said": "I keep putting myself between people and doors. I do not decide it. I look down and there I am.",
    "modifiers": [
     {
      "op": "multiply",
@@ -244,6 +257,9 @@
    "flags": [],
    "flavor": "You never wanted power. That's exactly why they trust you with it.",
    "id": "social__kingmaker",
+   "leans": {"use": ["strike", "table"], "trade": ["combat", "social", "strange"], "nature": ["bold", "warm", "earnest", "intense", "steady", "mischievous", "restless", "prickly"]},
+   "felt": "When {name} nods at someone now, the whole table looks to see who it was.",
+   "said": "I said one good word about someone's knots, and now everyone goes to him for knots. I should be careful what I praise.",
    "modifiers": [
     {
      "op": "multiply",
@@ -279,6 +295,9 @@
    "flags": [],
    "flavor": "Every secret is a thread. You're starting to see the whole cloth.",
    "id": "social__confessor",
+   "leans": {"use": ["guard", "food"], "trade": ["craft", "field"], "nature": ["cautious", "dry", "gentle", "withdrawn", "anxious", "sardonic", "fidgety", "stoic"]},
+   "felt": "People stop {name} on the way to somewhere else, one at a time, and walk on looking lighter.",
+   "said": "They tell me things. I never ask. I carry it all home, and I have not decided if I mind.",
    "modifiers": [
     {
      "op": "add",
@@ -403,6 +422,9 @@
    "flags": [],
    "flavor": "Your grandmother had this. Hers was stronger. Yours is catching up.",
    "id": "latent_knack__old_blood",
+   "leans": {"use": ["guard", "strike"], "trade": ["craft", "combat", "field"], "nature": ["stoic", "prickly", "bold", "intense", "steady", "dry", "earnest", "warm"]},
+   "felt": "{name} said something over the fire last night in a voice that was much older than theirs.",
+   "said": "My grandmother used to stop halfway through a sentence, just like this. I think I know what she was listening to.",
    "modifiers": [
     {
      "op": "multiply",
@@ -442,6 +464,9 @@
    "flags": [],
    "flavor": "You were always more than one sense. You just never noticed.",
    "id": "latent_knack__second_sight",
+   "leans": {"use": ["food", "table"], "trade": ["strange", "social"], "nature": ["cautious", "restless", "gentle", "withdrawn", "anxious", "sardonic", "fidgety", "mischievous"]},
+   "felt": "{name} looks up, and only then does somebody call their name.",
+   "said": "I saw you coming. No, I mean before that.",
    "modifiers": [
     {
      "op": "add",
@@ -484,6 +509,9 @@
    "flags": [],
    "flavor": "\"OH! It's MOLTING! We didn't program molting! KEEP GOING!\"",
    "id": "system_utility__sovereign",
+   "leans": {"use": ["food", "strike"], "trade": ["field", "strange"], "nature": ["restless", "bold", "intense", "withdrawn", "stoic", "fidgety", "prickly", "dry"]},
+   "felt": "Something green has come up in the prints {name} left yesterday.",
+   "said": "It follows me. The green. I think it has made up its mind about me.",
    "modifiers": [
     {
      "op": "multiply",
@@ -517,6 +545,9 @@
    "flags": [],
    "flavor": "\"It's making a NEST?! The gift is making a NEST! The sponsors are crying!\"",
    "id": "system_utility__hearth",
+   "leans": {"use": ["table", "guard"], "trade": ["social", "craft", "combat"], "nature": ["steady", "cautious", "warm", "gentle", "anxious", "sardonic", "earnest", "mischievous"]},
+   "felt": "People have started to sit down wherever {name} sits, and staying there until the bowl is empty.",
+   "said": "I used to need to be somewhere else. Now I sit by the fire and I am already there.",
    "modifiers": [
     {
      "op": "multiply",
@@ -546,6 +577,9 @@
   },
   {
    "id": "system_strange__beautiful_chaos",
+   "leans": {"use": ["strike", "food"], "trade": ["strange", "field"], "nature": ["mischievous", "restless", "fidgety", "bold", "earnest", "warm", "prickly", "anxious"]},
+   "felt": "{name} drops a cup and it lands standing. They do not even look down.",
+   "said": "Things keep going wrong in my favour. I have stopped apologizing for it.",
    "family": "system_strange",
    "name": "Beautiful Chaos",
    "lane": "alien",
@@ -586,6 +620,9 @@
   },
   {
    "id": "system_strange__method_madness",
+   "leans": {"use": ["guard", "table"], "trade": ["combat", "craft", "social"], "nature": ["steady", "cautious", "dry", "gentle", "intense", "withdrawn", "sardonic", "stoic"]},
+   "felt": "{name} hums while they work now, and whatever they do next lands on the beat.",
+   "said": "There is a pattern in it. I can hear it. If I say it out loud I think I will lose it.",
    "family": "system_strange",
    "name": "Method in Madness",
    "lane": "alien",
@@ -625,6 +662,9 @@
   },
   {
    "id": "system_combat__apex",
+   "leans": {"use": ["strike"], "trade": ["combat", "strange"], "nature": ["bold", "intense", "prickly", "restless", "stoic", "sardonic", "earnest", "dry"]},
+   "felt": "Something limps by, a long way off, and {name} goes still. All of them goes still.",
+   "said": "I can tell which ones are hurt. From here. I wish it did not make me hungry.",
    "family": "system_combat",
    "name": "Apex Predator",
    "lane": "alien",
@@ -675,6 +715,9 @@
   },
   {
    "id": "system_combat__untouchable",
+   "leans": {"use": ["guard", "food", "table"], "trade": ["craft", "field", "social"], "nature": ["steady", "cautious", "warm", "gentle", "withdrawn", "anxious", "fidgety", "mischievous"]},
+   "felt": "You reach to tap {name} on the shoulder, and they are a step to the left, still talking.",
+   "said": "Nobody has bumped into me in days. I did not notice until I missed it.",
    "family": "system_combat",
    "name": "Untouchable",
    "lane": "alien",
@@ -794,6 +837,9 @@
   },
   {
    "id": "system_dark__ascendant",
+   "leans": {"use": ["strike"], "trade": ["combat", "strange"], "nature": ["bold", "prickly", "intense", "restless", "sardonic", "mischievous", "withdrawn", "anxious"]},
+   "felt": "Talk stops when {name} sits down, and nobody can say why. Then they smile, and it is them again, and the talk goes on.",
+   "said": "It wanted to be let out. So I stopped holding the door. You would tell me, if I came back different?",
    "family": "system_dark",
    "name": "Ascendant Horror",
    "lane": "alien-dark",
@@ -834,6 +880,9 @@
   },
   {
    "id": "system_dark__titan",
+   "leans": {"use": ["guard", "food", "table"], "trade": ["craft", "field", "social"], "nature": ["steady", "cautious", "warm", "dry", "gentle", "earnest", "fidgety", "stoic"]},
+   "felt": "You feel {name} coming before you hear them. The ground has started to notice.",
+   "said": "I feel heavier. Not tired. Like the ground has agreed to hold on to me.",
    "family": "system_dark",
    "name": "Titan",
    "lane": "alien-dark",

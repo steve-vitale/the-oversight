@@ -807,9 +807,12 @@
           if (id === knack) e.latent = true;
           return e;
         });
+        // what a gift had turned into in them, it still is; the dead bearer's own turnings end with them
+        s.evoFlags = {};
+        for (const a of s.abilities) { const g = ((v.npcGifts || {})[newId] || {})[a.id] || {}; if (g.evo && this.evolveAbility) this.evolveAbility(a, g.evo); }
         // a gift they took to its bottom waits on their choice now, not the dead bearer's
         s.pendingEvolution = null; s.evolutionChoices = null;
-        const ripe = s.abilities.find(a => a.level >= 3);
+        const ripe = s.abilities.find(a => a.level >= 3 && !a.evolution);
         if (ripe && this.stageEvolution) this.stageEvolution(ripe);
         s.knackChoices = null; s.knackChosen = true; // their first ability is already theirs
         // tracks: theirs

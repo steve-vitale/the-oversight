@@ -1374,7 +1374,7 @@
    "system": "villager-magic",
    "file": "villager-magic.js",
    "reach": "engine",
-   "functions": 19,
+   "functions": 23,
    "playLoop": 0,
    "classicOnly": 0
   },
@@ -1696,13 +1696,13 @@
    "area": "RELIC BOND",
    "line": 27940,
    "reach": "play-loop",
-   "methods": 49,
+   "methods": 50,
    "playLoop": 3,
    "classicOnly": 7
   },
   {
    "area": "1. FAN CARE PACKAGE",
-   "line": 29461,
+   "line": 29466,
    "reach": "play-loop",
    "methods": 2,
    "playLoop": 1,
@@ -1710,7 +1710,7 @@
   },
   {
    "area": "2. THE QUIET WOODS",
-   "line": 29512,
+   "line": 29517,
    "reach": "play-loop",
    "methods": 2,
    "playLoop": 1,
@@ -1718,7 +1718,7 @@
   },
   {
    "area": "3. SYSTEM COOKING LESSON",
-   "line": 29583,
+   "line": 29588,
    "reach": "unwired",
    "methods": 1,
    "playLoop": 0,
@@ -1726,7 +1726,7 @@
   },
   {
    "area": "4. RIVER TRADER",
-   "line": 29644,
+   "line": 29649,
    "reach": "play-loop",
    "methods": 4,
    "playLoop": 3,
@@ -1734,7 +1734,7 @@
   },
   {
    "area": "5. TRIAL OF THE SYSTEM",
-   "line": 29774,
+   "line": 29779,
    "reach": "engine",
    "methods": 3,
    "playLoop": 0,
@@ -1742,7 +1742,7 @@
   },
   {
    "area": "6. STORM FRONT",
-   "line": 29917,
+   "line": 29922,
    "reach": "play-loop",
    "methods": 9,
    "playLoop": 3,
@@ -1750,7 +1750,7 @@
   },
   {
    "area": "SYSTEM QUESTS",
-   "line": 30791,
+   "line": 30796,
    "reach": "play-loop",
    "methods": 18,
    "playLoop": 3,
@@ -1758,7 +1758,7 @@
   },
   {
    "area": "ABILITY LANES",
-   "line": 31702,
+   "line": 31707,
    "reach": "play-loop",
    "methods": 16,
    "playLoop": 2,
@@ -1766,7 +1766,7 @@
   },
   {
    "area": "KNOWLEDGE EFFECTS",
-   "line": 31967,
+   "line": 31972,
    "reach": "engine",
    "methods": 10,
    "playLoop": 0,
@@ -1774,7 +1774,7 @@
   },
   {
    "area": "ABILITY SYNERGIES",
-   "line": 32121,
+   "line": 32126,
    "reach": "play-loop",
    "methods": 60,
    "playLoop": 3,
@@ -1782,7 +1782,7 @@
   },
   {
    "area": "THE FEAST BUNDLE",
-   "line": 34878,
+   "line": 34883,
    "reach": "play-loop",
    "methods": 36,
    "playLoop": 4,
@@ -1790,7 +1790,7 @@
   },
   {
    "area": "TURN-BASED GRID COMBAT",
-   "line": 37509,
+   "line": 37514,
    "reach": "play-loop",
    "methods": 39,
    "playLoop": 6,
@@ -1798,7 +1798,7 @@
   },
   {
    "area": "earned knowledge",
-   "line": 39400,
+   "line": 39405,
    "reach": "classic",
    "methods": 3,
    "playLoop": 0,
@@ -1806,7 +1806,7 @@
   },
   {
    "area": "MONSTER COUNTERS",
-   "line": 39458,
+   "line": 39463,
    "reach": "play-loop",
    "methods": 10,
    "playLoop": 1,
@@ -1814,7 +1814,7 @@
   },
   {
    "area": "SWEEPING BEAM",
-   "line": 39799,
+   "line": 39804,
    "reach": "classic",
    "methods": 17,
    "playLoop": 0,
@@ -1822,15 +1822,15 @@
   },
   {
    "area": "SCORCHED EARTH",
-   "line": 40405,
+   "line": 40410,
    "reach": "play-loop",
-   "methods": 77,
+   "methods": 78,
    "playLoop": 5,
    "classicOnly": 17
   },
   {
    "area": "ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE",
-   "line": 44924,
+   "line": 44949,
    "reach": "classic",
    "methods": 30,
    "playLoop": 0,
@@ -1838,7 +1838,7 @@
   },
   {
    "area": "MONSTER BATCH 2: bespoke encounter behavior",
-   "line": 45429,
+   "line": 45454,
    "reach": "classic",
    "methods": 21,
    "playLoop": 0,
@@ -1846,7 +1846,7 @@
   },
   {
    "area": "BATCH 3",
-   "line": 46349,
+   "line": 46374,
    "reach": "classic",
    "methods": 13,
    "playLoop": 0,
@@ -1854,7 +1854,7 @@
   },
   {
    "area": "MULTI-MOVE ENGINE",
-   "line": 46643,
+   "line": 46668,
    "reach": "classic",
    "methods": 15,
    "playLoop": 0,
@@ -1862,7 +1862,7 @@
   },
   {
    "area": "BATCH 3 (2)",
-   "line": 47938,
+   "line": 47963,
    "reach": "play-loop",
    "methods": 30,
    "playLoop": 2,
@@ -1870,7 +1870,7 @@
   },
   {
    "area": "PHOENIX REWORK",
-   "line": 51691,
+   "line": 51716,
    "reach": "play-loop",
    "methods": 74,
    "playLoop": 8,
@@ -2149,7 +2149,8 @@
    "reach": "classic",
    "readers": [
     "app.js",
-    "game.js"
+    "game.js",
+    "villager-magic.js"
    ]
   },
   {

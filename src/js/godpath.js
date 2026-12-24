@@ -1701,7 +1701,7 @@
         (person.items = person.items || []).push({ itemId: pick, name: def.name || pick, units: 1, salvaged: true });
         game.say(`${who} went under where the creek runs deep and came up with something. They keep it. (Dive Deep)`);
       } else return null;
-      if (game.practiceGift) game.practiceGift(vid, 'water_breathing', 2);
+      if (game.practiceGift) game.practiceGift(vid, 'water_breathing', 2, 'food');
       try { game.tele && game.tele('godpath_verb', { ability: 'water_breathing', verb: 'dive_deep', who: vid, item: pick, shared: shares }); } catch (e) { warn('tele dive', e); }
       return pick;
     } catch (e) { warn('villagerDive', e); return null; }
@@ -1762,7 +1762,7 @@
         vPay(vid, kcal);
         const pot = shareThePot(game, others, kcal, want => (game.ownStoreDraw ? game.ownStoreDraw(vid, want) : 0));
         v._longTableDay[vid] = day;
-        if (game.practiceGift) game.practiceGift(vid, 'long_table', 2);
+        if (game.practiceGift) game.practiceGift(vid, 'long_table', 2, 'table');
         game.say(`${game.displayName(vid)} sets the pot in the middle with what they carry, and everyone at the fire eats from it. ${pot.fed} bellies fuller tonight, theirs a little emptier. (Long Table)`);
         try { game.tele && game.tele('godpath_verb', { ability: 'long_table', verb: 'feed_camp', who: vid, fed: pot.fed, hungry: hungry.length, kcal: pot.kcal }); } catch (e) { warn('tele vfeed', e); }
         if (vLvl(vid, 'long_table') >= 3 && game.bondAdd) for (const id of others) { try { game.bondAdd(id, vid, 1, 'the long table'); } catch (e) { warn('long table bond', e); } }
@@ -1942,18 +1942,18 @@
   }
   // absorbVillagerHit(game, t, final): Coin Guard / Last Rites absorbs on a
   // villager fighter, and Prophecy's dodge while their Foresight runs.
-  function absorbVillagerHit(game, t, final) {
+  function absorbVillagerHit(game, t, final, sourceKey) {
     try {
       if (!(final > 0) || !t) return final;
       if (t.villagerId && game.magicTarget) final = Math.round(game.magicTarget(t.villagerId, 'combat.damage_taken', final));
       const f = game.tbfight;
       if (f && t.villagerId && (t._foresightUntil || f._foresightUntil || 0) >= (f.round || 1) && game.npcHasAbility && game.npcHasAbility(t.villagerId, 'prophecy')) {
-        if (Math.random() < (vLvl(t.villagerId, 'prophecy') >= 2 ? 0.45 : 0.35)) { game.say(`${t.name} saw it coming a breath ago and simply isn't there. (Prophecy)`); return 0; }
+        if (Math.random() < (vLvl(t.villagerId, 'prophecy') >= 2 ? 0.45 : 0.35)) { game.say(`${t.name} saw it coming a breath ago and simply isn't there. (Prophecy)`); if (game.missCounter) game.missCounter(t, sourceKey); return 0; }
       }
       // combat.dodge_chance held (adrenaline_surge +15%)
       if (t.villagerId) {
         const dg = modSum((game.state.village.npcAbilities || {})[t.villagerId] || [], 'combat.dodge_chance', t.villagerId);
-        if (dg && Math.random() < Math.min(0.5, dg)) { game.say(`${t.name} is already moving: it misses. (Adrenaline Surge)`); return 0; }
+        if (dg && Math.random() < Math.min(0.5, dg)) { game.say(`${t.name} is already moving: it misses.`); if (game.missCounter) game.missCounter(t, sourceKey); return 0; }
       }
       const ab = t._absorb;
       if (!ab || !(ab.hits > 0)) return final;
@@ -2004,7 +2004,10 @@
     try {
       const M = S.modifiers;
       const mods = [];
-      for (const id of ids) { const d = defOf(id); if (d && d.lane === 'magic') for (const m of (d.modifiers || [])) if (m && m.target === target && !m.condition) mods.push(deep(m, vid, id)); }
+      for (const id of ids) {
+        const d = defOf(id), e = vid && Game.giftEvolution ? Game.giftEvolution(vid, id) : null;
+        if (d && d.lane === 'magic') for (const m of (d.modifiers || []).concat((e && e.modifiers) || [])) if (m && m.target === target && !m.condition) mods.push(deep(m, vid, id));
+      }
       if (!mods.length) return null;
       return M && M.resolve ? M.resolve(target === 'combat.strike_damage' ? 1 : 0, target, mods, {}) : null;
     } catch (e) { warn('modSum', e); return null; }
@@ -2081,7 +2084,7 @@
     }
     vPay(G.vid, kcal);
     G.used[id] = (G.used[id] || 0) + 1;
-    if (Game.practiceGift) Game.practiceGift(G.vid, id, 2);
+    if (Game.practiceGift) Game.practiceGift(G.vid, id, 2, G.hurt ? 'guard' : 'strike');
     try { Game.tele && Game.tele('godpath_verb', { ability: id, verb: act.do || id, who: G.vid, field: true }); } catch (e) { warn('tele field', e); }
     return true;
   }
@@ -2092,6 +2095,7 @@
     const out = { consumed: false, abStun: 0 };
     try {
       if (!G || !c.lead || c.lead.hp <= 0) return out;
+      G.hurt = c.vHp <= c.vHpMax / 2; // what they reach for a gift for (villager-magic.js giftTurns)
       // FOODGATE-INSTR (sim-foodgate-instr-a, finding #2557-A): the
       // tier gate bites here — record which tier blocked fieldAct
       // before returning. The fight record copies these live (see

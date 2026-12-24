@@ -178,7 +178,7 @@ Systems: 181. Reached from the play loop: 82. Classic screens only: 32. Engine o
 | villager-build | `villager-build.js` | play-loop | 1/27 | 0 |
 | villager-goals | `villager-goals.js` | engine | 0/5 | 0 |
 | villager-learning | `villager-learning.js` | engine | 0/26 | 0 |
-| villager-magic | `villager-magic.js` | engine | 0/19 | 0 |
+| villager-magic | `villager-magic.js` | engine | 0/23 | 0 |
 | villager-mapmem | `villager-mapmem.js` | engine | 0/10 | 0 |
 | villager-objectives | `villager-objectives.js` | play-loop | 1/24 | 0 |
 | villager-roster | `villager-roster.js` | play-loop | 1/9 | 4 |
@@ -225,29 +225,29 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | MONSTER KNOWLEDGE: progressive disclosure | 25506 | play-loop | 3 | 1 | 26 |
 | VILLAGE NAMING | 26164 | play-loop | 2 | 3 | 14 |
 | STANCE MACHINE: monsters are animals | 26663 | play-loop | 5 | 5 | 27 |
-| RELIC BOND | 27940 | play-loop | 3 | 7 | 49 |
-| 1. FAN CARE PACKAGE | 29461 | play-loop | 1 | 0 | 2 |
-| 2. THE QUIET WOODS | 29512 | play-loop | 1 | 0 | 2 |
-| 3. SYSTEM COOKING LESSON | 29583 | unwired | 0 | 0 | 1 |
-| 4. RIVER TRADER | 29644 | play-loop | 3 | 0 | 4 |
-| 5. TRIAL OF THE SYSTEM | 29774 | engine | 0 | 0 | 3 |
-| 6. STORM FRONT | 29917 | play-loop | 3 | 0 | 9 |
-| SYSTEM QUESTS | 30791 | play-loop | 3 | 2 | 18 |
-| ABILITY LANES | 31702 | play-loop | 2 | 2 | 16 |
-| KNOWLEDGE EFFECTS | 31967 | engine | 0 | 0 | 10 |
-| ABILITY SYNERGIES | 32121 | play-loop | 3 | 4 | 60 |
-| THE FEAST BUNDLE | 34878 | play-loop | 4 | 2 | 36 |
-| TURN-BASED GRID COMBAT | 37509 | play-loop | 6 | 2 | 39 |
-| earned knowledge | 39400 | classic | 0 | 1 | 3 |
-| MONSTER COUNTERS | 39458 | play-loop | 1 | 0 | 10 |
-| SWEEPING BEAM | 39799 | classic | 0 | 5 | 17 |
-| SCORCHED EARTH | 40405 | play-loop | 5 | 17 | 77 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44924 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 45429 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46349 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 46643 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 47938 | play-loop | 2 | 4 | 30 |
-| PHOENIX REWORK | 51691 | play-loop | 8 | 11 | 74 |
+| RELIC BOND | 27940 | play-loop | 3 | 7 | 50 |
+| 1. FAN CARE PACKAGE | 29466 | play-loop | 1 | 0 | 2 |
+| 2. THE QUIET WOODS | 29517 | play-loop | 1 | 0 | 2 |
+| 3. SYSTEM COOKING LESSON | 29588 | unwired | 0 | 0 | 1 |
+| 4. RIVER TRADER | 29649 | play-loop | 3 | 0 | 4 |
+| 5. TRIAL OF THE SYSTEM | 29779 | engine | 0 | 0 | 3 |
+| 6. STORM FRONT | 29922 | play-loop | 3 | 0 | 9 |
+| SYSTEM QUESTS | 30796 | play-loop | 3 | 2 | 18 |
+| ABILITY LANES | 31707 | play-loop | 2 | 2 | 16 |
+| KNOWLEDGE EFFECTS | 31972 | engine | 0 | 0 | 10 |
+| ABILITY SYNERGIES | 32126 | play-loop | 3 | 4 | 60 |
+| THE FEAST BUNDLE | 34883 | play-loop | 4 | 2 | 36 |
+| TURN-BASED GRID COMBAT | 37514 | play-loop | 6 | 2 | 39 |
+| earned knowledge | 39405 | classic | 0 | 1 | 3 |
+| MONSTER COUNTERS | 39463 | play-loop | 1 | 0 | 10 |
+| SWEEPING BEAM | 39804 | classic | 0 | 5 | 17 |
+| SCORCHED EARTH | 40410 | play-loop | 5 | 17 | 78 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44949 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 45454 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46374 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 46668 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 47963 | play-loop | 2 | 4 | 30 |
+| PHOENIX REWORK | 51716 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
@@ -271,7 +271,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | difficulty-curve.json | difficultyCurve | engine | difficultyCurve.js, game.js, havenWork.js, villagePressure.js |
 | early-variety.json | earlyVariety | engine | game.js, heldPlaces.js, landmarks.js, lootClaims.js, wayfarers.js |
 | events.json | events | engine | challengeOptions.js, game.js |
-| evolutions.json | evolutions | classic | app.js, game.js |
+| evolutions.json | evolutions | classic | app.js, game.js, villager-magic.js |
 | favor-rules.json | favorRules | engine | favor-company.js, game.js |
 | feast-surge.json | feastSurge | engine | feastBuff.js, game.js |
 | foreignSpeech.json | foreignSpeech | engine | conversation.js, game.js |
