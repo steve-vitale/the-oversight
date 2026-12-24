@@ -19416,6 +19416,32 @@
      "cmd": "scripts/godpath/test-keeps-no-clock.js"
     }
    ]
+  },
+  {
+   "id": "counter-head-says-ready-over-pack",
+   "area": "food",
+   "why": "With nothing raw on the counter and hauls still in the pack (Forage at Haven), the counter card names the pack, not ready food. Restoring 'Food, ready to eat.' for every empty counter; test-counter-pack-hauls.js must see it.",
+   "file": "src/js/journeys.js",
+   "find": "const head = full || (ready.length ? 'Food, ready to eat.' : packed.length ?",
+   "replace": "const head = full || (true ? 'Food, ready to eat.' : packed.length ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-counter-pack-hauls.js"
+    }
+   ]
+  },
+  {
+   "id": "counter-no-head-field",
+   "area": "food",
+   "why": "The empty-counter card gets its words from counterOptions().head. Dropping the field leaves the card to guess; test-counter-pack-hauls.js must see it.",
+   "file": "src/js/journeys.js",
+   "find": "needs: '', head, options: [], batch, putAway, full, hands }",
+   "replace": "needs: '', options: [], batch, putAway, full, hands }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-counter-pack-hauls.js"
+    }
+   ]
   }
  ]
 }
