@@ -1108,7 +1108,7 @@
         const s = G.state.scholar;
         if (G.hallCup && G.pantryInReach && G.pantryInReach() && !s.joinedVillage) {
           const cup = G.hallCup();
-          s.supperCup = { day: s.day, litres: cup.litres };
+          s.supperCup = { day: s.day, litres: cup.litres, creek: !!cup.creek && !!(G.state.scholar.hydration < 95) };
           if (cup.litres > 0) G.say(`Supper at the hall fire: you drink ${cup.litres}L from the cistern.`);
         }
       } catch (e) { console.warn('[journeys] supper cup', e); }

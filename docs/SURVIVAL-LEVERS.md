@@ -2872,3 +2872,16 @@ Lever decision: kept; people now go where you say the food was.
 | foodHoarded | game.js takeFromPantryBulk | takes less gives over 3,000 kcal a day for a week | takes less gives less work for Haven |
 
 Measured on 84001-84016 with the rest of the branch: see the evidence README.
+
+## The bearer may drink the cistern's creek water, by choosing it (2026-12-24, w8, agent/w8-cistern-water)
+
+An agent decision on the lead's call (docs/OPEN-QUESTIONS.md). Why: w13's
+seed 75901, a bearer dehydrated at Haven beside creek water the residents drank.
+
+| Lever | Read in | Before | Now |
+|---|---|---|---|
+| The bearer's water at Haven with no clean water | game.js cisternOffer, drinkCisternCreek, fillWater(opts), hallCup; havenLife.js havenGatherings (creekdrink, creekfill) | clean only: the cup and Fill refused, Fill said "The cistern is dry" | the stores offer the creek water by choice, said plainly; a litre for each 50 short, each a risky bottle's body load (riskyWaterDose, shared with drinkWater); a bottle stays risky (boilable); never poured unasked |
+| The playloop bot at bedtime | scripts/policies/playloop.js bedtime | drank risky bottles under Water 30; nothing from the cistern | the same mark: with no bottles and Water under 30, presses Drink unboiled creek water (PL_NOCREEK=1 is the arm without) |
+
+Proved by scripts/godpath/test-cistern-creek.js and the cistern-* mutants.
+

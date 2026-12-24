@@ -1001,10 +1001,15 @@
     let gardenRaise = false, feedable = false;
     try { const gc = g.gardenChoices ? g.gardenChoices() : null; gardenRaise = !!(gc && gc.raise); } catch (e) { console.warn('[playloop] garden raise', e); }
     try { feedable = !!(S.PlayloopFeed && S.PlayloopFeed.row()); } catch (e) { console.warn('[playloop] feed row', e); }
-    const storesWant = short && short[1] < 1 ? `${short[0]}: ${nights(short[1])}` : gardenRaise ? 'The garden' : short && short[1] < 3 ? `${short[0]}: ${nights(short[1])}` : feedable ? 'Feed it' : '';
+    // CREEK WATER ONLY (w8 2026-12-24): no clean water, and the bearer is
+    // thirsty: the stores say so first, and their panel holds the choice.
+    let cis = null;
+    try { cis = g.cisternOffer ? g.cisternOffer() : null; } catch (e) { console.warn('[playloop] cistern', e); }
+    const creekWant = !!(cis && cis.open && cis.thirsty);
+    const storesWant = creekWant ? 'Water: unboiled only' : short && short[1] < 1 ? `${short[0]}: ${nights(short[1])}` : gardenRaise ? 'The garden' : short && short[1] < 3 ? `${short[0]}: ${nights(short[1])}` : feedable ? 'Feed it' : '';
     const storesSay = `Food for ${nights(st.pantryDays)} for ${people0} ${people0 === 1 ? 'person' : 'people'}${sd ? `; water for ${nights(sd.water)}${sd.wood != null ? `, wood for ${nights(sd.wood)}` : ''}` : ''}.`;
     out.push({ id: 'stores', name: 'Stores', words: `Food ${nights(st.pantryDays)}${onCounter ? ` · ${onCounter} on the counter` : ''}`,
-      want: storesWant, hot: !!(short && short[1] < 1), pinned: outside,
+      want: storesWant, hot: creekWant || !!(short && short[1] < 1), pinned: outside,
       panel: () => {
         const PF = S.PlayloopFeed;
         const pantry = H ? H.gatherRows(fl.haven.stores) : '';
@@ -1240,6 +1245,7 @@
     try {
       const cup = g.state.scholar.supperCup;
       if (cup && cup.day === st.day && cup.litres > 0) felt = [{ kind: 'meal', text: `You drink ${cup.litres}L from the cistern.` }].concat(felt);
+      else if (cup && cup.day === st.day && cup.creek) felt = [{ kind: 'meal', text: 'The cistern held only unboiled creek water. You did not drink it.' }].concat(felt);
     } catch (e) { console.warn('[playloop] supper cup', e); }
     // A first gift's first two nights (spawn-knack.js giftTonight), in place of a quiet line.
     const gift = g.giftTonight ? g.giftTonight() : null;
