@@ -10928,9 +10928,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         sub: 'Haven couldn\u2019t hold. People walked away in different directions \u2014 the way it happened the first time. Not dead: scattered. The village is over, but the people walk on.',
         recordTail: 'The Codex closes. The village scattered \u2014 no one left to carry it together.',
       };
+      // The last bearer died on the blow that brought a titan down (titans.js
+      // titanFellSaid): the ending says it fell, and is no win for that.
+      const re = (this.state && this.state.runEnd) || {}, fw = ((this.state && this.state.titans) || {}).fellWith;
+      const fell = fw && re.why === 'last-bearer' && fw.day === re.day && String(re.name).indexOf(fw.name) === 0
+        ? ` ${String(fw.title).charAt(0).toUpperCase()}${String(fw.title).slice(1)} fell in the same fight. Nobody is left to say so.` : '';
       return {
         endTitle: 'THE VILLAGE DIES OUT',
-        sub: 'No one is left to pick up the Codex. The village dies out \u2014 quietly, the way villages do. The season ends here.',
+        sub: 'No one is left to pick up the Codex. The village dies out \u2014 quietly, the way villages do. The season ends here.' + fell,
         recordTail: 'The Codex closes. Nobody will carry it.',
       };
     },

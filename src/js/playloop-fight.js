@@ -131,10 +131,18 @@
   function clearOf(H) { const v = sceneK(H); return H - v.art / v.k + 54 / v.k; }
   function floorOf(H) { const v = sceneK(H); return H - v.plate / v.k; }
 
+  // A choice that asks "which?" (feeding the title card) reads as the
+  // question here; what it opens is beside it nowhere else.
+  function asked(list) {
+    const inside = new Set();
+    for (const c of list) for (const o of c.options || []) if (o.id !== c.id) inside.add(o.id);
+    return list.filter(c => !inside.has(c.id)).map(c => (c.options ? Object.assign({}, c, c.ask) : c));
+  }
+
   function render(root, st, PL) {
     const g = G();
     const f = g.tbfight;
-    if (st8.fight !== f) { st8.fight = f; st8.more = false; st8.mark = Math.max(0, (g.log || []).length - 2); }
+    if (st8.fight !== f) { st8.fight = f; st8.more = false; st8.pick = null; st8.mark = Math.max(0, (g.log || []).length - 2); }
     const v = g.fightChoices();
     const sc = v.scene || { foes: [], allies: [], you: {} };
     const x = g.map.px, y = g.map.py;
@@ -164,32 +172,36 @@
     // rest stay under More choices).
     style();
     const base = window.innerHeight < 780 ? 3 : 4;
+    const open = st8.pick && v.mine ? (v.choices || []).find(c => c.id === st8.pick && c.options) : null;
+    if (!open) st8.pick = null;
     for (let max = base; ; max--) {
-      const pk = pickMain(v.choices || [], max);
-      const list = st8.more ? pk.rest : pk.main;
+      const pk = pickMain(asked(v.choices || []), max);
+      const list = open ? open.options : st8.more ? pk.rest : pk.main;
       const body = v.mine
-        ? `<div class="pl-choices pl-fc-list">${list.map(choiceBtn).join('')}</div>
-          <div class="pl-fc-row">${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}</div>`
+        ? `${open ? `<p class="pl-line" data-pl="pick">${esc(open.ask.title)} ${open.options.length > 8 ? 'Slide the list for the rest.' : 'This title card will not fall.'}</p>` : ''}<div class="pl-choices pl-fc-list${open ? ' pl-fc-pick' : ''}">${list.map(choiceBtn).join('')}</div>
+          <div class="pl-fc-row">${open ? '<button type="button" class="pl-choice" data-pl-fcback="1"><span>Keep it all</span><small>Go back. Costs no turn.</small></button>' : `${pk.end ? choiceBtn(pk.end) : ''}${pk.run ? choiceBtn(pk.run) : ''}`}</div>`
         : `<div class="pl-choices pl-fc-list"><button type="button" class="pl-choice dim" disabled><span>Their turn</span><small>Watch what it does.</small></button></div>`;
       root.innerHTML = `<div class="pl pl-place pl-fc">
         <div class="pl-art pl-fc-art">${svg}${threat}
           <div class="pl-pills"><span role="status" class="pl-fc-turn${v.mine ? ' on' : ''}">${esc(turn)}</span><span>Health ${hp}% · Food ${food}%</span>${sc.allies.length ? `<span class="pl-fc-with">${sc.allies.length} with you</span>` : ''}</div></div>
         <div class="pl-pad">
-          <div class="pl-title"><h1>${esc(name)}</h1></div>
+          ${open ? '' : `<div class="pl-title"><h1>${esc(name)}</h1></div>`}
           <p class="pl-line pl-fc-tell" data-pl="tell">${esc(tells.join(' '))}</p>
           ${signs.length || lines.length ? `<p class="pl-taught pl-fc-log">${signs.length ? `<b class="pl-fc-sign" data-pl="signs">${esc(signs.join(' · '))}</b> ` : ''}${esc(lines.join(' '))}</p>` : ''}
           ${blocked.length ? `<p class="pl-taught">${esc(blocked.join(' '))}</p>` : ''}
           ${body}
-          <div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>` : '<span></span>'}</div>
+          ${open ? '' : `<div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>` : '<span></span>'}</div>`}
         </div></div>`;
       const se = document.scrollingElement || document.documentElement;
-      if (st8.more || !v.mine || max <= 2 || se.scrollHeight <= window.innerHeight) break;
+      if (open || st8.more || !v.mine || max <= 2 || se.scrollHeight <= window.innerHeight) break;
     }
     root.querySelectorAll('[data-pl-fc]').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();
+        const which = !open && (v.choices || []).find(c => c.id === btn.dataset.plFc && c.options);
+        if (which) { st8.pick = which.id; rerender(); return; }
         st8.mark = (g.log || []).length;
-        st8.more = false;
+        st8.more = false; st8.pick = null;
         try {
           const r = g.fightChoose(btn.dataset.plFc);
           if (r && r.ok === false && r.why && !r.refused) g.say(r.why);
@@ -197,6 +209,8 @@
         rerender();
       };
     });
+    const back = root.querySelector('[data-pl-fcback]');
+    if (back) back.onclick = (ev) => { ev.preventDefault(); st8.pick = null; rerender(); };
     const more = root.querySelector('[data-pl-fcmore]');
     if (more) more.onclick = (ev) => { ev.preventDefault(); st8.more = !st8.more; rerender(); };
     return 'fight';
@@ -223,6 +237,10 @@
       .pl-fc .pl-fc-log{margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       /* three lines: at 390 wide a sideways promise wraps to three and lost its distance (w11 2026-12-23) */
       .pl-fc .pl-fc-list .pl-choice small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+      /* what you could give: two to a row, and a full pack scrolls here with the way back always in sight */
+      .pl-fc .pl-fc-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:34vh;overflow-y:auto}
+      .pl-fc .pl-fc-pick .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;margin:0}
+      .pl-fc .pl-fc-pick .pl-choice small{text-align:left;max-width:none;width:100%}
       .pl-fc .pl-fc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
       .pl-fc .pl-fc-row .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px}
       .pl-fc .pl-fc-row .pl-choice small{text-align:left;max-width:none;width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

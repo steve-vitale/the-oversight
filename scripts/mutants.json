@@ -19952,6 +19952,32 @@
      "cmd": "scripts/godpath/test-network-road.js"
     }
    ]
+  },
+  {
+   "id": "feeding-ignores-the-choice",
+   "area": "combat",
+   "why": "What the title card is fed is the player's choice. Always taking the first thing in the pack spends the locket when the arrow was chosen; test-network-road.js must see it.",
+   "file": "src/js/sigW5.js",
+   "find": "inv.indexOf(pick ? pick.row : this.tbFiFeedItem())",
+   "replace": "inv.indexOf(this.tbFiFeedItem())",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-network-road.js"
+    }
+   ]
+  },
+  {
+   "id": "ending-credits-any-fall",
+   "area": "combat",
+   "why": "The village's last ending says a titan fell only when its last bearer died on that blow. Saying it for any later death is false; test-double-fall.js must see it.",
+   "file": "src/js/game.js",
+   "find": "fw && re.why === 'last-bearer' && fw.day === re.day && String(re.name).indexOf(fw.name) === 0",
+   "replace": "fw",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-double-fall.js"
+    }
+   ]
   }
  ]
 }

@@ -169,7 +169,25 @@ async function playHeart(H) {
       if (!sel && await H.has('[data-pl-fcmore]')) { await H.tap('[data-pl-fcmore]'); const w = await H.read(); sel = w.ids.find((id, i) => /^act:sig:/.test(id) && /feed/i.test(w.labels[i])); }
       check(h, sc.id, 'feeding it is a choice you can touch', !!sel, { ids: v.ids, labels: v.labels });
       if (!sel) break;
-      await H.shot('feed'); await H.tap(`[data-pl-fc="${sel}"]`); fed = true; await page.waitForTimeout(400);
+      await H.shot('feed');
+      const bag = () => page.evaluate(() => { const G = Scattering.Game, p = G.tbFighter('p'); return JSON.stringify([(G.state.scholar.inventory || []).map(i => [i.name, i.units]), p.acted, p.moveLeft, G.tbfight.round, G.state.scholar.kcal]); });
+      const b0 = await bag(); await H.tap(`[data-pl-fc="${sel}"]`);
+      let o = await H.read();
+      check(h, sc.id, 'one press opens what can be fed, each with its cost, and the memory', o.ids.length > 2 && o.ids.every(x => /^act:sig:tbFiSacrifice:/.test(x)) && o.labels.every(x => /gone for good|Costs /.test(x)) && o.ids.includes('act:sig:tbFiSacrifice:memory'), o.labels);
+      await H.shot('feed-choose');
+      const fit = await page.evaluate(() => { const se = document.scrollingElement; return [se.scrollHeight, innerHeight]; });
+      check(h, sc.id, 'and it fits the one screen', fit[0] <= fit[1], fit);
+      const full = await page.evaluate(() => { const s = Scattering.Game.state.scholar, all = s.inventory; s.inventory = all.concat(Array.from({ length: 12 }, (_, i) => ({ itemId: 'prep' + i, name: 'Prepared thing ' + i, units: 1 }))); Scattering.ui.rerender(); const se = document.scrollingElement, l = document.querySelector('.pl-fc-pick'), k = document.querySelector('[data-pl-fcback]').getBoundingClientRect(); const r = { page: se.scrollHeight <= innerHeight, list: l.scrollHeight > l.clientHeight, back: k.bottom <= innerHeight, said: /Slide the list/.test(document.querySelector('[data-pl="pick"]').textContent) }; s.inventory = all; Scattering.ui.rerender(); return r; });
+      check(h, sc.id, 'a full pack scrolls in its own list, with the way back in sight', full.page && full.list && full.back && full.said, full);
+      await H.tap('[data-pl-fcback]'); const bk = await H.read();
+      check(h, sc.id, 'backing out costs nothing', await bag() === b0 && bk.count === v.count && bk.ids.includes(sel), { was: b0, now: await bag() });
+      const one = await page.evaluate(() => { const s = Scattering.Game.state.scholar, all = s.inventory; s.inventory = [all.find(i => i.name && i.units >= 1)]; Scattering.ui.rerender(); const t = [...document.querySelectorAll('[data-pl-fc^="act:sig:tbFiSacrifice"]')].map(b => b.textContent); const n = s.inventory[0].name; s.inventory = all; Scattering.ui.rerender(); return { t, n }; });
+      check(h, sc.id, 'control: with one thing in the pack its name is on the button', one.t.some(t => t.includes('Feed it: ' + one.n)), one);
+      if (!(await H.has(`[data-pl-fc="${sel}"]`))) await H.tap('[data-pl-fcmore]');
+      await H.tap(`[data-pl-fc="${sel}"]`);
+      o = await H.read(); const i = o.labels.findIndex(x => /arrow/i.test(x)), arrows = () => page.evaluate(() => (Scattering.Game.state.scholar.inventory || []).filter(x => /arrow/i.test(x.name)).reduce((n, x) => n + x.units, 0));
+      const a0 = await arrows(); await H.tap(`[data-pl-fc="${o.ids[i]}"]`); fed = true; await page.waitForTimeout(400);
+      check(h, sc.id, 'the thing you chose is the thing it takes', a0 - await arrows() === 1, { a0, now: await arrows() });
       const w = await H.read(); check(h, sc.id, 'fed, the title card passes', w.count === 0 && !/TITLE CARD/.test(w.sign), { count: w.count, sign: w.sign });
       await H.shot('fed'); continue;
     }

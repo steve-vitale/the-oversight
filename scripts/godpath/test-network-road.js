@@ -65,6 +65,22 @@ const K = require('./lib.js');
     const inv = G.state.scholar.inventory, f0 = inv[0]; inv.unshift({ itemId: 'arrow', name: 'Arrow', units: 9 });
     ok(/Feed it: Arrow/.test(feed().label) && /1 of your 9/.test(feed().promise), 'control: another thing on top of the pack, another name and price', JSON.stringify(feed()));
     inv.shift(); ok(inv[0] === f0, 'and nothing was taken by looking');
+    // more than one thing to give: the player says which, and what it costs
+    const s = G.state.scholar, item = () => (G.fightChoices().choices || []).find(x => x.id === 'act:sig:tbFiSacrifice:item') || {};
+    const pack = s.inventory, k0 = s.kcal; s.kcal = 2000;
+    const set = () => { s.inventory = [{ itemId: 'locket', name: 'A locket', units: 1 }, { itemId: 'arrow', name: 'Arrow', units: 9 }, { itemId: 'husk', name: 'Husk', units: 0 }]; };
+    const reset = () => { h.fiCountdown = 2; h.fiDeclared = true; const p = G.tbFighter('p'); p.acted = false; G.tbfight.over = false; };
+    const names = () => s.inventory.map(i => i.name + i.units).join();
+    const end = G.tbAfterPlayerAction; G.tbAfterPlayerAction = () => {};
+    try {
+      set(); reset(); const opt = item().options || [];
+      ok(opt.map(x => x.label).join() === 'A locket,Arrow,A memory' && /gone for good/.test(opt[0].promise) && /1 of your 9/.test(opt[1].promise) && /250 kcal/.test(opt[2].promise), 'two things to give: each is named with its cost, the memory beside them, a spent one not', JSON.stringify(opt));
+      ok(names() === 'A locket1,Arrow9,Husk0' && h.fiCountdown === 2 && !G.tbFighter('p').acted, 'and looking costs neither a thing nor the turn');
+      let r = G.fightChoose(opt[1].id); ok(r.ok && names() === 'A locket1,Arrow8,Husk0' && !h.fiCountdown, 'the arrow chosen: an arrow goes, the locket stays', names());
+      set(); reset(); r = G.fightChoose('act:sig:tbFiSacrifice:item'); ok(r.ok && names() === 'Arrow9,Husk0' && !h.fiCountdown, 'control: nothing chosen (a bot, an old caller) feeds the first, as before', names());
+      set(); reset(); r = G.fightChoose('act:sig:tbFiSacrifice:item:A sword'); ok(!r.ok && names() === 'A locket1,Arrow9,Husk0' && h.fiCountdown === 2, 'a thing you do not have cannot be fed', JSON.stringify(r));
+      set(); reset(); s.inventory.splice(0, 1); ok(!item().options && /Feed it: Arrow/.test(item().label), 'only one thing to give: the one named button', JSON.stringify(item()));
+    } finally { G.tbAfterPlayerAction = end; s.inventory = pack; s.kcal = k0; reset(); }
     const own = (t, f) => G.fightLine(t, f), foes = [{ name: 'The Heart of the Network' }];
     ok(!own('\u{1F4FA} SYSTEM: "The village meal is LIVE!"', foes) && !own('\u{1F4FA} SYSTEM: "The Heart of the Network\'s turn"', foes) && !own('\u{1F4D6} The entry for Someone is finished. No more pages.', foes), 'talk that is not the fight\'s stays off its screen');
     ok(own('\u{1F4FA} SYSTEM: "COMBAT! THE HEART OF THE NETWORK!"', foes) && own('The Heart of the Network hits you for 9.', foes) && own('\u270D NOTE APPLIED: "THE HERO IS TIRED"', foes), 'control: a blow, a note and the System naming the foe are read');
