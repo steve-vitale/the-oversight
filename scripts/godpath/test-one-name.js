@@ -57,6 +57,13 @@ const first = n => String(n || '').split(' ')[0];
   const nt = G.nameTaken; G.nameTaken = () => 'all';
   T.ok('a whole list taken: the name drawn stands', name() === list[0]);
   G.nameTaken = nt; G.cultureForOrigin = cu;
+  // The asking must not make anyone (2026-12-24: getPerson hydrates a seed on
+  // the roster, which redrew every newcomer after it and broke ten tests).
+  const seedP = (G.data.background_survivors || []).find(x => !(G.data.villagers || []).some(p => p.id === x.id));
+  const made0 = G.data.villagers.length; v.roster.push(seedP.id); draws = 0; Math.random = () => { draws++; return mr(); };
+  let hit; try { hit = G.nameTaken(first(seedP.name)); } finally { Math.random = mr; v.roster.pop(); }
+  T.ok('somebody on the roster not met yet is asked after by their own name', hit === seedP.id, hit);
+  T.ok('and asking brings nobody into the world and draws nothing', G.data.villagers.length === made0 && draws === 0, `${G.data.villagers.length} vs ${made0}, ${draws} draws`);
   for (const x of v.roster) { const p = G.getPerson(x); p.name = p._n0; delete p._n0; }
 
   T.section('many who came later, from where Haven\'s own came from');

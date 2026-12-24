@@ -74,7 +74,10 @@
       if (!v || !want) return '';
       for (const vid of (v.roster || [])) {
         if (vid === exceptVid) continue;
-        const p = this.getPerson ? this.getPerson(vid) : null;
+        // Read only: getPerson makes up somebody not met yet, and asking after a
+        // name must not bring anyone into the world.
+        const d = this.data || {}, is = x => x.id === vid;
+        const p = (d.villagers || []).find(is) || (d.background_survivors || []).find(is);
         if (p && !p.dead && (low(p.name) === want || low(p.calledName) === want)) return vid;
       }
       return '';
