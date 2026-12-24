@@ -22623,6 +22623,84 @@
      "cmd": "scripts/godpath/test-assault-leave-note.js"
     }
    ]
+  },
+  {
+   "id": "xp-field-gift-win-unpaid",
+   "area": "godpath",
+   "why": "A villager who wins a fight away from the board with a paid gift learns what the bearer does for one. Read only the free ones again and test-ability-xp-parity.js must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": " || (gpF && Object.keys(gpF.used || {}).length)) && this.creditSynergy) {",
+   "replace": ") && this.creditSynergy) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-xp-parity.js"
+    }
+   ]
+  },
+  {
+   "id": "xp-free-cast-unmarked",
+   "area": "godpath",
+   "why": "A gift that takes no turn still marks the fight for the villager who cast it. Drop the mark and test-ability-xp-parity.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "if (f && !f.over && v.villagerId) (f._abilityUsedBy = f._abilityUsedBy || {})[v.villagerId] = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-xp-parity.js"
+    }
+   ]
+  },
+  {
+   "id": "xp-own-wound-unpaid",
+   "area": "godpath",
+   "why": "A villager who mends their own wound on the board learns what the bearer does. Drop the deed and test-ability-xp-parity.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "if (Game.creditDeed) Game.creditDeed(p.villagerId, 'healing');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-xp-parity.js"
+    }
+   ]
+  },
+  {
+   "id": "xp-field-mend-unpaid",
+   "area": "godpath",
+   "why": "The same mending in a fight away from the board. Drop the deed and test-ability-xp-parity.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "if (Game.creditDeed) Game.creditDeed(G.vid, 'healing');",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ability-xp-parity.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-line-under-waking",
+   "area": "conversation",
+   "why": "The gift waits for the waking line instead of being squeezed in under it. Show both at once and screen-truth-check first-gift-waking must see it.",
+   "file": "src/js/playloop.js",
+   "find": "!enc && !pending0 && !woke && g.giftSense",
+   "replace": "!enc && !pending0 && g.giftSense",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only first-gift-waking"
+    }
+   ]
+  },
+  {
+   "id": "gift-line-never-follows",
+   "area": "conversation",
+   "why": "Once the morning is dealt with the gift gets its own line. Leave the waking line up and it never follows; screen-truth-check first-gift-waking must see it.",
+   "file": "src/js/playloop.js",
+   "find": "ui.up !== g.state.scholar.day && g.nightWordHere",
+   "replace": "g.nightWordHere",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only first-gift-waking"
+    }
+   ]
   }
  ]
 }
