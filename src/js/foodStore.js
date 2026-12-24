@@ -1424,7 +1424,8 @@
       const vid = this.state.scholar.villagerId;
       const cur = v.trust[vid] === undefined ? 15 : v.trust[vid];
       v.trust[vid] = Math.max(0, cur - cost);
-      const line = pool[rec.day % pool.length].replace(/\{name\}/g, name).replace(/\{haven\}/g, leaves) + (cost ? ` (Trust -${cost}.)` : '');
+      // A stranger's description ("A person, maybe 50s") is lower case inside a sentence.
+      const line = pool[rec.day % pool.length].replace(/\{name\}/g, (m, at) => (at > 0 && /^(A|An|The) /.test(name)) ? name[0].toLowerCase() + name.slice(1) : name).replace(/\{haven\}/g, leaves) + (cost ? ` (Trust -${cost}.)` : '');
       this.say(line);
       return { past: true, by, line };
     },

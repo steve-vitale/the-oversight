@@ -145,7 +145,9 @@ async function main() {
   const pool = ((((Game.data.tracks || {}).feed || {}).take || {}).lines || {})[temper] || (Game.data.tracks.feed.take.lines.default);
   const name = Game.displayName(wit);
   ok('10,000 kcal in one night: the 7-day average stays under its bar', Game.takeRate7(Game.villagerId) < 3000, String(Game.takeRate7(Game.villagerId)));
-  ok('past the allowance the one who saw says so, by who they are, trust -2', !!line1 && line1.indexOf(name) >= 0 && trustAfter === trust0 - 2, JSON.stringify({ line1, temper, trustAfter }));
+  ok('past the allowance the one who saw says so, by who they are, trust -2', !!line1 && line1.toLowerCase().indexOf(name.toLowerCase()) >= 0 && trustAfter === trust0 - 2, JSON.stringify({ line1, temper, trustAfter }));
+  if (/^(A|An|The) /.test(name) && line1 && line1.indexOf(name) !== 0)
+    ok('a stranger\'s description inside the sentence is lower case ("a person, maybe 60s")', line1.indexOf(name[0].toLowerCase() + name.slice(1)) > 0, line1);
   ok('their line is their temperament\'s, picked by the day, not a die', !!line1 && pool.some(p => line1.indexOf(p.split('{name}')[0].slice(0, 12)) >= 0 || line1.indexOf(p.split('{name}').slice(-1)[0].split('"')[0].slice(0, 10)) >= 0), JSON.stringify({ line1, pool }));
   ok('once a day: one line and one -2 however many takes follow', says.filter(l => /\(Trust -2\.\)/.test(l)).length === 1);
   ok('the old 30% line is gone', !says.some(l => /Someone watches you (load up|take food)/.test(l)));
