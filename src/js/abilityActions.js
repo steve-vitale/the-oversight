@@ -44,11 +44,16 @@
   // aimed action may choose. The engines keep their own refusals; this is
   // the same rule stated once so the picker never offers a wasted tap.
   var _ctl = function (m) { return (m.stunned || 0) > 0 || (m._frozen || 0) > 0 || (m.blind || 0) > 0 || (m.hesitate || 0) > 0; };
+  // Who the low posture can work on: not a monster, and not a stranger,
+  // who is a person (alienPlayers.js "separation").
+  function _calmable(m) {
+    return !!m && m.kind !== 'monster' && m.kind !== 'player' && m.kind !== 'villager' && !m.alienPid;
+  }
   var TARGET_IF = {
     controlled: function (m) { return _ctl(m) || (m._bound || 0) > 0; },
     bindable: function (m) { return _ctl(m); },
     blinded: function (m) { return (m.blind || 0) > 0; },
-    calmable: function (m) { return m.kind !== 'monster' && !m.alienPid; }, // wired-exempt: dispatched by name from abilities.json targetIf
+    calmable: _calmable, // wired-exempt: dispatched by name from abilities.json targetIf
     hurt: function (x) { return (x.hp || 0) < (x.maxHp || 0); }
   };
 
@@ -873,7 +878,7 @@
     for (var i = 0; i < f.fighters.length; i++) {
       var m = f.fighters[i];
       if (!m || !m.alive) continue;
-      if (m.kind === 'monster' || m.kind === 'player' || m.kind === 'villager' || m.alienPid) continue;
+      if (!_calmable(m)) continue;
       return m.key;
     }
     return null;
@@ -1012,7 +1017,7 @@
       // Refuse before the turn is spent, not after.
       var key = target || _calmableFighter(game);
       var m = key && game.tbFighter ? game.tbFighter(key) : null;
-      if (!m || !m.alive || m.kind === 'monster' || m.kind === 'player' || m.kind === 'villager' || m.alienPid)
+      if (!_calmable(m) || !m.alive)
         return { ok: false, why: 'Nothing here to calm.' };
       return { ok: true };
     },
@@ -1537,9 +1542,8 @@
         game.say('You try the calming breath, the low posture. It doesn\'t care — this thing isn\'t an animal, it\'s a monster. It\'s coming. (Calm — failed, it\'s a monster.)');
         return false;
       }
-      // A stranger is a person (alienPlayers.js "separation"): the low
-      // posture is for animals. It used to send one off half the time.
-      if (m.alienPid) {
+      // It used to send a stranger off half the time.
+      if (!_calmable(m)) {
         game.say('You lower your hands, breathe slow. They watch you do it. This is a person, not an animal. (Calm)');
         return false;
       }

@@ -20479,8 +20479,8 @@
    "area": "abilities",
    "why": "Calm is for animals; a stranger is a person. A coin that ends the fight with one is how a hunter left whole and came back; scripts/godpath/test-rival-returns.js must see it.",
    "file": "src/js/abilityActions.js",
-   "find": "if (m.alienPid) {",
-   "replace": "if (false) {",
+   "find": "&& !m.alienPid;",
+   "replace": ";",
    "checks": [
     {
      "cmd": "scripts/godpath/test-rival-returns.js"
