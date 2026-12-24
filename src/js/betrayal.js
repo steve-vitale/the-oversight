@@ -6555,14 +6555,14 @@
           (Math.abs((ov.x || 0) - this.map.px) + Math.abs((ov.y || 0) - this.map.py) <= 1);
         const onProb = !!(s.probation && s.probation.villageId === jvId);
         if (ov && atJv && (onProb || (ov.trust || 0) < 15)) {
-          // CAPDRAW2 (bank-cap honest draw, loop B 2026-10-15, sim-findings
-          // #313/#315): cap the half-share at what the body can bank —
-          // pristine banked the cap but the beat claimed the whole meal.
-          // Gate OFF (CAPDRAW2=1 unset): the pristine path.
-          const _capdraw2 = (typeof process !== 'undefined' && process.env && process.env.CAPDRAW2 === '1');
+          // HONEST DRAW (was the CAPDRAW2 arm, loop B 2026-10-15,
+          // sim-findings #313/#315; default since w13 2026-12-24): cap the
+          // half-share at what the body can bank; the rest stays in their
+          // pantry. Before, the body banked the cap but the beat claimed the
+          // whole meal.
           const _cap = this.kcalCap ? this.kcalCap() : 3000;
           const meal0 = Math.min(1000, Math.round(ov.pantryKcal || 0));
-          const meal = _capdraw2 ? Math.min(meal0, Math.max(0, _cap - (s.kcal || 0))) : meal0;
+          const meal = Math.min(meal0, Math.max(0, _cap - (s.kcal || 0)));
           ov.pantryKcal = Math.max(0, (ov.pantryKcal || 0) - meal);
           // BANK CAP (break-it food r3 2026-10-08): kcalCap() is the one number.
           const nourishment=Math.max(0,Math.min(meal,_cap-(s.kcal || 0)));

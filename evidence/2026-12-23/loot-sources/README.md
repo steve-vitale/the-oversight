@@ -54,3 +54,31 @@ reached a buried cache first, only its loose food went home with them, and
 the cache's food is now tins and jerky, so it vanished. They now carry all of
 it (1150 kcal, against 1200 before this branch). The panel has not been run
 again: its food lines may read slightly low on the new side.
+
+## Did the chance come up? (2026-12-24)
+
+The panel never saw six things taken. A read-only count of 34 more play-loop runs
+of 60 days (seeds 82001-82034, stopped early at 34 of a planned 64 because every
+answer was already clear) says which had a chance (`chances.json.gz`):
+
+| Thing | Did the chance come up? | Verdict |
+|---|---|---|
+| Trail mix, peanut butter (the wreck) | A wreck was on the map in 24 runs and found in 12. Someone else emptied it first in 23, the bearer in 1. | In reach. A race the bot does not run. |
+| Hardtack, dried apples (the pack trader) | He carried them in 7 and 9 runs, always affordable. | **Out of a play-loop player's reach**: only the classic screen shows him. |
+| Spare armor given | Spare armor in the pack in 29 runs and the row offered in 28, on 630 days. | In reach. The bot never presses it. |
+| Cells from the fallen | Never. No fallen person had cells and nobody at Haven held the gun that takes them within 60 days. | Not reached this early. Later runs not counted. |
+
+The trader is older work: `systems.wayfarers` is "classic-only" in the ledger (C7).
+Until he is brought into the play loop, his arrows, hatchet and snare wire are out
+of reach with him. The ledger's notes on the four foods said bots seldom meet the
+place; two of those were wrong and are corrected.
+
+## Give armor, on a phone
+
+`node scripts/world-truth-browser.js --scene armor`: 18 of 18 with trusted touch at
+390x736 and 390x844, prepared pack. The row is on the card without scrolling
+(`give-armor-736.png`, `give-armor-844.png`: the card, the choice, after). Two
+things were wrong and are fixed: the line after a gift began a sentence in lower
+case and had boots pulled on "over their clothes"; and nothing said when the
+person already wore better, so a good piece could go to waste. The choice now says
+so, by the same fitting the gift runs.

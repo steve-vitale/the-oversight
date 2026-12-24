@@ -12601,6 +12601,141 @@
    "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\"; docs/PRESSURE-PROPOSAL.md F, approved 2026-12-18"
   },
   {
+   "id": "goals-band-waves-late-edge-open",
+   "area": "instruments",
+   "proves": "waves-on-calendar",
+   "why": "the waves measure stops looking at the late edge of a window, so a wave that comes any day after the first counts as on the calendar",
+   "file": "scripts/goals-eval.js",
+   "find": " || arr(r)[w] > t['wave' + w][1])",
+   "replace": ")",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-waves-averse-unjudged",
+   "area": "instruments",
+   "proves": "waves-on-calendar",
+   "why": "the fight-averse reach is measured but no longer part of the verdict, so a calendar that waits for a fight reads as met",
+   "file": "scripts/goals-eval.js",
+   "find": "outside === 0 && judged.length > 0 && judged.every(x => x.share >= t.fightAverseReachShareMin)",
+   "replace": "outside === 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-pressure-any-rise",
+   "area": "instruments",
+   "proves": "pressure-rises",
+   "why": "any run that rises at all meets the goal, so the band of one half is never applied",
+   "file": "scripts/goals-eval.js",
+   "find": "metrics.riseRunShare >= t.riseRunShareMin",
+   "replace": "metrics.riseRunShare > 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-pressure-beside-stale",
+   "area": "instruments",
+   "proves": "pressure-rises",
+   "why": "the four bots beside the verdict show the recorded figure even when this eval has just measured them",
+   "file": "scripts/goals-eval.js",
+   "find": "const m = (entry.beside || {})[p];",
+   "replace": "const m = null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-dark-early-verdict",
+   "area": "instruments",
+   "proves": "dark-side-tempts",
+   "why": "the dark side is judged on any number of runs, where 16 cannot tell its band from chance",
+   "file": "scripts/goals-eval.js",
+   "find": "t.judgedOnRuns != null && R.none.length < t.judgedOnRuns",
+   "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-dark-no-maximum",
+   "area": "instruments",
+   "proves": "dark-side-tempts",
+   "why": "a world where most runs see someone go dark counts as tempting",
+   "file": "scripts/goals-eval.js",
+   "find": "s <= t.wentDarkRunShareMax && ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-rivals-no-maximum",
+   "area": "instruments",
+   "proves": "rivals-matter",
+   "why": "a race that is always lost counts as rivals mattering, which would turn the goal that fails today into a met one",
+   "file": "scripts/goals-eval.js",
+   "find": " && metrics.rivalFirstRunShare <= t.rivalFirstRunShareMax",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-food-arm-unproven",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "a nofood arm that still answers food decisions is judged as if it answered none",
+   "file": "scripts/goals-eval.js",
+   "find": "if (unproven) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "goals-band-food-unscaled",
+   "area": "instruments",
+   "proves": "food-decisions-matter",
+   "why": "three more Havens lost is enough on any number of pairs, so on 64 seeds the goal is met by chance",
+   "file": "scripts/goals-eval.js",
+   "find": "t.lostMoreMin * none.length / t.perRuns",
+   "replace": "t.lostMoreMin",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-bands.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
    "id": "instruments-goals-pressure-arm-unheard",
    "area": "instruments",
    "proves": "food-decisions-matter",
@@ -21927,6 +22062,526 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-omen-causes.js"
+    }
+   ]
+  },
+  {
+   "id": "mast-can-be-stared-off",
+   "area": "combat",
+   "why": "Nothing in a mast, a limb or the heart can be frightened, talked down or bought. Without the rule a stare that lands sends the piece off, the fight ends as a rout with it still standing, and the player's march is lost by their own button.",
+   "file": "src/js/game.js",
+   "find": "if (md.campaignOnly) return true;",
+   "replace": "if (md.campaignOnly) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pieces-hold.js"
+    }
+   ]
+  },
+  {
+   "id": "walk-in-past-a-mast",
+   "area": "combat",
+   "why": "Talk ends a whole fight, so it needs everyone in it able to listen. Offered beside a mast, one press sends the mast or every escort away.",
+   "file": "src/js/abilityActions.js",
+   "find": "if (game.tbUnmoved && game.tbUnmoved(m)) return { ok: false, why: 'There is no one in '",
+   "replace": "if (false) return { ok: false, why: 'There is no one in '",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pieces-hold.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-your-own-blade",
+   "area": "abilities",
+   "why": "Calming an allied blade ended the whole fight, the muster's assault with it.",
+   "file": "src/js/abilityActions.js",
+   "find": "m.kind !== 'villager' && m.kind !== 'ally' && ",
+   "replace": "m.kind !== 'villager' && ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pieces-hold.js"
+    }
+   ]
+  },
+  {
+   "id": "honestdraw-silent-waste",
+   "area": "food",
+   "why": "The excess of a whole piece the body cannot bank vanished behind a line that claimed all of it.",
+   "file": "src/js/game.js",
+   "find": "if (taken > room) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "honestdraw-joined-uncapped",
+   "area": "food",
+   "why": "At a joined fire the full share left their pantry though the body could hold only part of it.",
+   "file": "src/js/game.js",
+   "find": "const meal = Math.min(meal0, jvRoom);",
+   "replace": "const meal = meal0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "honestdraw-halfshare-uncapped",
+   "area": "food",
+   "why": "The half share for new mouths left their pantry though the body could hold only part of it.",
+   "file": "src/js/betrayal.js",
+   "find": "const meal = Math.min(meal0, Math.max(0, _cap - (s.kcal || 0)));",
+   "replace": "const meal = meal0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "armor-gift-hides-waste",
+   "area": "food",
+   "why": "What a person has on is there to see. If the choice never says they wear better already, a piece is handed over to lie in someone's things.",
+   "file": "src/js/havenLife.js",
+   "find": "!G.giftArmorWorn || G.giftArmorWorn(x.d.id, vid) ?",
+   "replace": "true ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loot-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "armor-look-dresses-them",
+   "area": "food",
+   "why": "Looking at what you could give must not change what they wear or carry.",
+   "file": "src/js/game.js",
+   "find": "const copy = JSON.parse(JSON.stringify({ equipped: p.equipped || {}, items: p.items || [], personality: p.personality }));",
+   "replace": "const copy = p;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loot-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "envarms-unlisted-read",
+   "area": "instruments",
+   "why": "Every env name the game reads has a row in docs/conversion/arms.md; a new unlisted read must fail test-env-arms.js.",
+   "file": "src/js/corpses.js",
+   "find": "process.env.REARM_CELLS === '0'",
+   "replace": "process.env.REARM_CELLS_NEW === '0'",
+   "checks": [
+    {
+     "cmd": "scripts/test-env-arms.js"
+    }
+   ]
+  },
+  {
+   "id": "envarms-default-flipped",
+   "area": "instruments",
+   "why": "The table's stated browser default is checked against the code: flipping BOWKNOW's default without the table must fail.",
+   "file": "src/js/villager-build.js",
+   "find": "process.env.BOWKNOW === '0'",
+   "replace": "process.env.BOWKNOW === '1'",
+   "checks": [
+    {
+     "cmd": "scripts/test-env-arms.js"
+    }
+   ]
+  },
+  {
+   "id": "leftover-age-reset",
+   "area": "food",
+   "why": "Food put back in the bins got a fresh spoil clock: a meal reset the age of food about to spoil.",
+   "file": "src/js/game.js",
+   "find": "if (Number.isFinite(opts.spoilBy) && opts.spoilBy < item.spoilDay)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "leftover-age-meal-unpassed",
+   "area": "food",
+   "why": "Meal leftovers went back without the age of the food they came from.",
+   "file": "src/js/game.js",
+   "find": "this.stockPantry(excess, 'Meal leftovers', {spoilBy:this.drawSpoilBy(drawn),",
+   "replace": "this.stockPantry(excess, 'Meal leftovers', {",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "leftover-age-ration-unpassed",
+   "area": "food",
+   "why": "A ration put back lost the age of the meal it came from.",
+   "file": "src/js/food.js",
+   "find": "gardenShares:p.item?.gardenShares,spoilDay:p.item?.spoilDay,",
+   "replace": "gardenShares:p.item?.gardenShares,",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "leftover-risk-dropped",
+   "area": "food",
+   "why": "Leftovers came back clean: poison and unsafe food were laundered by a meal.",
+   "file": "src/js/game.js",
+   "find": "if (opts.risk) for (const k of Object.keys(opts.risk))",
+   "replace": "if (false) for (const k of Object.keys(opts.risk))",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "leftover-risk-disease-cleared",
+   "area": "food",
+   "why": "Disease the village fire never reached vanished from the leftovers.",
+   "file": "src/js/game.js",
+   "find": "if (it.diseaseRisk && !cookedLike) out.diseaseRisk",
+   "replace": "if (false) out.diseaseRisk",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "leftover-risk-first-not-worst",
+   "area": "food",
+   "why": "Several pieces: the leftovers took the first risk, not the worst.",
+   "file": "src/js/game.js",
+   "find": "const worse = (a, b) => (!a || ((b.p || 0) > (a.p || 0))) ? b : a;",
+   "replace": "const worse = (a, b) => a || b;",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "leftover-risk-mixed-kind",
+   "area": "food",
+   "why": "A mixed meal came back labelled as one kind of food.",
+   "file": "src/js/game.js",
+   "find": "if (kinds.size === 1 && [...kinds][0])",
+   "replace": "if (kinds.size >= 1 && [...kinds][0])",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "leftover-risk-ration-unpassed",
+   "area": "food",
+   "why": "A ration put back lost the poison of the meal it came from.",
+   "file": "src/js/food.js",
+   "find": "safe:p.item?.safe,diseaseRisk:p.item?.diseaseRisk,poisonRisk:p.item?.poisonRisk,",
+   "replace": "safe:p.item?.safe,diseaseRisk:p.item?.diseaseRisk,",
+   "checks": [
+    {
+     "cmd": "scripts/test-honest-draw.js"
+    }
+   ]
+  },
+  {
+   "id": "village-win-changes-nothing",
+   "area": "combat",
+   "why": "A village that drives a stranger off is rid of them. The call that said so named a function that never existed, so the stranger was killing again the next day; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.apDeactivate(pid, 'driven off by villagers');",
+   "replace": "/* mutant: nothing changes */",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "calm-sends-a-stranger-off",
+   "area": "abilities",
+   "why": "Calm is for animals; a stranger is a person. A coin that ends the fight with one is how a hunter left whole and came back; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/abilityActions.js",
+   "find": "&& !m.alienPid;",
+   "replace": ";",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "quiet-ending-booed-as-running",
+   "area": "combat",
+   "why": "A fight that ends quietly, or that drives a stranger off, is not one you ran from; it used to cost the crowd's favor and let them gloat; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "(result === 'won' || result === 'routed') ? 'won' : result === 'lost' ? 'lost' : result === 'calmed' ? 'parted' : 'fled'",
+   "replace": "result === 'won' ? 'won' : result === 'lost' ? 'lost' : 'fled'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "village-win-never-heard",
+   "area": "combat",
+   "why": "A field fight ends vKill or mFlee when the villager wins, never 'victory'; waiting for a word no fight says means no village ever drove a stranger off; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (rec.outcome === 'vKill' || rec.outcome === 'mFlee') {",
+   "replace": "if (rec.outcome === 'victory') {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rich-hunter-stared-off",
+   "area": "combat",
+   "why": "A rich hunter sent off whole by a look is how one came back sixteen times; who they are decides, not the look alone; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (wealth === 'rich') return { turns: false, why: disp };",
+   "replace": "if (wealth === 'rich') return { turns: true, why: 'hurt' };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "look-costs-them-nothing",
+   "area": "combat",
+   "why": "A look at someone it cannot turn still has to do something, or the ability is worthless against the people it is most wanted for; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "m._stareHeld = true; m._stareWait = on;",
+   "replace": "m._stareHeld = true; m._stareWait = on; return plan.does;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "drawn-stranger-strikes-the-other",
+   "area": "combat",
+   "why": "A stranger drawn by a look goes for the one who gave it; otherwise the line says one thing and the blow lands on someone else; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "if (_by) t = _by;",
+   "replace": "if (_by) t = t;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "look-promise-says-nothing",
+   "area": "combat",
+   "why": "Whether a look will turn them has to show before you spend the turn on it; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "text: ` They look ${G.apBearing(m, menace)}.`",
+   "replace": "text: ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-never-looks-back",
+   "area": "combat",
+   "why": "A villager's look follows the same rule as yours; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/game.js",
+   "find": "return !!(this.apVillagerLook && this.apVillagerLook(v));",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "field-look-is-a-coin",
+   "area": "combat",
+   "why": "A look in a fight told and not played follows the same rule as one you are in; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": "var _sr = mdef.alienPid && this.apStareRead ?",
+   "replace": "var _sr = false ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "threat-is-a-coin",
+   "area": "combat",
+   "why": "A threat said aloud sent any stranger off one time in four, whole or hurt; it follows the same rule as a look; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/justice.js",
+   "find": "const ch = read ? (read.turns ? 1 : 0) : 0.25 +",
+   "replace": "const ch = 0.25 +",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-back-whole",
+   "area": "combat",
+   "why": "A stranger comes back whole however the last fight went; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "var hp = Math.max(1, maxHp - this.apMissing(pid));",
+   "replace": "var hp = maxHp;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-never-waits",
+   "area": "combat",
+   "why": "A stranger is out hunting the day after a beating; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "        if (!this.apFit(pid)) continue; // still mending from the last time",
+   "replace": "        // still mending from the last time",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-purse-bottomless",
+   "area": "combat",
+   "why": "The rich buy a new body for ever; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "rec.purse = purse - 1;",
+   "replace": "rec.purse = purse;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-learns-from-a-look",
+   "area": "combat",
+   "why": "A look that sent them off makes them stronger; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "rec.learned = this.apLearned(pid) + (how === 'stared' || how === 'parted' ? 0 : 1);",
+   "replace": "rec.learned = this.apLearned(pid) + 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-look-counts-as-beating",
+   "area": "combat",
+   "why": "Sent off by a look, they say you beat them; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "var lines = how === 'stared' || how === 'walked' || outcome",
+   "replace": "var lines = outcome",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-return-shows-nothing",
+   "area": "combat",
+   "why": "A new body, a wound or an empty purse changes nothing you can see; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (body > seen) return",
+   "replace": "if (false) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-village-leaves-no-mark",
+   "area": "combat",
+   "why": "A village fight leaves nothing on the stranger; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.apLeave(pid, drove ? 'driven_off' : 'fought_off', leader,",
+   "replace": "void (pid, drove ? 'driven_off' : 'fought_off', leader,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-kills-unasked",
+   "area": "combat",
+   "why": "A stranger's beam kills without asking what the person holds; scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "          this.tbWouldFall(t);\n",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
+  },
+  {
+   "id": "stranger-prey-unasked",
+   "area": "combat",
+   "why": "Someone caught alone by a stranger dies whatever they hold; scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "          if (kept) { ap.lastVillagerKillDay = day; return true; }",
+   "replace": "          kept = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
+  },
+  {
+   "id": "beam-fall-off-the-record",
+   "area": "combat",
+   "why": "A beam death skips the shared fall (roster, the fallen, the record); scripts/godpath/test-beam-death.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "!this.tbPersonFalls(t, { cause: 'alien_beam' })",
+   "replace": "!!t",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beam-death.js"
+    }
+   ]
+  },
+  {
+   "id": "rival-seat-names-the-table",
+   "area": "godpath",
+   "why": "News of a rival's seat names the Table before Haven has heard of one; scripts/godpath/test-rivals.js must see it.",
+   "file": "src/js/rivals.js",
+   "find": "this.sayHavenNews(set ? ",
+   "replace": "this.sayHavenNews(true ? ",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rivals.js"
     }
    ]
   },

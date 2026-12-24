@@ -136,6 +136,33 @@ const SCENES = {
     const st = await H.page.evaluate(() => { const v = Scattering.Game.state.village; return { water: v.water, on: Object.values(v.assignments || {}).filter(a => a.task === 'water').length }; });
     H.check('the water is in, and someone fetches it', st.on === 1 && st.water.clean >= 7 && st.water.dirty >= 2, st);
   },
+  // Armor in the pack, given to somebody at home (w14 2026-12-24): the row,
+  // what can be given, the press, and what they say and wear after.
+  async armor(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, v = G.state.village, h = G.favorHomePoint();
+      G.map.px = h.x; G.map.py = h.y; s.insideHaven = true; G.dayPart = 0;
+      for (const id of v.roster) { (v.trust = v.trust || {})[id] = 60; const p = G.getPerson(id); if (p) p.equipped = {}; }
+      const arm = G.data.items.filter(i => i.armor).slice(0, 2);
+      s.inventory = arm.map(d => ({ itemId: d.id, name: d.name, units: 1, kg: d.kg || 1 })).concat(s.inventory || []);
+    });
+    await H.tap('[data-pl="stay"]'); await H.sheets();
+    for (let i = 0; i < 8 && await H.has('[data-plh-later]'); i++) await H.tap('[data-plh-later]');
+    await H.tap('[data-pl-line="people"]'); await H.shot('people');
+    await H.tap('[data-plh-person]');
+    H.check('the card has the row', /Give armor/.test(await H.text('.pl') || ''), await H.text('.pl'));
+    await H.shot('row'); await H.fits('row');
+    const row = H.page.locator('[data-plh-do="giftarmor"]').first();
+    const box = await row.boundingBox();
+    H.check('the row is on the screen without scrolling, and tall enough to press', box && box.y >= 0 && box.y + box.height <= H.page.viewportSize().height && box.height >= 40, box);
+    await H.tap('[data-plh-do="giftarmor"]'); await H.shot('choose'); await H.fits('choose');
+    H.check('it lists what you could give', /Theirs to keep/.test(await H.text('.pl') || ''), await H.text('.pl'));
+    const n0 = await H.page.evaluate(() => Scattering.Game.state.scholar.inventory.filter(i => (Scattering.Game.data.items.find(d => d.id === i.itemId) || {}).armor).length);
+    await H.tap('[data-plh-do="giftarmor"][data-arg]');
+    const n1 = await H.page.evaluate(() => Scattering.Game.state.scholar.inventory.filter(i => (Scattering.Game.data.items.find(d => d.id === i.itemId) || {}).armor).length);
+    H.check('one piece left the pack', n1 === n0 - 1, { n0, n1 });
+    await H.shot('given'); await H.fits('given');
+  },
   // Item 6: asleep in the open with raw meat and a hunter on the next ground.
   async meat(H) {
     await H.newRun(() => {
@@ -174,6 +201,54 @@ const SCENES = {
     H.check('at a road camp the night screen warns about raw meat before you sleep', /no fire to last the night/i.test(body), body.slice(0, 400));
     H.check('and with a village being courted away the same night, under one heading', /decides in/.test(body) && (body.match(/before you sleep/gi) || []).length === 1, body.slice(0, 500));
     await H.shot('roadmeat'); await H.fits('roadmeat');
+  },
+  // A stranger in a fight: how they carry themselves, and what a look does.
+  async stare(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      let at = null;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!at && Math.abs(x - h.x) + Math.abs(y - h.y) === 3 && G.isWildTile(x, y)) at = { x, y };
+      G.map.px = at.x; G.map.py = at.y; G.map.tiles[at.y][at.x].revealed = true;
+      G.state.journey = null; s.animal = null; G.state.worldMonsters = []; G.state.systemArrived = true; s.day = 40; s.knackChosen = true;
+      s.kcal = 2200; s.abilities = [{ id: 'intimidating_presence', level: 1 }];
+      s.mx = 4; s.my = 4;
+      G.apStartEncounter('countess_sable', { met: true, unaware: true, at: { mx: 5, my: 5 } });
+    });
+    await H.sheets();
+    H.check('the fight says how they carry themselves', /They watch you, enjoying this/.test(await H.text('.pl') || ''), await H.text('.pl'));
+    await H.shot('stare-before'); await H.fits('stare before');
+    const LOOK = '[data-pl-fc^="act:ability:intimidating_presence.stare_down"]';
+    if (!await H.has(LOOK)) await H.tap('[data-pl-fcmore]');
+    H.check('and the look says what it would meet', /They look enjoying this/.test(await H.text(LOOK) || ''), await H.text(LOOK));
+    await H.shot('stare-choice');
+    await H.tap(LOOK);
+    H.check('a hunter whole stays', await H.page.evaluate(() => { const f = Scattering.Game.tbfight; return !!f && !f.over && f.fighters.some(m => m.alienPid && !m.fled && m._stareHeld); }));
+    const pg = await H.text('.pl') || '';
+    H.check('and the screen says what the look did', /eyes for nothing else/.test(pg) && !/object Object/.test(pg), pg.slice(0, 400));
+    await H.shot('stare-after'); await H.fits('stare after');
+  },
+  // A stranger who has met you before: what the last time left shows when
+  // they are first seen, and in what they say once you know them.
+  async rival(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      let at = null;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!at && Math.abs(x - h.x) + Math.abs(y - h.y) === 3 && G.isWildTile(x, y)) at = { x, y };
+      G.map.px = at.x; G.map.py = at.y; G.map.tiles[at.y][at.x].revealed = true;
+      G.state.journey = null; s.animal = null; G.state.worldMonsters = []; G.state.systemArrived = true; s.day = 40; s.knackChosen = true;
+      s.mx = 4; s.my = 4;
+      G.apState().met.vex_marlowe = { encounters: 1, learned: 1, lastOutcome: 'fled', body: 2, purse: 2 };
+      G.strangerSight('vex_marlowe');
+    });
+    await H.sheets();
+    const pg = await H.text('.pl') || '';
+    H.check('a new face with a walk you know, and no name', /The walk, you have seen before/.test(pg) && !/Vex|alien/i.test(pg), pg.slice(0, 500));
+    await H.shot('rival-seen'); await H.fits('rival seen');
+    await H.prepare('known, and out of money', () => { const G = Scattering.Game, s = G.state.scholar, ap = G.apState(); G.state.strangerNear = null; ap.known.vex_marlowe = 'x'; Object.assign(ap.met.vex_marlowe, { purse: 0, seenBody: 2 }); G.strangerSight('vex_marlowe'); Scattering.ui.rerender(); });
+    await H.sheets();
+    const f = await H.text('.pl') || '';
+    H.check('they say the money ran out', /estate has stopped paying/.test(f), f.slice(0, 500));
+    await H.shot('rival-spent'); await H.fits('rival spent');
   },
   // Item 9: the first sight of a camp, and the first sit at its fire.
   async camp(H) {
