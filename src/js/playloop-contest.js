@@ -1,0 +1,245 @@
+// @ontology
+// system: playloop-contest
+// description: Contests, shows and ratings summonses played in the place
+//   screen (ledger C2; Steve: "contests are to be played, not as RNG.",
+//   "One mobile screen."). The same form the fights already use there
+//   (playloop-fight.js): the scene on top, the title, what is happening in
+//   words, the choices under it. The phases, choices, meters, commentary and
+//   endings are the engine's own (contests.js); nothing is decided here. A
+//   blood contest's arena is the fight screen in the arena's scene; when the
+//   contest is over its last lines stay up until you go on. Choice beats
+//   (kind 'beat') keep their card at Haven. DOM only: in node it only
+//   answers takes().
+// provides:
+//   - Scattering.PlayLoopContest.takes(g, ui) -> true when a contest, show or summons (or the ending of one just played) owns the screen
+//   - Scattering.PlayLoopContest.render(root, st, PL): draws the current phase, or the ending
+//   - Scattering.PlayLoopContest.arena(g) -> {name, gate, props}|null: the live arena fight's contest, for the fight screen's scene and title
+//   - Scattering.PlayLoopContest.fighting(g): the fight screen tells it an arena fight was drawn, so the ending follows the last blow
+//   - Scattering.PlayLoopContest.propsOf(arenaText) -> [emoji]: what stands in the scene, from the contest's own authored arena
+// rules:
+//   - one_form: no form of its own; the fight screen's classes and layout
+//   - one_screen: the words scroll inside their own box when a phase runs long; the scene, title and every choice stay on the phone screen
+//   - real_engine: a press runs Game.contestChoose, as the classic box does
+//   - ending_shown: the verdict, the prize and what it cost are read before the day resumes; a bearer's death goes to the fallen card instead
+//   - lines_counted: a System line drawn here counts as shown (Game.playShow, systemFeed.js)
+// consumes:
+//   - Game.state.activeContest, state.arenaContest, contestChoose, contestPool, broadcastWatching (contests.js, broadcast.js), playLine, playShow (systemFeed.js), status, log
+//   - Scattering.PlayLoop.sceneSVG (playloop.js), Scattering.ui.runCellAction, rerender (app.js)
+(function () {
+  'use strict';
+  const S = globalThis.Scattering;
+  if (!S) return;
+  const G = () => S.Game;
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const pct = (v, max) => Math.max(0, Math.min(100, Math.round(100 * (v || 0) / (max || 100))));
+
+  // live: the contest object last drawn; at: the last log entry then;
+  // items: the lines said since the last press; end: the ending on screen.
+  const blank = () => ({ state: null, live: null, name: '', phase: -1, at: null, items: [], end: null, fall: null, blow: null });
+  let s8 = blank();
+
+  function lineOf(e) { return String((e && e.text) || e || ''); }
+  function lastEntry(g) { const log = g.log || []; return log.length ? log[log.length - 1] : null; }
+  function fallOf(g) { const lf = (g.state || {}).lastFall; return lf ? lf.n : null; }
+  function played(ac) { return !!(ac && ac.phases && ac.phase !== 'done' && ac.kind !== 'beat' && ac.phases[ac.phaseIdx || 0]); }
+  function contestOf(g, ac) {
+    try { return (g.contestPool ? g.contestPool() : []).find(c => c.id === (ac && ac.contestId)) || null; }
+    catch (e) { console.warn('[pl-contest] pool', e); return null; }
+  }
+  function nameOf(g, ac) {
+    if (ac.kind === 'show') return ac.showName || 'A show';
+    if (ac.kind === 'summons') return 'Ratings summons';
+    const c = contestOf(g, ac);
+    return (c && c.name) || 'A contest';
+  }
+  // The contest's own authored arena is a little map in emoji: the ground
+  // and the crowd are the painted scene's; what stands on it is drawn.
+  function propsOf(text) {
+    const out = [];
+    const re = /\p{Extended_Pictographic}️?/gu;
+    for (const m of String(text || '').match(re) || []) {
+      if (/^(⬛|⬜|\u{1F7E5}|\u{1F7E6}|\u{1F7E7}|\u{1F7E8}|\u{1F7E9}|\u{1F7EA}|\u{1F7EB}|\u{1F465}|\u{1F464}|\u{1FAA8})/u.test(m)) continue;
+      if (!out.includes(m)) out.push(m);
+    }
+    return out.slice(0, 3);
+  }
+
+  function arena(g) {
+    const ac = g && g.state && g.state.activeContest, arc = g && g.state && g.state.arenaContest;
+    if (!ac || !arc || !ac.arenaSuspended) return null;
+    const c = contestOf(g, ac), n = (arc.waves || []).length;
+    return { name: nameOf(g, ac), gate: n > 1 ? `Gate ${(arc.waveIdx || 0) + 1} of ${n}` : '', props: propsOf(c && c.arena) };
+  }
+  function fighting(g) {
+    const ac = g.state.activeContest;
+    if (!ac || !ac.arenaSuspended) return;
+    hold(g, ac);
+    s8.at = lastEntry(g);
+  }
+  function hold(g, ac) {
+    if (s8.state !== g.state || s8.live !== ac) { s8 = blank(); s8.state = g.state; s8.live = ac; s8.name = nameOf(g, ac); }
+    s8.fall = fallOf(g);
+  }
+
+  function takes(g, ui) {
+    if (!g || !g.state || g.over) return false;
+    if (ui && ui.classic) return false;
+    if (g.tbfight && !g.tbfight.over) return false;
+    const ac = g.state.activeContest;
+    if (s8.state !== g.state) s8 = blank();
+    if (s8.live && s8.live !== ac && !s8.end) {
+      // It is over. A death is the fallen card's to tell.
+      if (fallOf(g) !== s8.fall) s8 = blank();
+      else s8.end = true;
+    }
+    if (s8.end) return true;
+    return played(ac) && !ac.arenaSuspended;
+  }
+
+  // The lines said since the last drawing. The phase's own text and the
+  // rules between beats are on the screen already: noted as shown, not
+  // drawn twice (the old card repeated the phase as its "commentary").
+  function freshLines(g, ac, phase) {
+    const log = g.log || [];
+    let from = s8.at ? log.lastIndexOf(s8.at) + 1 : -1;
+    if (from < 0) {
+      // First sight of it: from the interruption (or the show's announcement).
+      from = log.length;
+      if (ac && !(ac.phaseIdx > 0)) for (let i = log.length - 1; i >= 0; i--) { const t = lineOf(log[i]); if (/CONTEST INTERRUPTION/.test(t)) { from = i + 1; break; } if (/\bTONIGHT:/.test(t)) { from = i; break; } }
+    }
+    const strip = (t) => String(t).replace(/\u{1F4FA}|SYSTEM:|"/gu, '').replace(/\s+/g, ' ').trim();
+    const said = phase ? strip(phase.text) : '';
+    const lines = phase ? String(phase.text).split('\n').map(strip).filter(l => l.length > 30) : [];
+    const c = ac ? contestOf(g, ac) : null;
+    const own = c ? strip(`${c.name}. ${c.desc}`) : '';
+    const all = [], show = [];
+    for (let i = Math.max(0, from); i < log.length; i++) {
+      const t = g.playLine ? g.playLine(log[i]) : lineOf(log[i]);
+      if (!t) continue;
+      const it = { text: t, e: log[i] }, b = strip(t);
+      all.push(it);
+      if (!b || /^[─—\-=_═\s]+$/.test(b) || /^Arena:/.test(b)) continue;
+      if (said && (said.indexOf(b) >= 0 || b.indexOf(said.slice(0, 60)) === 0)) continue;
+      if (own && b === own) continue;
+      if (lines.some(l => b.includes(l))) continue;
+      show.push(it);
+    }
+    if (g.playShow) g.playShow(all, 'contest');
+    return show;
+  }
+  const clean = (t) => String(t).replace(/^\u{1F4FA}\s*(SYSTEM:\s*)?/u, '').replace(/^"(.*)"$/, '$1').replace(/^\u{1F4FA}\s*/u, '');
+  const booth = (t) => /PLAY-BY-PLAY|\bCOLOR:/.test(t);
+  function meterLine(ac) { const m = ac && ac.meter; return m ? `${m.label}: ${m.score} of ${m.demand}` : ''; }
+
+  // An arena's last blow leaves its own lines (the carcass, what it dropped).
+  // The contest's verdict is what the ending is for: it is read first.
+  function verdictFirst(g, items) {
+    if (!s8.blow) return items;
+    const log = g.log || [], at = log.lastIndexOf(s8.blow);
+    const after = new Set(log.slice(at + 1));
+    return at < 0 ? items : items.filter(x => after.has(x.e)).concat(items.filter(x => !after.has(x.e)));
+  }
+  function watchArenas(g) {
+    const was = g && g._contestArenaAfter;
+    if (typeof was !== 'function') return;
+    g._contestArenaAfter = function () {
+      if (s8.state === this.state) s8.blow = lastEntry(this);
+      return was.apply(this, arguments);
+    };
+  }
+
+  function render(root, st, PL) {
+    const g = G();
+    const ac = g.state.activeContest;
+    const ending = !!s8.end;
+    let phase = null;
+    if (!ending) {
+      hold(g, ac);
+      phase = ac.phases[ac.phaseIdx || 0];
+      const fresh = freshLines(g, ac, phase);
+      if (s8.phase !== (ac.phaseIdx || 0)) { s8.items = fresh; s8.phase = ac.phaseIdx || 0; }
+      else s8.items = s8.items.concat(fresh);
+    } else {
+      s8.items = s8.end === true ? verdictFirst(g, freshLines(g, null, null)) : s8.items.concat(freshLines(g, null, null));
+      s8.end = 'shown';
+    }
+    s8.at = lastEntry(g);
+    const from = ending ? s8.live : ac;
+    const me = from.participant === 'player';
+    const waiting = from.phase === 'choice' && !(from.phaseIdx > 0);
+    const c = contestOf(g, from);
+    const kind = !ending && me && !waiting ? 'arena' : 'haven';
+    const svg = PL && PL.sceneSVG ? PL.sceneSVG(kind, g.dayPart || 0, g.map.px, g.map.py, { label: s8.name, props: kind === 'arena' ? propsOf(c && c.arena) : [] }) : '';
+    const sts = g.status ? g.status() : {};
+    const what = from.kind === 'show' ? 'A show' : from.kind === 'summons' ? 'On camera' : 'A contest';
+    const role = ending ? 'Over' : me ? 'You' : from.participant === 'together' ? 'The village' : 'Watching';
+    const body = [];
+    const para = (t, cls) => { const x = clean(t).trim(); return x ? `<p${cls ? ` class="${cls}"` : ''}>${esc(x)}</p>` : ''; };
+    const items = s8.items;
+    for (const it of items.filter(x => !booth(x.text))) body.push(para(it.text, ending ? '' : 'pl-cx-did'));
+    const meter = ending ? '' : meterLine(ac);
+    if (phase) {
+      let text = String(phase.text || '');
+      if (meter) text = text.replace(/\n+\u{1F4FA} [^\n]*: -?\d+ of \d+ needed\.\s*$/u, '');
+      for (const l of text.split('\n')) if (l.trim()) body.push(para(l));
+    }
+    for (const it of items.filter(x => booth(x.text)).slice(-2)) body.push(para(it.text, 'pl-cx-booth'));
+    if (ending && !body.length) body.push('<p>The lights go down.</p>');
+    const choices = phase ? (phase.choices || []) : [];
+    const btn = (ch, i) => `<button type="button" class="pl-choice${ch.locked ? ' dim' : ''}" data-pl-contest="${i}"><span>${esc(ch.label)}</span>${ch.sub ? `<small>${esc(ch.sub)}</small>` : ''}</button>`;
+    style();
+    root.innerHTML = `<div class="pl pl-place pl-fc pl-cx">
+      <div class="pl-art pl-fc-art">${svg}
+        <div class="pl-pills"><span role="status" class="pl-fc-turn${me && !ending ? ' on' : ''}">${esc(what)} · ${esc(role)}</span><span>Health ${pct(sts.health, 100)}% · Food ${pct(sts.kcal, sts.kcalCap || 2400)}%</span></div></div>
+      <div class="pl-pad">
+        <div class="pl-title"><h1>${esc(s8.name)}</h1></div>
+        ${meter ? `<p class="pl-fc-sign" data-pl="signs">${esc(meter)}</p>` : ''}
+        <div class="pl-cx-body" data-pl="contest-text" tabindex="0">${body.join('')}</div>
+        <div class="pl-choices pl-fc-list">${ending ? '<button type="button" class="pl-primary" data-pl="contest-done">Go on</button>' : choices.map(btn).join('')}</div>
+      </div></div>`;
+    // A long phase takes room from the scene first; past that it scrolls in
+    // its own box, its last line faded until the end is reached.
+    const box = root.querySelector('.pl-cx-body'), page = root.querySelector('.pl-cx');
+    if (box.scrollHeight > box.clientHeight + 1) page.classList.add('long');
+    const fade = () => box.classList.toggle('more', box.scrollTop + box.clientHeight < box.scrollHeight - 2);
+    box.onscroll = fade; fade();
+    root.querySelectorAll('[data-pl-contest]').forEach(el => {
+      el.onclick = (ev) => {
+        ev.preventDefault();
+        const i = +el.dataset.plContest, run = (S.ui || {}).runCellAction;
+        if (run) run(() => g.contestChoose(i)); else { g.contestChoose(i); rerender(); }
+      };
+    });
+    const done = root.querySelector('[data-pl="contest-done"]');
+    if (done) done.onclick = (ev) => { ev.preventDefault(); s8 = blank(); rerender(); };
+    return 'contest';
+  }
+  function rerender() { const r = (S.ui || {}).rerender; if (r) r(); }
+
+  let styled = false;
+  function style() {
+    if (styled) return;
+    styled = true;
+    const css = document.createElement('style');
+    css.id = 'pl-contest-style';
+    css.textContent = `
+      .pl-cx{height:100dvh;min-height:0}
+      .pl-cx .pl-pad{min-height:0}
+      .pl-cx .pl-title,.pl-cx .pl-choices,.pl-cx .pl-fc-sign{flex:none}
+      .pl-cx.long .pl-fc-art{height:120px;min-height:120px}
+      .pl-cx .pl-cx-body{flex:1 1 auto;min-height:66px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:21px;color:var(--pl-body)}
+      .pl-cx .pl-cx-body p{flex:none}
+      .pl-cx .pl-cx-body.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+      .pl-cx .pl-cx-did{color:var(--pl-text)}
+      .pl-cx .pl-cx-booth{font-size:13px;line-height:18px;padding-left:10px;border-left:2px solid var(--pl-amber)}
+      .pl-cx .pl-choice{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:6px 16px}
+      .pl-cx .pl-choice small{text-align:left;max-width:none}
+      /* the guest's name card sits on the scene, never on a choice */
+      body.playloop:has(.pl-cx) .drama-broadcast-lowerthird{bottom:auto !important;top:56px !important}
+    `;
+    document.head.appendChild(css);
+  }
+
+  watchArenas(G());
+  S.PlayLoopContest = { takes, render, arena, fighting, propsOf };
+})();

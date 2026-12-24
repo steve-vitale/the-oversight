@@ -9,7 +9,7 @@
 //   fight is played as the choices fightChoices.js offers, each stating its
 //   promise before you press it. DOM only: in node it does nothing.
 // provides:
-//   - Scattering.PlayLoopFight.takes(g, ui) -> true when this screen draws the live fight (Game.fightInPlace: its family has passed strategy parity, not at Haven; not the classic or developer grid view)
+//   - Scattering.PlayLoopFight.takes(g, ui) -> true when this screen draws the live fight (Game.fightInPlace: its family has passed strategy parity, not at Haven, unless it is a contest's arena; not the classic or developer grid view)
 //   - Scattering.PlayLoopFight.render(root, st, PL): draws the fight into root
 //   - Scattering.PlayLoopFight.families: the monster families drawn here (Game.fightFamilies; scripts/fight-parity.js)
 //   - Scattering.PlayLoopFight.choiceBtn(choice) -> html: one fight choice's row (ok false: drawn disabled)
@@ -139,9 +139,14 @@
     const sc = v.scene || { foes: [], allies: [], you: {} };
     const x = g.map.px, y = g.map.py;
     const t = g.tileAt(x, y) || {};
-    const name = g.journeyPlaceName ? g.journeyPlaceName(x, y) : 'Here';
+    // A contest's arena (playloop-contest.js) is its own place, not the
+    // ground you were taken from: its name, its scene, which gate this is.
+    const CX = S.PlayLoopContest;
+    const ar = CX ? CX.arena(g) : null;
+    if (ar) CX.fighting(g);
+    const name = ar ? ar.name : g.journeyPlaceName ? g.journeyPlaceName(x, y) : 'Here';
     const foe = sc.foes.slice().sort((a, b) => a.dist - b.dist)[0];
-    const svg = PL && PL.sceneSVG ? PL.sceneSVG(t.type || 'forest_floor', g.dayPart || 0, x, y, { label: name, clear: clearOf(300), creature: foe ? creatureOf(g, foe) : null }) : '';
+    const svg = PL && PL.sceneSVG ? PL.sceneSVG(ar ? 'arena' : (t.type || 'forest_floor'), g.dayPart || 0, x, y, { label: name, clear: clearOf(300), props: ar ? ar.props : [], creature: foe ? creatureOf(g, foe) : null }) : '';
     const you = sc.you || {};
     const hp = pct(you.hp, you.maxHp);
     const sts = g.status ? g.status() : {};
@@ -152,7 +157,7 @@
     const lines = newLines(g);
     // The signature's pinned signs (its ratings, a trial's charge) lead the
     // message line.
-    const signs = sc.signs || [];
+    const signs = (ar && ar.gate ? [ar.gate] : []).concat(sc.signs || []);
     const blocked = Object.values(v.blocked || {});
     // A short phone (736) keeps three up front, a tall one four; when long
     // promises would push the list past one screen, one fewer up front (the

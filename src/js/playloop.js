@@ -131,7 +131,7 @@
     trail_edge: ['#9A9474', '#6F6A50', '#4B4735'], ruin: ['#8C8577', '#625C51', '#433F37'],
     building: ['#8C8577', '#625C51', '#433F37'], street: ['#7E7A72', '#5A574F', '#3D3B36'],
     plaza: ['#8A857A', '#615D55', '#423F39'], cache: ['#7F8F6A', '#4F6140', '#33432C'],
-    haven: ['#8C8A6E', '#5E604A', '#3A3B2E'], village: ['#8C8A6E', '#5E604A', '#3A3B2E'],
+    arena: ['#5A5148', '#3B342E', '#2A2521'], haven: ['#8C8A6E', '#5E604A', '#3A3B2E'], village: ['#8C8A6E', '#5E604A', '#3A3B2E'],
   };
   function darken(hex, f) {
     const n = parseInt(hex.slice(1), 16);
@@ -254,6 +254,16 @@
       fg += `<g fill="${darken('#7A7263', f)}"><path d="M60 ${H - 60} V${H - 150} H110 V${H - 120} H130 V${H - 170} H170 V${H - 60} Z"/><path d="M240 ${H - 60} V${H - 130} H262 V${H - 112} H300 V${H - 140} H330 V${H - 60} Z"/></g>`;
       fg += `<g fill="${darken('#2E2B25', f)}"><rect x="72" y="${H - 132}" width="14" height="18"/><rect x="142" y="${H - 150}" width="14" height="18"/><rect x="276" y="${H - 104}" width="12" height="16"/></g>`;
       fg += `<g stroke="${darken('#4F7040', f)}" stroke-width="3" fill="none" stroke-linecap="round"><path d="M64 ${H - 60} c10 -30 -6 -50 8 -80"/><path d="M326 ${H - 60} c-8 -20 6 -40 -4 -64"/></g>`;
+    } else if (kind === 'arena') {
+      // The System's arena (contests.js: "sand and old bone"): tiers of a
+      // held-breath crowd under its lights, the gate, the sand, and what the
+      // contest's own authored arena puts on it (opts.props).
+      fg += `<rect width="390" height="${H}" fill="#14121A"/>`;
+      fg += `<g fill="#F6E7C6" opacity="0.13"><path d="M60 0 L-30 ${H} H150 Z"/><path d="M330 0 L240 ${H} H420 Z"/></g><g fill="#FFF6DE"><circle cx="60" cy="6" r="9"/><circle cx="330" cy="6" r="9"/></g>`;
+      for (let r = 0; r < 4; r++) fg += `<g fill="${['#2B2733', '#37313C', '#443B43', '#52464A'][r]}">` + Array.from({ length: 20 }, (_, i) => `<circle cx="${i * 21 + (r % 2) * 10}" cy="${Math.round(H * 0.34) + r * 18 + W(5, i + r * 20)}" r="10"/>`).join('') + '</g>';
+      fg += `<rect y="${H - 122}" width="390" height="40" fill="#6B5B48"/><g fill="#241E1A"><path d="M165 ${H - 82} V${H - 116} Q195 ${H - 142} 225 ${H - 116} V${H - 82} Z"/></g><g stroke="#8E7C62" stroke-width="3">${[175, 185, 195, 205, 215].map(cx => `<path d="M${cx} ${H - 82} V${H - 124}"/>`).join('')}</g>`;
+      fg += `<rect y="${H - 84}" width="390" height="84" fill="#B79E74"/><g fill="#A48B63">` + Array.from({ length: 9 }, (_, i) => `<ellipse cx="${W(390, i + 60)}" cy="${H - 74 + W(60, i + 80)}" rx="${18 + W(16, i)}" ry="3"/>`).join('') + '</g>';
+      fg += (opts.props || []).map((p, i) => `<text x="${[62, 328, 118][i]}" y="${H - 52 + [0, 2, 12][i]}" text-anchor="middle" font-size="${[34, 34, 26][i]}">${esc(p)}</text>`).join('');
     } else if (kind === 'haven' || kind === 'village') {
       fg += `<rect y="${H - 92}" width="390" height="92" fill="${darken('#4B4434', f)}"/>`;
       fg += `<g fill="${darken('#2F2A20', f)}">` + Array.from({ length: 26 }, (_, i) => `<path d="M${i * 15} ${H - 60} V${H - 108 - W(8, i)} l6 -8 l6 8 V${H - 60} Z"/>`).join('') + '</g>';
@@ -1298,6 +1308,8 @@
       const g = G();
       if (!this.enabled() || ui.classic) return false;
       if (!g || !g.journeyKinds || !g.map) return false;
+      // C2: a contest takes you out of whatever you were doing (a tent, a talk, the road): playloop-contest.js.
+      if (!st.over && S.PlayLoopContest && S.PlayLoopContest.takes(g, ui)) return true;
       // C11: a fight whose family has passed parity is drawn in the place (playloop-fight.js).
       if (!st.over && (st.inCombat || (g.inCombat && g.inCombat()))) return !!(S.PlayLoopFight && !(ctx && (ctx.chat || ctx.inline)) && S.PlayLoopFight.takes(g, ui));
       if (st.over || st.inCombat || (g.inCombat && g.inCombat())) return false;
@@ -1319,6 +1331,12 @@
       // A game with the play loop off never draws here and keeps the cinematic.
       try { if (g && g.playLoopArrivalTold) g.playLoopArrivalTold(); }
       catch (e) { console.warn('[playloop] arrival told', e); }
+      if (S.PlayLoopContest && S.PlayLoopContest.takes(g, ui)) {
+        document.body.classList.add('playloop');
+        document.body.classList.remove('in-combat', 'titan-fight', 'pl-fight', 'pl-enter');
+        pill().classList.add('hidden');
+        return S.PlayLoopContest.render(root, st, this);
+      }
       if (S.PlayLoopFight && S.PlayLoopFight.takes(g, ui)) {
         document.body.classList.add('playloop');
         document.body.classList.remove('in-combat', 'titan-fight', 'pl-fight', 'pl-enter');

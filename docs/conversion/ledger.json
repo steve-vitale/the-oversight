@@ -111,7 +111,7 @@
    "title": "The System's voice and the contests, in the play loop",
    "status": "in-progress",
    "steve": "Where are you at on the system/contests? We had so many good system lines that were very funny. Lots of contest work.",
-   "today": "The System's lines reach the play loop through systemFeed. Contest decisions and their commentary are a card in the play loop; the arena and the show's phases still play on the classic screens. Most overnight lines are contest and show narration and wait in the dawn list. 'The System notes' lines are filtered as bookkeeping on purpose (growth is felt, not named).",
+   "today": "The System's lines reach the play loop through systemFeed. Contests and shows are played wholly in the place screen, in the fight's form (playloop-contest.js): every phase of the 44 contests and 30 shows, watched or played, the summons, the arena fights of the Pit, the Gauntlet and the Siege, and an ending view. Most overnight lines are contest and show narration and wait in the dawn list. 'The System notes' lines are filtered as bookkeeping on purpose (growth is felt, not named). Still classic: the alien-player life past the standoff (playground, reveals) and the contest countdown row.",
    "doneWhen": [
     "Every System line the engine produces reaches a play-loop surface or is filtered for a recorded reason",
     "Contests are played in the place-screen form, with their authored phases and commentary",
@@ -127,10 +127,13 @@
    "done": [
     "src/js/systemFeed.js notes every System line (the 📺 mark) at emit until a play-loop surface shows it: the line under a place or Haven, the fight log, the arena, a contest card (two commentary lines), first light (the best overnight line, the rest one tap away) and the night (the day's best two, the rest under More from the broadcast). Lines nobody showed are counted, and filtered lines carry their reason (bookkeeping, decoration, another surface)",
     "scripts/test-system-feed.js counts produced against shown, listed and filtered on real runs with narration on (seeds 7, 42, 99; 20 and 40 days): nothing unaccounted. Seed 7, 20 days: 173 lines; fight 72, dawn 13, night 6 shown; 72 listed; 7 filtered as decoration",
-    "Browser proof at 390x736 and 390x844 with the System's real lines: night shows two and More (1); dawn shows the best line with +1 more, which opens the list while Set out stays"
+    "Browser proof at 390x736 and 390x844 with the System's real lines: night shows two and More (1); dawn shows the best line with +1 more, which opens the list while Set out stays",
+    "Contests in the place screen (2026-12-23): src/js/playloop-contest.js draws each phase, its choices, the result of the last choice, the meter as a sign and the ending in the fight's form; an arena opened at Haven is fought there too (fightChoices.js inPlace). A beast that runs or is calmed in the arena no longer ends the contest as your own flight. Browser proof with real touch at 390x736 and 390x844, one of each kind, with Continue in the middle and the same numbers as the classic screen for the same choices (scripts/contest-place-browser.js, evidence/2026-12-23/contests-place/)"
    ],
    "proof": [
-    "scripts/test-system-feed.js"
+    "scripts/test-system-feed.js",
+    "scripts/godpath/test-contest-place.js",
+    "scripts/contest-place-browser.js"
    ]
   },
   {
@@ -501,10 +504,10 @@
    "why": "Its rules run every day whatever the screen; they carry over unchanged. Where the player meets them is its work item."
   },
   "contests": {
-   "status": "classic-only",
+   "status": "partial",
    "work": "C2",
    "disposition": "convert",
-   "why": "The player can reach it only through the classic view. Port its decisions into the play loop; its content and rules stay."
+   "why": "Contests, shows and the summons are played in the play loop's place screen (playloop-contest.js), arenas included; the classic screen still draws them for a player who chose it. The countdown row (who, in how many days) is only on the classic status card; the play loop hears the date in the System's own line."
   },
   "conversation": {
    "status": "partial",
@@ -1433,6 +1436,12 @@
    "work": "C6",
    "disposition": "keep",
    "why": "Why someone at Haven goes dark (proposal part C, 2026-12-18): loot from the dead, tribute and labour by fear, fewer mouths in famine, and status, each weighed through the person (temperament, hunger, grudges, what they know of, corruption) against bonds, trust, a fed hall and watchers, with no roll. The acts go through the verbs that were there (ownStoreOnLeave, the corpse's pack, the fear ledger, the case and the moot, task leads); the light road (standing up, merit for a place, feeding everyone) pulls too. The play loop's evening carries the mouths and merit asks; the people sheet shows a known hold as \"Each day: ...\" and offers \"Stand up to ...\"."
+  },
+  "playloop-contest": {
+   "status": "native",
+   "work": "C2",
+   "disposition": "keep",
+   "why": "Built for the play loop: draws the live contest, show or summons in the place scene's fight form and names the arena for the fight screen; every choice runs contestChoose."
   }
  },
  "areas": {

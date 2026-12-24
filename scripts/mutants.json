@@ -2042,7 +2042,7 @@
    "area": "combat",
    "why": "a fight at Haven is played in the place scene, which Haven's raids screen owns",
    "file": "src/js/fightChoices.js",
-   "find": "    try { if (G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }",
+   "find": "    try { if (!arena && G.playerAtHaven && G.playerAtHaven()) return false; } catch (e) { warn('haven', e); return false; }",
    "replace": "",
    "checks": [
     {
@@ -19414,6 +19414,32 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-keeps-no-clock.js"
+    }
+   ]
+  },
+  {
+   "id": "arena-at-haven-in-place",
+   "area": "contests",
+   "why": "A contest's arena opens at Haven and is fought in the place screen. Dropping the arena exception sends every arena to the classic grid; test-contest-place.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "    try { if (!arena && G.playerAtHaven",
+   "replace": "    try { if (G.playerAtHaven",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "arena-beast-left-is-not-your-flight",
+   "area": "contests",
+   "why": "A beast that runs or is calmed has not beaten you: the arena goes on to the next gate or is won. Dropping the rule ends the contest as your own flight.",
+   "file": "src/js/contests.js",
+   "find": "    const beastLeft = result === 'routed' || result === 'calmed';",
+   "replace": "    const beastLeft = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-contest-place.js"
     }
    ]
   }

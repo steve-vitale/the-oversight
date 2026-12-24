@@ -188,6 +188,7 @@ const ASSETS = [
   "./src/js/playloop-scatter.js?v=d8eaf1dea-20261219-112428",
   "./src/js/playloop-feed.js?v=d8eaf1dea-20261219-112428",
   "./src/js/playloop-fight.js?v=d8eaf1dea-20261219-112428",
+  "./src/js/playloop-contest.js?v=d8eaf1dea-20261219-112428",
   "./src/js/app.js?v=d8eaf1dea-20261219-112428",
   "./src/js/feel-audio.js?v=d8eaf1dea-20261219-112428",
   "./manifest.json?v=d8eaf1dea-20261219-112428",
