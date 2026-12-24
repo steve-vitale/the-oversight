@@ -17,6 +17,7 @@
 //   - office_not_person: the roster is state-level and survives succession; the bearer is never listed (code: officeRoster)
 //   - information_only: reading or taking a snapshot changes no stat, trust, time, food or RNG; it never creates villager records (reads state.village maps without npcXp's create-on-touch) (code: rosterEntryOf)
 //   - what_the_system_shows: name, job, age, health, recognised class, held abilities and skills, track levels, pending sheets and worn gear; never secrets, goals, quirks, keepsake stories or trust (code: rosterEntryOf)
+//   - felt_not_named: on screen the roster says what each villager is good for in words, strongest first, and that something in them has taken a shape or waits to change; never a class name, track level or level-up count (Steve 2026-12-14, by parity) (code: rosterLean, officeRosterHTML)
 //   - heir_unchanged: the wake card reads the successor ledger.js chose; it never changes who is chosen (code: install wrapper)
 // consumes:
 //   - state.systemArrived, state.village (roster, health, npcAbilities, npcSkills, npcXp, away), state.scholar
@@ -73,7 +74,26 @@
       return { track: t, label: (T.labels || {})[t] || t, icon: (T.icons || {})[t] || '', level };
     });
   }
-  function langNames(g, langs, englishLevel) {
+  // rosterLean(tracks): what a villager is good for, in words (Steve
+  // 2026-12-14, growth is felt, not named; the same for villagers by parity).
+  // No track name, level or number: the strongest first, so the bearer can
+  // still choose who does what.
+  const LEAN_WORDS = { combat: 'a fight', field: 'the field', social: 'people', craft: 'making things', strange: 'the strange' };
+  function rosterLean(tracks) {
+    const t = (tracks || []).filter(x => x && x.level > 0).slice().sort((a, b) => b.level - a.level);
+    if (!t.length) return '';
+    const deg = l => l >= 5 ? 'seasoned at' : l >= 3 ? 'good at' : 'some hand at';
+    const groups = [];
+    for (const x of t) {
+      const d = deg(x.level), w = LEAN_WORDS[x.track] || 'their own work';
+      const g = groups.find(q => q.d === d);
+      if (g) g.w.push(w); else groups.push({ d, w: [w] });
+    }
+    const join = w => w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1] : w[0];
+    const line = groups.map(g => g.d + ' ' + join(g.w)).join('; ');
+    return line.charAt(0).toUpperCase() + line.slice(1);
+  }
+    function langNames(g, langs, englishLevel) {
     const lv = Object.assign({}, g.levelsOf ? g.levelsOf(langs, englishLevel) : {});
     const native = langs && !Array.isArray(langs) && langs.native;
     if (native && !(lv[native] >= 1)) lv[native] = 2;
@@ -149,16 +169,15 @@
       if (!R.entries.length) return head + '<p class="small">No one else was on the roster.</p>';
       const rows = R.entries.map(e => {
         const hb = e.health >= 70 ? '🟢' : e.health >= 40 ? '🟡' : '🔴';
-        const tr = (e.tracks || []).filter(t => t.level > 0)
-          .map(t => `${(T.icons || {})[t.track] || ''}${esc((T.labels || {})[t.track] || t.track)} ${t.level}`).join(' · ');
+        const tr = esc(rosterLean(e.tracks));
         const ab = e.abilities.length ? esc(e.abilities.join(', ')) : '<span style="opacity:.8">none</span>';
         const gear = e.gear.length ? esc(e.gear.map(x => x.name).join(', ')) : '<span style="opacity:.8">nothing worn</span>';
         return `<div class="card roster-row" data-roster-id="${esc(e.id)}" style="margin:6px 0;padding:8px 10px">
           <p class="small"><b>${esc(e.name)}</b>${e.age ? ', ' + e.age : ''} — ${esc(e.occupation || 'survivor')}${e.away ? ' · <i>away</i>' : ''}</p>
-          <p class="small">${hb} ${e.health}/100${e.classLine ? ' · ◈ ' + esc(e.classLine) : ''}</p>
-          <p class="small">✦ ${ab}${e.sheets ? ` <span style="opacity:.75">(+${e.sheets} level-up pending)</span>` : ''}</p>
+          <p class="small">${hb} ${e.health}/100${e.classLine ? ' · <i>something in them has taken a shape</i>' : ''}</p>
+          <p class="small">✦ ${ab}${e.sheets ? ' <span style="opacity:.75">(something in them is waiting to change)</span>' : ''}</p>
           ${e.skills.length ? `<p class="small" style="opacity:.8">Skills: ${esc(e.skills.join(', '))}</p>` : ''}
-          <p class="small" style="opacity:.8">${tr || 'No track levels yet'}</p>
+          <p class="small" style="opacity:.8">${tr || 'Nothing stands out yet'}</p>
           <p class="small" style="opacity:.8">🛡 ${gear}</p>
         </div>`;
       }).join('');

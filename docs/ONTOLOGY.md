@@ -2667,6 +2667,7 @@ The office's villager roster (Steve 2026-11-15: "after system wake-up each chara
 - office_not_person: the roster is state-level and survives succession; the bearer is never listed (code: officeRoster)
 - information_only: reading or taking a snapshot changes no stat, trust, time, food or RNG; it never creates villager records (reads state.village maps without npcXp's create-on-touch) (code: rosterEntryOf)
 - what_the_system_shows: name, job, age, health, recognised class, held abilities and skills, track levels, pending sheets and worn gear; never secrets, goals, quirks, keepsake stories or trust (code: rosterEntryOf)
+- felt_not_named: on screen the roster says what each villager is good for in words, strongest first, and that something in them has taken a shape or waits to change; never a class name, track level or level-up count (Steve 2026-12-14, by parity) (code: rosterLean, officeRosterHTML)
 - heir_unchanged: the wake card reads the successor ledger.js chose; it never changes who is chosen (code: install wrapper)
 
 **Consumes:** state.systemArrived, state.village (roster, health, npcAbilities, npcSkills, npcXp, away), state.scholar, npcIds(), getPerson(vid), classLine(who), abilityDef(id), trackData(), trackLevelFor(xp), trackSummary(), langLabel(), levelsOf(), save(), playerDeath(cause) (wrapped, ledger.js), checkSystemArrival() (wrapped, game.js)

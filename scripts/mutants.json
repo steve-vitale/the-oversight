@@ -19455,6 +19455,32 @@
      "cmd": "scripts/godpath/test-unvisited-food.js"
     }
    ]
+  },
+  {
+   "id": "roster-track-levels",
+   "area": "godpath",
+   "why": "Growth is felt, not named, for villagers by parity: the roster says what each one is good for in words, never track levels. Printing 'Field 4' again must be seen by test-roster-felt.js.",
+   "file": "src/js/villager-roster.js",
+   "find": "        const tr = esc(rosterLean(e.tracks));",
+   "replace": "        const tr = (e.tracks || []).filter(t => t.level > 0).map(t => `${esc((T.labels || {})[t.track] || t.track)} ${t.level}`).join(' · ');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-roster-felt.js"
+    }
+   ]
+  },
+  {
+   "id": "roster-class-named",
+   "area": "godpath",
+   "why": "The roster says a recognised class as a feeling, never its name. Naming it again must be seen by test-roster-felt.js.",
+   "file": "src/js/villager-roster.js",
+   "find": "${e.classLine ? ' · <i>something in them has taken a shape</i>' : ''}",
+   "replace": "${e.classLine ? ' · ◈ ' + esc(e.classLine) : ''}",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-roster-felt.js"
+    }
+   ]
   }
  ]
 }
