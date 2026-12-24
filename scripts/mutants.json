@@ -23616,8 +23616,8 @@
    "area": "combat",
    "why": "An order given on a titan's bigger board stops at the ninth square and quietly does nothing; scripts/godpath/test-board-size.js must see it.",
    "file": "src/js/party-formal.js",
-   "find": "const nx = v.mx + dx, ny = v.my + dy;\n          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;",
-   "replace": "const nx = v.mx + dx, ny = v.my + dy;\n          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;",
+   "find": "const ny = v.my + Math.sign(nearest.my - v.my);\n          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;",
+   "replace": "const ny = v.my + Math.sign(nearest.my - v.my);\n          if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;",
    "checks": [
     {
      "cmd": "scripts/godpath/test-board-size.js"
@@ -23634,6 +23634,45 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-board-size.js"
+    }
+   ]
+  },
+  {
+   "id": "flank-bonus-without-being-behind",
+   "area": "combat",
+   "why": "A flanking blow pays its half again from in front of it or beside it: the words say they are behind it and they are not; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "atk.kind === 'villager' && tgtF && this.tbIsBehind(tgtF, atk.mx, atk.my));",
+   "replace": "atk.kind === 'villager' && tgtF);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "behind-a-big-one-is-beside-it",
+   "area": "combat",
+   "why": "Behind is read from one corner of a big body, so standing beside it counts as behind it; scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/engine/combat.js",
+   "find": "for (const dx of [0, s - 1]) for (const dy of [0, s - 1]) {\n      const along",
+   "replace": "for (const dx of [s - 1]) for (const dy of [s - 1]) {\n      const along",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
+    }
+   ]
+  },
+  {
+   "id": "point-circles-and-never-strikes",
+   "area": "combat",
+   "why": "A point who gets behind it spends the turn on it, every turn, and never lands a blow (as shipped: 34 times 'behind it now' and one blow a fight); scripts/godpath/test-flank.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "        return !there; // there: the rest of the turn is the strike",
+   "replace": "        return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-flank.js"
     }
    ]
   }

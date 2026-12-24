@@ -351,10 +351,10 @@
       }
       // BEHIND: beside it, on the far side from where it is aiming.
       const aim = m0.telegraph && m0.telegraph.aim;
-      if (aim && (G.fighterSize ? G.fighterSize(m0) : 1) === 1) {
-        const ax = Math.sign(aim.x - m0.mx), ay = Math.sign(aim.y - m0.my);
-        const ok = sq.filter(c => distTo(m0, c) === 1 && ((c.x - m0.mx) * ax + (c.y - m0.my) * ay) < 0);
-        if ((ax || ay) && ok.length) {
+      if (aim) {
+        const look = S.combat.facingFrom(m0, aim.x, aim.y);
+        const ok = sq.filter(c => distTo(m0, c) === 1 && S.combat.sideOfBody(m0, c.x, c.y, look.x, look.y) === 'behind');
+        if (ok.length) {
           const c = fewest(ok);
           out.push({ id: 'move:behind', group: 'move', label: 'Get behind it', promise: `${wantLabel(c.steps)}. Beside it, on the side away from where it is looking.`,
             steps: c.steps, dest: [c.x, c.y], check: { kind: 'behind', key: m0.key } });

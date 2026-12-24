@@ -44698,7 +44698,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // THE COMBAT BRAIN (minds.js 2026-11-14): with no Rally mark, the
       // villager's own scored read picks the foe — the most killable threat,
       // the one on a badly wounded friend, the one the others are already on.
-      let prefer = (v.coordRounds > 0 && v.coordKey) ? v.coordKey : null;
+      // Behind one of them (party-formal's flank): that is the one they hit.
+      let prefer = (v.flanking && v.flankKey) || ((v.coordRounds > 0 && v.coordKey) ? v.coordKey : null);
       if (!prefer && v.villagerId && this.combatFocusTarget) {
         try { prefer = this.combatFocusTarget(v); } catch (e) { console.warn('[minds] focus target', e); }
       }

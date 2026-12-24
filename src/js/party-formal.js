@@ -325,6 +325,7 @@
       const fighter = f.fighters.find(x => x.kind === 'villager' && x.villagerId === vid && x.alive && !x.fled);
       if (!fighter) return { ok: false, msg: 'They are not in this fight.' };
       fighter.order = order || null;
+      fighter.flankKey = null; // a new word ends the walk round
       const nm = this.displayName(vid);
       const lines = {
         distract: `"Hey! OVER HERE!" ${nm} bangs steel on steel, making a show of it.`,
@@ -334,6 +335,18 @@
       };
       if (order) this.say(`📣 ${lines[order]}`);
       return { ok: true, order };
+    },
+
+    // Behind it, seen from the bearer: the one question for the walk round, the
+    // strike and the words. With the bearer out of the fight, from whoever it
+    // is after; with nobody, nowhere is behind.
+    tbIsBehind(foe, x, y) {
+      const C = globalThis.Scattering.combat;
+      let from = this.tbFighter('p');
+      if (!from || !from.alive || from.fled) from = this.encCurrentTarget && this.encUsesFifo(foe) ? this.encCurrentTarget(foe) : null;
+      if (!from) return false;
+      const look = C.facingFrom(foe, from.mx, from.my);
+      return C.sideOfBody(foe, x, y, look.x, look.y) === 'behind';
     },
 
     // order execution — called from the tbVillagerTurn wrapper before default AI
@@ -377,26 +390,28 @@
         return true;
       }
       if (order === 'flank') {
-        // get opposite the monster's current target, then the strike lands ×1.5
-        let tgt = null;
-        try { tgt = (this.encUsesFifo && this.encUsesFifo(nearest)) ? this.encCurrentTarget(nearest) : null; } catch (e) {}
-        const anchor = tgt || this.tbFighter('p');
-        let moves = 0;
-        while (moves < (v.speed || 3)) {
-          // step to the far side of the foe relative to the anchor
-          const dx = Math.sign(v.mx - nearest.mx) || 1;
-          const dy = Math.sign(v.my - nearest.my) || 0;
-          const nx = v.mx + dx, ny = v.my + dy;
-          if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax() || blocked(nx, ny)) break;
-          const ad = anchor ? Math.max(Math.abs(anchor.mx - nearest.mx), Math.abs(anchor.my - nearest.my)) : 0;
-          const vd = Math.max(Math.abs(nx - nearest.mx), Math.abs(ny - nearest.my));
-          v.mx = nx; v.my = ny; moves++;
-          if (vd <= 1 && ad >= 1) break;
+        // GET BEHIND IT: walk round to the far side of it from the bearer, as
+        // many turns as that takes, and strike from there with what is left of
+        // the turn, as anyone who walks up to it does (x1.5 in tbDamage, which
+        // asks the same question again when the blow lands).
+        const foe = foes.find(o => o.key === v.flankKey) || nearest;
+        const danger = this.tbDangerCells ? this.tbDangerCells() : null;
+        const good = (x, y) => S_combat.distanceToBody(x, y, foe) === 1 && this.tbIsBehind(foe, x, y);
+        const path = S_combat.pathTo(v.mx, v.my, good, (x, y) => !this.tbCanOccupy(v, x, y), danger, this.tbGridMax());
+        if (!path) {
+          v.flankKey = null;
+          this.sayOncePerFight(`${nm} looks for a way round behind it. There isn't one.`);
+          return false; // and fights from where they are
         }
-        this.tbVillagerSyncPos(v);
-        v.flanking = true;
-        this.say(`🗡️ ${nm} is behind it now. It doesn't know. Yet.`);
-        return true;
+        v.flankKey = foe.key;
+        const walk = path.slice(0, v.speed || 3), there = walk.length === path.length;
+        if (walk.length) {
+          [v.mx, v.my] = walk[walk.length - 1];
+          this.tbVillagerSyncPos(v);
+          this.say(there ? `🗡️ ${nm} is behind it now. It doesn't know. Yet.` : `${nm} is on the way round behind it.`);
+        }
+        v.flanking = there;
+        return !there; // there: the rest of the turn is the strike
       }
       if (order === 'carry') {
         // the most wounded ally under half health
@@ -941,17 +956,13 @@
     try {
       if (fighter && fighter.kind === 'villager' && fighter.villagerId &&
           this.inParty && this.inParty(fighter.villagerId) && this.tbfight && !this.tbfight.over) {
-        if (fighter.order) {
-          if (this.execOrder(fighter, this.tbfight)) { if (this.tbEndCheck()) return; return; }
-        }
-        const def = this.roleDefaultOrder(fighter, this.tbfight);
-        if (def) {
-          fighter.order = def;
-          if (this.execOrder(fighter, this.tbfight)) { if (this.tbEndCheck()) return; return; }
-        }
+        // A word given now, then a walk round already begun, then the role's own.
+        if (!fighter.order && fighter.flankKey) fighter.order = 'flank';
+        if (!fighter.order) fighter.order = this.roleDefaultOrder(fighter, this.tbfight);
+        if (fighter.order && this.execOrder(fighter, this.tbfight)) { this.tbEndCheck(); return; }
       }
     } catch (e) {}
-    return origTbVillagerTurn.call(this, fighter);
+    try { return origTbVillagerTurn.call(this, fighter); } finally { if (fighter) fighter.flanking = false; }
   };
 
   // tbDamage: flank strikes land ×1.5; holders take ×0.6.
@@ -961,9 +972,11 @@
       const atk = sourceKey ? this.tbFighter(sourceKey) : null;
       // wasFlank: saved BEFORE the flag is consumed — the point bonus below
       // must not stack on a flank (it used to read the already-cleared flag).
-      const wasFlank = !!(atk && atk.flanking && atk.kind === 'villager');
+      const tgtF = targetKey ? this.tbFighter(targetKey) : null;
+      const wasFlank = !!(atk && atk.flanking && atk.kind === 'villager' && tgtF && this.tbIsBehind(tgtF, atk.mx, atk.my));
       if (wasFlank) {
         atk.flanking = false;
+        atk.flankKey = null;
         dmg = Math.round(dmg * 1.5);
         try { this.say(`🗡️ ${atk.name} strikes from behind — where it wasn't looking. (${dmg})`); } catch (e) {}
       }
@@ -1003,7 +1016,7 @@
     try {
       const st = this.partyFormalState();
       // orders don't survive the fight
-      if (f) for (const x of f.fighters) { x.order = null; x.flanking = false; x.holding = false; }
+      if (f) for (const x of f.fighters) { x.order = null; x.flanking = false; x.flankKey = null; x.holding = false; }
       const lost = /lost|fled|routed/i.test(result || '');
       if (!lost && monstersDown.length && st && (this.partyMembers().length || this.partyNamed())) {
         this.partyVictoryBeat(monstersDown, deadFighters);
