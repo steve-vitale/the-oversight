@@ -31,7 +31,10 @@ mutants. Screens: `water-*`.
 ## N: raw meat is smelled
 `party.js` meatScent, meatDraw, meatHunterNear, nightScent; read by
 monsterComing by day and by the sleep loop at night. `test-meat-scent.js`
-(25 checks), four mutants. Screen: `meat-woken`.
+(37 checks), six mutants. Screen: `meat-woken`. The nose reaches the next ground, two
+for a true nose on a strong smell; nothing farther comes. The warning before
+sleep is given only once you have learned it, and people on expeditions sleep
+under the same rule.
 16 seeds (84001-84016), 30 iterations (about 55 game days), before and after,
 `playloop` and `capable` (`panel-N.json.gz`): fights 108 and 168, nights and
 outcomes all identical; one more monster was noticed on the way (13 to 14).
@@ -44,7 +47,7 @@ every night.
 
 ## O: food shared is food that left Haven
 `ledger.js` fedVillage, called where food really arrives. `test-food-shared.js`
-(12 checks), four mutants. Two tests said the opposite on purpose and were
+(14 checks), four mutants. Two tests said the opposite on purpose and were
 changed with the reason in each: `test-sharefood-wiring-20261011.js` and one
 line of `test-counter-gift.js`.
 16 seeds, 84001-84016, 30 iterations, against item N (`panel-O.json.gz`):
@@ -83,3 +86,34 @@ the Table"), the records page, and nothing in the world until a seat can be
 taken (day 90). `test-table-talk.js`, four mutants. Nobody says "table"
 (Steve's no-spoilers rule, now copied into `docs/godpath/STEVE-ANSWERS.md`).
 Screens: `talk-*`.
+
+## Follow-ups on N and O
+Work for Haven now offsets the hoarded side of the food truth
+(`test-ledger-hoard-betray-20261014.js`, one mutant). The Indispensable's line
+has no number in it.
+The combined look (`panel-tip.json.gz`): seeds 84001-84016, before item N against
+the tip. `capable` for 120 iterations, so the Table is reached; `playloop` for 30.
+
+| `capable`, 16 seeds | before | tip |
+|---|---|---|
+| holds a full seat at the end | 4 | 4 |
+| the Indispensable earned | 4 | 4 |
+| its strength now (mean) | 26.7 | 24.2 |
+| its strength if given a full seat (mean) | 92.9 | 88.8 |
+| food shared / hoarded (mean) | 198 / 0 | 197 / 0 |
+| runs with hoarded above shared | 0 | 0 |
+| went to the Table | 3 (1 won, 2 downgraded) | 1 (downgraded) |
+| village lost | 0 | 2 |
+| people at the end (mean) | 13.9 | 12.4 |
+
+`playloop`: shared 97 to 34, hoarded 10.9 to 0.4, hoarded above shared 1 run to
+0, no seats in either (day 45), people 11.4 to 12.5, all 32 survived.
+
+The two lost villages both starved: three nights with an empty pantry, day 21
+(84014) and day 108 (84002). 84014 with only the cast change taken out is alive
+on day 32, so that loss came with a different cast, not with meat or food
+counting. 84002 was not traced to a change. 0 against 2 of 16, and 3 against 1
+at the Table, is too few to call either way; watch it in the goals run.
+
+A raw-meat visit woke the bearer once in 313 nights out, and villagers on
+expeditions twice in 480 nights: a cause that is there, not a nightly attack.
