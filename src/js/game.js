@@ -6933,6 +6933,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // it needs to know which task is being assigned.
       this._assignTaskId = task;
       if (task === 'rest') {
+        if (v.assignments[vid] && (this.dayPart || 0) > 0) (v.askEnded = v.askEnded || {})[vid] = this.state.scholar.day; // a part day (foodStore.js foodDayKind)
         delete v.assignments[vid];
         this.say(`${first} rests at Haven.`);
         return null;
@@ -34474,6 +34475,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // brought joins this person's running average, which is what Haven's
       // people (and a stranger weighing whether to join) judge it by.
       try { if (_workFood && this.noteFoodLately) this.noteFoodLately(vid, v.contribLog[vid].produced); } catch (eL) { console.warn('[workFood] lately', eL); }
+      if (_workFood && this.noteFoodDay) this.noteFoodDay(vid, v.contribLog[vid].produced);
       // KNOWLEDGE SPREAD (Steve 2026-10-09, tweak B): a day working the land
       // teaches. Food-skilled people learn faster; everyone learns something
       // eventually. What one villager learns, the fireside spreads.

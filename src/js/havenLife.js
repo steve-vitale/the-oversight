@@ -548,16 +548,21 @@
         try { holdNow = standing && G.havenYardHold ? G.havenYardHold(vid, standing.task) : null; } catch (e) { console.warn('[havenLife] yard hold', e && e.message); }
         // One line at 390px: the short form; the reason is on the choice.
         const now = standing && tasks[standing.task] ? 'Each day: ' + tasks[standing.task].name.toLowerCase() + (holdNow ? ' (' + holdNow.short + ')' : '') : keeps ? 'Keeps the garden' : '';
-        out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (They do not trust you enough yet.)' : '',
+        // What the work is likely to bring is said before you ask (w5
+        // 2026-12-24, foodStore.js askFoodRead), beside a day of their own.
+        const own = G.ownDayRead ? G.ownDayRead(vid) : null;
+        const note = own ? (own.kcal < 50 ? `Left to themselves, ${own.from === 'theirs' ? 'they bring' : 'people here bring'} home next to nothing.` : `Left to themselves, ${own.from === 'theirs' ? 'they bring' : 'people here bring'} home about ${G.foodAbout(own.kcal)} kcal a day.`) : '';
+        const brings = tid => { const r = G.askFoodRead ? G.askFoodRead(vid, tid) : null; return r ? r.words : ''; };
+        out.push({ id: 'ask', label: 'Ask for help', sub: trust < 20 ? '"I don\'t take orders from strangers."' : now, ok: trust >= 20, why: trust < 20 ? '"I don\'t take orders from strangers." (They do not trust you enough yet.)' : '', note,
           // THE TASK THEY ALREADY DO (w13 r4, lead 2026-12-18 after the
           // busy-work audit: 35% of forage asks re-asked a standing task and
           // changed nothing): its choice is the honest state, "Doing it each
           // day", not a press (now: true; playloop-haven.js draws it as text).
           // Any other yard ask a muster holds is blocked with its reason (w11 r7).
           opts: Object.entries(tasks).map(([tid, t]) => {
-            if (standing && standing.task === tid && tid !== 'rest') return { id: tid, label: `"${phr[tid] || t.name}"`, sub: 'Doing it each day', ok: false, now: true, why: '' };
+            if (standing && standing.task === tid && tid !== 'rest') return { id: tid, label: `"${phr[tid] || t.name}"`, sub: ['Doing it each day', brings(tid)].filter(Boolean).join('. '), ok: false, now: true, why: '' };
             const h = hold(tid);
-            return { id: tid, label: `"${phr[tid] || t.name}"`, ok: !(h && h.block), why: h && h.block ? h.why : '', sub: h && !h.block ? h.why : (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : ''; } catch (e) { return ''; } })() };
+            return { id: tid, label: `"${phr[tid] || t.name}"`, ok: !(h && h.block), why: h && h.block ? h.why : '', sub: h && !h.block ? h.why : (() => { try { const c = G.villagerCompetence(vid, tid); return tid === 'rest' ? '' : [c >= 1.3 ? 'A natural' : c <= 0.8 ? 'Not their strength' : '', brings(tid)].filter(Boolean).join('. '); } catch (e) { return ''; } })() };
           }) });
       } catch (e) { console.warn('[havenLife] ask', e && e.message); }
       if (comm.level !== 'none' && free) {

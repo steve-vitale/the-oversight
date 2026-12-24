@@ -23209,6 +23209,71 @@
      "cmd": "scripts/test-knowledge-early-flow.js"
     }
    ]
+  },
+  {
+   "id": "ask-food-record-unhooked",
+   "area": "food",
+   "why": "What a day of asked food work brought is remembered each evening, so the card can say it before you ask.",
+   "file": "src/js/game.js",
+   "find": "if (_workFood && this.noteFoodDay) this.noteFoodDay(vid, v.contribLog[vid].produced);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-part-day-counted",
+   "area": "food",
+   "why": "A day the ask began part way through is not remembered as a whole asked day.",
+   "file": "src/js/foodStore.js",
+   "find": "return a.assignedDay === d && (a.assignedPart || 0) > 0 ? null : a.task;",
+   "replace": "return a.task;",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-ended-day-counted",
+   "area": "food",
+   "why": "A day the ask ended part way through is not remembered as a day left to themselves.",
+   "file": "src/js/game.js",
+   "find": "if (v.assignments[vid] && (this.dayPart || 0) > 0) (v.askEnded = v.askEnded || {})[vid] = this.state.scholar.day;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-guess-shown",
+   "area": "food",
+   "why": "Food work nobody here has done says so, and shows no figure.",
+   "file": "src/js/foodStore.js",
+   "find": "if (kcal == null) return { kcal: null, from: null, words: 'Nobody here has spent a day on it yet' };",
+   "replace": "if (kcal == null) return { kcal: 4500, from: 'others', words: 'About 4,500 kcal a day' };",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
+  },
+  {
+   "id": "ask-food-not-on-card",
+   "area": "food",
+   "why": "The ask card shows what the work brings.",
+   "file": "src/js/havenLife.js",
+   "find": "const r = G.askFoodRead ? G.askFoodRead(vid, tid) : null; return r ? r.words : '';",
+   "replace": "return '';",
+   "checks": [
+    {
+     "cmd": "scripts/test-ask-says-food.js"
+    }
+   ]
   }
  ]
 }
