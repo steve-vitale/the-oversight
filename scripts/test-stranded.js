@@ -14,6 +14,8 @@
 //    choice;
 //  - crossing it is charged what clearBlockage charges, and the bearer gets
 //    home;
+//  - a seen block and its cost are on the plan (plan.crossings, its ticks
+//    and kcal) before setting out, never first met on arrival;
 //  - walled in: head-home says so and names the creek, the outward journey
 //    is ended (not left as the next step), journeyWalk(home) says 'nohome';
 //  - with 4 wood the same walls are a bridge, at a bridge's cost;
@@ -82,6 +84,9 @@ function ok(name, cond, extra) {
   ok('a way home is planned from 8,5', !!(hp && hp.path && hp.path.length), JSON.stringify(hp && hp.path));
   ok('it goes back over the washed-out bank at 7,5', onPath(hp, 7, 5));
   ok('it does not cross a fast creek', !onPath(hp, 8, 6) && !onPath(hp, 8, 4));
+  const cr = (hp && hp.crossings) || [];
+  ok('the plan names the bank and its cost before setting out (scramble, 80 kcal, 32 ticks)', cr.length === 1 && cr[0].x === 7 && cr[0].y === 5 && cr[0].how === 'scramble' && cr[0].kcal === 80 && cr[0].ticks === 32, JSON.stringify(cr));
+  ok('and counts it in the plan\'s time and food', !!hp && hp.ticks === hp.legs * Game.JOURNEY_LEG_STEPS + 32 && hp.kcal >= 80 + hp.legs * Game.JOURNEY_LEG_STEPS, JSON.stringify({ ticks: hp && hp.ticks, kcal: hp && hp.kcal, legs: hp && hp.legs }));
   const k0 = s.kcal, t0 = s.dayTicks || 0, d0 = s.day;
   const r1 = await quietLog(() => Game.journeyWalk(true));
   ok('turn for home stops at the bank, not the creek', r1.stop === 'blocked' && r1.blocked && r1.blocked.blockType === 'washed_out' && r1.blocked.x === 7 && r1.blocked.y === 5, JSON.stringify(r1));
@@ -134,6 +139,8 @@ function ok(name, cond, extra) {
   for (const [x, y] of [[hx - 2, hy - 1], [hx - 2, hy + 1]]) Game.tileAt(x, y).blockFrom = { dx: 0, dy: y < hy ? 1 : -1, type: 'rockfall' };
   const ht = Game.journeyHomePlan();
   ok('with the way around walled, the plan crosses the tree', !!ht && onPath(ht, hx - 1, hy), JSON.stringify(ht && ht.path));
+  ok('and the plan says so: a fallen tree to clear, 60 kcal', !!ht && (ht.crossings || []).length === 1 && ht.crossings[0].how === 'cut' && ht.crossings[0].kcal === 60, JSON.stringify(ht && ht.crossings));
+  ok('the way around carries no crossing', !!ha && (ha.crossings || []).length === 0);
 
   // --- one reader: the planner's walls are the card's dead ends ---
   let agree = 0, cases = 0;

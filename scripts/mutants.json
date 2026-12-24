@@ -23766,6 +23766,19 @@
      "cmd": "scripts/test-playloop-stranded.js"
     }
    ]
+  },
+  {
+   "id": "stranded-plan-hides-crossing",
+   "area": "journeys",
+   "why": "a seen block on the route is left off the plan, so its cost is first met on arrival",
+   "file": "src/js/journeys.js",
+   "find": "    const crossings = crossingsOn(path);",
+   "replace": "    const crossings = [];",
+   "checks": [
+    {
+     "cmd": "scripts/test-stranded.js"
+    }
+   ]
   }
  ]
 }

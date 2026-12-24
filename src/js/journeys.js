@@ -9,7 +9,7 @@
 //   detail grid stays as data and as the fight board.
 // provides:
 //   - journeyKinds() -> [{id,label,tracks,targets:[plan]}]: what today can be for, each with ranked routes
-//   - journeyPlan(kind, i) -> plan {kind,target,path,legs,ticks,kcal,backBy} | null
+//   - journeyPlan(kind, i) -> plan {kind,target,path,legs,ticks,kcal,backBy,crossings} | null: crossings are the seen blocks on the way, with what each takes (counted in ticks, kcal and backBy)
 //   - journeyPlanTo(kind, target) -> plan | null: a route to one known place (heldPlaces.js offers held ground this way)
 //   - journeyStart(plan) -> journey: stores state.journey; legs run with journeyLeg
 //   - journeyLeg() -> {ok, arrived, done, blocked, interrupted}: walk ONE tile of the route, charged
@@ -198,17 +198,39 @@
     return 'by dusk';
   }
 
+  // The seen blocks a route crosses, with what each takes (blockCrossing):
+  // the plan carries them and their time and food, so a cost the bearer
+  // already knows is on the plan before setting out, never a surprise on
+  // arrival. A block on unseen ground is not on the plan (it is met when
+  // walked). -> [{x, y, blockType, how, label, ticks, kcal, wood}]
+  function crossingsOn(path) {
+    const out = [];
+    let px = G.map.px, py = G.map.py;
+    for (const p of path || []) {
+      if (known(p.x, p.y)) {
+        const cc = crossCost(p.x, p.y, px, py);
+        const b = cc && cc.block;
+        if (cc && !cc.wall && b) out.push({ x: p.x, y: p.y, blockType: b.blockType, how: b.how || null, label: b.label || '', ticks: b.ticks || 0, kcal: b.kcal || 0, wood: b.wood || 0 });
+      }
+      px = p.x; py = p.y;
+    }
+    return out;
+  }
   function plan(kind, target, path) {
     if (!path) return null;
     const legs = path.length;
     const kcalStep = (G.walkStepKcal ? G.walkStepKcal() : 2);
-    // There and back, plus about a day-part of work at the far end.
-    const ticks = legs * 2 * LEG_STEPS + (kind === 'tend' ? 0 : 96);
+    const crossings = crossingsOn(path);
+    const crossTicks = crossings.reduce((a, c) => a + c.ticks, 0), crossKcal = crossings.reduce((a, c) => a + c.kcal, 0);
+    // There and back, plus about a day-part of work at the far end, plus
+    // the crossings it knows of (once: crossed, the way stays open).
+    const ticks = legs * 2 * LEG_STEPS + (kind === 'tend' ? 0 : 96) + crossTicks;
     return {
       kind, target, path, legs,
-      ticks: legs * LEG_STEPS, kcal: Math.round(legs * LEG_STEPS * kcalStep),
+      ticks: legs * LEG_STEPS + crossTicks, kcal: Math.round(legs * LEG_STEPS * kcalStep) + crossKcal,
       backBy: kind === 'tend' ? 'at home' : backBy(ticks),
       names: path.map(p => placeName(p.x, p.y)),
+      crossings,
     };
   }
 

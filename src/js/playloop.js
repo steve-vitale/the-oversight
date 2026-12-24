@@ -535,7 +535,10 @@
       if (plan && plan.outing) gives = plan.withName === 'them' ? ' · They walk with you' : ` · ${plan.withName} beside you`;
       else if (plan && plan.target && plan.target.spot) gives = ` · ${cap(plan.target.spot)}, ${plan.target.spotHeard ? 'heard of' : 'not yet worked'}`;
     } catch (e) { console.warn('[playloop] route lore', e); }
-    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}back ${esc(plan.backBy)}${esc(gives)}${riskTxt}` : '';
+    // The seen blocks on the way and what each takes (journeys crossings,
+    // game.js blockCrossing): a known cost is on the plan, not met on arrival.
+    const crossTxt = plan && (plan.crossings || []).length ? ' · ' + esc(crossWords(plan.crossings)) : '';
+    const meta = plan ? `${plan.legs ? `${plan.legs} ${plan.legs === 1 ? 'leg' : 'legs'} · ` : ''}back ${esc(plan.backBy)}${crossTxt}${esc(gives)}${riskTxt}` : '';
     const btns = shown.map(id => {
       const k = kinds.find(kk => kk.id === id);
       const on = id === ui.pick;
@@ -786,6 +789,12 @@
       (a.available ? out.ready : out.later).push(`<button type="button" class="pl-choice${a.available ? '' : ' dim'}" data-pl-sk="${esc(a.id)}"${a.available ? '' : ' disabled'}><span>${esc(a.name)}</span><small>${esc(small)}</small></button>`);
     }
     return out;
+  }
+  // "Crosses a fallen tree to clear", "... a gap to bridge (4 wood)".
+  function crossWords(list) {
+    const W = { cut: 'a fallen tree to clear', clear: 'rubble to clear', scramble: 'a washed-out bank to scramble', bridge: 'a gap to bridge' };
+    const words = list.map(c => (W[c.how] || 'a block to cross') + (c.wood > 0 ? ` (${c.wood} wood)` : ''));
+    return 'Crosses ' + (words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1] : words[0]);
   }
   function blockCross(b) {
     const g = G();
