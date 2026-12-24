@@ -1,0 +1,30 @@
+# Do abilities decide a run? (w6, 2026-12-23)
+
+## Written down before any holdout run
+
+**What is measured.** Snapshot `c9794200a3`: `agent/w6-abilities-next` at
+`3da6b3d71e` with `agent/w8-hunger` `5038096106` laid on it. Old code is
+`lead/next` `978d5ecbee` with the same w8 change. Both are frozen copies.
+Holdout seeds 80101-80164, varied landing, 90 days, the cautious bot
+(`capable`) and `playloop`. Nothing is changed after the first holdout run.
+
+**Two separate questions.**
+1. Does the branch merge? Old code against new, both with abilities.
+2. Is the ability goal met? New code with abilities against the same code
+   with them stripped.
+
+**What decides each.** Resident-days lost under the approved correction: a pair
+is cut at the day either run wins, and a fallen Haven counts zero people after
+its fall. The goal's old figure is shown beside it every time. The pass mark is
+the goal's own and is not moved: a tenth of resident-days, or three more
+communities lost, for every bot. Bots are never pooled.
+
+**Supporting, reported whichever way they go, per bot, with intervals:**
+communities lost, wins, days of food in store late in the run (day 61 on), and
+resident-days up to the earlier run's end.
+
+**Also counted:** pairs where the stripped Haven falls to famine before day 30
+and the normal one does not (and the reverse); last refusals of death held and
+fired while resting; plots against the bearer; exiles.
+
+Nothing is tuned on what the 16 screening pairs (80001-80016) showed.
