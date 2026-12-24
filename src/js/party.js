@@ -1103,7 +1103,7 @@
     partyMemberStatus(vid) {
       const v = (this.state || {}).village || {};
       let hp = (v.health || {})[vid];
-      let maxHp = 100;
+      let maxHp = this.villagerMaxHealth ? this.villagerMaxHealth(vid) : 100;
       try {
         const tf = this.tbfight;
         if (tf && tf.fighters) {

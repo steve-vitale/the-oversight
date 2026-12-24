@@ -8880,7 +8880,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               if (idx >= 0 && pick.units <= 0) pile.splice(idx, 1);
             }
             try { if (this.stashLog) this.stashLog('take', pick.name || pick.itemId, 1, vid); } catch (e2) {}
-            v.health[vid] = Math.min(100, cur + (bestFit ? bestFitAmt : biggestAmt));
+            v.health[vid] = Math.min(this.villagerMaxHealth(vid), cur + (bestFit ? bestFitAmt : biggestAmt));
             try {
               const doseNote = pick.doses > 0 ? ` (${pick.doses} dose${pick.doses === 1 ? '' : 's'} left)` : '';
               this.say(`🩹 ${nm} is hurting (${cur} HP) — takes ${pick.name || 'medicine'} from the pharmacy before heading out.${doseNote} (${cur} → ${v.health[vid]} HP)`);
@@ -8898,7 +8898,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // hands do not shake closes more of the hurt (+25, times the hands).
         let patch = 25;
         try { if (this.healerPatch) patch = this.healerPatch(medic); } catch (e) { console.warn('[heal] hands', e); }
-        v.health[vid] = Math.min(100, cur + patch);
+        v.health[vid] = Math.min(this.villagerMaxHealth(vid), cur + patch);
 
         this.noteCareRescue && this.noteCareRescue(medic, vid, cur, v.health[vid], 100, 'heal_check', place === 'haven' ? 'haven' : 'camp');
         // VILLAGER XP (Steve 2026-10-09): doctoring is craft work.
@@ -8962,7 +8962,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const healer = caregiverId === this.villagerId ? 'You' : this.displayName(caregiverId);
       s.healerRoundsDay = s.day;
       const closed = this.magicHeal ? this.magicHeal(caregiverId, 15, { hands: true }) : 15;
-      v.health[worst] = Math.min(100, worstHp + closed);
+      v.health[worst] = Math.min(this.villagerMaxHealth(worst), worstHp + closed);
       try {
         const caregiver = caregiverId;
         this.noteCareRescue && this.noteCareRescue(caregiver, worst, worstHp, v.health[worst], 100, 'healer_rounds', place === 'haven' ? 'haven' : 'camp');
@@ -9240,7 +9240,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const h = this.state.village.health || (this.state.village.health = {}), before = h[vid];
       try {
         h[vid] = 0;
-        const saved = S.Godpath?.npcDeathRefusal(this, vid, { hp: 0, maxHp: Math.max(100, c.was ?? 100),
+        const saved = S.Godpath?.npcDeathRefusal(this, vid, { hp: 0, maxHp: Math.max(this.villagerMaxHealth(vid), c.was ?? 100),
           cause: c.cause, nonviolent: !!c.nonviolent, emberAvailable: !!c.blow, scene: 'world', log: c.log });
         if (saved) { h[vid] = saved.hp; return true; }
         if (S.GodVerbs?.phoenixVillagerWorld(this, vid, c.cause)) { h[vid] = Math.max(1, h[vid] || 0); return true; }
@@ -18876,7 +18876,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             // see it, like every other return line here.
             if (hurtReturn && this.map.px === hx && this.map.py === hy) {
               const hpNow = (v.health || {})[rid];
-              this.say(`🧭 ${first} returns from the wilds hurt (health ${hpNow}/100) — the trip cut short.`);
+              this.say(`🧭 ${first} returns from the wilds hurt (health ${hpNow}/${this.villagerMaxHealth(rid)}) — the trip cut short.`);
             }
             // A GUARD WHO GATHERED (work food, 2026-12-17): who walked out with a
             // forager to watch their back gathered alongside them, and comes
@@ -33799,13 +33799,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         let reason = '';
         try { reason = this.awayReasonSentence ? (this.awayReasonSentence(vid) || '') : ''; } catch (e) { reason = ''; }
         const rs = reason ? (' ' + reason) : '';
-        if (take <= 0) this.say(`${first} is away from the haven, hurt (health ${hp}/100), and their pack is empty — nothing to eat out here.${rs}`);
-        else if (take < want) this.say(`${first} eats away from the haven on a short pack meal — ${Math.round(take)} kcal from the pack, ${Math.round(want)} wanted — while hurt (health ${hp}/100). The haven's shelves can't reach them out here.${rs}`);
+        if (take <= 0) this.say(`${first} is away from the haven, hurt (health ${hp}/${this.villagerMaxHealth(vid)}), and their pack is empty — nothing to eat out here.${rs}`);
+        else if (take < want) this.say(`${first} eats away from the haven on a short pack meal — ${Math.round(take)} kcal from the pack, ${Math.round(want)} wanted — while hurt (health ${hp}/${this.villagerMaxHealth(vid)}). The haven's shelves can't reach them out here.${rs}`);
         // (sim-hurttraveler-b: the old "far from the haven's shelves"
         // tail is dropped — it was false on sampled cases already
         // standing on the haven node but still ledger-away, and the
         // reason sentence now carries the line's meaning instead.)
-        else this.say(`${first} eats away from the haven — ${Math.round(take)} kcal from the pack — while hurt (health ${hp}/100).${rs}`);
+        else this.say(`${first} eats away from the haven — ${Math.round(take)} kcal from the pack — while hurt (health ${hp}/${this.villagerMaxHealth(vid)}).${rs}`);
       } catch (e) {}
     },
 
@@ -33919,7 +33919,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return this.villagerFoodBase(person)
         * this.villagerKnowledgeFactor(vid, vv)
         * this.strangerFactor(this.villagerDaysHere(vv))
-        * (health / 100);
+        * Math.min(1, health / 100);
     },
     villagerDayProduction(person, vid, v) {
       // the actual roll: expectation × today's grit. Mentorship compounds:
@@ -33958,7 +33958,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // (0.7+0.3×health/100), possibly hearth-stretched DOWN 10% — this
           // estimate is always >= the real need, so the easing can never
           // touch their own meal.
-          const needEst = (person.kcalPerDay || 2000) * (0.7 + 0.3 * health / 100);
+          const needEst = (person.kcalPerDay || 2000) * (0.7 + 0.3 * Math.min(1, health / 100));
           const surplus = Math.max(0, produced0 - needEst);
           if (surplus > 0) {
             const eased = produced0 - surplus * 0.5;
@@ -34621,7 +34621,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the day burns: hunger accumulates, eased below by what they eat
       n.hunger = Math.min(100, (n.hunger || 0) + 25 + Math.floor(Math.random() * 15));
       const health = (v.health && v.health[vid] !== undefined) ? v.health[vid] : 100;
-      const healthFactor = health / 100;
+      const healthFactor = Math.min(1, health / 100); // a bigger body is no bigger a day's work
       // TRUST: they share food when they trust you. strangers hoard.
       // trust 0-30: 20% shared. 30-60: 50%. 60-80: 80%. 80+: all.
       // CRISIS SHARING (bal-survival 2026-10-10): when the pantry is nearly
@@ -35870,8 +35870,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       } else if (!anyStarving) {
         for (const rid of (v.roster || [])) {
-          if (v.health[rid] !== undefined && v.health[rid] < 100 && v.health[rid] > 0) {
-            v.health[rid] = Math.min(100, v.health[rid] + 3);
+          if (v.health[rid] !== undefined && v.health[rid] < this.villagerMaxHealth(rid) && v.health[rid] > 0) {
+            v.health[rid] = Math.min(this.villagerMaxHealth(rid), v.health[rid] + 3);
           }
         }
       }
@@ -38586,7 +38586,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       let fleeLine = aiTag === 'brave' ? 0.4 : aiTag === 'helpful' ? 0.7 : 0.5;
       try {
         if (this.fighterState) {
-          const st0 = this.fighterState(vid, { hp, maxHp: Math.max(100, hp) });
+          const st0 = this.fighterState(vid, { hp, maxHp: Math.max(this.villagerMaxHealth(vid), hp) });
           if (st0 && st0.curve) {
             aiTag = st0.curve.aiTag || aiTag;
             fleeLine = st0.curve.fleeLine != null ? st0.curve.fleeLine : fleeLine;
@@ -38596,7 +38596,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return Object.assign({
         key: (kind === 'hostile' ? 'h_' : 'v_') + vid, kind, villagerId: vid,
         name: this.displayName(vid), emoji: kind === 'hostile' ? '🔪' : '🧍',
-        hp, maxHp: Math.max(100, hp), speed: this.villagerSpeed(vid),
+        hp, maxHp: Math.max(this.villagerMaxHealth(vid), hp), speed: this.villagerSpeed(vid),
         mx: pos.mx ?? pos.x, my: pos.my ?? pos.y,
         alive: true, fled: false, moveLeft: 0, acted: false,
         ai: aiTag, fleeLine, helped: false,

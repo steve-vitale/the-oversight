@@ -650,7 +650,7 @@
 
       // ---- villager stats (real) ----
       var vv = this.state.village || {};
-      var vHpMax = 100;
+      var vHpMax = this.villagerMaxHealth ? this.villagerMaxHealth(vid) : 100;
       var vHp = (vv.health && vv.health[vid] !== undefined) ? vv.health[vid] : 100;
       var vHpStart = vHp;
       var vBeamTaken = 0; // landed light, after all defenses; not raw attack damage

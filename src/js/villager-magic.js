@@ -3,6 +3,7 @@
 // description: HELD MAGIC, ONE READER (w6 2026-12-23, agent design; Steve, On parity: "when in doubt we treat them the same way"). What a person's held abilities and found synergies do to a number, asked the same way for the player and for a villager. The numbers are the cards' own (abilities.json, synergies.json modifiers), and the price is the card's own (metabolic.daily). Before this, only fights read a villager's magic: the food, water, body, road and fire cards did nothing in their hands.
 // provides:
 //   - magicTarget(who, target, base) -> a number after the magic that person holds (their abilities and found synergies, the player's too; what the player knows or wears is not magic and is modTarget's)
+//   - villagerMaxHealth(who) -> 100 and what their gifts add to it: where healing stops, and their body in a fight
 //   - magicBy(who, target) -> the held abilities and synergies that move that number
 //   - magicDid(who, target, data) -> puts on record that a villager's cards changed something
 //   - magicFight(who, {foes, allies, first}) -> {strike, taken}: what their pairings do to a blow given and a blow taken; magicFights(who) says whether any do; magicFightTold puts it on record
@@ -79,6 +80,9 @@
     const rec = (((((g.state || {}).village || {}).npcGifts || {})[vid]) || {})[id];
     return rec && rec.evo ? (((g.data || {}).evolutions || {}).evolutions || []).find(e => e.id === rec.evo) || null : null;
   }
+  // what they turned into treats others for nothing, bearer or villager
+  const treatsFree = (g, who) => isPlayer(g, who) ? !!(g.hasEvoFlag && g.hasEvoFlag('treat_free'))
+    : (((g.state.village || {}).npcAbilities || {})[who] || []).some(e => ((g.giftEvolution(who, (e && e.id) || e) || {}).flags || []).includes('treat_free'));
   const priceOf = c => Number((c.metabolic || {}).daily) || 0;
   // A gift that brings food or water in earns its price on a thin day too.
   const FEEDS = ['forage.yield', 'forage.gift_chance', 'luck.global', 'hunt.find_chance', 'hunt.success', 'fishing.yield', 'body.sun_kcal', 'body.cold_need', 'water.rain_catch', 'water.purify'];
@@ -151,6 +155,9 @@
         return mods.length ? S.modifiers.resolve(base, target, mods, {}) : base;
       } catch (e) { warn('magicTarget', e); return base; }
     },
+    // THE BIGGER BODY (health.max_add: the bearer's maxHealth, for a villager).
+    // What heals them stops here, and it is the size of their body in a fight.
+    villagerMaxHealth(who) { return 100 + Math.max(0, Math.round(this.magicTarget(who, 'health.max_add', 0))); },
     magicBy(who, target) {
       try { return isPlayer(this, who) ? [] : held(this, who).filter(c => modsOn(c, target).length).map(c => c.id); }
       catch (e) { warn('magicBy', e); return []; }
@@ -402,6 +409,8 @@
       return r;
     },
     giftUsePrice(who, target) {
+      // hands that have learned perfect economy (evolutions.json treat_free) tend another for nothing
+      if (target === 'healing.amount' && treatsFree(this, who)) return 0;
       return held(this, who).filter(c => c.lane && priceOf(c) === 0 && modsOn(c, target).length)
         .reduce((n, c) => n + this.abilityKcalCost(c.id, null, isPlayer(this, who) ? undefined : who), 0);
     },

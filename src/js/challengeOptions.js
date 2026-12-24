@@ -704,7 +704,7 @@
       if (e.heal) {
         v.health = v.health || {};
         const before = v.health[vid] != null ? v.health[vid] : 100;
-        v.health[vid] = Math.min(100, before + e.heal);
+        v.health[vid] = Math.min(this.villagerMaxHealth ? this.villagerMaxHealth(vid) : 100, before + e.heal);
         lines.push(`${first} hisses while you work, then lets out a breath. "...That's better. Thank you."`);
       }
       if (e.calm) {

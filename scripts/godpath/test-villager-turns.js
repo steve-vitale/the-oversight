@@ -142,6 +142,23 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   T.ok('not to someone they are not close to, nor if they keep things to themselves', cool !== 'changed' && shut !== 'changed', cool + ' ' + shut);
   G.playerAtHaven = home;
 
+  // ---- a bigger body, and hands that cost nothing ----
+  const turn = (gift, e) => { v.npcGifts[id] = { [gift]: { level: 3, n: 0, evo: e } }; };
+  const DARK = G.data.abilities.find(a => a.evolutionFamily === 'system_dark' || G.evolutionFamilyFor(a.id) === 'system_dark').id;
+  fresh({ gift: DARK }); T.ok('an ordinary body is a hundred', G.villagerMaxHealth(id) === 100);
+  turn(DARK, 'system_dark__titan'); T.ok('a titan\'s is thirty more', G.villagerMaxHealth(id) === 130 && G.villagerMaxHealth(other) === 100, String(G.villagerMaxHealth(id)));
+  v.health[id] = 100; const body = G.tbHumanFighter(id, 'villager', { mx: 1, my: 1 }); T.ok('healed up to it, not handed it', body.hp === 100 && body.maxHp === 130, body.hp + '/' + body.maxHp);
+  v.health[id] = 130; { const b = G.tbHumanFighter(id, 'villager', { mx: 1, my: 1 }); T.ok('whole, they bring all of it to a fight', b.hp === 130 && b.maxHp === 130); }
+  T.ok('and the screens count out of it', G.rosterEntryOf(id).healthMax === 130 && G.partyMemberStatus(id).maxHp === 130 && G.partyMemberStatus(other).maxHp === 100);
+  { const day = h => { v.health[id] = h; return G.villagerExpectedDaily(G.vpOf(id), id, v); }; T.ok('and do no more than a day\'s work with it', day(130) === day(100) && day(50) < day(100)); }
+  { v.health[id] = 60; v.health[other] = 100; const ch = G.campHealerId, mh = G.magicHeal; G.campHealerId = g => g === 'here' ? other : null; G.magicHeal = () => 90; s.healerRoundsDay = null; const at = G.campPeopleIds; G.campPeopleIds = () => [id, other]; G.healerRounds(); const got = v.health[id];
+    v.npcGifts = {}; v.health[id] = 60; s.healerRoundsDay = null; G.healerRounds(); T.ok('a healer can fill it, and nobody else past a hundred', got === 130 && v.health[id] === 100, got + ' ' + v.health[id]); G.campHealerId = ch; G.magicHeal = mh; G.campPeopleIds = at; }
+  const HANDS = 'the_touch'; fresh({ gift: HANDS }); v.npcAbilities[id] = [HANDS, 'triage'].filter(x => G.data.abilities.some(a => a.id === x)); const paid = G.giftUsePrice(id, 'healing.amount'); v.npcGifts[id] = { [v.npcAbilities[id][1] || HANDS]: { level: 3, n: 0, evo: 'care__surgeon' } };
+  T.ok('a surgeon\'s hands tend others for nothing', paid > 0 && G.giftUsePrice(id, 'healing.amount') === 0, paid + ' ' + G.giftUsePrice(id, 'healing.amount'));
+  s.abilities = [{ id: HANDS, name: HANDS, level: 1, xp: 0 }]; s.evoFlags = {}; const mine = G.giftUsePrice('player', 'healing.amount'); s.evoFlags = { treat_free: 'care__surgeon' };
+  T.ok('the bearer\'s too', mine > 0 && G.giftUsePrice('player', 'healing.amount') === 0, String(mine)); s.evoFlags = {};
+  fresh({ gift: 'war_cry' }); use('war_cry', 20, 'guard');
+
   // ---- it is theirs ----
   G.save({ immediate: true }); G.load(); v = G.state.village; s = G.state.scholar;
   T.ok('kept through a save', rec('war_cry').evo === 'combat__iron_warden');

@@ -25204,6 +25204,48 @@
      "cmd": "scripts/godpath/test-crimes-nobody-saw.js"
     }
    ]
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turns-titan-body",
+   "why": "a villager who turned into a titan is no bigger",
+   "file": "src/js/villager-magic.js",
+   "find": "villagerMaxHealth(who) { return 100 + Math.max(0, Math.round(this.magicTarget(who, 'health.max_add', 0))); }",
+   "replace": "villagerMaxHealth(who) { return 100; }",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turns-titan-works",
+   "why": "a bigger body does a bigger day's work",
+   "file": "src/js/game.js",
+   "find": "        * Math.min(1, health / 100);",
+   "replace": "        * (health / 100);",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-turns.js"
+    }
+   ],
+   "id": "villager-turns-surgeon-pays",
+   "why": "a surgeon still pays to tend another",
+   "file": "src/js/villager-magic.js",
+   "find": "      if (target === 'healing.amount' && treatsFree(this, who)) return 0;\n",
+   "replace": "",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }
