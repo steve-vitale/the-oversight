@@ -114,14 +114,21 @@ const MEASURE = {
     return { met: hungryShare >= t.hungryShareMin && (rdGain >= t.residentDaysGainMin || saved >= t.lostSavedMin), metrics };
   },
   'food-solution-power'(R, g) {
-    const xs = [], ys = [];
+    const xs = [], ys = [], ysOld = [];
     for (const r of R.none) {
       const intake = sum(Object.entries(r.stock || {}).filter(([k]) => !/fed-arm/.test(k)).map(([, n]) => n)) / Math.max(1, r.residentDays);
+      // Power per resident over those present 30 days or more, the cut
+      // villagers-own-paths and lateJoiners use (coordinator 2026-12-23, under
+      // Steve's "Change scoring when justified like this."): a newcomer of a
+      // few days has had no time to grow and only dragged the mean down. The
+      // figure over everyone ever present is beside it (spearmanOld). What
+      // this cannot see: what a Haven's food did for those who joined late.
+      const pw = list => list.length ? sum(list.map(v => v.levelsGained + v.abilitiesGained)) / list.length : 0;
       const vs = r.villagers || [];
-      xs.push(intake); ys.push(vs.length ? sum(vs.map(v => v.levelsGained + v.abilitiesGained)) / vs.length : 0);
+      xs.push(intake); ys.push(pw(vs.filter(v => v.days >= 30))); ysOld.push(pw(vs));
     }
-    const rho = spearman(xs, ys);
-    return { met: rho != null && rho >= g.threshold.spearmanMin, metrics: { spearman: r3(rho), meanIntakePerResidentDay: r3(mean(xs)), meanPowerPerResident: r3(mean(ys)) } };
+    const rho = spearman(xs, ys), rhoOld = spearman(xs, ysOld);
+    return { met: rho != null && rho >= g.threshold.spearmanMin, metrics: { spearman: r3(rho), spearmanOld: r3(rhoOld), meanIntakePerResidentDay: r3(mean(xs)), meanPowerPerResident: r3(mean(ys)), meanPowerPerResidentOld: r3(mean(ysOld)) } };
   },
   'skills-make-or-break'(R, g) { return strip(R, g, 'skills'); },
   'abilities-make-or-break'(R, g) { return strip(R, g, 'abilities'); },

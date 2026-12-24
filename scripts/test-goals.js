@@ -152,7 +152,10 @@ const seeds = n => Array.from({ length: n }, (_, i) => i);
   const fp = (k, p) => run({ stock: { a: k }, villagers: [{ days: 60, levelsGained: p, abilitiesGained: 0 }] });
   ok(MEASURE['food-solution-power']({ none: [fp(1000, 1), fp(2000, 2), fp(3000, 3), fp(4000, 4)] }, G('food-solution-power')).met, 'food-solution-power: more food, more power -> met');
   ok(!MEASURE['food-solution-power']({ none: [fp(1000, 4), fp(2000, 3), fp(3000, 2), fp(4000, 1)] }, G('food-solution-power')).met, 'food-solution-power: more food, less power -> not met');
-  ok(!MEASURE['food-solution-power']({ none: [run({ stock: { 'fed-arm': 9e9, a: 1 }, villagers: [{ levelsGained: 9, abilitiesGained: 0 }] }), fp(2000, 2), fp(3000, 3), fp(4000, 4)] }, G('food-solution-power')).met, 'food-solution-power: the fed arm\'s food is never counted as a food solution');
+  ok(!MEASURE['food-solution-power']({ none: [run({ stock: { 'fed-arm': 9e9, a: 1 }, villagers: [{ days: 60, levelsGained: 9, abilitiesGained: 0 }] }), fp(2000, 2), fp(3000, 3), fp(4000, 4)] }, G('food-solution-power')).met, 'food-solution-power: the fed arm\'s food is never counted as a food solution');
+  // Newcomers of a few days have had no time to grow: power is read over those present 30 days or more (spearmanOld: everyone ever present).
+  const fpT = (k, p, newcomers) => run({ stock: { a: k }, villagers: [{ days: 60, levelsGained: p, abilitiesGained: 0 }, { days: 60, levelsGained: p, abilitiesGained: 0 }].concat(Array.from({ length: newcomers }, () => ({ days: 5, levelsGained: 0, abilitiesGained: 0 }))) });
+  { const m = MEASURE['food-solution-power']({ none: [fpT(1000, 1, 0), fpT(2000, 2, 3), fpT(3000, 3, 8), fpT(4000, 4, 20)] }, G('food-solution-power')); ok(m.met && m.metrics.spearman === 1 && m.metrics.spearmanOld < 0, 'food-solution-power: more food, more growth among those who stayed -> met, though newcomers drag the old mean the other way', JSON.stringify(m.metrics)); }
 }
 {
   ok(MEASURE['info-both-ways']({ none: seeds(4).map(() => run({ heard: 12, told: 9 })) }, G('info-both-ways')).met && !MEASURE['info-both-ways']({ none: seeds(4).map(() => run({ heard: 12, told: 0 })) }, G('info-both-ways')).met, 'info-both-ways: both directions needed');
