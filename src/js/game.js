@@ -39325,7 +39325,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(c.acted ? 'You can\'t act — the world tilts, and the turn slips past.' : (c._heldWhy || 'You\'re frozen — you can\'t move. (stunned)'));
           c._heldWhy = '';
           this.tbRefreshTelegraphUI();
-          if (c.acted) { this.tbAdvance(); return; }
+          if (c.acted) { if (!this.seTickFighter(c)) this.tbAdvance(); return; } // a lost turn still bleeds
         } else {
           // SLOW (statusEffects engine, Steve 2026-10-07): heavy limbs.
           c.moveLeft = Math.max(0, Math.floor((c.speed || 0) * this.seMoveMod(c))); c.acted = false; c.beamTicks = 0;
@@ -42360,7 +42360,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           const mName = c.name || 'the monster';
           const mEmoji = (c.mdef && c.mdef.emoji) || '👹';
           this.sysSay(`${mEmoji} ${mName}'s turn`);
-          this.tbMonsterTurn(c);
+          this.tbTakeTurn(c);
         }
         if (this.tbEndCheck()) return;
         if (this.tbBeginCommandedPlayerTurn()) return;
@@ -42477,7 +42477,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           try {
             if (c.alive && !c.fled) {
               if (_isPeople) { this.sysSay(`${c.name}'s turn`); this.tbVillagerTurn(c); }
-              else this.tbMonsterTurn(c);
+              else this.tbTakeTurn(c);
             }
           } catch (err) {
             console.warn('[combat] enemy turn failed', key, err);
@@ -46915,6 +46915,14 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (md.campaignOnly) return true;
       const tf = this.state && this.state.titans && this.state.titans._fight;
       return !!(tf && (tf.titan || tf.campaign) && md.id && this.isTitan && this.isTitan(md.id));
+    },
+    // Whose turn it is decides how it is taken, on the phone as in the sims.
+    // The phone's paced turns gave a person who attacked you a beast's turn:
+    // it threw on every one, and they stood there for the whole fight.
+    tbTakeTurn(c) {
+      if (c.kind === 'villager' || c.kind === 'ally') return this.tbVillagerTurn(c);
+      if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);
+      return this.tbMonsterTurn(c);
     },
     monsterMayFlee(m) {
       return !!(m && m.mdef && m.mdef.flee);

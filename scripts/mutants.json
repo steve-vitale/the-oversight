@@ -23188,8 +23188,8 @@
    "area": "combat",
    "why": "They kneel for someone they are set against, and for a bearer who gave them a reason not to; scripts/godpath/test-bleed-seen.js must see it.",
    "file": "src/js/minds.js",
-   "find": "&& (this.bleedOf(o) || {}).ends && would(o))",
-   "replace": "&& (this.bleedOf(o) || {}).ends)",
+   "find": "(side(o) ? would(o) : dear(o))",
+   "replace": "(side(o) ? true : dear(o))",
    "checks": [
     {
      "cmd": "scripts/godpath/test-bleed-seen.js"
@@ -23201,8 +23201,8 @@
    "area": "combat",
    "why": "Someone acting on an order does not bleed though the card says they are; scripts/godpath/test-bleed-seen.js must see it.",
    "file": "src/js/minds.js",
-   "find": "if (this.seTickFighter && this.seTickFighter(v)) return;",
-   "replace": "",
+   "find": "'tbHostileTurn', 'tbVillagerTurn']) {",
+   "replace": "'tbHostileTurn']) {",
    "checks": [
     {
      "cmd": "scripts/godpath/test-bleed-seen.js"
@@ -23227,8 +23227,8 @@
    "area": "combat",
    "why": "A human attacker wears a wound that takes nothing from them; scripts/godpath/test-people-bleed.js must see it.",
    "file": "src/js/minds.js",
-   "find": "if (this.seTickFighter && this.seTickFighter(h)) return;",
-   "replace": "",
+   "find": "'tbAlienTurn', 'tbHostileTurn', 'tbVillagerTurn'",
+   "replace": "'tbAlienTurn', 'tbVillagerTurn'",
    "checks": [
     {
      "cmd": "scripts/godpath/test-people-bleed.js"
@@ -23345,6 +23345,45 @@
    "why": "Fear on a person does nothing; scripts/godpath/test-people-falter.js must see it.",
    "file": "src/js/minds.js",
    "find": "if (this.seFizzle(h)) { this.tbEndCheck(); return; }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "lost-turn-stops-the-bleeding",
+   "area": "combat",
+   "why": "A stunned beast, stranger or attacker stops bleeding again; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/minds.js",
+   "find": "return this.seOwnTurn(f, () => _turn.apply(this, arguments));",
+   "replace": "return (f && f.stunned > 0) ? _turn.apply(this, arguments) : this.seOwnTurn(f, () => _turn.apply(this, arguments));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "your-lost-turn-stops-the-bleeding",
+   "area": "combat",
+   "why": "The bearer's own lost turn skips their bleeding; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (!this.seTickFighter(c)) this.tbAdvance(); return; }",
+   "replace": "this.tbAdvance(); return; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-people-falter.js"
+    }
+   ]
+  },
+  {
+   "id": "attackers-stand-still-on-the-phone",
+   "area": "combat",
+   "why": "The phone's paced turns give a person who attacks you a beast's turn, which throws; scripts/godpath/test-people-falter.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (c.kind === 'hostile' && !c.alienPid) return this.tbHostileTurn(c);",
    "replace": "",
    "checks": [
     {
