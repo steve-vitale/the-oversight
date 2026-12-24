@@ -22961,6 +22961,58 @@
      "cmd": "scripts/godpath/test-system-trial.js"
     }
    ]
+  },
+  {
+   "id": "beat-pump-load-off",
+   "area": "conversation",
+   "why": "A save loaded with a beat still waiting opens it. test-beat-pump.js must see the beat stay queued.",
+   "file": "src/js/challengeOptions.js",
+   "find": "pumpAfter('load', (ok) => ok !== false);",
+   "replace": "void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-load-refused-opens",
+   "area": "conversation",
+   "why": "A refused load opens nothing on the live game. test-beat-pump.js must see the queued beat open after a failed load.",
+   "file": "src/js/challengeOptions.js",
+   "find": "pumpAfter('load', (ok) => ok !== false);",
+   "replace": "pumpAfter('load');",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-act-off",
+   "area": "conversation",
+   "why": "A play-loop press through act() pumps the beat queue once settled. test-beat-pump.js must see the pump missing.",
+   "file": "src/js/playloop.js",
+   "find": "ui.msg = r.line; settled(); return r; };",
+   "replace": "ui.msg = r.line; return r; };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-stay-off",
+   "area": "conversation",
+   "why": "Stay at Haven pumps the beat queue once settled (s-beat-pump taps it). test-beat-pump.js must see the pump missing.",
+   "file": "src/js/playloop.js",
+   "find": "g.journeyStay(); settled(); rerender();",
+   "replace": "g.journeyStay(); rerender();",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
   }
  ]
 }

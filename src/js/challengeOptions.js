@@ -10,6 +10,7 @@
 //   - challengeApply(ctx, choices) -> authored choices with mods applied + at most ctx.max gated options appended (never at index 0)
 //   - challengeApplyDo(d, opts) -> log; the beat effect vocabulary (trial / trialDecline: the System's trial, game.js; note, dmg, heal, kcal, give, pantry, trauma, trust, favor, fracture, unity, notability, trackXP, learn, loot, moment)
 //   - challengeBeat(def) -> opens (or queues) a played choice beat on the contest modal; challengePump() opens the next queued beat when nothing else holds the modal
+//   - challengePumpSettled(where) -> the pump after a settled press, sleep or load (doAction, sleep, load, and the play loop's presses); a held modal keeps the beat queued in place
 //   - challengeBeatChoose(idx) -> resolves a beat choice (contestChoose routes kind 'beat' here)
 //   - challengeYield() -> an open, unanswered beat gives the modal back to a firing contest and requeues
 //   - challengeCrisis(kind, ctx) -> the crisis's choice beat (progression.js fireCrisis)
@@ -526,6 +527,15 @@
       this.state.activeContest = null;
       return true;
     },
+    // challengePumpSettled(where): the pump's one entry, after a press or
+    // sleep has fully settled. A beat that still finds the modal held (a
+    // fight begun by that press, an encounter) stays queued in its place for
+    // the next settled press: never dropped, never opened over the fight.
+    challengePumpSettled(where) {
+      try { if (this.state && this.state.challengeQueue && this.state.challengeQueue.length) return this.challengePump(); }
+      catch (e) { warn('pump after ' + where + ': ' + e.message); }
+      return null;
+    },
     challengePump() {
       const q = this.state.challengeQueue;
       if (!q || !q.length || !this._challengeIdle()) return null;
@@ -751,16 +761,18 @@
 
   // THE PUMP: a queued beat opens after the player's own action or sleep has
   // fully settled (dawn accounting included), never inside it.
-  const pumpAfter = (name) => {
+  const pumpAfter = (name, onlyIf) => {
     const orig = Game[name];
     if (typeof orig !== 'function') { warn('pump: no Game.' + name); return; }
     Game[name] = function () {
       const r = orig.apply(this, arguments);
-      try { if (this.state && this.state.challengeQueue && this.state.challengeQueue.length) this.challengePump(); }
-      catch (e) { warn('pump after ' + name + ': ' + e.message); }
+      if (!onlyIf || onlyIf(r)) this.challengePumpSettled(name);
       return r;
     };
   };
   pumpAfter('doAction');
   pumpAfter('sleep');
+  // A save loaded with a beat still waiting opens it (w11 2026-12-24); a
+  // refused save loads nothing and opens nothing.
+  pumpAfter('load', (ok) => ok !== false);
 })();

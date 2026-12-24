@@ -1341,10 +1341,14 @@
     // A choice that gives its own one-line account (fieldDo 'work:N': the
     // stay's summary) has that account as the place's line; the steps it
     // took stay in the log.
-    const go = () => { const r = fn(); if (r && typeof r.line === 'string' && r.line) ui.msg = r.line; return r; };
+    // A queued beat opens once the press has settled (w11 2026-12-24): most
+    // play-loop presses call neither doAction nor sleep, the engine's other
+    // pumps. Drawing never pumps: render must not change the game.
+    const go = () => { const r = fn(); if (r && typeof r.line === 'string' && r.line) ui.msg = r.line; settled(); return r; };
     try { if (run) run(go); else { go(); rerender(); } }
     catch (e) { console.warn('[playloop] action', e); rerender(); }
   }
+  function settled() { const g = G(); if (g && g.challengePumpSettled) g.challengePumpSettled('playloop'); }
   function walkOn(home) {
     const g = G();
     // Arriving with nothing new to say shows no line: never an older one from another place.
@@ -1353,6 +1357,7 @@
     const r = g.journeyWalk(home);
     if (r.stop === 'blocked') ui.block = r.blocked;
     else if (r.stop === 'interrupted' && r.interrupted !== 'combat') ui.msg = r.interrupted === 'lost' ? 'You lose the way and stop to get your bearings.' : null;
+    settled();
     rerender();
   }
   function wire(root) {
@@ -1404,7 +1409,7 @@
       if (!p.path.length) { rerender(); return; }
       walkOn(false);
     });
-    on('[data-pl="stay"]', () => { ui.dawnCastOpen = false; ui.duskPick = null; g.journeyStay(); rerender(); });
+    on('[data-pl="stay"]', () => { ui.dawnCastOpen = false; ui.duskPick = null; g.journeyStay(); settled(); rerender(); });
     on('[data-pl="again"]', () => { if ((g.dayPart || 0) === 2) ui.duskPick = g.state.scholar.day; g.journeyReplan(); rerender(); });
     on('[data-pl="next"]', () => walkOn(false));
     on('[data-pl="home"]', () => walkOn(true));
@@ -1445,6 +1450,7 @@
           return;
         } else g.standoffMove(k);
       } catch (e) { console.warn('[playloop] standoff', e); }
+      settled();
       rerender();
     });
     // An answered beat says how it went on the screen it was answered on
@@ -1515,6 +1521,7 @@
       // "barely dawn" (browser check 2026-12-15 stalled here).
       // At the fire, those who came home tell what the ground gave (placeLore).
       try { g.fireEvening(); } catch (e) { console.warn('[playloop] day at Haven', e); }
+      settled();
       ui.night = true; ui.msg = null; rerender();
     });
     on('[data-pl="night-x"]', () => { ui.night = false; rerender(); });
