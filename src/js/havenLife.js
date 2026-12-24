@@ -12,6 +12,7 @@
 //   - havenShelterRow() -> {id, label, sub, ok, why}|null the shelter row: only while someone needs a bed (sleeping rough, walking here, asking to join, or every bed taken), naming them and the 10 wood, refused with the woodpile it has
 //   - havenGatherDo(id, arg) -> {ok, why}
 //   - havenFireLines(opts) -> {villages:[{id, name, words, want, top, rank, quiet, say, asks, gathers, news, court}], asks, haven:{stores, fire, table, titan, show, relay}, news} the evening fire's lines: every ask, every row of the fire and every news line placed on exactly one village's line or on Haven's (pure read; w10 2026-12-23)
+//   - tellApart(ids, first) -> {id: name}: names for people shown together, as the people list tells them apart
 //   - havenTalk(vid) -> {ok}: opens the conversation (startConvo)
 //   - havenTalkState(vid) -> {active, name, line, last, choices} (convoUI)
 //   - havenTalkReply(vid, choiceId) -> {ok, ended} (convoTurn)
@@ -494,6 +495,15 @@
     },
 
     // ---- the people at Haven ----
+    // tellApart: {id: name} for people shown together, the way the people list
+    // does it. Only those who share a name get anything beside it. first: a
+    // row's short form, one word each, before any two are told apart.
+    tellApart(ids, first) {
+      const rows = ids.map(vid => { const n = String(this.displayName(vid)); return { vid, name: first ? n.split(' ')[0] : n }; });
+      const by = {};
+      for (const r of distinctNames(this, rows)) by[r.vid] = r.name;
+      return by;
+    },
     havenPeople() {
       const out = [];
       for (const vid of residents(this)) {
@@ -652,7 +662,7 @@
     havenTalkState(vid) {
       const c = this.convoUI(vid);
       const ts = (c.transcript || []).filter(t => t && t.text);
-      return { active: !!c.active, name: this.displayName(vid), line: c.line || null, last: ts.slice(-3).map(t => ({ who: t.who, text: strip(t.text) })), choices: (c.choices || []).map(x => ({ id: x.id, label: strip(x.label || x.text || x.id) })) };
+      return { active: !!c.active, name: this.displayName(vid), line: c.line || null, last: ts.slice(-3).map(t => ({ who: t.who, text: strip(t.text) })), said: ts.map(t => ({ who: t.who, text: strip(t.text) })), choices: (c.choices || []).map(x => ({ id: x.id, label: strip(x.label || x.text || x.id) })) };
     },
     havenTalkReply(vid, choiceId) {
       const L = this.havenLifeLog();
@@ -888,7 +898,7 @@
             const has = id => !!(G.relayHas && G.relayHas(id));
             if (has('translate')) { const taught = (((G.state.scholar || {}).relay || {}).translated) || []; for (const c of ['grief', 'food', 'joy']) if (taught.indexOf(c) < 0) out.push({ id: 'relay:use:translate:' + c, group: 'relay', label: 'Translate: ' + c, sub: '', ok: true }); }
             if (has('sanctuary')) out.push({ id: 'relay:use:sanctuary', group: 'relay', label: 'Sanctuary', sub: '', ok: true });
-            if (has('advocate')) for (const id of residents(G).slice(0, 3)) out.push({ id: 'relay:use:advocate:' + id, group: 'relay', label: 'Advocate: ' + String(G.displayName(id)).split(' ')[0], sub: '', ok: true });
+            if (has('advocate')) { const ids = residents(G).slice(0, 3), nm = G.tellApart(ids, true); for (const id of ids) out.push({ id: 'relay:use:advocate:' + id, group: 'relay', label: 'Advocate: ' + nm[id], sub: '', ok: true }); }
             if (has('relay-sight')) out.push({ id: 'relay:use:relay-sight', group: 'relay', label: 'Relay-sight', sub: '', ok: true });
             if (has('faithful-carry')) out.push({ id: 'relay:use:faithful-carry', group: 'relay', label: 'Faithful Carry', sub: '', ok: true });
             if (has('rewrite')) out.push({ id: 'relay:use:rewrite', group: 'relay', label: 'Rewrite', sub: 'Dark: erodes grounding', ok: true });
@@ -901,7 +911,8 @@
         if (G.tablePreview && G.tablePreview() && G.tableFacilitate) {
           const cands = residents(G).map(id => ({ id, sc: G.villagerAscensionScore ? G.villagerAscensionScore(id) : { score: 0 } }))
             .sort((a, b) => (b.sc.score || 0) - (a.sc.score || 0)).slice(0, 3);
-          for (const c of cands) out.push({ id: 'back:teach:' + c.id, group: 'table', label: `Back ${G.displayName(c.id)} for the Table: teach`, sub: 'The god needs someone to build the door', ok: true }, { id: 'back:shield:' + c.id, group: 'table', label: `Back ${G.displayName(c.id)} for the Table: shield`, sub: '', ok: true });
+          const nm = G.tellApart(cands.map(c => c.id));
+          for (const c of cands) out.push({ id: 'back:teach:' + c.id, group: 'table', label: `Back ${nm[c.id]} for the Table: teach`, sub: 'The god needs someone to build the door', ok: true }, { id: 'back:shield:' + c.id, group: 'table', label: `Back ${nm[c.id]} for the Table: shield`, sub: '', ok: true });
         }
       } catch (e) { console.warn('[havenLife] back', e && e.message); }
       return out;

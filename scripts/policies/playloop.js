@@ -37,9 +37,10 @@
 const { capable, chooseOffers, scoreTableOption, watchBeatRules, capableTalk, heldReadsWinning, wearKeepsakes, kcalFiled } = require('./capable');
 const { priceReady: tablePriceReady } = require('./table-judgment');
 const FB = require('../lib/fight-choice-bot');
-const { counterPlay, workWater, releaseAsks } = require('./competent');
+const { counterPlay, workWater, releaseAsks, havenTakeKcal } = require('./competent');
 const CT = require('./commons-talk');
 const SC = require('./scatter-seek');
+const KS = require('./knack-sheet');
 const AMMO = require('./ammo-stock');
 
 // The play loop's own choices: nothing else is reached on Game.
@@ -52,7 +53,7 @@ const SURFACE = [
   'feedTonight', 'feedDawn', 'feedCount', 'playLines', 'playShow', 'villageCard', 'villageCardAction',
   'scatterActive', 'scatterOutlook',
   'placeSkillActions', 'placeSkillDo', 'heldHereActions', 'heldAct', 'heldRouteNote', 'fieldRead', 'fieldChoices', 'fieldDo',
-  'feedGate', 'feedOptions', 'feedIt', 'hardSeasonAhead',
+  'feedGate', 'feedOptions', 'feedIt', 'hardSeasonAhead', 'feedHeadroomKcal',
   'fightInPlace', 'fightChoices', 'fightChoose',
   // Haven's life in the evening form (havenLife.js, C12/C13), the field's
   // snares and stashes (fieldStores.js, C8), the Table's own screen.
@@ -70,6 +71,8 @@ const SURFACE = [
   // The classic pantry sheet's Pack (reached from "Everyone at Haven":
   // people, stores, plans): food and the well's water into the pack.
   'takeFromPantryBulk',
+  // The first-knack sheet (app.js knackSheet, opened when Game.knackDue).
+  'knackDue', 'liveKnackChoices', 'chooseKnack',
 ];
 // The presses after which the screen draws the action's last three lines
 // (playloop.js act -> markLog, then the place or Haven line): the bot marks
@@ -1249,6 +1252,16 @@ function garden(P, ctx) {
 // chooses, as it does the contest cards (the offers lean on who the person
 // is: their old trade's paths). Without this the bot never held a System
 // ability (evidence/2026-12-15/diversity).
+// The first-knack sheet: modal at the start, so a player names one before
+// anything else (knack-sheet.js reads what the sheet shows). PL_NOKNACK=1 is
+// the old bot, which never answered it (measured, evidence/2026-12-23/bots).
+function answerKnack(P, ctx) {
+  if (process.env.PL_NOKNACK || !P.knackDue()) return;
+  const c = KS.pickKnack(P.liveKnackChoices());
+  if (!c) return;
+  P.chooseKnack(c.id);
+  if (P.st().scholar.knackChosen) bump(ctx, 'plKnackChosen');
+}
 function answerOffer(Game, P, ctx) {
   const ch = P.st().scholar.abilityChoices;
   if (!ch || !ch.length) return;
@@ -1610,7 +1623,26 @@ function strandedHome(P, ctx) {
 // hydration", "burns ~2200 kcal"): Water to 90 and Food to near full, so the
 // night ends above empty instead of taking health (traces 61001/61010).
 // PL_NOBEDTIME=1 is the A/B arm.
+// THE BANK AT BEDTIME (w9 2026-12-24, the coordinator's call; Steve:
+// abilities "were always meant to be powered by food"): from Haven's stores
+// the bearer takes the coming night, up to the bar's fed line
+// (status().fullLine), and no more. A bank above it (deep_reserves and the
+// furnace line raise kcalCap to five times a day) is filled from Haven only
+// out of the stores' plenty, what sits above the plenty line (
+// feedHeadroomKcal, the "Feed it: the stores' plenty" row), and otherwise
+// from the bearer's own pack and catches (eat() eats the pack). The old bot
+// filled the whole bank from the pantry: one night of 10,529 kcal on
+// development seed 76106, Haven empty and scattered on day 17 (evidence/
+// 2026-12-24/bedtime-bank). PL_BANKALL=1 is the old bot.
 const BED_WATER = 90, BED_FOOD = 0.95, WELL_SPARE = 10;
+function bedtimeTakeKcal(P, st, kcal) {
+  const cap = st.kcalCap || 2400;
+  if (process.env.PL_BANKALL) return Math.max(0, cap - kcal);
+  const fed = Math.min(cap, st.fullLine || 2400);
+  // The same reader capable eats by (competent.js havenTakeKcal).
+  const spare = cap > Math.max(kcal, fed) && P.feedHeadroomKcal ? P.feedHeadroomKcal() : 0;
+  return havenTakeKcal(kcal, cap, fed, spare);
+}
 function bedtime(P, ctx) {
   if (process.env.PL_NOBEDTIME || P.over() || P.inCombat()) return;
   const s = P.st().scholar, v = P.st().village || {};
@@ -1623,20 +1655,20 @@ function bedtime(P, ctx) {
     if ((s.water || []).length === n0) break;
     bump(ctx, 'plBedDrinks');
   }
-  const cap = (P.status() || {}).kcalCap || 2400;
+  const bst = P.status() || {}, cap = bst.kcalCap || 2400;
   if ((s.kcal || 0) < cap * BED_FOOD) {
     const food = (i) => i && (i.kcalEach || 0) > 0 && (i.units || 0) > 0 && i.edible !== false && !(i.spoilDay != null && i.spoilDay <= (s.day || 0));
     if (!(s.inventory || []).some(food)) {
-      let gap = cap - (s.kcal || 0);
+      let gap = bedtimeTakeKcal(P, bst, s.kcal || 0), selKcal = 0;
       const sel = {};
       const rows = (v.pantry || []).map((it, idx) => ({ it, idx })).filter(r => food(r.it) && !r.it.needsCooking && r.it.foodState !== 'raw')
         .sort((a, b) => (a.it.spoilDay ?? 99999) - (b.it.spoilDay ?? 99999));
       for (const r of rows) {
         if (gap <= 0) break;
         const q = Math.min(r.it.units, Math.max(1, Math.ceil(gap / r.it.kcalEach)));
-        sel[r.idx] = q; gap -= q * r.it.kcalEach;
+        sel[r.idx] = q; gap -= q * r.it.kcalEach; selKcal += q * r.it.kcalEach;
       }
-      if (Object.keys(sel).length) { P.takeFromPantryBulk(sel); bump(ctx, 'plBedTakes'); }
+      if (Object.keys(sel).length) { P.takeFromPantryBulk(sel); bump(ctx, 'plBedTakes'); bump(ctx, 'plBedTakeKcal', selKcal); }
     }
     const k0 = s.kcal || 0;
     P.eat();
@@ -2129,7 +2161,12 @@ function people(P, ctx, days) {
     else if (has('mediate')) act('mediate');
     else if (has('usename')) {
       const r = act('usename');
-      if (r && r.naming) act('usename', USE_NAMES[String(p.vid).split('').reduce((h, ch) => h + ch.charCodeAt(0), 0) % USE_NAMES.length]);
+      // A name somebody here has already is refused: the next one on the list.
+      const at = String(p.vid).split('').reduce((h, ch) => h + ch.charCodeAt(0), 0);
+      if (r && r.naming) for (let i = 0; i < USE_NAMES.length; i++) {
+        const q = act('usename', USE_NAMES[(at + i) % USE_NAMES.length]);
+        if (!(q && q.result && q.result.taken)) break;
+      }
     } else if (has('confront')) act('confront');
     else { talk(P, ctx, p.vid); pressed = true; }
     reread();
@@ -2368,6 +2405,7 @@ const playloop = {
       if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); }
       readNight(P, ctx);
       if (P.over() || P.inCombat()) return;
+      answerKnack(P, ctx);
       answerOffer(Game, P, ctx);
       eatIfHungry(P, ctx);
       if (!shownMonster(P)) water(P, ctx);
@@ -2391,7 +2429,7 @@ const playloop = {
   daily(Game, ctx) {
     const P = surface(Game);
     try {
-      if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); answerOffer(Game, P, ctx); }
+      if (!P.inCombat()) { strangerOver(P, ctx); kindOver(P, ctx); answerKnack(P, ctx); answerOffer(Game, P, ctx); }
       if (ctx.plToday) continueDay(P, ctx);
       else strandedHome(P, ctx);
       if (P.journeyAtHome() && !P.st().journey) {
@@ -2441,4 +2479,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, knack: { answerKnack }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };

@@ -65,6 +65,10 @@
     if (!p) return null;
     const foes = f.fighters.filter(x => (x.kind === 'monster' || x.kind === 'hostile') && x.alive && !x.fled);
     const allies = f.fighters.filter(x => (x.kind === 'villager' || x.kind === 'ally') && x.alive && !x.fled && x.key !== 'p');
+    // Two of one name in one fight are told apart, from here on in every line
+    // and row that names them (havenLife.js tellApart). Nobody else changes.
+    const named = allies.filter(x => x.villagerId), dup = named.filter(x => named.some(o => o !== x && o.name === x.name));
+    if (dup.length && G.tellApart) { const nm = G.tellApart(dup.map(x => x.villagerId)); for (const x of dup) x.name = nm[x.villagerId] || x.name; }
     return { f, p, foes, allies };
   }
   function nameOf(m) {

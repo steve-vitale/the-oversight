@@ -28,6 +28,7 @@
 //   - fieldFitBlock(tx, ty, mx, my, size) (world-spawn footprint validation)
 //   - tbCanOccupy(f, nx, ny) (validated movement: whole-footprint occupancy)
 //   - tbHumanFighter(vid, kind, pos, extra), tbPlaceHumans(fighters, gmax), tbSyncHumanHealth(f) (living human combat state, legal entry and persistent wounds)
+//   - tbOwnAt(mover, cx, cy) -> the one of our own on that square, or null
 //   - tbAdvance()
 //   - tbOtherAllies(actor), tbCommandPlayer(actor, label), tbBeginCommandedPlayerTurn(), tbResumeCommandedTurn() (canonical support recipients; queued human-chosen extra turns through save/load)
 //   - tbRoundWrap(f) (shared round wrap: order re-sort, ROUND call, belltoad chorus arrivals, whiff-forever guard — sync + stepped-async)
@@ -827,7 +828,14 @@
       }
       const culture = cultures[cultureId];
       if (culture && culture.first && culture.last) {
-        const first = pick(culture.first);
+        // ONE NAME, ONE PERSON (naming-rite.js nameTaken): somebody at Haven has
+        // it already, so the next free one on the same list. No second draw.
+        const drawn = pick(culture.first), list = culture.first, at = list.indexOf(drawn);
+        let first = drawn;
+        if (this.nameTaken && this.nameTaken(drawn)) for (let i = 1; i < list.length; i++) {
+          const next = list[(at + i) % list.length];
+          if (!this.nameTaken(next)) { first = next; break; }
+        }
         let last = pick(culture.last);
         // nameCultures femSurname 'slavic': Anna Ivanova, not Anna Ivanov.
         if (culture.femSurname === 'slavic' && (culture.fem || []).includes(first)) last = this.feminineSurname(last);
@@ -5170,6 +5178,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               : `${first}: "They're saying ${wname} died in ${cname}. The fire was quiet last night."`;
             this.say(cline);
           }
+          // Left for dead by a stranger, and alive: what was seen, no more.
+          else if (g.action === 'near_miss') this.say(self
+            ? `${first}: "I met a stranger and barely walked away."`
+            : g.dims.who === 'player' ? `${first}: "You met a stranger and barely walked away. People are talking about it."`
+            : `${first}: "Did you hear? ${wname} met a stranger and barely walked away."`);
           else this.say(self
             ? `${first}: "People are talking about me. Take it for what it's worth."`
             : `${first}: "People are talking about ${wname}. Take it for what it's worth."`);
@@ -5192,6 +5205,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               : g.action === 'generous' ? `Rumor: they've been generous, sharing around.`
               : g.action === 'departure' ? _depJournal
               : g.action === 'return' ? `They're back from wherever they went.`
+              : g.action === 'near_miss' ? `They met a stranger and barely walked away.`
               : g.action === 'rescue' ? `They ran into the treeline when someone screamed. Didn't hesitate.`
               : g.action === 'contest_won' ? `Won ${((g.dims || {}).contest) || 'a contest'} on the cameras.`
               : g.action === 'contest_survived' ? `Walked out of ${((g.dims || {}).contest) || 'a contest'} alive.`
@@ -9718,11 +9732,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         const it = d && d.item;
         if (!it) continue;
         kinds.add(it.foodKind || '');
-        const cookedLike = !!(d.cooked || it.foodState === 'cooked');
-        if (it.diseaseRisk && !cookedLike) out.diseaseRisk = worse(out.diseaseRisk, it.diseaseRisk);
+        const cookedLike = this.fireCooked(it, d.cooked);
+        if (it.diseaseRisk && !cookedLike) {
+          out.diseaseRisk = worse(out.diseaseRisk, it.diseaseRisk);
+          // Disease the fire didn't reach: if the piece wanted cooking, the
+          // leftover still does, so a fire can clean it later.
+          if (it.needsCooking) out.needsCooking = true;
+        }
         if (it.poisonRisk) out.poisonRisk = worse(out.poisonRisk, it.poisonRisk);
-        const cookedSafe = cookedLike && (it.rawKcal || it.needsCooking);
-        if (it.safe === false && !cookedSafe) out.safe = false;
+        if (it.safe === false && !this.fireMadeSafe(it, d.cooked)) out.safe = false;
         if (it.plantId && String(it.plantId).startsWith('meat_')) {
           const mid = String(it.plantId).slice(5);
           const dz = ((this.data.cooking || {}).monsterDiseases || []).some(z => (z.monsters || []).includes(mid));
@@ -17514,6 +17532,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // donateToPantry: give food to the village. Builds trust.
     // Generosity is remembered. This is how you earn your place.
+    // kcalShown(item): whether the player knows this food's kcal ("If you
+    // don't know, it doesn't show."): not for meat not yet known as food, nor
+    // a plant whose kcal canShow keeps hidden. The pack rows, both Give
+    // steppers and the donation line read it. Pure.
+    kcalShown(item) {
+      if (!item) return false;
+      if (item.foodKind === 'meat' && item.edible === false) return false;
+      try {
+        if (item.plantId && !String(item.plantId).startsWith('meat_') && (this.data.plants || []).some(x => x.id === item.plantId) && !this.canShow('plant', item.plantId, 'kcal')) return false;
+      } catch (e) { console.warn('[pantry] kcal shown', e && e.message); }
+      return true;
+    },
     pantryDonationOptions(idx) {
       const fail = why => ({ ok: false, why, maxUnits: 0 });
       if (this.over || this.won) return fail('This expedition has ended.');
@@ -17604,7 +17634,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // +25 via single takes: the old -5 sting was smaller than the grant).
       v.giveTrust = v.giveTrust || {};
       v.giveTrust[vid] = (v.giveTrust[vid] || 0) + trustGain;
-      this.say(`Donated ${item.name} (+${kcal} kcal). Trust +${trustGain}. They'll remember this.`);
+      this.say(`Donated ${item.name} (+${this.kcalShown(item) ? kcal : '?'} kcal). Trust +${trustGain}. They'll remember this.`);
       this.observe('donate');
       if (this.state.scholar.week1) this.state.scholar.week1.donate++;
       // GENEROUS XP needs a REAL gift (>= 200 kcal). token 1-kcal donations don't count.
@@ -19700,6 +19730,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         'useless': { competent: -10 },
         'departure': {}, // not a rep effect, just news
         'rescue': { brave: 10 }, // running toward screams is reputation (canon: gossip moves REP, never trust)
+        'near_miss': {}, // news, not a rep effect
         'death': {}, // not a rep effect
         'deed': {}, // generic, dims should be provided
       };
@@ -33086,7 +33117,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!item) continue;
         // Village-cooked for consequence purposes — same cooked flag the
         // villagers' exposure ledger uses (see trackMealExposure).
-        const cookedLike = !!(entry.cooked || item.foodState === 'cooked');
+        const cookedLike = this.fireCooked(item, entry.cooked);
         // MONSTER WEIRDNESS: cooking is not a cure — same roll as your own
         // fire, at the same cooked chance. No shellgut carve-out: the
         // villagers face it armored too (villagerFoodPoisoning rolls
@@ -33111,8 +33142,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // UNSAFE: the 20% you face on suspect food. Village-cooked
         // needsCooking staples are cooked-safe (your own fire clears safe
         // the same way) — only genuinely suspect food rolls.
-        const cookedSafe = cookedLike && (item.rawKcal || item.needsCooking);
-        if (item.safe === false && !cookedSafe && this.exposeBody('scholar', 'gut', 0.2)) {
+        if (item.safe === false && !this.fireMadeSafe(item, entry.cooked) && this.exposeBody('scholar', 'gut', 0.2)) {
           scholar.health = Math.max(0, (scholar.health || 100) - 5);
           this.say(`The communal ${item.name} was off. Your stomach knots. (-5 health)`);
         }
@@ -33180,6 +33210,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             cooked = true;
           }
         }
+        if (opts.cook) cooked = this.fireCooked(item, cooked, true);
         if (effectiveKcal <= 0) continue;
         // ROUNDING (meals-like-people 2026-10-08): the player's draw ceils
         // (proved behavior, keep). Villagers eat to their need and stop:
@@ -33236,20 +33267,35 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return out;
     },
 
+    // ONE FIRE (w13 2026-12-24, agent decision): did the fire cook this
+    // piece? The one reader for the village meal's draw (pantryDraw), the
+    // diners' exposure (trackMealExposure), the bearer's plate
+    // (playerMealConsequences) and what goes back in the bins
+    // (drawReturnRisk). Cooked: the draw cooked it, it was already cooked,
+    // or it is at the village fire and needs cooking (the pot cooks it, as
+    // your own fire would). Cooking kills raw-food disease; it makes the
+    // piece safe only if it was food that wanted cooking. Poison, monster
+    // meat and food that needs no cooking are not the fire's to fix.
+    fireCooked(item, drawCooked, atVillageFire) {
+      if (!item) return false;
+      return !!(drawCooked || item.foodState === 'cooked' || (atVillageFire && item.needsCooking));
+    },
+    fireMadeSafe(item, drawCooked) {
+      return this.fireCooked(item, drawCooked) && !!(item.rawKcal || item.needsCooking);
+    },
     // trackMealExposure(exposure, item, cookedByVillage): what this meal
     // exposed the eater to — raw diseaseRisk not village-cooked, unsafe
     // safe===false, poisonRisk, monster-meat id, spoiled count. The eat-time
     // rolls happen in villagerFoodPoisoning.
     trackMealExposure(exposure, item, cookedByVillage) {
       if (!exposure || !item) return;
-      if (item.diseaseRisk && !cookedByVillage && item.foodState !== 'cooked')
+      if (item.diseaseRisk && !this.fireCooked(item, cookedByVillage))
         exposure.raw.push(item.diseaseRisk);
       // VILLAGE-COOKED NEEDS-COOKING (playtest forager 2026-10-10): the
       // player's own fire clears safe on cooked rawKcal items ("cooking
       // kills the risk (mostly)"); the village cook's abstraction clears it
       // too — otherwise cooked beans/rice roll bad-belly forever.
-      const cookedSafe = cookedByVillage && (item.rawKcal || item.needsCooking);
-      if (item.safe === false && !cookedSafe) exposure.unsafe += 1;
+      if (item.safe === false && !this.fireMadeSafe(item, cookedByVillage)) exposure.unsafe += 1;
       if (item.poisonRisk) exposure.poison.push(item.poisonRisk);
       const mid = (item.plantId && item.plantId.startsWith('meat_')) ? item.plantId.slice(5) : null;
       if (mid) {
@@ -33257,7 +33303,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           .find(d => (d.monsters || []).includes(mid));
         // HONESTY (2026-10-08): village-cooked counts as cooked — the old
         // communal roll used raw chance even when the village cooked it.
-        if (dz) exposure.monster.push({ mid, cooked: item.foodState === 'cooked' || !!cookedByVillage, name: item.name });
+        if (dz) exposure.monster.push({ mid, cooked: this.fireCooked(item, cookedByVillage), name: item.name });
       }
     },
 
@@ -40653,6 +40699,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!p || p.moveLeft <= 0) { this.say('No movement left this turn.'); return false; }
       const path = this.findPath(p.mx, p.my, cx, cy);
       if (!path || !path.length) { this.say('No path there.'); return false; }
+      // ONE BODY A SQUARE (2026-12-24): a tap on one of our own used to stand
+      // the bearer on top of them. You walk as near as the way there is free.
+      const own = this.tbOwnAt(p, cx, cy);
+      if (own) {
+        const ground = this.genDetail(this.map.px, this.map.py);
+        while (path.length && (this.tbBlocked(path[path.length - 1][0], path[path.length - 1][1]) || (ground[path[path.length - 1][1]] || [])[path[path.length - 1][0]] === 'door')) path.pop();
+        if (!path.length) { this.say(`${own.name} is standing there.`); return false; }
+        [cx, cy] = path[path.length - 1];
+      }
       // THE MODERATOR (Steve 2026-10-06): muted verbs inside its suppression
       // field are violations — the attempt spends the turn (modVerbBlocked).
       if (this.modVerbBlocked('move')) return true;
@@ -42623,6 +42678,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!t || t.hp > 0 || !(t.kind === 'villager' || t.kind === 'ally')) return false;
       try { const GPl = S.Godpath; if (GPl) GPl.allyWouldFall(this, t); }
       catch (e) { console.warn('[godpath] lifeline', e); }
+      if (t.hp > 0) t._nearMiss = true; // told afterwards (alienPlayers.js apNearMiss)
       return t.hp > 0;
     },
 
@@ -43670,6 +43726,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     tbVillagerSyncPos(v) {
       const vpos = this.state.village && this.state.village.positions;
       if (vpos && vpos[v.villagerId]) { vpos[v.villagerId].mx = v.mx; vpos[v.villagerId].my = v.my; }
+    },
+
+    tbOwnAt(mover, cx, cy) {
+      const f = this.tbfight, C = S.combat;
+      if (!f) return null;
+      return f.fighters.find(o => o !== mover && (o.kind === 'villager' || o.kind === 'ally') && o.alive && !o.fled &&
+        !C.isFoe(mover, o) && this.fighterTiles(o).some(([x, y]) => x === cx && y === cy)) || null;
     },
 
     // true danger cells — for AI instincts only. NEVER shown to the player.
@@ -50150,6 +50213,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!link || link.bearerIsPlayer === false) {
           try {
             if (S.Godpath?.allyWouldFall(this, p) && p.hp > 0) {
+              p._nearMiss = true;
               p.alive = true;
               this.state.scholar.health = p.hp;
               return false;
