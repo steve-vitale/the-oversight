@@ -6154,6 +6154,45 @@
    ]
   },
   {
+   "id": "instruments-table-seen-peeks",
+   "area": "instruments",
+   "why": "the seat-row arm asks the hidden price as well, so it knows more than a player does",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if (rule === 'seen') return seenReady(Game);",
+   "replace": "  if (rule === 'seen') return seenReady(Game) || !!bestOpen(Game);",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-table-seen-never-tires",
+   "area": "instruments",
+   "why": "the seat-row arm waits for ever on a lesser seat",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  return d - best.since >= STALL_DAYS;",
+   "replace": "  return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
+   "id": "instruments-table-seen-typo-is-default",
+   "area": "instruments",
+   "why": "a misspelt sit rule quietly plays the old one, so an arm compares the old rule with itself",
+   "file": "scripts/policies/table-judgment.js",
+   "find": "  if (rule && rule !== 'seen') throw",
+   "replace": "  if (false) throw",
+   "checks": [
+    {
+     "cmd": "scripts/test-table-judgment.js"
+    }
+   ]
+  },
+  {
    "id": "instruments-table-late-sit-unswitchable",
    "area": "instruments",
    "why": "TABLE_LATE_SIT=0 is ignored: the bots still sit on day 125, so run length cannot be measured without the bot constant",

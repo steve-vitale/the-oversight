@@ -89,6 +89,18 @@ node scripts/fun-eval.js --analyze <dir>                             # re-read a
 
 The readings are in `scripts/lib/fun-laws.js`. `scripts/test-fun-laws.js` (quick) proves each law's core reading on prepared traces. It also proves that the observer leaves the whole saved state unchanged on a real run. The `instruments-funlaws-*` and `instruments-funprobe-*` mutants prove the test notices each reading going wrong. The first reading is in `evidence/2026-12-17/fun-laws/`.
 
+## The Table seat: what the bots know (2026-12-24)
+
+The bots take the seat on a strong price (scripts/policies/table-judgment.js). No player can: the price is printed on the door list, which opens after the seat is taken and locked. The seat row shows the seat, how many doors stand open and what waiting has cost. So every bot on this rule is better informed than any player. These rest on it, and are read as "a bot that knows the price", not as what players will do:
+
+- win rates and Table outcomes of capable, competent, maker, merchant, caregiver, the reference bots and playloop since 2026-11-16 (evidence/2026-11-16/table-early on), including the paths panel, the 35-60% win band and dark-side-tempts;
+- run length wherever a run ends at the Table: the goal run-length, the fun laws' pacing, evidence/2026-12-17/landing-endings, evidence/2026-12-21/table-endings, and the run lengths of the pressure panel (evidence/2026-12-23/pressure);
+- the play loop's sits in evidence/2026-12-16/haven-life-coverage and evidence/2026-12-17/playloop-sense, except its last-chance sit, which reads only what the game shows.
+
+Paired comparisons keep the same rule on both sides, so their differences are less exposed than their levels. Famine, food and death counts before a sit do not read the price.
+
+`TABLE_SIT_RULE=seen` is the same bot reading only the seat row: a full seat with a door open is taken; a lesser one once nothing on the row has got better for 10 days (agent decision, not measured yet). The old rule is still the default. Runs record which rule they used (`sitRule`, `knobs`).
+
 ## Mutation standard (2026-12-15)
 
 Steve, 2026-12-15: "Tests mean nothing without mutation proof." and "Use our old sims and testing to base our mutation testing standards off of." Every rule below is taken from what the old suite and sims already do; the citation says where. Numbers and areas live in [scripts/mutation-standard.json](../scripts/mutation-standard.json); `node scripts/mutation-standard.js` applies them.
