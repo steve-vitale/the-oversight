@@ -42520,13 +42520,34 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     const detail = this.genDetail(this.map.px, this.map.py);
     const tileBlocked = (x, y) => {
       if (x < 0 || x > 8 || y < 0 || y > 8) return true;
-      const cell = detail[y] && detail[x];
+      const cell = detail[y] && detail[y][x];
       return !!(cell && this.cellProps(cell).blocks);
     };
+    // The way round: the fewest steps from the head to its prey, past walls
+    // and its own line. null when there is none.
+    const wayRound = () => {
+      const from = { [m.mx + ',' + m.my]: null }, q = [[m.mx, m.my]];
+      while (q.length) {
+        const [x, y] = q.shift();
+        if (x === p.mx && y === p.my) {
+          const way = [];
+          for (let k = x + ',' + y; k; k = from[k]) { const c = k.split(','); way.unshift({ x: +c[0], y: +c[1] }); }
+          return way;
+        }
+        for (const [cx, cy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const nx = x + cx, ny = y + cy, k = nx + ',' + ny;
+          if (k in from || tileBlocked(nx, ny)) continue;
+          if (bodySet.has(k) && !(nx === p.mx && ny === p.my)) continue;
+          from[k] = x + ',' + y; q.push([nx, ny]);
+        }
+      }
+      return null;
+    };
+    let walled = false; // something solid turned it aside on the straight way
     // Head moves toward player, up to speed tiles. Record the full trail —
     // the body slithers along it (true snake), so the train stays contiguous.
     const speed = m.speed || 7;
-    const trail = [{ x: m.mx, y: m.my }];
+    let trail = [{ x: m.mx, y: m.my }];
     let hx = m.mx, hy = m.my;
     for (let i = 0; i < speed; i++) {
       const dx = Math.sign(p.mx - hx), dy = Math.sign(p.my - hy);
@@ -42547,7 +42568,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (tried.has(k2)) continue;
         tried.add(k2);
         const nx = hx + cx, ny = hy + cy;
-        if (tileBlocked(nx, ny)) continue;
+        if (tileBlocked(nx, ny)) { if (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 8) walled = true; continue; }
         if (nx !== p.mx || ny !== p.my) {
           if (bodySet.has(nx + ',' + ny)) continue;
           if (trail.some(t => t.x === nx && t.y === ny)) continue;
@@ -42560,6 +42581,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       trail.push({ x: hx, y: hy });
       if (hx === p.mx && hy === p.my) break;
     }
+    // Straight at it walked into a wall: take the way round, if there is one.
+    const way = walled ? wayRound() : null;
+    if (way) { trail = way.slice(0, speed + 1); hx = trail[trail.length - 1].x; hy = trail[trail.length - 1].y; }
     const steps = trail.length - 1;
     m.mx = hx; m.my = hy;
     // TRUE SNAKE FOLLOW: segment i takes the tile the head was at i steps ago;

@@ -23610,6 +23610,32 @@
      "cmd": "scripts/godpath/test-one-name.js"
     }
    ]
+  },
+  {
+   "id": "snake-walks-through-walls",
+   "area": "combat",
+   "why": "The ducks read the board wrong and go straight through walls; scripts/godpath/test-snake-walls.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      const cell = detail[y] && detail[y][x];\n      return !!(cell && this.cellProps(cell).blocks);\n    };\n    // The way round",
+   "replace": "      const cell = detail[y] && detail[x];\n      return !!(cell && this.cellProps(cell).blocks);\n    };\n    // The way round",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-snake-walls.js"
+    }
+   ]
+  },
+  {
+   "id": "snake-stops-at-walls",
+   "area": "combat",
+   "why": "The ducks no longer pass walls but never find the way round either, so any wall keeps you safe; scripts/godpath/test-snake-walls.js must see it.",
+   "file": "src/js/game.js",
+   "find": "const way = walled ? wayRound() : null;",
+   "replace": "const way = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-snake-walls.js"
+    }
+   ]
   }
  ]
 }
