@@ -1,5 +1,7 @@
 # Adults only: the family (2026-12-16)
 
+Correction, 2026-12-24 (w5): "deaths per run" here counts slain monsters. People only, before / after, counted again from the saved runs (D:/owtmp/w11/panel): capable 4.8 / 5.0, maker 4.6 / 6.3, merchant 3.9 / 4.5, caregiver 4.4 / 4.9.
+
 Steve: "There aren't supposed to be kids." The lead settled the family
 question as option (a): every relative is an adult, the daughter's keepsake
 becomes an adult's sketch, and the ages are regenerated.

@@ -53,7 +53,10 @@
           { "id": "fishing_line", "give": 300, "item": "fishing_line", "line": "a coil of fishing line and three hooks" },
           { "id": "snare_wire", "give": 250, "item": "snare_wire", "line": "a spool of snare wire" },
           { "id": "field_dressing_kit", "give": 400, "item": "field_dressing_kit", "line": "a field dressing kit, still sealed" },
-          { "id": "dried_meat", "giveWood": 8, "food": 600, "line": "a sack of dried meat for eight logs" }
+          { "id": "dried_meat", "giveWood": 8, "food": 600, "line": "a sack of dried meat for eight logs" },
+          { "id": "arrows", "give": 250, "item": "arrow", "units": 10, "line": "ten straight arrows, goose-fletched" },
+          { "id": "hardtack", "giveWood": 6, "item": "hardtack", "units": 4, "line": "a tin of hardtack, four slabs" },
+          { "id": "dried_apples", "giveWood": 6, "item": "dried_apples", "units": 5, "line": "a string of dried apples" }
         ]
       },
       {
@@ -97,14 +100,14 @@
       {
         "id": "wreck", "glyph": "🚙", "name": "a wreck",
         "found": "A car on its roof in the brush, doors rusted open, the seats long since taken by mice. The trunk is still shut.",
-        "reward": { "items": ["crowbar"], "materials": { "stone": 3, "fiber": 4 } },
-        "rewardText": "You lever the trunk. A crowbar in a tool roll, a coil of seatbelt webbing you can cut into cord, and the jack-stand rocks somebody used for ballast."
+        "reward": { "items": ["crowbar", "trail_mix_bag", "peanut_butter"], "materials": { "stone": 3, "fiber": 4 } },
+        "rewardText": "You lever the trunk. A crowbar in a tool roll, a coil of seatbelt webbing you can cut into cord, and the jack-stand rocks somebody used for ballast. In the door pocket, a road trip that never finished: a bag of trail mix and half a jar of peanut butter."
       },
       {
         "id": "cache", "glyph": "📦", "name": "a buried cache",
         "found": "A cairn of three flat stones, too neat to be natural, and a scratched arrow pointing down.",
-        "reward": { "food": 1200, "items": ["snare_wire"] },
-        "rewardText": "Under the stones: a sealed bucket. Someone planned to come back. Dried beans, jerky in wax paper, and a spool of snare wire."
+        "reward": { "items": ["canned_beans", "canned_beans", "venison_jerky", "snare_wire"] },
+        "rewardText": "Under the stones: a sealed bucket. Someone planned to come back. Two cans of beans, venison jerky in wax paper, and a spool of snare wire."
       },
       {
         "id": "spring", "glyph": "⛲", "name": "a hidden spring",

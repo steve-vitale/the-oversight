@@ -22,6 +22,11 @@
 //   - feedTonight(day) -> {top:[text], rest:[text]}: the System lines no screen has shown yet, best first; the top two count as shown at night, the rest as in the night's opened list
 //   - feedDawn(day) -> {top, rest}: the same at first light: the best one on the dawn screen, the rest in its opened list
 //   - feedTake(day, n, surface) -> {top, rest}: the taker both use
+//   - missNote(entry): called by Game.emit for every other narration line (not in a fight, an arena or a talk): noted until a screen shows it in full
+//   - playCut(items): a screen drew these lines cut short ("..."): unread again until the line is opened (playShow(items, 'opened'))
+//   - missedTonight(day) / missedDawn(day) -> {top:[text], rest:[text]}: the narration lines no screen let you read, oldest first, for the night's and first light's "You may have missed"; taken once
+//   - missedTake(day, n, surface): the taker both use; only lines that matter (missWeight >= 3), best first, at most MISS_SHOW; the rest marked dropped (in Messages) -> {top, rest, dropped}
+//   - missWeight(text) -> how much a missed line matters: an ask or decision, harm or loss, your own things, a warning, a person by name; Haven's routine (MISS_ROUTINE) is 0
 //   - feedCount(day) -> {produced, shown:{surface:n}, listed, listedAt:{surface:n}, filtered:{reason:n}, unseen}: the accounting a sim asserts on (all days when day is omitted)
 // rules:
 //   - nothing_dropped: every noted line ends shown on a surface, listed at night, or filtered with a recorded reason; the night takes every line still unseen
@@ -35,6 +40,8 @@
   if (!S || !S.Game) return;
   const G = S.Game;
 
+  const MISS_ROUTINE = [/^You catch fragments by the fire/, /\bwanders off\b/, /\bheads out (to|for)\b/, /\bsets out to find\b/, /\bshowed .*"remember it\."/, /has been turning over/, /^INNER VOICE/, /spends the afternoon with/, /is showing everyone/, /and practice — one gift/, /The pantry won't fill itself/];
+  const MISS_SHOW = 5;              // missed lines offered at night or first light; the rest stay in Messages
   const CAP = 200;                  // notes kept (a long day of a busy System)
   const MARK = '\u{1F4FA}';         // 📺
   // What the last action said. Bookkeeping lines (experience, the System's
@@ -147,6 +154,8 @@
         if (!it || !it.e) continue;
         const n = noteFor(it.e);
         if (n && !n.shown) n.shown = surface || 'place';
+        const m = (G._miss || []).find(x => x.e === it.e);
+        if (m && m.seen !== 'opened') m.seen = surface || 'place';
       }
       return (items || []).map(it => it.text).join(' ');
     },
@@ -165,6 +174,65 @@
       const order = arr => arr.slice().sort((a, b) => open.indexOf(a) - open.indexOf(b)).map(n => n.text);
       return { top: order(top), rest: order(rest) };
     },
+    // ---- Words the top line never let you read (blind study 1, B1) ----
+    // Every narration line said outside a fight, an arena and a talk is
+    // noted until a screen shows it in full. A line the top line cut short
+    // ("...") and the player never opened, or one pushed off by later lines
+    // before any screen drew it, is still unread: the night lists the day's,
+    // first light the night's. Off-state like the broadcast's notes.
+    missNote(e) {
+      if (!e) return;
+      const text = clean(e);
+      if (!text || text.indexOf(MARK) >= 0) return;
+      if (surfaceOf(e) !== 'narration' && surfaceOf(e) !== 'feedback') return;
+      if (META.some(re => re.test(text)) || DECOR.some(d => d.re.test(body(text)))) return;
+      if ((G.tbfight && !G.tbfight.over) || (G.state && G.state.activeContest && G.state.activeContest.arenaSuspended)) return;
+      try { const conv = (G.state && G.state.village && G.state.village.conv) || {}; if (Object.values(conv).some(c => c && c.active)) return; } catch (err) { console.warn('[systemFeed] talk', err); }
+      const list = (G._miss = G._miss || []);
+      list.push({ e, text, day: today(), part: G.dayPart || 0, seen: null, listed: null });
+      if (list.length > CAP) { const k = list.findIndex(x => x.seen || x.listed); list.splice(k >= 0 ? k : 0, 1); }
+    },
+    // A screen drew these lines but cut them short: unread until opened.
+    playCut(items) {
+      for (const it of items || []) { const n = it && it.e && (G._miss || []).find(x => x.e === it.e); if (n && n.seen !== 'opened') n.seen = null; }
+    },
+    // Only what matters to a decision or to a person at Haven is offered,
+    // best first and at most MISS_SHOW (2026-12-24, after "+49 more" at the
+    // dawn of day 2: nobody reads 49 lines, and they buried the death at
+    // the top). The rest stay in Messages (the log); they are marked
+    // dropped, never silently lost. -> {top, rest, dropped}
+    missWeight(text) {
+      const t = String(text || '');
+      // Haven's routine (who walks out, gossip at the fire, a lesson passed
+      // on, a plant mulled over) stays in Messages.
+      if (MISS_ROUTINE.some(re => re.test(t))) return 0;
+      let w = 0;
+      if (/\((Talk to|Ask them|Answer)|weigh in|wants to know|asks you|\?"/.test(t)) w += 4;
+      if (/\b(died|dead|death|killed|dying|hurt|hurting|wounded|bleed|sick|fever|poison|starv|thirst|stole|stolen|raid|missing|lost|left Haven|ran off)/i.test(t)) w += 4;
+      if (/\byour (snare|snares|net|nets|trap|traps|line|pack|fire|camp|garden|bed|beds|stash|cache)\b|\byou (caught|found|lost|were|got|took|owe|promised)\b/i.test(t)) w += 2;
+      if (/[\u26A0\u2620\u{1F480}\u{1FA78}]|\b(beast|monster|danger|warning)\b/iu.test(t)) w += 1;
+      try {
+        const v = (G.state && G.state.village) || {};
+        for (const id of v.roster || []) {
+          if (id === G.villagerId) continue;
+          const nm = String((G.displayName && G.displayName(id)) || '');
+          const first = /^(A|An|The)\s/.test(nm) ? '' : nm.split(' ')[0];
+          if (first && first.length > 2 && new RegExp('\\b' + first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(t)) { w += 1; break; }
+        }
+      } catch (err) { console.warn('[systemFeed] miss names', err); }
+      return w;
+    },
+    missedTake(day, n, surface) {
+      const d = day == null ? today() : day;
+      const open = (G._miss || []).filter(x => !x.seen && !x.listed && x.day <= d);
+      for (const x of open) x.listed = surface;
+      const ranked = open.map((x, i) => ({ x, i, w: G.missWeight(x.text) })).filter(r => r.w >= 3)
+        .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, MISS_SHOW).map(r => r.x);
+      for (const x of open) if (ranked.indexOf(x) < 0) x.dropped = true;
+      return { top: ranked.slice(0, n).map(x => x.text), rest: ranked.slice(n).map(x => x.text), dropped: open.length - ranked.length };
+    },
+    missedTonight(day) { return G.missedTake(day, 2, 'night'); },
+    missedDawn(day) { return G.missedTake(day, 2, 'dawn'); },
     feedCount(day) { // wired-exempt: the sims' accounting (test-system-feed.js, the playloop policy); no screen counts lines
       const out = blank();
       for (const [d, t] of Object.entries(G._feedPast || {})) if (day == null || Number(d) === day) merge(out, t);

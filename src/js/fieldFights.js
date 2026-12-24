@@ -1055,7 +1055,13 @@
       // the record names which held abilities/skills changed the fight. The
       // telemetry-hooks wrap on fieldFight emits one skill_used row per
       // unique id. Record-only: no RNG, no state writes, no behaviour change.
-      var ffFired = function (id) { try { (rec.ffFired || (rec.ffFired = [])).push(id); } catch (e) { console.warn('[fieldAbilities] fired record', e); } };
+      // On the fight's own record, and on the same telemetry a villager's
+      // cast writes anywhere else (a brace, a cry or a tag off-screen was
+      // used, and nothing said so).
+      var ffFired = function (id) {
+        try { (rec.ffFired || (rec.ffFired = [])).push(id); G.villagerAbilityEffect(vid, id, { field: true }); }
+        catch (e) { console.warn('[fieldAbilities] fired record', e); }
+      };
       // "Controlled" in the tactical engine's own terms (tbPlayerShove /
       // tbPlayerBind gates): stunned, rooted, bound, blinded or hesitating.
       // Off-screen those states are: a stun landing this round or queued
@@ -2858,7 +2864,7 @@
                 }
                 abStun = Math.max(abStun, 1);
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes. They hold it, and miss their moment. (Stare Down)');
-              } else if (mdef.fearless) {
+              } else if (mdef.fearless || mdef.campaignOnly) {
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes with it. It doesn\'t blink. This one doesn\'t know fear — or doesn\'t care. (Stare Down — truly fearless)');
               } else if (RR() < Math.min(0.95, 0.5 + ffModAdd('intimidating_presence', 'social.intimidate'))) {
                 rec.outcome = 'mFlee'; rec.staredDown = true;
@@ -2875,7 +2881,7 @@
             // kill and no loot of war. Failure: exposed — the next blow
             // lands a quarter harder (monster phase above). Round 1
             // only: you walk into a fight as it starts, not as it ends.
-            } else if (!abPeaced && vHasAb('peacemaker') && round === 1) {
+            } else if (!abPeaced && vHasAb('peacemaker') && !mdef.campaignOnly && round === 1) {
               abPeaced = true;
               ffFired('peacemaker');
               if (RR() < 0.35) {

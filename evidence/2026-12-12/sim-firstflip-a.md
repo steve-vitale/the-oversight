@@ -1,5 +1,7 @@
 # FIRSTCONTACT enablement confirm — EVIDENCE (arm sim-firstflip-a)
 
+Correction, 2026-12-24 (w5): "village deaths" here count slain monsters. People only, counted again from the archived runs (git 718d04022c, `evidence/2026-12-12/perseed-firstflip-a`): 29 to 37 over 8 runs, +1.0 a run, exactly on the +1.0 bar, so the pilot would not have been stopped on it. Starvation still rose from 1 to 4.
+
 Run fleshout-20261212T0515Z Loop A, axis scale-onramp.
 Base 5433ff9b7, prereg 6df015643 frozen before corpus,
 driver/analyzer 340a66538. Fresh band 206101-206116,

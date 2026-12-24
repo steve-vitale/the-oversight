@@ -5,8 +5,9 @@
 // grinding out resources constantly.").
 // Claims, on the real engine (fieldChoices / fieldDo / doAction forage):
 //   1. with two or more safe patches, the place offers "Work the ground
-//      until <next part>", and its promise says how many patches the time
-//      left allows
+//      until <next part>", and its promise says how many patches: the
+//      smaller of what the time allows and what the ground holds (blind
+//      study 1, G1)
 //   2. one press sweeps patch after patch, best first, until the safe
 //      green is gone: every plant cell is picked (regrowing), the pack
 //      fills, and the clock moves a sweep's time per patch
@@ -72,10 +73,12 @@ const T = K.reporter('Work the ground');
   T.ok('two or more safe patches: the place offers to work the ground', !!w, JSON.stringify((G.fieldChoices() || []).map(c => c.id)));
   const parts = G.DAY_PARTS || ['dawn', 'midday', 'dusk', 'night'];
   T.ok('its label names when you stop', !!w && w.label === 'Work the ground until ' + parts[(G.dayPart + 1) % 4], w && w.label);
-  T.ok('its promise says how many patches the time allows', !!w && /about 7 patches/i.test(w.promise), w && w.promise);
+  // Time for 7, but the ground holds 3: the card promises the smaller (blind
+  // study 1, G1: "until night, about 14 patches" gave 4).
+  T.ok('its promise says the smaller of the time (7) and what the ground holds (3)', !!w && w.promise === 'Ground holds about 3; unknowns to sort' && w.info.time === 7 && w.info.holds === 3 && w.info.sweeps === 3, w && JSON.stringify([w.promise, w.info]));
   T.ok('the promise is one short line (the phone card is one line tall)', !!w && w.promise.length <= 40, w && w.promise);
   const w2 = work(2);
-  T.ok('a longer stay is offered too, until the part after', !!w2 && w2.label === 'Work the ground until ' + parts[(G.dayPart + 2) % 4] && /about 15 patches/i.test(w2.promise), w2 && (w2.label + ' / ' + w2.promise));
+  T.ok('a longer stay is offered too, until the part after (time for 15, the ground still 3)', !!w2 && w2.label === 'Work the ground until ' + parts[(G.dayPart + 2) % 4] && w2.info.time === 15 && w2.promise === 'Ground holds about 3; unknowns to sort', w2 && (w2.label + ' / ' + w2.promise));
 
   // 2. One press works the place until the safe green is gone.
   {
@@ -120,7 +123,9 @@ const T = K.reporter('Work the ground');
     const r3 = G.fieldDo('work:1');
     G.canCarry = cc1;
     T.ok('a full pack ends the stay', !!r3 && r3.sweeps === 2 && r3.stop === 'nothing', JSON.stringify(r3));
-    T.ok('and its account says the pack is full', !!r3 && /The pack is full\./.test(r3.line || ''), r3 && r3.line);
+    // The engine's own refusal, passed through (blind study 1, G2: "Nothing
+    // more comes up" hid why the sweep took nothing).
+    T.ok('and its account says the pack is full, in the engine\'s words', !!r3 && /Your pack is full\./.test(r3.line || '') && !/Nothing more comes up/.test(r3.line || ''), r3 && r3.line);
     T.ok('staying on through the next part takes more of the same ground', !!r2 && r2.sweeps === 4 && r2.stop === 'clean' && r2.sweeps > r.sweeps && pAfter === p2 + 1, JSON.stringify([r, r2]) + ' part ' + p2 + '->' + pAfter + ' ' + JSON.stringify(said.slice(-2)));
   }
 
@@ -168,7 +173,7 @@ const T = K.reporter('Work the ground');
     reset(stand, PER); sow(mixedSow);
     const kc = (G.fieldChoices() || []).find(c => c.id === 'known:1');
     T.ok('mixed ground: a stay has a second card, known greens only', !!kc && !!work() && kc.label === 'Take only known greens until ' + parts[(G.dayPart + 1) % 4] && kc.cost === work().cost, JSON.stringify(kc));
-    T.ok('its promise says it leaves the unfamiliar', !!kc && kc.promise === 'Leaves the unfamiliar standing' && kc.promise.length <= 40);
+    T.ok('its promise says it leaves the unfamiliar, and how much known green there is (2 sweeps)', !!kc && kc.promise === 'About 2 known patches; the rest stands' && kc.info.holds === 2 && kc.promise.length <= 40, kc && kc.promise);
     T.ok('and the longer stay has its own', !!(G.fieldChoices() || []).find(c => c.id === 'known:2'));
     const r = G.fieldDo('known:1');
     const cellAt = (x, y) => detail[y][x];
@@ -184,14 +189,14 @@ const T = K.reporter('Work the ground');
     // the contrast: the same ground, worked whole, takes the unfamiliar too
     reset(stand, PER); sow(mixedSow);
     const wm = work();
-    T.ok('8. mixed ground: the whole stay says it takes unknowns, to sort (16 unfamiliar cells)', !!wm && wm.promise === 'About 7 patches; unknowns to sort' && wm.info.unfamiliar === 16, wm && wm.promise);
+    T.ok('8. mixed ground: the whole stay says it takes unknowns, to sort (16 unfamiliar cells)', !!wm && wm.promise === 'Ground holds about 3; unknowns to sort' && wm.info.unfamiliar === 16, wm && wm.promise);
     const rw = G.fieldDo('work:1');
     T.ok('8. and it does: the stay\'s account sends the unknowns to camp', !!rw && /Sort the unknowns at camp\./.test(rw.line || ''), rw && rw.line);
     T.ok('control: working it whole takes the unfamiliar too', !!rw && rw.ok && plantCells() === 0, JSON.stringify(rw));
     // all known: the two cards would be the same, so there is one
     reset(stand, PER); sow(() => true);
     T.ok('all known: no second card', !!work() && !(G.fieldChoices() || []).some(c => /^known:/.test(c.id)));
-    T.ok('8. all known: the whole stay takes nothing to sort, and says nothing of it', !!work() && work().promise === 'Time for about 7 patches, best first' && !work().info.unfamiliar, work() && work().promise);
+    T.ok('8. all known: the whole stay takes nothing to sort, and says nothing of it', !!work() && work().promise === 'The ground holds about 3 patches' && !work().info.unfamiliar, work() && work().promise);
     reset(stand, PER); sow(() => false);
     T.ok('all unfamiliar: no second card', !!work() && !(G.fieldChoices() || []).some(c => /^known:/.test(c.id)));
     G.plantKnown = pk0;
@@ -201,7 +206,7 @@ const T = K.reporter('Work the ground');
   {
     reset(stand, PER);
     const w8 = work();
-    T.ok('8. all unfamiliar: the whole stay counts all 27 cells, in one line', !!w8 && w8.promise === 'About 7 patches; unknowns to sort' && w8.info.unfamiliar === 27 && w8.promise.length <= 40, w8 && w8.promise);
+    T.ok('8. all unfamiliar: the whole stay counts all 27 cells, in one line', !!w8 && w8.promise === 'Ground holds about 3; unknowns to sort' && w8.info.unfamiliar === 27 && w8.promise.length <= 40, w8 && w8.promise);
     reset(stand, 2 * 17 + 1);
     const w9 = work();
     T.ok('8. near the part\'s end: only the patches the time allows (2 of 3)', !!w9 && w9.promise === 'About 2 patches; unknowns to sort' && w9.info.unfamiliar === 18, w9 && w9.promise);
@@ -215,7 +220,7 @@ const T = K.reporter('Work the ground');
     const five = [[1, 1], [4, 1], [7, 1], [1, 4], [7, 4]];
     reset(five, PER);
     const w11 = work();
-    T.ok('8. five patches, time for 7: the count is all 45 (the pack may end the stay sooner, and its account says so)', !!w11 && w11.promise === 'About 7 patches; unknowns to sort' && w11.info.unfamiliar === 45, w11 && JSON.stringify(w11.info));
+    T.ok('8. five patches, time for 7: the ground holds 5, the count is all 45 (the pack may end the stay sooner, and its account says so)', !!w11 && w11.promise === 'Ground holds about 5; unknowns to sort' && w11.info.unfamiliar === 45 && w11.info.holds === 5, w11 && JSON.stringify(w11.info));
     reset(five, 3 * 17 + 1);
     const w12 = work();
     const r12 = G.fieldDo('work:1');

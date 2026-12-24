@@ -10,6 +10,8 @@
 //   - convoWantOpener(vid, want) -> provisional {line, thread, question}
 //   - convoAcceptWantQuestion(vid, opener) -> accept only the spoken question
 //   - convoWantStaleOpener(vid, want) -> reframe line when all fresh variants are ledger-blocked
+//   - convoNoteWantAsked(vid, want) / convoWantAskedBefore(vid, want) -> this person raised this want before (gates the stale opener)
+//   - convoSameAskElsewhere(vid, favor) -> {vid, name, promised} another villager holding the same ask, or null
 //   - convoWantEngage(vid, kind) -> state transition ('engage'|'deflect'|'commit')
 //   - convoWantMenu(vid) -> menu options for the live want
 //   - convoFavorAction(vid, favor) -> read-only physical action readiness
@@ -897,6 +899,23 @@
             `"${sh[0].toUpperCase() + sh.slice(1)} — I haven't stopped thinking about it."`,
           ]);
         } catch (e) { return null; }
+      },
+      // sharedOpener: a first asker whose fresh lines are all used up by
+      // others asking the same village-wide need (S, blind study 1,
+      // 2026-12-23). Refers to the run you promised someone else, then to
+      // another's ask (both said aloud at Haven), else asks plainly. Never
+      // "still on my mind": this person has not asked before.
+      sharedOpener(vid) {
+        try {
+          const c = this.convoGet(vid);
+          const favor = (c.want && c.want.favor) || (typeof this.convoGetFavor === 'function' && this.convoGetFavor(vid)) || null;
+          const sh = favor && (favor.short || favor.kind);
+          if (!sh) return null;
+          const other = this.convoSameAskElsewhere ? this.convoSameAskElsewhere(vid, favor) : null;
+          if (other && other.promised) return `"I hear you told ${other.name} you would see to ${sh}. If it comes off, it helps me too."`;
+          if (other) return `"${other.name} asked you about ${sh} too, I think. It is the same for me."`;
+          return `"Can I ask you something? It is ${sh}."`;
+        } catch (e) { console.warn('[convo] ask_favor sharedOpener', e); return null; }
       },
       deflectBeat(vid) {
         // DEFLECT POOL (journey landing 2026-10-12): was a single hardcoded
@@ -3099,6 +3118,55 @@
       if (!c.askedQs.includes(q.id)) c.askedQs.push(q.id);
       this.noteAskedQ(q.id);
       if (c.want) c.want.qid = q.id;
+    },
+
+    // convoNoteWantAsked / convoWantAskedBefore: whether this person has
+    // raised this want with you before, kept on their own conversation
+    // record (a favor want by its kind: a new favor of the same kind is
+    // the same ask). The stale opener ("still on my mind") needs it.
+    convoWantAskKey(vid, want) {
+      const c = this.convoGet(vid);
+      const fav = (want && want.favor) || (c.want && c.want.favor) || null;
+      return String((want && want.id) || 'want') + (fav && fav.kind ? ':' + fav.kind : '');
+    },
+    convoNoteWantAsked(vid, want) {
+      try {
+        const c = this.convoGet(vid);
+        c.wantAsked = c.wantAsked || {};
+        c.wantAsked[this.convoWantAskKey(vid, want)] = (this.state.scholar || {}).day || 0;
+      } catch (e) { console.warn('[convo] note want asked', e); }
+    },
+    convoWantAskedBefore(vid, want) {
+      try {
+        const c = this.convoGet(vid);
+        return !!(c.wantAsked && c.wantAsked[this.convoWantAskKey(vid, want)] != null);
+      } catch (e) { console.warn('[convo] want asked before', e); return false; }
+    },
+    // convoSameAskElsewhere: another living villager at Haven holding a
+    // favor of the same kind and short -> {vid, name, promised}, promised
+    // ones first; null when none.
+    convoSameAskElsewhere(vid, favor) {
+      try {
+        const v = this.state.village || {};
+        const roster = v.roster || [];
+        const led = v.favorLedger || {};
+        let best = null;
+        for (const id of Object.keys(led)) {
+          if (String(id) === String(vid) || roster.indexOf(id) < 0) continue;
+          const f = led[id];
+          if (!f || f.kind !== favor.kind || (f.short || f.kind) !== (favor.short || favor.kind)) continue;
+          if (f.state !== 'asked' && f.state !== 'promised') continue;
+          const p = this.getPerson ? this.getPerson(id) : null;
+          if (!p || p.dead) continue;
+          const promised = f.state === 'promised' && !!(this.openFavorObligation && this.openFavorObligation(id));
+          let name = '';
+          try { name = String(this.displayName(id) || ''); } catch (e) { console.warn('[convo] same ask name', e); }
+          name = /^(A|An|The)\s/.test(name) ? 'Someone' : (name.split(' ')[0] || 'Someone');
+          const cand = { vid: id, name, promised };
+          if (!best || (promised && !best.promised)) best = cand;
+        }
+        return best;
+      } catch (e) { console.warn('[convo] same ask elsewhere', e); return null; }
     },
 
     // convoWantStaleOpener(vid, want): last-resort reframe when every fresh

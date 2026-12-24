@@ -1,0 +1,11 @@
+== node test on base 724e62d479
+TypeError: G.departuresTake is not a function
+== browser scene on base
+ok   b3-departures: the evening at Haven is up
+ok   b3-departures: the night is up
+FAIL b3-departures: the night names who left — {"gone":[],"names":{"left":"Vera","died":"A person, maybe 40s, with a burn-scarred forearm"}}
+FAIL b3-departures: the night names who died, and of what — {"gone":[],"names":{"left":"Vera","died":"A person, maybe 40s, with a burn-scarred forearm"}}
+ok   b3-departures: the night still fits with Sleep on screen
+FAIL b3-departures: first light leads with the one sent away overnight — {"strip":"◈ CRISIS — THE SCHISM. A person, maybe 40s, with tattooed arms is cast out. The village chose, and the choosing cut something that won’t heal clean. Fewer chairs around the fire tonight.","ex":"A person, maybe 40s, with tattooed arms"}
+ok   b3-departures: no page errors
+screen-truth-check: 4 passed, 3 failed

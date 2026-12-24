@@ -8,6 +8,7 @@
 //   - farRecordKnows(key, lived) -> number (what a home villager knows after lived days: migration.json adoptKnow.byDay, interpolated, held at the last point)
 //   - adoptedKnowFarRecord(ov, people) -> {lived, experts, task, plants, field[], practice[], places[]}|null (an adopted neighbour's people know what a home villager knows after the days their far record lived: field XP, focus practice, plants, turf)
 //   - phoenixVillagerTrigger (delegates to game.js): removeVillager('killed') on a villager holding phoenix_clause fires the link instead of the death (bypasses: _phoenixResolving, dyingLinks) (Steve 2026-10-09)
+//   - noteDeparture(vid, how, opts) (from removeVillager) / departureText(d) / departuresTake(day, surface) -> [line]: who left or died and why, as Haven knows it, said once at night or first light (blind study 1, B3)
 //   - grievanceBetween(a, b)
 //   - motiveBetween(a, b)
 //   - recordGrievance(g)
@@ -1310,7 +1311,61 @@
     this.say(`Days later, you'll hear what happened out past the ridge. For now: nothing. The village keeps its face still.`);
     return { ambush: true, sim: true, outcome, caseId: c.id };
   },
-  removeVillager(vid, how) {
+  // DEPARTURES (blind study 1, B3: "12 to 11, nobody said"). Every removal
+  // passes here, so Haven's count never drops without a name and a reason
+  // on the night (or first light) after. Said as Haven would know it: an
+  // ambush victim "did not come back" (the murder is a case the player
+  // hears of later), a leaver "left for another village", never where the
+  // engine sent them.
+  noteDeparture(vid, how, opts) {
+    const v = this.state.village;
+    if (!v || !vid) return null;
+    let name = 'Someone';
+    try { name = String(this.displayName ? this.displayName(vid) : vid); } catch (e) { console.warn('[departures] name', e); }
+    const dc = this._deathCause && this._deathCause.vid === vid ? this._deathCause : null;
+    this._deathCause = null;
+    // The bearer's own death is said by the play loop's "who fell" card
+    // (playloop.js fallenCard), never again under "Gone from Haven".
+    const bearer = vid === this.villagerId;
+    const rec = { vid, name, how: how || 'left', day: (this.state.scholar || {}).day || 0, cause: dc ? dc.cause : null, dest: !!(opts && opts.dest), told: bearer ? 'fallen' : null };
+    if (bearer) rec.bearer = true;
+    v.departed = (v.departed || []).concat([rec]).slice(-40);
+    return rec;
+  },
+  departureText(d) {
+    const CAUSE = { combat: 'died in a fight', monster: 'was killed by a beast', hunting: 'died out hunting', thirst: 'died of thirst', starvation: 'died of hunger', sickness: 'died of sickness', contest: 'died in a contest', raid: 'died in a raid', expedition: 'died out on an expedition', injuries: 'died of wounds', 'a stranger': 'was killed by a stranger' };
+    const n = d.name;
+    switch (d.how) {
+      case 'killed': return `${n} ${CAUSE[d.cause] || 'died'}.`;
+      case 'ambushed': return `${n} went out and did not come back.`;
+      case 'exiled': return `${n} was sent away from Haven.`;
+      case 'fled': return `${n} ran from Haven${d.dest ? ' to another village' : ''}.`;
+      case 'splinter': return `${n} left with the ones who split away.`;
+      case 'driven': return `${n} was driven out of Haven.`;
+      case 'taken': return `${n} was taken in by another village.`;
+      case 'scattered': return `${n} left Haven for the wild, alone.`;
+      case 'relay': return `${n} went on the long road as the relay.`;
+      // No spoilers (Steve 2026-10-14, STEVE-ANSWERS.md): before the Table
+      // is announced it does not exist for the player, so it is not named.
+      case 'tribute': { let pg = null; try { pg = this.progState ? this.progState() : null; } catch (e) { console.warn('[departures] progState', e); }
+        return pg && pg.tableAnnounced ? `${n} was given to the Table.` : `${n} left Haven, paid away as tribute.`; }
+      default: return `${n} left Haven${d.dest ? ' for another village' : ''}.`;
+    }
+  },
+  // The removals not yet said on a screen, up to day: their lines, oldest
+  // first; taken once (surface 'night' or 'dawn').
+  departuresTake(day, surface) {
+    const v = this.state.village || {};
+    const d = day == null ? ((this.state.scholar || {}).day || 0) : day;
+    const out = [];
+    for (const r of (v.departed || [])) {
+      if (r.told || r.day > d) continue;
+      r.told = surface || 'night';
+      out.push(this.departureText(r));
+    }
+    return out;
+  },
+  removeVillager(vid, how, opts) {
     // PHOENIX (Steve 2026-10-09): a villager holding the clause doesn't die
     // quietly -- the link fires instead of the death. Bypasses: ash-deaths
     // and broken links set _phoenixResolving; dyingLinks marks a death
@@ -1323,6 +1378,7 @@
       }
     } catch (e) {}
     const v = this.state.village;
+    try { if (this.noteDeparture) this.noteDeparture(vid, how, opts); } catch (e) { console.warn('[departures] note', e); }
     // MENTORSHIP (Steve 2026-10-09): they were learning at your side, and they
     // died on your watch. That's a real social consequence — the village
     // trusted you with them.

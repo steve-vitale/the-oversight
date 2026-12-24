@@ -1,0 +1,32 @@
+== node scripts/godpath/test-said-plainly.js (base 724e62d479)
+  ok   fixture: Creep and Hold are offered
+  ok   J: Hold still ran
+  FAIL J: Hold still leaves its own line, not the creep's — creep: You take a quiet step, low and slow. A deer hasn't noticed. Disturbed earth underfoot. Something passed here — you can't read the rest. | hold: You take a quiet step, low and slow. A deer hasn't noticed. Disturbed earth underfoot. Something passed here — you can't read the rest.
+  FAIL J: the line says the animal's state as the field read has it (calm) — You take a quiet step, low and slow. A deer hasn't noticed. Disturbed earth underfoot. Something passed here — you can't read the rest.
+  FAIL J: waiting at the water says whether it surfaced
+TypeError: G.pantryTrend is not a function
+== node scripts/godpath/test-pack-action-feedback.js (base)
+  ok   remote donation leaves physical food in the pack
+  ok   actual pantry donation displays its real settlement
+  ok   an opaque return value cannot fabricate generic success
+  ok   a browser handled flag cannot fabricate success
+  ok   silent refusal retains its explicit reason
+  ok   explicit silent success retains its fallback
+  ok   actual missing-material craft shows its refusal rather than generic success
+TypeError: G.craftRead is not a function
+== screen-truth-check --only j-hold-water,q-stores-figures,f-craft-odds (base)
+ok   f-craft-odds: first light is up
+FAIL f-craft-odds: one short: the button names it and cannot be pressed — {"btn":"Make (85%)","disabled":false,"row":"Arrow — 2 stick, 1 stone, 1 fiber Make (85%)"}
+FAIL f-craft-odds: the row shows have and need for each material — {"btn":"Make (85%)","disabled":false,"row":"Arrow — 2 stick, 1 stone, 1 fiber Make (85%)"}
+FAIL f-craft-odds: everything in the pack: Make, with the odds in words — {"btn":"Make (85%)","disabled":false,"row":"Arrow — 2 stick, 1 stone, 1 fiber Make (85%)"}
+ok   f-craft-odds: no page errors
+ok   j-hold-water: out at a place
+ok   j-hold-water: Creep closer is offered
+ok   j-hold-water: Hold still is offered
+FAIL j-hold-water: Hold still says its own line, with how the animal took it — {"crept":"You take a quiet step, low and slow. A deer hasn't noticed. You keep track of a deer — 2 squares away now.","held":"A deer, white tail raised in alarm. Head snaps up — the white tail flicks, once, twice."}
+FAIL j-hold-water: an unknown water animal is a shape under the surface, not its picture — {"who":{"id":"pirarucu","emoji":"🐠","known":false},"art":{"sub":false,"txt":["🐠"]}}
+ok   j-hold-water: no page errors
+ok   q-stores-figures: the evening at Haven is up
+FAIL q-stores-figures: the scene ran — "page.evaluate: TypeError: G.pantryTrendText is not a function\n    at eval (eval at <anonymous> (eval at evaluate (:377:30)), <anonymous>:7:23)\n    at eval (eval at <anonymous> (eval at evaluate (:377:30)), <anonymous>:8:5)\n    at eval (eval at evaluate (:377:30), <anonymous>:1:110)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)"
+ok   q-stores-figures: no page errors
+screen-truth-check: 8 passed, 6 failed

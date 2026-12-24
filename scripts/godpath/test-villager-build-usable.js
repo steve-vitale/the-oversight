@@ -40,7 +40,11 @@ const fs = require('fs'), path = require('path');
 
   T.section('an ability they cannot use is worth less to them');
   const usable = abil.find(a => use(a.id) === 'cast');
-  const unusable = abil.find(a => use(a.id) === null);
+  // A piece of the class they are already growing into is never demoted
+  // (buildScore classLeg), so the fixture is one off their calling. It moved
+  // on 2026-12-23, when villagers began to use green_thumb and its kind.
+  const calling = (G.villagerCalling(vid) || {}).path || null;
+  const unusable = abil.find(a => use(a.id) === null && a.path !== calling);
   T.ok('fixture: one of each', !!usable && !!unusable, JSON.stringify({ usable: usable && usable.id, unusable: unusable && unusable.id }));
   const opts = { know: 3, noTarget: true };
   const sOn = G.buildScore(vid, unusable.id, opts);

@@ -33,6 +33,14 @@ const src=K.readSrc('src/js/app.js').replace(/\r\n/g,'\n');
  const buttonSource=src.match(/  function craftButtonHTML\(recipe, level\) \{[\s\S]*?\n  \}/)?.[0];
  if(!buttonSource)throw Error('Actual crafting button renderer missing');
  const button=Function('Game',buttonSource+'\nreturn craftButtonHTML;')(G);
- for(const level of[1,2,3]){const expected=Math.round(Math.max(0,Math.min(1,G.modTarget('craft.success',level<2?.35:.85)))*100),html=button({id:'arrow'},level);T.ok('real L'+level+' button states the engine probability and failed-material cost',html.includes('('+expected+'%)')&&html.includes('Materials are used even if crafting fails.'))}
+ // The button says the odds in words, craft's own (Game.craftRead), and
+ // names what is short before the press (blind study 1, F: "Make (100%)"
+ // then "Need 1 vine"). Level 1: the materials are unknown, so the odds.
+ const setL=l=>{G.state.codex.recipes=G.state.codex.recipes||{};G.state.codex.recipes.arrow=Object.assign({},G.state.codex.recipes.arrow,{level:l});};setL(1);let html=button({id:'arrow'},1),rd=G.craftRead('arrow');
+ T.ok('real L1 button states the engine odds in words and the failed-material cost',html.includes('>Try blind \u00b7 '+rd.odds+'<')&&html.includes('Materials are used even if crafting fails.'),html);
+ for(const level of[2,3]){setL(level);s.inventory=[];rd=G.craftRead('arrow');html=button({id:'arrow'},level);const sh=rd.short[0];
+  T.ok('real L'+level+' button with an empty pack names what is short, and cannot be pressed',!!sh&&html.includes('>Need '+(sh.need-sh.have)+' '+sh.mat)&&/ disabled /.test(html),html);}
+ const ar=G.data.recipes.find(r=>r.id==='arrow');s.inventory=Object.entries(ar.materials).map(([m,n])=>({material:m,name:m,units:n,kg:0.1,spoilDay:9999}));rd=G.craftRead('arrow');html=button({id:'arrow'},3);
+ T.ok('real L3 button with the materials says Make and the odds',!rd.short.length&&html.includes('>Make \u00b7 '+rd.odds+'<')&&!/ disabled /.test(html),html);
  T.done();
 })().catch(e=>{console.error(e);process.exitCode=1;});
