@@ -2779,7 +2779,7 @@
             this.tbAlienTurn(m);
             return;
           }
-        } catch (e) {}
+        } catch (e) { this.tbTurnFailed('turn', m && m.key, e); return; } // their turn is spent, not somebody else's taken
         return _tbHostileTurnLate ? _tbHostileTurnLate.apply(this, arguments) : undefined;
       };
     }
@@ -3157,7 +3157,7 @@
         this.tbAlienTurn(m);
         return;
       }
-    } catch (e) {}
+    } catch (e) { this.tbTurnFailed('turn', m && m.key, e); return; }
     return _tbMonsterTurn ? _tbMonsterTurn.apply(this, arguments) : undefined;
   };
 
