@@ -2274,8 +2274,8 @@ function gatherings(P, ctx, days) {
   }
   // An old debt owed to Haven: called in while the pantry is not deep,
   // forgiven (their trust) once Haven has food to spare.
-  const arr = first(/^arrears:/);
-  if (arr && days < ARREARS_CALL_DAYS) { if (!NOFOODCALLS()) go(arr); }
+  const arr = NOFOODCALLS() && days < ARREARS_CALL_DAYS ? null : first(/^arrears:/);
+  if (arr && days < ARREARS_CALL_DAYS) go(arr);
   else if (arr && days >= FORGIVE_DAYS) { const fg = gs.find(y => y.id === 'forgive:' + arr.id.slice(8) && y.ok !== false); if (fg) go(fg); }
   // The feast bundle's buy-out when the pantry keeps 8 days after paying.
   const bo = g('buyout');
