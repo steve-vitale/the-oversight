@@ -2,6 +2,11 @@
 // reasons in test-reasons-to-join.js (w10 2026-12-25, the lead's joining
 // a-f). On the real engine (membership.js applicantMotives,
 // applicantResolveTick, villageShort, genApplicant):
+// a. Deeds the village saw or was told of move each adult's resolve once,
+//    through one path (applicantDeed): Haven's food reaching their pot
+//    (ledger fedVillage) toward Haven, a begging speaker turned away (the
+//    real answerBeg) away from it; the same deed the same day never twice;
+//    a bad deed leaves resolve below nothing and the daily tick keeps it.
 // b. A real shortage at home, short of famine: the village's own stores
 //    under one day's food a head push at the shortage rate (half famine);
 //    a day's food a head or more does not, and famine pushes as famine,
@@ -14,7 +19,9 @@
 // with a day's food a head gives no shortage push; in famine, no shortage;
 // the same applicant off the gate is picked; a save with no scholar does
 // not load (the load check is real).
-// Mutants: join-shortage-silent, join-visitor-asks, join-ties-per-head (scripts/mutants.json).
+// Failing controls for a: the same food the next day pushes again (a new
+// deed); a village Haven never touched does not move.
+// Mutants: join-deed-twice, join-deed-bad-clamped, join-deed-fed-silent, join-shortage-silent, join-visitor-asks, join-ties-per-head (scripts/mutants.json).
 // Usage: node scripts/godpath/test-join-pushes.js [seed]
 'use strict';
 const K = require('./lib');
@@ -39,6 +46,36 @@ const K = require('./lib');
   const [a] = adultsOf(ov);
   a.temperament = 'reckless';
   const ctxOf = o => ({ known: false, regard: 0, famine: !!o.famine, short: G.villageShort(o), ties: 0, trouble: () => null });
+
+  // a. deeds
+  const D = A.deeds || {};
+  const b = adultsOf(ov).find(p => p !== a);
+  b.temperament = 'stoic';
+  const other = ovs.find(o => o !== ov && adultsOf(o).length);
+  const oP = other && adultsOf(other)[0];
+  for (const o of ovs) for (const q of (o.roster || [])) if (q) q.leaveResolve = 0;
+  T.ok('deed sizes are read from migration.json apply.deeds (fed ' + D.fed + ', begRefused ' + D.begRefused + ')', D.fed > 0 && D.begRefused < 0 && D.raid < 0 && D.plunder < 0 && D.turnedAway < 0);
+  G.fedVillage(ov.id, 1500);
+  T.ok('Haven\'s food in their pot moves each adult once, by fed x restless (reckless ' + a.leaveResolve + ', stoic ' + b.leaveResolve + ')',
+    Math.abs(a.leaveResolve - D.fed * A.restless.reckless) < 1e-4 && Math.abs(b.leaveResolve - D.fed * A.restless.stoic) < 1e-4);
+  T.ok('control: a village Haven never touched does not move', !oP || (oP.leaveResolve || 0) === 0, oP && String(oP.leaveResolve));
+  G.fedVillage(ov.id, 500);
+  T.ok('a second basket the same day is the same deed: no second push', Math.abs(a.leaveResolve - D.fed * A.restless.reckless) < 1e-4, String(a.leaveResolve));
+  G.state.scholar.day++;
+  G.fedVillage(ov.id, 500);
+  T.ok('control: food the next day is a new deed and pushes again', Math.abs(a.leaveResolve - 2 * D.fed * A.restless.reckless) < 1e-4, String(a.leaveResolve));
+  for (const q of ov.roster) if (q) q.leaveResolve = 0;
+  G.state.scholar.day++;
+  G._vaStageBeg(ov);
+  G.answerBeg('refuse');
+  T.ok('their speaker turned away hungry at Haven\'s fire: everyone is pushed the other way (' + a.leaveResolve + ')', Math.abs(a.leaveResolve - D.begRefused * A.restless.reckless) < 1e-4 && b.leaveResolve < 0, JSON.stringify([a.leaveResolve, b.leaveResolve]));
+  const neg = a.leaveResolve;
+  G.applicantResolveTick();
+  T.ok('the daily tick keeps a resolve below nothing and lets it leak back', a.leaveResolve < 0 && a.leaveResolve > neg, String(a.leaveResolve));
+  T.ok('a raid and a plunder push the same path the other way', (() => { const r0 = a.leaveResolve; G.state.scholar.day++; G.applicantDeed(ov.id, 'raid'); return a.leaveResolve < r0 - 0.5 * A.restless.reckless; })(), String(a.leaveResolve));
+  T.ok('fixture: the raid, plunder, refused-beg and turned-away hooks are in the game code', /applicantDeed\(pr\.target, 'raid'\)/.test(K.readSrc('src/js/hierarchy.js')) && /applicantDeed\(pr\.target, 'plunder'\)/.test(K.readSrc('src/js/roads.js')) && /applicantDeed\(beg\.villageId, 'begRefused'\)/.test(K.readSrc('src/js/safetynets.js')) && /applicantDeed\(pet\.originVillage, 'turnedAway'\)/.test(K.readSrc('src/js/villageAgency.js')));
+  for (const o of ovs) for (const q of (o.roster || [])) if (q) q.leaveResolve = 0;
+  delete ov.deedsSeen;
 
   // b. a real shortage at home
   T.ok('the shortage rate is half the famine rate (migration.json apply.shortage = ' + A.shortage + ')', A.shortage > 0 && Math.abs(A.shortage - A.famine / 2) < 1e-9);

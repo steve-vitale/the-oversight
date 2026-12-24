@@ -17,6 +17,7 @@
 //   - leaverLands(vid) -> village id | 'road' | null: someone whose own goal was escape, a day past Haven's watch, is gone for good through the leave rule (sense review 2026-12-17 #6)
 //   - newcomerExpectedDaily(p) -> what a newcomer would bring home a day on arriving, by the residents' reader (villagerExpectedDaily at 0 days settled); foodSupports(n, who) counts it (w10 2026-12-25)
 //   - havenDrawWithMore(extra) -> the evening header's draw with the newcomers' need added; the card's nights held and the reserve it keeps are both over it
+//   - applicantDeed(villageId, kind, opts) -> people moved: a deed Haven did to that village (fed, raid, plunder, begRefused, turnedAway) moves each adult's resolve once by migration.json apply.deeds x restless, good toward Haven and bad away (w10 2026-12-25)
 //   - villageShort(ov) -> true when a neighbour not in famine holds under one day's food a head in its own stores (the shortage push, w10 2026-12-25)
 //   - migrantSources(), villageGrowthTick(), migrantFrom(prefId), takeMigrant(villageId, name, opts), migrantDrawn(), migrantLands(person, how, destId), takeCaptives(villageId), carryOff(villageId, n), migrationDaily(), villageWarlike(ov), familyArrivalTick(), collapseMergeTick(), havenFailing(), foldOfferTick(), answerFoldOffer(how) — people are finite and moving is not cooperative (Steve 2026-11-17)
 //   - villageTroubleFor(ov, p) -> {kind, ...facts} | null: the trouble at home this person feels today: Haven-made disorder and a monster or raid crisis touch everyone; a succession's losers, the bereaved and those who walked out in a split feel their village's own crisis, the winners and bystanders do not; for roads.json plunder.disarrayDays from its start (w10 2026-12-24)
@@ -550,7 +551,9 @@
           // A leaky stock: resolve settles at push/fade, so a mild, steady
           // pull alone never sends anyone; hunger, love or several causes do.
           res = res * (1 - (A.fade || 0)) + push;
-          if (!peek) p.leaveResolve = res < 0.001 ? 0 : +res.toFixed(4);
+          // A bad deed can leave resolve below nothing (applicantDeed); it
+          // leaks back toward nothing the same way.
+          if (!peek) p.leaveResolve = Math.abs(res) < 0.001 ? 0 : +res.toFixed(4);
           if (pending[p.id] || !drawn[ov.id] || (peek ? !(push > 0) : res < (A.threshold || 1))) continue;
           if (this.applicationHeld(this.genApplicant({ ov: ov, face: p, cause: this._topMotive(mo) }))) continue;
           if (!best || res > best.res) {
@@ -559,6 +562,43 @@
         }
       }
       return best;
+    },
+
+    // applicantDeed(villageId, kind, opts): something Haven did to that
+    // village that its people saw or were told of, as a village: food of
+    // Haven's reaching their pot (fed), Haven's war party at their fire
+    // (raid, plunder), one of theirs turned away hungry at Haven's door
+    // (begRefused, turnedAway). Each adult's resolve to leave for Haven
+    // moves once by migration.json apply.deeds[kind] x how restless they are:
+    // a good deed toward Haven, a bad one away, through this one path. The
+    // same deed (kind, day, opts.key) never pushes twice. Returns the people
+    // moved. No roll. (w10 2026-12-25, the lead's joining a.)
+    applicantDeed(villageId, kind, opts) {
+      try {
+        var A = this._applyRules(), D = A.deeds || {};
+        var size = +D[kind] || 0;
+        if (!size || !villageId || villageId === 'haven') return 0;
+        var ov = ((this.state && this.state.otherVillages) || []).find(function (o) { return o && o.id === villageId; });
+        if (!ov || ov.extinct) return 0;
+        var day = (this.state.scholar || {}).day || 0;
+        var key = kind + '@' + day + (opts && opts.key != null ? ':' + opts.key : '');
+        var seen = ov.deedsSeen || (ov.deedsSeen = {});
+        if (seen[key] != null) return 0;
+        seen[key] = day;
+        var ks = Object.keys(seen);
+        if (ks.length > 40) ks.forEach(function (k) { if (day - seen[k] > 60) delete seen[k]; });
+        if (!Array.isArray(ov.roster) && this.genVillageRoster) this.genVillageRoster(ov);
+        var n = 0;
+        for (var i = 0; i < (ov.roster || []).length; i++) {
+          var p = ov.roster[i];
+          if (!p || p.alive === false || p.left || (p.age | 0) < 18) continue;
+          var rest = (A.restless || {})[p.temperament];
+          if (rest == null) rest = A.restlessDefault != null ? A.restlessDefault : 0.4;
+          p.leaveResolve = +((+(p.leaveResolve || 0)) + size * rest).toFixed(4);
+          n++;
+        }
+        return n;
+      } catch (e) { console.warn('[membership] deed', e && e.message); return 0; }
     },
 
     // villageShort(ov): the village's own stores, as they stand today, hold

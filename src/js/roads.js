@@ -180,6 +180,7 @@
         if ((ov.population | 0) <= 0) { ov.extinct = true; ov.emptiedDay = day; }
       }
       try { this._nudgeOpinion(pr.target, P.opinion | 0, 'plunder'); } catch (e) { console.warn('[roads] plunder opinion', e && e.message); }
+      try { if (this.applicantDeed) this.applicantDeed(pr.target, 'plunder'); } catch (e) { console.warn('[roads] plunder deed', e && e.message); }
       var caps = [];
       try { if (this.takeCaptives && ov && !ov.extinct) caps = this.takeCaptives(pr.target) || []; } catch (e) { console.warn('[roads] plunder captives', e && e.message); }
       var loot = ov ? Math.max(0, meet.loot | 0) : 0;

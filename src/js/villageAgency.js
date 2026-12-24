@@ -1149,6 +1149,8 @@
         }
       } catch (e) {}
       this._vaPetitionConsequences(pet, false);
+      // Hungry people of theirs turned away at Haven's door: their home is told.
+      if (pet.cause === 'famine-flight' && pet.originVillage) { try { if (this.applicantDeed) this.applicantDeed(pet.originVillage, 'turnedAway'); } catch (e) { console.warn('[villageAgency] petition deed', e); } }
       this.state.pendingPetition = null;
       try {
         var q = this.state.petitionQueue || [];
@@ -1394,6 +1396,7 @@
       }
       this.say(`You refuse. ${pb.speaker} nods — once — and walks back into the dark with nothing. The fire feels colder after.`);
       try { if (this._nudgeOpinion) this._nudgeOpinion(pb.villageId, -8); } catch (e) {}
+      try { if (this.applicantDeed) this.applicantDeed(pb.villageId, 'begRefused'); } catch (e) { console.warn('[villageAgency] beg deed', e); }
       // hunger doesn't take no for an answer: 30% they come back with spears.
       // raiddensity r16 2026-10-15: the comeback rides the guarded gate too —
       // inside the doubled-watch window the spears don't come (the beg's own

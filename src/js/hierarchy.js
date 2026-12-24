@@ -4318,6 +4318,7 @@
       var slink = this._formLink(pr.target, { asSubordinate: false, tributeKcalPerWeek: 7000 }, null);
       slink.conquered = true; slink.trust = 15;
       try { this._nudgeOpinion(pr.target, -40, 'raid'); } catch (e) {}
+      try { if (this.applicantDeed) this.applicantDeed(pr.target, 'raid'); } catch (e) { console.warn('[hierarchy] raid deed', e && e.message); }
       this._linkNote(slink, 'conquered', 'Taken by force. Tribute 7,000 kcal/week under duress.');
       // TAKEN BY FORCE (Steve 2026-11-17: moving is "not necessarily
       // cooperative"): the strike carries some of their people home.

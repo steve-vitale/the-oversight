@@ -23948,6 +23948,45 @@
      "cmd": "scripts/godpath/test-join-food-words.js"
     }
    ]
+  },
+  {
+   "id": "join-deed-twice",
+   "area": "conversation",
+   "why": "Each deed pushes a village's resolve once (the lead's joining a). test-join-pushes must see a second basket the same day push again.",
+   "file": "src/js/membership.js",
+   "find": "        if (seen[key] != null) return 0;",
+   "replace": "        if (false) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "join-deed-bad-clamped",
+   "area": "conversation",
+   "why": "A bad deed pushes resolve the other way, below nothing, and the daily tick keeps it (the lead's joining a). test-join-pushes must see the tick zero it.",
+   "file": "src/js/membership.js",
+   "find": "          if (!peek) p.leaveResolve = Math.abs(res) < 0.001 ? 0 : +res.toFixed(4);",
+   "replace": "          if (!peek) p.leaveResolve = res < 0.001 ? 0 : +res.toFixed(4);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
+  },
+  {
+   "id": "join-deed-fed-silent",
+   "area": "conversation",
+   "why": "Haven's food reaching a village's pot is a deed its people saw (ledger fedVillage calls applicantDeed). test-join-pushes must see the food move nobody.",
+   "file": "src/js/ledger.js",
+   "find": "      try { if (this.applicantDeed) this.applicantDeed(villageId, 'fed'); }",
+   "replace": "      try { if (false) this.applicantDeed(villageId, 'fed'); }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-join-pushes.js"
+    }
+   ]
   }
  ]
 }
