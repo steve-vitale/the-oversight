@@ -28551,6 +28551,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // wound-aware cap is preserved via `actual` (maxHealth is wound-aware);
         // addHealth lands it on the fighter mid-fight.
         this.addHealth(actual);
+        // Binding their own wound is the healing deed a villager earns for it
+        // (tbVillagerTurn): the same credit, only when a wound was closed.
+        if (actual > 0) this.creditDeed(this.villagerId, 'healing');
         this.say(`Field Medicine: restored ${actual} HP. (−${healCost} kcal.)${(s.bloodPriceWound || 0) > 0 ? ' Maximum HP lost to Blood Price recovers 10 per night.' : ''}`);
       } else if (id === 'herbal_remedy') {
         if (s.herbalDay === s.day) { this.say('Already used herbal remedy today.'); return false; }
@@ -43155,6 +43158,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             final = Math.round(final * 0.4);
             this.say(`${t.name} braces — takes it on the shoulder, rolling with it. ${pre} → ${final}. (Unbreakable)`);
             this.villagerAbilityEffect(t.villagerId, 'unbreakable', { saved: pre - final });
+            this.practiceGift(t.villagerId, 'unbreakable', 2);
           }
         } catch (e) {}
       }
@@ -44487,6 +44491,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const _pick = this.combatAbilityPick(v, _opts);
       if (!_pick) return false;
       const _done = _pick.cast() === true;
+      if (_done && this.practiceGift) this.practiceGift(vid, _pick.id === 'settle_debt' ? 'trade_of_blows' : _pick.id, 2);
       if (_done) { try { this.tele && this.tele('combat_brain_cast', { who: vid, ability: _pick.id, score: _pick.sc, offered: _opts.length }); } catch (e) { console.warn('[tele] combat_brain_cast', e); } }
       return _done;
     },
@@ -51713,6 +51718,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { if (this.buildGodKit && this.buildGodKit(vid).has(id)) this.tele('god_kit_shed', { who: vid, id, gods: ((((this.state.village || {}).npcGodhood || {})[vid] || {}).active || []).slice() }); } catch (eK) { console.warn('[godhood] god kit log', eK); }
         const m = (this.state.village || {}).npcAbilities || {};
         m[vid] = (m[vid] || []).filter(x => x !== id);
+        const g = ((this.state.village || {}).npcGifts || {})[vid];
+        if (g) delete g[id]; // what they had made of it goes with it, as the bearer's does
       } catch (e) {}
     },
     // checkVillagerGodhoodAscension(vid): GODHOOD REWORK (Steve 2026-10-13).

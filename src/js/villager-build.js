@@ -802,10 +802,15 @@
         const knack = ((v.npcKnacks || {})[newId]) || null;
         s.abilities = mine.map(id => {
           const d = (this.abilityDef && this.abilityDef(id)) || {};
-          const e = { id, name: d.name || id, desc: d.description || '', level: 1, xp: 0 };
+          const g = ((v.npcGifts || {})[newId] || {})[id] || {}; // as deep as they had taken it
+          const e = { id, name: d.name || id, desc: d.description || '', level: g.level || 1, xp: g.xp || 0 };
           if (id === knack) e.latent = true;
           return e;
         });
+        // a gift they took to its bottom waits on their choice now, not the dead bearer's
+        s.pendingEvolution = null; s.evolutionChoices = null;
+        const ripe = s.abilities.find(a => a.level >= 3);
+        if (ripe && this.stageEvolution) this.stageEvolution(ripe);
         s.knackChoices = null; s.knackChosen = true; // their first ability is already theirs
         // tracks: theirs
         const x = (v.npcXp || {})[newId] || (this.npcXp ? this.npcXp(newId) : null) || {};
@@ -947,7 +952,7 @@
         } catch (e) { warn('mantle languages', e); }
         if (person) { person.items = []; person.equipped = {}; person.stashed = []; } // the bearer's kit lives on scholar.* now — never counted twice
         // they are the bearer now: no villager records
-        for (const k of ['npcAbilities', 'npcXp', 'npcSkills', 'npcKnow', 'npcBuild', 'npcDeedDay', 'npcGodpath']) { if (v[k]) delete v[k][newId]; }
+        for (const k of ['npcAbilities', 'npcGifts', 'npcXp', 'npcSkills', 'npcKnow', 'npcBuild', 'npcDeedDay', 'npcGodpath']) { if (v[k]) delete v[k][newId]; }
         try { if (this.recomputeActiveSynergies) this.recomputeActiveSynergies(); } catch (e) { warn('mantle synergies', e); }
         try { this.tele('mantle_become', { from: oldId, to: newId, abilities: s.abilities.length, gear: Object.keys(s.equipped).length }); } catch (e) { warn('tele', e); }
         return true;
