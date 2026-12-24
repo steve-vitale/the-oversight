@@ -9,7 +9,7 @@
 // process; this test drives the timers.
 // The dice are dealt afresh for each turn, round and choice, so a remark that draws one early or
 // late in one loop cannot change a blow: what differs is who acts, on what.
-// Usage: node scripts/godpath/test-fight-loops-agree.js [seed] [--scene name]
+// Usage: node scripts/godpath/test-fight-loops-agree.js [seed] [--scene name,name]
 const K = require('./lib'), { spawn } = require('child_process');
 const arg = (n) => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1]; };
 const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 7, only = arg('scene');
@@ -93,7 +93,7 @@ async function side(mode) {
     }
   };
   for (const name of Object.keys(SCENES)) {
-    if (only && only !== name) continue;
+    if (only && !only.split(',').includes(name)) continue;
     queue.length = 0; G._waitLineCount = 0; G.turnErrors = []; G.over = false; G.tbfight = null; o = {}; rec = null;
     deal(name);
     K.newRun(G); const s = G.state.scholar; s.day = 12; s.knackChosen = true; s.mx = 4; s.my = 4; G.state.systemArrived = true; G.state.village.party = [];
@@ -131,7 +131,7 @@ function first(a, b) { const n = Math.max(a.length, b.length); for (let i = 0; i
 
 if (arg('side')) side(arg('side')).catch(e => { console.error(e); process.exit(1); });
 else (async () => {
-  const T = K.reporter('fight-loops-agree'), names = Object.keys(SCENES).filter(n => !only || n === only), got = {}, join = 'your party joins', todo = names.flatMap(n => [['plain', n], ['paced', n]]).concat(names.includes(join) ? [['sims', join]] : []);
+  const T = K.reporter('fight-loops-agree'), names = Object.keys(SCENES).filter(n => !only || only.split(',').includes(n)), got = {}, join = 'your party joins', todo = names.flatMap(n => [['plain', n], ['paced', n]]).concat(names.includes(join) ? [['sims', join]] : []);
   await Promise.all([0, 1, 2].map(async () => { while (todo.length) { const [m, n] = todo.shift(); got[m + n] = await run(m, n); } }));
   for (const n of names) {
     const a = got['plain' + n], b = got['paced' + n]; T.section(`${n} (${a.end ? a.end.result + ', round ' + a.end.round : '-'}; ${a.turns.length} turns, ${a.damage.length} blows)`);
