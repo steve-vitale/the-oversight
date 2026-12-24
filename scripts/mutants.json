@@ -19871,6 +19871,84 @@
      "cmd": "scripts/godpath/test-manioc-detox.js"
     }
    ]
+  },
+  {
+   "id": "activity-line-their-hardcoded",
+   "area": "conversation",
+   "why": "The hunger line takes the person's own possessive (blind study 1, M3: 'He keeps rubbing their stomach'). test-screen-words.js must see a hard-coded 'their'.",
+   "file": "src/js/game.js",
+   "find": "rubbing ${pb.poss} stomach",
+   "replace": "rubbing their stomach",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-screen-words.js"
+    }
+   ]
+  },
+  {
+   "id": "learned-want-unconjugated",
+   "area": "conversation",
+   "why": "'You learned what Raj wants' agrees with one person (blind study 1, M4: 'what Raj want'). test-screen-words.js must see it.",
+   "file": "src/js/game.js",
+   "find": "${known ? first + ' wants' : 'they want'}",
+   "replace": "${known ? first : 'they'} want",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-screen-words.js"
+    }
+   ]
+  },
+  {
+   "id": "held-warning-plural-verb",
+   "area": "conversation",
+   "why": "A village's warning agrees with its one name (blind study 1, X: 'Amaltas warn you off'). test-screen-words.js must see it.",
+   "file": "src/js/heldPlaces.js",
+   "find": "${v.name ? v.name + ' warns' : 'They warn'} you off",
+   "replace": "${v.name || 'They'} warn you off",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-screen-words.js"
+    }
+   ]
+  },
+  {
+   "id": "toucan-joined-emoji",
+   "area": "prey",
+   "why": "Creature glyphs are single emoji (blind study 1, M6: the toucan's joined sequence drew a bird and an orange square). test-screen-words.js's data check must see a joined one.",
+   "file": "src/data/animals.json",
+   "find": "\"emoji\": \"🦜\",\n    \"fleeDifficulty\": \"hard\",\n    \"huntText\": \"It tilts its head",
+   "replace": "\"emoji\": \"🐦‍🟧\",\n    \"fleeDifficulty\": \"hard\",\n    \"huntText\": \"It tilts its head",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-screen-words.js"
+    }
+   ]
+  },
+  {
+   "id": "told-list-no-comma",
+   "area": "conversation",
+   "why": "The told list has its comma ('You told A, B and 1 more, it gave ...'). test-screen-words.js must see it go.",
+   "file": "src/js/playloop.js",
+   "find": "    return `You told ${to}, ${what}${left}`;",
+   "replace": "    return `You told ${to} ${what}${left}`;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-screen-words.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-ring-key-gone",
+   "area": "conversation",
+   "why": "The dawn map's rings have a one-line key (blind study 1, X: explained only by an SVG title). screen-truth-check x-ring-key must see it gone.",
+   "file": "src/js/playloop.js",
+   "find": "        ${ringKey ? `<p class=\"pl-ringkey\">${esc(ringKey)}</p>` : ''}",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only x-ring-key"
+    }
+   ]
   }
  ]
 }

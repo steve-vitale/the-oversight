@@ -115,3 +115,33 @@ any state past that is PREPARED and labelled in the scene).
   detox-presses-early.
 - Note: scripts/validate-data.js already crashes on base ("spec.endsWith
   is not a function"), before and after this change.
+
+## M3, M4, M6, X and the told comma: small words (one player each)
+
+- M3: "He keeps rubbing their stomach": the hunger line now takes the
+  person's own possessive (his / her / their).
+- M4: "You learned what Raj want": now "what Raj wants" (and "what they
+  want" while the name is unknown).
+- X: "Amaltas warn you off": a village's warning now agrees with its one
+  name ("warns", "tells"). The dawn map's rings now have a one-line key
+  under the map when any show (`x-ring-key.png`: "Red dashed ring: a
+  beast holds that ground."), with the places named only when their
+  names are known and still fit one line (the dawn screen must fit).
+- M6: the toucan's glyph was a joined sequence (bird + orange square) that
+  older fonts draw as two. Every creature glyph that was joined is now a
+  single emoji: toucan 🦜 (parrot, the nearest single glyph), sika deer,
+  mandarin duck, dhole, crucian carp, Japanese eel, American crow, and
+  the Nevermore monster (and its "PERCHED" label) keep their base animal.
+  The node test checks every animal and monster glyph for a joined
+  sequence. (monsters.json still has three status labels written as
+  "\u0001F4A8" / "\u0001F32B", a broken escape that shows a control
+  character and "F4A8"; not changed here, noted for whoever owns the
+  monster data.)
+- The told list: "You told Mei, Raj and 1 more it gave nothing" now has
+  its comma.
+- Proof: `scripts/godpath/test-screen-words.js` (8) and
+  `screen-truth-check.js --only x-ring-key` (5). Control on base:
+  `words-control-on-base.txt` (7 of 8 node checks and the key fail).
+  Mutants killed: activity-line-their-hardcoded, learned-want-unconjugated,
+  held-warning-plural-verb, toucan-joined-emoji, told-list-no-comma,
+  dawn-ring-key-gone.

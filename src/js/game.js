@@ -4887,7 +4887,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         };
         const line = goalLines[goal] || `"I don't know. Getting through today, I guess."`;
         this.say(`${first}: ${line}`);
-        if (!already && want) this.say(`(You learned what ${known ? first : 'they'} want: ${want}.)`);
+        if (!already && want) this.say(`(You learned what ${known ? first + ' wants' : 'they want'}: ${want}.)`);
         this.remember(vid, 'shared_goal', goal || 'unknown');
         return { ok: true, goal };
       }
@@ -20137,7 +20137,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const pb = Text.proBundle(pro);
       const map = {
         fear: `${pb.Sub} ${Text.conj('keep', pro)} glancing at the treeline.`,
-        hunger: `${pb.Sub} ${Text.conj('keep', pro)} rubbing their stomach, trying not to show it.`,
+        hunger: `${pb.Sub} ${Text.conj('keep', pro)} rubbing ${pb.poss} stomach, trying not to show it.`,
         loneliness: `${pb.Sub} ${Text.conj('be', pro)} sitting a little apart from the others.`,
         exhaustion: `${pb.Sub} ${Text.conj('move', pro)} slowly, like everything costs.`,
         grief: `${pb.Sub} ${Text.conj('stare', pro)} at nothing for a long time.`,

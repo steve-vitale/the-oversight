@@ -13,6 +13,7 @@
 //   - Scattering.PlayLoopHeld.rows(g) -> {first:[html], later:[html], fight:bool}: the held place's choices (first) and scouting the next stop (later)
 //   - Scattering.PlayLoopHeld.title(g, x, y) -> html: "Held" / "Open again" beside the place name, only as far as you know
 //   - Scattering.PlayLoopHeld.mapMarks(g) -> [svg]: rings on the dawn map for held ground you know of
+//   - Scattering.PlayLoopHeld.legend(g) -> text: the rings' key under the dawn map, one line, naming known places when they fit ('' when no ring shows; blind study 1, X)
 //   - Scattering.PlayLoopHeld.routeNote(g, plan) -> text: a known holder on the route
 //   - Scattering.PlayLoopHeld.wire(root, act): presses run Game.heldAct through the screen's act()
 // rules:
@@ -56,6 +57,23 @@
         : `<circle cx="${X}" cy="${Y}" r="11" fill="none" stroke="#8FB573" stroke-width="2"><title>Open again</title></circle>`;
     });
   }
+  // The rings' key, one line under the map when any show (blind study 1,
+  // X: two red dashed circles, explained only by an SVG title, which never
+  // shows on touch). Names the places, so the warning that set the ring
+  // ("Amaltas warns you off ...") meets it.
+  function legend(g) {
+    let marks = [];
+    try { marks = g.heldMapMarks ? g.heldMapMarks() : []; } catch (e) { console.warn('[playloop-held] legend', e); }
+    // Places named only where the name is known, and only while the key
+    // stays one line on the phone (the dawn screen must fit).
+    const named = m => { const n = g.journeyPlaceName ? g.journeyPlaceName(m.x, m.y) : ''; return n && !/^unknown/i.test(n) ? n : ''; };
+    const say = (head, xs) => { const ns = [...new Set(xs.map(named).filter(Boolean))]; const withNames = ns.length ? `${head} (${ns.join(', ')})` : head; return withNames.length <= 46 ? withNames : head; };
+    const held = marks.filter(m => m.state === 'held'), open = marks.filter(m => m.state !== 'held');
+    if (held.length && open.length) return 'Red dashed ring: a beast holds it. Green: open again.';
+    if (held.length) return say('Red dashed ring: a beast holds that ground', held) + '.';
+    if (open.length) return say('Green ring: open again', open) + '.';
+    return '';
+  }
   function routeNote(g, plan) {
     try { return g.heldRouteNote ? g.heldRouteNote(plan) : ''; } catch (e) { console.warn('[playloop-held] route', e); return ''; }
   }
@@ -69,5 +87,5 @@
       };
     });
   }
-  S.PlayLoopHeld = { rows, title, mapMarks, routeNote, wire };
+  S.PlayLoopHeld = { rows, title, mapMarks, legend, routeNote, wire };
 })();

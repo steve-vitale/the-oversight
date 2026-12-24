@@ -460,6 +460,7 @@
     } catch (e) { console.warn('[playloop] route risk', e); }
     let riskTxt = worst === 'high' ? ' · <em class="danger">Risk high</em>' : worst === 'some' ? ' · Risk some' : '';
     const heldNote = S.PlayLoopHeld ? S.PlayLoopHeld.routeNote(g, plan) : '';
+    const ringKey = S.PlayLoopHeld && S.PlayLoopHeld.legend ? S.PlayLoopHeld.legend(g) : '';
     if (heldNote) riskTxt += ` · <em class="danger">${esc(heldNote)}</em>`;
     // What the far end is known to give (placeLore), for a day of getting.
     let gives = '';
@@ -507,6 +508,7 @@
       ${pending ? '' : strip}
       ${pending ? `<div class="pl-pad">${pending}</div>` : `${castOpen ? castList : `
       <section class="pl-mapcard"><div class="pl-map">${mapSVG(plan)}</div>
+        ${ringKey ? `<p class="pl-ringkey">${esc(ringKey)}</p>` : ''}
         <div class="pl-route"><b>${routeTxt}</b><span>${meta}</span>${dark ? `<p class="pl-dark">${nightNew ? 'You have never walked this way after dark. ' : ''}After dark the night cast is out, and every step is riskier.</p>` : ''}</div>${other}</section>
       <div class="pl-kinds">${btns}</div>`}
       <div class="pl-foot"><button type="button" class="pl-primary" data-pl="setout" ${plan ? '' : 'disabled'}>Set out</button>
@@ -1111,7 +1113,7 @@
     // book); "nothing" only when nothing came from the place today.
     const what = t.gave > 0 ? `it gave about ${Math.round(t.gave / 10) * 10} kcal` : t.gotText ? `it gave ${t.gotText}` : 'it gave nothing';
     const left = LEFT_WORD[t.ground] ? `, and you left it ${LEFT_WORD[t.ground]}` : '';
-    return `You told ${to} ${what}${left}`;
+    return `You told ${to}, ${what}${left}`;
   }
   function nightScreen(st) {
     const g = G();
