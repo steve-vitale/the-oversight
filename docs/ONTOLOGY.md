@@ -792,10 +792,11 @@ Dawn attempts for promised joint outings. A forage_help or
 ### favor-water (`favor-water.js`)
 Joint dawn creek favors: temporary companion, real bottled cargo and home cistern settlement.
 
-**Provides:** waterFavorCompanions() -> living temporary creek companions for this bearer, waterFavorWaiting(vid) -> requester waiting at home for the agreed dawn, waterFavorOpening(vid) -> structural, current-phase joint-work opening, waterFavorAction(vid, favor) -> pure readiness and progress, performWaterFavor(vid, favor) -> checked departure, canonical fills or physical handoff, migrateWaterFavors() -> give previously unplayable saved promises a fair window once, callName(vid) -> what you call them mid-sentence: a first name, or "the one with a limp" before you know it, favorHomePoint() -> where joint outings start and settle: the village square, else the haven tile, else 4,4 (shared by favor-forage and favor-outing)
+**Provides:** waterFavorCompanions() -> living temporary creek companions for this bearer, waterFavorWaiting(vid) -> requester waiting at home for the agreed dawn, waterFavorOpening(vid) -> structural, current-phase joint-work opening, waterFavorAction(vid, favor) -> pure readiness and progress, performWaterFavor(vid, favor) -> checked departure, canonical fills or physical handoff, migrateWaterFavors() -> give previously unplayable saved promises a fair window once, waterToPour() -> {clean, dirty, bottles}: what of your own carried water the cistern has room for, at Haven, pourWater() -> {ok, line}: it goes in by the joint trip's unload rule, waterAsk() -> null, {vid, name} the one to ask when Haven has under three nights of water and nobody fetches it, or {vid: null, why}, askForWater() -> {ok, vid}: the ordinary ask (assignTask); a no is remembered for the day, callName(vid) -> what you call them mid-sentence: a first name, or "the one with a limp" before you know it, favorHomePoint() -> where joint outings start and settle: the village square, else the haven tile, else 4,4 (shared by favor-forage and favor-outing)
 
 **Rules:**
 - actual_joint_deed: only collected cargo delivered at home keeps the favor (code: performWaterFavor, game.js checkPromises)
+- one_unload: carried water and a joint trip's water enter the cistern by one rule, by quality (code: unload)
 - physical_water: filling pays its costs; cargo keeps quality, mass and save identity (code: performWaterFavor, game.js fillWater)
 - temporary_companion: no permanent party membership or successor escort (code: waterFavorCompanions, travelingWith wrapper)
 

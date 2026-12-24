@@ -19715,6 +19715,48 @@
      "cmd": "scripts/godpath/test-clean-escape.js"
     }
    ]
+  },
+  {
+   "id": "pour-spills-over-the-brim",
+   "area": "food",
+   "why": "carried water goes in past what the cistern holds",
+   "file": "src/js/favor-water.js",
+   "find": "for(const b of own)if(b.liters<=room)",
+   "replace": "for(const b of own)if(b)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-water.js"
+    }
+   ]
+  },
+  {
+   "id": "risky-water-pours-clean",
+   "area": "food",
+   "why": "creek water skips the hearth on its way into the cistern",
+   "file": "src/js/favor-water.js",
+   "find": "vw.clean=(vw.clean||0)+clean;vw.dirty=(vw.dirty||0)+dirty;",
+   "replace": "vw.clean=(vw.clean||0)+clean+dirty;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-water.js"
+    },
+    {
+     "cmd": "scripts/godpath/test-water-favor.js"
+    }
+   ]
+  },
+  {
+   "id": "water-ask-asks-again",
+   "area": "brain",
+   "why": "the person who said no is asked again the same day",
+   "file": "src/js/favor-water.js",
+   "find": "&&!no.includes(id)",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cistern-water.js"
+    }
+   ]
   }
  ]
 }

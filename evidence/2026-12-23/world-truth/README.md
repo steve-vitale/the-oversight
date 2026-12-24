@@ -20,3 +20,8 @@ that old script is on no list and stops earlier with an unrelated crash.
 `standoff.js` standoffApart, called from `tbEnd` and `havenLeftBehind`.
 `scripts/godpath/test-clean-escape.js` (8 checks, with the reported bug as the
 control), one mutant. Screen: `escape-the-place-after`.
+
+## K: water for the cistern
+`favor-water.js` waterToPour, pourWater, waterAsk, askForWater; rows in
+`havenLife.js`. `scripts/godpath/test-cistern-water.js` (16 checks), three
+mutants. Screens: `water-*`.
