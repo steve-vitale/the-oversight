@@ -14425,7 +14425,7 @@
       const ugo = () => {
         const r = Game.bestowUseName(view.useNaming.vid, uinput.value);
         view.useNaming = null;
-        view.result = r && r.ok ? `You named them "${r.name}."` : 'No name given.';
+        view.result = r && r.ok ? `You named them "${r.name}."` : r && r.taken ? 'That name is somebody else\'s here.' : 'No name given.';
         refresh();
       };
       uz.querySelector('[data-usego]').onclick = ugo;

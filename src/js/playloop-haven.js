@@ -124,7 +124,7 @@
   function nameCard() {
     const g = G();
     return `<div class="pl-card pl-decision pl-name"><div class="pl-eyebrow">A name from you · ${esc(g.displayName(ui.vid))}</div>
-      <div class="pl-body"><p>They'll carry it. Their true name stays theirs.</p></div>
+      <div class="pl-body"><p>${esc(ui.nameNote || "They'll carry it. Their true name stays theirs.")}</p></div>
       <input class="pl-input" id="plh-usename" type="text" maxlength="24" placeholder="What do you call them?" autocomplete="off" autocapitalize="words">
       <div class="pl-choices">${btn('data-plh="name-go"', 'Bestow it', '')}</div>
       ${foot('', '<button type="button" class="pl-text" data-plh="back">Back</button>')}</div>`;
@@ -353,7 +353,7 @@
       const id = el.dataset.plhDo, arg = el.dataset.arg;
       const act = (g.havenPersonActs(ui.vid) || []).find(a => a.id === id);
       if (act && act.opts && arg == null) { ui.open = 'sub'; ui.sub = id; rr(); return; }
-      if (id === 'usename') { mark(); const r = g.havenPersonDo(ui.vid, 'usename'); ui.open = r && r.naming ? 'name' : 'person'; rr(); return; }
+      if (id === 'usename') { mark(); ui.nameNote = null; const r = g.havenPersonDo(ui.vid, 'usename'); ui.open = r && r.naming ? 'name' : 'person'; rr(); return; }
       run(() => {
         const r = g.havenPersonDo(ui.vid, id, arg);
         if (id === 'talk' && r && r.ok) { ui.open = 'talk'; ui.page = 0; }
@@ -362,7 +362,7 @@
     });
     on('[data-plh="name-go"]', () => {
       const inp = root.querySelector('#plh-usename');
-      run(() => { const r = g.havenPersonDo(ui.vid, 'usename', inp ? inp.value : ''); ui.result = r && r.ok ? `You named them "${r.result.name}."` : 'No name given.'; ui.open = 'person'; });
+      run(() => { const r = g.havenPersonDo(ui.vid, 'usename', inp ? inp.value : ''); const taken = r && r.result && r.result.taken; ui.nameNote = taken ? 'Somebody here has that name already. Another, or none.' : null; ui.result = r && r.ok ? `You named them "${r.result.name}."` : 'No name given.'; ui.open = taken ? 'name' : 'person'; });
     });
     const inp = root.querySelector('#plh-usename');
     if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = root.querySelector('[data-plh="name-go"]'); if (b) b.click(); } });

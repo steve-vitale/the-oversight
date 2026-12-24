@@ -7154,7 +7154,7 @@
    "area": "food",
    "why": "a raw ration packed at dawn counts as cooked, so uncooked meat carries no dose; test-food-sickness-causes.js must see the raw-meat dose",
    "file": "src/js/game.js",
-   "find": "      if (item.diseaseRisk && !cookedByVillage && item.foodState !== 'cooked')\n",
+   "find": "      if (item.diseaseRisk && !this.fireCooked(item, cookedByVillage))\n",
    "replace": "      if (false)\n",
    "checks": [
     {
@@ -22396,8 +22396,8 @@
    "area": "food",
    "why": "Disease the village fire never reached vanished from the leftovers.",
    "file": "src/js/game.js",
-   "find": "if (it.diseaseRisk && !cookedLike) out.diseaseRisk",
-   "replace": "if (false) out.diseaseRisk",
+   "find": "if (it.diseaseRisk && !cookedLike) {",
+   "replace": "if (false) {",
    "checks": [
     {
      "cmd": "scripts/test-honest-draw.js"
@@ -23180,20 +23180,6 @@
    "mustKill": "coordinator 2026-12-24; Steve: abilities \"were always meant to be powered by food\" (evidence/2026-10-14/food-powered-abilities.md)"
   },
   {
-   "id": "playloop-bedtime-bank-ignores-plenty",
-   "area": "instruments",
-   "why": "the bearer never banks out of the stores' plenty, so a food-powered build is starved of the food Haven can spare; test-playloop-bedtime-bank.js must see the plenty banked",
-   "file": "scripts/policies/playloop.js",
-   "find": "  return need + Math.min(room, spare);",
-   "replace": "  return need;",
-   "checks": [
-    {
-     "cmd": "scripts/test-playloop-bedtime-bank.js"
-    }
-   ],
-   "mustKill": "coordinator 2026-12-24; Steve: abilities \"were always meant to be powered by food\" (evidence/2026-10-14/food-powered-abilities.md)"
-  },
-  {
    "id": "pack-bonded-eat",
    "area": "food",
    "why": "A bonded relic is never eaten from the pack (the classic gate). Dropping the gate must be seen. (test-pack-talk.js)",
@@ -23411,6 +23397,217 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-craft-short-pressable",
+   "area": "conversation",
+   "why": "Short of a material, the play loop's Make press names it and cannot be pressed (blind study 1, F: 'Make (100%)', then 'Need 1 vine'; the lead 2026-12-24). A press that stays live when short must be seen by test-pack-talk.js section 7.",
+   "file": "src/js/playloop-pack.js",
+   "find": "if (sh) return btn(`data-pk-craft=\"${esc(r.id)}\" disabled`,",
+   "replace": "if (sh) return btn(`data-pk-craft=\"${esc(r.id)}\"`,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-craft-own-odds",
+   "area": "conversation",
+   "why": "The Make press says craft's own odds (Game.craftRead), not a number the screen reckons itself. A fixed word in place of craftRead's must be seen by test-pack-talk.js section 7.",
+   "file": "src/js/playloop-pack.js",
+   "find": "`${verb} ${r.name}${rd ? ' · ' + rd.odds : ''}`",
+   "replace": "`${verb} ${r.name}${rd ? ' · ' + (rd.chance >= 0.8 ? 'likely' : 'even odds') : ''}`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-talk.js"
+    }
+   ]
+  },
+  {
+   "id": "pack-open-dayword",
+   "area": "conversation",
+   "why": "Opening the package says its real cost in people's words (timeWords of openFanPackage's 128 ticks), never 'a day-part' (w11 day words). test-day-words.js must see the old words.",
+   "file": "src/js/playloop-pack.js",
+   "find": "sub: safe(() => g.timeWords(128), 'some time') + ', on camera' }",
+   "replace": "sub: 'A day-part, on camera' }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "fire-line-read-uncut",
+   "area": "conversation",
+   "why": "The evening's line reads in full only when the fire has room for it; shown whole, it counts as read. Marking a line full without the room must be seen by screen-truth-check b1-missed (the second long line must stay cut and come back at night).",
+   "file": "src/js/playloop.js",
+   "find": "        if (room >= news.scrollHeight - news.clientHeight) {",
+   "replace": "        if (true) {",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only b1-missed"
+    }
+   ]
+  },
+  {
+   "id": "fire-line-full-unread",
+   "area": "conversation",
+   "why": "A line shown whole at the fire counts as read; one never shown whole comes back at night. A full line left unread must be seen by screen-truth-check b1-missed ('in the missed list exactly when it was cut').",
+   "file": "src/js/playloop.js",
+   "find": "          try { const g = G(); if (g.playShow) g.playShow(ui.topItems || [], 'opened'); } catch (e) { console.warn('[playloop] full line', e); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only b1-missed"
+    }
+   ]
+  },
+  {
+   "id": "onefire-needscooking-raw",
+   "area": "food",
+   "why": "The village fire left raw-food disease on a piece that needed cooking, while your own fire cleans it.",
+   "file": "src/js/game.js",
+   "find": "(atVillageFire && item.needsCooking)",
+   "replace": "false",
+   "checks": [
+    {
+     "cmd": "scripts/test-village-fire.js"
+    }
+   ]
+  },
+  {
+   "id": "onefire-draw-unwired",
+   "area": "food",
+   "why": "The village meal draw did not ask the one fire reader whether it cooked the piece.",
+   "file": "src/js/game.js",
+   "find": "if (opts.cook) cooked = this.fireCooked(item, cooked, true);",
+   "replace": "if (false) cooked = this.fireCooked(item, cooked, true);",
+   "checks": [
+    {
+     "cmd": "scripts/test-village-fire.js"
+    }
+   ]
+  },
+  {
+   "id": "onefire-leftover-uncookable",
+   "area": "food",
+   "why": "A leftover of food the fire never reached lost its need for cooking, so no fire could clean it.",
+   "file": "src/js/game.js",
+   "find": "if (it.needsCooking) out.needsCooking = true;",
+   "replace": "if (false) out.needsCooking = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-village-fire.js"
+    }
+   ]
+  },
+  {
+   "id": "haven-take-ignores-plenty",
+   "area": "instruments",
+   "why": "A bot banks above the fed line from Haven only out of the stores' plenty (the Feed it headroom), so a food-powered build still banks when Haven is full. Dropping the plenty makes it never bank from Haven; test-playloop-bedtime-bank.js and test-competent-haven-take.js must see it.",
+   "file": "scripts/policies/competent.js",
+   "find": "  return need + Math.min(room, room > 0 ? Math.max(0, headroom || 0) : 0);",
+   "replace": "  return need;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-bedtime-bank.js"
+    },
+    {
+     "cmd": "scripts/test-competent-haven-take.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-eat-banks-from-pantry",
+   "area": "instruments",
+   "why": "The cautious bots eat from Haven what the day and coming night need, not a five-day bank (the 76106 drain). Dropping the take budget fills the bank from the pantry again; test-competent-haven-take.js must see it.",
+   "file": "scripts/policies/competent.js",
+   "find": "(s.kcal || 0) - k0 < budget && ",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-take.js"
+    }
+   ]
+  },
+  {
+   "id": "two-on-one-square",
+   "area": "combat",
+   "why": "The bearer walks onto one of our own and stands on top of them; scripts/godpath/test-one-square.js must see it.",
+   "file": "src/js/game.js",
+   "find": "while (path.length && (this.tbBlocked(",
+   "replace": "while (false && (this.tbBlocked(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-one-square.js"
+    }
+   ]
+  },
+  {
+   "id": "one-name-usename-shared",
+   "area": "conversation",
+   "why": "You can call two people Lark; scripts/godpath/test-one-name.js must see it.",
+   "file": "src/js/naming-rite.js",
+   "find": "const other = this.nameTaken(clean, vid);",
+   "replace": "const other = '';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-one-name.js"
+    }
+   ]
+  },
+  {
+   "id": "one-name-asking-creates",
+   "area": "conversation",
+   "why": "Asking whether a name is taken makes up a person not met yet and changes everybody after them; scripts/godpath/test-one-name.js must see it.",
+   "file": "src/js/naming-rite.js",
+   "find": "const p = (d.villagers || []).find(is) || (d.background_survivors || []).find(is);",
+   "replace": "const p = this.getPerson(vid);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-one-name.js"
+    }
+   ]
+  },
+  {
+   "id": "one-name-newcomer-shared",
+   "area": "conversation",
+   "why": "A newcomer is drawn with a first name somebody at Haven has; scripts/godpath/test-one-name.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (this.nameTaken && this.nameTaken(drawn)) for",
+   "replace": "if (false) for",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-one-name.js"
+    }
+   ]
+  },
+  {
+   "id": "one-name-leaks",
+   "area": "conversation",
+   "why": "Naming someone tells you the name of a person you have not learned; scripts/godpath/test-one-name.js must see it.",
+   "file": "src/js/naming-rite.js",
+   "find": "const known = this.state.systemArrived || (this.nameKnown && this.nameKnown(other));",
+   "replace": "const known = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-one-name.js"
+    }
+   ]
+  },
+  {
+   "id": "one-name-two-in-a-fight",
+   "area": "conversation",
+   "why": "Two people of one name stand in one fight and the card cannot say which is which; scripts/godpath/test-one-name.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "if (dup.length && G.tellApart)",
+   "replace": "if (false && dup.length && G.tellApart)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-one-name.js"
     }
    ]
   },
