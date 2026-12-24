@@ -1995,6 +1995,8 @@
       if (tx != null && ty != null && (tx !== hx || ty !== hy)) facing = [Math.sign(tx - hx), Math.sign(ty - hy)];
       if ((kind === 'DUTY' || kind === 'ASSIGN') && task === 'patrol') return { verb: 'watch', facing: facing, label: 'walking the watch' };
       if (kind === 'GUARD') return { verb: 'watch', facing: facing, label: 'on guard' };
+      // Asked for wood, stone or deadfall: they come and go from Haven all day.
+      if (kind === 'ASSIGN' && (task === 'wood' || task === 'stone' || task === 'deadfall')) return { verb: 'depart', facing: facing, label: 'between loads of ' + task };
       return { verb: 'depart', facing: facing, label: 'heading out' };
     },
     // OVE-36 / Candidate A: after objPick materializes the core lottery kind
@@ -2128,7 +2130,11 @@
         } else if (dutyTask === 'scout' || dutyTask === 'patrol') {
           faceOutdoor('explore', 3, 'EXPLORE');
         } else if (c.kind === 'ASSIGN' && (dutyTask === 'wood' || dutyTask === 'stone' || dutyTask === 'deadfall')) {
-          faceOutdoor('forage', 3);
+          // What is asked is what they do (the lead 2026-12-24): the wood, the
+          // stone or the deadfall takes the day, worked from Haven each part
+          // (resolveOneAssignment), as a standing patrol is. They used to do
+          // one part of it and then walk a full foraging trip.
+          faceHaven(dutyTask);
         } else if (c.kind === 'ASSIGN' && dutyTask === 'fish') {
           faceOutdoor('forage', 3);
           // Asked to fish they go to the water; with the water fished out the

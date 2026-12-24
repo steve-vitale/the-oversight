@@ -2885,7 +2885,9 @@
           if (!o.indoor || o.state !== 'indoor') continue;
         }
         // indoor: hold the door, live the chore
-        try { if (!this.npcInside(rid)) this.npcSetInside(rid, true); } catch (e) {}
+        // (asked for wood, stone or deadfall, they are out in the yard and the near trees while it is light)
+        var _yard = (this.dayPart || 0) < 3 && o.kind === 'HAVEN_CHORE' && (o.chore === 'wood' || o.chore === 'stone' || o.chore === 'deadfall');
+        try { if (this.npcInside(rid) === _yard) this.npcSetInside(rid, !_yard); } catch (e) { console.warn('[objectives] yard work', e); }
         try {
           var nn = this.npcNeeds(rid);
           nn.hunger = Math.min(100, (nn.hunger || 0) + 1);

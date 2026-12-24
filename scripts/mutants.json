@@ -23092,6 +23092,32 @@
      "cmd": "scripts/test-asked-day.js"
     }
    ]
+  },
+  {
+   "id": "asked-day-yard-goes-foraging",
+   "area": "food",
+   "why": "Asked for wood, stone or deadfall, that is the day: no foraging trip after one part of it.",
+   "file": "src/js/villager-brain.js",
+   "find": "faceHaven(dutyTask);",
+   "replace": "faceOutdoor('forage', 3);",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
+  },
+  {
+   "id": "asked-day-yard-works-the-night",
+   "area": "food",
+   "why": "Wood, stone and deadfall are worked the three daylight parts and not the night.",
+   "file": "src/js/game.js",
+   "find": "if (STANDING_DAYLIGHT.includes(a.task) && (this.dayPart || 0) > 2) return false;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-asked-day.js"
+    }
+   ]
   }
  ]
 }

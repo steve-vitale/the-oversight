@@ -176,6 +176,9 @@
   const DAY_PARTS = ['dawn', 'midday', 'dusk', 'night'];
   // Standing asks with a once-a-day shape (resolveAssignments): a hunt's stalk, the racks, the garden's keeping.
   const STANDING_ONCE_A_DAY = ['hunt', 'cook', 'garden'];
+  // Asked for these, the day's work is the asked work, at Haven's own edge: all
+  // three daylight parts, with no trip after them (the lead 2026-12-24).
+  const STANDING_DAYLIGHT = ['wood', 'stone', 'deadfall'];
   // OBEY_REFUSE: obedienceReluctance at which a resident turns down a favour
   // (dice census #8, 2026-12-17). 15 = a neutral temperament at trust 25, a
   // prickly one at trust 33, a warm one at trust 17 (below the trust-20 gate).
@@ -7051,7 +7054,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     // executes. Results reported. Danger is real.
     // standingAskDue(a): is this standing ask worked this part turn? Each
     // part, once (a part key); hunt, cook and garden once a day, at the turn
-    // into night.
+    // into night; wood, stone and deadfall the three daylight parts.
     // watchPosted(): who will stand watch this part (w5 2026-12-18): a
     // posted patrol or the patrol lead, at home (not out on a trip of their
     // own), not sheltered, fit for the treeline (40 HP, the fitness gate) and
@@ -7072,6 +7075,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!a) return false;
       const today = (this.state.scholar || {}).day || 0;
       if (STANDING_ONCE_A_DAY.includes(a.task)) return this.dayPart >= 2 && a.lastDay !== today;
+      if (STANDING_DAYLIGHT.includes(a.task) && (this.dayPart || 0) > 2) return false;
       return a.lastPart !== today * 4 + (this.dayPart || 0);
     },
     resolveAssignments() {
