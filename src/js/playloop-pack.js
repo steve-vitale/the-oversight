@@ -14,8 +14,8 @@
 //   - said_in_full: what a press says (the classic pack's own feedback: new lines, time spent, the save note) is shown in full in the line pressed (code: run, screen)
 //   - one_screen: the page never scrolls; an opened line scrolls inside the list; Back to the day stays on screen (code: screen; css .pl-pack)
 // consumes:
-//   - Game.state.scholar.inventory/water/tools/equipped, Game.status, Game.carryCapacity, Game.itemDisplayName, foodMarker, spoilBonusDays, canShow, isKeepsake, keepsakeEffectText, isSpoiled, isUsable, isWeapon, isArmor, isMedicine, isStashableMaterial/Tool/Weapon/Armor, knowsTechnique, hasCuttingTool, specialistsHere, nearFire, sentimentTaught, channelLabel, pantryDonationOptions, modTarget, inCombat
-//   - Game.readBook/useItem/openFanPackage/eatOne/eatPortions/shellNuts/testCautiously/experimentWith/watchFauna/testMonsterMeat/cleanCarcass/askSpecialist/preserveFood/renderFat/cookFood/equip/equipAccessory/unequip/channelSentiment/donateToPantry/dropItem/donateMaterial/donateTool/donateWeapon/donateArmor/donateMedicine/doAction('drink')/pourWater/filterWater/setTrap/craft
+//   - Game.state.scholar.inventory/water/tools/equipped, Game.status, Game.carryCapacity, Game.itemDisplayName, foodMarker, spoilBonusDays, isKeepsake, keepsakeEffectText, isSpoiled, isUsable, isWeapon, isArmor, isMedicine, isStashableMaterial/Tool/Weapon/Armor, knowsTechnique, hasCuttingTool, specialistsHere, nearFire, sentimentTaught, channelLabel, pantryDonationOptions, inCombat
+//   - Game.readBook/useItem/openFanPackage/eatOne/eatPortions/shellNuts/testCautiously/experimentWith/watchFauna/testMonsterMeat/cleanCarcass/askSpecialist/preserveFood/renderFat/cookFood/equip/equipAccessory/unequip/channelSentiment/donateToPantry/dropItem/donateMaterial/donateTool/donateWeapon/donateArmor/donateMedicine/doAction('drink')/pourWater/filterWater/setTrap/craft/craftRead/kcalShown
 //   - Scattering.ui.packActionFeedback/ksPips (app.js), PlayLoop counterCard (playloop.js)
 (function () {
   'use strict';
@@ -61,9 +61,9 @@
     return out;
   }
   // The classic row's facts: units, kcal or "?", kg, marker, going bad, bond, keepsake, effect, spoiled.
+  // Game.kcalShown is the one gate (the Give steppers and the donation line read it too).
   function kcalText(i) {
-    if (unknownMeat(i)) return '? kcal';
-    if (i.plantId && !String(i.plantId).startsWith('meat_') && (G().data.plants || []).some(x => x.id === i.plantId) && !safe(() => G().canShow('plant', i.plantId, 'kcal'), true)) return '? kcal';
+    if (!safe(() => G().kcalShown(i), false)) return '? kcal';
     return ((i.kcalEach || 0) * (i.units || 1)) + ' kcal';
   }
   function facts(i) {
@@ -88,7 +88,7 @@
     const v = [], near = !!safe(() => g.nearFire(), false);
     if (i.bookId) v.push({ k: 'read', label: 'Read' });
     if (safe(() => g.isUsable(i), false) && !i.bonded) v.push({ k: 'use', label: 'Use' });
-    if (i.unopened) v.push({ k: 'openpkg', label: 'Open it', sub: 'A day-part, on camera' });
+    if (i.unopened) v.push({ k: 'openpkg', label: 'Open it', sub: safe(() => g.timeWords(128), 'some time') + ', on camera' }); // openFanPackage spends tickAction(128)
     if (edible(i) && !i.bonded) v.push({ k: 'eat', label: 'Eat', sub: (i.units || 1) > 1 ? 'Choose how many' : '' });
     if (i.foodKind === 'nut' && i.foodState === 'in_shell') v.push({ k: 'shell', label: 'Shell' });
     if (i.lump) v.push(
@@ -181,7 +181,6 @@
   }
   const btn = (attrs, label, sub, cls) => `<button type="button" class="pl-choice${cls ? ' ' + cls : ''}" ${attrs}><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
   const line = (id, name, words, want, hot) => `<button type="button" class="pf-line${ui.open === id ? ' on' : ''}" data-pk-line="${esc(id)}"><b>${esc(name)}</b><i>${esc(words || '')}</i>${want ? `<em class="${hot ? 'hot' : ''}">${esc(want)}</em>` : '<em></em>'}</button>`;
-  const odds = p => p >= 0.8 ? 'likely' : p >= 0.5 ? 'a fair chance' : p >= 0.3 ? 'a long shot' : 'unlikely';
 
   function itemPanel(idx) {
     const g = G(), i = inv()[idx];
@@ -247,10 +246,18 @@
     if (recipes.length) {
       out.push(line('make', 'Make', recipes.map(r => r.name).slice(0, 3).join(', ') + (recipes.length > 3 ? '…' : ''), ''));
       if (ui.open === 'make') out.push(panel('make', `<div class="pl-choices">${recipes.map(r => {
+        // Craft's own reckoning (Game.craftRead), as the classic pack: the odds in words, have and need for
+        // each material once known, and a short material named before the press, which cannot be made
+        // (blind study 1, F: "Make (100%)", then "Need 1 vine").
         const lv = (codex[r.id] || {}).level || 0;
-        const p = Math.max(0, Math.min(1, safe(() => g.modTarget('craft.success', lv < 2 ? 0.35 : 0.85), lv < 2 ? 0.35 : 0.85)));
-        const mats = lv >= 2 ? Object.entries(r.materials || {}).map(([m, n]) => n + ' ' + m).join(', ') : 'materials unknown: bring your best guess';
-        return btn(`data-pk-craft="${esc(r.id)}"`, `${lv >= 3 ? 'Make' : lv === 2 ? 'Try' : 'Try blind'}: ${r.name}`, `${mats} · ${Math.round(p * 100)}%, ${odds(p)} · materials are used even if it fails`);
+        const rd = safe(() => g.craftRead(r.id), null);
+        const verb = lv >= 3 ? 'Make' : lv === 2 ? 'Try' : 'Try blind';
+        const mats = lv < 2 ? 'materials unknown: bring your best guess'
+          : rd ? rd.needs.map(n => `${Math.min(n.have, n.need)}/${n.need} ${n.mat}${n.have < n.need ? ' (short)' : ''}`).join(', ')
+          : Object.entries(r.materials || {}).map(([m, n]) => n + ' ' + m).join(', ');
+        const sh = rd && rd.short.length ? rd.short[0] : null;
+        if (sh) return btn(`data-pk-craft="${esc(r.id)}" disabled`, `${r.name}: need ${sh.need - sh.have} ${sh.mat}${rd.short.length > 1 ? ' and more' : ''}`, mats);
+        return btn(`data-pk-craft="${esc(r.id)}"`, `${verb} ${r.name}${rd ? ' · ' + rd.odds : ''}`, `${mats} · materials are used even if it fails`);
       }).join('')}</div>`));
     }
     const atHaven = !!safe(() => g.state.scholar.insideHaven || (g.playerTile && (g.playerTile() || {}).type === 'haven'), false);
