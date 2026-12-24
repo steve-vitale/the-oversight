@@ -21201,6 +21201,19 @@
      "cmd": "scripts/godpath/test-screen-words.js"
     }
    ]
+  },
+  {
+   "id": "departures-listed-one-by-one",
+   "area": "conversation",
+   "why": "Several who went the same way are one line with known names and a count, never strangers listed by description (the scatter pushed Sleep off the night screen, 2026-12-24). test-departures.js must see one line each.",
+   "file": "src/js/betrayal.js",
+   "find": "const key = [r.how, r.cause || '', r.dest ? 1 : 0].join('|');",
+   "replace": "const key = String(r.vid) + '|' + r.how;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-departures.js"
+    }
+   ]
   }
  ]
 }

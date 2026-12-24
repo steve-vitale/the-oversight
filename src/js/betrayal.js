@@ -1353,13 +1353,27 @@
   departuresTake(day, surface) {
     const v = this.state.village || {};
     const d = day == null ? ((this.state.scholar || {}).day || 0) : day;
-    const out = [];
+    // Several who went the same way are one line: the names Haven knows,
+    // then a count of the rest ("Mei, Raj and 7 others left Haven for the
+    // wild, alone."), never a list of strangers by description.
+    const groups = [], byKey = {};
     for (const r of (v.departed || [])) {
       if (r.told || r.day > d) continue;
       r.told = surface || 'night';
-      out.push(this.departureText(r));
+      const key = [r.how, r.cause || '', r.dest ? 1 : 0].join('|');
+      if (!byKey[key]) { byKey[key] = { r, names: [] }; groups.push(byKey[key]); }
+      byKey[key].names.push(String(r.name || 'Someone'));
     }
-    return out;
+    return groups.map(gr => {
+      if (gr.names.length === 1) return this.departureText(Object.assign({}, gr.r, { name: gr.names[0] }));
+      const known = gr.names.filter(n => !/^(A|An|The|Someone)\b/.test(n));
+      const shown = known.slice(0, 2), rest = gr.names.length - shown.length;
+      const who = !shown.length ? `${gr.names.length} people`
+        : rest === 0 ? shown.join(' and ')
+        : shown.join(', ') + ` and ${rest === 1 && known.length > 2 ? known[2] : rest + (rest === 1 ? ' other' : ' others')}`;
+      const one = this.departureText(Object.assign({}, gr.r, { name: who }));
+      return who + one.slice(who.length).replace(/^ was /, ' were ');
+    });
   },
   removeVillager(vid, how, opts) {
     // PHOENIX (Steve 2026-10-09): a villager holding the clause doesn't die

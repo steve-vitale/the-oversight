@@ -80,3 +80,15 @@ pit trap button says "A few hours"), 13 pass. Mutants arc4-names-the-table,
 capstone-payment-names-table and pit-trap-day-part are killed.
 test-stage-beats 32, test-ladder-caps-render 8, test-trap-ready 21,
 test-trader-one-answer 5 and test-departures 11 all pass.
+
+## Many who go at once are one line (w15's roadmeat scene, 2026-12-24)
+
+I took w15's three roadmeat lines from 4fd1c3f4de: a courted ally the same
+night as the meat warning, checked to sit under one heading. At first it
+failed at both heights. The scatter's nine departures were listed three at
+a time, each by a long description, and they pushed Sleep off the screen.
+departuresTake now gives one line per way of going: known names first (up to
+two), then a count, with the verb in the plural ("9 people left Haven for
+the wild, alone.", "Mei, Raj and 1 other were sent away from Haven."). One
+person reads exactly as before. roadmeat now passes 10/10 at 736 and 844.
+test-departures passes 14. Mutant departures-listed-one-by-one is killed.
