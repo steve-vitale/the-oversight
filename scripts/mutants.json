@@ -1267,7 +1267,7 @@
    "area": "food",
    "why": "the day's eating is never recorded",
    "file": "src/js/game.js",
-   "find": "v.eatHistory = (v.eatHistory || []).concat([Math.max(0, totalDrawn) + (v.lastPlayerMeal || 0)]).slice(-7);",
+   "find": "v.eatHistory = (v.eatHistory || []).concat([Math.max(0, totalDrawn) + this.bearerMealBurn(v)]).slice(-7);",
    "replace": "",
    "checks": [
     {
@@ -20078,8 +20078,8 @@
    "area": "abilities",
    "why": "a fed body wakes near empty, and its gifts are put to rest as if it starved",
    "file": "src/js/game.js",
-   "find": "this.settleGifts('player', scholar.kcal,",
-   "replace": "this.settleGifts('player', scholar.kcal - 2200,",
+   "find": "this.settleGifts('player', scholar.kcal + _tablePaid,",
+   "replace": "this.settleGifts('player', scholar.kcal + _tablePaid - 2200,",
    "checks": [
     {
      "cmd": "scripts/godpath/test-villager-magic.js"
@@ -22253,7 +22253,7 @@
    "area": "food",
    "why": "The excess of a whole piece the body cannot bank vanished behind a line that claimed all of it.",
    "file": "src/js/game.js",
-   "find": "if (taken > room) {",
+   "find": "if (bodyTaken > room) {",
    "replace": "if (false) {",
    "checks": [
     {
