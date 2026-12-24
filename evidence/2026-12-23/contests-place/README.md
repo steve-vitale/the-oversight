@@ -56,3 +56,12 @@ Mutants killed: `arena-at-haven-in-place`, `arena-beast-left-is-not-your-flight`
 - The System's own banners ("LIVE", "You WINS") still cross the screen for a
   second or two. The one that covered a choice moved to the top.
 - Emulated phones only, no real device.
+
+## Again on lead/next (978d5ecbee)
+
+Merged with the evening fire and w11's fixes: 708 passed, 2 failed, both from one
+thing. At 390x736 the Gauntlet's third gate drew one pixel past the screen,
+because the fight screen allowed itself one pixel before moving a choice behind
+"More choices". It now allows none; the pit and the Gauntlet at 736 then passed
+48 of 48. The other 14 scenes at 736, and all 16 at 844, passed on the merge as it
+was and were not run again after the one-line fix.

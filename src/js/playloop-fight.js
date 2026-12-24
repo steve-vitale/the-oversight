@@ -183,7 +183,7 @@
           <div class="pl-foot-row">${v.mine && pk.rest.length ? `<button type="button" class="pl-text left" data-pl-fcmore="1">${st8.more ? 'Fewer' : `More choices (${pk.rest.length})`}</button>` : '<span></span>'}</div>
         </div></div>`;
       const se = document.scrollingElement || document.documentElement;
-      if (st8.more || !v.mine || max <= 2 || se.scrollHeight <= window.innerHeight + 1) break;
+      if (st8.more || !v.mine || max <= 2 || se.scrollHeight <= window.innerHeight) break;
     }
     root.querySelectorAll('[data-pl-fc]').forEach(btn => {
       btn.onclick = (ev) => {
