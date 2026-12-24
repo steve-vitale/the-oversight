@@ -11,7 +11,7 @@
 //   - Scattering.PlayLoop.takes(st, ctx) -> true when the play loop owns the screen (a fight only when playloop-fight.js draws it; not mid-conversation, not in a tent, not in classic view)
 //   - Scattering.PlayLoop.render(root, st): draws the current moment into root
 //   - Scattering.PlayLoop.sceneSVG(kind, part, x, y, opts): the place's painted scene (playloop-fight.js draws the fight in it)
-//   - Scattering.PlayLoop.afterClassic(): shows the "Back to the day" pill when the classic view is open by choice
+//   - Scattering.PlayLoop.afterClassic(ctx): shows the "Back to the day" pill when the classic view is open by choice or a classic card or talk ({chat, inline}) holds it; the pill closes that card or talk as its ✕ would
 // rules:
 //   - one_screen: board, current message and the actions stay on one phone screen; only opened lists scroll (DIRECTIVES, PHONE-FRAME)
 //   - evening_fire: one line per village the player knows, Haven's stores one line, an ask a line, Haven's people one line (a villager's word on their own road on their row), the titan, the Table, the show, the relay and the work around Haven a line each; a line opens alone, at rest the list fits (asks share a line, then the quietest villages fold) (code: fireLines, fitFire; Game.havenFireLines)
@@ -1117,6 +1117,19 @@
   }
   // At rest the list fits: Haven's asks share a line first, then the least
   // pressing villages fold; room to spare goes to the scene.
+  // The night's list folds before its buttons leave the screen: one section
+  // at a time, the least needed first; past every fold the list scrolls.
+  const NIGHT_FOLD = ['learned', 'roads', 'told', 'cast'];
+  function fitNight(root) {
+    const list = root.querySelector('.pl-night-list');
+    const nf = ui.nightFold;
+    if (!list || !nf || (ui.nightOpen && ui.nightOpen.day === nf.day)) return;
+    if (list.scrollHeight <= list.clientHeight + 1) return;
+    const k = NIGHT_FOLD.find(x => nf.keys.indexOf(x) < 0 && root.querySelector(`.pl-nwrap[data-nk="${x}"]`));
+    if (!k) return;
+    nf.keys.push(k);
+    rerender();
+  }
   function fitFire(root) {
     const list = root.querySelector('#pf-lines');
     if (!list) return;
@@ -1135,6 +1148,17 @@
       }
       const art = root.querySelector('.pl-fire > .pl-art');
       const last = list.lastElementChild;
+      // Room to spare goes first to the evening's line, read in full (blind
+      // study 1: lines cut with "..."), then to the scene.
+      const news = root.querySelector('.pl-fire [data-pl="line"]');
+      if (news && last && news.scrollHeight > news.clientHeight + 1) {
+        const room = list.clientHeight - (last.getBoundingClientRect().bottom - list.getBoundingClientRect().top) - 8;
+        // Read in full: no "more", and not left unread for the night's "You may have missed" (w11).
+        if (room >= news.scrollHeight - news.clientHeight) {
+          news.classList.add('pf-full'); news.classList.remove('cut');
+          try { const g = G(); if (g.playShow) g.playShow(ui.topItems || [], 'opened'); } catch (e) { console.warn('[playloop] full line', e); }
+        }
+      }
       if (art && last) {
         const spare = list.clientHeight - (last.getBoundingClientRect().bottom - list.getBoundingClientRect().top) - 8;
         const h = Math.min(Math.max(240, Math.round(window.innerHeight * 0.42)), Math.round(art.getBoundingClientRect().height + Math.max(0, spare)));
@@ -1313,19 +1337,41 @@
     try { meat = listOpen || !g.sleepPreview ? '' : g.sleepPreview().meatWarn || ''; } catch (e) { console.warn('[playloop] meat', e); }
     // The raw-meat warning and the courted allies share one heading.
     const warnSec = courted.length || meat ? `<div class="pl-sec"><div class="pl-eyebrow">Before you sleep</div>${meat ? `<p class="pl-line">${esc(meat)}</p>` : ''}${courted.slice(0, 2).map(v => `<div class="pl-learn pf-warn"><b>${esc(v.name)} decides in ${v.court.left} ${v.court.left === 1 ? 'day' : 'days'}</b><span>${esc(v.court.by)} is courting them. Gifts, aid or trade could keep them.</span></div>`).join('')}</div>` : '';
+    // The list gives way, never the buttons (lead 2026-12-24, after a night
+    // that pushed Not yet off a 736 screen): sections fold to one row, the
+    // least needed first (fitNight: the map learned, their own roads, told at
+    // the fire, the broadcast), and a folded row opens its section whole in
+    // the list's place. What you feel, who left and what to do before you
+    // sleep never fold; past every fold the list scrolls in its own box.
+    const nf = ui.nightFold && ui.nightFold.day === st.day ? ui.nightFold : (ui.nightFold = { day: st.day, keys: [] });
+    const nOpen = ui.nightOpen && ui.nightOpen.day === st.day ? ui.nightOpen.k : null;
+    const learnRow = l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`;
+    learned.sort((a, b) => (b.danger ? 1 : 0) - (a.danger ? 1 : 0));
+    const toldSec = n => told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, n).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : '';
+    const learnSec = n => learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.slice(0, n).map(learnRow).join('')}</div>` : '';
+    const roadsN = (() => { try { return (g.villagerRoadsTonight ? g.villagerRoadsTonight() : []).length; } catch (e) { console.warn('[playloop] roads count', e); return 0; } })();
+    const SECS = {
+      learned: { name: 'The map learned', n: learned.length, short: listOpen ? '' : learnSec((felt.length >= 3 || !roomy ? 2 : 3) - (roads ? 1 : 0)), whole: () => learnSec(learned.length) },
+      roads: { name: 'Their own roads', n: roadsN, short: roads, whole: () => (S.PlayLoopRoads ? S.PlayLoopRoads.nightSec(g, esc, roadsN) : '') },
+      told: { name: 'Told at the fire', n: told.length, short: listOpen ? '' : toldSec(roomy ? 2 : 1), whole: () => toldSec(told.length) },
+      cast: { name: 'On the broadcast', n: cast.top.length + cast.rest.length, short: missMore ? '' : castSec, whole: () => castSec },
+    };
+    const sec = k => { const x = SECS[k]; if (!x.short) return ''; return nf.keys.indexOf(k) >= 0 ? `<div class="pl-sec pl-nfold" data-nk="${k}"><div class="pl-foot-row"><button type="button" class="pl-text left" data-pl-nopen="${k}">${esc(x.name)}${x.n > 1 ? ` (${x.n})` : ''}</button><span></span></div></div>` : `<div class="pl-nwrap" data-nk="${k}">${x.short}</div>`; };
+    const list = nOpen && SECS[nOpen] ? `${SECS[nOpen].whole()}<div class="pl-foot-row"><button type="button" class="pl-text left" data-pl="nfewer">Fewer</button><span></span></div>`
+      : `${felt.length && !listOpen ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
+        ${warnSec}
+        ${listOpen ? '' : goneSec}
+        ${sec('cast')}
+        ${castMore ? '' : missSec}
+        ${sec('told')}
+        ${sec('roads')}
+        ${sec('learned')}
+        ${ui.msg ? `<p class="pl-line">${esc(ui.msg)}</p>` : ''}`;
     return `<div class="pl pl-night">
       <div class="pl-art short">${sceneSVG('meadow', 3, st.day, 7, { label: 'Night over Haven', h: 220, fire: 200 })}</div>
       <div class="pl-pad">
         <div class="pl-title"><span class="pl-sub">The day is done</span><h1>Night ${esc(st.day)}</h1></div>
-        ${felt.length && !listOpen ? `<div class="pl-felt">${felt.map(f => `<p class="pl-feel${f.kind === 'quiet' ? ' quiet' : ''}">${esc(f.text)}</p>`).join('')}</div>` : ''}
-        ${listOpen ? '' : goneSec}
-        ${warnSec}
-        ${missMore ? '' : castSec}
-        ${castMore ? '' : missSec}
-        ${listOpen ? '' : told.length ? `<div class="pl-sec"><div class="pl-eyebrow">Told at the fire</div>${told.slice(0, roomy ? 2 : 1).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}</span></div>`).join('')}</div>` : ''}
-        ${roads}
-        ${listOpen ? '' : learned.length ? `<div class="pl-sec"><div class="pl-eyebrow">The map learned</div>${learned.sort((a, b) => (b.danger ? 1 : 0) - (a.danger ? 1 : 0)).slice(0, (felt.length >= 3 || !roomy ? 2 : 3) - (roads ? 1 : 0)).map(l => `<div class="pl-learn"><b>${esc(l.name)}</b><span>${esc(l.text)}${l.danger ? `${l.text ? ' · ' : ''}<em class="danger">${esc(l.danger)}</em>` : ''}</span></div>`).join('')}</div>` : ''}
-        ${ui.msg ? `<p class="pl-line">${esc(ui.msg)}</p>` : ''}
+        <div class="pl-night-list">${list}</div>
         <div class="pl-foot"><button type="button" class="pl-primary" data-pl="sleep">Sleep</button><button type="button" class="pl-text" data-pl="night-x">Not yet</button></div>
       </div></div>`;
   }
@@ -1507,6 +1553,8 @@
     on('[data-pl="night-x"]', () => { ui.night = false; rerender(); });
     on('[data-pl="cast-more"]', () => { ui.castMore = !ui.castMore; ui.missMore = false; rerender(); });
     on('[data-pl="miss-more"]', () => { ui.missMore = !ui.missMore; ui.castMore = false; rerender(); });
+    on('[data-pl-nopen]', el => { ui.nightOpen = { day: (G().state.scholar || {}).day, k: el.dataset.plNopen }; ui.castMore = false; ui.missMore = false; rerender(); });
+    on('[data-pl="nfewer"]', () => { ui.nightOpen = null; rerender(); });
     on('[data-pl="dawn-cast"]', () => { ui.dawnCastOpen = !ui.dawnCastOpen; rerender(); });
     on('[data-pl="sleep"]', () => {
       const day = g.state.scholar.day;
@@ -1524,7 +1572,9 @@
       if (k === 'classic') { ui.classic = true; rerender(); return; }
       rerender();
       try {
-        if (k === 'pack' && u.invSheet) u.invSheet();
+        // The pack opens in the play loop's own look (playloop-pack.js); the classic one stays in Classic view.
+        if (k === 'pack' && S.PlayLoopPack) { S.PlayLoopPack.open(ui); rerender(); }
+        else if (k === 'pack' && u.invSheet) u.invSheet();
         else if (k === 'people' && u.openRoster) { ui.classic = true; u.openRoster(); }
         else if (k === 'codex' && u.codexScreen) u.codexScreen();
         else if (k === 'you' && u.characterSheet) u.characterSheet();
@@ -1539,7 +1589,10 @@
       el = document.createElement('button');
       el.id = 'pl-return'; el.type = 'button'; el.className = 'pl-return hidden';
       el.textContent = 'Back to the day';
-      el.onclick = () => { ui.classic = false; el.classList.add('hidden'); rerender(); };
+      // An open classic card or talk would keep the classic view (takes() refuses
+      // while one is open) and hide this pill with it (blind study 1, VERDICTS
+      // C1): it closes as its own ✕ would, then the day comes back.
+      el.onclick = () => { try { const u = UI(); if (u.leaveClassicPanels) u.leaveClassicPanels(); } catch (e) { console.warn('[playloop] leave classic', e); } ui.classic = false; el.classList.add('hidden'); rerender(); };
       document.body.appendChild(el);
     }
     return el;
@@ -1710,16 +1763,20 @@
       try { table = PLH() ? PLH().tableScreen(st) : ''; } catch (e) { console.warn('[playloop] table', e); }
       // A scattered party's dawn and camp (playloop-scatter.js).
       const sc = S.PlayLoopScatter, kit = sc && sc.takes(st, m) ? { ui, esc, meters, menuBtn, menuSheet, lastLine, walkOn, ensureSnap, rerender, decisionCard, troubleCard, sceneSVG } : null;
-      const html = table ? table : kit ? sc.screen(st, m, kit) : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
+      // The pack, opened from the ••• menu, is its own play-loop screen (playloop-pack.js).
+      const PK = S.PlayLoopPack, pack = !table && PK && PK.takes(ui) ? { counterCard, menuSheet, rerender } : null;
+      const html = table ? table : pack ? PK.screen(st, pack) : kit ? sc.screen(st, m, kit) : m === 'night' ? nightScreen(st) : m === 'place' ? placeScreen(st) : m === 'evening' ? eveningScreen(st) : dawnScreen(st);
       root.innerHTML = html;
       wire(root);
-      if (m === 'evening' && !table && !kit) { try { fitFire(root); } catch (e) { console.warn('[playloop] fit', e); } }
-      if (kit) sc.wire(root, kit);
+      if (pack) PK.wire(root, pack);
+      if (m === 'evening' && !table && !kit && !pack) { try { fitFire(root); } catch (e) { console.warn('[playloop] fit', e); } }
+      if (m === 'night' && !table && !kit && !pack) { try { fitNight(root); } catch (e) { console.warn('[playloop] night fit', e); } }
+      if (kit && !pack) sc.wire(root, kit);
       pill().classList.add('hidden');
       try { window.scrollTo(0, 0); } catch (e) { /* no scroll in some shells */ }
       return m;
     },
-    afterClassic() {
+    afterClassic(ctx) {
       document.body.classList.remove('playloop');
       const g = G();
       const fight = this.enabled() && !ui.classic && !!(g && g.tbfight && !g.tbfight.over);
@@ -1734,7 +1791,9 @@
       }
       if (!fight) { const h = document.querySelector('.pl-fhead'); if (h) h.remove(); }
       else { try { fightChrome(); } catch (e) { console.warn('[playloop] fight', e); } }
-      const show = this.enabled() && ui.classic;
+      // The pill shows whenever the classic view is up by choice, or because a
+      // classic card or talk opened from the play loop holds it (VERDICTS C1).
+      const show = this.enabled() && !fight && (ui.classic || !!(ctx && (ctx.chat || ctx.inline)));
       pill().classList.toggle('hidden', !show);
     },
   };

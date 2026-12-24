@@ -1,0 +1,133 @@
+{
+ "checks": [
+  {
+   "name": "the classic view is up, the pill shows",
+   "ok": true
+  },
+  {
+   "name": "a classic talk opens",
+   "ok": true
+  },
+  {
+   "name": "C2: All replies opens the Actions panel",
+   "ok": true
+  },
+  {
+   "name": "C2: after ✕ the talk is gone and no Actions panel (empty or not) is left over the room",
+   "ok": true
+  },
+  {
+   "name": "a classic talk opens again",
+   "ok": true
+  },
+  {
+   "name": "C1: with the talk open, Back to the day is on screen",
+   "ok": true
+  },
+  {
+   "name": "C1: Back to the day closes the talk and the play loop is back",
+   "ok": true
+  },
+  {
+   "name": "every press was a trusted touch",
+   "ok": true
+  },
+  {
+   "name": "no page errors",
+   "ok": true
+  }
+ ],
+ "log": [
+  {
+   "tap": "Continue",
+   "why": "Continue"
+  },
+  {
+   "tap": "Stay and tend Haven",
+   "why": "stay home"
+  },
+  {
+   "tap": "Carry on",
+   "why": "Carry on (bearer death card)"
+  },
+  {
+   "tap": "",
+   "why": "menu"
+  },
+  {
+   "tap": "Classic view",
+   "why": "Classic view"
+  },
+  {
+   "tap": "✕",
+   "why": "close the classic card"
+  },
+  {
+   "tap": "Gustave 4▤",
+   "why": "a villager on the map (5 away)"
+  },
+  {
+   "tap": "💬 Talk again (10 kcal)",
+   "why": "Talk"
+  },
+  {
+   "shot": "faults-talk-open-736.png",
+   "scrollH": 736,
+   "inner": 736,
+   "touches": 8,
+   "trusted": true
+  },
+  {
+   "tap": "All replies…",
+   "why": "All replies…"
+  },
+  {
+   "shot": "faults-all-replies-736.png",
+   "scrollH": 736,
+   "inner": 736,
+   "touches": 9,
+   "trusted": true
+  },
+  {
+   "tap": "✕",
+   "why": "✕ end the talk"
+  },
+  {
+   "shot": "faults-after-x-736.png",
+   "scrollH": 736,
+   "inner": 736,
+   "touches": 10,
+   "trusted": true
+  },
+  {
+   "tap": "Gustave 4▤",
+   "why": "a villager on the map (1 away)"
+  },
+  {
+   "tap": "💬 Talk again (10 kcal)",
+   "why": "Talk"
+  },
+  {
+   "shot": "faults-talk-pill-736.png",
+   "scrollH": 736,
+   "inner": 736,
+   "touches": 12,
+   "trusted": true
+  },
+  {
+   "tap": "Back to the day",
+   "why": "Back to the day"
+  },
+  {
+   "shot": "faults-back-to-day-736.png",
+   "scrollH": 736,
+   "inner": 736,
+   "touches": 13,
+   "trusted": true
+  }
+ ],
+ "prepared": [
+  "save loaded through Scattering.state.save; never-answered first-knack sheet marked chosen (w11 recipe)",
+  "the save holds an unacknowledged bearer death card (the bot never presses it): Carry on tapped by touch"
+ ]
+}
