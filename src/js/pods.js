@@ -6,6 +6,11 @@
 //   - podHistory() -> the event list
 //   - podIntrusionTick() -> dawn roll for intrusions
 //   - podAnswer(choice) -> resolve a pending intrusion
+//   - podCard(type) -> the intrusion as the play loop's card (a deferred beat: speak or stay quiet)
+//   - podCardPending() -> the intrusion's card is open or queued (the 3-day lapse waits for it)
+//   - podStake(answer) -> what an answer costs, for its button
+//   - podJackpotCard() -> the wheel as the play loop's card (three spins, or walk away)
+//   - podJackpotWalk() -> walk away from the wheel (history: jackpot-walked)
 //   - podAsk() -> "ask the System about the pods" (fulfills promises, costs a favor owed)
 //   - podChampioned() -> history reader: championed run
 //   - podShrugged() -> history reader: shrugged run
@@ -50,6 +55,13 @@
   }
   function day() { try { return (Game.state.scholar || {}).day || 0; } catch (e) { return 0; } }
   function first(id) { try { return (Game.displayName(id) || 'someone').split(' ')[0]; } catch (e) { return 'someone'; } }
+  // The intrusion card's words: the classic tile buttons' answers ("speak",
+  // "stay quiet") said as the intrusion asks them (podIntrude's own lines).
+  const POD_CARD = {
+    camera: { title: '📺 THE PODS, ON THE FEED', text: 'A pod fills the screen. The pods need an answer.', act: 'Speak for them', actSub: 'On camera.', quiet: 'Let the segment play', quietSub: '' },
+    famine: { title: '🍲 THE PODS\' DRAW', text: 'The life-support math is on the table at the fire.', act: 'Defend the pods', actSub: 'Real food, off the village\'s plate.', quiet: 'Let the question hang', quietSub: '' },
+    dangle: { title: '📡 THE SYSTEM\'S BARGAIN', text: 'A favor for a peek at the pods. A peek for a promise.', act: 'Bargain', actSub: 'The System always collects.', quiet: 'No bargain', quietSub: '' },
+  };
 
   // podRemember(kind, detail): the village remembers. Every pod choice goes
   // here — what you did, what it cost, who saw it. This is the system; there
@@ -138,8 +150,9 @@
         if (d < 14) return null;
         const p = vPods();
         if (p.pending) {
-          // The moment passed. Silence was the answer.
-          if (d - p.pending.day >= 3) {
+          // The moment passed. Silence was the answer. Not while its card is
+          // open or waiting: the card is the moment (w11 2026-12-24).
+          if (d - p.pending.day >= 3 && !(this.podCardPending && this.podCardPending())) {
             const t = p.pending.type;
             p.pending = null;
             podRemember('shrugged', { intrusion: t, note: 'let the moment pass unanswered' });
@@ -181,7 +194,35 @@
         Game.say('📡 The System, casual as a knife: "So. The pods. We could... discuss them. A favor for a peek? A peek for a promise? We LOVE a bargain. The audience LOVES a bargain. What\'s a little debt between friends?"');
         Game.say('(Bargain — owe the System a favor — or don\'t.)');
       }
+      try { this.podCard(type); } catch (e) { console.warn('[pods] card', e && e.message); }
       try { Game.save(); } catch (e) {}
+    },
+
+    // podCard(type): the intrusion as the play loop's card (w11 2026-12-24;
+    // lead: "It lapses 2-4 times a run and changes the ending without the
+    // player ever having a say"). The classic own-tile buttons' two answers,
+    // speak or stay quiet, with what each costs on the button. It opens
+    // after the night, like every beat; podAnswer runs either way.
+    podCard(type) {
+      if (typeof Game.challengeBeat !== 'function') return null;
+      const c = POD_CARD[type] || POD_CARD.dangle;
+      return Game.challengeBeat({ kind: 'event', id: 'pods_intrusion', title: c.title, max: 0, text: c.text,
+        choices: [{ label: c.act, sub: c.actSub, do: { pod: 'act' } }, { label: c.quiet, sub: c.quietSub, do: { pod: 'shrug' } }] }, { defer: true });
+    },
+    // podCardPending(): the intrusion's card is open or waiting its turn.
+    podCardPending() {
+      const st = Game.state || {};
+      const ac = st.activeContest;
+      if (ac && ac.kind === 'beat' && ac.beatId === 'pods_intrusion') return true;
+      return (st.challengeQueue || []).some(q => q && q.id === 'pods_intrusion');
+    },
+    // podStake(answer): what the answer costs, for the button.
+    podStake(answer) {
+      const pend = vPods().pending;
+      if (!pend) return '';
+      if (answer !== 'act') return 'the mourners remember the silence';
+      if (pend.type === 'famine') { let k = 0; try { k = Math.min(2000, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0)); } catch (e) { console.warn('[pods] stake', e && e.message); } return 'up to ' + k.toLocaleString('en-US') + ' kcal from the pantry'; }
+      return 'a favor owed to the System';
     },
 
     // podAnswer(choice): 'act' or 'shrug'. Both cost. That's the mechanic.
@@ -199,9 +240,14 @@
           for (const id of mourners()) podOpinion(id, 5, 'spoke up on the broadcast');
         } else if (t === 'famine') {
           try {
+            // Real items off the shelf (w11 2026-12-24): the old line wrote
+            // v.pantryKcal, which the pantry recounts from its items, so the
+            // "real calories" cost nothing.
             const v = Game.state.village || {};
-            const debit = Math.min(2000, v.pantryKcal || 0);
-            v.pantryKcal = (v.pantryKcal || 0) - debit;
+            const want = Math.min(2000, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));
+            const drawn = { taken: want > 0 && Game._removePantryKcal ? (Game._removePantryKcal(want) || 0) : 0 };
+            const debit = Math.round(drawn.taken || 0);
+            try { v.pantryKcal = Game.pantryKcal(); } catch (e2) { console.warn('[pods] pantry recount', e2 && e2.message); }
             podRemember('acted', { intrusion: t, cost: debit + ' kcal', note: 'fed the pods\' share from the pantry' });
           } catch (e) {}
           Game.say('You put pantry food toward the pods\' draw — real calories, off the village\'s plate. The math-keeper goes quiet. The mourners don\'t. One of them puts a hand on your shoulder and doesn\'t say anything, which says everything.');
@@ -280,7 +326,10 @@
       } catch (e) {}
       Game.podRemember('jackpot-staged', { note: 'the System made the pods the grand prize' });
       Game.say('📺📺📺 THE SYSTEM, ALL CAPS ENERGY: "TONIGHT! ONE NIGHT ONLY! THE JACKPOT — spin the wheel, win the PODS! That\'s right! Somebody\'s napping loved ones, LIVE, as a PRIZE! The audience has been BEGGING! (We taught them to beg. We\'re very good teachers.)"');
-      Game.say('🎡 To step up to the wheel, tap yourself on the board.');
+      // The play loop's card (w11 2026-12-24); the classic board keeps its tap.
+      let carded = null;
+      try { carded = Game.podJackpotCard ? Game.podJackpotCard() : null; } catch (e) { console.warn('[pods] jackpot card', e && e.message); }
+      if (!carded) Game.say('🎡 To step up to the wheel, tap yourself on the board.');
       Game.say('The wheel is enormous. Behind it, on the big screen: rows of pods, humming. The galaxy leans in.');
       return true;
     },
@@ -540,6 +589,33 @@
       };
       Game.say(flavors[how] || flavors.conviction);
       return Game.podJackpotSpin(how);
+    },
+    // podJackpotCard(): the wheel as the play loop's card (w11 2026-12-24).
+    // The classic tile's three spins, each naming what it leans on and how
+    // the odds look (podJackpotOdds), and a way to walk away from the wheel.
+    podJackpotCard() {
+      const p = (Game.state.village || {}).pods || {};
+      if (!p.jackpot || p.jackpot.resolved || typeof Game.challengeBeat !== 'function') return null;
+      const odds = (how) => { try { const o = Game.podJackpotOdds(how); return o.reads + ': ' + (o.chance >= 0.3 ? 'good' : o.chance >= 0.22 ? 'fair' : 'long') + ' odds'; } catch (e) { console.warn('[pods] jackpot odds', e && e.message); return ''; } };
+      return Game.challengeBeat({ kind: 'event', id: 'pods_jackpot', title: '🎡 THE JACKPOT', max: 0,
+        text: 'The wheel towers. The pods hum on the big screen. How do you play it?',
+        choices: [
+          { label: 'Spin with conviction', sub: odds('conviction'), do: { jackpot: 'conviction' } },
+          { label: 'Spin with finesse', sub: odds('finesse'), do: { jackpot: 'finesse' } },
+          { label: 'Close your eyes, then spin', sub: odds('ritual'), do: { jackpot: 'ritual' } },
+          { label: 'Walk away from the wheel', sub: 'The show goes on without you.', do: { jackpot: 'walk' } },
+        ] }, { defer: true });
+    },
+    // podJackpotWalk(): turn the wheel down (w11's choice, 2026-12-24
+    // [needs-eyes]: the lead made declining a real choice on the trial's
+    // card). The jackpot closes; the history keeps it.
+    podJackpotWalk() {
+      const pods = (Game.state.village || {}).pods || {};
+      if (!pods.jackpot || pods.jackpot.resolved) return null;
+      pods.jackpot.resolved = true; pods.jackpot.how = 'walked';
+      Game.podRemember('jackpot-walked', { note: 'walked away from the wheel' });
+      Game.say('You step back from the wheel. The lights stay on it a beat too long, waiting. 📡 "...Wow. OK! Coming up after the break —" The pods hum on, unwon and unlost.');
+      return true;
     },
   });
 })();

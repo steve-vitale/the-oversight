@@ -23413,6 +23413,71 @@
      "cmd": "scripts/godpath/test-pack-talk.js"
     }
    ]
+  },
+  {
+   "id": "pods-card-not-opened",
+   "area": "conversation",
+   "why": "A pods intrusion opens a card in the play loop. test-pods-card.js must see no card queued.",
+   "file": "src/js/pods.js",
+   "find": "try { this.podCard(type); } catch (e) { console.warn('[pods] card', e && e.message); }",
+   "replace": "void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-famine-phantom",
+   "area": "conversation",
+   "why": "Defending the pods takes real food off the shelf (2,000 kcal). test-pods-card.js must see the pantry unchanged.",
+   "file": "src/js/pods.js",
+   "find": "const want = Math.min(2000, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "replace": "const want = Math.min(0, Math.round(Game.pantryKcal ? Game.pantryKcal() : 0));",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-lapse-ignores-card",
+   "area": "conversation",
+   "why": "The 3-day lapse waits while the intrusion's card is open or queued. test-pods-card.js must see the card's question lapse unasked.",
+   "file": "src/js/pods.js",
+   "find": "if (d - p.pending.day >= 3 && !(this.podCardPending && this.podCardPending())) {",
+   "replace": "if (d - p.pending.day >= 3) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-jackpot-walk-noop",
+   "area": "conversation",
+   "why": "Walking away closes the wheel. test-pods-card.js must see it still open.",
+   "file": "src/js/pods.js",
+   "find": "pods.jackpot.resolved = true; pods.jackpot.how = 'walked';",
+   "replace": "pods.jackpot.how = 'walked';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
+  },
+  {
+   "id": "pods-answer-not-applied",
+   "area": "conversation",
+   "why": "A pods card's choice runs podAnswer. test-pods-card.js must see the intrusion unanswered.",
+   "file": "src/js/challengeOptions.js",
+   "find": "if (d.pod && this.podAnswer) { this.podAnswer(",
+   "replace": "if (false && this.podAnswer) { this.podAnswer(",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pods-card.js"
+    }
+   ]
   }
  ]
 }
