@@ -8,8 +8,10 @@
 //   - challengeStake(d, ctx) -> the stake line for an effect object ("Cover +2 · 4-16 dmg · -150 kcal")
 //   - challengeOptions(ctx) -> {options, base, baseWhy, mods}; ctx = {kind, id, cat, phase, meter:{label,key}, dmgScale, max}
 //   - challengeApply(ctx, choices) -> authored choices with mods applied + at most ctx.max gated options appended (never at index 0)
-//   - challengeApplyDo(d, opts) -> log; the beat effect vocabulary (note, dmg, heal, kcal, give, pantry, trauma, trust, favor, fracture, unity, notability, trackXP, learn, loot, moment)
+//   - challengeApplyDo(d, opts) -> log; the beat effect vocabulary (trial / trialDecline: the System's trial, game.js; note, dmg, heal, kcal, give, pantry, trauma, trust, favor, fracture, unity, notability, trackXP, learn, loot, moment)
 //   - challengeBeat(def) -> opens (or queues) a played choice beat on the contest modal; challengePump() opens the next queued beat when nothing else holds the modal
+//   - beatFoodNote() -> "Haven has food for N nights." (the Stores row's number), added to a beat whose def says foodNote
+//   - challengePumpSettled(where) -> the pump after a settled press, sleep or load (doAction, sleep, load, and the play loop's presses); a held modal keeps the beat queued in place
 //   - challengeBeatChoose(idx) -> resolves a beat choice (contestChoose routes kind 'beat' here)
 //   - challengeYield() -> an open, unanswered beat gives the modal back to a firing contest and requeues
 //   - challengeCrisis(kind, ctx) -> the crisis's choice beat (progression.js fireCrisis)
@@ -314,6 +316,13 @@
       if (d.fracture) out.push('divides the village');
       if (d.unity) out.push('binds the village');
       if (d.loot) out.push('a System gift');
+      // The System's trial (game.js evTrialOffer): the trial's own costs, as chooseTrialOption pays them.
+      // The trial's six hours are the morning's when the card opens at first
+      // light, as it does after the night it was offered (w11 2026-12-24:
+      // the old dawn pick ran them on a day already spent; the card spends
+      // a real morning, and says so).
+      if (d.trial) { const early = ((this.state.scholar || {}).dayTicks || 0) < 32; out.push((early ? 'the morning, ' : '') + (this.timeWords ? this.timeWords(128) : 'about six hours') + ' · ' + sign(-250) + ' kcal'); }
+      if (d.trialDecline) out.push('costs nothing');
       if (d.learn) out.push('you learn something');
       return out.join(' · ');
     },
@@ -465,6 +474,9 @@
         } catch (e) { warn('loot: ' + e.message); }
       }
       if (d.moment) { try { this.recordMoment(d.moment); } catch (e) { warn('moment: ' + e.message); } }
+      // The System's trial: run the one chosen, or turn it down (game.js).
+      if (d.trial) { try { this.chooseTrialOption(d.trial); log.push('trial: ' + d.trial); } catch (e) { warn('trial: ' + e.message); } }
+      if (d.trialDecline) { try { this.declineTrialOffer(); log.push('trial declined'); } catch (e) { warn('trial decline: ' + e.message); } }
       return log;
     },
 
@@ -495,7 +507,11 @@
       });
       let applied;
       try { applied = this.challengeApply(ctx, authored); } catch (e) { warn('beat options: ' + e.message); applied = { choices: authored }; }
-      const text = (def.title ? def.title + '\n\n' : '') + (def.text || '');
+      // A beat that asks for hours or food says Haven's nights of food as
+      // the Stores row does, read when it opens (w11 2026-12-24, lead: a
+      // careful player can say no to the trial the bot always takes).
+      const food = def.foodNote ? this.beatFoodNote() : '';
+      const text = (def.title ? def.title + '\n\n' : '') + (def.text || '') + (food ? ' ' + food : '');
       st.activeContest = {
         kind: 'beat', beatKind: ctx.kind, beatId: def.id, title: def.title || '◈ A DECISION',
         contestId: 'beat:' + def.id, participant: 'player', participants: ['player'], others: [],
@@ -506,6 +522,14 @@
       try { this.tele('challenge_beat_open', { kind: ctx.kind, id: def.id, options: applied.choices.length, gated: applied.added || 0 }); } catch (e) { warn('tele: ' + e.message); }
       return st.activeContest;
     },
+    // beatFoodNote(): Haven's food in nights, the Stores row's own number
+    // (pantryDaysEstimate) and words.
+    beatFoodNote() {
+      let d = null;
+      try { d = this.pantryDaysEstimate ? this.pantryDaysEstimate() : null; } catch (e) { warn('food note: ' + e.message); }
+      if (d == null || !Number.isFinite(d)) return '';
+      return 'Haven has food for ' + (d < 1 ? 'under a night' : Math.floor(d) === 1 ? '1 night' : Math.floor(d) + ' nights') + '.';
+    },
     // challengeYield(): an open, unanswered beat gives the modal back (a
     // contest is about to take it) and waits on the queue.
     challengeYield() {
@@ -515,6 +539,15 @@
       this.state.challengeQueue.unshift(ac.def);
       this.state.activeContest = null;
       return true;
+    },
+    // challengePumpSettled(where): the pump's one entry, after a press or
+    // sleep has fully settled. A beat that still finds the modal held (a
+    // fight begun by that press, an encounter) stays queued in its place for
+    // the next settled press: never dropped, never opened over the fight.
+    challengePumpSettled(where) {
+      try { if (this.state && this.state.challengeQueue && this.state.challengeQueue.length) return this.challengePump(); }
+      catch (e) { warn('pump after ' + where + ': ' + e.message); }
+      return null;
     },
     challengePump() {
       const q = this.state.challengeQueue;
@@ -741,16 +774,18 @@
 
   // THE PUMP: a queued beat opens after the player's own action or sleep has
   // fully settled (dawn accounting included), never inside it.
-  const pumpAfter = (name) => {
+  const pumpAfter = (name, onlyIf) => {
     const orig = Game[name];
     if (typeof orig !== 'function') { warn('pump: no Game.' + name); return; }
     Game[name] = function () {
       const r = orig.apply(this, arguments);
-      try { if (this.state && this.state.challengeQueue && this.state.challengeQueue.length) this.challengePump(); }
-      catch (e) { warn('pump after ' + name + ': ' + e.message); }
+      if (!onlyIf || onlyIf(r)) this.challengePumpSettled(name);
       return r;
     };
   };
   pumpAfter('doAction');
   pumpAfter('sleep');
+  // A save loaded with a beat still waiting opens it (w11 2026-12-24); a
+  // refused save loads nothing and opens nothing.
+  pumpAfter('load', (ok) => ok !== false);
 })();

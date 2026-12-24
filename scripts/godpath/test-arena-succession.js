@@ -79,6 +79,11 @@ const T = K.reporter('test-arena-cotaken-succession-20261015');
   T.ok('real co-taken arena ran a field fight to its fatal conclusion', field.some(r=>r.rounds>0 && r.outcome==='vDie') && fates.length===1 && fates[0].outcome==='died',JSON.stringify(fates));
   T.ok('co-taken settlement is idempotent and leaves the safe adult as the single successor', fatal.length===1 && fatal[0].bearer===first && Game.villagerId===heir && !Game.isMember(taken),JSON.stringify(fatal));
   const runKey=Game.state.runKey;Game.save();
-  T.ok('real Continue preserves that living successor and cleared arena', Game.load(runKey) && Game.villagerId===heir && Game.state.scholar.health>0 && !Game.state.activeContest && !Game.state.arenaContest);
+  // Continue opens the first crisis still waiting (the beat pump on load,
+  // w11 2026-12-24); the arena itself stays cleared: no arena contest and no
+  // suspended contest modal, only that queued beat.
+  const waiting = (Game.state.challengeQueue || [])[0];
+  const loaded = Game.load(runKey), ac = Game.state.activeContest;
+  T.ok('real Continue preserves that living successor and cleared arena', loaded && Game.villagerId===heir && Game.state.scholar.health>0 && !Game.state.arenaContest && (!ac || (ac.kind === 'beat' && ac.contestId === 'beat:' + ac.beatId && !ac.arenaSuspended && !!waiting && ac.beatId === waiting.id)), JSON.stringify({ ac: ac && { kind: ac.kind, id: ac.beatId, contestId: ac.contestId }, waiting: waiting && waiting.id }));
   T.done();
 })().catch(e => { console.error('FATAL', e); process.exit(1); });

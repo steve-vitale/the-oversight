@@ -842,7 +842,7 @@
       if (npc && (!(this.state.village.roster || []).includes(vid) || !this.getPerson(vid) || this.getPerson(vid).dead)) return false;
       Object.assign(plot,{pid:null,dead:false,weeds:0,plantedDay:0,lastHarvest:0,lastTend:day(),cultivation:null,magicGrowth:0,magicYield:1});
       if (npc) {
-        const needs=this.npcNeeds(vid);if(needs)needs.hunger=Math.min(100,(needs.hunger||0)+40/25);
+        this.burnFood(vid,40);
         this.say(`${this.displayName(vid)} clears a dead bed. The soil is ready for new seed.`);
       } else {
         this.state.scholar.kcal -= 40;

@@ -1340,10 +1340,11 @@
       // A villager who mends their own wound learns what the bearer does
       // above ("Villagers and players should get the same XP"), same caps.
       if (t === p && p.villagerId && healed > 0) { try { if (Game.creditDeed) Game.creditDeed(p.villagerId, 'healing'); } catch (e) { warn('mending self deed', e); } }
-      if (C.isP) { try { const BA = S.buildarounds; if (BA && BA.onHeal) BA.onHeal(Game, t.key, healed, Math.max(0, base - healed)); } catch (e) { warn('onHeal', e); } }
       const tn = t.kind === 'player' ? 'your' : (t === p ? 'their own' : `${t.name}'s`);
       say(C, `Your hands find ${t.name}'s wound and it closes under them: +${healed} HP. (Mending Hands)`,
         `${C.name}'s hands find ${tn} wound and it closes under them: +${healed} HP. (Mending Hands)`);
+      // Last: someone healed enough may act on the spot (battlefield_grace).
+      try { const BA = S.buildarounds; if (BA && BA.onHeal) BA.onHeal(Game, t.key, healed, Math.max(0, base - healed), p.key); } catch (e) { warn('onHeal', e); }
       return true;
     },
     blink(a, ab, target, actor) {
@@ -1718,8 +1719,8 @@
   }
   let _cva = null;
   function verbActs() { if (!_cva) _cva = combatVerbActs(); return _cva; }
-  function vKcal(act, ab) {
-    try { return (act.cost && act.cost.kcal) || (Game.abilityKcalCost ? Game.abilityKcalCost(ab.id, act.id) : 40); }
+  function vKcal(act, ab, vid) {
+    try { return (act.cost && act.cost.kcal) || (Game.useKcalFor ? Game.useKcalFor(vid, ab.id, act.id) : 40); }
     catch (e) { warn('vKcal', e); return 40; }
   }
   function vCanPay(vid, kcal) {
@@ -1727,7 +1728,7 @@
     catch (e) { warn('vCanPay', e); return false; }
   }
   function vPay(vid, kcal) {
-    try { const n = Game.npcNeeds && Game.npcNeeds(vid); if (n) n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }
+    try { Game.burnFood(vid, kcal); }
     catch (e) { warn('vPay', e); }
   }
   // LONG TABLE, CAST BY VILLAGERS (parity, Steve 2026-10-14: "when in doubt
@@ -1890,7 +1891,7 @@
         I.n = Math.max(0, used - more);
         const sc = plan(I);
         if (sc == null) continue;
-        const kcal = vKcal(act, ab);
+        const kcal = vKcal(act, ab, vid);
         if (!vCanPay(vid, kcal)) continue;
         if (!best || sc > best.sc) best = { sc, ab, act, key, kcal, kit };
       }
@@ -2064,7 +2065,7 @@
   function fieldPay(G, id, actId) {
     const ab = defOf(id) || {};
     const act = (ab.actions || []).find(a => a.id === actId) || (ab.actions || [])[0] || {};
-    const kcal = vKcal(act, ab);
+    const kcal = vKcal(act, ab, G.vid);
     if (!vCanPay(G.vid, kcal)) {
       // FOODGATE-INSTR (sim-foodgate-instr-a, finding #2557-A): the
       // hunger gate bites here — record the failed pay on the

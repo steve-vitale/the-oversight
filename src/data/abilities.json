@@ -696,7 +696,7 @@
     "role": "support",
     "slotRole": "sustain",
     "name": "Photosynthesis",
-    "description": "Gain 100 kcal per daylight day part. (You're becoming a plant.)",
+    "description": "Gain 100 kcal for each daylight part of the day. (You're becoming a plant.)",
     "flavor": "YOU EAT THE SUN! We eat... we don't eat! But WOW!",
     "pool": "system",
     "tier": "overpowered",
@@ -1352,7 +1352,7 @@
     "role": "enabler",
     "slotRole": "mobility",
     "name": "Time Skip",
-    "description": "Skip to the next day part instantly. Time passes \u2014 food spoils forward, calories burn, the world moves without you. 1/day.",
+    "description": "Skip to the next part of the day instantly. Time passes \u2014 food spoils forward, calories burn, the world moves without you. 1/day.",
     "flavor": "You JUMP the time! Hours go missing! Your food is OLDER! Your belly is EMPTIER! The time had to come from SOMEWHERE! We took notes! The notes make SENSE this time!",
     "pool": "system",
     "tier": "overpowered",
@@ -1954,7 +1954,7 @@
     "name": "Wanderlust",
     "tier": "utility",
     "pool": "fallback",
-    "description": "You kept moving. -10% travel cost. But you can't sit still \u2014 resting in one place more than 2 day parts gives you the itch (-5 morale); arriving somewhere new: +5 morale.",
+    "description": "You kept moving. -10% travel cost. But you can't sit still \u2014 resting in one place more than two parts of the day gives you the itch (-5 morale); arriving somewhere new: +5 morale.",
     "flavor": "The horizon is a personal insult you intend to answer.",
     "unlock": {
       "type": "fallback"
@@ -3673,6 +3673,7 @@
     "flavor": "OH. OH NO. THE AUDIENCE IS COUNTING. THREE! FOUR! DON'T YOU DARE MISS!",
     "role": "payoff",
     "slotRole": "nuke",
+    "useKcal": 50,
     "tier": "overpowered",
     "pool": "system",
     "unlock": {

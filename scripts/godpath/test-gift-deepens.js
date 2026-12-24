@@ -118,8 +118,9 @@ const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
   T.ok('and through Continue', loaded && G.npcAbilityLevel(id, 'stoke') === 2);
   G.npcRevokeAbility(id, 'stoke'); G.npcGrantAbility(id, 'stoke');
   T.ok('a gift lost and given again starts over', G.npcAbilityLevel(id, 'stoke') === 1);
-  deepen('the_touch', 3); { const old = G.villagerId; G.villagerId = id; G.mantleBecome(old, id); }
+  deepen('the_touch', 3); G.state.scholar.evoFlags = { intercept_ally: 'combat__iron_warden' }; { const old = G.villagerId; G.villagerId = id; G.mantleBecome(old, id); }
   T.ok('they carry it into the mantle', G.abilityLevel('the_touch') === 3 && !(v.npcGifts || {})[id]);
+  T.ok('and what the dead bearer\'s gifts had turned into ends with them', !G.hasEvoFlag('intercept_ally'));
   T.ok('where what it becomes is theirs to choose', !G.evolutionChoicesFor('the_touch').length || G.state.scholar.pendingEvolution === 'the_touch');
 
   // ---- the bearer's two credits ----
