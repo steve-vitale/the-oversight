@@ -837,6 +837,8 @@
         if (prof === 'homebody') { L.cook += Number(cfg.homebodyCook) || 0; L.gather *= 0.5; L.hunt *= 0.5; L.fish *= 0.5; }
         const body = this.ageCapacity ? this.ageCapacity(p.age) : 1;
         L.gather *= body; L.hunt *= body; L.fish *= body;
+        // What their magic makes easy, they lean to (villager-magic.js).
+        if (this.magicLean) for (const k of ['gather', 'hunt', 'fish']) L[k] *= this.magicLean(vid, k);
         for (const k in L) L[k] = Math.max(0, Math.round(L[k] * 1000) / 1000);
       } catch (e) { warn('foodRoleLean', e); }
       return L;
@@ -1014,7 +1016,9 @@
       const role = (away && away.role) || 'gather';
       const x = away && away.nx, y = away && away.ny;
       if (role === 'hunt' || role === 'fish') {
-        const got = this.takeGameNear(vid, x, y, role, n, r, season * body);
+        const hm = this.magicWork ? this.magicWork(vid, role) : { mult: 1, gift: 0 };
+        const got = this.takeGameNear(vid, x, y, role, n, r, season * body * hm.mult);
+        if (this.magicWorkDone) this.magicWorkDone(vid, role, got.kcal, hm);
         // FELT (villager-learning.js skillFelt): only when the wire is why
         // they did not come home empty (every take was the snare's).
         if (got.bySnare > 0 && got.takes > 0 && got.bySnare >= got.takes && this.skillFelt) {
@@ -1062,7 +1066,10 @@
       // by what it actually gave them, picked bare or not, so the next
       // choice of ground can turn from it.
       try { if (gx != null && gy != null && this.vbrainNotePlace) this.vbrainNotePlace(vid, gx, gy, { forage: Math.max(0, Math.round(400 * place)) }); } catch (e) { warn('trip remember', e); }
-      const kcal = Math.max(0, Math.round((Number(cfg.kcalPerPart) || 900) * work * place * season * body * spreadMul));
+      // THEIR MAGIC (villager-magic.js), read on the gathering they do.
+      const wm = this.magicWork ? this.magicWork(vid, 'gather') : { mult: 1, gift: 0 };
+      const kcal = Math.max(0, Math.round((Number(cfg.kcalPerPart) || 900) * work * place * season * body * spreadMul * wm.mult) + wm.gift);
+      if (this.magicWorkDone) this.magicWorkDone(vid, 'gather', kcal, wm);
       return { kcal, kind: 'greens', role: 'gather', what: null, at: (gx != null ? { x: gx, y: gy } : null), walkedOn: (gx !== x || gy !== y) };
     },
 
@@ -1148,7 +1155,9 @@
           } catch (e) { warn('take bait', e); }
         }
 
-        const share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
+        let share = role === 'fish' ? 1 : (Number((cfg.hunt || {}).meatShare) || 0.6);
+        // A lighter back brings more of the carcass home (villager-magic.js).
+        if (role === 'hunt' && this.magicLoad) share = Math.min(1, this.magicLoad(vid, share));
         // WHAT ONE PERSON LANDS AND CARRIES (fish, w14 broken-build finding 1,
         // 2026-12-17): a fish costs the work of landing it by its size, and
         // what they carry home has a limit: a fisher's parts of work land

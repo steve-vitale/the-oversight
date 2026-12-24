@@ -1913,6 +1913,13 @@
       }
       // data modifiers held (adrenaline_control: combat.strike_damage x1.3)
       if (v.villagerId) { const sm = modSum((game.state.village.npcAbilities || {})[v.villagerId] || [], 'combat.strike_damage'); if (sm) m *= sm; }
+      // their pairings (villager-magic.js magicFight)
+      if (v.villagerId && game.magicFights && game.magicFights(v.villagerId)) {
+        const f = game.tbfight || {}, up = (f.fighters || []).filter(x => x && x.alive && !x.fled && x !== v);
+        const foes = up.filter(x => x.kind === 'monster' || x.kind === 'hostile').length;
+        m *= game.magicFight(v.villagerId, { foes, allies: up.length - foes, first: (f.round || 1) <= 1 }).strike;
+        if (!v._pairTold) { v._pairTold = true; game.magicFightTold(v.villagerId, 'fight'); }
+      }
       if (target && v.villagerId && game.npcHasAbility && game.npcHasAbility(v.villagerId, 'misdirection')) {
         const confused = (target.blind || 0) > 0 || (target._turncoatRounds || 0) > 0 || (target.hesitate || 0) > 0 || (target._frozen || 0) > 0 || (target._bound || 0) > 0 || (target.stunned || 0) > 0;
         if (confused) m *= 1.5;
@@ -1925,6 +1932,7 @@
   function absorbVillagerHit(game, t, final) {
     try {
       if (!(final > 0) || !t) return final;
+      if (t.villagerId && game.magicTarget) final = Math.round(game.magicTarget(t.villagerId, 'combat.damage_taken', final));
       const f = game.tbfight;
       if (f && t.villagerId && (t._foresightUntil || f._foresightUntil || 0) >= (f.round || 1) && game.npcHasAbility && game.npcHasAbility(t.villagerId, 'prophecy')) {
         if (Math.random() < 0.35) { game.say(`${t.name} saw it coming a breath ago and simply isn't there. (Prophecy)`); return 0; }
@@ -2000,19 +2008,20 @@
       const power = villagerPowerMult(game, vid);
       // monster.detect_chance: adds are the holder's own eyes (bird_whisperer
       // +0.2, third_eye +0.3); a multiply under 1 is the world not noticing
-      // them (beast_calm x0.75).
+      // them (beast_calm's animal.notice_mult x0.75).
       let detAdd = 0, detMul = 1;
       for (const id of (vAbs || [])) {
         const d = defOf(id);
         if (!d || d.lane !== 'magic') continue;
         for (const m of (d.modifiers || [])) {
-          if (!m || m.target !== 'monster.detect_chance' || m.condition) continue;
+          if (!m || (m.target !== 'monster.detect_chance' && m.target !== 'animal.notice_mult') || m.condition) continue;
           if (m.op === 'add') detAdd += m.value || 0;
           else if (m.op === 'multiply' && m.value < 1) detMul *= m.value;
         }
       }
-      if (!Object.keys(held).length && !strike && !dodge && !armor && power <= 1 && !detAdd && detMul >= 1) return null;
-      return { vid, held, used: {}, tier, nextMult: 0, nextN: 0, absorb: 0, absorbCap: 0, missUntil: 0, missP: 0, harry: 0, birds: 0, blindUntil: 0, cheated: false,
+      const pairs = !!(game.magicFights && game.magicFights(vid));
+      if (!Object.keys(held).length && !strike && !dodge && !armor && power <= 1 && !detAdd && detMul >= 1 && !pairs) return null;
+      return { vid, held, pairs, used: {}, tier, nextMult: 0, nextN: 0, absorb: 0, absorbCap: 0, missUntil: 0, missP: 0, harry: 0, birds: 0, blindUntil: 0, cheated: false,
         holdBonus: held.rally_aura ? 0.06 : 0, strikeMult: strike || 1, dodge: Math.min(0.5, dodge || 0), armorAdd: armor || 0, power, detAdd, detMul };
     } catch (e) { warn('fieldBegin', e); return null; }
   }
@@ -2115,7 +2124,8 @@
       };
       if (c.lead.hp > 12 && dmgAct('cheese_wheel', 'hurl', [25, 35], 'Cheese Wheel', 'hurls a homing wheel of cheese at the ' + c.mName)) return out;
       if (c.lead.hp > 12 && dmgAct('static_toss', 'toss', [20, 30], 'Static Toss', 'hurls a crackling ball of static at the ' + c.mName)) return out;
-      if (h.retribution && !u('retribution') && (c.taken || 0) >= 20 && fieldPay(G, 'retribution', 'unleash')) {
+      // Worth the turn when it returns more than a strike would, or ends it.
+      if (h.retribution && !u('retribution') && ((c.taken || 0) >= 50 || ((c.taken || 0) >= 20 && (c.taken || 0) * 0.5 * pw >= c.lead.hp)) && fieldPay(G, 'retribution', 'unleash')) {
         const d = Math.round(Math.max(8, (c.taken || 0) * 0.5) * pw);
         c.lead.hp -= d; out.dealt = (out.dealt || 0) + d; if (c.lead.hp <= 0) c.lead.alive = false;
         L.push('R' + c.round + ': the System returns ' + c.vName + '\'s pain as force — ' + d + ' into the ' + c.mName + '. (Retribution)');
@@ -2185,7 +2195,8 @@
         L.push('R' + c.round + ': snap — ' + c.vName + ' is where the ' + c.mName + ' was. Its wind-up hits empty air. (Switcheroo)');
         out.consumed = true; return out;
       }
-      if (h.gravity_well && !u('gravity_well') && G.nextN && fieldPay(G, 'gravity_well', 'pull')) {
+      // to set up loaded strikes, or to break up a pack or a losing fight
+      if (h.gravity_well && !u('gravity_well') && (G.nextN || packN >= 2 || hp < 0.6) && fieldPay(G, 'gravity_well', 'pull')) {
         out.abStun = 1;
         L.push('R' + c.round + ': the ' + c.mName + ' slides toward ' + c.vName + ' and lands staggered. (Gravity Well)');
         // a pull sets up the strike: not a whole turn off-screen
@@ -2227,6 +2238,11 @@
     try {
       if (!G) return vd;
       let m = (G.strikeMult || 1) * (G.power || 1);
+      if (G.pairs) {
+        const foes = (c.members || []).filter(x => x.hp > 0).length;
+        m *= Game.magicFight(G.vid, { foes, allies: c.allyIn && c.allyHp > 0 ? 1 : 0, first: c.round <= 1 }).strike;
+        if (!G.pairTold) { G.pairTold = true; Game.magicFightTold(G.vid, 'field'); }
+      }
       if (G.nextN > 0) { m *= G.nextMult; G.nextN--; }
       if (G.held.misdirection && c.mStunned) m *= 1.5;
       if (G.harry > 0 && c.lead && c.lead.hp > 0) { G.harry--; const hd = c.lroll([2, 4]); c.lead.hp -= hd; if (c.lead.hp <= 0) c.lead.alive = false; c.log.push('  the pack harries it for ' + hd + '.'); }
@@ -2238,6 +2254,7 @@
   function fieldIncoming(G, total, c) {
     try {
       if (!G || !(total > 0)) return total;
+      if (G.pairs) total = Math.round(Game.magicTarget(G.vid, 'combat.damage_taken', total));
       const rr = () => (c.RR ? c.RR() : Math.random());
       if (G.blindUntil >= c.round && rr() < 0.5) { c.log.push('  half-blind, it swings wide. (Pocket Sand)'); return 0; }
       // GEARTIER-A (abilities pass): birds in its eyes — while the
@@ -2573,7 +2590,7 @@
       try {
         const f = this.tbfight;
         // RALLY AURA: whoever holds it, player or villager (parity).
-        for (const h of (f ? sideHolders(this, f, 'rally_aura', null) : [])) {
+        for (const h of (f ? sideHolders(this, f, 'rally_aura', null).filter(h => this.giftOn('rally_aura', h.isP ? null : h.f.villagerId)) : [])) {
           const L = h.isP ? this.abilityLevel('rally_aura') : 1;
           const rad = L >= 3 ? 5 : 3;
           const rounds = L >= 2 ? 3 : 2;

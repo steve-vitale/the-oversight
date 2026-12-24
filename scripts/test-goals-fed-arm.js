@@ -17,9 +17,11 @@ const { spawnSync } = require('child_process');
 let pass = 0, fail = 0;
 const ok = (c, m, d) => { if (c) { pass++; console.log('ok - ' + m); } else { fail++; console.log('FAIL - ' + m + (d ? ' — ' + d : '')); } };
 
-// Development seed 77022 (playloop, varied landing): under the old floor its
-// pantry ends bare and Haven scatters on day 32; with the fix it holds.
-const SEED = 77022, DAYS = 32, POLICY = 'playloop';
+// Development seed 77023 (playloop, varied landing): under the old floor its
+// pantry ends bare and Haven scatters; with the fix it holds.
+// Moved from 77022 on 2026-12-23: villagers' magic now works on food
+// (villager-magic.js), so that seed's Haven has one bare night, not a famine.
+const SEED = 77023, DAYS = 45, POLICY = 'playloop';
 
 function run(oldFloor) {
   const code = `

@@ -14217,8 +14217,8 @@
    "edits": [
     {
      "file": "src/js/havenWork.js",
-     "find": "return { hearths, heat, cook, logs: heat + cook };",
-     "replace": "return { hearths, heat, cook, logs: (heat + cook) * this.upkeepScale(day) };"
+     "find": "return { hearths, heat, cook, logs: (heat + cook) * tend };",
+     "replace": "return { hearths, heat, cook, logs: (heat + cook) * tend * this.upkeepScale(day) };"
     }
    ],
    "checks": [
@@ -17925,8 +17925,8 @@
    "area": "brain",
    "why": "the healer's steady hands do not close more of the hurt",
    "file": "src/js/villager-learning.js",
-   "find": "return Math.round(PATCH * h + kb.add);",
-   "replace": "return Math.round(PATCH + kb.add);",
+   "find": "const patch = Math.round(PATCH * h + kb.add);",
+   "replace": "const patch = Math.round(PATCH + kb.add);",
    "checks": [
     {
      "cmd": "scripts/test-villager-learning.js"
@@ -18240,8 +18240,8 @@
    "area": "abilities",
    "why": "what the healer knows of wounds and the body (wound_care, anatomy heal_bonus) does not reach the camp patch",
    "file": "src/js/villager-learning.js",
-   "find": "return Math.round(PATCH * h + kb.add);",
-   "replace": "return Math.round(PATCH * h);",
+   "find": "const patch = Math.round(PATCH * h + kb.add);",
+   "replace": "const patch = Math.round(PATCH * h);",
    "checks": [
     {
      "cmd": "scripts/test-villager-skills-2.js"
@@ -19622,6 +19622,305 @@
    "checks": [
     {
      "cmd": "scripts/godpath/test-contest-place.js"
+    }
+   ]
+  },
+  {
+   "id": "magic-eats-nothing",
+   "area": "abilities",
+   "why": "A villager's magic is paid for in food each day, as the player's is. Leaving the price out of the meal makes every gift free; test-villager-magic.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      if (this.magicBody) need = this.magicBody(vid, need, away);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "magic-work-unread",
+   "area": "abilities",
+   "why": "A forager's card changes what the trip brings home. Dropping the read makes green_thumb do nothing in a villager's hands; test-villager-magic.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "season * body * spreadMul * wm.mult) + wm.gift",
+   "replace": "season * body * spreadMul)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-night-stays-black",
+   "area": "abilities",
+   "why": "the night is drawn as black for someone the dark hides nothing from",
+   "file": "src/js/playloop.js",
+   "find": "clear = part >= 2 && !!(G() && G().seesDark && G().seesDark());",
+   "replace": "clear = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-night-says-nothing",
+   "area": "abilities",
+   "why": "Night Eyes tells its holder nothing after dark",
+   "file": "src/js/spawn-knack.js",
+   "find": "if (dark && has('night_eyes')) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-beasts-notice-as-ever",
+   "area": "abilities",
+   "why": "animals notice a beast-calm bearer as fast as anyone",
+   "file": "src/js/encounters.js",
+   "find": "rate *= this.modTarget('animal.notice_mult', 1);",
+   "replace": "rate *= 1;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-green-never-warns",
+   "area": "abilities",
+   "why": "the green never tells which plant is wrong",
+   "file": "src/js/spawn-knack.js",
+   "find": "if (!this.hasAbility('green_whisper')) return false;",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-touch-treats-nobody",
+   "area": "abilities",
+   "why": "with nobody trained, the one whose hands close wounds is not the healer",
+   "file": "src/js/game.js",
+   "find": "people.find(id => !!this.magicTarget &&",
+   "replace": "people.find(id => false &&",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-gut-like-anyone",
+   "area": "abilities",
+   "why": "an iron stomach takes raw food's whole dose",
+   "file": "src/js/spawn-knack.js",
+   "find": "return p * Math.max(0, this.modTarget('food.poison_chance', 1));",
+   "replace": "return p;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-first-nights-silent",
+   "area": "abilities",
+   "why": "the first two nights say nothing of the gift",
+   "file": "src/js/spawn-knack.js",
+   "find": "return L ? { kind: 'gift', text: L[n] } : null;",
+   "replace": "return null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-first-gift.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-never-lies-still",
+   "area": "abilities",
+   "why": "a starving player keeps paying for a gift that finds no food",
+   "file": "src/js/villager-magic.js",
+   "find": "        s.giftRest = still;",
+   "replace": "        s.giftRest = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-lies-still-but-works",
+   "area": "abilities",
+   "why": "a gift the starving player does not feed goes on working for nothing",
+   "file": "src/js/engine/modifiers.js",
+   "find": "      if (scholar.giftRest && byId[id]",
+   "replace": "      if (false && byId[id]",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-villager-meal-never-asks",
+   "area": "abilities",
+   "why": "a villager's meal is settled and nobody asks whether they went hungry",
+   "file": "src/js/game.js",
+   "find": "      if (this.settleGifts && !fasting) this.settleGifts(vid,",
+   "replace": "      if (false) this.settleGifts(vid,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-never-settled",
+   "area": "abilities",
+   "why": "the day ends and nobody asks whether the player can feed their gift",
+   "file": "src/js/game.js",
+   "find": "      if (this.settleGifts) this.settleGifts('player',",
+   "replace": "      if (false) this.settleGifts('player',",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "gift-judged-at-dawn",
+   "area": "abilities",
+   "why": "a fed body wakes near empty, and its gifts are put to rest as if it starved",
+   "file": "src/js/game.js",
+   "find": "this.settleGifts('player', scholar.kcal,",
+   "replace": "this.settleGifts('player', scholar.kcal - 2200,",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "magic-never-rests",
+   "area": "abilities",
+   "why": "a hungry villager keeps paying for a gift that brings no food",
+   "file": "src/js/villager-magic.js",
+   "find": "if (still) v.npcRest[who] = 1; else",
+   "replace": "if (false) v.npcRest[who] = 1; else",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "magic-counts-knowledge-twice",
+   "area": "abilities",
+   "why": "what the bearer knows of wounds is added again as if it were magic",
+   "file": "src/js/villager-magic.js",
+   "find": "        if (!who) return base;",
+   "replace": "        if (!who) return base; if (isPlayer(this, who)) return this.modTarget(target, base);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "magic-heal-unread",
+   "area": "abilities",
+   "why": "A healer's gift closes more of the hurt. Returning the bare patch leaves the_touch doing nothing; test-villager-magic.js must see it.",
+   "file": "src/js/villager-learning.js",
+   "find": "this.magicHeal ? this.magicHeal(vid, patch) : patch",
+   "replace": "patch",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "magic-load-unread",
+   "area": "abilities",
+   "why": "A lighter back brings more home. The plain load leaves hollow_bones doing nothing on a water run; test-villager-magic.js must see it.",
+   "file": "src/js/havenWork.js",
+   "find": "this.magicLoad ? this.magicLoad(vid, load) : load",
+   "replace": "load",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "magic-hearth-unread",
+   "area": "abilities",
+   "why": "A fire-tender's gift keeps the same fire on less wood. Burning the full pile leaves pyrokinesis doing nothing at Haven; test-villager-magic.js must see it.",
+   "file": "src/js/havenWork.js",
+   "find": "(heat + cook) * tend",
+   "replace": "(heat + cook)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
+   "id": "field-use-unrecorded",
+   "area": "abilities",
+   "why": "A brace, a tag or a cry used off-screen was used, and the record must say so. Keeping it only on the fight hides it from every count; test-field-quiet-abilities.js must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": " G.villagerAbilityEffect(vid, id, { field: true });",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-field-quiet-abilities.js"
+    }
+   ]
+  },
+  {
+   "id": "field-pull-only-loaded",
+   "area": "abilities",
+   "why": "A pull breaks up a losing fight by itself. Allowing it only before a loaded strike leaves gravity_well unused; test-field-quiet-abilities.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "(G.nextN || packN >= 2 || hp < 0.6)",
+   "replace": "G.nextN",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-field-quiet-abilities.js"
+    }
+   ]
+  },
+  {
+   "id": "field-retribution-early",
+   "area": "abilities",
+   "why": "Retribution at 20 damage taken returns less than a strike and costs the turn: its holders died more often than people without it. test-field-quiet-abilities.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "((c.taken || 0) >= 50 || ((c.taken || 0) >= 20 && (c.taken || 0) * 0.5 * pw >= c.lead.hp))",
+   "replace": "(c.taken || 0) >= 20",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-field-quiet-abilities.js"
+    }
+   ]
+  },
+  {
+   "id": "pairing-idle-in-fights",
+   "area": "abilities",
+   "why": "A pairing a villager found works in their fights as the player's does. Reading it for nobody leaves unstoppable and one_person_army idle; test-field-quiet-abilities.js must see it.",
+   "file": "src/js/villager-magic.js",
+   "find": "    magicFights(who) { return FIGHT.some(t => this.magicBy(who, t).length > 0); },",
+   "replace": "    magicFights() { return false; },",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-field-quiet-abilities.js"
     }
    ]
   },
