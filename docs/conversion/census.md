@@ -174,7 +174,7 @@ Systems: 179. Reached from the play loop: 78. Classic screens only: 35. Engine o
 | villagePressure | `villagePressure.js` | engine | 0/6 | 0 |
 | villager-agency | `villager-agency.js` | engine | 0/10 | 0 |
 | villager-brain | `villager-brain.js` | play-loop | 1/21 | 0 |
-| villager-build | `villager-build.js` | play-loop | 1/26 | 0 |
+| villager-build | `villager-build.js` | play-loop | 1/27 | 0 |
 | villager-goals | `villager-goals.js` | engine | 0/5 | 0 |
 | villager-learning | `villager-learning.js` | engine | 0/26 | 0 |
 | villager-mapmem | `villager-mapmem.js` | engine | 0/10 | 0 |
@@ -204,7 +204,7 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | LEADER PLAYSTYLE: DELEGATION | 6587 | play-loop | 3 | 1 | 10 |
 | REMOTE ASSIGNMENT: leadership abilities | 6995 | classic | 0 | 1 | 21 |
 | LIVING WORLD: the land remembers | 9308 | play-loop | 1 | 1 | 10 |
-| VILLAGE KNOWLEDGE POOL | 9542 | play-loop | 20 | 30 | 110 |
+| VILLAGE KNOWLEDGE POOL | 9542 | play-loop | 21 | 30 | 110 |
 | DISEASE REWORK | 14953 | play-loop | 1 | 11 | 28 |
 | LINE OF SIGHT | 15759 | play-loop | 19 | 28 | 105 |
 | ALIVE: needs-driven villagers | 18810 | play-loop | 1 | 1 | 2 |
@@ -275,9 +275,9 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | foreignSpeech.json | foreignSpeech | engine | conversation.js, game.js |
 | gardening.json | gardening | engine | game.js, gardenCultivation.js |
 | godpaths.json | godpaths | classic | app.js, buildarounds.js, endingKey.js, foodPower.js, game.js, godpath.js, godverbs.js, tracks.js |
-| haven-work.json | havenWork | engine | game.js, havenWork.js, villager-learning.js, villager-objectives.js |
+| haven-work.json | havenWork | engine | game.js, havenWork.js, villager-build.js, villager-learning.js, villager-objectives.js |
 | intuitions.json | intuitions | play-loop | game.js, intuitions.js |
-| items.json | items | play-loop | abilityActions.js, alienPlayers.js, app.js, betrayal.js, companion-score.js, contestEngine.js, contests.js, corpses.js, debug-scenarios.js, equipment.js, fieldChoices.js, fieldFights.js, fightChoices.js, food.js, foodStore.js, game.js, godpath.js, godverbs.js, havenGrowth.js, havenWork.js, intuitions.js, ledger.js, lifeseed.js, party.js, progression.js, sigW3a.js, sigW3b.js, standing.js, storage.js, titans.js, villager-agency.js, villager-brain.js, villager-build.js, villager-goals.js, villager-objectives.js, villager-roster.js, win-plan.js |
+| items.json | items | play-loop | abilityActions.js, alienPlayers.js, app.js, betrayal.js, companion-score.js, contestEngine.js, contests.js, corpses.js, debug-scenarios.js, equipment.js, fieldChoices.js, fieldFights.js, fightChoices.js, food.js, foodStore.js, game.js, godpath.js, godverbs.js, havenGrowth.js, havenLife.js, havenWork.js, intuitions.js, ledger.js, lifeseed.js, party.js, progression.js, sigW3a.js, sigW3b.js, standing.js, storage.js, titans.js, villager-agency.js, villager-brain.js, villager-build.js, villager-goals.js, villager-objectives.js, villager-roster.js, win-plan.js |
 | justiceVoice.json | justiceVoice | engine | game.js, justice.js |
 | keepsakes.json | keepsakes | play-loop | game.js, intuitions.js, keepsakes.js |
 | knowledge.json | knowledge | classic | app.js, carexplore.js, challengeOptions.js, game.js, progression.js, safetynets.js, skill-teaching.js, villager-learning.js, villager-roster.js |

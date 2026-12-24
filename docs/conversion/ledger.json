@@ -396,9 +396,9 @@
   {
    "id": "C17",
    "title": "Wire the content nothing makes happen",
-   "status": "todo",
+   "status": "done",
    "steve": "Preserve original game content.",
-   "today": "In 2560 sim runs, 43 content entries are never reached (8 gate, 21 bot, 5 sim-blind, 9 unwired; ledger reachGaps). Unwired, so nothing in the game makes them happen: items:dried_apples, items:hardtack, items:canned_beans, items:peanut_butter, items:trail_mix_bag, items:venison_jerky, signals:armor_gift, signals:rearm_take, signals:weapon_teach. Their check-wired results are in each row.",
+   "today": "2026-12-23 (w14, evidence/2026-12-23/loot-sources): nothing is unwired. All nine have a cause in the world: villagers who can make arrows share Haven's pile with whoever is short, teach the bow and take cells from the fallen; the trader, the wreck and the cache carry the six foods; spare armor is given from a row in Haven. Reached in the 64-run panel, so off the list: items:canned_beans (4 of 64), items:venison_jerky (3 of 64), signals:weapon_teach (47 of 64). Moved to bot, with the reason: items:dried_apples, items:hardtack, items:peanut_butter, items:trail_mix_bag, signals:armor_gift, signals:rearm_take. Counts of the other kinds are from the 2,560-run panel and were not refreshed.",
    "doneWhen": [
     "Every reachGaps row of kind unwired does in the game what its text says (a test proves it), or Steve has decided its fate in STEVE-ANSWERS.md",
     "scripts/sim-value.js (content-coverage) reaches each in at least one run, or its row moves to bot or gate with the reason"
@@ -407,6 +407,13 @@
    "sources": [
     "scripts/sim-value.js",
     "scripts/lib/sim-value-lib.js"
+   ],
+   "proof": [
+    "scripts/godpath/test-loot-sources.js",
+    "evidence/2026-12-23/loot-sources/README.md"
+   ],
+   "done": [
+    "Sources for ammunition, six foods, armor_gift, rearm_take and weapon_teach. Proof: scripts/godpath/test-loot-sources.js (failing controls), four mutants, evidence/2026-12-23/loot-sources."
    ]
   }
  ],
@@ -2162,9 +2169,9 @@
     "work": "C1"
    },
    "items:dried_apples": {
-    "kind": "unwired",
-    "why": "An items.json food that nothing puts in the world: the starting pack, the scavenge tables (regions.json people.scavenge, game.js SCAVENGED) and loot carry their own ids (can_beans, a bare 'Trail mix' row). Only the road trader's knowledge names it (betrayal.js seedTraderKnowledge).",
-    "wired": "check-wired: no function creates this itemId; it is data only",
+    "kind": "bot",
+    "why": "2026-12-23: the pack trader sells it (src/data/early-variety.json; test-loot-sources.js). No run of 64 took it: the bots seldom meet the place or buy food there.",
+    "wired": "check-wired src/js/wayfarers.js, src/js/landmarks.js: 0 unwired; both read the data in play",
     "work": "C17"
    },
    "items:pemmican": {
@@ -2174,33 +2181,21 @@
     "work": "C14"
    },
    "items:hardtack": {
-    "kind": "unwired",
-    "why": "An items.json food that nothing puts in the world: the starting pack, the scavenge tables (regions.json people.scavenge, game.js SCAVENGED) and loot carry their own ids (can_beans, a bare 'Trail mix' row). Only the road trader's knowledge names it (betrayal.js seedTraderKnowledge).",
-    "wired": "check-wired: no function creates this itemId; it is data only",
-    "work": "C17"
-   },
-   "items:canned_beans": {
-    "kind": "unwired",
-    "why": "An items.json food that nothing puts in the world: the starting pack, the scavenge tables (regions.json people.scavenge, game.js SCAVENGED) and loot carry their own ids (can_beans, a bare 'Trail mix' row). Only the road trader's knowledge names it (betrayal.js seedTraderKnowledge).",
-    "wired": "check-wired: no function creates this itemId; it is data only",
+    "kind": "bot",
+    "why": "2026-12-23: the pack trader sells it (src/data/early-variety.json; test-loot-sources.js). No run of 64 took it: the bots seldom meet the place or buy food there.",
+    "wired": "check-wired src/js/wayfarers.js, src/js/landmarks.js: 0 unwired; both read the data in play",
     "work": "C17"
    },
    "items:peanut_butter": {
-    "kind": "unwired",
-    "why": "An items.json food that nothing puts in the world: the starting pack, the scavenge tables (regions.json people.scavenge, game.js SCAVENGED) and loot carry their own ids (can_beans, a bare 'Trail mix' row). Only the road trader's knowledge names it (betrayal.js seedTraderKnowledge).",
-    "wired": "check-wired: no function creates this itemId; it is data only",
+    "kind": "bot",
+    "why": "2026-12-23: it lies in the wreck (src/data/early-variety.json; test-loot-sources.js). No run of 64 took it: the bots seldom meet the place or buy food there.",
+    "wired": "check-wired src/js/wayfarers.js, src/js/landmarks.js: 0 unwired; both read the data in play",
     "work": "C17"
    },
    "items:trail_mix_bag": {
-    "kind": "unwired",
-    "why": "An items.json food that nothing puts in the world: the starting pack, the scavenge tables (regions.json people.scavenge, game.js SCAVENGED) and loot carry their own ids (can_beans, a bare 'Trail mix' row). Only the road trader's knowledge names it (betrayal.js seedTraderKnowledge).",
-    "wired": "check-wired: no function creates this itemId; it is data only",
-    "work": "C17"
-   },
-   "items:venison_jerky": {
-    "kind": "unwired",
-    "why": "An items.json food that nothing puts in the world: the starting pack, the scavenge tables (regions.json people.scavenge, game.js SCAVENGED) and loot carry their own ids (can_beans, a bare 'Trail mix' row). Only the road trader's knowledge names it (betrayal.js seedTraderKnowledge).",
-    "wired": "check-wired: no function creates this itemId; it is data only",
+    "kind": "bot",
+    "why": "2026-12-23: it lies in the wreck (src/data/early-variety.json; test-loot-sources.js). No run of 64 took it: the bots seldom meet the place or buy food there.",
+    "wired": "check-wired src/js/wayfarers.js, src/js/landmarks.js: 0 unwired; both read the data in play",
     "work": "C17"
    },
    "signals:ability_evolved": {
@@ -2210,9 +2205,9 @@
     "work": "C15"
    },
    "signals:armor_gift": {
-    "kind": "unwired",
-    "why": "Emitted by giftArmor, which nothing calls.",
-    "wired": "check-wired src/js/game.js: UNWIRED giftArmor (game.js:14294)",
+    "kind": "bot",
+    "why": "2026-12-23: a row in Haven (havenLife.js giftarmor) gives spare armor to someone. No bot presses it.",
+    "wired": "check-wired src/js/havenLife.js: giftArmor called from the giftarmor row",
     "work": "C17"
    },
    "signals:favor_company_complete": {
@@ -2270,9 +2265,9 @@
     "work": "C5"
    },
    "signals:rearm_take": {
-    "kind": "unwired",
-    "why": "villagerRearmFromCorpse runs only when process.env.REARM_CELLS === '1' (corpses.js _rearmCellsOn): a sim experiment flag, never on in the browser.",
-    "wired": "check-wired src/js/corpses.js: 37 functions, 1 unwired (knowsDeath); _rearmCellsOn reads an env flag the game never sets",
+    "kind": "bot",
+    "why": "2026-12-23: on in play (corpses.js _rearmCellsOn, off only with REARM_CELLS=0). Not seen in 64 runs: it needs someone to fall carrying Searcaster cells.",
+    "wired": "check-wired src/js/corpses.js: villagerRearmFromCorpse has callers (one other function, knowsDeath, is unwired)",
     "work": "C17"
    },
    "signals:track_level_empty": {
@@ -2286,12 +2281,6 @@
     "why": "A villager pays a visiting trader for gear (win-plan.js winPlanTradeForGear, from gearUpNow when the villager is unarmed or unarmored); never happened, the condition that stops it is not yet traced.",
     "wired": "check-wired src/js/win-plan.js: 141 functions, 3 unwired (wildavoidOn, planfixOn, winPlanExtraCompanion)",
     "work": "C12"
-   },
-   "signals:weapon_teach": {
-    "kind": "unwired",
-    "why": "Bow mentoring in villagerWeaponCraftDay runs only when process.env.BOWKNOW === '1': a sim experiment flag, never on in the browser.",
-    "wired": "check-wired src/js/villager-build.js: 37 functions, 0 unwired; the branch reads an env flag the game never sets",
-    "work": "C17"
    },
    "systems:perceive": {
     "kind": "sim-blind",

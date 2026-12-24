@@ -20460,6 +20460,71 @@
      "cmd": "scripts/godpath/test-network-road.js"
     }
    ]
+  },
+  {
+   "id": "ammo-share-never-runs",
+   "area": "food",
+   "why": "Haven's people make and share ammunition through the village's own day. Without the call the function is there and nobody ever gets an arrow or a stone.",
+   "file": "src/js/villager-build.js",
+   "find": "if (this.havenAmmoShareDay) this.havenAmmoShareDay();",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loot-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "ammo-share-from-anyone",
+   "area": "food",
+   "why": "Who shares is a matter of regard: someone who cannot stand the bearer brings them nothing. Dropping the check makes ammunition a free drip.",
+   "file": "src/js/villager-build.js",
+   "find": "if (r >= cfg.regardMin && (!best || r > best.r))",
+   "replace": "if (!best || r > best.r)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loot-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "finder-carries-only-loose-food",
+   "area": "food",
+   "why": "A cache of tins and jerky taken by a neighbour or one of ours must feed them; counting only loose food makes the tins vanish.",
+   "file": "src/js/lootClaims.js",
+   "find": "this._lootGiveTaker(c, this.lootFoodKcal(rw));",
+   "replace": "this._lootGiveTaker(c, rw.food || 0);",
+   "checks": [
+    {
+     "cmd": "scripts/test-loot-pantry.js"
+    }
+   ]
+  },
+  {
+   "id": "armor-gift-no-row",
+   "area": "combat",
+   "why": "giftArmor worked and nothing called it: a person's card must offer the armor in your pack.",
+   "file": "src/js/havenLife.js",
+   "find": "if (opts.length) out.push({ id: 'giftarmor'",
+   "replace": "if (false) out.push({ id: 'giftarmor'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loot-sources.js"
+    }
+   ]
+  },
+  {
+   "id": "rearm-flag-off-in-play",
+   "area": "combat",
+   "why": "Taking up a fallen friend's gun sat behind an env flag no browser sets.",
+   "file": "src/js/corpses.js",
+   "find": "process.env.REARM_CELLS === '0'); } catch (e) { return true; }",
+   "replace": "process.env.REARM_CELLS !== '1'); } catch (e) { return false; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-loot-sources.js"
+    }
+   ]
   }
  ]
 }

@@ -197,7 +197,7 @@
       const tick = () => { try { this.tickAction(128); } catch (e) { console.warn('[landmarks] tick', e && e.message); } };
       if (choiceId === 'search') {
         tick();
-        const got = this._lmGive(k.reward || {}, p.kind === 'cache' ? 'Cached beans and jerky' : 'Salvage');
+        const got = this._lmGive(k.reward || {}, 'Salvage');
         this.say(`${k.rewardText || 'You search it.'} (${got.join(', ') || 'nothing usable'}.)`);
         p.done = true; p.doneDay = day;
         return { ok: true, got };

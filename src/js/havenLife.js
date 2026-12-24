@@ -522,6 +522,16 @@
         const opts = G.giveFoodOptions ? G.giveFoodOptions() : [];
         out.push({ id: 'give', label: 'Give food', sub: opts.length ? '' : 'You have no food to give', ok: opts.length > 0, why: opts.length ? '' : 'You have no food to give.', opts: opts.map(o => ({ id: o.id, label: strip(o.label), sub: strip(o.desc) })) });
       } catch (e) { console.warn('[havenLife] give', e && e.message); }
+      // GIVE ARMOR (game.js giftArmor): a piece in your pack that you are not
+      // wearing, for them to keep. No row when there is nothing to give.
+      try {
+        const D = G.data.items || [], inv = (G.state.scholar || {}).inventory || [];
+        const at = !G.havenStoresAccess || G.havenStoresAccess() !== 'none';
+        const opts = !at ? [] : inv.map((it, i) => ({ it, i, d: D.find(d => d.id === (it && (it.itemId || it.id))) }))
+          .filter(x => x.d && x.d.armor && !x.it.bonded && !(G.isKeepsake && G.isKeepsake(x.it)))
+          .map(x => ({ id: x.i, label: strip(x.it.name || x.d.name), sub: 'Theirs to keep' }));
+        if (opts.length) out.push({ id: 'giftarmor', label: 'Give armor', sub: '', ok: true, opts });
+      } catch (e) { console.warn('[havenLife] armor', e && e.message); }
       try {
         const tasks = G.delegateTasks ? G.delegateTasks() : {};
         const phr = { forage: 'Could you go forage?', hunt: 'Could you hunt for us?', wood: 'Could you gather wood?', water: 'Could you fetch water?', scout: 'Could you scout around?', patrol: 'Could you patrol for threats?', rest: 'You should rest.' };
@@ -603,6 +613,7 @@
       if (actId === 'talk') return this.havenTalk(vid);
       if (actId === 'errand') { const st = G.villageQuestStatus(vid); const r = G.completeVillageQuest(vid, st && st.quest || G.state.scholar.activeQuest); return { ok: !!(r && r.ok), result: r }; }
       if (actId === 'give') return { ok: !!G.giveFood(vid, arg), arg };
+      if (actId === 'giftarmor') return { ok: arg != null && !!G.giftArmor(+arg, vid), arg };
       // assignTask answers {ok:false, refused} when the person says no: not ok.
       if (actId === 'ask') { const r = G.assignTask(vid, arg, { via: 'in-person' }); return { ok: !!(r && r.ok), arg, result: r }; }
       if (actId === 'askabout') { const r = G.askAbout(vid, arg); return { ok: !!r, result: r, naming: r && r.naming }; }
