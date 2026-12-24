@@ -2918,8 +2918,7 @@
     // tick at the turn's start. This turn used to read none of it: a stun
     // never cost a stranger anything and never wore off (seed 9641 stood a
     // stranger "stunned" for 200 rounds while it walked and fired).
-    if ((m.stunned || 0) > 0) {
-      m.stunned -= 1;
+    if (this.seSpend(m, 'stunned')) {
       if (!f._stunAnnounced || !f._stunAnnounced[m.key]) {
         this.say(mName + ' reels, stunned, and loses the turn.');
         (f._stunAnnounced = f._stunAnnounced || {})[m.key] = true;
@@ -2932,8 +2931,7 @@
 
     // 0. CAUGHT UNAWARE (strangerFight from cover or unseen): they spend
     // their first turn finding you.
-    if (m.hesitate > 0) {
-      m.hesitate -= 1;
+    if (this.seSpend(m, 'hesitate')) {
       // A look held them (alienPlayers.js apStareDown), or they never saw you come.
       if (m._stareWait) { this.say(mName + ' does not take their eyes off ' + m._stareWait + '.'); m._stareWait = null; }
       else this.say(mName + ' turns, looking for where you came from.');

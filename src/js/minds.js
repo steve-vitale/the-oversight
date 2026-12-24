@@ -988,17 +988,25 @@
 
   Object.assign(Game, methods);
 
-  // Somebody who came at you bleeds like anyone: at the start of their turn,
-  // however they spend it, and they may stop a wound the same way. A stranger
-  // from outside ticks in their own turn (alienPlayers.js).
-  const _hostileTurn = Game.tbHostileTurn;
-  if (typeof _hostileTurn === 'function') {
+  // Somebody who came at you loses to a wound, a stun, a falter or a rope what
+  // anything else would (2026-12-24), in the order a beast's turn reads them.
+  // Nothing read any of it: a knife's wound took nothing, and a helm that made
+  // them falter cost them no turn and never wore off. They may stop a wound as
+  // yours do. A stranger from outside reads the same in tbAlienTurn.
+  const _personTurn = Game.tbHostileTurn;
+  if (typeof _personTurn === 'function') {
     Game.tbHostileTurn = function (h) {
       if (h && h.alive && !h.fled && !h.alienPid) {
+        h._rooted = (h._frozen || 0) > 0 || (h._bound || 0) > 0;
+        if (this.seSpend(h, '_frozen') && !h._frozen) this.say(`${h.name} can lift their feet again.`);
+        if (this.seSpend(h, '_bound')) this.say(h._bound ? `${h.name} strains against the rope.` : `${h.name} works the rope loose.`);
+        if (this.seSpend(h, 'stunned')) { this.say(`${h.name} reels, and loses the turn.`); this.tbEndCheck(); return; }
         if (this.seTickFighter && this.seTickFighter(h)) return;
+        if (this.seFizzle(h)) { this.tbEndCheck(); return; }
+        if (this.seSpend(h, 'hesitate')) { this.say(`${h.name} falters. The blow does not come.`); this.tbEndCheck(); return; }
         if (this.tbHoldTurn(h)) return;
       }
-      return _hostileTurn.apply(this, arguments);
+      return _personTurn.apply(this, arguments);
     };
   }
 

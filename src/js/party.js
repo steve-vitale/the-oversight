@@ -1229,7 +1229,7 @@
         return;
       }
       // FLEE: losing badly? run. (existing)
-      if (hpFrac < 0.3 && Math.random() < 0.4) {
+      if (!h._rooted && hpFrac < 0.3 && Math.random() < 0.4) {
         h.fled = true;
         this.say(`🔪 ${h.name} breaks and runs — sobbing, stumbling, gone into the trees.`);
         const v = this.state.village;
@@ -1240,7 +1240,7 @@
       }
       // DESPERATE FIGHT: they don't want this. Nobody does. But they're here.
       let moves = 0;
-      while (moves < (h.speed || 3)) {
+      while (moves < (h._rooted ? 0 : this.seSteps(h))) {
         const d = Math.max(Math.abs(foe.mx - h.mx), Math.abs(foe.my - h.my));
         if (d <= 1) break;
         const nx = h.mx + Math.sign(foe.mx - h.mx);
