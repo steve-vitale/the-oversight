@@ -145,3 +145,69 @@ any state past that is PREPARED and labelled in the scene).
   Mutants killed: activity-line-their-hardcoded, learned-want-unconjugated,
   held-warning-plural-verb, toucan-joined-emoji, told-list-no-comma,
   dawn-ring-key-gone.
+
+## F, J, M5, Q, R, S, V: what the craft, the hold, the water, the stores and the asks say (one or two players each)
+
+- F: the craft row read "Make (100%)", then the press said "Need 1 vine".
+  game.js `craftRead` is now craft's own reckoning (craft uses it for its
+  success chance, so the two cannot drift). From level 2 the row shows
+  have and need for each material ("2/2 stick, 1/1 stone, 0/1 fiber
+  (short)"), and the button names what is short and cannot be pressed
+  (`f-craft-short.png`). With everything in the pack it says the odds in
+  words, "Make · likely" (`f-craft-odds.png`). Level 1 stays blind:
+  "Try blind · long odds", materials unknown. The two tests that read
+  the old percentage (test-pack-action-feedback.js, and
+  test-break-knowledge7-recipe-blind-20261009.js on the green list) were
+  updated on purpose to the new words; neither assertion was loosened.
+  (test-fix-longrun-20261009.js, not on any list, still looks for "Try
+  blind (35%)".)
+- J: Hold still now has its own line, with how the animal took it: "You
+  hold still. It is watching you now." / "It has not seen you." / "It
+  comes closer: 2 paces." At the water, "You wait at the water. It comes
+  back up, 2 paces off." or "It stays under." (`j-hold-line.png`).
+- M5: an animal of the water you do not know yet is drawn as a dark
+  shape under the surface with a ripple over it, not its emoji
+  (`m5-submerged.png`; the lead's decision). Known ones keep their glyph.
+- Q: the stores panel (and the classic Haven panel) gives both figures:
+  "Haven eats about 20,431 a day more than its people bring in; with what
+  you bring, the pantry went up about 12,050 a day over 2 days."
+  endDay now records what the pantry held each day (`pantryHist`, last
+  8); `pantryTrend` sets the net draw beside the store's own change. The
+  classic panel's "(7-day average, after inflows)" now says "after its
+  people's inflows; what you bring is not counted".
+- R: the stores panel has the water line: "Water: 3 of 40 L, 0.1 days at
+  2 L a head. Half rations: the cistern will not cover a full cup each.
+  Nobody digs the cistern deeper or carries for it while Haven is
+  hungry: food comes first." (`q-stores-figures.png`). Days are to one
+  decimal; the dig reason appears only while a full cistern holds under
+  the target days, and follows havenUpkeepDay's own rules (hungry, Haven
+  small, or dug on days someone has the hands).
+- S: "still on my mind" now comes only from someone who has raised that
+  ask before (kept on their own conversation record). A first asker of a
+  village-wide need whose fresh lines are used up refers to the run you
+  promised another ("I hear you told Mei you would see to food for the
+  pantry. If it comes off, it helps me too."), or to another's ask, or
+  asks plainly. Only wants with such a shared opener (ask_favor) are
+  gated; the others keep their reframe, whose words claim no earlier ask.
+  (Gating every want changed which wants surfaced and moved a seeded
+  famine control in test-goals-fed-arm.js; narrowed to the line that was
+  wrong, the control holds again.)
+- V: with no bed dug, the garden acceptance adds "No bed is dug yet:
+  until one is, Elena does other food work." The classic card's
+  "(unavailable)" is now the reason ("away from Haven today", "too hurt
+  to work", "sheltering from the monster", ...), and the play loop's
+  caretaker row says "Not on the beds today: <reason>".
+- Proof: `scripts/godpath/test-said-plainly.js` (19),
+  test-pack-action-feedback.js (19), and `screen-truth-check.js --only
+  j-hold-water,q-stores-figures,f-craft-odds` (15). Control on base:
+  `said-control-on-base.txt` (the node tests fail or stop at the missing
+  calls; 6 of the 14 screen checks fail). Mutants killed:
+  hold-still-says-nothing, hold-line-ignores-mood, pantry-trend-net-only,
+  pantry-hist-not-recorded, water-read-rounds-down,
+  water-read-hides-rations, stale-opener-on-first-ask,
+  shared-opener-no-promise, garden-keeper-no-bed-unsaid,
+  craft-button-ignores-short, unknown-water-animal-drawn,
+  stores-panel-water-gone.
+- Not changed: test-favor-staleopener-20261023.js and
+  test-wantopener-stale-20261017.js (on no list) fail the same way on the
+  base.

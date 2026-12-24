@@ -170,6 +170,11 @@
       if (an && an.id) {
         const def = g.encAnimalDef ? g.encAnimalDef(an.id) : null;
         // Placed where it stands, as the field read sees it (playloop-field.js).
+        // An animal in the water you do not know yet is a shape under the
+        // surface, not its picture: you cannot see what it is (the lead's
+        // decision on M5, 2026-12-23).
+        const known = g.encAnimalKnown ? g.encAnimalKnown(an.id) : true;
+        if (def && !known && g.encWaterPrey && g.encWaterPrey(an.id)) return Object.assign({ shape: 'submerged', size: def.size || 1 }, ui.fieldPlace || {});
         if (def && def.emoji) return Object.assign({ emoji: def.emoji, size: 1 }, ui.fieldPlace || {});
       }
     } catch (e) { console.warn('[playloop] creature', e); }
@@ -201,6 +206,13 @@
     if (light < 1) fx.push(`filter:brightness(${light})`);
     if (c.hidden) fx.push('opacity:0.45');
     const dim = fx.length ? ` style="${fx.join(';')}"` : '';
+    if (c.shape === 'submerged') {
+      // A long dark back under the water, a ripple over it: no face, no kind.
+      const rx = Math.round(sz * 0.42), ry = Math.max(4, Math.round(sz * 0.11));
+      const top = foot - ry - 2;
+      return `<g class="pl-creature pl-submerged"${dim}><ellipse cx="${cx}" cy="${foot - ry}" rx="${rx}" ry="${ry}" fill="#0E1A1C" opacity="0.55"/>` +
+        `<path d="M${cx - rx + 6} ${top - 6} Q${cx} ${top - 14} ${cx + rx - 6} ${top - 6}" stroke="#D8E4E0" stroke-width="2" fill="none" opacity="0.6" stroke-linecap="round"/></g>`;
+    }
     if (c.svg) {
       const pre = 'c' + Math.floor(hash(x, y, 77) * 1e6) + '_';
       const inner = String(c.svg).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
@@ -923,7 +935,11 @@
         const pantry = H ? H.gatherRows(fl.haven.stores) : '';
         // The feast card opened from the pantry stands alone in the line (D3).
         if (H && H.ui.open === 'feast' && !H.ui.feastFrom) return pantry;
-        return [`<p>${esc(storesSay)}</p>`, counterCard(), PF ? (PF.card() || PF.row()) : '', gardenCard(true), pantry ? `<div class="pf-sec">The pantry</div><div class="pl-choices">${pantry}</div>` : ''].filter(Boolean).join('');
+        let trend = '';
+        try { trend = g.pantryTrendText ? g.pantryTrendText() : ''; } catch (e) { console.warn('[playloop] pantry trend', e); }
+        let water = '';
+        try { water = g.havenWaterRead ? g.havenWaterRead().text : ''; } catch (e) { console.warn('[playloop] water read', e); }
+        return [`<p>${esc(storesSay)}</p>`, trend ? `<p class="pl-trend">${esc(trend)}</p>` : '', water ? `<p class="pl-trend">${esc(water)}</p>` : '', counterCard(), PF ? (PF.card() || PF.row()) : '', gardenCard(true), pantry ? `<div class="pf-sec">The pantry</div><div class="pl-choices">${pantry}</div>` : ''].filter(Boolean).join('');
       } });
     // Haven's people, right under the stores: who is at the fire; a word on
     // their own road is on their row. Sitting with someone is there every

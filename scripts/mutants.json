@@ -19949,6 +19949,162 @@
      "cmd": "scripts/screen-truth-check.js --only x-ring-key"
     }
    ]
+  },
+  {
+   "id": "hold-still-says-nothing",
+   "area": "prey",
+   "why": "Hold still says its own line with how the animal took it (blind study 1, J: the Creep's 'quiet step' stayed on screen). test-said-plainly.js must see a silent hold.",
+   "file": "src/js/fieldChoices.js",
+   "find": "    if (told) G.say(told);\n    return true;",
+   "replace": "    return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-said-plainly.js"
+    }
+   ]
+  },
+  {
+   "id": "hold-line-ignores-mood",
+   "area": "prey",
+   "why": "The hold's line says the animal's state as the field read has it (J). test-said-plainly.js must see a line that always says it has not seen you.",
+   "file": "src/js/fieldChoices.js",
+   "find": "const how = (now.mood !== was.mood ? TURNS : STAYS)[now.mood] || now.moodWord + '.';",
+   "replace": "const how = 'It has not seen you.';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-said-plainly.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-trend-net-only",
+   "area": "food",
+   "why": "The stores line shows both figures, the pantry's own change with the bearer's food (blind study 1, Q). test-said-plainly.js must see the change dropped.",
+   "file": "src/js/game.js",
+   "find": "      return `${eats}; with what you bring, the pantry ${went} ${over}.`;",
+   "replace": "      return eats + '.';",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-said-plainly.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-hist-not-recorded",
+   "area": "food",
+   "why": "Each day's end records what the pantry held, the measure behind Q's second figure. test-said-plainly.js must see it unrecorded.",
+   "file": "src/js/game.js",
+   "find": "      v.pantryHist = (v.pantryHist || []).concat([v.pantryKcal]).slice(-8);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-said-plainly.js"
+    }
+   ]
+  },
+  {
+   "id": "water-read-rounds-down",
+   "area": "food",
+   "why": "Water days to one decimal (blind study 1, R: a full cistern read 1d). test-said-plainly.js must see whole days.",
+   "file": "src/js/havenWork.js",
+   "find": "const days = Math.floor(this.havenStoresDays().water * 10) / 10;",
+   "replace": "const days = Math.floor(this.havenStoresDays().water);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-said-plainly.js"
+    }
+   ]
+  },
+  {
+   "id": "water-read-hides-rations",
+   "area": "food",
+   "why": "Half rations are said where the stores are (R). test-said-plainly.js must see them hidden.",
+   "file": "src/js/havenWork.js",
+   "find": "const rationed = !!v.waterRationed;",
+   "replace": "const rationed = false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-said-plainly.js"
+    }
+   ]
+  },
+  {
+   "id": "stale-opener-on-first-ask",
+   "area": "conversation",
+   "why": "'Still on my mind' only from someone who has asked before (blind study 1, S: Boris on a first meeting). test-said-plainly.js must see the gate removed.",
+   "file": "src/js/conversation.js",
+   "find": "          const before = this.convoWantAskedBefore(vid, want) || typeof want.def.sharedOpener !== 'function';",
+   "replace": "          const before = true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-said-plainly.js"
+    }
+   ]
+  },
+  {
+   "id": "shared-opener-no-promise",
+   "area": "conversation",
+   "why": "A first asker refers to the run promised another (S). test-said-plainly.js must see the promise ignored.",
+   "file": "src/js/convo-wants.js",
+   "find": "          if (other && other.promised) return",
+   "replace": "          if (false && other && other.promised) return",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-said-plainly.js"
+    }
+   ]
+  },
+  {
+   "id": "garden-keeper-no-bed-unsaid",
+   "area": "gardens",
+   "why": "With no bed dug the keeper's acceptance says they do other food work until one is (blind study 1, V). test-said-plainly.js must see it unsaid.",
+   "file": "src/js/game.js",
+   "find": "${this.gardenPlots && !this.gardenPlots().length ? ` No bed is dug yet: until one is, ${first} does other food work.` : ''}",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-said-plainly.js"
+    }
+   ]
+  },
+  {
+   "id": "craft-button-ignores-short",
+   "area": "instruments",
+   "why": "The craft button names what is short and cannot be pressed (blind study 1, F: 'Make (100%)' then 'Need 1 vine'). test-pack-action-feedback.js must see a short pack offered as Make.",
+   "file": "src/js/game.js",
+   "find": "short: needs.filter(n => n.have < n.need) };",
+   "replace": "short: [] };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-pack-action-feedback.js"
+    }
+   ]
+  },
+  {
+   "id": "unknown-water-animal-drawn",
+   "area": "prey",
+   "why": "An unknown water animal is a shape under the surface, not its picture (blind study 1, M5: a vast shape drawn as a clownfish). screen-truth-check j-hold-water must see its emoji drawn.",
+   "file": "src/js/playloop.js",
+   "find": "if (def && !known && g.encWaterPrey && g.encWaterPrey(an.id)) return",
+   "replace": "if (false && def && !known && g.encWaterPrey && g.encWaterPrey(an.id)) return",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only j-hold-water"
+    }
+   ]
+  },
+  {
+   "id": "stores-panel-water-gone",
+   "area": "food",
+   "why": "The stores panel says the water in litres with the rations (R). screen-truth-check q-stores-figures must see it gone.",
+   "file": "src/js/playloop.js",
+   "find": "water ? `<p class=\"pl-trend\">${esc(water)}</p>` : '',",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/screen-truth-check.js --only q-stores-figures"
+    }
+   ]
   }
  ]
 }

@@ -13,6 +13,8 @@
 //   - hurtFromStarvation(personId, damage) -> unmitigated NPC meal/famine damage, personal refusals and one death announcement
 //   - hostFeast(opts) -> feast report (feast ritual: guest list, real pantry cost, quality formula, broadcast beats, grantFeastBuff contract)
 //   - feastPlan(heads) -> planning data for the feast UI (no mutation)
+//   - feastInvite(opts) -> {ok, why, invited, showed, skipped, cost, ticks}: hostFeast's own guest list, cost and time, read before the press (the feast card, blind study 1 D3)
+//   - craftRead(recipeId) -> {level, blind, chance, odds, needs:[{mat, need, have}], short}: the craft card's honest read, craft's own reckoning (blind study 1 F); craftMatMatches(item, mat)
 //   - advanceAbilityPractice(ab, amount)
 //   - spendCombatAction(kind)
 //   - havenDoorLanding(cells) -> nearest connected exterior landing; preserves saved structures
@@ -3598,6 +3600,31 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // CRAFT: make a recipe you know (L3). Consumes materials. Creates an item with uses.
     // Items degrade: snare breaks after 2 catches. You make another.
+    // craftRead(recipeId): what the craft card can honestly say before the
+    // press, by craft's own reckoning (blind study 1, F: "Make (100%)", then
+    // "Need 1 vine"): the level, the success it works to, and (once the
+    // materials are known, level 2+) have and need for each.
+    // -> {level, blind, chance, odds, needs:[{mat, need, have}], short:[...]} | null
+    craftMatMatches(item, mat) {
+      // BAIT is not a material — it's food. Any edible item (berries, nuts,
+      // scraps) baits a deadfall.
+      return mat === 'bait' ? ((item.kcalEach || 0) > 0 && (item.units || 0) > 0) : item.material === mat;
+    },
+    craftRead(recipeId) {
+      const recipe = (this.data.recipes || []).find(r => r.id === recipeId);
+      if (!recipe) return null;
+      const level = (((this.state.codex.recipes || {})[recipeId]) || {}).level || 0;
+      const blind = level < 2;
+      const mats = Object.keys(recipe.materials || {});
+      const handKnown = (mats.indexOf('stone') >= 0 && this.hasKnowledgeUnlock('knap_tool'))
+        || ((mats.indexOf('vine') >= 0 || mats.indexOf('fiber') >= 0) && this.hasKnowledgeUnlock('make_cordage'));
+      const base = blind ? (handKnown ? 0.6 : 0.35) : (handKnown ? 1 : 0.85);
+      const chance = Math.max(0, Math.min(1, this.modTarget('craft.success', base)));
+      const odds = chance >= 0.99 ? 'sure' : chance >= 0.75 ? 'likely' : chance >= 0.5 ? 'even odds' : 'long odds';
+      const inv = this.state.scholar.inventory || [];
+      const needs = blind ? [] : Object.entries(recipe.materials || {}).map(([mat, need]) => ({ mat, need, have: inv.filter(i => this.craftMatMatches(i, mat)).reduce((t, i) => t + (i.units || 0), 0) }));
+      return { level, blind, chance, odds, needs, short: needs.filter(n => n.have < n.need) };
+    },
     craft(recipeId) {
       // DRAMA (Steve 2026-10-07): crafting gets an amber spark
       try { this.drama('abilityBurst', this.map.px, this.map.py, '#d4a017'); } catch (e) {}
@@ -3620,9 +3647,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // BAIT is not a material — it's food. Any edible item (berries, nuts,
       // scraps) baits a deadfall. The recipe text says "bait (berries or
       // nuts)"; the code honors it instead of demanding a phantom item.
-      const matMatches = (item, mat) => mat === 'bait'
-        ? ((item.kcalEach || 0) > 0 && (item.units || 0) > 0)
-        : item.material === mat;
+      const matMatches = (item, mat) => this.craftMatMatches(item, mat);
       for (const [mat, need] of Object.entries(recipe.materials)) {
         const have = inv.filter(i => matMatches(i, mat)).reduce((t, i) => t + i.units, 0);
         if (have < need) {
@@ -3658,11 +3683,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // recipe that takes stone; Cordage L1 (unlock make_cordage) covers any
       // that takes vine or fiber. Hands that know the work don't waste the
       // materials: 100% when you know the recipe, 60% (not 35%) blind.
-      const _mats = Object.keys(recipe.materials || {});
-      const _handKnown = (_mats.indexOf('stone') >= 0 && this.hasKnowledgeUnlock('knap_tool'))
-        || ((_mats.indexOf('vine') >= 0 || _mats.indexOf('fiber') >= 0) && this.hasKnowledgeUnlock('make_cordage'));
-      const baseRate = blind ? (_handKnown ? 0.6 : 0.35) : (_handKnown ? 1 : 0.85);
-      const success = Math.min(1, this.modTarget('craft.success', baseRate));
+      // (craftRead reckons it, so the card's odds are the craft's own.)
+      const success = this.craftRead(recipeId).chance;
       // NO COIN (Steve 2026-12-17 "very few things dice-driven"; 2026-10-14
       // "Villagers and players should get the same XP, when in doubt we
       // treat them the same way"): the villagers' bench rule
@@ -6955,7 +6977,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         delete v.assignments[vid];
         v.gardenKeeper = vid; v.gardenKeeperDeclined = false;
         this.notePlaystyle('leader');
-        this.say(`📋 ${first} — 🌱 keeps the garden behind the hall: the beds once a day when they need it, until you say otherwise.`);
+        this.say(`📋 ${first} — 🌱 keeps the garden behind the hall: the beds once a day when they need it, until you say otherwise.${this.gardenPlots && !this.gardenPlots().length ? ` No bed is dug yet: until one is, ${first} does other food work.` : ''}`);
         this.observe('order', { target: vid, task });
         this.leadershipFriction(vid, task);
         this.save();
@@ -17760,6 +17782,33 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return burn > 0 ? burn : null;
     },
 
+    // pantryTrend: both figures behind the stores line (Q, blind study 1,
+    // 2026-12-23: "losing 20,000 a day while the number goes up"). net:
+    // the measured draw, what Haven eats beyond what its people bring in
+    // (pantryNetBurn; 0 when they cover it). change: what the pantry itself
+    // did per day over the same days, everything in and out, the bearer's
+    // food included. Null before two day-ends are measured.
+    pantryTrend() {
+      const v = this.state.village || {};
+      const h = v.pantryHist || [];
+      if (!(v.burnHistory || []).length) return null;
+      const b = this.pantryNetBurn();
+      const net = b == null ? 0 : Math.round(b);
+      if (h.length < 2) return { net, change: null, days: 0 };
+      return { net, change: Math.round((h[h.length - 1] - h[0]) / (h.length - 1)), days: h.length - 1 };
+    },
+    // pantryTrendText: the two figures in words.
+    pantryTrendText() {
+      const t = this.pantryTrend();
+      if (!t) return '';
+      const f = (n) => Math.abs(n).toLocaleString('en-US');
+      const eats = t.net > 0 ? `Haven eats about ${f(t.net)} a day more than its people bring in` : 'Its people bring in what Haven eats';
+      if (t.change == null) return eats + '.';
+      const over = t.days === 1 ? 'yesterday' : `over ${t.days} days`;
+      const went = t.change > 0 ? `went up about ${f(t.change)} a day` : t.change < 0 ? `went down about ${f(t.change)} a day` : 'held level';
+      return `${eats}; with what you bring, the pantry ${went} ${over}.`;
+    },
+
     // The scattering clock is communal reserves, not personal hunger or the
     // rolling pantry-duration estimate. Reading it must not settle a meal,
     // clear a streak, initialize state or spend RNG.
@@ -25090,7 +25139,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       keepers.sort((a, b) => b.knows - a.knows);
       if (gs.count) {
         const cur = v.gardenKeeper ? this.displayName(v.gardenKeeper) : null;
-        choices.push({ id: 'keeper', label: cur ? `Caretaker: ${cur}` : 'Ask someone to keep the garden', ok: keepers.length > 0 || !!cur, reason: keepers.length || cur ? 'Tends the beds once a day while at Haven' : 'Nobody at Haven is free to keep it' });
+        const curWhy = cur && this.gardenKeeperWhy ? this.gardenKeeperWhy(v.gardenKeeper) : '';
+        choices.push({ id: 'keeper', label: cur ? `Caretaker: ${cur}` : 'Ask someone to keep the garden', ok: keepers.length > 0 || !!cur, reason: curWhy ? 'Not on the beds today: ' + curWhy : keepers.length || cur ? 'Tends the beds once a day while at Haven' : 'Nobody at Haven is free to keep it' });
       }
       let seeds = [];
       // Best food per bed-day first (what you know), then the quickest.
@@ -25215,7 +25265,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const seeds = sowOpen ? this.sowOptions().map(o => `<button class="btn" data-garden-seed="${esc(o.pid)}">Sow ${esc(o.name)}${o.guided ? ' (guided)' : ''}<small>${esc(this.gardenSeedNote(o, o.units))}</small></button>`).join('') : '';
       const extra = this.state.scholar.insideHaven ? '' : (gs.dead ? btn('reclaim','Clear a dead bed · 40 kcal') : '') + (magic && gs.live ? btn('cultivate',`Cultivate · ${magic.costKcal} kcal · ${magic.growth}d growth`) : '');
       const village=this.state.village;
-      const keeper=village.gardenKeeper ? this.displayName(village.gardenKeeper) + (this.gardenKeeperReady(village.gardenKeeper) ? '' : ' (unavailable)') : 'none';
+      const keeper=village.gardenKeeper ? this.displayName(village.gardenKeeper) + (this.gardenKeeperWhy ? (this.gardenKeeperWhy(village.gardenKeeper) ? ' (' + this.gardenKeeperWhy(village.gardenKeeper) + ')' : '') : (this.gardenKeeperReady(village.gardenKeeper) ? '' : ' (unavailable)')) : 'none';
       const caretakers=keeperOpen ? (village.roster||[]).filter(id=>this.gardenKeeperReady(id)).map(id=>`<button class="btn" data-garden-keeper="${esc(id)}">${esc(this.displayName(id))}</button>`).join('') + `<button class="btn" data-garden-keeper="">No standing caretaker</button>` : '';
       return `<section class="garden-work">${head}<div class="garden-actions">${btns}${extra}</div>${feedback ? `<p class="garden-feedback" role="status">${esc(feedback)}</p>` : ''}${seeds}
         <details ${keeperOpen ? 'open' : ''} class="garden-keeper"><summary data-garden-caretakers>Caretaker: ${esc(keeper)}</summary><p class="small">One daily assignment at Haven. Other orders take priority.</p>${caretakers}</details>
@@ -35460,6 +35510,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       try { if (this.hungerShareTick) this.hungerShareTick(); } catch (eHS) { console.warn('[foodStore] hunger share', eHS); }
       // keep pantryKcal in sync (derived, not source of truth)
       v.pantryKcal = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
+      // What the pantry itself held at each day's end (Q, blind study 1):
+      // the net draw leaves out what the bearer brings, so the store can
+      // rise while the draw reads as a loss. pantryTrend shows both.
+      v.pantryHist = (v.pantryHist || []).concat([v.pantryKcal]).slice(-8);
       // FAMINE: the slow kind. -4 health/day when the pantry is bare; people
       // fade. Health recovers +3/day when nobody's starving. (Per-person
       // shortfall is handled in villagerMealDay: -8 and a hungry night.)

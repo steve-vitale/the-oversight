@@ -760,11 +760,33 @@
   // ---------- doing it ----------
   G.fieldHoldStill = function () {
     if (G.over || (G.inCombat && G.inCombat())) return null;
+    // Its own line, with how the animal took it: without one the line
+    // before (a Creep's "quiet step") stays on screen as if it were this.
+    let was = null;
+    try { was = animalRead(); } catch (e) { warn('hold read', e); }
     G.monsterTurn(); G.animalTurn();
     try { G.villagerTurn(); } catch (e) { warn('hold villagers', e); }
     G.tickAction(1);
+    let now = null;
+    try { now = busy() ? null : animalRead(); } catch (e) { warn('hold read', e); }
+    const told = holdLine(was, now, !!(G.inCombat && G.inCombat()));
+    if (told) G.say(told);
     return true;
   };
+  function holdLine(was, now, fight) {
+    if (!was) return 'You hold still. Nothing stirs.';
+    const lead = was.hidden ? 'You wait at the water. ' : 'You hold still. ';
+    if (fight) return lead + 'It comes at you.';
+    if (!now || now.id !== was.id) return lead + 'It is gone.';
+    if (was.hidden && !now.hidden) return lead + 'It comes back up, ' + plural(now.dist, 'pace') + ' off.';
+    if (now.hidden) return lead + (was.hidden ? 'It stays under.' : 'It goes under the water.');
+    const TURNS = { calm: 'It settles: it has not seen you.', watching: 'It is watching you now.', seen: 'It knows you are there.', running: 'It runs.', spent: 'It stops, sides heaving.' };
+    const STAYS = { calm: 'It has not seen you.', watching: 'It is still watching you.', seen: 'It still knows you are there.', running: 'It is still running.', spent: 'It is still spent, sides heaving.' };
+    const how = (now.mood !== was.mood ? TURNS : STAYS)[now.mood] || now.moodWord + '.';
+    const gap = now.dist - was.dist;
+    const moved = gap < 0 ? ' It comes closer: ' + plural(now.dist, 'pace') + '.' : gap > 0 ? ' It moves off: ' + plural(now.dist, 'pace') + '.' : '';
+    return lead + how + moved;
+  }
   function stepTo(c) {
     const s = G.state.scholar;
     if (!c) return false;
