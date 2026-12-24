@@ -7,6 +7,7 @@
 //   - havenPeople() -> [{vid, name, line, acts}] Haven's people here tonight and what you can do with each (a hold Haven knows of is the line: darkPersonLine)
 //   - havenPersonActs(vid) -> [{id, label, sub, ok, why, opts?}] the person card's verbs (talk, give food, ask for help, ask about, comfort, stand up to whoever holds them in fear, amends, mediate, support, rally, confront, their request, a use-name)
 //   - havenPersonDo(vid, actId, arg) -> {ok, why, naming?}: runs the verb (startConvo, giveFood, assignTask, askAbout, comfort, makeAmends, mediateConflict, askSupport, rallyVillage, confrontGossip, completeVillageQuest, bestowUseName)
+//   - havenFeastCard() -> {ok, why, cost, have, come:[name], stay:[{name, why}], ticks, endsDay, timeText}: the feast before the press, by hostFeast's own reckoning (blind study 1, D3)
 //   - havenGatherings() -> [{id, group, label, sub, ok, why}] the whole fire: a feast, the graves, a shelter, bigger bins (fire); the realm's links (tribute, grain, the old debt, the aid debt, asking for aid, renegotiate, bid, break away, the league granary); the neighbours (propose a link, a covenant, a trade league, an understanding, muster a war party, sow a feud, feed a famine); the standing ladder (the feast bundle's buy-out, a capstone deed); the relay (the holder's log, a confrontation, the bearer's own verbs and abilities); the Table (its seat, standing once the Table is set, and backing someone for it); a located titan (the war council, Haven's commitment, arming the allies, the chaos road)
 //   - havenShelterRow() -> {id, label, sub, ok, why}|null the shelter row: only while someone needs a bed (sleeping rough, walking here, asking to join, or every bed taken), naming them and the 10 wood, refused with the woodpile it has
 //   - havenGatherDo(id, arg) -> {ok, why}
@@ -529,7 +530,7 @@
         const at = !G.havenStoresAccess || G.havenStoresAccess() !== 'none';
         const opts = !at ? [] : inv.map((it, i) => ({ it, i, d: D.find(d => d.id === (it && (it.itemId || it.id))) }))
           .filter(x => x.d && x.d.armor && !x.it.bonded && !(G.isKeepsake && G.isKeepsake(x.it)))
-          .map(x => ({ id: x.i, label: strip(x.it.name || x.d.name), sub: 'Theirs to keep' }));
+          .map(x => ({ id: x.i, label: strip(x.it.name || x.d.name), sub: !G.giftArmorWorn || G.giftArmorWorn(x.d.id, vid) ? 'Theirs to keep' : 'Theirs to keep. They wear better already.' }));
         if (opts.length) out.push({ id: 'giftarmor', label: 'Give armor', sub: '', ok: true, opts });
       } catch (e) { console.warn('[havenLife] armor', e && e.message); }
       try {
@@ -740,11 +741,11 @@
       try {
         for (const a of (G.titanSelfActions ? G.titanSelfActions() : [])) out.push({ id: a.id, group: 'titan', label: strip(a.label).replace(/^[^A-Za-z0-9"]+/, ''), sub: strip(a.hint || ''), ok: true });
       } catch (e) { console.warn('[havenLife] titan', e && e.message); }
+      // The row opens the feast card (havenFeastCard: who comes, the cost,
+      // the time), never the feast itself (blind study 1, D3).
       try {
-        const rosterN = (G.villageRoster ? G.villageRoster().length : 12) || 12;
-        const away = Object.keys((G.state.village || {}).away || {}).filter(id => id !== G.villagerId).length;
-        const cost = Math.max(1500, 400 * Math.max(1, rosterN - away));
-        out.push({ id: 'feast', label: `Host a feast (${num(cost)} kcal)`, sub: 'Everyone at Haven tonight, one evening', ok: true });
+        const fc = G.havenFeastCard();
+        out.push({ id: 'feast', label: fc.cost ? `Host a feast (${num(fc.cost)} kcal)` : 'Host a feast', sub: fc.endsDay ? 'Everyone at Haven; it ends the day' : `Everyone at Haven, ${fc.timeWord}`, ok: true, opens: true });
       } catch (e) { console.warn('[havenLife] feast', e && e.message); }
       try {
         for (const g of (G.graves ? G.graves() : [])) {
@@ -1022,6 +1023,25 @@
       }
       out.sort((a, b) => b.rank - a.rank);
       return { villages: out, asks: havenAsks, haven, news: havenNews };
+    },
+    // havenFeastCard(): the feast before it is hosted, by hostFeast's own
+    // reckoning (game.js feastInvite): who comes, who stays away and why,
+    // the cost against the pantry, and the time it takes (endsDay when it
+    // runs past the daylight, the way p3 lost an afternoon to one tap).
+    havenFeastCard() {
+      const G = this;
+      const inv = G.feastInvite({ guests: residents(G) });
+      const plan = inv.plan || {};
+      const nm = vid => (inv.statusOf && inv.statusOf[vid] && inv.statusOf[vid].name) || G.displayName(vid);
+      const T = G.TIME || { TICKS_PER_PART: 128 };
+      const ticks = inv.ticks || G.FEAST_TICKS || 48;
+      const s = G.state.scholar || {};
+      const endsDay = (G.dayPart || 0) >= 2 || Math.floor(((s.dayTicks || 0) + ticks) / T.TICKS_PER_PART) >= 2;
+      return {
+        ok: !!inv.ok, why: inv.why || '', cost: inv.cost || 0, have: plan.have || 0,
+        come: (inv.showed || []).map(nm), stay: (inv.skipped || []).map(x => ({ name: x.name || nm(x.vid), why: x.why })),
+        ticks, endsDay, timeWord: G.timeWords ? G.timeWords(ticks) : 'a couple of hours', timeText: endsDay ? 'It ends the day.' : `It takes ${G.timeWords ? G.timeWords(ticks) : 'a couple of hours'}.`,
+      };
     },
     havenGatherDo(id, arg) {
       const G = this, L = this.havenLifeLog();

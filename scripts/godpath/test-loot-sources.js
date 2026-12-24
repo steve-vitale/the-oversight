@@ -104,6 +104,24 @@ const K = require('./lib.js');
   const p = G.getPerson(ids[0]);
   ok(r.ok && !s.inventory.some(i => i.itemId === armor.id) && (p.items.some(i => (i.itemId || i) === armor.id) || Object.values(p.equipped).some(e => e && (e.itemId || e.id) === armor.id)), 'and it becomes theirs');
 
+  // The choice says whether they would wear it, by the same fitting the gift
+  // runs, and the line after is a sentence (w14 2026-12-24).
+  {
+    const sayer = (fn) => { const o = G.say, out = []; G.say = function (t) { out.push(String(t)); return o.apply(this, arguments); }; try { fn(); } finally { G.say = o; } return out.join(' | '); };
+    const A = G.data.items.filter(i => i.armor && !i.weapon && i.class !== 'relic' && globalThis.Scattering.equipment.slotForItem(i) === 'torso').sort((a, b) => a.armor.protection - b.armor.protection);
+    const poor = A[0], good = A[A.length - 1], q = G.getPerson(ids[1]);
+    const row = (d) => { s.inventory = [{ itemId: d.id, name: d.name, units: 1, kg: 1, kcalEach: 0 }]; return G.havenPersonActs(ids[1]).find(a => a.id === 'giftarmor').opts[0]; };
+    q.items = []; q.equipped = {};
+    const before = JSON.stringify([q.items, q.equipped]);
+    ok(row(poor).sub === 'Theirs to keep' && JSON.stringify([q.items, q.equipped]) === before, 'someone with nothing on would wear it, and looking changes nothing');
+    let line = sayer(() => G.havenPersonDo(ids[1], 'giftarmor', '0'));
+    ok(/ on there and then\. (It fits|They fit)\./.test(line) && !/[.!?] [a-z]/.test(line), 'they put it on, said in a sentence', line);
+    row(good); G.havenPersonDo(ids[1], 'giftarmor', '0');
+    ok(/wear better already/.test(row(poor).sub), 'control: someone in better is said to be, before you give it away', row(poor).sub);
+    line = sayer(() => G.havenPersonDo(ids[1], 'giftarmor', '0'));
+    ok(/ away with their things\./.test(line), 'and then it goes in with their things', line);
+  }
+
   // --- the two habits are on in play
   ok(G._rearmCellsOn() === true, 'villagers take up a fallen friend\'s gun in play');
   process.env.REARM_CELLS = '0'; ok(G._rearmCellsOn() === false, 'control: a measurement can still turn it off'); delete process.env.REARM_CELLS;

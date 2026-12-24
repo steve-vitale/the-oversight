@@ -148,6 +148,8 @@
     //        name, mx, my, cause, killerId?, items?}
     registerDeath(opts) {
       opts = opts || {};
+      // The cause rides to removeVillager's departure line (betrayal.js noteDeparture).
+      if (opts.villagerId) this._deathCause = { vid: opts.villagerId, cause: opts.cause || null };
       // DOUBLE-DEATH GUARD (journey-social 2026-10-11): two systems can both
       // process the same death (observed: a field-fight kill and a disease
       // tick on the same day → two fallen entries, two corpses, double

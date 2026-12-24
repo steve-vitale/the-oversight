@@ -1,0 +1,119 @@
+#!/usr/bin/env node
+// screen-truth-check.js: what the phone screen says, proved in a real browser
+// at 390x844 by trusted touch (w11, blind study 1 gaps, 2026-12-24). Each
+// scene starts a real new game from the title screen; any state set up past
+// that is PREPARED and labelled in the scene. Writes screenshots to
+// $SHOTS (default <temp>/screen-truth) and nothing into the repo.
+//   PLAYWRIGHT=<playwright package> CHROME=<chromium exe> node scripts/screen-truth-check.js [--only name,name] [--height 736]
+// On no check list (it needs a browser); the godpath node tests carry the
+// engine side, this carries what the page draws.
+'use strict';
+const fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
+const ROOT = path.join(__dirname, '..');
+const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'screen-truth');
+const arg = (k) => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : null; };
+const ONLY = (arg('only') || '').split(',').filter(Boolean);
+const HEIGHT = Number(arg('height')) || 844; // 390x844, or --height 736 for the shorter phone
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
+let pass = 0, fail = 0;
+const ok = (scene, name, cond, info) => { if (cond) { pass++; console.log(`ok   ${scene}: ${name}`); } else { fail++; console.log(`FAIL ${scene}: ${name}${info === undefined ? '' : ' — ' + JSON.stringify(info).slice(0, 500)}`); } };
+
+function serve() {
+  const srv = http.createServer((req, res) => {
+    let u = decodeURIComponent(req.url.split('?')[0]); if (u === '/') u = '/index.html';
+    const f = path.join(ROOT, u);
+    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(fs.readFileSync(f));
+  });
+  return new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv)));
+}
+
+async function phone(browser, base) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  const page = await ctx.newPage(); const errors = [];
+  page.on('pageerror', e => errors.push(String(e && e.message || e)));
+  await page.addInitScript(() => {
+    let a = 20261224; Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    localStorage.setItem('oversight.playloop', 'on');
+  });
+  const cdp = await ctx.newCDPSession(page);
+  const P = { page, errors,
+    async tapAt(x, y) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(450); },
+    // Touch the first visible element matching sel (and text, if given), scrolling it into reach by touch swipes.
+    async tap(sel, text) {
+      for (let i = 0; i < 12; i++) {
+        const r = await page.evaluate(([s, t]) => {
+          let els = [...document.querySelectorAll(s)].filter(e => e.getClientRects().length > 0 && !e.disabled && (!t || e.textContent.includes(t)));
+          // With text: the deepest such element (a title button may be a div).
+          if (t) els = els.filter(e => ![...e.querySelectorAll('*')].some(c => els.includes(c)));
+          const e = els[0]; if (!e) return null; const b = e.getBoundingClientRect(); const at = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+          return { x: b.x + b.width / 2, y: b.y + b.height / 2, top: b.top, bottom: b.bottom, hit: !!at && (at === e || e.contains(at) || at.contains(e)) };
+        }, [sel, text || '']);
+        if (!r) throw Error('missing ' + sel + ' ' + (text || ''));
+        if (r.top >= 0 && r.bottom <= HEIGHT) {
+          if (!r.hit && i < 8) { await page.waitForTimeout(600); continue; } // a sheet still fading out covers it
+          return P.tapAt(r.x, r.y);
+        }
+        const down = r.top > 422; await P.swipe(195, down ? 650 : 250, 195, down ? 300 : 600);
+      }
+      throw Error('not reachable ' + sel);
+    },
+    async has(sel, text) { return page.evaluate(([s, t]) => [...document.querySelectorAll(s)].some(e => e.getClientRects().length > 0 && !e.disabled && (!t || e.textContent.includes(t))), [sel, text || '']); },
+    async swipe(x1, y1, x2, y2) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x1, y: y1 }] });
+      for (let k = 1; k <= 10; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x1 + (x2 - x1) * k / 10, y: y1 + (y2 - y1) * k / 10 }] }); await page.waitForTimeout(25); }
+      await page.waitForTimeout(250); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(450);
+    },
+    async shot(name) { fs.mkdirSync(SHOTS, { recursive: true }); const f = path.join(SHOTS, name + '.png'); await page.screenshot({ path: f }); return f; },
+    async sheets() { for (let i = 0; i < 5 && await P.has('[data-sheetbtn]'); i++) await P.tap('[data-sheetbtn]'); },
+    // PREPARED state: run fn(Game) in the page, then redraw.
+    async prep(fn, argv) { const r = await page.evaluate(([src, a]) => { const G = Scattering.Game; const out = (new Function('G', 'a', 'return (' + src + ')(G, a)'))(G, a); if (Scattering.ui && Scattering.ui.rerender) Scattering.ui.rerender(); return out; }, [fn.toString(), argv]); await page.waitForTimeout(300); return r; },
+    close: () => ctx.close(),
+  };
+  await page.goto(base);
+  await page.waitForFunction(() => globalThis.Scattering && Scattering.Game && Scattering.Game.data && Scattering.Game.data.monsters, null, { timeout: 120000 });
+  return P;
+}
+// A real new game from the title screen to day 1's plan, by touch.
+async function newRun(P) {
+  await P.page.waitForFunction(() => document.body && document.body.innerText.includes('New Expedition'), null, { timeout: 120000 });
+  await P.tap('*', 'New Expedition');
+  await P.tap('*', 'Choose your story');
+  await P.tap('*', 'Chicago');
+  await P.tap('*', 'I am ');
+  for (let i = 0; i < 5; i++) await P.tap('.itempick:not(.sel)');
+  await P.tap('#b-go');
+  await P.tap('*', 'Begin');
+  await P.tap('*', 'Open your eyes');
+  await P.tap('*', 'Join the others');
+  for (let i = 0; i < 4 && !(await P.has('[data-pl="setout"]')); i++) {
+    if (await P.has('[data-sheetbtn]')) await P.sheets();
+    else { const r = await P.page.evaluate(() => { const c = [...document.querySelectorAll('button, [role=button], .knack, .ability-card')].find(e => e.offsetParent && /Bloodhound|Beast|Night|Iron|calm/i.test(e.textContent)); if (!c) return null; const b = c.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }); if (r) await P.tapAt(r.x, r.y); else await P.page.waitForTimeout(500); }
+  }
+  await P.sheets(); // the knack: the first one offered
+  if (!(await P.has('[data-pl="setout"]'))) throw Error('no day plan after the opening');
+}
+
+const SCENES = {};
+module.exports = { SCENES, phone, newRun, ok };
+
+if (require.main === module) (async () => {
+  for (const f of fs.readdirSync(path.join(__dirname, 'screen-truth'))) if (/\.js$/.test(f)) require(path.join(__dirname, 'screen-truth', f));
+  // A name that matches no scene is a failure, not a pass with nothing run.
+  const unknown = ONLY.filter(n => !SCENES[n]);
+  if (unknown.length) { console.error('screen-truth-check: no such scene: ' + unknown.join(', ')); process.exit(1); }
+  const { chromium } = require(process.env.PLAYWRIGHT);
+  const srv = await serve(); const base = 'http://127.0.0.1:' + srv.address().port + '/';
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME });
+  for (const [name, fn] of Object.entries(SCENES)) {
+    if (ONLY.length && !ONLY.includes(name)) continue;
+    const P = await phone(browser, base);
+    try { await newRun(P); await fn(P, (n, c, i) => ok(name, n, c, i)); }
+    catch (e) { ok(name, 'the scene ran', false, e.message); await P.shot(name + '-error').catch(() => {}); }
+    ok(name, 'no page errors', P.errors.length === 0, P.errors.slice(0, 3));
+    await P.close();
+  }
+  await browser.close(); srv.close();
+  console.log(`screen-truth-check: ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e && e.stack || e); process.exit(1); });

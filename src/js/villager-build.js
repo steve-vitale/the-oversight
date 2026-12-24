@@ -80,6 +80,7 @@
       _feat[a.id] = {
         track: trackOf[a.id] || null,
         lane: a.lane || 'magic',
+        price: Number((a.metabolic || {}).daily) || 0,
         // build-around assembly only (buildarounds.js payoffs): the general
         // god-path lean is buildPathLean. Every magic ability carries a path
         // since the god-path redesign; counting them all here would double it.
@@ -140,7 +141,16 @@
   // The calling term in buildScore (villagers): what an ability on their
   // path is worth, and what one that would level a rival path costs.
   const CALLING_BONUS = 3, CALLING_RIVAL = 2;
-  const NPC_PASSIVE_TARGETS = ['combat.strike_damage', 'combat.dodge_chance', 'armor.flat'];
+  const NPC_PASSIVE_TARGETS = ['combat.strike_damage', 'combat.dodge_chance', 'armor.flat',
+    // villager-magic.js: food work and water
+    'forage.yield', 'forage.gift_chance', 'hunt.find_chance', 'hunt.success', 'fishing.yield', 'luck.global', 'water.rain_catch', 'water.purify',
+    // the body and healing
+    'body.sun_kcal', 'body.cold_need', 'food.bank_mult', 'food.eat_target_mult', 'healing.amount',
+    // the road
+    'travel.cost_mult', 'carry.weight_mult',
+    // the hearth
+    'fire.heat',
+  ];
   function npcVerbKnown(verb) {
     try { const GP = (globalThis.Scattering || {}).Godpath; return !!(GP && GP.VERBS && GP.VERBS[verb]); }
     catch (e) { warn('npcVerbKnown', e); return false; }
@@ -332,7 +342,9 @@
         if (know <= 0) return 0; // you can't plan around what nobody told you about
         const owned = this._buildOwned(who).filter(h => h !== opts.without && h !== id);
         const ownedSet = new Set(owned);
-        let sc = 1;
+        // The card's daily food price, read like the rest of the card: 1 off
+        // for each 1000 kcal a day (extra_stomach's 2200 is a second mouth).
+        let sc = 1 - (f.price || 0) / 1000;
         if (f.role === 'payoff') sc += 1; else if (f.role === 'enabler') sc += 0.5;
         if (f.combatAction) sc += 1; // "It should be a fight." Fights decide runs
         // same track: a build that keeps to its lane

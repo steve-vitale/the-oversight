@@ -21,6 +21,36 @@
     "patienceDefault": 4,
     "desertTrust": 2
   },
+  "_omens": {
+    "_doc": "HOW NEAR A TITAN IS (w14 2026-12-23, agent decision; replaces the daily draws of 0.10, 0.08, 0.25, 0.35 and 0.40). Each dawn a titan moves by base plus its pulls: count x each, at most `most`; a negative each holds it back; never under `least`. Past start an omen appears; from there its pull plus eyes (which name and find it but do not bring it) must pass name, then locate. Counts are read from the run by titans.js OMEN_COUNTS. The sizes keep the average pace of the old draws.",
+    "base": 1,
+    "least": 0.25,
+    "start": 20,
+    "name": 12,
+    "locate": 22,
+    "pulls": {
+      "herald": [
+        { "count": "fires", "each": 0.25, "most": 1.5, "say": "Every fire that answers to ours is one more light to steer by." },
+        { "count": "dark", "each": -0.25, "most": 0.75, "say": "Fires are going out across the realm, and there is less to steer by." }
+      ],
+      "nielsen": [
+        { "count": "watched", "each": 0.012, "most": 1.5, "say": "All eyes are on Haven, and it goes where the eyes go." },
+        { "count": "quiet", "each": -0.5, "most": 0.5, "say": "Nothing worth watching has happened here in days." }
+      ],
+      "finale": [
+        { "count": "moments", "each": 0.05, "most": 1, "say": "Too much has happened here lately, and a season like this one has to end big." },
+        { "count": "fallen", "each": 0.4, "most": 0.8, "say": "Something that size has already fallen, and the show wants a bigger one." },
+        { "count": "standing", "each": -0.4, "most": 0.8, "say": "Another one still stands, and an ending waits its turn." }
+      ]
+    },
+    "rerun": [
+      { "count": "overtime", "each": 2, "most": 6, "say": "The chair at the Table sits empty, and the show has to air something." }
+    ],
+    "eyes": [
+      { "count": "fires", "each": 0.05, "most": 0.25 },
+      { "count": "out", "each": 0.05, "most": 0.5 }
+    ]
+  },
   "_coalition": {
     "arenaGrid": 24,
     "titanFootprint": 10,
@@ -115,7 +145,6 @@
     "standingPerLoss": 3,
     "standingCap": 40,
     "thirdTitanTier": 2,
-    "thirdTitanOmenChance": 0.25,
     "lines": [
       "OVERTIME! The season was supposed to END. You didn't sit. So we kept the cameras rolling. RERUNS, folks — the hits, but HUNGRIER.",
       "OVERTIME ×2! Ratings are UP! The audience loves a stall! The OTHER climax is warming up in the wings — we had it on the shelf, why waste it?",

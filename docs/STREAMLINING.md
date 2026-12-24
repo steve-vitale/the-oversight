@@ -239,7 +239,7 @@ Measured opt-in arms with at least these gated lines:
 - `PLENTYDEPRI=2` overrides PLENTYDEPRI's own ease;
 - `MERGEREVAL=0` and `PHANTOMFOOD_FIX=0` restore legacy paths.
 
-**Notable.** CAPDRAW2 (its comment, game.js ~31943: "Pristine banks only room and lets (taken - room) vanish SILENTLY") and CAPDOOR, both fixes for kcal that vanishes without a word, are **off for players** while DEPOSITGATE is on. That is worth a look on its own.
+**Notable.** CAPDRAW2 (its comment, game.js ~31943: "Pristine banks only room and lets (taken - room) vanish SILENTLY") and CAPDOOR, both fixes for kcal that vanishes without a word, are **off for players** while DEPOSITGATE is on. That is worth a look on its own. (2026-12-24: CAPDRAW2 is now the default and its arm is gone; see scripts/test-honest-draw.js.)
 
 **Content.** Some arms hold voice lines (e.g. the 4 PLENTYDEPRI=2 stand-down lines). Lines in a retired arm move to data, unused but kept, rather than being deleted. Steve: "Preserve original game content."
 

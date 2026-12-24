@@ -1076,9 +1076,13 @@
         ];
         this.say('💬 ' + lines[Math.floor(R() * lines.length)]);
         const hasRage = this.hasAbility && this.hasAbility('rage');
-        const ch = 0.25 + (hpFrac < 0.4 ? 0.35 : 0) + (temp === 'cautious' ? 0.15 : 0) - (temp === 'bold' ? 0.2 : 0) + (hasRage ? 0.15 : 0);
+        // A stranger answers a threat as they answer a look: by who they are
+        // and how hurt (alienPlayers.js apStareRead). No coin.
+        const read = t.alienPid && this.apStareRead ? this.apStareRead(t.alienPid, t, this.apMenace()) : null;
+        const ch = read ? (read.turns ? 1 : 0) : 0.25 + (hpFrac < 0.4 ? 0.35 : 0) + (temp === 'cautious' ? 0.15 : 0) - (temp === 'bold' ? 0.2 : 0) + (hasRage ? 0.15 : 0);
         if (R() < ch) {
           t.fled = true;
+          if (read) t._end = 'stared';
           this.say(`💬 ${dname} breaks. Drops back, then runs — not brave enough for what you promised.`);
         } else {
           this.say(`💬 ${dname} bares their teeth. "Try me." It didn't work.`);
