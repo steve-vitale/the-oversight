@@ -3197,20 +3197,12 @@
         if (hostiles.length) {
           var alive = hostiles.filter(function (x) { return x.alive && !x.fled; });
           var p = this.tbFighter ? this.tbFighter('p') : null;
+          // The bearer down is one rule for every fight (game.js): their own
+          // refusals, then a friend's Lifeline, and the dead have lost even if
+          // they took the stranger with them. This copy never asked the friend.
+          if (p && !p.alive && _tbEndCheck) return _tbEndCheck.apply(this, arguments);
           if (!alive.length) { this.tbEnd('won'); return true; }
-          if (p && (!p.alive || p.fled)) {
-            if (!p.alive) {
-              this.state.scholar.health = Math.max(0, p.hp);
-              if (this.maybeCheatDeath && this.maybeCheatDeath()) {
-                p.hp = this.state.scholar.health;
-                if (p.hp > 0) { p.alive = true; this.say('You refuse to stay down. The fight goes on.'); return false; }
-              }
-              this.tbEnd('lost');
-            } else {
-              this.tbEnd('fled');
-            }
-            return true;
-          }
+          if (p && p.fled) { this.tbEnd('fled'); return true; }
           return false;
         }
       }

@@ -4,7 +4,8 @@
 // serves. Rejection fixtures: the old field-screen receipt, a tampered
 // receipt, a missing stage, and the old failures (a scrolling page, a scene
 // clipped behind the message, stale code, paging that costs), a stop with no
-// village card, a fight back on the classic grid and an escape that never fled.
+// village card, a fight back on the classic grid and an escape that never fled;
+// since 2026-12-23 a pack or talk back on the classic sheet or field chat.
 const fs=require('fs'),path=require('path'),K=require('./lib'),P=require('../phone-frame-proof-update'),T=K.reporter('Phone frame proof');
 try{
  const proof=JSON.parse(fs.readFileSync(path.join(K.ROOT,'scripts/phone-frame-proof.json'),'utf8'));
@@ -42,5 +43,10 @@ try{
  T.ok('zero moves still offering a step cannot pass',!!reason(r=>{row(r,'zero moves one action').controls.push({id:null,data:'plFc=move:back',text:'Step back',disabled:false});}));
  T.ok('an escape that never fled cannot pass',!!reason(r=>{row(r,'escape').fled=false;}));
  T.ok('a pack that wore nothing cannot pass',!!reason(r=>{row(r,'pack worn').worn=row(r,'pack open').worn.slice();}));
+ // Since 2026-12-23 the pack and the talk are drawn in the evening fire's frame.
+ T.ok('a pack on the classic sheet cannot pass',!!reason(r=>{row(r,'pack open').screen='field';}));
+ T.ok('a talk back in the classic field chat cannot pass',!!reason(r=>{row(r,'conversation choices').screen='field';}));
+ T.ok('a reply the talk never heard cannot pass',!!reason(r=>{row(r,'real reply').talk.said=row(r,'conversation choices').talk.said;}));
+ T.ok('paging that changes the talk cannot pass',!!reason(r=>{row(r,'paged choices').talk.said++;}));
 }catch(e){T.ok('current phone evidence is required; follow docs/PHONE-FRAME.md',false,e.message);}
 T.done();

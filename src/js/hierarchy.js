@@ -3566,7 +3566,7 @@
       this.state.globalLive = true;
       this.state.globalDay = day;
       this.say(this.tableKnown && this.tableKnown() ? `◈ SYSTEM: "Species agency: unlocked. You are not at the table yet. But the table has your name now."` : `◈ SYSTEM: "Species agency: unlocked. Somebody out there has your name now."`);
-      try { if (this.journalNote) this.journalNote('village', 'global', 'Haven is global — the world is watching. The table comes later.'); } catch (e) {}
+      try { if (this.journalNote) this.journalNote('village', 'global', 'Haven is global — the world is watching.' + (this.tableKnown && this.tableKnown() ? ' The table comes later.' : '')); } catch (e) {}
       try { if (this.ledgerAdd) this.ledgerAdd('hierarchy', 'global-live'); } catch (e) {}
       return true;
     },

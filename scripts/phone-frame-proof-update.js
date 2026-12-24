@@ -7,6 +7,10 @@
 // old field-screen journey is a rejection fixture. Since the same day the
 // day stops at another village's fire (its card's choices, C7) and fights in
 // the place scene itself (fightChoices.js), not on the classic field grid.
+// Since 2026-12-23 the evening is the fire (its head, its lines, its foot),
+// and the pack and the one-to-one talk are drawn in the fire's own frame
+// (playloop-pack.js; playloop-haven.js talkCard), not the classic sheet and
+// field chat.
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),B=require('./build-offline-assets');
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const normalizedText=t=>sha(String(t).replace(/\r\n/g,'\n'));
@@ -18,17 +22,19 @@ const RECIPE='evidence/2026-12-16/phone-frame-playloop/replay-r1.js';
 const SCREENS={
  dawn:['.pl-map','.pl-route','.pl-foot'],
  place:['.pl-art','.pl-title','.pl-choices'],
- evening:['.pl-art','.pl-title','.pl-foot'],
+ evening:['.pl-art','.pf-head','.pf-lines','.pf-foot'],
+ talk:['.pl-art','.pf-head','.pl-talk','.pf-foot'],
+ pack:['.pf-head','.pf-lines','.pf-foot'],
  night:['.pl-art','.pl-title','.pl-foot'],
  field:['.detail','.ord-narration','.ord-controls','.ord-lowermenu'],
 };
 // The day, in play-loop terms: [label, screen, classic-field state].
 const STAGES=[
  ['dawn map','dawn'],['dawn choice','dawn'],['travel','place'],['village card','place'],['place action','place'],
- ['pack open','field','sheet'],['pack worn','field','sheet'],['monster met','place'],
+ ['pack open','pack'],['pack worn','pack'],['monster met','place'],
  ['zero moves one action','place'],['Wait resolved','place'],['escape','place'],
- ['evening at Haven','evening'],['conversation choices','field','chat'],['paged choices','field','chat'],
- ['real reply','field','chat'],['night','night'],['Continue after reload','dawn'],
+ ['evening at Haven','evening'],['conversation choices','talk'],['paged choices','talk'],
+ ['real reply','talk'],['night','night'],['Continue after reload','dawn'],
 ];
 const stages=STAGES.map(s=>s[0]);
 function expectedInputs(root){
@@ -82,8 +88,10 @@ function validateReceipt(root,r){
  if(!at['evening at Haven'].home)throw Error('The evening is not at Haven');
  const a=at['conversation choices'],b=at['paged choices'];
  if(a.kcal!==b.kcal||a.ticks!==b.ticks||a.message!==b.message||!same(a.controls,b.controls))throw Error('Choice paging changed gameplay or choices');
- if(!(b.pages>=2)||b.pageTaps!==b.pages||!a.controls.some(c=>/(^|,)cid=/.test(c.data)))throw Error('No real reply paging in the conversation');
- if(at['real reply'].message===a.message)throw Error('No real reply');
+ if(!same(a.talk,b.talk))throw Error('Choice paging changed the talk');
+ if(!(b.pages>=2)||b.pageTaps!==b.pages||!a.controls.some(c=>/(^|,)plhReply=/.test(c.data)))throw Error('No real reply paging in the conversation');
+ const rr=at['real reply'];
+ if(!a.talk?.active||!a.talk.card||rr.message===a.message||!(rr.talk?.said>a.talk.said)||rr.talk.vid!==a.talk.vid)throw Error('No real reply');
  const night=at['night'],cont=at['Continue after reload'];
  if(cont.fresh!==true||!cont.saved||cont.day!==night.day+1||cont.saved.day!==cont.day||cont.saved.kcal!==cont.kcal||cont.saved.ticks!==cont.ticks)throw Error('Continue did not resume the saved dawn in a fresh page');
  return r.height;
