@@ -89,7 +89,7 @@
 //   - watch_beats_specific: each contest gets its own 3 watch beats (setup/turn/ending) — the fiction of THAT contest, not generic filler; veteran watchers get a coaching line (code: _contestWatchBeat, _contestWatchPhases, Steve 2026-10-06); price/impress/exchange/auction beats added — generic fallback no longer reachable by any pool contest (code: _contestWatchBeat T table, Steve 2026-10-06)
 //   - single_prefix: phase texts carry their own 📺 prefix; _cxPhaseSay never doubles it (code: _cxPhaseSay, Steve 2026-10-05)
 //   - played_not_rng: "contests are to be played, not as RNG" (Steve 2026-10-08) — flat die: death rolls REMOVED from all phases; death comes from real damage (health→0), real fights (arena), or deterministic pursuit (Maw). SUPERSEDES risk_rebalance_20261006 and wounds_feed_closer (Gauntlet is now 3 real arena waves; wounds carry as health, not odds) (code: contestChoose, Steve 2026-10-08)
-//   - arena_fights: Blood pit/gauntlet/siege send the player into REAL tactical fights — contest modal suspends (arenaSuspended), grid becomes arena, tbEnd resumes via _contestArenaAfter (won→next wave/WIN, lost→death processed, fled→LOSE with the crowd's disappointment said aloud + showmanship, no mechanical shame). Weapon choices grant real items (code: _contestArena, _contestArenaAfter, contestChoose d.arena/d.grantWeapon, tbEnd hook, Steve 2026-10-08); duel/tithe stay phase-engine (tb has no villager enemies; tithe is a ritual) — documented, not hidden
+//   - arena_fights: Blood pit/gauntlet/siege send the player into REAL tactical fights — contest modal suspends (arenaSuspended), grid becomes arena, tbEnd resumes via _contestArenaAfter (won, or the beast left (routed/calmed)→next wave/WIN, lost→death processed, fled→LOSE with the crowd's disappointment said aloud + showmanship, no mechanical shame). Weapon choices grant real items (code: _contestArena, _contestArenaAfter, contestChoose d.arena/d.grantWeapon, tbEnd hook, Steve 2026-10-08); duel/tithe stay phase-engine (tb has no villager enemies; tithe is a ritual) — documented, not hidden
 //   - moot_standing: moot is argued not rolled — rhetorical standing (trust/10 + notability×2 base, sway per choice) vs System demand; deterministic judgment (code: _contestMoot, contestChoose MOOT_JUDGE, Steve 2026-10-08)
 //   - maw_pursuit: the Maw is a deterministic pursuit — distance 3, choices move it, 0 = caught (death). No rolls (code: _contestMaw, contestChoose MAW_JUDGE, Steve 2026-10-08)
 //   - ratings_casting: the System wants its stars — picks weighted by notabilityWeight (ONE shared weight: depth + impact, Steve 2026-10-09), 10% whim dark-horse path (uniform, announced). The lead pick is weighted too when the player isn't castable (break-it 2026-10-09: the old lead fallback was uniform and unannounced, so fame never mattered for a solo lead). Recast honors the bias (code: fireContest, resolveContest, Steve 2026-10-08). CASTING RECENCY (longsim contests r7 2026-10-12): contest co-star casting has a recency repel mirroring the r6 show-side repel — recently-cast notables get their weight discounted (<=2d x0.25, 3-5d x0.5, 6-10d x0.75, >10d x1), a repel NOT a ban, the shared notabilityWeight untouched; the whim and the player's surest-star first slot skip it; flips announced diegetically ~40% with tele('contest_cast_repel') on every announced flip; _contestPullDays ledger is separate from the show-side _showPullDays (code: fireContest, _cxContestRepelCutLine)
@@ -5263,11 +5263,17 @@
     if (!ac) return;
     ac.arenaSuspended = false;
     const contest = this._cxScaledContest(ac);
-    if (result === 'won') {
+    // The beast that ran, faded or lay down did not beat you (w14
+    // 2026-12-23): it used to end the contest as your own flight ("You run.
+    // The gate is there and you take it."). Same rule as a villager's arena
+    // (contestEngine.js: mFlee and evade go through to the next wave).
+    const beastLeft = result === 'routed' || result === 'calmed';
+    if (beastLeft) this.sysSay(result === 'calmed' ? '📺 The beast will not fight you. The crowd does not know what to do with its hands. The System calls it.' : '📺 The beast is gone and you are not. The System checks the rules. The rules say that counts.');
+    if (result === 'won' || beastLeft) {
       arc.waveIdx++;
       if (arc.waveIdx < arc.waves.length) {
         const wn = arc.waveIdx + 1;
-        this.sysSay(`📺 WAVE ${wn}. The gate opens again. What comes out has seen the corpses and learned nothing, which is worse.`);
+        this.sysSay(beastLeft ? `📺 WAVE ${wn}. The gate opens again. The System has sent one it trusts to stay.` : `📺 WAVE ${wn}. The gate opens again. What comes out has seen the corpses and learned nothing, which is worse.`);
         ac.arenaSuspended = true;
         this.state.arenaContest = arc;
         try { this.startCombat(arc.waves[arc.waveIdx]); this._cxArenaLean(ac); }
