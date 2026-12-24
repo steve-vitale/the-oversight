@@ -23612,6 +23612,19 @@
    ]
   },
   {
+   "id": "help-charges-a-dead-pack",
+   "area": "combat",
+   "why": "A volley ends the fight at range, and the ally at the door still charges in at a pack that is already dead; scripts/test-aid-comms-20261010.js must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": "rec.log.push(allyName + (rec.outcome ? _doorLate :",
+   "replace": "rec.log.push(allyName + (false ? _doorLate :",
+   "checks": [
+    {
+     "cmd": "scripts/test-aid-comms-20261010.js"
+    }
+   ]
+  },
+  {
    "id": "carried-under-the-carrier",
    "area": "combat",
    "why": "Whoever is dragged clear ends on the carrier's own square; scripts/godpath/test-put-down.js must see it.",
