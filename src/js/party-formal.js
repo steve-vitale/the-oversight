@@ -343,6 +343,8 @@
       v.order = null; // one round. the moment passes.
       const nm = v.name;
       const role = this.roleOf(v.villagerId);
+      // Held feet and slowed ones count for an order as for anything else.
+      const steps = v.speed != null ? this.tbStepsOf(v) : 3;
       const S_combat = (globalThis.Scattering.combat || {});
       const blocked = (x, y) => this.tbBlocked(x, y) && !(x === v.mx && y === v.my);
       const foes = f.fighters.filter(o => o.alive && !o.fled && o.key !== v.key && S_combat.isFoe && S_combat.isFoe(v, o));
@@ -353,7 +355,7 @@
       if (order === 'distract') {
         // close distance, make noise. the queue notices noise.
         let moves = 0;
-        while (moves < (v.speed || 3)) {
+        while (moves < steps) {
           const d = Math.max(Math.abs(nearest.mx - v.mx), Math.abs(nearest.my - v.my));
           if (d <= 2) break;
           const nx = v.mx + Math.sign(nearest.mx - v.mx);
@@ -382,7 +384,7 @@
         try { tgt = (this.encUsesFifo && this.encUsesFifo(nearest)) ? this.encCurrentTarget(nearest) : null; } catch (e) {}
         const anchor = tgt || this.tbFighter('p');
         let moves = 0;
-        while (moves < (v.speed || 3)) {
+        while (moves < steps) {
           // step to the far side of the foe relative to the anchor
           const dx = Math.sign(v.mx - nearest.mx) || 1;
           const dy = Math.sign(v.my - nearest.my) || 0;
@@ -408,7 +410,7 @@
         if (!wounded) { this.say(`${nm} looks for someone to carry. Everyone's standing. Good.`); return true; }
         // move adjacent
         let moves = 0;
-        const reach = role === 'carrier' ? (v.speed || 3) + 1 : (v.speed || 3);
+        const reach = role === 'carrier' && steps ? steps + 1 : steps;
         while (moves < reach) {
           const d = Math.max(Math.abs(wounded.mx - v.mx), Math.abs(wounded.my - v.my));
           if (d <= 1) break;
@@ -420,7 +422,7 @@
         const d = Math.max(Math.abs(wounded.mx - v.mx), Math.abs(wounded.my - v.my));
         if (d <= 1) {
           // drag them 2 tiles from the nearest foe
-          for (let s = 0; s < 2; s++) {
+          for (let s = 0; s < (steps ? 2 : 0); s++) {
             const ax = Math.sign(v.mx - nearest.mx), ay = Math.sign(v.my - nearest.my);
             const nx = v.mx + ax, ny = v.my + ay;
             if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;

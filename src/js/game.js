@@ -15919,7 +15919,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // fight-scoped terraform — findPath only reads map detail, so check
           // it here. (In-combat player pathing only; the wall never exists
           // outside a fight.)
-          if (this.tbfight && this.tbTerrainAt(nx, ny) === 'eviction_wall') continue;
+          if (this.tbfight && this.tbShutGround(nx, ny)) continue;
           // no corner-cutting: a diagonal step needs both orthogonal sides clear
           if (dx !== 0 && dy !== 0) {
             const c1 = detail[y] && detail[y][nx];
@@ -38871,7 +38871,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             if (x < 0 || x > _gmax || y < 0 || y > _gmax) return false;
             const _cell = _detail[y] && _detail[y][x];
             if (this.cellProps(_cell).blocks) return false;
-            if (this.tbfight && typeof this.tbTerrainAt === 'function' && this.tbTerrainAt(x, y) === 'eviction_wall') return false;
+            if (this.tbfight && this.tbShutGround(x, y)) return false;
             return true;
           };
           for (const _mo of this.tbfight.fighters.filter(x => x && x.kind === 'monster' && x.alive && !x.fled)) {
@@ -39355,9 +39355,10 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // false so the frozen player can still strike.
           c.acted = false;
           if (c.stunFull) { c.acted = true; c.stunFull = 0; }
-          this.say(c.acted ? 'You can\'t act — the world tilts, and the turn slips past.' : 'You\'re frozen — you can\'t move. (stunned)');
+          this.say(c.acted ? 'You can\'t act — the world tilts, and the turn slips past.' : (c._heldWhy || 'You\'re frozen — you can\'t move. (stunned)'));
+          c._heldWhy = '';
           this.tbRefreshTelegraphUI();
-          if (c.acted) { this.tbGo(); return; }
+          if (c.acted) { if (!this.seTickFighter(c)) this.tbGo(); return; } // a lost turn still bleeds
         } else {
           // SLOW (statusEffects engine, Steve 2026-10-07): heavy limbs.
           c.moveLeft = Math.max(0, Math.floor((c.speed || 0) * this.seMoveMod(c))); c.acted = false; c.beamTicks = 0;
@@ -42020,6 +42021,59 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       return true;
     },
 
+    // A WOUND CAN BE HELD (2026-12-24): bleeding killed friends with nothing on
+    // the screen to say so and nothing you could do. Within reach, your hands on
+    // it stop it; it takes the action a blow would have. Yours, a friend's, or
+    // that of somebody who came at you.
+    tbHoldWound(key) {
+      const f = this.tbfight;
+      if (!f || !this.tbIsPlayerTurn()) return false;
+      const p = this.tbFighter('p'), t = this.tbFighter(key);
+      if (!p || !p.alive || !t || !t.alive || t.fled || !this.bleedOf(t)) return false;
+      if (p.acted) { this.say('Already acted this turn.'); return false; }
+      if (t !== p && Math.max(Math.abs(t.mx - p.mx), Math.abs(t.my - p.my)) > 1) { this.say(`${t.name} is out of reach.`); return false; }
+      if (!this.holdWound(p, t)) return false;
+      p.acted = true;
+      if (f.over || this.tbfight !== f) return true; // hands across the line ended it
+      this.tbAfterPlayerAction();
+      return true;
+    },
+    // holdWound: the hold itself, the same for you and for anyone of yours
+    // (minds.js tbHoldTurn). The price, a turn's action, is the caller's.
+    holdWound(by, t) {
+      const own = by === t, you = by.kind === 'player', yours = t.kind === 'player', last = (this.bleedOf(t) || {}).ends;
+      if (!this.cureStatus(t, 'bleed', own ? 'a hand, hard on it' : 'two hands, hard on it')) return false;
+      this.say(you ? (own ? 'You press until it stops.' : `You get both hands on it and lean. ${t.name} goes white, and it stops.`)
+        : own ? `${by.name} presses their own wound until it stops.` : `${by.name} gets both hands on ${yours ? 'your' : t.name + "'s"} wound and leans. It stops.`);
+      const who = you ? this.villagerId : by.villagerId;
+      if (who && this.creditDeed) this.creditDeed(who, 'healing');
+      if (last) this.tbSpared(by, t);
+      return true;
+    },
+    // tbSpared: a wound that would have killed, stopped by somebody on the
+    // other side of the fight. That is where it ends, as any yield does: the
+    // one who came at you stays down, unless they are bold; or it was they who
+    // knelt, and they are done. The same whoever's hands and whoever's blood.
+    tbSpared(by, t) {
+      const theirs = o => o.kind === 'hostile' && !!o.villagerId && !o.alienPid;
+      if (!this.tbfight || this.tbfight.over || theirs(by) === theirs(t)) return false;
+      const h = theirs(t) ? t : by, whose = by.kind === 'player' ? 'your' : `${by.name}'s`;
+      if (h === t && this.npcTemper && this.npcTemper(t.villagerId) === 'bold') { this.say(`${t.name} shoves ${by.kind === 'player' ? 'you' : by.name} off. "Don't."`); return false; }
+      h._yielded = h.yielded = true;
+      this.say(h === t ? `${t.name} looks at ${whose} hands, and stays down.` : `${h.name} does not pick the weapon up again.`);
+      this.tbEnd('betrayal_yielded');
+      return true;
+    },
+    // bleedOf: null, or what a bleeding body still has coming: {left, ends, cuts};
+    // ends when that is all they have.
+    bleedOf(o) {
+      const st = ((o && o.statuses) || []).find(x => x.id === 'bleed');
+      if (!st || !o.alive) return null;
+      const def = this.seDef('bleed') || {}, left = ((def.tick || {}).hp || 0) * (st.stacks || 1) * Math.max(0, st.turnsLeft || 0);
+      // the first tick never finishes anyone, so one that is also the last cannot
+      return { left, cuts: st.stacks || 1, ends: left >= (o.hp || 0) && (!def.firstTickSpares || !!st.ticked || (st.turnsLeft || 0) > 1) };
+    },
+
     // COMBAT HP ROUTING (Steve 2026-10-08, break-it round 2): the live HP pool
     // in a fight is the player fighter's (p.hp) — scholar.health is synced
     // FROM it by tbDamage/tbEnd. Writing scholar.health directly mid-fight
@@ -42705,6 +42759,59 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: o.cause || 'combat', killerId: _byPerson, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
       }
       return true;
+    },
+
+    // tbHostileFalls(t, _byPerson): the death of somebody who came at you, by a
+    // blow (tbDamage) or by the wound it left (statusEffects.js tick): what it
+    // was to you, who saw it, whose harvest.
+    tbHostileFalls(t, _byPerson) {
+      t.alive = false;
+      // KILLING A PERSON: the text depends on who they were and why.
+      // Self-defense, a monster in human skin, an innocent — different deaths.
+      const vDarkK = this.npcDark(t.villagerId);
+      const selfDefK = (this.tbfight || {}).aggressor === 'npc';
+      let kl;
+      if (selfDefK) {
+        kl = [
+          `☠ ${t.name} stops moving. It was them or you. Your hands shake anyway — but differently.`,
+          `☠ Self-defense. That's what you'll tell yourself. It's even true. It doesn't help as much as it should.`,
+        ];
+      } else if (vDarkK && vDarkK.kind === 'malicious') {
+        kl = [
+          `☠ ${t.name} is still. The clearing feels lighter, and that frightens you more than the killing.`,
+          `☠ Done. You keep waiting to feel worse about it than you do.`,
+          `☠ ${t.name} won't hurt anyone now. You tell yourself that's why. Mostly it's why.`,
+        ];
+      } else if (vDarkK && vDarkK.kind === 'benign') {
+        kl = [
+          `☠ ${t.name} stops moving. They never hurt anyone. You did.`,
+          `☠ ${t.name} is dead. The wrongness of it sits in your chest like a stone.`,
+        ];
+      } else {
+        kl = [
+          `☠ ${t.name} stops moving. The clearing is very quiet. Your hands won't stop shaking.`,
+          `☠ ${t.name} is dead. You did that. No one is clapping, whatever the System says.`,
+          `☠ It's over. ${t.name} lies still. You keep waiting for them to get up.`,
+        ];
+      }
+      this.say(kl[Math.floor(Math.random() * kl.length)]);
+      try { this.addTrauma(this.traumaForKill(t.villagerId)); } catch (e) {}
+      // THE murder event: exactly one, witness-gated, right here.
+      // (registerDeath below must NOT fire it again — one killing, one
+      // village reaction. Unwitnessed: the crime is recorded as unsolved
+      // but the village doesn't react to what it never saw.)
+      try {
+        let wit = 0;
+        const f = this.tbfight;
+        if (f) for (const o of f.fighters) {
+          if (o.alive && !o.fled && o.kind === 'villager' && o.villagerId &&
+              o.villagerId !== t.villagerId && o.villagerId !== this.villagerId) wit++;
+        }
+        this.villageEvent('murder', { victim: t.villagerId, witnessed: wit > 0 });
+      } catch (e) {}
+      // harvestBy: the hand that struck (an ally's blow is the ally's harvest);
+      // justified: they came at you first (the self-defense price).
+      try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
     },
 
     tbDamage(targetKey, dmg, sourceLabel, sourceKey, opts) {
@@ -43513,54 +43620,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // (tbPersonOf), is the killer registerDeath pays (tracks.js harvestKill).
         const _byPerson = this.tbPersonOf ? this.tbPersonOf(sourceKey, sourceLabel) : null;
         if (this.tbPersonFalls(t, { byPerson: _byPerson })) { /* yours or an ally: the one route */ }
-        else if (t.kind === 'hostile') {
-          // KILLING A PERSON: the text depends on who they were and why.
-          // Self-defense, a monster in human skin, an innocent — different deaths.
-          const vDarkK = this.npcDark(t.villagerId);
-          const selfDefK = (this.tbfight || {}).aggressor === 'npc';
-          let kl;
-          if (selfDefK) {
-            kl = [
-              `☠ ${t.name} stops moving. It was them or you. Your hands shake anyway — but differently.`,
-              `☠ Self-defense. That's what you'll tell yourself. It's even true. It doesn't help as much as it should.`,
-            ];
-          } else if (vDarkK && vDarkK.kind === 'malicious') {
-            kl = [
-              `☠ ${t.name} is still. The clearing feels lighter, and that frightens you more than the killing.`,
-              `☠ Done. You keep waiting to feel worse about it than you do.`,
-              `☠ ${t.name} won't hurt anyone now. You tell yourself that's why. Mostly it's why.`,
-            ];
-          } else if (vDarkK && vDarkK.kind === 'benign') {
-            kl = [
-              `☠ ${t.name} stops moving. They never hurt anyone. You did.`,
-              `☠ ${t.name} is dead. The wrongness of it sits in your chest like a stone.`,
-            ];
-          } else {
-            kl = [
-              `☠ ${t.name} stops moving. The clearing is very quiet. Your hands won't stop shaking.`,
-              `☠ ${t.name} is dead. You did that. No one is clapping, whatever the System says.`,
-              `☠ It's over. ${t.name} lies still. You keep waiting for them to get up.`,
-            ];
-          }
-          this.say(kl[Math.floor(Math.random() * kl.length)]);
-          try { this.addTrauma(this.traumaForKill(t.villagerId)); } catch (e) {}
-          // THE murder event: exactly one, witness-gated, right here.
-          // (registerDeath below must NOT fire it again — one killing, one
-          // village reaction. Unwitnessed: the crime is recorded as unsolved
-          // but the village doesn't react to what it never saw.)
-          try {
-            let wit = 0;
-            const f = this.tbfight;
-            if (f) for (const o of f.fighters) {
-              if (o.alive && !o.fled && o.kind === 'villager' && o.villagerId &&
-                  o.villagerId !== t.villagerId && o.villagerId !== this.villagerId) wit++;
-            }
-            this.villageEvent('murder', { victim: t.villagerId, witnessed: wit > 0 });
-          } catch (e) {}
-          // harvestBy: the hand that struck (an ally's blow is the ally's harvest);
-          // justified: they came at you first (the self-defense price).
-          try { this.registerDeath({ kind: 'person', villagerId: t.villagerId, name: t.name, mx: t.mx, my: t.my, cause: 'combat', killerId: this.villagerId, harvestBy: _byPerson || this.villagerId, justified: selfDefK, witnesses: this.fightWitnesses(t.villagerId) }); } catch (e) { console.warn('[game] registerDeath', e); }
-        }
+        else if (t.kind === 'hostile') this.tbHostileFalls(t, _byPerson);
         else {
           // STRIKEFALL (sim-strikefall-a 2026-11-13, finding #2303): the
           // player strike composes its "You STRIKE for N" line AFTER
@@ -43727,13 +43787,16 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // true danger cells — for AI instincts only. NEVER shown to the player.
     // (Direct-target telegraphs have no cells — the AI can't dodge those either.)
-    tbDangerCells(excludeKey) {
+    tbDangerCells(excludeKey, who) {
       const f = this.tbfight, set = new Set();
       for (const m of f.fighters) {
         // Hostile people (alien players) telegraph too: their heavy strike
         // marks a 3x3 that villagers stood in because only monsters counted.
         if ((m.kind !== 'monster' && m.kind !== 'hostile') || !m.alive || !m.telegraph || m.key === excludeKey) continue;
         if (!m.telegraph.cells) continue;
+        // Meant for one person by name (minds.js, the warrant): nobody else
+        // has anything to step out of.
+        if (m.telegraph.only && !(who && who.key === m.telegraph.only)) continue;
         // KNOWLEDGE-GATED DANGER (Steve 2026-10-05): villagers don't dodge a
         // telegraph they don't understand. If the community hasn't learned
         // this attack (codex), the lane isn't "danger" to them — just the
@@ -43768,6 +43831,12 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     tbTerrainAt(x, y) {
       const f = this.tbfight; if (!f || !f.terraform) return null;
       return f.terraform[x + ',' + y] || null;
+    },
+    // Ground closed to our side for a while: the landlord's wall, or a
+    // square a stranger filed away (minds.js apStampLands).
+    tbShutGround(x, y) {
+      const t = this.tbTerrainAt(x, y);
+      return t === 'eviction_wall' || t === 'filed_wall';
     },
     tbTerrainCost(x, y) {
       const t = this.tbTerrainAt(x, y);
@@ -43919,7 +43988,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // player-side fighters only — it is the landlord's weapon, and monsters
       // ignore terrain. (tbBlocked, the fighter-blind version, is untouched:
       // monster steps validate through tbCanOccupy -> here.)
-      if (f && (f.kind === 'player' || f.kind === 'villager') && this.tbTerrainAt(x, y) === 'eviction_wall') return true;
+      if (f && (f.kind === 'player' || f.kind === 'villager') && this.tbShutGround(x, y)) return true;
       const tf = this.tbfight;
       if (tf) for (const o of tf.fighters) {
         if (o === f || !o.alive || o.fled) continue;
@@ -44552,8 +44621,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // ON THE LINE (warranty caller, Steve 2026-10-06): a villager the
       // caller reached is stuck listening — they lose the turn. Hurting the
       // caller mid-call hangs it up (the bad-connection rule is the peel).
-      if ((v.stunned || 0) > 0) {
-        v.stunned -= 1;
+      if (this.seSpend(v, 'stunned')) {
         this.say(`${v.name} is on the line — the voice won't stop, and they can't hang up. They lose the turn.`);
         return;
       }
@@ -44602,7 +44670,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         : (!!((this.state || {}).arenaContest) || !!((this.tbfight || {}).noFlee));
       // RALLIED (2026-10-13): the speech holds — no fleeing while it lasts.
       // The already-fled stay fled; a speech can't call back the gone.
-      if (!sealed && !(v.rallied > 0) && this.tbVillagerHopeless(v)) {
+      if (!sealed && !(v.rallied > 0) && !(v.heldFeet > 0) && this.tbVillagerHopeless(v)) {
         const hpFrac = (v.hp || 0) / Math.max(1, v.maxHp || 1);
         const st = v._fighterState || null;
         const fleeLine = (st && st.curve && st.curve.fleeLine != null)
@@ -44656,7 +44724,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           return;
         }
       }
-      const danger = this.tbDangerCells(); // instinct, not knowledge
+      const danger = this.tbDangerCells(null, v); // instinct, not knowledge
       // FOOTPRINT (break-it combat 2026-10-09): validate the mover's whole
       // body, not just the top-left tile — a 2x2 stepping E/S/SE used to be
       // "blocked" by its own body, paralyzing those directions.
@@ -44670,7 +44738,13 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!prefer && v.villagerId && this.combatFocusTarget) {
         try { prefer = this.combatFocusTarget(v); } catch (e) { console.warn('[minds] focus target', e); }
       }
-      const dec = S.combat.villagerDecide(v, f.fighters, blocked, danger, prefer, this.tbGridMax());
+      // HELD OR SLOWED (minds.js tbStepsOf): the read is made with the steps
+      // they really have. Slow and a hold took nothing from a friend before.
+      const own = v.speed;
+      v.speed = this.tbStepsOf ? this.tbStepsOf(v) : own;
+      let dec;
+      try { dec = S.combat.villagerDecide(v, f.fighters, blocked, danger, prefer, this.tbGridMax()); }
+      finally { v.speed = own; }
       for (const [nx, ny] of dec.moves) { v.mx = nx; v.my = ny; }
       // kind 'ally' never syncs village positions: titan fights happen far
       // from Haven, and foreign allies aren't on our positions map at all.
@@ -44822,7 +44896,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // daily Voice / War Cry recipient cannot discard the finite rally by
         // walking off before the next ageing tick (and so save/load still sees
         // a living recipient).
-        if ((v.rallied || 0) > 0) {
+        if ((v.rallied || 0) > 0 || (v.heldFeet || 0) > 0) {
           this.say(this.tbVillagerWaitLine(v));
         } else {
           v.fled = true;
@@ -46945,8 +47019,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         return;
       }
       // stunned: no move, no new attack. (Pending telegraph was canceled by the scream.)
-      if (m.stunned > 0) {
-        m.stunned -= 1;
+      if (this.seSpend(m, 'stunned')) {
         // FREEZE-LINE DEDUP (sim-freezeline-a 2026-11-13): War Cry
         // re-applies a 1-turn stun every round, so this line fired once
         // per monster per round (9x in one day on 190396/190398, 64x on
@@ -47713,8 +47786,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       }
       if (!m.alive || f.over) return;
       // 2. hesitate (fear_aura): it doesn't act this turn
-      if (m.hesitate > 0) {
-        m.hesitate -= 1;
+      if (this.seSpend(m, 'hesitate')) {
         if (m._unaware) { m._unaware = false; this.say(`${this.encSubject(m)} is still turning toward you. You got there first.`); }
         else this.say(`${this.encSubject(m)} hesitates. Something about you is wrong. (fear_aura)`);
         if (this.tbEndCheck()) return;
