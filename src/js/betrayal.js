@@ -1401,6 +1401,11 @@
   // escaped 55 / hurt 25 / killed 20 on one draw, whoever they were.
   simNpcAmbush(plot) {
     const res = this.npcAmbushResolve(plot);
+    // A REFUSAL OF DEATH IS ASKED FIRST (2026-12-24): they get up after the
+    // leader's people have gone. Said to no one here: Haven has not heard yet.
+    if (res.outcome === 'killed' && this.standsAgain(plot.target, { was: ((this.state.village || {}).health || {})[plot.target], cause: 'ambush', blow: true, log: [] })) {
+      res.outcome = 'hurt'; res.why = 'left for dead';
+    }
     const outcome = res.outcome;
     let line;
     plot.resolution = res;
