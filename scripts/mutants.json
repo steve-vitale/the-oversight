@@ -22842,6 +22842,32 @@
      "cmd": "scripts/test-competent-haven-take.js"
     }
    ]
+  },
+  {
+   "id": "competent-eat-no-putdown",
+   "area": "instruments",
+   "why": "At Haven a pack full of the haul refused every pantry take and the bearer starved beside full stores (capable-answers 79402). Skipping the put-down brings the starvation back.",
+   "file": "scripts/policies/competent.js",
+   "find": "        if (packKg(Game) + unitKg > cap) { putDownLog(Game).refused++; havenPutDown(Game, unitKg); }",
+   "replace": "        if (packKg(Game) + unitKg > cap) { putDownLog(Game).refused++; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
+  },
+  {
+   "id": "competent-putdown-ignores-keep",
+   "area": "instruments",
+   "why": "The put-down never leaves food, medicine, bonded gear, unopened packages, trophies or keys; ignoring that would drop the heaviest of them first.",
+   "file": "scripts/policies/competent.js",
+   "find": "filter(x => x.w > 0 && !keepInPack(Game, x.it))",
+   "replace": "filter(x => x.w > 0)",
+   "checks": [
+    {
+     "cmd": "scripts/test-competent-haven-putdown.js"
+    }
+   ]
   }
  ]
 }
