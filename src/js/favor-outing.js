@@ -49,7 +49,7 @@
  const G=(globalThis.Scattering||{}).Game;if(!G)return;
  const homePoint=g=>g.favorHomePoint(); // one copy, favor-water.js
  function firstName(g,vid){
-  try{return g.displayName(vid).split(' ')[0]||'They';}catch(e){return 'They';}
+  try{const n=g.callName(vid);return n.charAt(0).toUpperCase()+n.slice(1);}catch(e){return 'They';}
  }
  function stamp(f,day,outcome,reason){
   try{

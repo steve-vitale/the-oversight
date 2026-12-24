@@ -3,7 +3,7 @@
 // description: Snares, stashes and theft out in the wild (ledger C8; Steve 2026-12-15: "Idk about snare setting. Seems like snares should be wilderness only and they should be marked in the map. Anyone's snares, including other havens. Stealing is an event that can occur. Stashes should still exist, again."). Agent decision (OPEN-QUESTIONS, C8): setting stays, in the wilderness only; every haven keeps snare lines on the ground near its fire, and every snare you have seen is marked on the map, yours and theirs; a catch can be stolen out of a snare, both ways, as an event. Stashes are the classic personal caches (storage.js buryCache/digUpCache), made and dug up from the place screen. The engine rules stay the game's own: the player's snares are checkTraps (40% a day while the ground holds the animal, trap shyness), the other havens' lines roll the same odds on the same wildlife.
 // provides:
 //   - isWildTile(x, y) -> true for open country (not Haven, a village, a ruin, a building, a street or a plaza)
-//   - fieldStoreActions() -> the place screen's choices here: set a snare (each trap you hold), make and set one from what you carry (craft, a recipe you know), bury a stash, dig up your stash, empty another haven's snare
+//   - fieldStoreActions() -> the place screen's choices here: check or take up your own standing trap (what it did, how worn it is; no roll), set a snare (each trap you hold), make and set one from what you carry (craft, a recipe you know), bury a stash, dig up your stash, empty another haven's snare
 //   - fieldStoreBuryOptions() -> what you could bury here [{id, label, sub}]
 //   - fieldStoreDo(id) -> runs the choice through the game's own call (setTrap, buryCache, digUpCache) or the snare theft; {ok, line}
 //   - havenSnareDaily() -> the other havens' snare lines: set, sprung, emptied by their own people (called with checkTraps at the day's end)
@@ -84,6 +84,17 @@
           out.push({ id: 'make:' + r.id, label: 'Make and set ' + (this.indefArt ? this.indefArt(r.name) + ' ' : 'a ') + r.name, sub: mats.map(([m, n]) => n + ' ' + m.replace(/_/g, ' ')).join(', ') + (lvl < 2 ? '. From memory: it may come apart' : '') });
         }
       }
+      // Your own trap, standing here: look at it, or take it up (blind study
+      // 1, 2026-12-23: "It told me to check the snare tomorrow. It's tomorrow,
+      // I'm standing in the meadow, and there's nothing about a snare").
+      (t.traps || []).forEach((tr, i) => {
+        if (tr.owner) return;
+        const r = this._trapRecipes().find(q => q.id === tr.recipeId);
+        const nm = String((r && r.name) || 'trap').toLowerCase(), ago = day() - (tr.placed || tr.setDay || day());
+        out.push({ id: 'check:' + i, label: 'Check your ' + nm, now: ago > 0 && tr.checkedDay !== day(), sub: ago <= 0 ? 'Set today' : ago === 1 ? 'Set yesterday' : 'Set ' + ago + ' days ago' });
+        // A pit stays where it was dug.
+        if (tr.recipeId !== 'pit_trap') out.push({ id: 'lift:' + i, label: 'Take up your ' + nm, sub: 'To set somewhere else' });
+      });
       // Another haven's snare with something in it, here.
       (t.traps || []).forEach((tr, i) => {
         if (!tr.owner || !tr.held) return;
@@ -137,7 +148,41 @@
         return { ok: !!this.buryCache(kind, key, +parts[3]) };
       }
       if (parts[0] === 'rob') return this._robSnare(+parts[1]);
+      if (parts[0] === 'check') return this._checkSnare(+parts[1]);
+      if (parts[0] === 'lift') return this._liftSnare(+parts[1]);
       return { ok: false };
+    },
+    // What standing over your own trap tells you: what it did last night, what
+    // the ground has shown you, how much is left in it. What it caught came in
+    // at first light (checkTraps); nothing is drawn here.
+    _checkSnare(i) {
+      const t = this.playerTile(), tr = (t.traps || [])[i];
+      if (!tr || tr.owner) { this.say('There is nothing of yours set here.'); return { ok: false }; }
+      const r = this._trapRecipes().find(q => q.id === tr.recipeId);
+      const nm = String((r && r.name) || 'trap').toLowerCase(), wire = /snare/.test(tr.recipeId);
+      let line;
+      if (tr.tookDay === day()) line = `Your ${nm} took its catch in the night and you set it again. There is fur on the ${wire ? 'loop' : 'edge of it'} still.`;
+      else if ((tr.placed || tr.setDay) === day()) line = `Your ${nm} stands the way you left it. Give it a night.`;
+      else if (((t.trapShy || {})[tr.recipeId] || {}).level >= 2) line = `Your ${nm} is empty, and the tracks go round it. This ground knows it now. Rest the ground, or move the line.`;
+      else if (tr.quietTold) line = `Your ${nm} is empty. No droppings, no fresh prints. Nothing it can hold comes this way.`;
+      else line = `Your ${nm} is empty. ${wire ? 'The loop hangs clean' : 'It stands ready'}, and there are fresh prints a few paces off.`;
+      if (tr.uses != null && tr.uses <= 2) line += ` It is wearing: ${tr.uses === 1 ? 'one more good catch' : 'two more good catches'} in it, about.`;
+      tr.checkedDay = day();
+      this.say(line);
+      try { this.tickAction(4); } catch (e) { console.warn('[snares] tick', e && e.message); }
+      return { ok: true, line };
+    },
+    _liftSnare(i) {
+      const t = this.playerTile(), tr = (t.traps || [])[i];
+      if (!tr || tr.owner) { this.say('There is nothing of yours set here.'); return { ok: false }; }
+      const r = this._trapRecipes().find(q => q.id === tr.recipeId);
+      t.traps = t.traps.filter(q => q !== tr);
+      const s = this.state.scholar;
+      (s.tools = s.tools || []).push({ recipeId: tr.recipeId, uses: tr.uses == null ? ((r && r.uses) || 1) : tr.uses });
+      const line = `You take up the ${String((r && r.name) || 'trap').toLowerCase()} and pack it. It will set again somewhere else.`;
+      this.say(line);
+      try { this.tickAction(8); } catch (e) { console.warn('[snares] tick', e && e.message); }
+      return { ok: true, line };
     },
     _robSnare(i) {
       const t = this.playerTile(), tr = (t.traps || [])[i];
@@ -294,7 +339,10 @@
           : 'Nothing runs through here but people and rubble. A trap belongs out in the wild.');
         return null;
       }
-      return _set.apply(this, arguments);
+      const r = _set.apply(this, arguments);
+      // The day it was set on this ground (setDay moves with every catch).
+      try { const tr = r && (this.playerTile().traps || []).slice(-1)[0]; if (tr && !tr.owner) tr.placed = day(); } catch (e) { console.warn('[snares] placed', e && e.message); }
+      return r;
     };
   } catch (e) { console.warn('[snares] wrap setTrap', e && e.message); }
 

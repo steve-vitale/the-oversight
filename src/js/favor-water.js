@@ -8,6 +8,7 @@
 //   - waterFavorAction(vid, favor) -> pure readiness and progress
 //   - performWaterFavor(vid, favor) -> checked departure, canonical fills or physical handoff
 //   - migrateWaterFavors() -> give previously unplayable saved promises a fair window once
+//   - callName(vid) -> what you call them mid-sentence: a first name, or "the one with a limp" before you know it
 //   - favorHomePoint() -> where joint outings start and settle: the village square, else the haven tile, else 4,4 (shared by favor-forage and favor-outing)
 // consumes:
 //   - state.village
@@ -34,6 +35,15 @@
   return{x:4,y:4};
  }
  G.favorHomePoint=function(){return homePoint(this);};
+ // What you call them in a sentence: a first name once you know it, else the
+ // short of what you can see ("the one with a limp", "the woman"), never the
+ // first word of a description ("A shrugs", phone proof 2026-12-24).
+ G.callName=function(vid){
+  const n=String(this.displayName(vid)||'');
+  if(!/^(a|an|the)\s/i.test(n))return n.split(' ')[0]||'someone';
+  const trait=n.match(/,\s*(with .+)$/);
+  return trait?'the one '+trait[1]:'the '+n.replace(/^(a|an|the)\s+/i,'').split(',')[0];
+ };
  function knownCreek(g){
   const candidates=[];
   for(let y=0;y<g.map.tiles.length;y++)for(let x=0;x<g.map.tiles[y].length;x++){

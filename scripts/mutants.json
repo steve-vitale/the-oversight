@@ -19624,6 +19624,58 @@
      "cmd": "scripts/godpath/test-contest-place.js"
     }
    ]
+  },
+  {
+   "id": "dawn-tells-the-traps",
+   "area": "prey",
+   "why": "What the traps did overnight went only to the log, which no play-loop screen reads (blind study 1, P and W). Dropping the listener must be seen by test-night-word.js.",
+   "file": "src/js/nightWord.js",
+   "find": "      for (const t of said) note('trap', t);",
+   "replace": "      for (const t of said) void t;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-meeting-stays-behind-the-door",
+   "area": "conversation",
+   "why": "A partner inside the hall and a bearer outside could never set out: the play loop has no door (blind study 1, U). Leaving them on their side must be seen by test-night-word.js.",
+   "file": "src/js/nightWord.js",
+   "find": "    if (atHome() && G.npcInside(vid) !== (s.insideHaven !== false)) G.npcSetInside(vid, s.insideHaven !== false);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
+  },
+  {
+   "id": "dawn-missed-unanswered",
+   "area": "conversation",
+   "why": "If you don't go with someone who waited for you at sunup, they say so the next dawn. Silence must be seen by test-night-word.js.",
+   "file": "src/js/nightWord.js",
+   "find": "{ missedLines(); }",
+   "replace": "{ void 0; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
+  },
+  {
+   "id": "snare-not-checkable",
+   "area": "prey",
+   "why": "The game says to check the snare tomorrow; standing at it there was nothing to press (blind study 1, W).",
+   "file": "src/js/fieldStores.js",
+   "find": "        if (tr.owner) return;\n        const r = this._trapRecipes()",
+   "replace": "        if (tr) return;\n        const r = this._trapRecipes()",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-night-word.js"
+    }
+   ]
   }
  ]
 }

@@ -333,9 +333,9 @@
   {
    "system": "favor-water",
    "file": "favor-water.js",
-   "reach": "engine",
-   "functions": 7,
-   "playLoop": 0,
+   "reach": "play-loop",
+   "functions": 12,
+   "playLoop": 4,
    "classicOnly": 0
   },
   {
@@ -567,7 +567,7 @@
    "file": "journeys.js",
    "reach": "play-loop",
    "functions": 25,
-   "playLoop": 14,
+   "playLoop": 15,
    "classicOnly": 1
   },
   {
@@ -697,6 +697,14 @@
    "functions": 9,
    "playLoop": 1,
    "classicOnly": 1
+  },
+  {
+   "system": "night-word",
+   "file": "nightWord.js",
+   "reach": "play-loop",
+   "functions": 9,
+   "playLoop": 5,
+   "classicOnly": 0
   },
   {
    "system": "nomad",
@@ -1094,7 +1102,7 @@
    "system": "standoff",
    "file": "standoff.js",
    "reach": "play-loop",
-   "functions": 10,
+   "functions": 11,
    "playLoop": 6,
    "classicOnly": 0
   },
@@ -1111,7 +1119,7 @@
    "file": "systemFeed.js",
    "reach": "play-loop",
    "functions": 8,
-   "playLoop": 5,
+   "playLoop": 6,
    "classicOnly": 0
   },
   {
@@ -1521,8 +1529,8 @@
    "line": 15750,
    "reach": "play-loop",
    "methods": 105,
-   "playLoop": 18,
-   "classicOnly": 29
+   "playLoop": 19,
+   "classicOnly": 28
   },
   {
    "area": "ALIVE: needs-driven villagers",
@@ -1830,7 +1838,7 @@
   },
   {
    "area": "PHOENIX REWORK",
-   "line": 51295,
+   "line": 51305,
    "reach": "play-loop",
    "methods": 74,
    "playLoop": 7,
@@ -2449,6 +2457,7 @@
     "gardenCultivation.js",
     "heldPlaces.js",
     "journal.js",
+    "nightWord.js",
     "nomad-wild.js",
     "perceive.js",
     "rivals.js",
@@ -2478,10 +2487,12 @@
    "reach": "play-loop",
    "readers": [
     "app.js",
+    "encounters.js",
     "fieldChoices.js",
     "fieldStores.js",
     "game.js",
     "journeys.js",
+    "nightWord.js",
     "skill-teaching.js",
     "villager-build.js",
     "villager-objectives.js"
