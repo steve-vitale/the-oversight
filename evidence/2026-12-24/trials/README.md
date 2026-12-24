@@ -104,7 +104,7 @@ podAnswer, podJackpotChoose or jotPendingNote).
 | Offer | Line | Answer (classic only) | If ignored | Said / run |
 |---|---|---|---|---|
 | Wayfarer at the fire (six archetypes) and the day 8-13 "do you share?" stranger | wayfarers.js arrive lines; game.js evStranger | wayfarerChoose (classic Haven panel) | They move on after `arch.stay` days | 16-17 wayfarers in 88101; the stranger once per run. **Taken by w14** (pack trader on agent/w14-pack-trader; the other five next) |
-| A visitor at Haven: trader, scout, curious, fleeing family, scammer | betrayal.js considerStrangers | visitorInteract (classic visitorHtml) | They leave after a day. A hostile one can still steal | 1-35 arrival lines per run (most runs 15-35). Unowned |
+| A visitor at Haven: trader, scout, curious, fleeing family, scammer | betrayal.js considerStrangers | visitorInteract (classic visitorHtml) | They leave after a day. A hostile one can still steal | 1-35 arrival lines per run (most runs 15-35). **Taken by w14** after the road visitors (lead's assignment, as w14 reports it) |
 | The pods' intrusion: speak for them, defend them, or bargain | pods.js 175-182 | podAnswer (classic own-tile popup) | Resolved as shrugged after 3 days: mourners' opinion -3, and the ending's accusation reads it | 2-4 per run. Every one lapsed |
 | The pods' jackpot "(How do you play it?)" | pods.js 283, 524 | podJackpotChoose and podJackpotApproach | Stays open | 0. It needs the bargain answered "act", which the play loop cannot do |
 | A plotting companion's lure | party.js 979-980 | None anywhere. `v.lure` is never read or cleared | Nothing happens, and the lure never fires again | 0-1 per run |
