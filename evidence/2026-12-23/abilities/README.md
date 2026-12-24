@@ -41,3 +41,18 @@ in is the one that decides; the result without the Bloodhound pairs is shown
 beside it.
 Both sides predate the contests, Network and night-word merges and w8's coming
 short-rations change; the lead confirms on the assembled set.
+
+## The stripped holdouts were stopped before any had run
+
+w12 found that on a food trip an animal the data marks deadly (African Buffalo,
+Lion, Amur Tiger) needs no weapon, company or method, wounds nobody and has no
+carry limit. That is what made Bloodhound worth so much in 80002. A fix is being
+built and changes what abilities are worth, so the lead stopped the goal
+question on this code. The queue was stopped during the first arm (old code,
+normal play): six files had been written, none was opened, all were deleted and
+the arm restarted with a counter for deadly trip hunts. No stripped holdout ran.
+Seeds 80101-80164 are spent for the goal question. The rule above carries over
+unchanged to the fixed game, on fresh seeds the lead gives.
+
+Old against new, both with abilities, goes on here: it decides the merge. Its
+report says how much of any difference is food from deadly trip hunts.
