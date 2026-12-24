@@ -430,6 +430,14 @@
     } catch (e) { console.warn('[playloop] commentary', e); }
     return `<div class="pl-card pl-decision"><div class="pl-eyebrow">${esc(String(title).replace(/^[^A-Za-z"]+/, ''))}</div><div class="pl-body">${text}</div>${said}<div class="pl-choices">${btns}</div></div>`;
   }
+  // What decisionCard and troubleCard would draw, read without drawing
+  // (decisionCard also shows the booth's commentary).
+  function waitsOnYou() {
+    const g = G();
+    const ac = g.state.activeContest;
+    const phase = ac && ac.phases && ac.phase !== 'done' && !ac.arenaSuspended ? ac.phases[ac.phaseIdx || 0] : null;
+    return !!phase || !!g.pendingEncounter;
+  }
   function troubleCard() {
     const g = G();
     if (g.pendingEncounter) {
@@ -490,6 +498,8 @@
     }
     if (meet && ui.meetDay !== st.day) { ui.meetDay = st.day; ui.pick = 'forage'; ui.plan = 0; }
     if (ui.meetNo && ui.meetNo.day === st.day) word = [{ kind: 'meet', text: ui.meetNo.line }].concat(word.filter(w => w.kind !== 'meet'), word.filter(w => w.kind === 'meet'));
+    // A beat answered this morning (the System's trial): how it went leads the strip.
+    if (ui.beatSaid && ui.beatSaid.day === st.day) word = [{ kind: 'beat', text: ui.beatSaid.line }].concat(word);
     if (!kinds.find(k => k.id === ui.pick && (k.plans.length || (k.id === 'forage' && meet)))) {
       const first = kinds.find(k => shown.includes(k.id) && k.plans.length);
       if (first) { ui.pick = first.id; ui.plan = 0; }
@@ -1023,6 +1033,7 @@
     let people = 0, roads = {}, word = null;
     try { people = (g.havenPeople() || []).length; } catch (e) { console.warn('[playloop] people count', e); }
     try { for (const r of (g.villagerRoadsTonight ? g.villagerRoadsTonight() : [])) { if (!roads[r.vid]) roads[r.vid] = r.text; if (!word) word = r; } } catch (e) { console.warn('[playloop] roads', e); }
+    try { const pw = g.plotWord ? g.plotWord() : null; if (pw) { roads[pw.vid] = pw.text; word = pw; } } catch (e) { console.warn('[playloop] word', e); }
     out.push({ id: 'people', name: "Haven's people", words: `${people} at the fire`, want: word ? `A word from ${String(word.name).split(' ')[0]}` : people ? 'Sit and talk' : '', pinned: !!(H && H.peopleOpen() && H.ui.open !== 'list'),
       panel: () => (H ? H.peoplePanel(roads, fl.haven.fire) : '<div class="pl-choices"><button type="button" class="pl-choice" data-pl="classic"><span>Everyone at Haven</span><small>People, stores, plans</small></button></div>') });
     // Tonight's asks at Haven's own door: a line each, or one shared line when the screen needs the room.
@@ -1385,10 +1396,14 @@
     // A choice that gives its own one-line account (fieldDo 'work:N': the
     // stay's summary) has that account as the place's line; the steps it
     // took stay in the log.
-    const go = () => { const r = fn(); if (r && typeof r.line === 'string' && r.line) ui.msg = r.line; return r; };
+    // A queued beat opens once the press has settled (w11 2026-12-24): most
+    // play-loop presses call neither doAction nor sleep, the engine's other
+    // pumps. Drawing never pumps: render must not change the game.
+    const go = () => { const r = fn(); if (r && typeof r.line === 'string' && r.line) ui.msg = r.line; settled(); return r; };
     try { if (run) run(go); else { go(); rerender(); } }
     catch (e) { console.warn('[playloop] action', e); rerender(); }
   }
+  function settled() { const g = G(); if (g && g.challengePumpSettled) g.challengePumpSettled('playloop'); }
   function walkOn(home) {
     const g = G();
     // Arriving with nothing new to say shows no line: never an older one from another place.
@@ -1397,6 +1412,7 @@
     const r = g.journeyWalk(home);
     if (r.stop === 'blocked') ui.block = r.blocked;
     else if (r.stop === 'interrupted' && r.interrupted !== 'combat') ui.msg = r.interrupted === 'lost' ? 'You lose the way and stop to get your bearings.' : null;
+    settled();
     rerender();
   }
   function wire(root) {
@@ -1448,8 +1464,8 @@
       if (!p.path.length) { rerender(); return; }
       walkOn(false);
     });
-    on('[data-pl="stay"]', () => { ui.dawnCastOpen = false; ui.duskPick = null; g.journeyStay(); rerender(); });
-    on('[data-pl="again"]', () => { if ((g.dayPart || 0) === 2) ui.duskPick = g.state.scholar.day; g.journeyReplan(); rerender(); });
+    on('[data-pl="stay"]', () => { ui.dawnCastOpen = false; ui.duskPick = null; g.journeyStay(); settled(); rerender(); });
+    on('[data-pl="again"]', () => { if ((g.dayPart || 0) === 2) ui.duskPick = g.state.scholar.day; g.journeyReplan(); settled(); rerender(); });
     on('[data-pl="next"]', () => walkOn(false));
     on('[data-pl="home"]', () => walkOn(true));
     on('[data-pl="more"]', () => { ui.more = !ui.more; rerender(); });
@@ -1464,14 +1480,15 @@
       el.style.maxHeight = '';
       if (!open) return;
       try { if (g.playShow) g.playShow(ui.topItems || [], 'opened'); } catch (e) { console.warn('[playloop] opened', e); }
+      settled();
       const over = document.documentElement.scrollHeight - window.innerHeight;
       if (over > 0) el.style.maxHeight = Math.max(46, Math.floor(el.getBoundingClientRect().height - over)) + 'px';
     });
     // Carry on: the death has been said; its unfinished line goes with it.
     on('[data-pl="fallen"]', () => { const lf = g.state.lastFall; g.state.fallenSeen = lf ? lf.n : null; ui.msg = null; g.spentWord = null; markLog(); ui.mark.quiet = true; rerender(); });
     on('[data-pl="clear"]', () => { const b = ui.block; ui.block = null; act(() => g.clearBlockage(b.x ?? b.tx, b.y ?? b.ty)); });
-    on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } rerender(); });
-    on('[data-pl="fight"]', el => { ui.msg = null; try { g.startCombat(el.dataset.mid); } catch (e) { console.warn('[playloop] fight', e); } rerender(); });
+    on('[data-pl="face"]', () => { ui.msg = null; try { g.startCombat(); } catch (e) { console.warn('[playloop] face', e); } settled(); rerender(); });
+    on('[data-pl="fight"]', el => { ui.msg = null; try { g.startCombat(el.dataset.mid); } catch (e) { console.warn('[playloop] fight', e); } settled(); rerender(); });
     // The encounter: every choice is the engine's own (standoff.js); a walk
     // stops when it notices you more, and you choose again from there.
     on('[data-pl-sd]', el => {
@@ -1489,9 +1506,21 @@
           return;
         } else g.standoffMove(k);
       } catch (e) { console.warn('[playloop] standoff', e); }
+      settled();
       rerender();
     });
-    on('[data-pl-contest]', el => act(() => g.contestChoose(+el.dataset.plContest)));
+    // An answered beat says how it went on the screen it was answered on
+    // (the dawn plan showed the night's word instead: the System's trial,
+    // 2026-12-24). Its outcome is the last thing said: the hours it took
+    // also carry Haven's comings and goings, which would bury it.
+    on('[data-pl-contest]', el => act(() => {
+      const r = g.contestChoose(+el.dataset.plContest);
+      if (r && r.outcome === 'chosen' && !r.line) {
+        const t = showLines(recentLines().slice(-1), 'place');
+        if (t) { ui.beatSaid = { day: (G().state.scholar || {}).day, line: t }; return Object.assign({}, r, { line: t }); }
+      }
+      return r;
+    }));
     on('[data-pl-stash]', el => { ui.counterMore = false; act(() => g.counterDo(el.dataset.plStash, el.dataset.plStash === 'hands' ? el.dataset.i : +el.dataset.i, el.dataset.vid)); });
     on('[data-pl-garden]', el => {
       const id = el.dataset.plGarden;
@@ -1511,7 +1540,7 @@
       if (ui.gardenSow || ui.gardenKeep || ui.gardenBuild) { ui.gardenSow = false; ui.gardenKeep = false; ui.gardenBuild = false; }
       else {
         ui.garden = false; ui.gardenX = true;
-        if (ui.gardenOut && !g.state.scholar.insideHaven) { try { g.gardenDo('inside'); } catch (e) { console.warn('[playloop] inside', e); } }
+        if (ui.gardenOut && !g.state.scholar.insideHaven) { try { g.gardenDo('inside'); } catch (e) { console.warn('[playloop] inside', e); } settled(); }
         ui.gardenOut = false;
       }
       rerender();
@@ -1541,6 +1570,10 @@
       act(() => { if (g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label); });
     });
     on('[data-pl="fire"]', () => {
+      // A decision or trouble still waiting keeps the evening, where its card
+      // is drawn (pinned open); the night draws none, and Sleep would only
+      // wake at once (w11 2026-12-24). The button shows dim meanwhile.
+      if (waitsOnYou()) { rerender(); return; }
       ensureSnap(g.status());
       // Staying in (or coming home early) still spends the day at Haven: the
       // clock runs to dusk on the game's own day-parts, so the people out
@@ -1548,6 +1581,10 @@
       // "barely dawn" (browser check 2026-12-15 stalled here).
       // At the fire, those who came home tell what the ground gave (placeLore).
       try { g.fireEvening(); } catch (e) { console.warn('[playloop] day at Haven', e); }
+      // No pump here: the night screen draws no decision card, and a beat
+      // opened now would hold Sleep (it wakes at once with a start). The
+      // night ends in Sleep, which pumps itself, so a beat queued today
+      // opens at first light (screen-truth b3-departures, 2026-12-24).
       ui.night = true; ui.msg = null; rerender();
     });
     on('[data-pl="night-x"]', () => { ui.night = false; rerender(); });
@@ -1561,6 +1598,9 @@
       try { g.sleep(); } catch (e) { console.warn('[playloop] sleep', e); }
       if (g.state.scholar.day !== day) { ui.night = false; ui.msg = null; ui.gardenX = false; ui.garden = false; ui.gardenOut = false; ui.castMore = false; ui.missMore = false; }
       else ui.msg = lastLine();
+      // Woken before dawn by something that waits on you (a contest, a beat,
+      // trouble at the gate): leave the night, which draws no card for it.
+      if (ui.night && waitsOnYou()) ui.night = false;
       rerender();
     });
     on('[data-pl="menu"]', () => { ui.menu = true; rerender(); });
@@ -1691,7 +1731,7 @@
     wrap.querySelectorAll('button').forEach(btn => {
       btn.onclick = (ev) => {
         ev.preventDefault();
-        try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); }
+        try { g.tbBarrierExit(+btn.dataset.dx, +btn.dataset.dy); } catch (e) { console.warn('[playloop] run', e); } settled();
         rerender();
       };
     });
@@ -1709,6 +1749,9 @@
 
   S.PlayLoop = {
     ui,
+    // The pump after a settled press, for the play loop's other screens
+    // (Haven's asks, the contest, the fight): see settled().
+    settled() { settled(); },
     markReach,
     edgeRun,
     sceneSVG,

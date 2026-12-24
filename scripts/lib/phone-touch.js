@@ -103,6 +103,8 @@ async function open(opts) {
       try { await H.shot('FAILED'); } catch (e2) { console.warn('screenshot', e2.message); }
     } finally {
       check(height, scene, 'every press was a trusted touch', await page.evaluate(() => (window.__touches || []).every(Boolean)).catch(() => false));
+      const broke = await page.evaluate(() => (Scattering.Game && Scattering.Game.turnErrors) || []).catch(() => ['page gone']);
+      check(height, scene, 'nobody\'s turn broke in a fight', broke.length === 0, broke.slice(0, 3));
       check(height, scene, 'no page errors', errors.length === 0, errors.slice(0, 3));
       await ctx.close();
     }

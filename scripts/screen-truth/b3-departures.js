@@ -38,6 +38,10 @@ SCENES['b3-departures'] = async (P, ok) => {
   // A death at Haven brings the first-grave choice at first light; it is
   // answered first (a real choice), then the morning shows.
   if (await P.has('button', 'Speak for the dead')) { await P.shot('b3-dawn-grave-first'); await P.tap('button', 'Speak for the dead'); await P.sheets(); }
+  // The exile queued the schism; once the grave is answered the beat pump
+  // opens it (w11 2026-12-24: a queued beat opens after the settled press,
+  // where before it waited unseen). It is answered too, then the morning.
+  if (await P.has('button', 'Stand by the vote')) { await P.shot('b3-dawn-schism'); await P.tap('button', 'Stand by the vote'); await P.sheets(); }
   const strip = await P.page.evaluate(() => { const s = document.querySelector('.pl-cast-strip .pl-cast-line'); return s && s.textContent; });
   ok('first light leads with the one sent away overnight', strip === ex + ' was sent away from Haven.', { strip, ex });
   await P.shot('b3-dawn-gone');
