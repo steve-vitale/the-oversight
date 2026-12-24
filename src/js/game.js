@@ -1779,6 +1779,8 @@
       this._usedSecrets = new Set();
       this._usedEventFrames = new Set();
       this._usedPlaces = new Set();
+      this._usedSeedLines = new Map(); // lifeseed.js fresh: dreams, wounds, events, towns, what became of kin
+      this._usedLands = new Map();
       const chars = [];
       for (let i = 0; i < 4; i++) {
         chars.push(this.genCharacter({ origin, forceCultureMatch: true, candidate: true, usedNames, usedOccs }));

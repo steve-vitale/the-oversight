@@ -26,6 +26,7 @@
 //  1. region anchor (from origin tags — the origin is authoritative)
 //  2. people (culture-fitting names, never the character's own first name)
 //  3. places, events, skill origins, wound, want
+//  (2 and 3 are drawn without repeats across a cast: fresh)
 //  4. texture paragraph woven into the backstory
 //  5. keepsake resolution ({kin}/{place}/{first} filled from the seed)
 //  6. NPC keepsake observation line
@@ -48,6 +49,18 @@
     return (w || Math.random)();
   };
   const pick = (a) => a[Math.floor(R() * a.length)];
+  // A line nobody else in this cast was given (blind study 1 item M1,
+  // 2026-12-23: two people with "the exact same dream", two sisters who "had
+  // just moved to the city"). One draw either way; when all are given out,
+  // the ones given least often.
+  const fresh = (kind, pool) => {
+    const G = Game, used = G._usedSeedLines || (G._usedSeedLines = new Map());
+    const n = t => used.get(kind + '::' + t) || 0;
+    const least = Math.min(...pool.map(n));
+    const t = pick(pool.filter(x => n(x) === least));
+    used.set(kind + '::' + t, n(t) + 1);
+    return t;
+  };
 
   const methods = {
 
@@ -128,7 +141,7 @@
       const LS = this.data.lifeseeds || {};
       const region = this.lifeseedRegion(char);
       const first = char.name.split(' ')[0];
-      const town = pick(region.towns || ['the old town']);
+      const town = fresh('town:' + region.id, region.towns || ['the old town']);
       const workplace = pick(region.workplaces || ['the shop']);
       const usedFirsts = [];
       // STREETS (background audit 2026-10-11): {street} was hardcoded to
@@ -208,7 +221,7 @@
         const tmpl = kinPool.find(k => k.relation === rel) || pick(kinPool);
         const nm = this.lifeseedKinName(char, usedFirsts, tmpl.relation);
         usedFirsts.push(nm.split(' ')[0]);
-        people.push({ name: nm, relation: tmpl.relation, fate: fillBasic(pick(tmpl.fates || ['is somewhere out there'])) });
+        people.push({ name: nm, relation: tmpl.relation, fate: fillBasic(fresh('fate:' + tmpl.relation, tmpl.fates || ['is somewhere out there'])) });
       };
       for (const rel of needRels) takeKin(rel);
       let guard = 0;
@@ -216,7 +229,9 @@
         // Adults only: no relation the character is too young to have grown (kinAgeOk).
         const cands = kinPool.filter(k => !usedRel.has(k.relation) && (!this.kinAgeOk || this.kinAgeOk(k.relation, char.age || 30)));
         if (!cands.length) break;
-        takeKin(pick(cands).relation);
+        // Kin whose lines are not all given out yet in this cast come first.
+        const G = Game, left = cands.filter(k => (k.fates || []).some(t => !(G._usedSeedLines && G._usedSeedLines.get('fate:' + k.relation + '::' + t))));
+        takeKin(pick(left.length ? left : cands).relation);
       }
 
       // places: chosen above (kin fates reference them).
@@ -239,8 +254,8 @@
       // (arguing, tools, boats) are genuinely plural and stay as-is.
       const pro = char.pro || 'they';
       const refl = pro === 'she' ? 'herself' : pro === 'he' ? 'himself' : 'themself';
-      const wound = fillBasic(pick(LS.wounds || ['a quiet grief'])).replaceAll('themself', refl);
-      const want = fillBasic(pick(LS.wants || ['keep going']))
+      const wound = fillBasic(fresh('wound', LS.wounds || ['a quiet grief'])).replaceAll('themself', refl);
+      const want = fillBasic(fresh('want', LS.wants || ['keep going']))
         .replace('longer than they do', 'longer than ' + (pro === 'they' ? 'they do' : pro + ' does'));
 
       return {
@@ -251,7 +266,7 @@
         workplace,
         people,
         places,
-        event: fillBasic(pick(LS.events || ['a hard year'])),
+        event: fillBasic(fresh('event', LS.events || ['a hard year'])),
         wound,
         want,
         skillOrigins,
@@ -280,7 +295,11 @@
       // em-dash fragments, colon splices, and "What X wants now is simple" on
       // every character. Natural sentences, varied structures, name-anchored
       // (no pronouns to get wrong).
-      bits.push(`${first} grew up in ${ls.hometown}, ${ls.regionLand}.`);
+      // The land is described once in a cast; the next from the same parts is
+      // placed by its name, and after that the town is enough.
+      const seen = this._usedLands || (this._usedLands = new Map()), nth = seen.get(ls.regionId) || 0;
+      seen.set(ls.regionId, nth + 1);
+      bits.push(nth === 0 || ls.regionId === 'far_away' ? `${first} grew up in ${ls.hometown}, ${ls.regionLand}.` : nth === 1 ? `${first} grew up in ${ls.hometown}, in ${ls.regionLabel}.` : `${first} grew up in ${ls.hometown}.`);
       if (p0) {
         const pn = p0.name.split(' ')[0];
         const kinLine = [

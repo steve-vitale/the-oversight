@@ -19952,6 +19952,32 @@
      "cmd": "scripts/godpath/test-camp-voices.js"
     }
    ]
+  },
+  {
+   "id": "cast-shares-a-dream",
+   "area": "social",
+   "why": "two people in a cast are given the same lines",
+   "file": "src/js/lifeseed.js",
+   "find": "used.set(kind + '::' + t, n(t) + 1);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cast-no-repeats.js"
+    }
+   ]
+  },
+  {
+   "id": "land-said-twice",
+   "area": "social",
+   "why": "every neighbour from one region describes it again",
+   "file": "src/js/lifeseed.js",
+   "find": "seen.set(ls.regionId, nth + 1);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-cast-no-repeats.js"
+    }
+   ]
   }
  ]
 }

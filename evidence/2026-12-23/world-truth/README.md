@@ -67,3 +67,7 @@ at 16 seeds: no sign of harm, and no claim of a gain.
 `test-camp-voices.js`, three mutants. `test-drifter.js` and
 `test-explorer-adv-travel-20261008.js` looked for the old fixed opening and now
 look for the facts line that every sighting carries. Screens: `camp-*`.
+
+## M1: no echoes in a cast
+`lifeseed.js` fresh; a new `new_england_inland` in `lifeseeds.json`.
+`test-cast-no-repeats.js`, two mutants.
