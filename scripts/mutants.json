@@ -22597,6 +22597,58 @@
      "cmd": "scripts/godpath/test-beam-death.js"
     }
    ]
+  },
+  {
+   "id": "near-miss-untold",
+   "area": "godpath",
+   "why": "Someone a stranger left for dead walks home and nobody hears of it; scripts/godpath/test-near-miss.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.apNearMiss(victim, [], true); return true;",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-near-miss.js"
+    }
+   ]
+  },
+  {
+   "id": "near-miss-names-them",
+   "area": "godpath",
+   "why": "Word of a near miss names who it was; scripts/godpath/test-near-miss.js must see more than a stranger.",
+   "file": "src/js/alienPlayers.js",
+   "find": "this.displayName(vid) + ' met a stranger and barely walked away.'",
+   "replace": "this.displayName(vid) + ' met Vex Marlowe and barely walked away.'",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-near-miss.js"
+    }
+   ]
+  },
+  {
+   "id": "near-miss-bearer-silent",
+   "area": "godpath",
+   "why": "The bearer nearly dies beside people and none of them speaks of it; scripts/godpath/test-near-miss.js must see it.",
+   "file": "src/js/godpath.js",
+   "find": "if (me) me._nearMiss = true;",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-near-miss.js"
+    }
+   ]
+  },
+  {
+   "id": "near-miss-second-sight",
+   "area": "godpath",
+   "why": "Haven knows the bearer nearly died alone out there; scripts/godpath/test-near-miss.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (heard.length && this.seedGossip)",
+   "replace": "if (!heard.length) heard = this.npcIds().slice(0, 1);\n        if (this.seedGossip)",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-near-miss.js"
+    }
+   ]
   }
  ]
 }

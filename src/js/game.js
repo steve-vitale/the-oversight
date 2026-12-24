@@ -5164,6 +5164,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               : `${first}: "They're saying ${wname} died in ${cname}. The fire was quiet last night."`;
             this.say(cline);
           }
+          // Left for dead by a stranger, and alive: what was seen, no more.
+          else if (g.action === 'near_miss') this.say(self
+            ? `${first}: "I met a stranger and barely walked away."`
+            : g.dims.who === 'player' ? `${first}: "You met a stranger and barely walked away. People are talking about it."`
+            : `${first}: "Did you hear? ${wname} met a stranger and barely walked away."`);
           else this.say(self
             ? `${first}: "People are talking about me. Take it for what it's worth."`
             : `${first}: "People are talking about ${wname}. Take it for what it's worth."`);
@@ -5186,6 +5191,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               : g.action === 'generous' ? `Rumor: they've been generous, sharing around.`
               : g.action === 'departure' ? _depJournal
               : g.action === 'return' ? `They're back from wherever they went.`
+              : g.action === 'near_miss' ? `They met a stranger and barely walked away.`
               : g.action === 'rescue' ? `They ran into the treeline when someone screamed. Didn't hesitate.`
               : g.action === 'contest_won' ? `Won ${((g.dims || {}).contest) || 'a contest'} on the cameras.`
               : g.action === 'contest_survived' ? `Walked out of ${((g.dims || {}).contest) || 'a contest'} alive.`
@@ -19722,6 +19728,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         'useless': { competent: -10 },
         'departure': {}, // not a rep effect, just news
         'rescue': { brave: 10 }, // running toward screams is reputation (canon: gossip moves REP, never trust)
+        'near_miss': {}, // news, not a rep effect
         'death': {}, // not a rep effect
         'deed': {}, // generic, dims should be provided
       };
@@ -42623,6 +42630,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       if (!t || t.hp > 0 || !(t.kind === 'villager' || t.kind === 'ally')) return false;
       try { const GPl = S.Godpath; if (GPl) GPl.allyWouldFall(this, t); }
       catch (e) { console.warn('[godpath] lifeline', e); }
+      if (t.hp > 0) t._nearMiss = true; // told afterwards (alienPlayers.js apNearMiss)
       return t.hp > 0;
     },
 
@@ -50150,6 +50158,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         if (!link || link.bearerIsPlayer === false) {
           try {
             if (S.Godpath?.allyWouldFall(this, p) && p.hp > 0) {
+              p._nearMiss = true;
               p.alive = true;
               this.state.scholar.health = p.hp;
               return false;

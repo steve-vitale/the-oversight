@@ -846,6 +846,9 @@
         const mem = this.t2mem(vid).filter(m => day - (m.day || 0) <= 3);
         const threat = mem.find(m => /threat|attack|monster|treeline/i.test((m.t || '') + ' ' + (m.note || '')));
         if (threat) return { kind: 'threat', note: threat.note };
+        // Left for dead by a stranger (alienPlayers.js apNearMiss): their own.
+        const nearly = mem.find(m => m.t === 'left_for_dead');
+        if (nearly) return { kind: 'threat', note: nearly.note, own: true };
         const betray = mem.find(m => /promise_broken|caught_you_stealing|suspects_you/i.test(m.t || ''));
         if (betray) return { kind: 'betrayal', mem: betray };
         if (Object.values(v.heat || {}).some(h => h > 0)) return { kind: 'tension' };
@@ -1635,6 +1638,8 @@
           return mlines;
         }
         case 'threat':
+          if (ev.own) return ['"' + ev.note + '. I keep seeing it when I blink."',
+            '"I don\'t scare easy. I\'m scared. There. I said it out loud."'];
           return ['"That thing — ' + (ev.note || 'by the treeline') + '. I keep seeing it when I blink."',
             '"I don\'t scare easy. I\'m scared. There. I said it out loud."'];
         case 'defense': {

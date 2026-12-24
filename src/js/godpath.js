@@ -2650,6 +2650,9 @@
       } catch (e) { warn('ember heart', e); }
       if (!cheated) cheated = _md.apply(this, arguments);
       if (cheated && s.health > 0) {
+        // Told afterwards by whoever stood there (alienPlayers.js apNearMiss).
+        const me = fatal && this.tbfight && !this.tbfight.over && this.tbFighter('p');
+        if (me) me._nearMiss = true;
         if (!refusal && (s.secondWindDay !== windBefore[0] || s.secondWindUses !== windBefore[1])) refusal = 'second_wind';
         if (!refusal && (s.moltWeek !== moltBefore[0] || s.moltUses !== moltBefore[1])) refusal = 'molt';
         if (fatal && refusal) {
