@@ -23091,6 +23091,19 @@
      "cmd": "scripts/godpath/test-stranger-gear.js"
     }
    ]
+  },
+  {
+   "id": "bled-out-still-acts",
+   "area": "combat",
+   "why": "Someone or something a bleed finished takes its turn anyway; scripts/godpath/test-bled-out-still.js must see it.",
+   "file": "src/js/statusEffects.js",
+   "find": "if (f.alive === false) return true; // finished by it",
+   "replace": "if (false) return true; // finished by it",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-bled-out-still.js"
+    }
+   ]
   }
  ]
 }

@@ -685,6 +685,7 @@
       try {
         if ((f.hp || 0) <= 0 && this.tbEndCheck && this.tbEndCheck()) return true;
       } catch (e) {}
+      if (f.alive === false) return true; // finished by it: whoever they were, the turn is not theirs
       return false;
     },
 
