@@ -99,5 +99,8 @@ SCENES['night-fall-last'] = async (P, ok) => {
   const end = await P.page.evaluate(() => ({ over: !!Scattering.Game.over, body: document.body.innerText.replace(/\s+/g, ' ').slice(0, 900) }));
   ok('last bearer: the run ends', end.over, { old, body: end.body.slice(0, 200) });
   ok('last bearer: the end screen says how they died', /hunger|starv/i.test(end.body), end.body);
+  const lin = await P.page.evaluate(() => Scattering.Game.lineage().map(e => ({ cause: e.cause || null, outcome: e.outcome || null })));
+  ok('last bearer: one death is one lineage entry, with its cause', lin.length === 1 && /starv/i.test(lin[0].cause || ''), lin);
+  ok('last bearer: the end screen counts one bearer', /Bearers: 1\b/.test(end.body), end.body);
   await P.shot('night-fall-last');
 };
