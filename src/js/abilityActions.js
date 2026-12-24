@@ -899,6 +899,12 @@
     return name + (distance ? ', ' + distance + ' square' + (distance === 1 ? '' : 's') + ' ' + direction : ', right under your feet');
   }
   var ABILITY_ACTION_PRECHECKS = {
+    'intimidating_presence.stare_down': function (game, target) {
+      var m = target && game.tbFighter ? game.tbFighter(target) : null;
+      if (m && m.alienPid && game.apStarePlan(m, 'p', game.apMenace()).does === 'nothing')
+        return { ok: false, why: 'They have had that look from you. It will not hold them twice.' };
+      return { ok: true };
+    },
     'blood_trail.follow_blood': function (game) {
       var a = _localAnimal(game);
       return a && a.boltedOnce ? { ok: true } : { ok: false, why: 'No fleeing animal here to follow.' };
@@ -1919,6 +1925,9 @@
         game.say('No one to stare down. (Stare Down)');
         return false;
       }
+      // A stranger is a person: who they are and how hurt decides
+      // (alienPlayers.js apStareDown), one rule with the villagers' look.
+      if (m.alienPid) return game.apStareDown(m, { key: 'p', name: null, menace: game.apMenace() }) !== 'nothing';
       // Courage check: 50% back off, unless fearless. Your menace
       // (social.intimidate modifiers) makes the stare land harder.
       var fearless = m.fearless || (m.mdef && m.mdef.fearless);

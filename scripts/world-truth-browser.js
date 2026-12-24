@@ -172,6 +172,31 @@ const SCENES = {
     H.check('at a road camp the night screen warns about raw meat before you sleep', /no fire to last the night/i.test(body), body.slice(0, 400));
     await H.shot('roadmeat'); await H.fits('roadmeat');
   },
+  // A stranger in a fight: how they carry themselves, and what a look does.
+  async stare(H) {
+    await H.newRun(() => {
+      const G = Scattering.Game, s = G.state.scholar, h = G.favorHomePoint();
+      let at = null;
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if (!at && Math.abs(x - h.x) + Math.abs(y - h.y) === 3 && G.isWildTile(x, y)) at = { x, y };
+      G.map.px = at.x; G.map.py = at.y; G.map.tiles[at.y][at.x].revealed = true;
+      G.state.journey = null; s.animal = null; G.state.worldMonsters = []; G.state.systemArrived = true; s.day = 40; s.knackChosen = true;
+      s.kcal = 2200; s.abilities = [{ id: 'intimidating_presence', level: 1 }];
+      s.mx = 4; s.my = 4;
+      G.apStartEncounter('countess_sable', { met: true, unaware: true, at: { mx: 5, my: 5 } });
+    });
+    await H.sheets();
+    H.check('the fight says how they carry themselves', /They watch you, enjoying this/.test(await H.text('.pl') || ''), await H.text('.pl'));
+    await H.shot('stare-before'); await H.fits('stare before');
+    const LOOK = '[data-pl-fc^="act:ability:intimidating_presence.stare_down"]';
+    if (!await H.has(LOOK)) await H.tap('[data-pl-fcmore]');
+    H.check('and the look says what it would meet', /They look enjoying this/.test(await H.text(LOOK) || ''), await H.text(LOOK));
+    await H.shot('stare-choice');
+    await H.tap(LOOK);
+    H.check('a hunter whole stays', await H.page.evaluate(() => { const f = Scattering.Game.tbfight; return !!f && !f.over && f.fighters.some(m => m.alienPid && !m.fled && m._stareHeld); }));
+    const pg = await H.text('.pl') || '';
+    H.check('and the screen says what the look did', /eyes for nothing else/.test(pg) && !/object Object/.test(pg), pg.slice(0, 400));
+    await H.shot('stare-after'); await H.fits('stare after');
+  },
   // Item 9: the first sight of a camp, and the first sit at its fire.
   async camp(H) {
     await H.newRun(() => {

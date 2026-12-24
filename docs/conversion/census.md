@@ -9,7 +9,7 @@ Systems: 179. Reached from the play loop: 78. Classic screens only: 35. Engine o
 | System | File | Reach | Functions the play loop calls | Functions only the classic screens call |
 |---|---|---|---|---|
 | abilityActions | `abilityActions.js` | play-loop | 1/5 | 1 |
-| alienPlayers | `alienPlayers.js` | play-loop | 5/92 | 0 |
+| alienPlayers | `alienPlayers.js` | play-loop | 5/98 | 0 |
 | audio-registry | `audio-registry.js` | classic | 0/6 | 1 |
 | betrayal | `betrayal.js` | classic | 0/52 | 4 |
 | bond-initiation | `bond-initiation.js` | engine | 0/23 | 0 |
@@ -240,12 +240,12 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | MONSTER COUNTERS | 39203 | play-loop | 1 | 0 | 10 |
 | SWEEPING BEAM | 39544 | classic | 0 | 5 | 17 |
 | SCORCHED EARTH | 40150 | play-loop | 4 | 17 | 72 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44610 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 45115 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46035 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 46329 | classic | 0 | 1 | 12 |
-| BATCH 3 (2) | 47596 | play-loop | 2 | 4 | 30 |
-| PHOENIX REWORK | 51345 | play-loop | 8 | 11 | 74 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44612 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 45117 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46037 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 46331 | classic | 0 | 1 | 12 |
+| BATCH 3 (2) | 47598 | play-loop | 2 | 4 | 30 |
+| PHOENIX REWORK | 51347 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

@@ -43873,7 +43873,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       } catch (e) {}
       const day = (this.state.scholar || {}).day || 0;
       const liveMonsters = (f.fighters || []).filter(m => m.kind === 'monster' && m.alive && !m.fled);
-      if (!liveMonsters.length) return false;
+      // A stranger is no monster: what follows is for beasts. A look is for
+      // people too, one rule with the bearer's (alienPlayers.js).
+      if (!liveMonsters.length) return !!(this.apVillagerLook && this.apVillagerLook(v));
       const nearest = (fx, fy) => {
         let best = null, bestD = 1e9;
         for (const m of liveMonsters) {

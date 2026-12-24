@@ -2848,7 +2848,17 @@
             } else if (!abStared && vHasAb('intimidating_presence') && round <= 2) {
               abStared = true;
               ffFired('intimidating_presence');
-              if (mdef.fearless) {
+              var _sr = mdef.alienPid && this.apStareRead ? this.apStareRead(mdef.alienPid, members[0], ffModAdd('intimidating_presence', 'social.intimidate')) : null;
+              if (_sr) {
+                // A stranger answers by who they are and how hurt (alienPlayers.js).
+                if (_sr.turns) {
+                  rec.outcome = 'mFlee'; rec.staredDown = true;
+                  rec.log.push('R' + round + ': ' + vName + ' locks eyes and doesn\'t look away. They back off, and go. (Stare Down)');
+                  break;
+                }
+                abStun = Math.max(abStun, 1);
+                rec.log.push('R' + round + ': ' + vName + ' locks eyes. They hold it, and miss their moment. (Stare Down)');
+              } else if (mdef.fearless) {
                 rec.log.push('R' + round + ': ' + vName + ' locks eyes with it. It doesn\'t blink. This one doesn\'t know fear — or doesn\'t care. (Stare Down — truly fearless)');
               } else if (RR() < Math.min(0.95, 0.5 + ffModAdd('intimidating_presence', 'social.intimidate'))) {
                 rec.outcome = 'mFlee'; rec.staredDown = true;

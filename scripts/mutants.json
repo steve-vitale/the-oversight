@@ -20512,6 +20512,97 @@
      "cmd": "scripts/godpath/test-rival-returns.js"
     }
    ]
+  },
+  {
+   "id": "rich-hunter-stared-off",
+   "area": "combat",
+   "why": "A rich hunter sent off whole by a look is how one came back sixteen times; who they are decides, not the look alone; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "if (wealth === 'rich') return { turns: false, why: disp };",
+   "replace": "if (wealth === 'rich') return { turns: true, why: 'hurt' };",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "look-costs-them-nothing",
+   "area": "combat",
+   "why": "A look at someone it cannot turn still has to do something, or the ability is worthless against the people it is most wanted for; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/alienPlayers.js",
+   "find": "m._stareHeld = true; m._stareWait = on;",
+   "replace": "m._stareHeld = true; m._stareWait = on; return plan.does;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "drawn-stranger-strikes-the-other",
+   "area": "combat",
+   "why": "A stranger drawn by a look goes for the one who gave it; otherwise the line says one thing and the blow lands on someone else; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/encounters.js",
+   "find": "if (_by) t = _by;",
+   "replace": "if (_by) t = t;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "look-promise-says-nothing",
+   "area": "combat",
+   "why": "Whether a look will turn them has to show before you spend the turn on it; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/fightChoices.js",
+   "find": "text: ` They look ${G.apBearing(m, menace)}.`",
+   "replace": "text: ''",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "villager-never-looks-back",
+   "area": "combat",
+   "why": "A villager's look follows the same rule as yours; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/game.js",
+   "find": "return !!(this.apVillagerLook && this.apVillagerLook(v));",
+   "replace": "return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "field-look-is-a-coin",
+   "area": "combat",
+   "why": "A look in a fight told and not played follows the same rule as one you are in; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/fieldFights.js",
+   "find": "var _sr = mdef.alienPid && this.apStareRead ?",
+   "replace": "var _sr = false ?",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
+  },
+  {
+   "id": "threat-is-a-coin",
+   "area": "combat",
+   "why": "A threat said aloud sent any stranger off one time in four, whole or hurt; it follows the same rule as a look; scripts/godpath/test-rival-returns.js must see it.",
+   "file": "src/js/justice.js",
+   "find": "const ch = read ? (read.turns ? 1 : 0) : 0.25 +",
+   "replace": "const ch = 0.25 +",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-rival-returns.js"
+    }
+   ]
   }
  ]
 }

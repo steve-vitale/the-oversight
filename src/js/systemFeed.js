@@ -135,6 +135,9 @@
     // there unread is told with the rest of its talk at night.
     fightLine(t, foes) {
       if (/Turn-based now|Tap a tile/i.test(t) || /^\u{1F4D6} The (entry|Codex)\b/u.test(t)) return false;
+      // Bookkeeping (what you came to understand, the food an ability burned)
+      // follows the line that says what the ability did, and pushed it off.
+      if (/^\u{1F4D3}/u.test(t) || /^\([\u2212-]\d+ kcal \u2014 food becomes /.test(t)) return false;
       if (!/^\u{1F4FA}/u.test(t)) return true;
       const low = t.toLowerCase();
       return !/['\u2019]s turn"?$/.test(t) && (foes || []).some(f => low.indexOf(String(f.name || '').toLowerCase().replace(/^the /, '')) >= 0);

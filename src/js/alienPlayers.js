@@ -57,6 +57,12 @@
 //   - apActive()
 //   - apPlaygroundTick()
 //   - apMaybeActivate()
+//   - apStareRead(pid, fighter, menace) -> {turns, why}: whether a look turns this stranger, from who they are and how hurt (no roll)
+//   - apBearing(fighter, menace) -> how a stranger carries themselves, in words anyone can see ('enjoying this', 'looking for a way out')
+//   - apMenace() -> the bearer's weight behind a look (social.intimidate)
+//   - apStarePlan(m, starerKey, menace) -> {does: turns|waits|draws|nothing, why}: what a look would do now
+//   - apStareDown(m, {key, name, menace}) -> does it, for the bearer and for a villager
+//   - apVillagerLook(v) -> true when this villager spent the turn looking a stranger down (once a fight, when it would matter)
 //   - apMaybeDeactivate()
 //   - apDeactivate(pid, why) -> true: an active stranger leaves now (the village drove them off)
 //   - apPlaygroundAction()
@@ -125,6 +131,7 @@
 //   - (playground) active aliens persist for days: kill villagers/monsters/animals, burn map (Sable/Vex), raid pantry/fire/trust (veterans), fight each other; max 3 active (code: alienPlayers.js)
 //   - (meddling) personas with a `meddlerMoves` array in alienPlayers.json rig contests their own way via apContestInterference (verdict-only, one interference per contest, 5-day cooldown shared with the sadistic rig gate so a contest never takes two leans). They never fight IN a contest — no contest code builds an alien-player fighter (Steve 2026-11-07) (code: apContestInterference, alienPlayers.js).
 //   - (dispositions) SEVEN dispositions: sadistic, neutral, benevolent, meddling, dutiful, raging, spoiled. Every disposition-keyed site handles all seven explicitly — apDispositionWeight (encounter/activation weights), apPlaygroundAction (off-screen behavior), apPersonaPackage (care packages), apFactionAligned (alliances). Nothing falls through to a wrong family silently (2026-11-07 alien expansion) (code: apDispositionWeight, apPlaygroundAction, apPersonaPackage, apFactionAligned, alienPlayers.js).
+//   - (stare_by_state) Stare Down on a stranger is answered by who they are and how hurt they are, one rule for the bearer and the villagers, no roll: it turns the shy, and the hurt who cannot buy another body; anyone else loses their next action to it once a fight, or turns from the person they were after to the one looking; the bearing it depends on is on the screen first (code: apStareRead, apStareDown; tbAlienTurn)
 //   - (veterans) most aliens played before: exploit pantry/fire/trust mechanics; Pip is the rookie who makes charming mistakes (code: alienPlayers.js)
 // consumes:
 //   - state.systemArrived, unlockedWave(), endDay (wrapped)
@@ -173,6 +180,9 @@
   var S = _g.Scattering;
   // The share of max health a beam leaves the bearer when it finds them
   // at 90%+ (apBeamHit). Set by the round 6 stranger panels.
+  // Where someone who cannot buy another body starts thinking of leaving
+  // (apWealthStance), and where a look can turn them (apStareRead).
+  var CAUTIOUS_BROKE = 0.6, CAUTIOUS_COMFORTABLE = 0.45;
   var BEAM_FLOOR = 0.1;
   // Turns a watching stranger watches you before they make up their mind.
   var STRANGER_WATCH = 6;
@@ -849,12 +859,12 @@
       if (wealth === 'broke') {
         // Can't afford another body. Survival first.
         if (ratio < 0.35) return 'retreating';
-        if (ratio < 0.6) return 'cautious';
+        if (ratio < CAUTIOUS_BROKE) return 'cautious';
         return 'normal';
       }
       // comfortable: tactical
       if (ratio < 0.2) return 'retreating';
-      if (ratio < 0.45) return 'cautious';
+      if (ratio < CAUTIOUS_COMFORTABLE) return 'cautious';
       return 'normal';
     },
 
@@ -876,6 +886,10 @@
       if (stance === 'enraged') fighter._enraged = true;
       if (stance === 'retreating') fighter._wantsRetreat = true;
 
+      // Anyone can see a person start to think about leaving.
+      if (stance === 'cautious' && prev === 'normal' && !this.apKnowsAlien(pid) && this.apStareRead(pid, fighter, 0).turns) {
+        this.say('The stranger gives ground, and looks to the trees.');
+      }
       // Announce stance changes (they're theatrical about it)
       if (stance !== prev && this.apKnowsAlien(pid)) {
         var p = this.apPersona(pid);
@@ -908,6 +922,115 @@
         }
       }
       return stance;
+    },
+
+    // ============ A LOOK, AND WHO IS LOOKED AT (2026-12-23) ============
+    // Stare Down on a stranger was a coin, the same for a hunter who came
+    // for you whole as for one bleeding and looking for the trees. In w5's
+    // runs one stranger was sent off by it 14 times in 15, after one turn,
+    // and was back each time. The answer comes from who they are and the
+    // state they are in now, and can be seen before you try (apBearing):
+    //   - the raging never read it, and the dutiful wait for you to finish;
+    //   - those written to slip away when it turns (mind.shy) go;
+    //   - the rich never back away (apWealthStance: another body can be had);
+    //   - anyone else goes once they are hurt enough to be thinking of it:
+    //     the line where they turn cautious, sooner for someone who frightens
+    //     people (menace: social.intimidate). Never when whole.
+    // Same person, same state, same answer.
+    // Returns { turns, why }.
+    apStareRead: function (pid, fighter, menace) {
+      var per = this.apPersona(pid) || {};
+      var disp = per.disposition || 'neutral';
+      if (disp === 'raging' || disp === 'dutiful') return { turns: false, why: disp };
+      if (per.mind && per.mind.shy > 0) return { turns: true, why: 'shy' };
+      var wealth = this.apWealthOf(pid);
+      if (wealth === 'rich') return { turns: false, why: disp };
+      var ratio = fighter && fighter.maxHp ? fighter.hp / fighter.maxHp : 1;
+      var line = Math.min(0.95, (wealth === 'broke' ? CAUTIOUS_BROKE : CAUTIOUS_COMFORTABLE) + Math.max(0, menace || 0));
+      return ratio < line ? { turns: true, why: 'hurt' } : { turns: false, why: disp };
+    },
+    // How they carry themselves, as anyone can see it. Never a name or a
+    // nature you have not earned. starer: 'p' or a villager fighter.
+    apBearing: function (fighter, menace) {
+      if (!fighter || !fighter.alienPid) return '';
+      if (fighter._enraged) return 'furious';
+      var r = this.apStareRead(fighter.alienPid, fighter, menace);
+      if (r.turns) return r.why === 'shy' ? 'ready to be gone' : 'looking for a way out';
+      return { sadistic: 'enjoying this', raging: 'past hearing anyone', dutiful: 'in no hurry', spoiled: 'used to getting their way',
+        benevolent: 'almost sorry to be here', neutral: 'steady' }[r.why] || 'steady';
+    },
+    // The bearer's own weight behind a look.
+    apMenace: function () {
+      try { return Math.max(0, this.modTarget('social.intimidate', 0, {}) || 0); } catch (e) { console.warn('[stare] menace', e); return 0; }
+    },
+    // Would a look do anything now? Against one it cannot turn it does one of
+    // two things: takes them off whoever they were after and onto you, or,
+    // when it is you they are after already (or their blow is already up),
+    // costs them their next action. The second works once in a fight.
+    apStarePlan: function (m, starerKey, menace) {
+      var r = this.apStareRead(m.alienPid, m, menace);
+      if (r.turns) return { does: 'turns', why: r.why };
+      var f = this.tbfight || {};
+      var after = null;
+      if (m._cbTarget) after = m._cbTarget;
+      else { try { var ne = S.combat.nearestEnemy(f.fighters || [], m); after = ne && ne.f ? ne.f.key : null; } catch (e) { console.warn('[stare] after', e); } }
+      if (m._drawnBy && m._drawnTurns > 0) after = m._drawnBy;
+      if (!m._stareHeld && (m.telegraph || after === starerKey || !after)) return { does: 'waits', why: r.why };
+      if (after && after !== starerKey) return { does: 'draws', why: r.why };
+      return { does: 'nothing', why: r.why };
+    },
+    // The look itself, for you and for a villager. who: {key, name|null (you), menace}.
+    // Returns what it did ('turns' | 'waits' | 'draws' | 'nothing').
+    apStareDown: function (m, who) {
+      var plan = this.apStarePlan(m, who.key, who.menace);
+      var you = !who.name;
+      var them = m.name && m.name !== 'Stranger' ? m.name : 'The stranger';
+      var open = you ? 'You lock eyes and don\'t look away. ' : who.name + ' locks eyes and doesn\'t look away. ';
+      var on = you ? 'you' : who.name;
+      if (plan.does === 'turns') {
+        this.say(open + them + (plan.why === 'shy' ? ' looks away first, at the ground, at the way they came, and takes it.' : ' holds it a moment, one hand pressed to the hurt. Then they back away, and are gone into the trees.') + ' (Stare Down)');
+        m._end = 'stared';
+        m.fled = true;
+        this.tbEndCheck();
+        return plan.does;
+      }
+      var HOLDS = {
+        sadistic: ' smiles, and is in no hurry to stop.',
+        raging: ' looks through ' + (you ? 'you' : 'them') + ', at something else, and laughs at it.',
+        dutiful: ' waits politely for ' + (you ? 'you' : 'them') + ' to finish.',
+        spoiled: ' stares back. Nobody looks at them like that.',
+        benevolent: ' meets it, and nods, as if to say: good.',
+        neutral: ' meets it, and nods once. They are not going anywhere.',
+      };
+      this.say(open + them + (HOLDS[plan.why] || HOLDS.neutral) + ' (Stare Down)');
+      if (plan.does === 'waits') {
+        m._stareHeld = true; m._stareWait = on;
+        this.applyControl(m, 'hesitate', 1, { mode: 'max', by: who.key });
+        this.say(them + ' has eyes for nothing else. They lose their next move.');
+      } else if (plan.does === 'draws') {
+        m._drawnBy = who.key; m._drawnTurns = 2; m._cbTarget = who.key;
+        this.say(them + ' forgets who they were after. It is ' + on + ' they want now.');
+      }
+      return plan.does;
+    },
+
+    // A villager who has the presence for it looks a stranger down, once a
+    // fight, when it would matter: it would turn them, or their blow is up,
+    // or the one they are after is in a worse way than the one looking.
+    apVillagerLook: function (v) {
+      var f = this.tbfight;
+      if (!f || f.over || !v || v._vStared || !v.villagerId || !this.npcHasAbility(v.villagerId, 'intimidating_presence')) return false;
+      var m = (f.fighters || []).find(function (x) { return x && x.alienPid && x.alive && !x.fled; });
+      if (!m) return false;
+      var does = this.apStarePlan(m, v.key, 0).does;
+      if (does === 'draws') {
+        var after = this.tbFighter(m._cbTarget);
+        var hurt = function (x) { return x && x.maxHp ? x.hp / x.maxHp : 1; };
+        if (!after || hurt(after) >= 0.5 || hurt(v) <= hurt(after)) return false;
+      } else if (does !== 'turns' && !(does === 'waits' && m.telegraph)) return false;
+      v._vStared = true;
+      this.apStareDown(m, { key: v.key, name: v.name, menace: 0 });
+      return true;
     },
 
     // ============ PROGRESSION (Steve 2026-10-07) ============
@@ -3088,6 +3211,7 @@
             var mdef = {
               id: 'alien_' + pid,
               name: aname,
+              alienPid: pid, // a look in this fight reads them too (apStareRead)
               attack: { name: 'alien strike', damage: [10, 16] },
               speed: 4,
               wave: 2,
