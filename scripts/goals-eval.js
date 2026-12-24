@@ -118,7 +118,7 @@ const MEASURE = {
     const rho = spearman(xs, ys);
     return { met: rho != null && rho >= g.threshold.spearmanMin, metrics: { spearman: r3(rho), meanIntakePerResidentDay: r3(mean(xs)), meanPowerPerResident: r3(mean(ys)) } };
   },
-  'skills-make-or-break'(R, g) { return stripWhole(R, g, 'skills'); },
+  'skills-make-or-break'(R, g) { return strip(R, g, 'skills'); },
   'abilities-make-or-break'(R, g) { return strip(R, g, 'abilities'); },
   'abilities-used'(R, g) {
     const t = g.threshold, defs = {};
@@ -346,14 +346,6 @@ function pairRd(as, bs) {
   let sa = 0, sb = 0, windowed = 0;
   as.forEach((a, i) => { const T = pairWindow(a, bs[i]); sa += windowRd(a, T); sb += windowRd(bs[i], T); if (T < Math.max(a.residentsByDay.length, bs[i].residentsByDay.length)) windowed++; });
   return { known: true, old, loss: 1 - sb / Math.max(1, sa), windowed };
-}
-// The whole-run arithmetic, kept for skills-make-or-break until its own change.
-function stripWhole(R, g, arm) {
-  const t = g.threshold, none = R.none, cut = R[arm];
-  const loss = mean(none.map((r, i) => r.alive - cut[i].alive));
-  const rdLoss = 1 - sum(cut.map(r => r.residentDays)) / Math.max(1, sum(none.map(r => r.residentDays)));
-  const more = none.filter((r, i) => !lost(r) && lost(cut[i])).length - none.filter((r, i) => lost(r) && !lost(cut[i])).length;
-  return { met: rdLoss >= t.residentDaysLossMin || more >= t.lostMoreMin, metrics: { residentDaysLoss: r3(rdLoss), lostMore: more, aliveLoss: r3(loss), lostNone: none.filter(lost).length, lostCut: cut.filter(lost).length } };
 }
 function strip(R, g, arm) {
   const t = g.threshold, none = R.none, cut = R[arm];

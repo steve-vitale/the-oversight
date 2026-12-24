@@ -45,6 +45,12 @@ const many = (k, f) => Array.from({ length: k }, (_, i) => f(i));
   ok(m.metrics.windowedPairs === 8, 'every pair is windowed', JSON.stringify(m.metrics));
   ok(E.pairWindow(runOf(30, 72, 'won'), runOf(25, 90, null)) === 72 && E.pairWindow(runOf(25, 90, null), runOf(30, 50, 'won')) === 50, 'the window ends at the first win, whichever side won');
 }
+// 1b. skills-make-or-break reads its pairs the same way.
+{
+  const gs = G('skills-make-or-break');
+  const m = E.MEASURE['skills-make-or-break']({ none: many(8, () => runOf(30, 72, 'won')), skills: many(8, () => runOf(25, 90, null)) }, gs);
+  ok(m.met && m.metrics.residentDaysLossOld < 0 && Math.abs(m.metrics.residentDaysLoss - (1 - 25 / 30)) < 0.002, 'skills: the early win read up to the win -> met; the old arithmetic read it as a loss', JSON.stringify(m.metrics));
+}
 // 2. The fall (capable 80002's shape): stripped, Haven scatters on sampled
 // day 9; with abilities it plays all 90 days.
 {

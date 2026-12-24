@@ -19461,6 +19461,21 @@
     }
    ],
    "mustKill": "Steve 2026-12-23: \"Change scoring when justified like this.\"; scripts/goals.json abilities-make-or-break"
+  },
+  {
+   "id": "instruments-goals-skills-whole-runs",
+   "area": "instruments",
+   "proves": "skills-make-or-break",
+   "why": "skills-make-or-break is judged on whole-run sums again, so an early win reads as skills worse; test-goals-pair-window.js must see the win read up to the win",
+   "file": "scripts/goals-eval.js",
+   "find": "  'skills-make-or-break'(R, g) { return strip(R, g, 'skills'); },",
+   "replace": "  'skills-make-or-break'(R, g) { const m = strip(R, g, 'skills'); m.met = m.metrics.residentDaysLossOld >= g.threshold.residentDaysLossMin || m.metrics.lostMore >= g.threshold.lostMoreMin; return m; },",
+   "checks": [
+    {
+     "cmd": "scripts/test-goals-pair-window.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-23: \"Change scoring when justified like this.\"; scripts/goals.json skills-make-or-break"
   }
  ]
 }
