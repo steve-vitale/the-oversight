@@ -1,0 +1,226 @@
+# The bots put the haul down to eat from Haven's stores (w9, 2026-12-24)
+
+Branch `agent/w9-haven-putdown`, cut from `agent/w9-capable-eat`, with
+`agent/w9-capable-answers` merged in.
+
+- Code: ead09d70d5, then f69625d041 (the fix after the pilot, below).
+- Measured commit: f69625d041.
+- Status: not yet accepted.
+
+This is a fix to the classic-game bots (scripts/policies/competent.js
+`competentEat`, which about 60 competent-derived bots share). It does not
+change the game. Capable's gain, if any, is a classic-game bot fix: a bot now
+does what a classic player could already do. It is not a game change.
+
+## Why
+
+All ten of w8's capable-answers seeds replay the same death: a bearer starving
+at Haven beside full stores. In the 5 days before each death, 15-26 pantry takes
+were refused "Too heavy", because the pack was full of loot (32/32 kg on 79402,
+day 93).
+
+| seed | death day | stores (kcal) |
+|---|---|---|
+| 79307 | 68 | 239k |
+| 79309 | 71 | 251k |
+| 79311 | 100 | 62k |
+| 79314 | 84 | 450k |
+| 79325 | 72 | 97k |
+| 79326 | 56 | 328k |
+| 79333 | 50 | 54k |
+| 79348 | 85 | 47k |
+| 79351 | 73 | 210k |
+| 79363 | 86 | 184k |
+
+## What a player can do in the same place (game calls, not presses)
+
+The test is `scripts/test-full-pack-haven-meal.js` (8/8, in quick). Node loads
+no UI, so the check uses the game's own calls and **not** presses.
+
+Scene: development seed 76106, prepared. A full pack against an empty one,
+stores of 160k, a belly of 1,000 kcal, trust 10 on the original body.
+
+| play-loop row | what it does with a full pack | feeds the bearer from the stores? |
+|---|---|---|
+| Night meal (villageMeal) | No weight check. 1,200 kcal with either pack | Yes, but a fixed share by trust, not the body's need (see below) |
+| Feed it (feedGate, feedOptions, feedIt) | Offered with either pack (7 skill rows). Spent 1,600 kcal on Triage | No: 0 kcal reached the belly. It feeds growth, never the belly |
+| Host a feast (havenFeastCard, havenGatherDo('feast')) | Cost 4,800 kcal and fed the host's seat 400, with either pack | Yes, the host's seat share, capped by bank headroom |
+| Classic pack sheet take (takeFromPantry) | Refused for weight with the full pack only | Only when the food fits in the pack |
+| Before you sleep, talk | No food from the stores | No |
+
+What the bots miss: a classic player in this spot can put loot down in the
+stash (or drop it at home) and take again. The bots never did; they kept the
+haul and starved. A play-loop player can also host a feast; the bots do not
+measure that.
+
+## The bearer's night meal (read only, sent to w8 and the lead)
+
+- **Residents** (villagerMealDay) draw their need from the pantry: kcalPerDay x
+  health x hearth, plus their held-magic price, x plate.
+- **The bearer** (villageMeal) gets a fixed trust share instead: 1,000 / 2,000 /
+  2,200 kcal, capped by the bank. It never reads dailyNeed (2,200 + 150 per
+  injury) or metabolicDaily.
+- w8 is building that fix in the game: the bearer eats by need through the
+  residents' own function. It is not part of this branch.
+
+## The put-down (competentEat, havenPutDown)
+
+When a take will not fit in the pack, the bot puts things down first.
+
+- **Order:** heaviest thing first, and only until the food fits.
+  1. The armory, for weapons and armour.
+  2. The tool store, for tools.
+  3. The material stash.
+  4. Only then a drop.
+- **Never put down:** food, medicine, bonded gear, keepsakes, unopened packages,
+  trophies or keys.
+- **Where (f69625d041):**
+  - Wherever the take itself can reach the stores: inside the hall, or anywhere
+    at Full Integration ('remote', System requisition).
+  - Drops happen only on the Haven tile. In the field the haul is only stashed,
+    and anything that cannot be stashed stays.
+- **Old behaviour switch:** `COMPETENT_NOPUTDOWN=1`.
+- **Test:** `scripts/test-competent-haven-putdown.js`, 12/12 in quick. Four
+  scenes: in the hall; outside the hall at Haven at Full Integration; in the
+  field; in the field with nothing the stores take. The control is the old bot,
+  run in a child process.
+- **Mutants (all killed):**
+  - competent-eat-no-putdown
+  - competent-putdown-ignores-keep
+  - competent-putdown-hall-only
+  - competent-putdown-drops-in-field
+
+### The pilot that found the remote gap
+
+The first A/B ran on e646bcf3f6, which looked inside the hall only. The
+76401-76402 pairs had 160 and 140 refused takes. Nothing was put down, and the
+new arm was identical to the old.
+
+A diagnostic hook on 76402 (40 days, 146 takes) logged where each take
+happened:
+
+| access | where | takes |
+|---|---|---|
+| inside (in the hall) | | 17 |
+| remote | Haven tile, outside the hall | 107 |
+| remote | the field | 22 |
+
+That A/B was stopped. Its four pilot runs are not part of the result. It
+restarted on f69625d041.
+
+## A/B (development seeds 76401-76432)
+
+Setup:
+
+- Bots: capable and capable-answers, old (`COMPETENT_NOPUTDOWN=1`) against new.
+- 120 days, varied landing, one worker.
+- Goal seeds and confirm seeds were not used. Nothing was rebaselined.
+
+### capable (32 pairs)
+
+| | old | new |
+|---|---|---|
+| runs that ever hit a refused take | 25 | 25 |
+| refused takes per run | 1,769.7 | 111.4 |
+| bearer deaths | 20 | 12 |
+| starved at Haven beside 20k+ of stores | 1 | 0 |
+| lost Havens | 2 (76401, 76426) | 2 (76420, 76426) |
+| wins | 7 | 9 |
+| resident-days (sum) | 35,173 | 34,730 |
+
+Bearer deaths by cause:
+
+| cause | old | new |
+|---|---|---|
+| the arena | 6 | 5 |
+| the wild | 5 | 3 |
+| dehydration | 6 | 0 |
+| sickness | 2 | 2 |
+| starvation | 1 | 0 |
+| the night | 0 | 2 |
+
+Resident-days, new against old:
+
+- Pooled loss: windowed -0.011, unwindowed 0.013.
+- Per pair, windowed: mean +12.3 (sd 111, t 0.63).
+- 12 pairs better, 10 worse, 10 equal.
+
+This is a classic-game bot fix, not a game change.
+
+Wins, in both directions:
+
+- Gained: 76411, 76412, 76419, 76432.
+- Lost: 76422, 76431.
+
+The new lost Haven, 76420:
+
+- New arm: the village scattered in famine on day 74.
+- Old arm: refused 1,180 takes and was still standing on day 125, with its
+  pantry at 0 by day 88.
+- One seed, so this is a lead, not a finding: a bearer who can eat again draws
+  a thin pantry down faster.
+
+Nothing was rebaselined.
+
+### capable-answers (32 pairs)
+
+Byte-identical to capable in all 64 runs, apart from the policy name. Its extra
+step answers a rival's tribute demand, and none arose on these seeds: a hook on
+76405 counted 0 demands in 121 days, with 3 other villages. So these seeds
+cannot measure what is particular to capable-answers. w8's 79xxx seeds are
+where it matters.
+
+### What was put down (capable, new arm, 32 runs)
+
+Stashed:
+
+| item | count |
+|---|---|
+| Stone | 38 |
+| Investigator's Coat | 7 |
+| Stick | 6 |
+| Warden's Cloak | 6 |
+| Shard spear | 5 |
+| Shelter Cloak | 5 |
+| Deep Earth Boots | 4 |
+| Ghost Camo | 4 |
+| Living Soil Robes | 3 |
+| Witness Coat | 3 |
+| Stormcloak | 3 |
+| Between Boots | 3 |
+| Gravity well | 3 |
+| Vine | 3 |
+| Stone knife | 3 |
+| Deep Pocket Coat | 3 |
+| Worldroot Plate | 2 |
+| Starfall bow | 2 |
+| Mender's Apron | 2 |
+| Whisper Catchers | 2 |
+| Phase sling | 2 |
+| Branch | 2 |
+| Phase blade | 2 |
+
+One each: Tracker's Blind, Harvest Scythe, Bark armor, Good Boots, Plant fiber,
+Binoculars, Rage Bindings, Riot gear, Hide, Bark strip.
+
+Dropped, at home only:
+
+| item | count |
+|---|---|
+| Stripped hide | 38 |
+| Teeth | 8 |
+| Sinew cord | 5 |
+| Gland sac | 5 |
+| Crossbow bolt | 5 |
+| Virginia Opossum (trapped) | 2 |
+| Gray Squirrel (trapped) | 2 |
+
+One each: Spare battery, Audience token, Branch, Arrow.
+
+Three of the dropped items are worth a look. Trapped live animals were dropped
+because they are not food in the pack. Crossbow bolts and the arrow are
+ammunition that no store takes. The Audience token has no store either. None of
+them is on the protected list.
+
+Raw per-run JSON is kept outside the repo; the gzipped summary is
+`runs-summary.json.gz`.
