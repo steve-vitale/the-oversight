@@ -6,6 +6,7 @@
 // Usage: node scripts/capdampscreen-screen-20261218.js [poolCsv] [outJson]
 'use strict';
 const path = require('path');
+const MG = require('./lib/maybe-gz'); // per-seed evidence may be gzipped in place
 const fs = require('fs');
 const FD = require(path.join(__dirname, 'fulldeed-analyze-20261212'));
 const AN = require(path.join(__dirname, 'capdampscreen-analyze-20261218'));
@@ -14,8 +15,8 @@ if (!pool.length) { console.error('poolCsv required'); process.exit(2); }
 const dir = process.env.SCREEN_DIR || path.join(__dirname, '..',
   'evidence', '2026-12-18', 'perseed-capdampscreen-a', 'screen');
 const rows = pool.map(seed => {
-  const j = JSON.parse(fs.readFileSync(path.join(dir,
-    'capdampscreen-control-s' + seed + '.json'), 'utf8'));
+  const j = JSON.parse(MG.readText(path.join(dir,
+    'capdampscreen-control-s' + seed + '.json')));
   const r = FD.classifySeed(j);
   const sp = AN.spendOf(j);
   return { seed, cls: r.cls, sitDay: r.sitDay, seat: r.seatAtSit,
