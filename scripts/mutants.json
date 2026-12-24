@@ -23556,6 +23556,97 @@
      "cmd": "scripts/test-signjudge.js"
     }
    ]
+  },
+  {
+   "id": "heard-unheard-counted",
+   "area": "brain",
+   "why": "A party judged a walk by an account nobody had brought home.",
+   "file": "src/js/win-plan.js",
+   "find": "      if (!signHeardBy(s, members)) continue;",
+   "replace": "      if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-told-at-once",
+   "area": "brain",
+   "why": "A sign counted as told while its teller was still out there.",
+   "file": "src/js/win-plan.js",
+   "find": "      sign.told = signTellerAtHaven(self, teller);",
+   "replace": "      sign.told = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-party-ignored",
+   "area": "brain",
+   "why": "A party forgot what one of its own members lived.",
+   "file": "src/js/win-plan.js",
+   "find": "    return !!(members && members.indexOf(sg.source) !== -1);",
+   "replace": "    return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-dead-tells",
+   "area": "brain",
+   "why": "A teller who died out there still told the village.",
+   "file": "src/js/win-plan.js",
+   "find": "        if (!vid || !alive(this, vid)) return 0;",
+   "replace": "        if (!vid) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-expedition-return-silent",
+   "area": "brain",
+   "why": "Home from an expedition, the teller told nothing.",
+   "file": "src/js/villager-agency.js",
+   "find": "      try { if (this.winPlanTellerHome) this.winPlanTellerHome(vid); } catch (eH) { console.warn('[agency] teller home', eH); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-trip-return-silent",
+   "area": "brain",
+   "why": "Home from a day trip, the teller told nothing.",
+   "file": "src/js/game.js",
+   "find": "            try { if (this.winPlanTellerHome) this.winPlanTellerHome(rid); } catch (eH) { console.warn('[winplan] teller home', eH); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-bearer-return-silent",
+   "area": "brain",
+   "why": "The bearer came home and told nothing of what they saw.",
+   "file": "src/js/game.js",
+   "find": "      try { if (this.winPlanTellerHome) this.winPlanTellerHome(this.villagerId); } catch (eH) { console.warn('[winplan] bearer home', eH); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
   }
  ]
 }

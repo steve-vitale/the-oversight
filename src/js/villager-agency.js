@@ -1645,6 +1645,8 @@
       var ex = st.exped[vid];
       delete st.exped[vid];
       if (!ex) return;
+      // HEARD (w13): home from an expedition, they tell what they saw.
+      try { if (this.winPlanTellerHome) this.winPlanTellerHome(vid); } catch (eH) { console.warn('[agency] teller home', eH); }
       // MEETSUPPLY: a directed holder who met no Producer
       // says so on coming home (no-op otherwise).
       try { if (this.winPlanMeetReturn) this.winPlanMeetReturn(vid, ex); } catch (e) {}

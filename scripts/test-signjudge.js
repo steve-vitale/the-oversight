@@ -11,7 +11,7 @@ const { loadGame, setupGame, quietLog } = require('./sim-harness');
 let pass = 0, fail = 0;
 function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  FAIL ' + m); } }
 
-const CASES = ['homeward', 'fledkind', 'signseen', 'signjudge'];
+const CASES = ['homeward', 'fledkind', 'signseen', 'signjudge', 'heard'];
 const which = process.argv[2];
 if (!which) {
   const { spawnSync } = require('child_process');
@@ -175,6 +175,71 @@ const noteFled = (G, mid, ids) => { if (typeof G.noteFledKind === 'function') G.
     // A party not on a Producer errand is untouched.
     delete v.winPlan[a].w5seek;
     ok(Game.winPlanMeetAim(a, hx, hy, [a, b]) === null, 'no deed party, no aim (as before)');
+  }
+  if (which === 'heard') {
+    // What a party can know: told at Haven, or lived by one of them.
+    const { Game, ppl, v } = await fresh(seed);
+    const { hx, hy } = home(v);
+    const [a, b, c, d] = ppl;
+    v.winPlan = v.winPlan || {};
+    v.winPlan[a] = Object.assign(v.winPlan[a] || {}, { w5seek: true, needWave: 5, stage: 'party' });
+    const hard = { n: 4, rounds: 3, dealt: 360, mHpLeft: 940, taken: 260, hardest: 35, died: 3, fled: true, outcome: 'vFlee' };
+    const day = Game.state.scholar.day;
+    v.meetSigns = [];
+    // b meets it out there and is still out there.
+    Game.startExpedition(b, hx, hy, false, { tx: Math.min(8, hx + 3), ty: hy, duration: 40 });
+    Game.npcSetNode(b, Math.min(8, hx + 3), hy);
+    const out = !!(Game.agencyState().exped || {})[b];
+    Game.winPlanNoteSighting('rerun', b, 'met', [], hard);
+    const sgB = (v.meetSigns || []).find(x => x.source === b);
+    ok(out && sgB && sgB.told === false, 'a sign whose teller is still out there is not yet told (' + (sgB && sgB.told) + ')');
+    // d saw one without a fight and is home: that sign is told.
+    Game.npcSetNode(d, Math.min(8, hx + 1), hy);
+    Game.winPlanNoteSighting('rerun', d, 'evaded', []);
+    const sgD = (v.meetSigns || []).find(x => x.source === d);
+    if (sgD) { sgD.x = Math.min(8, hx + 1); sgD.y = hy; }
+    ok(sgD && sgD.told !== false, 'a sign told by someone at Haven is told');
+    const aim1 = Game.winPlanMeetAim(a, hx, hy, [a, c]);
+    ok(aim1 && aim1.sign && aim1.sign.source === d, 'an account nobody has brought home does not stop the walk (' + JSON.stringify((aim1 || {}).sign || null) + ')');
+    const aim2 = Game.winPlanMeetAim(a, hx, hy, [a, b]);
+    ok(!(aim2 && aim2.sign), 'one who lived it is in the party: they know');
+    // b comes home from the expedition and tells it.
+    Game.expeditionReturn(b, false);
+    ok(sgB.told === true, 'home again, the teller tells it');
+    const aim3 = Game.winPlanMeetAim(a, hx, hy, [a, c]);
+    ok(!(aim3 && aim3.sign), 'told at Haven, everyone knows it');
+    // Any trip home tells: one back from a day's foraging tells too.
+    v.away = v.away || {};
+    v.away[c] = { nx: Math.min(8, hx + 2), ny: hy, purpose: 'forage', sinceDay: day, sincePart: (Game.dayPart | 0) - 4, duration: 1 };
+    Game.npcSetNode(c, Math.min(8, hx + 2), hy);
+    Game.winPlanNoteSighting('rerun', c, 'met', [], hard);
+    const sgC = (v.meetSigns || []).find(x => x.source === c);
+    const toldBefore = sgC && sgC.told;
+    Game.npcNodeTravel();
+    ok(toldBefore === false && !(v.away || {})[c] && sgC.told === true, 'back from a forage, the teller tells it (' + toldBefore + ' -> ' + (sgC && sgC.told) + ')');
+    // The bearer out on the map tells it on walking back into Haven.
+    Game.map.px = Math.min(8, hx + 3); Game.map.py = hy;
+    Game.winPlanNoteSighting('rerun', Game.villagerId, 'met', [], hard);
+    const sgP = (v.meetSigns || []).find(x => x.source === Game.villagerId);
+    const pBefore = sgP && sgP.told;
+    try { Game.returnToVillage(); } catch (e) { console.warn('return', e.message); }
+    ok(pBefore === false && sgP.told === true, 'the bearer tells it on coming home (' + pBefore + ' -> ' + (sgP && sgP.told) + ')');
+    // A teller who dies on the way home tells nobody.
+    const { Game: G2, ppl: p2, v: v2 } = await fresh(seed);
+    const h2 = home(v2);
+    v2.winPlan = v2.winPlan || {};
+    v2.winPlan[p2[0]] = Object.assign(v2.winPlan[p2[0]] || {}, { w5seek: true, needWave: 5, stage: 'party' });
+    v2.meetSigns = [];
+    G2.startExpedition(p2[1], h2.hx, h2.hy, false, { tx: Math.min(8, h2.hx + 3), ty: h2.hy, duration: 40 });
+    G2.npcSetNode(p2[1], Math.min(8, h2.hx + 3), h2.hy);
+    G2.winPlanNoteSighting('rerun', p2[1], 'met', [], hard);
+    const sg2 = (v2.meetSigns || []).find(x => x.source === p2[1]);
+    G2.npcSetNode(p2[3], Math.min(8, h2.hx + 1), h2.hy);
+    G2.winPlanNoteSighting('rerun', p2[3], 'evaded', []);
+    try { (G2.vpOf(p2[1]) || {}).dead = true; } catch (e) { console.warn('dead', e.message); }
+    ok((typeof G2.winPlanTellerHome === 'function' ? G2.winPlanTellerHome(p2[1]) : 0) === 0 && sg2 && sg2.told === false, 'a teller who died out there tells nobody');
+    const aim4 = G2.winPlanMeetAim(p2[0], h2.hx, h2.hy, [p2[0], p2[2]]);
+    ok(aim4 && aim4.sign && aim4.sign.source === p2[3], 'and the walk is judged without it');
   }
   console.log(`\nsignjudge: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

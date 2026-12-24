@@ -2329,6 +2329,9 @@
       // SIGNSEEN (w13, lead 2026-12-24): what the witnesses saw.
       if (seen) sign.seen = seen;
       if (isScholar) sign.scholar = true;
+      // HEARD (w13, lead 2026-12-24): told only once its teller is back at
+      // Haven (winPlanTellerHome); a fight on Haven ground is told at once.
+      sign.told = signTellerAtHaven(self, teller);
       v.meetSigns.push(sign);
       while (v.meetSigns.length > 16) v.meetSigns.shift();
       bump(self, 'meetSignsNoted');
@@ -2366,12 +2369,32 @@
   // launch still goes out, it only stops aiming at this sign) reopen it.
   // With no fight seen of this kind, nothing argues against going (agent
   // decision): first contact is how it is learned. No roll.
-  function meetSignAccount(signs, mid, day) {
+  // HEARD (w13, lead 2026-12-24): what a party can know is what was told at
+  // Haven or what one of them lived. A sign is told when its teller comes
+  // home (the same return that brings explorers' news); a teller who dies
+  // on the way tells nobody. Signs from before this have no told field and
+  // stand as told.
+  function signTellerAtHaven(self, t) {
+    try {
+      if (!t || !alive(self, t)) return false;
+      if (self.villagerId && t === self.villagerId) return !!(self.playerAtHaven && self.playerAtHaven());
+      var v = (self.state && self.state.village) || {};
+      if ((v.away || {})[t]) return false;
+      var a = self.agencyState ? self.agencyState() : null;
+      return !(a && a.exped && a.exped[t]);
+    } catch (e) { warnWP('teller at haven', e); return false; }
+  }
+  function signHeardBy(sg, members) {
+    if (!sg || sg.told !== false) return true;
+    return !!(members && members.indexOf(sg.source) !== -1);
+  }
+  function meetSignAccount(signs, mid, day, members) {
     var acc = null;
     for (var i = 0; i < signs.length; i++) {
       var s = signs[i];
       if (!s || s.mid !== mid || !s.seen || !(s.seen.rounds > 0)) continue;
       if (day - s.day > MEET_SIGN_MAX_AGE) continue;
+      if (!signHeardBy(s, members)) continue;
       acc = acc || { n: 0, died: 0, hardest: 0 };
       acc.n += Math.max(0, s.seen.n | 0); acc.died += Math.max(0, s.seen.died | 0);
       acc.hardest = Math.max(acc.hardest, s.seen.hardest | 0);
@@ -2379,7 +2402,7 @@
     return acc;
   }
   function meetSignEscapable(self, signs, sg, members) {
-    var seen = meetSignAccount(signs, sg.mid, meetDay(self));
+    var seen = meetSignAccount(signs, sg.mid, meetDay(self), members);
     if (!seen) return true;
     var hv = ((self.state && self.state.village) || {}).health || {};
     var n = 0, minHp = Infinity;
@@ -3579,6 +3602,17 @@
     // unset this is a no-op, so the whole arm is inert when the lever
     // is off. Total by construction (the catch returns null), so call
     // sites need no try/catch — only a typeof guard.
+    // HEARD: a teller back at Haven tells what they saw.
+    winPlanTellerHome(vid) {
+      try {
+        var v = this.state && this.state.village;
+        var signs = (v && v.meetSigns) || [];
+        if (!vid || !alive(this, vid)) return 0;
+        var n = 0;
+        for (var i = 0; i < signs.length; i++) if (signs[i] && signs[i].source === vid && signs[i].told === false) { signs[i].told = true; n++; }
+        return n;
+      } catch (e) { warnWP('teller home', e); return 0; }
+    },
     winPlanNoteSighting(mid, vid, kind, allies, seen) {
       try {
         // MEETSUPPLY: a perceived Producer contact also leaves
