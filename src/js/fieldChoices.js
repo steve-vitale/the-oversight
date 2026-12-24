@@ -591,7 +591,7 @@
     const per = (G.TIME && G.TIME.TICKS_PER_PART) || 128;
     const dt = (G.state.scholar.dayTicks || 0) % per;
     const part = G.dayPart || 0;
-    return { sweeps: Math.floor((per - dt + (n - 1) * per) / SWEEP_TICKS), now: parts[part] || 'day part', until: parts[(part + n) % parts.length] || 'later' };
+    return { sweeps: Math.floor((per - dt + (n - 1) * per) / SWEEP_TICKS), now: parts[part] || 'part of the day', until: parts[(part + n) % parts.length] || 'later' };
   }
   // workGround: sweep the best safe patch, again and again, until the day
   // part turns, the ground holds no safe green, the pack is full, or the

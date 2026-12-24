@@ -22922,6 +22922,32 @@
      "cmd": "scripts/godpath/test-system-trial.js"
     }
    ]
+  },
+  {
+   "id": "daypart-blood-price-desc",
+   "area": "conversation",
+   "why": "Blood Price's cap reads as a part of the day. test-day-words.js must see the old 'day part' wording.",
+   "file": "src/js/game.js",
+   "find": "Your body eats itself. Twice each part of the day.`",
+   "replace": "Your body eats itself. 2/day part.`",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
+  },
+  {
+   "id": "daypart-hand-drill-time",
+   "area": "conversation",
+   "why": "The hand drill says its real time. test-day-words.js must see 'takes a day part' back.",
+   "file": "src/data/items.json",
+   "find": "\"baseEffect\": \"Make fire anywhere (a couple of hours of work)\",",
+   "replace": "\"baseEffect\": \"Make fire anywhere (takes a day part)\",",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-day-words.js"
+    }
+   ]
   }
  ]
 }
