@@ -7,6 +7,7 @@
 //   - magicDid(who, target, data) -> puts on record that a villager's cards changed something
 //   - magicFight(who, {foes, allies, first}) -> {strike, taken}: what their pairings do to a blow given and a blow taken; magicFights(who) says whether any do; magicFightTold puts it on record
 //   - magicPrice(who) -> kcal a day that person's magic eats (abilities.json metabolic.daily, every held ability, one rule)
+//   - magicResting(who) -> true on a day a villager lets a gift lie because there is too little food: it costs nothing and does nothing (a gift that brings food in is kept up)
 //   - magicWork(who, role) -> {mult, gift}: what magic does to a day of gathering, hunting or fishing
 //   - magicWorkDone(who, role, kcal, magic) -> what it added, on record and now and then felt
 //   - magicLean(who, role) -> how far a gift tips someone toward a kind of food work
@@ -18,11 +19,12 @@
 //   - magicHearth() -> {vid, mult}: the best fire-tender at Haven, and the part of the wood the hearth then burns
 // consumes:
 //   - Game.data.abilities, Game.data.synergies, Game.data.plants
-//   - state.village.npcAbilities, npcSynergies, npcReserve, water, away, party, roster, state.weather
-//   - _buildOwned, metabolicDaily, tallyCause, villagerAbilityEffect, skillFelt, cisternRoomL, havenFoodNeed, vpOf
+//   - state.village.npcAbilities, npcSynergies, npcReserve, npcRest, water, away, party, roster, state.weather
+//   - _buildOwned, metabolicDaily, tallyCause, villagerAbilityEffect, skillFelt, cisternRoomL, havenFoodNeed, villageFoodTier, villagerBodyCanCast, vpOf
 // rules:
 //   - one_reader: every use asks magicTarget; no ability is named in this file (code: magicTarget)
 //   - fuel_is_real: a villager eats for their magic every day, as the player does (code: magicPrice, magicBody)
+//   - hungry_people_rest_a_gift: with under a day's food at Haven, or their own body starving, a villager's paid gifts that bring no food are off for the day, price and effect together (code: magicResting, held)
 //   - no_dice: a chance on a card adds up in the cause tally (code: magicWork)
 //   - only_where_it_is: someone away from Haven changes nothing at Haven (code: atHome)
 (function () {
@@ -54,9 +56,14 @@
       const own = g._buildOwned ? g._buildOwned('player') : [];
       return own.map(id => C[id]).concat((((g.state || {}).scholar || {}).activeSynergies || []).map(id => C['syn:' + id])).filter(Boolean);
     }
-    return ((v.npcAbilities || {})[vid] || []).map(id => C[id])
+    const rest = g.magicResting(vid);
+    return ((v.npcAbilities || {})[vid] || []).map(id => C[id]).filter(c => c && !(rest && priceOf(c) > 0 && !feeds(c)))
       .concat(((v.npcSynergies || {})[vid] || []).map(id => C['syn:' + id])).filter(Boolean);
   }
+  const priceOf = c => Number((c.metabolic || {}).daily) || 0;
+  // A gift that brings food or water in earns its price on a thin day too.
+  const FEEDS = ['forage.yield', 'forage.gift_chance', 'luck.global', 'hunt.find_chance', 'hunt.success', 'fishing.yield', 'body.sun_kcal', 'body.cold_need', 'water.rain_catch', 'water.purify'];
+  const feeds = c => (c.modifiers || []).some(m => m && !m.condition && FEEDS.indexOf(m.target) >= 0);
   const modsOn = (card, target) => (card.modifiers || []).filter(m => m && m.target === target && !m.condition);
   function atHome(g) {
     const v = (g.state && g.state.village) || {};
@@ -115,8 +122,22 @@
     magicPrice(who) {
       try {
         if (isPlayer(this, who)) return this.metabolicDaily();
-        return held(this, who).reduce((n, c) => n + (Number((c.metabolic || {}).daily) || 0), 0);
+        return held(this, who).reduce((n, c) => n + priceOf(c), 0);
       } catch (e) { warn('magicPrice', e); return 0; }
+    },
+    // Someone hungry lets a gift lie (the lead, 2026-12-23). Settled once a
+    // day per person, so a gift is not on at noon and unpaid at supper.
+    magicResting(who) {
+      try {
+        if (isPlayer(this, who)) return false;
+        const v = this.state.village || {}, day = (this.state.scholar || {}).day || 0;
+        const R = v.npcRest && v.npcRest.day === day ? v.npcRest : (v.npcRest = { day, who: {} });
+        if (R.who[who] === undefined) {
+          const thin = !!this.villageFoodTier && this.villageFoodTier() === 'starving';
+          R.who[who] = thin || (!!this.villagerBodyCanCast && !this.villagerBodyCanCast(who)) ? 1 : 0;
+        }
+        return R.who[who] === 1;
+      } catch (e) { warn('magicResting', e); return false; }
     },
     // ---------- food work and water ----------
     magicWork(who, role) {
@@ -188,6 +209,7 @@
           this.skillFelt('magic_sun', `${nameOf(this, who)} sat out in the sun through the meal and never came in for the bowl. "I've eaten," they say.`);
         }
         n += this.magicPrice(who);
+        if (this.magicResting(who) && ((v.npcAbilities || {})[who] || []).some(id => { const c = cards(this)[id]; return c && priceOf(c) > 0 && !feeds(c); })) this.skillFelt('magic_rest', `${nameOf(this, who)} has gone quiet and ordinary since the bins ran down. "It eats too," they say. "It can wait until we have."`);
         // THE BANK (food.bank_mult, food.eat_target_mult, as the player's
         // bankMult): with the stores full they eat ahead; with the stores
         // thin they live on it and leave the bins to the others.

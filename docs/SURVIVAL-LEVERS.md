@@ -12,7 +12,7 @@ by group are in evidence/2026-12-23/abilities.
 
 | Lever | Read in | Before | Now |
 |---|---|---|---|
-| What a villager's magic costs | game.js villagerMealDay -> magicBody; villager-build.js buildScore | nothing: only the player paid | every held card's daily kcal is added to their day's food; choosing a card weighs it (1 point for each 1,000 kcal a day) |
+| What a villager's magic costs | game.js villagerMealDay -> magicBody; villager-build.js buildScore | nothing: only the player paid | every held card's daily kcal is added to their day's food; choosing a card weighs it (1 point for each 1,000 kcal a day). On a day Haven holds under a day's food, or their own body is starving, a gift that brings no food in is let lie: no cost, no effect (magicResting) |
 | Gifted gathering, hunting, fishing | foodStore.js foodRoleLean, foodTripCatch | not read | the catch is multiplied by the card, and a gift tips someone toward that work |
 | Rain caught, water cleaned | magicWater, before the hearth's boil | not read | added at Haven's cistern by people at home, never past its room |
 | Cold, sun and a banked belly | magicBody | not read | the cold day's extra need falls, sun feeds three day-parts, and a bank is eaten ahead when stores are full and lived on when they are thin |

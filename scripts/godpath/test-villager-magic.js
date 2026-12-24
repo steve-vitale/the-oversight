@@ -103,6 +103,21 @@ const K = require('./lib'), T = K.reporter('villager-magic');
     if (keep) cx.wound_care = keep; else delete cx.wound_care;
   }
 
+  T.section('someone hungry lets a gift lie');
+  {
+    const tier = G.villageFoodTier, day = G.state.scholar.day; const set = t => { G.villageFoodTier = () => t; v.npcRest = null; };
+    const costly = G.data.abilities.filter(a => a.lane !== 'skill' && ((a.metabolic || {}).daily || 0) > 0);
+    const heal = costly.find(a => (a.modifiers || []).some(m => m.target === 'healing.amount' && !m.condition)) || costly.find(a => a.id === 'night_eyes');
+    hold([heal.id]); set('secure'); const paid = G.magicPrice(vid), on = G.magicTarget(vid, heal.modifiers[0].target, 10);
+    set('starving'); const free = G.magicPrice(vid), off = G.magicTarget(vid, heal.modifiers[0].target, 10);
+    T.ok('with under a day of food the gift costs nothing and does nothing', paid > 0 && free === 0 && off === 10, JSON.stringify({ id: heal.id, paid, on, free, off }));
+    G.villageFoodTier = () => 'secure';
+    T.ok('it stays as it was settled for the day, then comes back', G.magicPrice(vid) === 0 && (G.state.scholar.day = day + 1, G.magicPrice(vid) === paid)); G.state.scholar.day = day;
+    hold(['green_thumb']); set('starving');
+    T.ok('control: a gift that brings food in is kept up, and paid for', G.magicPrice(vid) === 50 && G.magicTarget(vid, 'forage.yield', 1) > 1, String(G.magicPrice(vid)));
+    G.villageFoodTier = tier; v.npcRest = null;
+  }
+
   T.section('the road');
   hold([]); const w0 = G.waterCarryL(vid, 1), s0 = G.magicLoad(vid, 0.6);
   hold(['hollow_bones']);

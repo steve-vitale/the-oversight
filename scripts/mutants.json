@@ -19743,6 +19743,19 @@
    ]
   },
   {
+   "id": "magic-never-rests",
+   "area": "abilities",
+   "why": "a hungry villager keeps paying for a gift that brings no food",
+   "file": "src/js/villager-magic.js",
+   "find": "        return R.who[who] === 1;",
+   "replace": "        return false;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-villager-magic.js"
+    }
+   ]
+  },
+  {
    "id": "magic-counts-knowledge-twice",
    "area": "abilities",
    "why": "what the bearer knows of wounds is added again as if it were magic",
