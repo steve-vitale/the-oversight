@@ -2374,7 +2374,7 @@
     // (see G.encHuntXPBonus / G.encHuntPracticed above).
     var practiceBonus = this.encHuntXPBonus(villager);
     var wbonus = 0;
-    try { wbonus = (w && w.dry) ? 0 : this.weaponBonus() / 100; } catch (e) {}
+    try { wbonus = (w && w.dry) ? 0 : this.weaponBonus() / 100; } catch (e) { console.warn('[encounters] weaponBonus', e); }
     var trackLvl = 0;
     try { trackLvl = this.abilityLevel ? this.abilityLevel('tracker') : 0; } catch (e) {}
     var trackBonus = trackLvl >= 2 ? 0.5 : trackLvl >= 1 ? 0.3 : 0;
