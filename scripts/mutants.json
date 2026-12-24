@@ -23413,6 +23413,123 @@
      "cmd": "scripts/godpath/test-pack-talk.js"
     }
    ]
+  },
+  {
+   "id": "homeward-ignored",
+   "area": "brain",
+   "why": "Someone below the line nobody sets out under kept ranging toward a Producer.",
+   "file": "src/js/villager-agency.js",
+   "find": "if (!ex.homeward && Number.isFinite(_hpNow) && _hpNow < this.fitToRangeHp()) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "homeward-never-arrives",
+   "area": "brain",
+   "why": "Someone who turned for home never got there.",
+   "file": "src/js/villager-agency.js",
+   "find": "if (_hn && _hn.nx === hx && _hn.ny === hy) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "fledkind-filter-off",
+   "area": "combat",
+   "why": "Someone who fled a beast hopeless joined the next fight with it the same day.",
+   "file": "src/js/fieldFights.js",
+   "find": "return !_fkSelf.fledKindToday(id, _fkMid);",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "fledkind-haven-ignored",
+   "area": "combat",
+   "why": "Someone who fled a beast hopeless stayed out even when it came to Haven.",
+   "file": "src/js/fieldFights.js",
+   "find": "!(this.fightAtHaven && this.fightAtHaven(vid))",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "fledkind-never-noted",
+   "area": "combat",
+   "why": "A hopeless flight was forgotten at once.",
+   "file": "src/js/fieldFights.js",
+   "find": "if (_seen && _seen.fled && this.noteFledKind && mdef && mdef.id)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "signseen-dropped",
+   "area": "brain",
+   "why": "A Producer sign forgot what its witnesses saw.",
+   "file": "src/js/win-plan.js",
+   "find": "if (seen) sign.seen = seen;",
+   "replace": "if (false) sign.seen = seen;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "signjudge-off",
+   "area": "brain",
+   "why": "A party walked to a sign because one was seen there, not because it could win.",
+   "file": "src/js/win-plan.js",
+   "find": "if (members && !meetSignWinnable(self, signs, sg, members)) { judged++; continue; }",
+   "replace": "if (false) { judged++; continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "signjudge-kind-ignored",
+   "area": "brain",
+   "why": "A sign with no fight on it ignored the fight seen with that kind elsewhere.",
+   "file": "src/js/win-plan.js",
+   "find": "var seen = sg.seen && sg.seen.rounds > 0 ? sg.seen : meetSignSeenFor(signs, sg.mid);",
+   "replace": "var seen = sg.seen && sg.seen.rounds > 0 ? sg.seen : null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "signjudge-blow-ignored",
+   "area": "brain",
+   "why": "A party walked to a beast whose hardest blow would drop one of them.",
+   "file": "src/js/win-plan.js",
+   "find": "if ((seen.hardest | 0) > 0 && minHp <= (seen.hardest | 0)) return false;",
+   "replace": "if (false) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
   }
  ]
 }

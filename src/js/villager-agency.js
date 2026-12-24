@@ -310,6 +310,37 @@
       }
       return a;
     },
+    // FLEDKIND (w13, lead 2026-12-24): who fled which kind of beast
+    // hopeless today. Kept by day like the post-flee rest; it never
+    // outlives the day.
+    noteFledKind(mid, vids) {
+      if (!mid) return;
+      var day = this.postFleeRestDay ? this.postFleeRestDay() : 0;
+      this._fledKind = this._fledKind || {};
+      for (var i = 0; i < (vids || []).length; i++) {
+        var id = vids[i];
+        if (!id || id === 'player' || id === this.villagerId) continue;
+        var e = this._fledKind[id];
+        if (!e || e.day !== day) e = this._fledKind[id] = { day: day, mids: [] };
+        if (e.mids.indexOf(mid) === -1) e.mids.push(mid);
+      }
+    },
+    fledKindToday(vid, mid) {
+      var e = this._fledKind && this._fledKind[vid];
+      if (!e || !mid) return false;
+      var day = this.postFleeRestDay ? this.postFleeRestDay() : 0;
+      return e.day === day && e.mids.indexOf(mid) !== -1;
+    },
+    // A fight is at Haven when the one it came for stands on Haven's ground.
+    fightAtHaven(vid) {
+      try {
+        var v = this.state.village || {};
+        var hx = v.px != null ? v.px : 4, hy = v.py != null ? v.py : 4;
+        if (!vid || vid === 'player' || vid === this.villagerId) return !!(this.map && this.map.px === hx && this.map.py === hy);
+        var n = this.npcNode ? this.npcNode(vid) : null;
+        return !n || (n.nx === hx && n.ny === hy);
+      } catch (e) { console.warn('[agency] fight at haven', e); return true; }
+    },
     agencyOf(vid) {
       var a = this.agencyState();
       if (!a.stats[vid]) a.stats[vid] = { expeditions: 0, monsterKills: 0, caches: 0, nodes: {} };
@@ -753,6 +784,30 @@
       var ex = st.exped[vid];
       if (!ex) return;
       ex.legs++;
+      // HOMEWARD (w13, lead 2026-12-24): the line nobody walks out under
+      // (villagerHealCheck: below it you rest or are healed first) holds out
+      // there too. Someone who falls below it turns for home, by the same
+      // judgement for everyone; out there no healer is at hand. They walk
+      // home a node a leg and meet only what stands on that ground.
+      try {
+        var _hv = ((this.state.village || {}).health || {})[vid];
+        var _hpNow = (_hv === undefined || _hv === null) ? 100 : Number(_hv);
+        if (!ex.homeward && Number.isFinite(_hpNow) && _hpNow < this.fitToRangeHp()) {
+          ex.homeward = true; ex.tx = hx; ex.ty = hy;
+          var _aw = ((this.state.village || {}).away || {})[vid];
+          if (_aw) { _aw.nx = hx; _aw.ny = hy; }
+          ex.encounters.push('turned for home hurt (' + Math.round(_hpNow) + ')');
+          var _vv0 = this.state.village; _vv0.homewardTurns = (_vv0.homewardTurns || 0) + 1;
+        }
+        if (ex.homeward) {
+          var _hn = this.npcNode ? this.npcNode(vid) : null;
+          if (_hn && _hn.nx === hx && _hn.ny === hy) {
+            try { delete ((this.state.village || {}).away || {})[vid]; } catch (e2) { console.warn('[agency] homeward away', e2); }
+            this.expeditionReturn(vid, playerAtHaven);
+            return;
+          }
+        }
+      } catch (e) { console.warn('[agency] homeward', e); }
       // move a node toward the target (they're out there, living)
       var node = null;
       try { node = this.npcNode(vid); } catch (e) { return; }

@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+// test-signjudge.js — what witnesses saw counts (w13, lead 2026-12-24).
+// B1: a Producer sign carries what the witnesses saw, and a party walks
+//     to it only if it judges it can win with what is known.
+// B2: someone who fled a kind of beast hopeless today does not join a
+//     fight with it again today, unless it comes to Haven.
+// B3: someone below the line nobody sets out under turns for home.
+'use strict';
+const { loadGame, setupGame, quietLog } = require('./sim-harness');
+
+let pass = 0, fail = 0;
+function ok(c, m) { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  FAIL ' + m); } }
+
+const CASES = ['homeward', 'fledkind', 'signseen', 'signjudge'];
+const which = process.argv[2];
+if (!which) {
+  const { spawnSync } = require('child_process');
+  let p = 0, f = 0;
+  for (const c of CASES) {
+    const r = spawnSync(process.execPath, [__filename, c], { encoding: 'utf8' });
+    const out = (r.stdout || '') + (r.stderr || '');
+    out.split('\n').filter(l => /^  (ok|FAIL)/.test(l)).forEach(l => console.log(l));
+    const m = /signjudge: (\d+) passed, (\d+) failed/.exec(out);
+    if (m) { p += +m[1]; f += +m[2]; } else { f++; console.log('  FAIL case ' + c + ' did not report\n' + out.slice(-800)); }
+  }
+  console.log(`\nsignjudge: ${p} passed, ${f} failed`);
+  process.exit(f ? 1 : 0);
+}
+
+async function fresh(seed) {
+  const { Game } = await loadGame({ seed, mode: 'signjudge', landing: 'varied' });
+  await quietLog(async () => { await setupGame(Game); });
+  const v = Game.state.village; v.health = v.health || {};
+  const ppl = (v.roster || []).filter(id => id !== Game.villagerId && !(Game.vpOf(id) || {}).dead);
+  for (const id of ppl) { v.health[id] = 100; try { Game.npcNeeds(id).fear = 20; } catch (e) { console.warn('fear', e.message); } }
+  return { Game, ppl, v };
+}
+const home = v => ({ hx: v.px != null ? v.px : 4, hy: v.py != null ? v.py : 4 });
+// Read through guards so the failing control fails on the claims, not on a missing name.
+const line = G => (typeof G.fitToRangeHp === 'function' ? G.fitToRangeHp() : 70);
+const fledToday = (G, id, mid) => typeof G.fledKindToday === 'function' && G.fledKindToday(id, mid);
+const noteFled = (G, mid, ids) => { if (typeof G.noteFledKind === 'function') G.noteFledKind(mid, ids); };
+
+(async () => {
+  const seed = 75901;
+  if (which === 'homeward') {
+    const { Game, ppl, v } = await fresh(seed);
+    const { hx, hy } = home(v);
+    const [hurt, well] = ppl;
+    for (const id of [hurt, well]) Game.startExpedition(id, hx, hy, false, { tx: Math.min(8, hx + 3), ty: hy, duration: 40 });
+    const st = Game.agencyState();
+    ok(st.exped[hurt] && st.exped[well], 'both set out');
+    for (let i = 0; i < 2; i++) { Game.expeditionLeg(hurt, hx, hy, false); Game.expeditionLeg(well, hx, hy, false); }
+    v.health[hurt] = line(Game) - 1;
+    v.health[well] = line(Game);
+    Game.expeditionLeg(hurt, hx, hy, false); Game.expeditionLeg(well, hx, hy, false);
+    ok(st.exped[hurt] && st.exped[hurt].homeward && st.exped[hurt].tx === hx && st.exped[hurt].ty === hy, 'below the line out there, they turn for home');
+    ok(st.exped[well] && !st.exped[well].homeward, 'at the line they keep going (the same line as setting out)');
+    let legs = 0;
+    while (st.exped[hurt] && legs < 12) { Game.expeditionLeg(hurt, hx, hy, false); legs++; }
+    ok(!st.exped[hurt] && !((v.away || {})[hurt]), 'they reach Haven and the trip ends (' + legs + ' legs)');
+    ok(typeof Game.fitToRangeHp === 'function' && Game.fitToRangeHp() === 70, 'the line is the one villagerHealCheck keeps');
+  }
+  if (which === 'fledkind') {
+    const { Game, ppl, v } = await fresh(seed);
+    const { hx, hy } = home(v);
+    const mdef = Game.data.monsters.find(m => m.id === 'rerun');
+    const [lead, fled, other] = ppl;
+    noteFled(Game, 'rerun', [fled]);
+    ok(fledToday(Game, fled, 'rerun') && !fledToday(Game, fled, 'editor') && !fledToday(Game, other, 'rerun'), 'who fled what is kept for that person and that kind');
+    for (const id of [lead, fled, other]) Game.npcSetNode(id, Math.min(8, hx + 2), hy);
+    const r1 = Game.fieldFight(lead, mdef, null, { allies: 2, allyVids: [fled, other], allyFromStart: true, expedition: true });
+    ok(r1.allyVid !== fled && r1.ally2Vid !== fled && r1.fledKindStayed === 1, 'away from Haven, the one who fled it today stays out of the fight');
+    ok(r1.allyVid === other, 'the other one still answers');
+    Game.state.village.health[fled] = 100;
+    for (const id of [lead, fled, other]) { Game.state.village.health[id] = 100; Game.npcSetNode(id, hx, hy); }
+    const r2 = Game.fieldFight(lead, mdef, null, { allies: 2, allyVids: [fled, other], allyFromStart: true, cornered: true });
+    ok(r2.allyVid === fled || r2.ally2Vid === fled, 'when it comes to Haven, they fight');
+    Game.state.scholar.day += 1;
+    ok(typeof Game.fledKindToday === 'function' && !Game.fledKindToday(fled, 'rerun'), 'the next day it no longer holds');
+    // A real hopeless flight marks everyone who left it.
+    const { Game: G2, ppl: p2, v: v2 } = await fresh(seed);
+    const h2 = home(v2);
+    for (const id of p2.slice(0, 3)) G2.npcSetNode(id, Math.min(8, h2.hx + 2), h2.hy);
+    let marked = 0, fleds = 0;
+    for (let t = 0; t < 6 && !fleds; t++) {
+      for (const id of p2.slice(0, 3)) G2.state.village.health[id] = 100;
+      const r = G2.fieldFight(p2[0], mdef, null, { allies: 2, allyVids: p2.slice(1, 3), allyFromStart: true, expedition: true });
+      if (r.outcome === 'vFlee' && r.fleeHopeless) { fleds++; marked = p2.slice(0, 3).filter(id => fledToday(G2, id, 'rerun')).length; }
+      else G2._fledKind = {};
+    }
+    ok(fleds > 0 && marked >= 1, 'a party that fled it hopeless is marked (' + marked + ' of 3)');
+  }
+  if (which === 'signseen') {
+    const { Game, ppl, v } = await fresh(seed);
+    const { hx, hy } = home(v);
+    const mdef = Game.data.monsters.find(m => m.id === 'rerun');
+    for (const id of ppl.slice(0, 3)) Game.npcSetNode(id, Math.min(8, hx + 2), hy);
+    v.meetSigns = [];
+    const r = Game.fieldFight(ppl[0], mdef, null, { allies: 2, allyVids: ppl.slice(1, 3), allyFromStart: true, expedition: true });
+    const s = (v.meetSigns || []).find(x => x.mid === 'rerun');
+    ok(!!s, 'a Producer fight leaves a sign (' + r.outcome + ')');
+    const seen = (s || {}).seen || {};
+    ok(seen.n === 1 + [r.allyVid, r.ally2Vid, r.ally3Vid].filter(Boolean).length && seen.rounds === r.rounds && seen.dealt === r.mDealt, 'the sign carries who fought, for how long and what they took off it (' + [seen.n, seen.rounds, r.rounds, seen.dealt, r.mDealt] + ')');
+    ok(seen.hardest === (r.hardestSeen | 0) && seen.hardest > 0, 'and the hardest blow seen (' + seen.hardest + ')');
+    ok(seen.outcome === r.outcome && seen.fled === (r.outcome === 'vFlee' && !!r.fleeHopeless), 'and how it ended');
+    ok(seen.taken > 0 && seen.died >= 0, 'and what it did to them (' + seen.taken + ' taken, ' + seen.died + ' died)');
+  }
+  if (which === 'signjudge') {
+    const { Game, ppl, v } = await fresh(seed);
+    const { hx, hy } = home(v);
+    const [a, b, c, d] = ppl;
+    v.winPlan = v.winPlan || {};
+    v.winPlan[a] = Object.assign(v.winPlan[a] || {}, { w5seek: true, needWave: 5, stage: 'party' });
+    const day = Game.state.scholar.day;
+    const base = { mid: 'rerun', x: Math.min(8, hx + 2), y: hy, day, source: b, kind: 'met' };
+    // Four fought it, took 30 a round off its 1300, it took 40 a round off them.
+    const hard = { n: 4, rounds: 3, dealt: 360, mHpLeft: 940, taken: 120, hardest: 35, died: 1, fled: true, outcome: 'vFlee' };
+    v.meetSigns = [Object.assign({}, base, { seen: hard })];
+    const aim2 = Game.winPlanMeetAim(a, hx, hy, [a, b]);
+    ok(!(aim2 && aim2.sign), 'two people do not walk to what four could not stand (' + JSON.stringify(aim2) + ')');
+    // The same witnesses, a beast barely scratching them: the party can win.
+    const soft = Object.assign({}, hard, { taken: 12, hardest: 8, died: 0, fled: false, outcome: 'mFlee' });
+    v.meetSigns = [Object.assign({}, base, { seen: soft })];
+    const aim4 = Game.winPlanMeetAim(a, hx, hy, [a, b, c, d]);
+    ok(aim4 && aim4.sign && aim4.sign.mid === 'rerun', 'a party that can win on what was seen still goes');
+    const big = Object.assign({}, soft, { hardest: 40 });
+    v.meetSigns = [Object.assign({}, base, { seen: big })];
+    v.health[c] = 39;
+    const aimBlow = Game.winPlanMeetAim(a, hx, hy, [a, b, c, d]);
+    ok(!(aimBlow && aimBlow.sign), 'a party member a blow like the hardest seen would drop keeps the party off it');
+    v.health[c] = 100;
+    // A sign with no fight seen: nothing known argues against it.
+    v.meetSigns = [Object.assign({}, base, { kind: 'evaded' })];
+    const aimU = Game.winPlanMeetAim(a, hx, hy, [a, b]);
+    ok(aimU && aimU.sign, 'with nothing seen of a kind, first contact is how it is learned');
+    // ...unless another sign of that kind carries a fight.
+    v.meetSigns = [Object.assign({}, base, { kind: 'evaded', day }), Object.assign({}, base, { day: day - 1, x: hx, y: Math.min(8, hy + 2), seen: hard })];
+    const aimK = Game.winPlanMeetAim(a, hx, hy, [a, b]);
+    ok(!(aimK && aimK.sign), 'the fight seen of that kind elsewhere counts');
+    // A judged-off sign does not block a winnable one.
+    v.meetSigns = [Object.assign({}, base, { seen: hard }), { mid: 'editor', x: hx, y: Math.min(8, hy + 1), day: day - 1, source: c, kind: 'met' }];
+    const aimN = Game.winPlanMeetAim(a, hx, hy, [a, b]);
+    ok(aimN && aimN.sign && aimN.sign.mid === 'editor', 'past a sign they cannot take, they walk the next (' + ((aimN || {}).sign || {}).mid + ')');
+    // A party not on a Producer errand is untouched.
+    delete v.winPlan[a].w5seek;
+    ok(Game.winPlanMeetAim(a, hx, hy, [a, b]) === null, 'no deed party, no aim (as before)');
+  }
+  console.log(`\nsignjudge: ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e.stack); process.exit(1); });

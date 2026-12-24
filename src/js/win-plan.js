@@ -2287,7 +2287,7 @@
   // Note one perceived Producer sign. kind: 'met' (fight),
   // 'evaded', 'gave-room'. Teller must be alive, or an ally
   // who was there alive to tell it; a solo death tells nobody.
-  function meetSignNote(self, mid, vid, kind, allies, place) {
+  function meetSignNote(self, mid, vid, kind, allies, place, seen) {
     try {
       if (!meetsupplyOn() || !mid || !vid) return null;
       if (monsterWaveOf(self, mid) !== 5) return null;
@@ -2320,9 +2320,14 @@
       var day = (place && place.day != null) ? place.day : meetDay(self);
       for (var j = 0; j < v.meetSigns.length; j++) {
         var e = v.meetSigns[j];
-        if (e && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) return e;
+        if (e && e.mid === mid && e.day === day && e.source === teller && e.x === node.nx && e.y === node.ny) {
+          if (seen) e.seen = signSeenWorse(e.seen, seen);
+          return e;
+        }
       }
       var sign = { mid: mid, x: node.nx, y: node.ny, day: day, source: teller, kind: kind || 'met' };
+      // SIGNSEEN (w13, lead 2026-12-24): what the witnesses saw.
+      if (seen) sign.seen = seen;
       if (isScholar) sign.scholar = true;
       v.meetSigns.push(sign);
       while (v.meetSigns.length > 16) v.meetSigns.shift();
@@ -2338,7 +2343,56 @@
   // Freshest usable sign for ranging from Haven (hx,hy), or
   // {stale} when signs exist but every one is too old / at
   // Haven. Pure read, deterministic, no RNG.
-  function meetAimSign(self, hx, hy) {
+  // SIGNSEEN: of two accounts of one meeting, keep the one that cost
+  // more (deaths first, then a hopeless flight).
+  function signSeenWorse(a, b) {
+    if (!a) return b; if (!b) return a;
+    if ((b.died | 0) !== (a.died | 0)) return (b.died | 0) > (a.died | 0) ? b : a;
+    if (!!b.fled !== !!a.fled) return b.fled ? b : a;
+    return b;
+  }
+  // SIGNJUDGE (w13, lead 2026-12-24): a party walks to a sign only if it
+  // judges, from what the witnesses of that kind of beast saw, that it can
+  // win: their own blows (the witnesses' per fighter, times this party's
+  // number) against the beast's whole HP as seen, and what it did to the
+  // witnesses per round against this party's HP, at the read's winning
+  // margin (rounds to kill <= rounds to drop x 1.1); and nobody in the party
+  // is within the hardest blow seen. The freshest account of this kind
+  // counts. With no fight seen of this kind, nothing argues against going
+  // (agent decision): first contact is how it is learned. No roll.
+  function meetSignSeenFor(signs, mid) {
+    var best = null;
+    for (var i = 0; i < signs.length; i++) {
+      var s = signs[i];
+      if (!s || s.mid !== mid || !s.seen || !(s.seen.rounds > 0)) continue;
+      if (!best || s.day > best.day) best = s;
+    }
+    return best ? best.seen : null;
+  }
+  function meetSignWinnable(self, signs, sg, members) {
+    var seen = sg.seen && sg.seen.rounds > 0 ? sg.seen : meetSignSeenFor(signs, sg.mid);
+    if (!seen) return true;
+    if (seen.outcome === 'vKill') return true;
+    var hv = ((self.state && self.state.village) || {}).health || {};
+    var n = 0, hp = 0, minHp = Infinity;
+    for (var i = 0; i < (members || []).length; i++) {
+      var id = members[i];
+      if (!id || !alive(self, id)) continue;
+      var h = hv[id]; h = (h === undefined || h === null) ? 100 : Number(h);
+      if (!Number.isFinite(h) || h <= 0) continue;
+      n++; hp += h; if (h < minHp) minHp = h;
+    }
+    if (!n) return false;
+    var perFighter = (seen.dealt / seen.rounds) / Math.max(1, seen.n | 0);
+    var dpr = perFighter * n;
+    var hpFull = (seen.mHpLeft | 0) + (seen.dealt | 0);
+    var rtk = dpr > 0 ? hpFull / dpr : Infinity;
+    var rate = (seen.taken | 0) / seen.rounds;
+    var rtd = rate > 0 ? hp / rate : Infinity;
+    if ((seen.hardest | 0) > 0 && minHp <= (seen.hardest | 0)) return false;
+    return rtk <= rtd * 1.1;
+  }
+  function meetAimSign(self, hx, hy, members) {
     try {
       var v = self.state && self.state.village;
       var signs = (v && v.meetSigns) || [];
@@ -2347,12 +2401,18 @@
       var sorted = signs.slice().sort(function (a, b) {
         return (b.day - a.day) || String(a.mid).localeCompare(String(b.mid)) || String(a.source).localeCompare(String(b.source));
       });
+      var judged = 0;
       for (var i = 0; i < sorted.length; i++) {
         var sg = sorted[i];
         if (!sg || sg.x == null || sg.y == null) continue;
         if (sg.x === hx && sg.y === hy) continue;
-        if (day - sg.day <= MEET_SIGN_MAX_AGE) return { sign: sg };
+        if (day - sg.day <= MEET_SIGN_MAX_AGE) {
+          if (members && !meetSignWinnable(self, signs, sg, members)) { judged++; continue; }
+          if (judged) bump(self, 'meetSignJudgedPast');
+          return { sign: sg };
+        }
       }
+      if (judged) { bump(self, 'meetSignJudgedOff'); return null; }
       if (signscholarOn()) {
         // A Haven-tile sign has no direction in it; it is
         // not cold sign and must not voice as gone cold.
@@ -3515,12 +3575,12 @@
     // unset this is a no-op, so the whole arm is inert when the lever
     // is off. Total by construction (the catch returns null), so call
     // sites need no try/catch — only a typeof guard.
-    winPlanNoteSighting(mid, vid, kind, allies) {
+    winPlanNoteSighting(mid, vid, kind, allies, seen) {
       try {
         // MEETSUPPLY: a perceived Producer contact also leaves
         // sign (place/source/day) for deed hunts. Independent
         // of PLANRESEED; a no-op unless MEETSUPPLY+W5SEEK.
-        try { meetSignNote(this, mid, vid, kind, allies); } catch (e) {}
+        try { meetSignNote(this, mid, vid, kind, allies, null, seen || null); } catch (e) {}
         // SEEKCONTACT: a perceived wave-4 contact also leaves
         // sign for the dawn-ask trio hunt. No-op unless
         // SEEKCONTACT+VETASK.
@@ -3555,7 +3615,7 @@
           if (plan && plan.w5seek && (plan.needWave | 0) === 5) { deedParty = true; break; }
         }
         if (!deedParty) return null;
-        return meetAimSign(this, hx, hy);
+        return meetAimSign(this, hx, hy, list);
       } catch (e) { return null; }
     },
     winPlanMeetLaunched(vid, members, aim, hx, hy) {
