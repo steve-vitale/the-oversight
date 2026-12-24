@@ -49,5 +49,49 @@ const K = require('./lib'), T = K.reporter('table unnamed');
   const listB = G.metaList(), sumB = G.metaSummary();
   T.ok('achievements: listed once this run has the Table', listB.some(a => a.cat === 'table') && listB.some(a => a.id === 'es-clean-table') && !!sumB.byCat.table && sumB.total === listB.length);
   G.tableKnown = real;
+
+  // What the run says while it happens: every say() and journal note.
+  const heard = (known, fn) => {
+    const out = [], s0 = G.say, j0 = G.journalNote;
+    G.tableKnown = () => known;
+    G.say = function (m) { out.push(String(m)); return s0.apply(this, arguments); };
+    G.journalNote = function (a, b, m) { out.push(String(m)); return j0 ? j0.apply(this, arguments) : undefined; };
+    try { fn(); } finally { G.say = s0; G.journalNote = j0; G.tableKnown = real; }
+    return out.join(' | ');
+  };
+
+  // The global beat (hierarchy.js): the summons, the feast and the unlock.
+  const globalRun = (how) => () => { G.state.globalLive = false; G.state.pendingGlobal = null; G.stageGlobalBeat(40); G.answerGlobalChoice(how); };
+  const gA = heard(false, globalRun('feast')), gB = heard(true, globalRun('feast'));
+  T.ok('global beat: the summons, feast and unlock do not name the Table before it is set', /THE WORLD IS WATCHING/.test(gA) && /Species agency: unlocked/.test(gA) && !/the table (comes|makes|has)|not the table|at the table yet/i.test(gA), gA.slice(0, 600));
+  T.ok('global beat: the original Table lines once it is set', /This is not the table\. The table comes later\./.test(gB) && /the table makes a note/.test(gB) && /But the table has your name now/.test(gB) && /The table comes later\./.test(gB.split('Haven is global')[1] || ''), gB.slice(0, 600));
+  const dA2 = heard(false, globalRun('decline'));
+  T.ok('global beat, declined: the unlock and the journal do not name the Table', /Species agency: unlocked\. Somebody out there has your name now/.test(dA2) && !/table comes later|at the table yet/i.test(dA2), dA2.slice(0, 400));
+  G.state.globalLive = false; G.state.pendingGlobal = null;
+
+  // The pellet's cold seat (progression.js checkArc): day 90+, seat none,
+  // the reactor online. PREPARED: the arc's inputs, stubbed to that state.
+  const pg = G.progState(), sch = G.state.scholar;
+  const keep = {}, stub = { integrationStage: () => 2, codexBreadth: () => 20, villageNotabilityScore: () => 20, ladderPeakStage: () => 2, tableSeat: () => ({ seat: 'none', detail: {} }), fusionReactorOnline: () => true };
+  for (const k of Object.keys(stub)) { keep[k] = G[k]; G[k] = stub[k]; }
+  const keepState = { day: sch.day, crises: pg.crises, sys: G.state.systemArrived, base: pg.baseBreadth, ann: pg.tableAnnounced };
+  const pellet = (known) => heard(known, () => { pg.reactorSeatTold = false; pg.crises = { a: 1, b: 1 }; pg.baseBreadth = 0; G.state.systemArrived = true; sch.day = 95; G.checkArc(); });
+  let pA, pB;
+  try { pA = pellet(false); pB = pellet(true); }
+  finally { for (const k of Object.keys(stub)) G[k] = keep[k]; sch.day = keepState.day; pg.crises = keepState.crises; G.state.systemArrived = keepState.sys; pg.baseBreadth = keepState.base; pg.tableAnnounced = keepState.ann; }
+  T.ok('the pellet\'s cold seat: the ring of light, unnamed, before the Table is set', /A ring of pale light flickers/.test(pA) && !/THE TABLE/.test(pA), pA.slice(0, 400));
+  T.ok('the pellet\'s cold seat: "THE TABLE" once it is set', /◈ THE TABLE — the ring of pale light/.test(pB), pB.slice(0, 400));
+
+  // A veteran waiting on a companion (villager-brain.js holdVoice).
+  const vet = (G.state.village.roster || []).find(id => id !== G.villagerId);
+  const today = (G.state.scholar.day || 1);
+  const vetSay = (known) => heard(known, () => {
+    const br = G.state.village.vbrain || (G.vbrainCommit(vet), G.state.village.vbrain);
+    br.holdSaid = {}; br.commit[vet] = { day: today, kind: 'HAVEN_CHORE', winPlanAction: 'veteran_guard', companion: null };
+    G.vbrainExecuteDepart(vet, G.havenX || 5, G.havenY || 5, false);
+  });
+  const vA2 = vetSay(false), vB2 = vetSay(true);
+  T.ok('a veteran waiting: "has the kills" without the Table before it is set', / has the kills, but no one to walk out with yet/.test(vA2), vA2);
+  T.ok('a veteran waiting: "the kills for the table" once it is set', / has the kills for the table, but no one to walk out with yet/.test(vB2), vB2);
   T.done();
 })().catch(e => { console.error(e); process.exit(1); });
