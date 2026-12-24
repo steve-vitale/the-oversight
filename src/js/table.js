@@ -3173,7 +3173,7 @@
         const name = first(m.id);
         const kinFirst = (m.kin.name || 'the sleeper').split(' ')[0];
         const kept = promises[m.id];
-        lines.push(`${name} pushes through the crowd — and stops. "${kinFirst}?" Then the running. The crying. The kind of crying that has no sound at first.${kept ? ` You asked the System, all those weeks ago. You kept your word. ${name} looks at you over ${kinFirst}'s head, and doesn't need to say it.` : ''}`);
+        lines.push(`${name} pushes through the crowd — and stops. "${kinFirst}?" Then the running. The crying. The kind of crying that has no sound at first.${kept ? ` You asked the System, all those weeks ago. You kept your word. ${name} looks at you over ${kinFirst}'s shoulder, and doesn't need to say it.` : ''}`);
       }
       if (!cast.length) {
         lines.push('The village surges forward as one — every sleeper claimed by shouting, laughing family. Nobody is left standing alone by an empty pod.');

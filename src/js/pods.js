@@ -185,7 +185,7 @@
       p.lastIntrusion = day();
       p.pending = { type, day: day() };
       if (type === 'camera') {
-        Game.say('📺 MID-SHOW — the feed cuts away from the game. A pod, huge on the screen. A face behind the glass, asleep: someone\'s sister, someone\'s son. The System, syrup-sweet: "Look at them! NAPPING! The audience wants to know — what should WE do with them? ...Well? You\'re the Bearer. SAY something. The cameras are RIGHT here."');
+        Game.say('📺 MID-SHOW — the feed cuts away from the game. A pod, huge on the screen. A face behind the glass, asleep: someone\'s sister, someone\'s brother. The System, syrup-sweet: "Look at them! NAPPING! The audience wants to know — what should WE do with them? ...Well? You\'re the Bearer. SAY something. The cameras are RIGHT here."');
         Game.say('(The pods need an answer. Speak for them — it will cost you — or let the segment play.)');
       } else if (type === 'famine') {
         Game.say('At the fire, someone does the math out loud — the pods\' life-support draw, against the pantry. "I\'m just saying. That power could be food." Nobody looks at the mourners. Everybody knows where the mourners are sitting.');
