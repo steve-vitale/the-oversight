@@ -725,7 +725,12 @@
       const all = open.filter(o => o.verb !== 'raw').concat(open.filter(o => o.verb === 'raw'), c.options.filter(o => o.blocked));
       const top = all.slice(0, c.putAway ? 1 : 2);
       if (c.putAway) top.push(c.putAway);
-      const rest = all.slice(top.length - (c.putAway ? 1 : 0)).concat(c.batch || []);
+      let rest = all.slice(top.length - (c.putAway ? 1 : 0)).concat(c.batch || []);
+      // Nothing raw and nothing to shelve: the counter's own choices (unpack
+      // the pack, pack food for the road) come up front, never a card of
+      // words with its only real press hidden under More (blind play
+      // 2026-12-23). Haven's standing choice stays under More.
+      if (!top.length) { const up = rest.filter(o => o.verb !== 'hands' && !o.blocked).slice(0, 2); top.push(...up); rest = rest.filter(o => !up.includes(o)); }
       // Haven's hands (journeys.js counterHandsTurn): their standing choice
       // sits under More; a counter that is all theirs needs no card.
       if (!top.length && !rest.some(o => o.verb !== 'hands')) return '';
@@ -735,7 +740,7 @@
       const handsLine = h.waiting && !ui.counterMore ? `<p class="pl-sub">${esc(who)} will see to ${h.waiting} more on the counter.</p>` : '';
       const head = c.item
         ? `<p><b>${esc(g.itemDisplayName ? g.itemDisplayName(c.item) : (c.item.name || 'A haul'))}</b>${c.clock ? ` · ${esc(c.clock)}` : ''}</p>`
-        : `<p>${esc(c.full || 'Food, ready to eat.')}</p>`;
+        : (c.head || c.full) ? `<p>${esc(c.head || c.full)}</p>` : '';
       // Under the item, and only while the list is shut: open, the card would leave one screen.
       const fullLine = c.item && c.full && !ui.counterMore ? `<p class="pl-sub">${esc(c.full)}</p>` : '';
       const list = ui.counterMore ? top.concat(rest) : top;

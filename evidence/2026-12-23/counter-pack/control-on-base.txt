@@ -1,0 +1,14 @@
+  ok   the scene is at Haven
+  ok   Haven offers Forage
+  ok   foraging at Haven leaves an unprocessed haul in the pack
+  ok   nothing raw is on the counter yet
+  ok   the counter card has something to show
+  FAIL no item: the card says what is there
+  FAIL it names the pack, not ready food, when no finished food is on the counter
+  ok   Unpack hauls onto the counter is a live choice (not blocked)
+  ok   pressing it puts the haul on the counter and empties the pack of it
+  ok   then the counter shows the haul itself with its choices
+  FAIL a cooked batch on the counter: the card says food, ready to eat
+
+counter pack hauls: 8 passed, 3 failed, 0 todo (phase 0)
+failing: no item: the card says what is there | it names the pack, not ready food, when no finished food is on the counter | a cooked batch on the counter: the card says food, ready to eat
