@@ -430,6 +430,14 @@
     } catch (e) { console.warn('[playloop] commentary', e); }
     return `<div class="pl-card pl-decision"><div class="pl-eyebrow">${esc(String(title).replace(/^[^A-Za-z"]+/, ''))}</div><div class="pl-body">${text}</div>${said}<div class="pl-choices">${btns}</div></div>`;
   }
+  // What decisionCard and troubleCard would draw, read without drawing
+  // (decisionCard also shows the booth's commentary).
+  function waitsOnYou() {
+    const g = G();
+    const ac = g.state.activeContest;
+    const phase = ac && ac.phases && ac.phase !== 'done' && !ac.arenaSuspended ? ac.phases[ac.phaseIdx || 0] : null;
+    return !!phase || !!g.pendingEncounter;
+  }
   function troubleCard() {
     const g = G();
     if (g.pendingEncounter) {
@@ -1561,6 +1569,10 @@
       act(() => { if (g.areaPrepare(cx, cy)) UI().doContextAction(cx, cy, label); });
     });
     on('[data-pl="fire"]', () => {
+      // A decision or trouble still waiting keeps the evening, where its card
+      // is drawn (pinned open); the night draws none, and Sleep would only
+      // wake at once (w11 2026-12-24). The button shows dim meanwhile.
+      if (waitsOnYou()) { rerender(); return; }
       ensureSnap(g.status());
       // Staying in (or coming home early) still spends the day at Haven: the
       // clock runs to dusk on the game's own day-parts, so the people out
@@ -1585,6 +1597,9 @@
       try { g.sleep(); } catch (e) { console.warn('[playloop] sleep', e); }
       if (g.state.scholar.day !== day) { ui.night = false; ui.msg = null; ui.gardenX = false; ui.garden = false; ui.gardenOut = false; ui.castMore = false; ui.missMore = false; }
       else ui.msg = lastLine();
+      // Woken before dawn by something that waits on you (a contest, a beat,
+      // trouble at the gate): leave the night, which draws no card for it.
+      if (ui.night && waitsOnYou()) ui.night = false;
       rerender();
     });
     on('[data-pl="menu"]', () => { ui.menu = true; rerender(); });

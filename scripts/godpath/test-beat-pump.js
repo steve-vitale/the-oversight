@@ -89,6 +89,13 @@ globalThis.localStorage = { getItem: k => memory.get(k) ?? null, setItem: (k, v)
   T.ok("Haven's run settles", /const run = \(fn\) => \{[^\n]*S\.PlayLoop\.settled\(\)/.test(K.readSrc('src/js/playloop-haven.js')));
   const fireBody = (() => { const i = pl.indexOf("on('[data-pl=\"fire\"]',"); return i < 0 ? '' : bodyFrom(pl, i + 2); })();
   T.ok('going to the fire leaves a queued beat for Sleep (the night draws no card); the engine pumps after sleep', /g\.fireEvening\(\)/.test(fireBody) && /ui\.night = true/.test(fireBody) && !/\b(?:act|settled|settle)\(/.test(fireBody) && /pumpAfter\('sleep'\)/.test(K.readSrc('src/js/challengeOptions.js')), fireBody.slice(0, 200));
+  // The night draws no decision card (scripts/screen-truth/s-evening-beats.js
+  // taps it): a decision or trouble waiting keeps the evening, and a sleep
+  // woken by one leaves the night.
+  const sleepBody = (() => { const i = pl.indexOf("on('[data-pl=\"sleep\"]',"); return i < 0 ? '' : bodyFrom(pl, i + 2); })();
+  T.ok('a card waiting keeps the fire on the evening; a sleep woken by one leaves the night', /^\(\s*'\[data-pl="fire"\]',\s*\(\) => \{\s*(?:\/\/[^\n]*\n\s*)*if \(waitsOnYou\(\)\) \{ rerender\(\); return; \}/.test(fireBody)
+    && /g\.sleep\(\)[\s\S]*if \(ui\.night && waitsOnYou\(\)\) ui\.night = false;[\s\S]*rerender\(\)/.test(sleepBody)
+    && /function waitsOnYou\(\) \{[\s\S]{0,300}?ac\.phase !== 'done' && !ac\.arenaSuspended[\s\S]{0,120}?g\.pendingEncounter/.test(pl), JSON.stringify({ fire: fireBody.slice(0, 160), sleep: sleepBody.slice(0, 120) }));
   const pumpLines = pl.split('\n').filter(l => /challengePump/.test(l));
   T.ok('drawing never pumps: the play loop pumps only inside settled()', pumpLines.length === 1 && /^\s*function settled\(\) \{/.test(pumpLines[0]), pumpLines.join(' | '));
   // Control: a refused load (no such save) opens nothing on the live game.

@@ -23844,6 +23844,45 @@
      "cmd": "scripts/godpath/test-beat-pump.js"
     }
    ]
+  },
+  {
+   "id": "beat-pump-fire-ignores-card",
+   "area": "conversation",
+   "why": "A decision or trouble waiting keeps Go to the fire on the evening, where its card is drawn; the night draws none. test-beat-pump.js must see the fire press go to the night regardless.",
+   "file": "src/js/playloop.js",
+   "find": "      if (waitsOnYou()) { rerender(); return; }",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-woken-stays-night",
+   "area": "conversation",
+   "why": "A sleep woken by a decision leaves the night so its card is drawn. test-beat-pump.js must see the night kept.",
+   "file": "src/js/playloop.js",
+   "find": "      if (ui.night && waitsOnYou()) ui.night = false;",
+   "replace": "      void 0;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
+  },
+  {
+   "id": "beat-pump-waits-no-trouble",
+   "area": "conversation",
+   "why": "Trouble at the gate also waits on the player and keeps the evening. test-beat-pump.js must see waitsOnYou forget the encounter.",
+   "file": "src/js/playloop.js",
+   "find": "    return !!phase || !!g.pendingEncounter;",
+   "replace": "    return !!phase;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-beat-pump.js"
+    }
+   ]
   }
  ]
 }
