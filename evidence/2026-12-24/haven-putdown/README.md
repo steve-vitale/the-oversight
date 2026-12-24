@@ -234,7 +234,7 @@ takes, the night meal, need (dailyNeed + metabolicDaily = 2,300), bank cap
 - The two arms are identical up to day 67.
 - Days 68-74, the bearer ate:
   - new: 6.1k from takes and 15.1k from meals;
-  - old: 12.6k from takes and 2.3k from meals.
+  - old: 16.2k from takes and 2.3k from meals.
 - On no day did the belly end above 2,380 in either arm, so neither bearer
   banked above the line. Each ate what its body burned, which is more than
   dailyNeed: travel burns too.
