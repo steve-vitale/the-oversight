@@ -52,6 +52,76 @@
     "leanReserveDays": 20,
     "seasonLookDays": 14,
     "seasonDrop": 0.2,
+    "take": {
+      "_doc": "A TAKE FROM HAVEN'S STORES (foodStore.js pantryTakeJudge; agent decision 2026-12-24, OPEN-QUESTIONS.md). Past the day's allowance (a day's food plus the stores' plenty) someone at Haven who saw it reacts by temperament: the same situation, the same line (the day picks among a temperament's lines). trust is the old silent notice's size, said aloud; nobody near, nobody reacts. words are what a take leaves Haven, in the evening header's whole nights.",
+      "allowDays": 2,
+      "trust": 2,
+      "words": {
+        "has": "Haven has food for {n}",
+        "leaves": "this leaves {n}",
+        "lessThanNight": "this takes less than a night of Haven's food",
+        "underNight": "under a night",
+        "covered": "Haven's people bring in what it eats.",
+        "mark": "More than the stores can spare"
+      },
+      "lines": {
+        "bold": [
+          "{name} steps into your way. \"That's more than your day. Put some back for the rest of us.\"",
+          "\"No,\" {name} says, a hand on your arm. \"That's not yours. That's everyone's.\""
+        ],
+        "prickly": [
+          "{name} watches you fill your arms. \"Go on. The rest of us will manage on less.\"",
+          "\"Help yourself,\" {name} says. \"Everyone else does without.\""
+        ],
+        "intense": [
+          "{name} counts what you carry, out loud, until you stop.",
+          "{name} doesn't look away from the shelves. \"{haven}\""
+        ],
+        "sardonic": [
+          "\"Eating for the whole week?\" {name} asks. Nobody laughs.",
+          "\"Don't let us stop you,\" {name} says. \"We'll eat the shelf.\""
+        ],
+        "steady": [
+          "{name} looks at the shelves, then at you. \"{haven}\"",
+          "{name} sets down the bowl and waits until you look up. \"That was more than a day.\""
+        ],
+        "earnest": [
+          "{name} looks at the shelves, then at you. \"{haven}\"",
+          "\"We count on those stores,\" {name} says quietly. \"All of us.\""
+        ],
+        "warm": [
+          "{name} smiles, but it doesn't reach the eyes. \"Leave some for the little meals, yes?\"",
+          "\"Hungry week?\" {name} asks. \"Then say so. We'd share.\""
+        ],
+        "cheerful": [
+          "{name}'s laugh stops when the shelf empties. \"Oh. That much?\"",
+          "\"Saving some for us?\" {name} asks, and doesn't quite make it a joke."
+        ],
+        "dry": [
+          "\"That's a lot of supper,\" {name} says.",
+          "{name} looks at your arms, then at the shelf. \"Noted.\""
+        ],
+        "cautious": [
+          "{name} sees you load up and says nothing. It will be remembered.",
+          "{name} glances at the shelf and away again."
+        ],
+        "anxious": [
+          "{name} watches the shelf go thin and wrings their hands.",
+          "{name} counts the jars twice after you go."
+        ],
+        "withdrawn": [
+          "{name} sees how much you take, and turns back to the fire.",
+          "{name} says nothing. Later the others hear about it."
+        ],
+        "gentle": [
+          "{name} sees how much you take and looks away, hurt.",
+          "\"Is it a hard day?\" {name} asks softly, looking at what you carry."
+        ],
+        "default": [
+          "{name} sees how much you take. It will be remembered."
+        ]
+      }
+    },
     "lines": [
       "Someone sets a full bowl aside after supper, not to eat but to grow on. The fire burns longer than usual.",
       "After the meal, the surplus goes to the ones still growing. Nobody calls it training. Everybody can tell.",

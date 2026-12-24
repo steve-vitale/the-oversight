@@ -17739,7 +17739,7 @@
     let fairShareHtml = '';
     try {
       const fsn = Game.fairShareNote();
-      if (fsn) fairShareHtml = `<p class="small" style="opacity:.65">Fair share is ~${fsn.perPerson} kcal/day each. The pantry holds ~${Game.pluralize(fsn.daysLeft, 'day')} at that pace. Take what you need — people notice what you take.</p>`;
+      if (fsn) fairShareHtml = `<p class="small" style="opacity:.65">Fair share is ~${fsn.perPerson} kcal/day each. Take what you need — people notice what you take.</p>`;
     } catch (e) {}
     const bodyHtml = `
       <p class="small">Choose what to pack. Carrying ${carry.toFixed(1)}/${maxCarry} kg — ${(() => { try { return Game.burden().name; } catch (e) { return 'light'; } })()}.</p>
@@ -17813,6 +17813,7 @@
       ${inlineHead('\uD83C\uDF75 Pantry — pack for the day')}
       ${view.result ? `<p class="inline-result pack-feedback">${esc(view.result)}</p>` : ''}
       <div class="inline-body">${bodyHtml}</div>
+      <p class="small pantry-leaves" id="ps-leaves" style="margin:6px 10px 0" hidden></p>
       <div class="inline-btns"><button class="btn sm" data-act="pack" id="pack-btn" disabled>Pack it</button></div>
     </div>`;
     wireInlineX(slot);
@@ -17840,6 +17841,21 @@
       slot.querySelector('#ps-kg').textContent = kg.toFixed(1);
       slot.querySelector('#ps-kcal').textContent = Game.fmtKcal(kcal);
       slot.querySelector('#ps-water').textContent = wl + ' L';
+      // WHAT IT LEAVES HAVEN (foodStore.js pantryTakeNote, w9 2026-12-24): in
+      // the evening header's own nights; a take past the day's allowance (a
+      // day's food plus the stores' plenty) is marked before Pack it.
+      const leavesEl = slot.querySelector('#ps-leaves');
+      if (leavesEl) {
+        // Nothing chosen yet: what Haven has now, in the same nights (the
+        // sheet's one count; the fair-share line no longer adds a second).
+        let note = null;
+        try { note = Game.pantryTakeNote ? Game.pantryTakeNote(kcal) : null; } catch (e) { console.warn('[pantry] take note', e); }
+        const words = note && note.words ? (kcal > 0 ? note.words : String(note.words).split(';')[0].replace(/\.$/, '') + '.') : '';
+        leavesEl.hidden = !words;
+        leavesEl.textContent = words ? words + (note.past ? ' ' + note.mark + '.' : '') : '';
+        leavesEl.classList.toggle('pantry-past', !!(note && note.past));
+        leavesEl.style.color = note && note.past ? '#e05c5c' : '';
+      }
       const over = carry + kg > maxCarry;
       slot.querySelector('#ps-kg').style.color = over ? '#e05c5c' : '';
       const packBtn = slot.querySelector('#pack-btn');

@@ -17812,6 +17812,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // the whole village hears about this one
       try { this.observe('hoard', {}); } catch (e) {}
       try { this.remember(confronter, 'confronted_theft', 'called you out for taking too much'); } catch (e) {}
+      return true; // it spoke (pantryTakeJudge does not speak twice)
     },
 
     // theftNerve(id, blatant): how ready a witness is to call your take out
@@ -17900,6 +17901,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     pantryDaysEstimate() {
       const v = this.state.village || {};
       const pk = (v.pantry || []).reduce((t, i) => t + (i.kcalEach || 0) * (i.units || 1), 0);
+      return this.pantryNightsFor(pk);
+    },
+    // pantryNightsFor(pk): whole nights pk kcal of stores lasts at Haven's
+    // measured draw on its stores (pantryNetBurn: eating minus what its
+    // people bring in), the header's one rule; 999 when its people cover it.
+    // pantryDaysEstimate and the take and gift words (foodStore.js
+    // havenTakeWords) read this, so the player never sees two answers.
+    pantryNightsFor(pk) {
+      const v = this.state.village || {};
       const hist = v.burnHistory || [];
       if (!hist.length) {
         const pop = ((v.roster || []).length) || 12;
@@ -18022,6 +18032,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         this.say('The pantry is in the hall. Your hands are not.');
         return null;
       }
+      // THE DAY'S ALLOWANCE (foodStore.js pantryTakeOpen) is read before this take moves the stores.
+      try { if (this.pantryTakeOpen) this.pantryTakeOpen(); } catch (e) { console.warn('[pantry] take open', e); }
       const pantry = this.state.village.pantry || [];
       const v = this.state.village;
       let totalKcal = 0, totalKg = 0, totalUnits = 0;
@@ -18104,9 +18116,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // ZERO-TRUST STAYS ZERO (same doctrine as bumpTrust + the revoke
         // path below): (v.trust[vid] || 15) resurrected a 0-trust villager
         // to 13 on every take — a hated leader could never stay hated.
-        const curTake = v.trust[vid] === undefined ? 15 : v.trust[vid];
-        v.trust[vid] = Math.max(0, curTake - 2);
-        if (Math.random() < 0.3) this.say('Someone watches you load up. They say nothing.');
+        // THE NOTICE MOVED (w9 2026-12-24, agent decision, OPEN-QUESTIONS.md):
+        // the silent trust -2 and its 30% line ("Someone watches you load
+        // up") are now pantryTakeJudge's: someone at Haven who saw a take
+        // past the stores' plenty says so, by who they are, every time.
+        // The 7-day pattern still reaches the hoard ledger here.
         this.observe('hoard');
         // THE LEDGER (audit 2026-10-14): the food truth's hoarder half —
         // hoardFood (ledger.js) had no caller, so foodStance/the Table never
@@ -18121,7 +18135,9 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // Nothing stops your hand — but someone may stop your nerve.
       // totalKcal is THIS pack (one take); the rate check inside reads
       // takeHist (recorded above, before the trust bar).
-      try { this.theftConfrontation(totalKcal); } catch (e) {}
+      let spokeB = false;
+      try { spokeB = !!this.theftConfrontation(totalKcal); } catch (e) { console.warn('[pantry] theft confrontation', e); }
+      try { if (this.pantryTakeJudge) this.pantryTakeJudge(totalKcal, spokeB); } catch (e) { console.warn('[pantry] take judge', e); }
       // TAKE-BACK (miser break-it 2026-10-08): the single-take path penalizes
       // taking back what you gave; the bulk path never did — donate 5000 /
       // bulk-take 5000 cycled +trust for free at zero food cost (measured
@@ -18185,6 +18201,8 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
       if (item.units <= 0) return null;
+      // THE DAY'S ALLOWANCE (foodStore.js pantryTakeOpen) is read before this take moves the stores.
+      try { if (this.pantryTakeOpen) this.pantryTakeOpen(); } catch (e) { console.warn('[pantry] take open', e); }
       // weight check (includes water: 1L = 1kg)
       const carry = (this.state.scholar.inventory || []).reduce((t, i) => t + (i.kg || 0) * (i.units || 1), 0) + this.waterWeight();
       const max = this.carryCapacity();
@@ -18237,20 +18255,18 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             try { this.observe('caught_you_stealing'); } catch (e) {}
             this.say('Caught red-handed! They saw you steal. Trust -20.');
           }
-        } else {
-          // ZERO-TRUST STAYS ZERO (same doctrine as bumpTrust + the revoke
-          // path below): (v.trust[vid] || 15) resurrected a 0-trust villager
-          // to 13 on every take — a hated leader could never stay hated.
-          const curTake = v.trust[vid] === undefined ? 15 : v.trust[vid];
-          v.trust[vid] = Math.max(0, curTake - 2);
-          if (Math.random() < 0.3) this.say('Someone watches you take food. They say nothing, but you feel it.');
         }
+        // THE NOTICE MOVED (w9 2026-12-24): the silent trust -2 and its 30%
+        // line are now pantryTakeJudge's, below (foodStore.js): someone who
+        // saw a take past the stores' plenty says so, every time.
       }
       // BLATANT-THEFT CHECK on THIS take (r8): the old code passed the
       // cumulative lifetime total, so ~2 days of ordinary communal eating
       // tripped the "2x in one take" bar. Sustained small-take hoarding is
       // caught by the trailing-7d rate check inside theftConfrontation.
-      try { this.theftConfrontation(item.kcalEach || 0); } catch (e) {}
+      let spoke1 = false;
+      try { spoke1 = !!this.theftConfrontation(item.kcalEach || 0); } catch (e) { console.warn('[pantry] theft confrontation', e); }
+      try { if (this.pantryTakeJudge) this.pantryTakeJudge(item.kcalEach || 0, spoke1); } catch (e) { console.warn('[pantry] take judge', e); }
       // EXPLOIT: donate-then-take-back. If net goes negative after donating, big penalty.
       // (They remember you gave. They remember you took it back. That's worse.)
       const gave = v.gives[vid] || 0;

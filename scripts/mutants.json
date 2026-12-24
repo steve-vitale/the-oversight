@@ -22827,6 +22827,97 @@
     }
    ],
    "mustKill": "coordinator 2026-12-24; Steve: abilities \"were always meant to be powered by food\" (evidence/2026-10-14/food-powered-abilities.md)"
+  },
+  {
+   "id": "pantry-take-judged-by-average",
+   "area": "food",
+   "why": "A take is judged by what it leaves Haven, not the 7-day average: one 10,000 kcal night hid under the average (the 76106 drain). Judging by the average again lets it pass unseen; test-pantry-take.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "      if (rec.past || rec.taken <= rec.allow) return null;",
+   "replace": "      if (rec.past || this.takeRate7(this.state.scholar.villagerId) < 3000) return null;",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-reaction-rolled",
+   "area": "food",
+   "why": "The same situation gives the same reaction (no dice: Steve 2026-12-17). Picking the line by a roll again breaks it; test-pantry-take.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "pool[rec.day % pool.length]",
+   "replace": "pool[Math.floor(Math.random() * pool.length)]",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-reacts-unseen",
+   "area": "food",
+   "why": "Nobody near, nobody reacts. Reacting with no witness puts the old silent notice back as a phantom; test-pantry-take.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "      if (!wit.length) { log.alone++; return { past: true, by: null, line: null }; }",
+   "replace": "      if (!wit.length) wit.push((v.roster || []).find(id => id !== this.villagerId));",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-allowance-no-plenty",
+   "area": "food",
+   "why": "The day's allowance is a day's food plus the stores' plenty, so a food build still banks from a full Haven unmarked. Dropping the plenty marks every full-Haven bank; test-pantry-take.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "      v.takeDay = { day, taken: 0, allow: Math.round(fed * allowDays(this) + plenty), past: false };",
+   "replace": "      v.takeDay = { day, taken: 0, allow: Math.round(fed * allowDays(this)), past: false };",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-nights-not-the-header",
+   "area": "food",
+   "why": "A take is priced in the evening header's own whole nights, one answer. Counting a take by a gross 2,000 kcal a mouth gives the player a second answer; test-pantry-take.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "        return Math.max(0, this.pantryNightsFor(Math.max(0, pk - Math.max(0, kcal || 0))));",
+   "replace": "        return Math.max(0, Math.floor((pk - Math.max(0, kcal || 0)) / (((v.roster || []).length || 12) * 2000)));",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "header-nights-rounded",
+   "area": "food",
+   "why": "The header's nights were factored into pantryNightsFor, unchanged: whole nights, floored. Rounding moves every evening's number; test-pantry-take.js must see it.",
+   "file": "src/js/game.js",
+   "find": "      if (burn == null) return 999;\n      return Math.floor(pk / burn);",
+   "replace": "      if (burn == null) return 999;\n      return Math.round(pk / burn);",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
+  },
+  {
+   "id": "pantry-take-seen-from-afar",
+   "area": "food",
+   "why": "Only a take made in the hall can be seen there; from afar (the System's reach) the bearer's hall position is stale. Letting the hall react to a take from afar invents witnesses; test-pantry-take.js must see it.",
+   "file": "src/js/foodStore.js",
+   "find": "      if (!this.havenStoresAccess || this.havenStoresAccess() !== 'inside') { log.away++; return { past: true, by: null, line: null }; }",
+   "replace": "      if (false) { log.away++; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-pantry-take.js"
+    }
+   ]
   }
  ]
 }
