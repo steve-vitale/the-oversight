@@ -24941,6 +24941,253 @@
      "cmd": "scripts/godpath/test-start-places.js"
     }
    ]
+  },
+  {
+   "id": "homeward-ignored",
+   "area": "brain",
+   "why": "Someone below the line nobody sets out under kept ranging toward a Producer.",
+   "file": "src/js/villager-agency.js",
+   "find": "if (!ex.homeward && Number.isFinite(_hpNow) && _hpNow < this.fitToRangeHp()) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "homeward-never-arrives",
+   "area": "brain",
+   "why": "Someone who turned for home never got there.",
+   "file": "src/js/villager-agency.js",
+   "find": "if (_hn && _hn.nx === hx && _hn.ny === hy) {",
+   "replace": "if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "fledkind-filter-off",
+   "area": "combat",
+   "why": "Someone who fled a beast hopeless joined the next fight with it the same day.",
+   "file": "src/js/fieldFights.js",
+   "find": "return !_fkSelf.fledKindToday(id, _fkMid);",
+   "replace": "return true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "fledkind-haven-ignored",
+   "area": "combat",
+   "why": "Someone who fled a beast hopeless stayed out even when it came to Haven.",
+   "file": "src/js/fieldFights.js",
+   "find": "!(this.fightAtHaven && this.fightAtHaven(vid))",
+   "replace": "true",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "fledkind-never-noted",
+   "area": "combat",
+   "why": "A hopeless flight was forgotten at once.",
+   "file": "src/js/fieldFights.js",
+   "find": "if (_seen && _seen.fled && this.noteFledKind && mdef && mdef.id)",
+   "replace": "if (false)",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "signseen-dropped",
+   "area": "brain",
+   "why": "A Producer sign forgot what its witnesses saw.",
+   "file": "src/js/win-plan.js",
+   "find": "if (seen) sign.seen = seen;",
+   "replace": "if (false) sign.seen = seen;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "signjudge-off",
+   "area": "brain",
+   "why": "A party walked to a sign because one was seen there, not because it could get away again.",
+   "file": "src/js/win-plan.js",
+   "find": "if (members && !meetSignEscapable(self, signs, sg, members)) { judged++; continue; }",
+   "replace": "if (false) { judged++; continue; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "signjudge-kind-ignored",
+   "area": "brain",
+   "why": "A sign was judged on its own account alone, not with every fresh account of that kind.",
+   "file": "src/js/win-plan.js",
+   "find": "var seen = meetSignAccount(signs, sg.mid, meetDay(self), members);",
+   "replace": "var seen = meetSignAccount([sg], sg.mid, meetDay(self), members);",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "signjudge-blow-ignored",
+   "area": "brain",
+   "why": "A party walked to be seen by a beast whose hardest blow would drop one of them before they could leave.",
+   "file": "src/js/win-plan.js",
+   "find": "if (seen.hardest > 0 && minHp <= seen.hardest) return false;",
+   "replace": "if (false) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "signjudge-home-ignored",
+   "area": "brain",
+   "why": "A party walked to be seen by a beast most of whose witnesses did not come home.",
+   "file": "src/js/win-plan.js",
+   "find": "if (home <= died) return false;",
+   "replace": "if (false) return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "signjudge-account-never-ages",
+   "area": "brain",
+   "why": "One old bad account closed a kind of Producer for good.",
+   "file": "src/js/win-plan.js",
+   "find": "if (day - s.day > MEET_SIGN_MAX_AGE) continue;",
+   "replace": "if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-unheard-counted",
+   "area": "brain",
+   "why": "A party judged a walk by an account nobody had brought home.",
+   "file": "src/js/win-plan.js",
+   "find": "      if (!signHeardBy(s, members)) continue;",
+   "replace": "      if (false) continue;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-told-at-once",
+   "area": "brain",
+   "why": "A sign counted as told while its teller was still out there.",
+   "file": "src/js/win-plan.js",
+   "find": "      sign.told = signTellerAtHaven(self, teller);",
+   "replace": "      sign.told = true;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-party-ignored",
+   "area": "brain",
+   "why": "A party forgot what one of its own members lived.",
+   "file": "src/js/win-plan.js",
+   "find": "    return !!(members && members.indexOf(sg.source) !== -1);",
+   "replace": "    return false;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-dead-tells",
+   "area": "brain",
+   "why": "A teller who died out there still told the village.",
+   "file": "src/js/win-plan.js",
+   "find": "        if (!vid || !alive(this, vid)) return 0;",
+   "replace": "        if (!vid) return 0;",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-expedition-return-silent",
+   "area": "brain",
+   "why": "Home from an expedition, the teller told nothing.",
+   "file": "src/js/villager-agency.js",
+   "find": "      try { if (this.winPlanTellerHome) this.winPlanTellerHome(vid); } catch (eH) { console.warn('[agency] teller home', eH); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-trip-return-silent",
+   "area": "brain",
+   "why": "Home from a day trip, the teller told nothing.",
+   "file": "src/js/game.js",
+   "find": "            try { if (this.winPlanTellerHome) this.winPlanTellerHome(rid); } catch (eH) { console.warn('[winplan] teller home', eH); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-bearer-return-silent",
+   "area": "brain",
+   "why": "The bearer came home and told nothing of what they saw.",
+   "file": "src/js/game.js",
+   "find": "      try { if (this.winPlanTellerHome) this.winPlanTellerHome(this.villagerId); } catch (eH) { console.warn('[winplan] bearer home', eH); }",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
+  },
+  {
+   "id": "heard-sign-unheard-aimed",
+   "area": "brain",
+   "why": "A party at Haven walked to a sign only someone still out there had seen.",
+   "file": "src/js/win-plan.js",
+   "find": ".filter(function (sg) { return signHeardBy(sg, members); });",
+   "replace": ".filter(function (sg) { return true; });",
+   "checks": [
+    {
+     "cmd": "scripts/test-signjudge.js"
+    }
+   ]
   }
  ]
 }
