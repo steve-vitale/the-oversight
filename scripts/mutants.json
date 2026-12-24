@@ -23610,6 +23610,45 @@
      "cmd": "scripts/godpath/test-one-name.js"
     }
    ]
+  },
+  {
+   "id": "carried-under-the-carrier",
+   "area": "combat",
+   "why": "Whoever is dragged clear ends on the carrier's own square; scripts/godpath/test-put-down.js must see it.",
+   "file": "src/js/party-formal.js",
+   "find": "v.mx = nx; v.my = ny; this.tbStand(wounded, bx, by);",
+   "replace": "v.mx = nx; v.my = ny; wounded.mx = nx; wounded.my = ny;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-put-down.js"
+    }
+   ]
+  },
+  {
+   "id": "put-down-on-somebody",
+   "area": "combat",
+   "why": "A landing, a return or an arrival takes the square named whoever stands there; scripts/godpath/test-put-down.js must see it.",
+   "file": "src/js/game.js",
+   "find": "let to = this.tbCanOccupy(f, x, y) ? [x, y] : null;",
+   "replace": "let to = [x, y];",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-put-down.js"
+    }
+   ]
+  },
+  {
+   "id": "heron-drifts-onto-somebody",
+   "area": "combat",
+   "why": "The heron's drift reads the ground and not who is on it; scripts/godpath/test-put-down.js must see it.",
+   "file": "src/js/game.js",
+   "find": "if (this.tbCanOccupy(m, nx, ny)) opts.push([nx, ny]);",
+   "replace": "opts.push([nx, ny]);",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-put-down.js"
+    }
+   ]
   }
  ]
 }

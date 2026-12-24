@@ -484,6 +484,7 @@
         mx: nx, my: ny, hp: 1, maxHp: 1,
         alive: true, fled: false, speed: 3, moveLeft: 3, acted: false,
       });
+      game.tbStand(f.fighters[f.fighters.length - 1], nx, ny);
       try {
         if (f.order.indexOf(key) < 0) f.order.push(key);
       } catch (e2) {}

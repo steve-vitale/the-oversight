@@ -40298,14 +40298,11 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
 
     // HERON DRIFT: after the strike it is somewhere else. You didn't see it move.
     tbHeronDrift(m) {
-      const detail = this.genDetail(this.map.px, this.map.py);
       const opts = [];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         const nx = m.mx + dx, ny = m.my + dy;
-        if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) continue;
-        const cell = detail[ny] && detail[ny][nx];
-        if (!this.cellProps(cell).blocks) opts.push([nx, ny]);
+        if (this.tbCanOccupy(m, nx, ny)) opts.push([nx, ny]);
       }
       if (opts.length) {
         const pick = opts[Math.floor(Math.random() * opts.length)];
@@ -42212,7 +42209,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               stunned: 0,
               threatQueue: [],
             };
-            f.fighters.push(newFighter);
+            f.fighters.push(newFighter); this.tbStand(newFighter, nx, ny);
             f.order.push(newFighter.key);
           }
         } else {
@@ -42242,7 +42239,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             stunned: 0,
             threatQueue: [],
           };
-          f.fighters.push(newFighter);
+          f.fighters.push(newFighter); this.tbStand(newFighter, nx, ny);
           f.order.push(newFighter.key);
         }
         }
@@ -43941,6 +43938,22 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         }
       }
       return true;
+    },
+    // PUT DOWN (one body a square, 2026-12-24): stand f on (x, y), or on the
+    // nearest free square when somebody is there. For whoever is set down
+    // rather than walking: landings, returns, rewinds, arrivals. Walking
+    // checks tbCanOccupy step by step. With no free square on the board the
+    // fighter stays put. True when they ended on the square named.
+    tbStand(f, x, y) {
+      let to = this.tbCanOccupy(f, x, y) ? [x, y] : null;
+      for (let r = 1; !to && r <= this.tbGridMax(); r++) for (let dy = -r; dy <= r && !to; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && this.tbCanOccupy(f, x + dx, y + dy)) { to = [x + dx, y + dy]; break; }
+      }
+      if (!to) return false;
+      f.mx = to[0]; f.my = to[1];
+      if (f.kind === 'player') { this.state.scholar.mx = f.mx; this.state.scholar.my = f.my; }
+      else if (f.kind === 'villager') this.tbVillagerSyncPos(f);
+      return to[0] === x && to[1] === y;
     },
     // tbBlocked excluding fighter f itself (for occupancy validation).
     tbBlockedFor(f, x, y) {
@@ -46144,9 +46157,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (nx < 0 || nx > this.tbGridMax() || ny < 0 || ny > this.tbGridMax()) continue;
           const cell = detail[ny] && detail[ny][nx];
           if (cell && this.cellProps(cell).blocks) continue;
-          let occ = false;
-          for (const o of f.fighters) { if (o !== m && o.alive && !o.fled && o.mx === nx && o.my === ny) { occ = true; break; } }
-          if (occ) continue;
+          if (!this.tbCanOccupy(m, nx, ny)) continue;
           m.mx = nx; m.my = ny; break;
         }
         this.say(`${this.encSubject(m)} flinches — its note dies mid-croak. It hops back, throat fluttering.`);
@@ -46837,7 +46848,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               name: 'Picket', emoji: md.emoji || '🐺', mx: m.mx, my: m.my,
               hp: 30, maxHp: 30, alive: true, fled: false, speed: 3,
               moveLeft: 3, acted: false, stunned: 0, telegraph: null };
-            f.fighters.push(nf); f.order.push(k);
+            f.fighters.push(nf); f.order.push(k); this.tbStand(nf, m.mx, m.my);
             this.say(cue + ' A picket lopes in, answering the call.');
           } else this.say(cue);
         } catch (e) { this.say(cue); }
@@ -47609,7 +47620,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // vulnerable for a turn. Kill it when it lands.
           if (this.glasswingIs(m) && tg.kind === 'squares') {
             const dc = (tg.cells && tg.cells[0]) || { cx: m.mx, cy: m.my };
-            m.mx = dc.cx; m.my = dc.cy;
+            this.tbStand(m, dc.cx, dc.cy);
             if (anyoneHit) {
               if (useFifo) this.encSetPhase(m, 'circle');
               m.altitude = 'high'; // climbed back into the sky
@@ -47634,7 +47645,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
                 const dd = Math.max(Math.abs(nx - vx), Math.abs(ny - vy));
                 if (dd > best || (dd === best && Math.random() < 0.5)) { best = dd; bx = nx; by = ny; }
               }
-              m.mx = bx; m.my = by;
+              this.tbStand(m, bx, by);
             } else {
               if (useFifo) this.encSetPhase(m, 'grounded');
               m.gwGrounded = 2; m.groundedNoted = false;
@@ -47672,7 +47683,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               // no audio. The silence is the telegraph.
             } else {
               const dc = (tg.cells && tg.cells[0]) || { cx: m.mx, cy: m.my };
-              m.mx = dc.cx; m.my = dc.cy; m.altitude = 'low';
+              this.tbStand(m, dc.cx, dc.cy); m.altitude = 'low';
               if (useFifo) this.encSetPhase(m, 'grounded');
               m.ncGrounded = 2; m.groundedNoted = false; m.ncWasRedive = false;
               this.say(anyoneHit
@@ -47686,7 +47697,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           if (this.statickiteIs(m) && tg.kind === 'squares') {
             if (useFifo) this.encSetPhase(m, 'transmit');
             m.altitude = 'low'; m.skDip = 1; m.groundedNoted = false;
-            if (tg.aim) { m.mx = tg.aim.x; m.my = tg.aim.y; }
+            if (tg.aim) this.tbStand(m, tg.aim.x, tg.aim.y);
             this.say(anyoneHit
               ? 'The square SCREAMS — static made solid. And the kite DIPS, low, its screen strobing with footage of you. IT\'S YOURS. NOW.'
               : 'The square screams at empty ground — you\'re not in the frame. The kite dips anyway, transmitting to no one. IT\'S YOURS. NOW.');
@@ -48531,7 +48542,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
               const gd = Math.max(Math.abs(nx - t.mx), Math.abs(ny - t.my));
               if (gd > gbest) { gbest = gd; gbx = nx; gby = ny; }
             }
-            m.mx = gbx; m.my = gby;
+            this.tbStand(m, gbx, gby);
             this.say('The darter\'s wings find the air — it climbs, screaming, back into the sun. It\'s circling for another dive.');
             this.audioEvent('glasswingClimb');
             this.audioEvent('glasswingCircle');
@@ -49718,6 +49729,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
             alive: true, fled: false, telegraph: null, mdef: pick,
             hesitate: 0, blind: 0, stunned: 0, threatQueue: [],
           });
+          this.tbStand(f.fighters[f.fighters.length - 1], spot.x, spot.y);
           f.order = S.combat.turnOrder(f.fighters);
           this.tbRefreshTelegraphUI(); this.tbEndCheck(); return;
         }

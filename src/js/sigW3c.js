@@ -273,9 +273,9 @@
     m.bufPending = null;
     if (pend.type === 'step') {
       m.bufEchoes = [{ x: m.mx, y: m.my }].concat(m.bufEchoes || []).slice(0, 2);
-      m.mx = clamp8(m.mx + pend.dx);
-      m.my = clamp8(m.my + pend.dy);
-      game.say('It steps ' + pend.n + ' — exactly where it said it would. Three frames trail it; the faintest one is HERE. (Sync window — strike now.)');
+      var clear = game.tbCanOccupy(m, m.mx + pend.dx, m.my + pend.dy);
+      if (clear) { m.mx += pend.dx; m.my += pend.dy; }
+      game.say(!clear ? 'It steps ' + pend.n + ', where it said it would, and somebody is there. The frames pile up against them and stop. (Sync window — strike now.)' : 'It steps ' + pend.n + ' — exactly where it said it would. Three frames trail it; the faintest one is HERE. (Sync window — strike now.)');
     } else if (pend.type === 'predict') {
       var hit = !!(p && p.alive && p.mx === pend.x && p.my === pend.y);
       if (hit) {
@@ -408,6 +408,7 @@
           var nx = clamp8(m.mx + Math.sign(m.mx - p.mx));
           var ny = clamp8(m.my + Math.sign(m.my - p.my));
           if (Math.max(Math.abs(nx - p.mx), Math.abs(ny - p.my)) > 3) break;
+          if (!game.tbCanOccupy(m, nx, ny)) break;
           m.mx = nx; m.my = ny;
         }
       }

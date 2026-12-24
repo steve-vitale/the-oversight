@@ -424,7 +424,10 @@
             const ax = Math.sign(v.mx - nearest.mx), ay = Math.sign(v.my - nearest.my);
             const nx = v.mx + ax, ny = v.my + ay;
             if (nx < 0 || nx > 8 || ny < 0 || ny > 8 || blocked(nx, ny)) break;
-            v.mx = nx; v.my = ny; wounded.mx = nx; wounded.my = ny;
+            // They are pulled along behind, onto the square the carrier leaves:
+            // both used to end on the same one.
+            const bx = v.mx, by = v.my;
+            v.mx = nx; v.my = ny; this.tbStand(wounded, bx, by);
           }
           this.tbVillagerSyncPos(v);
           const heal = (role === 'healer' ? 12 : 6);
