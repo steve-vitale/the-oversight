@@ -43233,7 +43233,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       // for foreign ids (returns false); haven blades can hold the trait.
       if ((t.kind === 'villager' || t.kind === 'ally') && t.villagerId && !t._unbreakableBraced && final > 0 && t.hp < t.maxHp) {
         try {
-          if (this.npcHasAbility && this.npcHasAbility(t.villagerId, 'unbreakable')) {
+          if (this.npcHasAbility && this.npcHasAbility(t.villagerId, 'unbreakable') && this.feedUse(t.villagerId, 'unbreakable', 'brace')) {
             t._unbreakableBraced = true;
             const pre = final;
             final = Math.round(final * 0.4);
@@ -44206,6 +44206,15 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
       const _I = this.combatSituation ? this.combatSituation(v) : null;
       const _opts = [];
       const offer = (id, x, cast) => {
+        // A gift burns food in a villager as it does in the bearer: the same
+        // price, and no cast from a body that cannot pay it (foodPower.js).
+        const root = id === 'settle_debt' ? 'trade_of_blows' : id;
+        if (!this.isSkillLane(root)) {
+          const act = id === 'settle_debt' ? id : ((this.abilityDef(root) || {}).actions || []).filter(a => a.context === 'combat').map(a => a.id)[0];
+          if (!this.canFeedUse(vid, root, act)) return;
+          const free = cast;
+          cast = () => { const done = free() === true; if (done) this.feedUse(vid, root, act); return done; };
+        }
         let sc = 5;
         try { if (_I && this.combatAbilityScore) sc = this.combatAbilityScore(id, _I, x || {}); } catch (e) { console.warn('[minds] ability score', e); }
         _opts.push({ id, sc: Math.round(sc * 100) / 100, cast, i: _opts.length });
@@ -44873,6 +44882,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           this.say(t.kind === 'player'
             ? `${v.name} patches you up (+${healed} HP). "Hold still!"`
             : `${v.name} drops beside ${t.name} and binds the worst of it (+${healed} HP). "Hold still!"`);
+          if (healed > 0) S.buildarounds?.onHeal(this, t.key, healed, 0, v.key);
         }
       } else if (a.type === 'flee') {
         // RALLIED (2026-10-13 / OVE-68): the speech holds — no fleeing while

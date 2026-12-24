@@ -1340,10 +1340,11 @@
       // A villager who mends their own wound learns what the bearer does
       // above ("Villagers and players should get the same XP"), same caps.
       if (t === p && p.villagerId && healed > 0) { try { if (Game.creditDeed) Game.creditDeed(p.villagerId, 'healing'); } catch (e) { warn('mending self deed', e); } }
-      if (C.isP) { try { const BA = S.buildarounds; if (BA && BA.onHeal) BA.onHeal(Game, t.key, healed, Math.max(0, base - healed)); } catch (e) { warn('onHeal', e); } }
       const tn = t.kind === 'player' ? 'your' : (t === p ? 'their own' : `${t.name}'s`);
       say(C, `Your hands find ${t.name}'s wound and it closes under them: +${healed} HP. (Mending Hands)`,
         `${C.name}'s hands find ${tn} wound and it closes under them: +${healed} HP. (Mending Hands)`);
+      // Last: someone healed enough may act on the spot (battlefield_grace).
+      try { const BA = S.buildarounds; if (BA && BA.onHeal) BA.onHeal(Game, t.key, healed, Math.max(0, base - healed), p.key); } catch (e) { warn('onHeal', e); }
       return true;
     },
     blink(a, ab, target, actor) {

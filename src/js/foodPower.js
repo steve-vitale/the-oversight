@@ -5,6 +5,7 @@
 //   - abilityKcalCost(abilityId, actionId, who)
 //   - assemblyPriceMult(path, who)
 //   - foodPowerGate()
+//   - canFeedUse(who, id, act), feedUse(who, id, act) -> a use outside useAbility: the bearer's price from the asker's own body, or it does not happen
 //   - overcharged()
 //   - abilityPowerMult()
 //   - overchargeMult()
@@ -41,6 +42,7 @@
   const DEFAULT_KCAL = 40;
   const HUNGER_GATE_KCAL = 500; // the engine's STARVATION_THRESHOLD — the body won't burn what it doesn't have
   const V_BODY_HUNGER_GATE = 90; // a villager's own hunger (0-100) at which their body refuses to cast
+  const V_USE_HUNGER_GATE = 80; // a use may not carry a villager past this (godpath.js V_HUNGER_GATE)
   const OVERCHARGE_FRAC = 0.75; // kcal >= 75% of cap → topped up
   const OVERCHARGE_MULT = 1.25;
 
@@ -57,7 +59,7 @@
         let ab = null;
         for (let i = 0; i < abs.length; i++) if (abs[i].id === abilityId) { ab = abs[i]; break; }
         if (!ab) return DEFAULT_KCAL;
-        let base = TIER_KCAL[ab.tier] || DEFAULT_KCAL;
+        let base = ab.useKcal || TIER_KCAL[ab.tier] || DEFAULT_KCAL;
         if (actionId && ab.actions) {
           for (let j = 0; j < ab.actions.length; j++) {
             const act = ab.actions[j];
@@ -166,6 +168,31 @@
         const n = this.npcNeeds(vid);
         return !n || (n.hunger || 0) < V_BODY_HUNGER_GATE;
       } catch (e) { console.warn('[foodPower] villagerBodyCanCast', e); return true; }
+    },
+    // canFeedUse / feedUse(who, id, act): ONE PRICE FOR EVERYONE (the lead,
+    // 2026-12-24; Steve: "when in doubt we treat them the same way"). A use of
+    // a gift that does not go through useAbility asks here: the bearer's
+    // price, the asker's own body. Too hungry to pay: it does not happen.
+    // who: a villager id; 'p' or 'player', the bearer.
+    canFeedUse(who, id, act) {
+      try {
+        const me = who === 'p' || who === 'player' || who === this.villagerId;
+        const kcal = this.abilityKcalCost(id, act, me ? undefined : who);
+        if (me) return this.foodPowerGate().ok && (this.state.scholar.kcal || 0) >= kcal;
+        const n = this.npcNeeds(who);
+        return !n || (n.hunger || 0) + kcal / 25 < V_USE_HUNGER_GATE;
+      } catch (e) { console.warn('[foodPower] canFeedUse', e); return false; }
+    },
+    feedUse(who, id, act) {
+      try {
+        if (!this.canFeedUse(who, id, act)) return false;
+        const me = who === 'p' || who === 'player' || who === this.villagerId;
+        const kcal = this.abilityKcalCost(id, act, me ? undefined : who);
+        if (me) this.state.scholar.kcal -= kcal;
+        else { const n = this.npcNeeds(who); if (n) n.hunger = Math.min(100, (n.hunger || 0) + Math.round(kcal / 25)); }
+        this.tele('gift_fed', { who: me ? 'player' : who, ability: id, act: act || null, kcal });
+        return true;
+      } catch (e) { console.warn('[foodPower] feedUse', e); return false; }
     },
   };
 

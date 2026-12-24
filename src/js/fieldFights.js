@@ -995,6 +995,8 @@
         } catch (e) { console.warn('[fieldAbilities] kcal lookup', e); }
         return 0;
       };
+      // A gift that takes no turn here still takes its food (foodPower.js).
+      var ffFeed = function (id, act) { return !G.feedUse || G.feedUse(vid, id, act); };
       var ffCanPay = function (kcal) {
         if (!kcal) return true;
         try {
@@ -2457,7 +2459,7 @@
                 // fight, reactively, the first hit after they've felt the
                 // monster's strength (vHp < max): same 60% reduction, same
                 // once-per-fight honesty.
-                if (!abBraced && vHasAb('unbreakable') && total > 0 && vHp < vHpMax) {
+                if (!abBraced && vHasAb('unbreakable') && total > 0 && vHp < vHpMax && ffFeed('unbreakable', 'brace')) {
                   abBraced = true;
                   ffFired('unbreakable');
                   var _pre = total;
@@ -2927,7 +2929,7 @@
               else if (lead.hp < lead.maxHp * 0.5 && vHasAb('blood_trail')) { ffFired('blood_trail'); vd += 2; abNote += ' (blood trail +2)'; }
               // ABILITY — TRADE OF BLOWS (settle_debt): every hit taken is a
               // hit given back with interest. Once per fight.
-              if (!abDebtSettled && vHasAb('trade_of_blows') && abLastRoundTaken > 20) {
+              if (!abDebtSettled && vHasAb('trade_of_blows') && abLastRoundTaken > 20 && ffFeed('trade_of_blows', 'settle_debt')) {
                 abDebtSettled = true; ffFired('trade_of_blows'); vd = Math.round(vd * 1.5); abNote += ' (debt settled 1.5x)';
               }
               // APEXHOOK (2026-10-16): the apex-trick villager-damage effects.
@@ -3857,7 +3859,7 @@
             abRallied = true;
             ffFired('rally');
             rec.log.push(vName + ' looks at ' + liveAllyName() + ' standing with them — and does not run. For them. (Rally)');
-          } else if (!abWarCried && vHasAb('war_cry') && !opts.noFlee) {
+          } else if (!abWarCried && vHasAb('war_cry') && !opts.noFlee && ffFeed('war_cry', 'bellow')) {
             abWarCried = true; abStun = 1;
             ffFired('war_cry');
             fleeAt = Math.max(0.05, fleeAt - 0.15);
@@ -3892,7 +3894,7 @@
           // scream comes out — "AAAAA! The milk is cheese now!" — and the
           // monster reels, dizzy. It loses its next attack. The throat
           // hurts. Worth it.
-          if (!abScreamed && vHasAb('scream_cheese')) {
+          if (!abScreamed && vHasAb('scream_cheese') && ffFeed('scream_cheese', 'scream')) {
             abScreamed = true; abStun = 1;
             ffFired('scream_cheese');
             rec.log.push(vName + ' SCREAMS — the milk is cheese now! ' + mPhraseCap + ' reels, dizzy. (Scream Cheese)');

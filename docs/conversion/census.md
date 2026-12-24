@@ -60,7 +60,7 @@ Systems: 181. Reached from the play loop: 82. Classic screens only: 32. Engine o
 | finale-campaign | `finale-campaign.js` | play-loop | 1/11 | 0 |
 | finishLog | `finishLog.js` | engine | 0/4 | 0 |
 | food | `food.js` | play-loop | 14/32 | 0 |
-| foodPower | `foodPower.js` | engine | 0/10 | 0 |
+| foodPower | `foodPower.js` | engine | 0/11 | 0 |
 | foodStore | `foodStore.js` | play-loop | 2/21 | 0 |
 | forage-engine | `engine/forage.js` | play-loop | 1/3 | 0 |
 | galactic-cast | `galactic-cast.js` | engine | 0/9 | 0 |
@@ -242,12 +242,12 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | MONSTER COUNTERS | 39460 | play-loop | 1 | 0 | 10 |
 | SWEEPING BEAM | 39801 | classic | 0 | 5 | 17 |
 | SCORCHED EARTH | 40407 | play-loop | 5 | 17 | 77 |
-| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44926 | classic | 0 | 3 | 30 |
-| MONSTER BATCH 2: bespoke encounter behavior | 45431 | classic | 0 | 6 | 21 |
-| BATCH 3 | 46351 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 46645 | classic | 0 | 1 | 15 |
-| BATCH 3 (2) | 47940 | play-loop | 2 | 4 | 30 |
-| PHOENIX REWORK | 51693 | play-loop | 8 | 11 | 74 |
+| ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44936 | classic | 0 | 3 | 30 |
+| MONSTER BATCH 2: bespoke encounter behavior | 45441 | classic | 0 | 6 | 21 |
+| BATCH 3 | 46361 | classic | 0 | 2 | 13 |
+| MULTI-MOVE ENGINE | 46655 | classic | 0 | 1 | 15 |
+| BATCH 3 (2) | 47950 | play-loop | 2 | 4 | 30 |
+| PHOENIX REWORK | 51703 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 

@@ -728,7 +728,7 @@
    "area": "abilities",
    "why": "abilities without a declared cost burn nothing",
    "file": "src/js/foodPower.js",
-   "find": "let base = TIER_KCAL[ab.tier] || DEFAULT_KCAL;",
+   "find": "let base = ab.useKcal || TIER_KCAL[ab.tier] || DEFAULT_KCAL;",
    "replace": "let base = 0;",
    "mustKill": "\"they were always meant to be powered by food\" (AGENTS.md)"
   },
@@ -24122,6 +24122,118 @@
     }
    ],
    "mustKill": "Steve: \"Abilities should be stronger, and they were always meant to be powered by food.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-board-free",
+   "why": "a villager's gifts on the board cost no food again",
+   "file": "src/js/game.js",
+   "find": "if (done) this.feedUse(vid, root, act); return done;",
+   "replace": "return done;",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-board-starved",
+   "why": "a villager with nothing in them casts anyway",
+   "file": "src/js/game.js",
+   "find": "          if (!this.canFeedUse(vid, root, act)) return;\n",
+   "replace": "",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-brace-free",
+   "why": "a villager's brace costs nothing",
+   "file": "src/js/game.js",
+   "find": " && this.feedUse(t.villagerId, 'unbreakable', 'brace')) {",
+   "replace": ") {",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-away-free",
+   "why": "gifts used in a fight nobody watched cost nothing",
+   "file": "src/js/fieldFights.js",
+   "find": "return !G.feedUse || G.feedUse(vid, id, act);",
+   "replace": "return true;",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-frenzy-free",
+   "why": "Blood Frenzy's double blow burns nothing",
+   "file": "src/js/buildarounds.js",
+   "find": "if (!game.feedUse || game.feedUse(L.isPlayer ? 'p' : L.id, 'blood_frenzy')) {",
+   "replace": "if (true) {",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-grace-nothing",
+   "why": "three heals and nobody moves",
+   "file": "src/js/buildarounds.js",
+   "find": "try { game.tbVillagerTurn(t); } finally",
+   "replace": "try { } finally",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/test-grace-count-20261014.js"
+    }
+   ],
+   "id": "same-price-grace-selfheal",
+   "why": "your own wounds count as an ally's",
+   "file": "src/js/buildarounds.js",
+   "find": "if (!L || !t || t === L.fighter || !f",
+   "replace": "if (!L || !t || !f",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-same-price.js"
+    }
+   ],
+   "id": "same-price-grace-bearer-only",
+   "why": "only the bearer's hands give a free turn",
+   "file": "src/js/buildarounds.js",
+   "find": "!has(game, L, 'battlefield_grace')) return;\n        if (![",
+   "replace": "!L.isPlayer || !has(game, L, 'battlefield_grace')) return;\n        if (![",
+   "mustKill": "Steve: \"when in doubt we treat them the same way.\""
   }
  ]
 }

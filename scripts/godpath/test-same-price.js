@@ -1,0 +1,119 @@
+#!/usr/bin/env node
+// A gift costs whoever uses it the same food (2026-12-24, the lead; Steve:
+// "when in doubt we treat them the same way", "they were always meant to be
+// powered by food"). Seven gifts used to cost the bearer and never a villager.
+// Proves:
+//   - on the board, each of the seven takes the bearer's price from a
+//     villager's belly, once, and one who cannot pay does not use it;
+//   - in a fight away from the bearer, the four that were free are paid there;
+//   - Blood Frenzy's double blow burns the 50 its card says, from either, and
+//     a body with nothing to burn strikes plain;
+//   - Battlefield Grace does what its card says: the same ally healed three
+//     times (twice at level 2) acts at once, healed by the bearer or by anyone.
+// Usage: node scripts/godpath/test-same-price.js [seed]
+'use strict';
+const K = require('./lib'), T = K.reporter('same-price');
+const seed = Number(process.argv.slice(2).find(a => /^\d+$/.test(a))) || 9;
+
+(async () => {
+  const G = await K.load({ seed });
+  const said = [], say = G.say; G.say = function (m) { said.push(String(m)); return say.apply(this, arguments); };
+  let s, v, me, id, other;
+  function fresh(mine, theirs) {
+    G.over = false; G.won = false; G.tbfight = null; K.newRun(G);
+    s = G.state.scholar; v = G.state.village; me = G.villagerId;
+    [id, other] = v.roster.filter(x => x !== me && G.npcAge(x) >= 18).slice(0, 2);
+    s.day = 85; s.health = 100; s.kcal = 2000; s.backgroundAbilities = []; s.equipped = {}; s.activeSynergies = []; s.godhood = { recognized: {}, active: [] };
+    s.abilities = (mine || []).map(x => ({ id: x, name: x, level: 1, xp: 0 }));
+    G.state.systemArrived = true;
+    v.roster = [me, id, other]; v.party = [id, other]; v.followers = []; v.health = { [id]: 100, [other]: 100 }; v.npcGodhood = {}; v.npcSynergies = {}; v.npcGifts = {};
+    v.npcAbilities = { [id]: (theirs || []).slice(), [other]: [] };
+    v.pantry = [{ name: 'Prepared stores', units: 200, kcalEach: 500, safe: true, spoilDay: 9999 }];
+    for (const x of [id, other]) { G.npcNeeds(x).hunger = 20; const p = G.vpOf(x); p.items = []; p.equipped = {}; p.backgroundAbilities = []; }
+    said.length = 0;
+  }
+  function board() {
+    const m = K.fight(G, 'moderator', { party: true, px: 0, py: 0, mx: 6, my: 4 });
+    m.hp = m.maxHp = 5000;
+    const at = x => G.tbfight.fighters.find(f => f.villagerId === x), n = at(id), o = at(other), p = G.tbFighter('p');
+    for (const x of [n, o, p]) { x.hp = x.maxHp = 100; x.fled = false; }
+    // someone quick may already have had a turn
+    for (const k of Object.keys(n)) if (/^_v[A-Z]/.test(k)) delete n[k];
+    delete n._warCried; delete n._unbreakableBraced; G.npcNeeds(id).hunger = 20;
+    n.mx = 5; n.my = 4; o.mx = 4; o.my = 4; p.mx = 4; p.my = 5;
+    return { n, o, p, m };
+  }
+  const belly = x => G.npcNeeds(x).hunger;
+  // What the bearer is charged for that action, through the bearer's own door.
+  function bearerPays(gift, act) {
+    fresh([gift]); const { m, p } = board(); m.mx = 5; m.my = 5; p.hp = 60; s.kcal = 2000; s.buildaround = {};
+    if (gift === 'trade_of_blows') p._taken = 40;
+    G.useAbility(gift, act, m.key);
+    return Math.round(2000 - s.kcal);
+  }
+
+  // ---- the seven, on the board ----
+  const SEVEN = { scream_cheese: 'scream', pocket_sand: 'throw_sand', fear_aura: 'loom', rage: 'unleash_rage', war_cry: 'bellow', trade_of_blows: 'open_trade', unbreakable: 'brace' };
+  const useIt = (gift, n, m) => gift === 'unbreakable' ? (G.tbDamage(n.key, 20, 'a blow', m.key), n._unbreakableBraced === true) : G.tbVillagerAbility(n) === true;
+  for (const [gift, act] of Object.entries(SEVEN)) {
+    const kcal = G.abilityKcalCost(gift, act), bearer = bearerPays(gift, act);
+    fresh([], [gift]); let { n, m } = board(); n.hp = 40;
+    const did = useIt(gift, n, m), paid = belly(id) - 20;
+    T.ok(`${gift}: a villager pays what the bearer pays`, did && kcal > 0 && bearer === kcal && paid === Math.round(kcal / 25), `did ${did} price ${kcal} bearer ${bearer} hunger +${paid}`);
+    fresh([], [gift]); ({ n, m } = board()); n.hp = 40; G.npcNeeds(id).hunger = 79.5;
+    T.ok(`${gift}: and without the food, does not`, !useIt(gift, n, m) && belly(id) === 79.5, String(belly(id)));
+  }
+  fresh([], ['unbreakable']); { const { n, m } = board(); n.hp = 40; G.tbDamage(n.key, 5, 'a blow', m.key); G.tbDamage(n.key, 5, 'a blow', m.key); T.ok('a brace is paid once', belly(id) === 20 + Math.round(G.abilityKcalCost('unbreakable', 'brace') / 25), String(belly(id))); }
+  fresh([], ['trade_of_blows']); { const { n } = board(); n._vTradeOpened = true; n._taken = 60; T.ok('the debt settled is a use of its own', G.tbVillagerAbility(n) === true && belly(id) === 20 + Math.round(G.abilityKcalCost('trade_of_blows', 'settle_debt') / 25), String(belly(id))); }
+  fresh([], ['haymaker']); { const { n } = board(); n.hp = 40; const did = G.tbVillagerAbility(n); T.ok('a human skill is not this rule\'s to charge', did === true && belly(id) === 20, did + ' ' + belly(id)); }
+
+  // ---- away from the bearer ----
+  const real = G.feedUse;
+  function away(gift, hunger, feed) {
+    let used = 0, fed = 0, kcal = 0;
+    for (let i = 0; i < 14; i++) {
+      fresh([], [gift]); v.party = []; v.health[id] = 70; G.npcNeeds(id).hunger = hunger;
+      G.feedUse = feed || function (w, a) { const h = belly(id), r = real.apply(this, arguments); if (r && a === gift) { fed++; kcal += belly(id) - h; } return r; };
+      const vae = G.villagerAbilityEffect; G.villagerAbilityEffect = function (w, a, d) { if (a === gift && d && d.field) used++; return vae.apply(this, arguments); };
+      let q = 7 + i * 13; const rng = () => { q = (q * 16807) % 2147483647; return q / 2147483647; }; // the fight's own rolls, the same each time
+      const beast = G.data.monsters.find(m => m.id === ['hushwolf', 'moderator', 'black_bear'][i % 3]) || G.data.monsters.find(m => m.id === 'hushwolf');
+      try { G.fieldFight(id, beast, { hp: 160, maxHp: 160 }, { rng }); }
+      finally { G.villagerAbilityEffect = vae; G.feedUse = real; }
+    }
+    return { used, fed, kcal };
+  }
+  for (const gift of ['unbreakable', 'war_cry', 'trade_of_blows', 'scream_cheese']) {
+    const a = away(gift, 20), h = away(gift, 79.5);
+    T.ok(`${gift}: paid for in a fight nobody watched`, a.used > 0 && a.used === a.fed && a.kcal > 0, JSON.stringify(a));
+    T.ok(`${gift}: and not used there on an empty belly`, h.used === 0, JSON.stringify(h));
+  }
+
+  // ---- Blood Frenzy ----
+  const card = G.data.abilities.find(a => a.id === 'blood_frenzy');
+  T.ok('the price is the one on the card', card.description.includes(`costs ${G.abilityKcalCost('blood_frenzy')} kcal`));
+  const BA = globalThis.Scattering.buildarounds;
+  function frenzy(who, poor) {
+    if (who === 'p') fresh(['blood_frenzy']); else fresh([], ['blood_frenzy']);
+    const { n, m } = board(), key = who === 'p' ? 'p' : n.key, out = [];
+    for (let i = 0; i < 4; i++) { if (i === 2 && poor) { s.kcal = 480; G.npcNeeds(id).hunger = 79.5; } const k = s.kcal, h = belly(id); const mult = BA.frenzyMult(G, key); G.trig('onHit', { actor: key, target: m, strike: true, amount: 1 }); out.push([mult, k - s.kcal, belly(id) - h]); }
+    return out;
+  }
+  const fp = frenzy('p'), fv = frenzy('v');
+  T.ok('the bearer\'s third blow is double and burns 50', fp.map(x => x[0]).join() === '1,1,2,1' && fp.map(x => x[1]).join() === '0,0,50,0', JSON.stringify(fp));
+  T.ok('a villager\'s too', fv.map(x => x[0]).join() === '1,1,2,1' && fv.map(x => x[2]).join() === '0,0,2,0', JSON.stringify(fv));
+  T.ok('neither lands it with nothing to burn', frenzy('p', true).every(x => x[0] === 1 && x[1] === 0) && frenzy('v', true).every(x => x[0] === 1 && x[2] === 0));
+
+  // ---- Battlefield Grace ----
+  const turns = []; const vt = G.tbVillagerTurn; G.tbVillagerTurn = function (x) { turns.push(x.villagerId); x.acted = true; };
+  const mend = (healer, t) => { t.hp = 10; const V = globalThis.Scattering.Godpath; if (healer.kind === 'player') { s.kcal = 3000; healer.acted = false; s._gpDay = {}; G.tbfight.turnIdx = G.tbfight.order.indexOf('p'); G.useAbility('mending_hands', 'mend', t.key); } else BA.onHeal(G, t.key, 12, 0, healer.key); return V; };
+  fresh(['mending_hands', 'battlefield_grace']); { const { o, p } = board(); turns.length = 0; mend(p, o); mend(p, o); const two = turns.length; mend(p, o); T.ok('the bearer mends an ally three times and they act at once', two === 0 && turns.filter(x => x === other).length === 1, two + ' ' + turns.length); mend(p, o); T.ok('once', turns.length === 1, String(turns.length)); }
+  fresh(['mending_hands', 'battlefield_grace']); { const { n, o } = board(); turns.length = 0; BA.onHeal(G, o.key, 5, 0); BA.onHeal(G, n.key, 5, 0); BA.onHeal(G, o.key, 5, 0); T.ok('the same ally, not three between them', turns.length === 0); }
+  fresh(['battlefield_grace']); { board(); turns.length = 0; for (let i = 0; i < 4; i++) { G.tbFighter('p').hp = 10; G.addHealth(5); } T.ok('your own wounds are not an ally\'s', turns.length === 0 && !(G.tbfight.playerCommands || []).length); }
+  fresh(['battlefield_grace']); s.abilities[0].level = 2; { const { o } = board(); turns.length = 0; BA.onHeal(G, o.key, 5, 0); BA.onHeal(G, o.key, 5, 0); T.ok('deepened, twice is enough', turns.length === 1); T.ok('with no courage yet', !(o.rallyBuff > 0)); }
+  fresh(['battlefield_grace']); s.abilities[0].level = 3; { const { o } = board(); BA.onHeal(G, o.key, 5, 0); BA.onHeal(G, o.key, 5, 0); T.ok('and at its bottom, a round of courage', o.rallyBuff >= 1, String(o.rallyBuff)); }
+  fresh([], ['battlefield_grace']); { const { n, o } = board(); turns.length = 0; for (let i = 0; i < 3; i++) BA.onHeal(G, o.key, 5, 0, n.key); T.ok('a villager\'s hands do it too', turns.join() === other, turns.join()); BA.onHeal(G, 'p', 5, 0, n.key); BA.onHeal(G, 'p', 5, 0, n.key); BA.onHeal(G, 'p', 5, 0, n.key); T.ok('and give the bearer the turn', (G.tbfight.playerCommands || []).length === 1); }
+  fresh([], ['mending_hands', 'battlefield_grace']); { const { n, o } = board(); turns.length = 0; for (let i = 0; i < 6 && !turns.length; i++) { o.hp = 10; G.npcNeeds(id).hunger = 0; globalThis.Scattering.Godpath.villagerCast(G, n); } T.ok('through a villager\'s own mending', turns.join() === other, turns.join()); }
+  fresh(); { const { o } = board(); turns.length = 0; for (let i = 0; i < 3; i++) BA.onHeal(G, o.key, 5, 0); T.ok('nobody without it does', turns.length === 0); }
+  G.tbVillagerTurn = vt;
+  T.done();
+})().catch(e => { console.error(e); process.exit(1); });
