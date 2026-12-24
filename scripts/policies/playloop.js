@@ -1647,6 +1647,15 @@ function fieldStores(P, ctx) {
 // One decision at a time, as the evening card draws them: what Haven asks
 // of you first, then the Table, then a person or two, then the fire.
 const USE_NAMES = ['Wren', 'Flint', 'Moss', 'Sparrow', 'Ridge', 'Ash', 'Bramble', 'Lark'];
+// A use-name nobody on the people list already goes by (the rite refuses a
+// taken one): from the person's own place in the pool, the next free name.
+function freeUseName(P, vid, tried) {
+  const start = String(vid).split('').reduce((h, ch) => h + ch.charCodeAt(0), 0) % USE_NAMES.length;
+  let shown = [];
+  try { shown = (P.havenPeople() || []).map(x => String(x.name || '').split(/[ ,(]/)[0].toLowerCase()); } catch (e) { console.warn('[playloop] names', e && e.message); }
+  for (let i = 0; i < USE_NAMES.length; i++) { const n = USE_NAMES[(start + i) % USE_NAMES.length]; if (!shown.includes(n.toLowerCase()) && !(tried || []).includes(n)) return n; }
+  return USE_NAMES[start];
+}
 // Haven's asks, answered from what the card says and what the village has,
 // as a person at the fire would (review 2026-12-17: the old pick took the
 // first choice 60% of the time, else one at random, and Give or Pay is
@@ -2087,7 +2096,11 @@ function people(P, ctx, days) {
     else if (has('mediate')) act('mediate');
     else if (has('usename')) {
       const r = act('usename');
-      if (r && r.naming) act('usename', USE_NAMES[String(p.vid).split('').reduce((h, ch) => h + ch.charCodeAt(0), 0) % USE_NAMES.length]);
+      if (r && r.naming) {
+        // A name someone already answers to is refused aloud: the next free one.
+        const tried = [];
+        for (let i = 0; i < 3; i++) { const n = freeUseName(P, p.vid, tried); tried.push(n); const b = act('usename', n); if (!(b && b.result && b.result.taken)) break; }
+      }
     } else if (has('confront')) act('confront');
     else { talk(P, ctx, p.vid); pressed = true; }
     reread();
@@ -2399,4 +2412,4 @@ function playloopSummary(ctx) {
   return out;
 }
 
-module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };
+module.exports = { playloop, playloopSummary, SURFACE, field: { surface, fieldHunt, fieldForage, fieldFish }, table: { tableLastChance, eveningAsks, shelterAnswer, standingRows, evening }, dawn: { restAtDawn, dayOut }, early: { earlyCall, earlyCallReads, earlyCallPrice, EARLY_CALL_DAYS }, averse: { averse, averseRun, choiceFight }, staff: { staffHaven, askThroughCard, stashHome, releaseFoodAsks, FOOD_ASK_DAYS, water, DRY_WELL_BOTTLES }, day: { continueDay, getAway, afterFight }, held: { handleHeld, scoutReason }, sense: { freeUseName, readyUsable, readNight, watchReasons, postWatch, counterHome, buildKit, handleMonster, askChoice, wearGear, partyUp, quietWoods, talk, people, fieldFish, tableScreen, eveningAsks, bedtime, strandedHome, strangerMet, strangerRun, strangerOver, kindBegan, kindOver, strikeFirstReads, FOOD_ACTS, chooseKind, foodOrder, outFed, pickPlan, rememberOut, duskOut, fieldStores, gatherings, blockOffered } };

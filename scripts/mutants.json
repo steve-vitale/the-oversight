@@ -19481,6 +19481,32 @@
      "cmd": "scripts/godpath/test-roster-felt.js"
     }
    ]
+  },
+  {
+   "id": "use-name-given-twice",
+   "area": "conversation",
+   "why": "The naming rite refuses a use-name someone else at Haven already answers to. Dropping the check gives two Wrens again; test-use-name-unique.js must see it.",
+   "file": "src/js/naming-rite.js",
+   "find": "      const taken = this.useNameTaken(clean, vid);",
+   "replace": "      const taken = null;",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-use-name-unique.js"
+    }
+   ]
+  },
+  {
+   "id": "bot-use-name-ignores-list",
+   "area": "instruments",
+   "why": "The play-loop bot picks a use-name nobody on the people list has, as a player reading the list would. Ignoring the list must be seen by test-use-name-unique.js.",
+   "file": "scripts/policies/playloop.js",
+   "find": "if (!shown.includes(n.toLowerCase()) && !(tried || []).includes(n)) return n; }",
+   "replace": "if (!(tried || []).includes(n)) return n; }",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-use-name-unique.js"
+    }
+   ]
   }
  ]
 }
