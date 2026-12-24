@@ -206,6 +206,8 @@ async function arenaRun(mode, seed) {
     S.Drama.spawn('<b>a card mid-contest</b>', '', '', 1);
     T.ok('control: a card while it is played is drawn at once', drawn.length === 1);
     T.ok('while it is on, the app\'s offers wait', CX.showing() === true);
+    const other = G.data.plants.find(x => !G.plantKnown(x.id));
+    G.identifyPlant(other.id);
     G._cxPrizeKnowledgeDump();
     G._ledgerAnnounce(9, 3, { barsPerWave: { 9: 5 } });
     G._contestEnd(G.state.activeContest, 'won', false);
@@ -213,7 +215,8 @@ async function arenaRun(mode, seed) {
     S.Drama.spawn('<i></i>', '', '', 1);
     CX.takes(G, {}); CX.render(root, {}, PL);
     html = strip(root.innerHTML);
-    T.ok('the plant the System reads for you is not in the ending', !/KNOWLEDGE DUMP|IDENTIFIED/.test(html), html.slice(0, 400));
+    T.ok('the plant the System reads for you as the prize is in the ending, whole', /KNOWLEDGE DUMP/.test(html) && /IDENTIFIED/.test(html), html.slice(0, 600));
+    T.ok('a plant learned otherwise is not', !!other && !html.includes(other.name), html.slice(0, 600));
     T.ok('nor is the wave\'s tally of kills', !/WAVE LEDGER/.test(html), html.slice(0, 400));
     T.ok('and the offers still wait while the ending is read', CX.showing() === true);
     T.ok('a card said at the end waits, a wordless effect does not', drawn.length === 2 && !drawn[1].includes('Dog Tags'), JSON.stringify(drawn));
@@ -222,7 +225,7 @@ async function arenaRun(mode, seed) {
     await new Promise(r => setTimeout(r, 30));
     T.ok('it is drawn after "Go on"', drawn.length === 3 && drawn[2].includes('Dog Tags'), JSON.stringify(drawn));
     const after = G.playLines({ at: before }, true).map(l => l.text).join(' | ');
-    T.ok('and the meal and the plant are told then, whole', /Village meal/.test(after) && /KNOWLEDGE DUMP/.test(after) && /IDENTIFIED/.test(after) && /WAVE LEDGER/.test(after), after.slice(0, 500));
+    T.ok('and the meal, the other plant and the tally are told then', /Village meal/.test(after) && after.includes(other.name) && !/KNOWLEDGE DUMP/.test(after) && /WAVE LEDGER/.test(after), after.slice(0, 500));
     delete S.Drama;
   }
 

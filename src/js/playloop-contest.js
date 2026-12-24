@@ -138,8 +138,9 @@
   // The contest speaks through the System (sysSay, the \u{1F4FA} mark); the few
   // lines it says without the mark are its fans and its dead. A meal, a
   // thing fetched, a plant learned is another matter, whoever caused it.
-  const aside = new WeakSet();
+  const aside = new WeakSet(), prize = new WeakSet();
   function ownLine(e, t) {
+    if (e && typeof e === 'object' && prize.has(e)) return true;
     if (e && typeof e === 'object' && aside.has(e)) return false;
     return /\u{1F4FA}/u.test(lineOf(e)) || /\bfans [+\u2212-]\d/.test(t) || /^\u2620 .* is gone\. The village will say/u.test(t);
   }
@@ -155,16 +156,17 @@
     const after = new Set(log.slice(at + 1));
     return at < 0 ? items : items.filter(x => after.has(x.e)).concat(items.filter(x => !after.has(x.e)));
   }
-  // What the System teaches as a prize (a plant read for you) is told where
-  // plants are told, all of it together; the wave's tally of kills is the war's.
+  // A plant learned is told where plants are told, and the wave's tally of
+  // kills is the war's. What the System teaches as the prize (KNOWLEDGE DUMP)
+  // is the contest's own: it stands in the ending with the plant it read.
   function watchAsides(g) {
-    for (const k of ['_cxPrizeKnowledgeDump', 'identifyPlant', '_ledgerAnnounce']) {
+    for (const [k, set] of [['identifyPlant', aside], ['_ledgerAnnounce', aside], ['_cxPrizeKnowledgeDump', prize]]) {
       const was = g && g[k];
       if (typeof was !== 'function') continue;
       g[k] = function () {
         const n = lastEntry(this);
         try { return was.apply(this, arguments); }
-        finally { const log = this.log || []; for (let i = n ? log.lastIndexOf(n) + 1 : 0; i < log.length; i++) if (log[i] && typeof log[i] === 'object') aside.add(log[i]); }
+        finally { const log = this.log || []; for (let i = n ? log.lastIndexOf(n) + 1 : 0; i < log.length; i++) if (log[i] && typeof log[i] === 'object') set.add(log[i]); }
       };
     }
   }
