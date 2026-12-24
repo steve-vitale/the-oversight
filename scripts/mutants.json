@@ -22584,6 +22584,104 @@
      "cmd": "scripts/godpath/test-rivals.js"
     }
    ]
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-bearer-board-only",
+   "why": "the bearer's Ember Heart answers only inside a fight screen again",
+   "file": "src/js/godpath.js",
+   "find": "if ((live ? !f._emberUsed : opts?.blow) && s.health <= 0",
+   "replace": "if (live && !f._emberUsed && s.health <= 0",
+   "mustKill": "the card: \"when a blow would kill you and you have 600 kcal banked, the furnace eats it instead\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-villager-board-only",
+   "why": "a villager's Ember Heart answers only inside a fight again",
+   "file": "src/js/game.js",
+   "find": "emberAvailable: !!c.blow, scene: 'world'",
+   "replace": "emberAvailable: false, scene: 'world'",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-answers-hunger",
+   "why": "Ember Heart answers a wound nobody struck",
+   "file": "src/js/game.js",
+   "find": "return !!(settlement || damageContext?.killerId || damageContext?.monsterId || cause === 'monster');",
+   "replace": "return true;",
+   "mustKill": "the card: \"when a blow would kill you and you have 600 kcal banked, the furnace eats it instead\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-stranger-unanswered",
+   "why": "the stranger's kill off the screen is not a blow Ember Heart answers",
+   "file": "src/js/alienPlayers.js",
+   "find": "cause: 'alien', blow: true })",
+   "replace": "cause: 'alien', blow: false })",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-ambush-unasked",
+   "why": "an ambush kills without asking a refusal of death",
+   "file": "src/js/betrayal.js",
+   "find": "if (res.outcome === 'killed' && this.standsAgain(",
+   "replace": "if (res.outcome === 'never' && this.standsAgain(",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-duel-dead-anyway",
+   "why": "someone whose refusal stood them up in a duel is buried anyway",
+   "file": "src/js/contestEngine.js",
+   "find": "if (rec.outcome === died && lethal && hp(id) > 0) rec.outcome = yields;",
+   "replace": "",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
+  },
+  {
+   "area": "godpath",
+   "checks": [
+    {
+     "cmd": "scripts/godpath/test-ember-anywhere.js"
+    }
+   ],
+   "id": "ember-bleed-unasked",
+   "why": "a bleed finishes someone without asking their refusal of death",
+   "file": "src/js/statusEffects.js",
+   "find": "target.alive && !self.tbWouldFall(target)) {",
+   "replace": "target.alive) {",
+   "mustKill": "Steve: \"Villagers and players should get the same XP, when in doubt we treat them the same way.\""
   }
  ]
 }

@@ -2808,11 +2808,7 @@
         // taken out in the world (game.js hurtVillager): the stranger leaves
         // them for dead, and they walk home.
         try {
-          var _vh = v.health = v.health || {}, _was = _vh[victim] == null ? 100 : _vh[victim];
-          var kept = S.Godpath && S.Godpath.npcDeathRefusal ? S.Godpath.npcDeathRefusal(this, victim, { hp: 0, maxHp: Math.max(100, _was), cause: 'alien', emberAvailable: false, scene: 'world' }) : null;
-          if (kept) _vh[victim] = kept.hp;
-          else if (S.GodVerbs && S.GodVerbs.phoenixVillagerWorld && S.GodVerbs.phoenixVillagerWorld(this, victim, 'alien')) { kept = true; _vh[victim] = Math.max(1, _was); }
-          if (kept) { ap.lastVillagerKillDay = day; return true; }
+          if (this.standsAgain(victim, { was: (v.health || {})[victim], cause: 'alien', blow: true })) { ap.lastVillagerKillDay = day; return true; }
         } catch (e) { console.warn('[alienPlayers] refusal of death', e); }
 
         // Mark dead and register

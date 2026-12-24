@@ -9204,6 +9204,30 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
     sealDamageResult(result, entries) {
       return S.equipment.sealDamageSettlement(this.state, result, entries.map(([id, amount, health]) => [id === 'player' ? this.villagerId : id, amount, health]));
     },
+    // isBlow: did a monster or a person strike this, off the board? A settled
+    // fight record always did; otherwise the hand is named, or the cause is
+    // one. Hunger, sickness, falls and prices paid are nobody's blow.
+    isBlow(cause, settlement, damageContext) {
+      if (damageContext?.nonviolent) return false;
+      return !!(settlement || damageContext?.killerId || damageContext?.monsterId || cause === 'monster');
+    },
+    // standsAgain(vid, {was, cause, blow, nonviolent, log}): asked of one of
+    // Haven's people who would die out in the world, before anyone calls them
+    // dead: their own refusals, then a phoenix. A blow is a fight of its own,
+    // so Ember Heart can answer it, and the food is what limits it. True when
+    // they stand, with their health set; false changes nothing.
+    standsAgain(vid, c) {
+      const h = this.state.village.health || (this.state.village.health = {}), before = h[vid];
+      try {
+        h[vid] = 0;
+        const saved = S.Godpath?.npcDeathRefusal(this, vid, { hp: 0, maxHp: Math.max(100, c.was ?? 100),
+          cause: c.cause, nonviolent: !!c.nonviolent, emberAvailable: !!c.blow, scene: 'world', log: c.log });
+        if (saved) { h[vid] = saved.hp; return true; }
+        if (S.GodVerbs?.phoenixVillagerWorld(this, vid, c.cause)) { h[vid] = Math.max(1, h[vid] || 0); return true; }
+      } catch (e) { console.warn('[godpath] world refusal', e); }
+      if (before === undefined) delete h[vid]; else h[vid] = before;
+      return false;
+    },
     hurtVillager(vid, dmg, cause, settlement, damageContext) {
       if (vid === 'player') vid = this.villagerId;
       const v = this.state.village;
@@ -9240,7 +9264,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
           // its honest semantics.
           try {
             const nonviolent = damageContext?.nonviolent || ['starvation', 'hunger', 'disease', 'sickness'].includes(cause);
-            if (!this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined)) this.playerDeath(cause || 'injuries');
+            if (!this.maybeCheatDeath(nonviolent ? (cause === 'starvation' ? 'starvation' : 'disease') : undefined, { blow: this.isBlow(cause, settlement, damageContext) })) this.playerDeath(cause || 'injuries');
           } catch (e) { console.warn('[godpath] player world refusal', e); }
         }
         return;
@@ -9260,12 +9284,7 @@ this.journalNote && this.journalNote('village', 'person', `${tname} taught me ${
         // A sealed field result already spent/refused every lethal exchange.
         // Ordinary world damage gets its own chance before death is recorded.
         if (!fieldHealth) {
-          try {
-            const saved = S.Godpath?.npcDeathRefusal(this, vid, { hp: v.health[vid], maxHp: Math.max(100, cur),
-              cause, nonviolent: !!damageContext?.nonviolent, emberAvailable: false, scene: 'world' });
-            if (saved) { v.health[vid] = saved.hp; return; }
-            if (S.GodVerbs?.phoenixVillagerWorld(this, vid, cause)) { v.health[vid] = Math.max(1, v.health[vid]); return; }
-          } catch (e) { console.warn('[godpath] NPC world refusal', e); }
+          if (this.standsAgain(vid, { was: cur, cause, nonviolent: !!damageContext?.nonviolent, blow: this.isBlow(cause, settlement, damageContext) })) return;
         }
         // LETHAL HURT IS DEATH (2026-10-08): no silent roster vanishes.
         // The individual gets a real death: corpse, gossip, dead mark.
