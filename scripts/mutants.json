@@ -19045,7 +19045,7 @@
    "replace": "      if (false) el.style.maxHeight = ",
    "checks": [
     {
-     "cmd": "scripts/phone-fixes-browser.js --heights 736"
+     "cmd": "scripts/test-phone-fixes-browser.js --heights 736"
     }
    ],
    "mustKill": "AGENTS.md Actual phone play: \"Core play must fit one phone viewport: board, current message, movement and actions remain together.\""
@@ -19059,7 +19059,7 @@
    "replace": "      try { if (false) g.playLoopArrivalTold(); }",
    "checks": [
     {
-     "cmd": "scripts/phone-fixes-browser.js --heights 736"
+     "cmd": "scripts/test-phone-fixes-browser.js --heights 736"
     }
    ]
   },
@@ -23066,6 +23066,132 @@
      "cmd": "scripts/godpath/test-near-miss.js"
     }
    ]
+  },
+  {
+   "id": "playloop-knack-sheet-unanswered",
+   "area": "instruments",
+   "why": "the play-loop bot's upkeep no longer answers the first-knack sheet (the old bot: the bearer never holds a first ability); test-playloop-knack.js must see it answered through upkeep",
+   "file": "scripts/policies/playloop.js",
+   "find": "      answerKnack(P, ctx);",
+   "replace": "",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-knack.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "knack-sheet-reader-blind-to-food",
+   "area": "instruments",
+   "why": "the knack-sheet reader stops reading food from the beds off the sheet, so a food-first player no longer takes the knack that feeds Haven",
+   "file": "scripts/policies/knack-sheet.js",
+   "find": "re: /\\b(cultivat\\w*|beds?|plants?|grow\\w*)\\b/i, weight: 3",
+   "replace": "re: /\\b(cultivat\\w*|beds?|plants?|grow\\w*)\\b/i, weight: 0",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-knack.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "diplomacy-never-musters",
+   "area": "instruments",
+   "why": "the diplomacy bot reads a cold, smaller neighbour but never musters the war party, so raids keep no eval coverage",
+   "file": "scripts/policies/diplomacy.js",
+   "find": "      press(x, 'muster');",
+   "replace": "      void x;",
+   "checks": [
+    {
+     "cmd": "scripts/test-policy-diplomacy.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "diplomacy-no-trade-league",
+   "area": "instruments",
+   "why": "the diplomacy bot asks only for covenants, never a trade league (routes), however many covenants stand",
+   "file": "scripts/policies/diplomacy.js",
+   "find": "    const kind = leagues.covenant < COVENANTS ? 'covenant' : 'trade';",
+   "replace": "    const kind = 'covenant';",
+   "checks": [
+    {
+     "cmd": "scripts/test-policy-diplomacy.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "diplomacy-takes-every-raise",
+   "area": "instruments",
+   "why": "the diplomacy bot says yes to every villager's link raise, as the play loop does, so every neighbour is bound as Haven's underling and none is left for a league",
+   "file": "scripts/policies/diplomacy.js",
+   "find": "  if (held >= HEAD_MAX && no) { bump(ctx, 'dpRaiseDeclined'); return 'link:decline'; }",
+   "replace": "  if (false) { bump(ctx, 'dpRaiseDeclined'); return 'link:decline'; }",
+   "checks": [
+    {
+     "cmd": "scripts/test-policy-diplomacy.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "diplomacy-never-studies",
+   "area": "instruments",
+   "why": "at a neighbour's fire the diplomacy bot never studies their codex (the courting the card offers once they know your face)",
+   "file": "scripts/policies/diplomacy.js",
+   "find": "  if (has('study') && !studied[tv]) {",
+   "replace": "  if (false) {",
+   "checks": [
+    {
+     "cmd": "scripts/test-policy-diplomacy.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "diplomacy-envoy-always-refused",
+   "area": "instruments",
+   "why": "the diplomacy bot sends every rival envoy home, however deep Haven's stores",
+   "file": "scripts/policies/diplomacy.js",
+   "find": "      c = (kcal != null && per > 0 && pantryDays(P) - kcal / per >= DEEP_DAYS && by('pay')) || by('refuse');",
+   "replace": "      c = by('refuse');",
+   "checks": [
+    {
+     "cmd": "scripts/test-policy-diplomacy.js"
+    }
+   ],
+   "mustKill": "Steve 2026-12-15: \"Tests mean nothing without mutation proof.\""
+  },
+  {
+   "id": "playloop-bedtime-banks-from-pantry",
+   "area": "instruments",
+   "why": "the play-loop bearer fills a Deep Reserves bank (five days) from Haven's pantry at bedtime again, about 10,000 kcal a night (seed 76106: Haven empty and scattered on day 17); test-playloop-bedtime-bank.js must see the night taken and no more",
+   "file": "scripts/policies/playloop.js",
+   "find": "  if (process.env.PL_BANKALL) return Math.max(0, cap - kcal);",
+   "replace": "  return Math.max(0, cap - kcal);",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-bedtime-bank.js"
+    }
+   ],
+   "mustKill": "coordinator 2026-12-24; Steve: abilities \"were always meant to be powered by food\" (evidence/2026-10-14/food-powered-abilities.md)"
+  },
+  {
+   "id": "playloop-bedtime-bank-ignores-plenty",
+   "area": "instruments",
+   "why": "the bearer never banks out of the stores' plenty, so a food-powered build is starved of the food Haven can spare; test-playloop-bedtime-bank.js must see the plenty banked",
+   "file": "scripts/policies/playloop.js",
+   "find": "  return need + Math.min(room, spare);",
+   "replace": "  return need;",
+   "checks": [
+    {
+     "cmd": "scripts/test-playloop-bedtime-bank.js"
+    }
+   ],
+   "mustKill": "coordinator 2026-12-24; Steve: abilities \"were always meant to be powered by food\" (evidence/2026-10-14/food-powered-abilities.md)"
   }
  ]
 }
