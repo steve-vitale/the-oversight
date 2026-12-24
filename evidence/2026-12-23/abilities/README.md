@@ -111,3 +111,13 @@ w8's hunger work 5038096106), full quick 638 passed and the three known stale
 proofs failed. Old side: lead/next 978d5ecbee with the same hunger work. From old
 playloop seed 80105 or so on, the observer also records who led a plot; it changes
 nothing in play.
+
+## Owed by whichever branch merges second (this one or agent/w12-honest-hunt)
+
+w12's 9ba1103a54 reads a villager's gifts through this branch's `magicTarget` when
+it is there. Its test-honest-hunt prints a note where the reader is absent. The
+second branch to merge turns that note into a real test: a villager holding
+bloodhound in npcAbilities gives `huntGiftOf` x1.3, and the trip's haul counts it
+once. The conflict will be in foodStore.js where the trip resolves: the haul keeps
+`magicWork`'s multiplier, and the magic stays out of `takeGameNear`'s find
+(`huntGiftOf(vid, {magic: false})`).
