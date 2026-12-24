@@ -146,7 +146,7 @@ Systems: 180. Reached from the play loop: 79. Classic screens only: 34. Engine o
 | stageBeats | `stageBeats.js` | play-loop | 2/10 | 1 |
 | standing | `standing.js` | engine | 0/7 | 0 |
 | standoff | `standoff.js` | play-loop | 6/11 | 0 |
-| statusEffects | `statusEffects.js` | classic | 0/25 | 4 |
+| statusEffects | `statusEffects.js` | classic | 0/26 | 4 |
 | systemFeed | `systemFeed.js` | play-loop | 10/15 | 0 |
 | table | `table.js` | play-loop | 4/54 | 0 |
 | table-assimilated | `table-assimilated.js` | unwired | 0/0 | 0 |
@@ -244,9 +244,9 @@ Each `// ==== NAME ====` section of game.js, by where its methods are called fro
 | ENCOUNTER FRAMEWORK: FIFO THREAT QUEUE | 44895 | classic | 0 | 3 | 30 |
 | MONSTER BATCH 2: bespoke encounter behavior | 45400 | classic | 0 | 6 | 21 |
 | BATCH 3 | 46320 | classic | 0 | 2 | 13 |
-| MULTI-MOVE ENGINE | 46614 | classic | 0 | 1 | 13 |
-| BATCH 3 (2) | 47891 | play-loop | 2 | 4 | 30 |
-| PHOENIX REWORK | 51644 | play-loop | 8 | 11 | 74 |
+| MULTI-MOVE ENGINE | 46614 | classic | 0 | 1 | 14 |
+| BATCH 3 (2) | 47899 | play-loop | 2 | 4 | 30 |
+| PHOENIX REWORK | 51652 | play-loop | 8 | 11 | 74 |
 
 ## Content (src/data)
 
